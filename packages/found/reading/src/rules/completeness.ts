@@ -16,6 +16,7 @@ export const unreadStands: { readonly [W in PageUnread]: "owed" | "settled" } = 
   "below-floor": "settled",
   undecoded: "settled",
   "page-unreadable": "settled",
+  "page-over-bound": "settled",
   "reader-ended": "settled",
   encrypted: "settled",
 });

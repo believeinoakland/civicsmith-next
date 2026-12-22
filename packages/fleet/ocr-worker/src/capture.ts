@@ -18,12 +18,13 @@ export interface CaptureBucket {
 export class DigestMismatched extends Error {}
 
 /** A capture: its size, its first bytes, and a read of any range of it, held to the capture's digest when it is of the
- *  whole. `failure` is the error a read ended in, null
+ *  whole. `digestChecked` is whether it has been, by the store's record or by the bytes. `failure` is the error a read ended in, null
  *  while none has since it was last set so: a reader that answers a failed read as an unreadable file would otherwise
  *  hide that the store, and not the file, was at fault. */
 export interface Capture {
   readonly size: number;
   readonly head: Uint8Array;
+  readonly digestChecked: boolean;
   failure: unknown;
   readRange(offset: number, length: number): Promise<Uint8Array>;
 }
@@ -38,8 +39,10 @@ const hex = (digest: ArrayBuffer): string =>
  *  to have `digest`: by the store's own record of it, or by its bytes when the first read holds them all. */
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 export async function openCapture(bucket: CaptureBucket, key: string, digest: string): Promise<Capture | null> {
+  let digestChecked = false;
   const hold = (held: ArrayBuffer): void => {
     if (hex(held) !== digest) throw new DigestMismatched("the file under the key has another digest");
+    digestChecked = true;
   };
   let first: Awaited<ReturnType<CaptureBucket["get"]>>;
   try {
@@ -57,6 +60,9 @@ export async function openCapture(bucket: CaptureBucket, key: string, digest: st
   const capture: Capture = {
     size,
     head,
+    get digestChecked() {
+      return digestChecked;
+    },
     failure: null,
     async readRange(offset, length) {
       const end = Math.min(size, offset + length);

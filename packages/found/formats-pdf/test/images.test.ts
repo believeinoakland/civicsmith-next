@@ -305,3 +305,32 @@ test("a painted image's facts give its stream, read through the document, and it
   assert.deepEqual(inline.ctm, [10, 0, 0, 10, 0, 0]);
   assert.equal(facts.inlineImage, true);
 });
+
+// canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
+test("a picture whose stored bytes open with more white space than an object may be long is not lost", async () => {
+  // A black picture kept with no filter is all zero bytes, and a zero byte is white space to a PDF.
+  const [w, h] = [4096, 1100];
+  const objs = { 20: img("", w, h, new Uint8Array(w * h)) };
+  const { d, got } = await imagesOf("q 600 0 0 800 0 0 cm /Im Do Q", "/XObject << /Im 20 0 R >>", objs);
+  assert.deepEqual(
+    got.images?.map((i: any) => [i.name, i.width, i.height]),
+    [["Im", w, h]],
+  );
+  const facts = await pageFacts(d, 0);
+  assert.equal(facts.images[0].stream.raw().length, w * h);
+});
+
+test("a dictionary followed by more white space than an object may be long is read", async () => {
+  const padding = "\0".repeat(5 * 1024 * 1024);
+  const read = await readPdf(
+    doc([{ content: "BT /F1 12 Tf 40 700 Td (kept) Tj ET" }], {
+      objs: { 11: { data: "" }, 12: `<< /Title (padded) >>${padding}` },
+      trailer: "trailer\n<< /Root 1 0 R /Info 12 0 R >>\n",
+    }),
+  );
+  assert.equal(read.metadata.title, "padded");
+  assert.deepEqual(
+    read.notes.filter((n: any) => n.code === "over-bound"),
+    [],
+  );
+});

@@ -16,7 +16,7 @@
 1. **Text that mixes both quotation marks with ` #`** (`0c3kz4`): `kernel/grammar` gets an item that says whether a text can be carried, and `slice/inquiry` refuses such a note before it writes. An escape was the other choice. *Tradeoff:* a member must reword a rare note, against changing a format whose quoted text is literal. It waits for `slice/inquiry`; until then the write throws and nothing is lost in silence.
 2. **A content leg's document prefix** (`sxt8qr`): once the document's owner declares its kind, `slice/basis` accepts that prefix alone. Until then it keeps its list of refusals.
 
-Neither is recorded in harvest map §6 yet.
+Both are recorded in harvest map §6 item 318.
 
 ## Left for other packages
 
@@ -46,7 +46,7 @@ One question is for Bob: `FOR-BOB-slices-a.md`.
 3. **A document no finding rests on** (`vby91z`): refused by the check `evidence_unreached`, a timeline's source included. *Tradeoff:* a publisher must rest a finding on it, or give the timeline item the team's own record.
 4. **A leg on a standard, a connection or a calculation taken from a withheld source's document** (`0ntazy`, `qbvmsv`): it is lowered like any other. *Tradeoff:* more legs are lowered, against a way for such a source to earn a named one's grade.
 
-Like the first two, these are not in harvest map §6 yet.
+Like the first two, these are recorded in harvest map §6 item 318.
 
 ## Left open: `slice/case-document`, before `slice/case-preparation` and `tool/case-checker` are built
 

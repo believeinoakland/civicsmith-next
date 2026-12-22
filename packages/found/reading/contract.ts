@@ -107,6 +107,10 @@ export type PageUnread =
   | "undecoded"
   /** The page could not be reached in the file. */
   | "page-unreadable"
+  /** The PDF worker reached it and could not read it: alone, without its pictures, it is more than the worker holds at
+   *  once. No other reader gave text of it. */
+  // canon:pwc60v — A Worker has a 128 MB memory ceiling
+  | "page-over-bound"
   /** Its reader was ended by the platform each time it was tried, and the caller gave the page up. */
   | "reader-ended"
   /** The document is encrypted. */
@@ -389,7 +393,7 @@ export interface PdfWorkerAnswer {
   readonly pages: readonly {
     readonly page: number;
     readonly text: string;
-    readonly unread: "no-text-recovered" | "page-unreadable" | null;
+    readonly unread: "no-text-recovered" | "page-unreadable" | "page-over-bound" | null;
     // canon:8ghvb1 — Undetermined is a first-class answer
     readonly undetermined: number | null;
   }[];
