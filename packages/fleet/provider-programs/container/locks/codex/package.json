@@ -1,6 +1,6 @@
 {
   "private": true,
   "dependencies": {
-    "@cursor/sdk": "^1.6.1"
+    "@openai/codex": "0.179.0"
   }
 }

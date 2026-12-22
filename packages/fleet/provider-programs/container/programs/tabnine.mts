@@ -1,4 +1,4 @@
-import { type Adapter, byPasting, byWhole, geminiObject, together, written } from "../adapter.mts";
+import { type Adapter, byPasting, byWhole, geminiObject, together } from "../adapter.mts";
 
 /** Its settings are of the form of the Gemini CLI's, whose empty list of tools offers the model none. */
 const SETTINGS = JSON.stringify({ general: { enableAutoUpdate: false }, tools: { core: [] } });
@@ -11,7 +11,7 @@ export const adapter: Adapter = {
   keeps: [CREDENTIALS],
   files: { ".tabnine/agent/settings.json": SETTINGS },
   env: { NO_BROWSER: "true" },
-  signIn: (run) => byPasting(run, { argv: ["tabnine"] }, () => written(run, CREDENTIALS)),
+  signIn: (run) => byPasting(run, { argv: ["tabnine"] }, () => run.settled(CREDENTIALS)),
   answer: (run, ask) =>
     byWhole(
       run,

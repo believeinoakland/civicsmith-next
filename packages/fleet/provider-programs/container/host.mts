@@ -1,29 +1,41 @@
-// The program host: the server in a sign-in's container, reached only by the Durable Object that holds the sign-in. It
-// opens the sealed state for one request, runs the provider's program with it in a home folder made for that request,
-// passes on what the program answers, seals what changed, and deletes the folder. It logs nothing.
+// The program host: the server in a sign-in's container, which answers only the Durable Object that holds the sign-in. It
+// has the keyholder bring the program's files into a home folder made for one request, runs the provider's program with
+// them, passes on what the program answers, has what changed brought to the keyholder, and deletes the folder. It opens
+// none of those files, and logs nothing.
 
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { chown, mkdir, rm } from "node:fs/promises";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import type { AnswerEvent, AnswerFailure, AnswerUse } from "../contract.ts";
 import {
   HOST,
+  HOST_KEY_HEADER,
   type HostAsk,
   type HostFinished,
   type HostHealth,
-  type HostLine,
   type HostOpened,
+  type HostRef,
   type HostStopped,
   isFields,
   isText,
   parsed,
-  type Sealing,
   textOrNull,
 } from "../src/wire.ts";
 import type { Adapter, Heard, Run, SigningIn } from "./adapter.mts";
-import { Program, type Runs } from "./process.mts";
-import { areWhole, isSealing, open, type Packed, pack, put, readUnder, seal, unpack } from "./seal.mts";
+import {
+  asOne,
+  clearShared,
+  type Door,
+  holds,
+  isSettled,
+  Keeper,
+  placesIn,
+  put,
+  readWork,
+  SETTLED_MS,
+} from "./keeping.mts";
+import { Program, type Runs, TEMPORARY } from "./process.mts";
 
 export interface HostOptions {
   readonly program: string;
@@ -31,12 +43,18 @@ export interface HostOptions {
   readonly runs: Runs;
   /** The folder the home folders are made in. */
   readonly homes: string;
+  readonly door: Door;
+  /** What a request must bring: the object that started the container has it, and the program beside this has not. */
+  readonly key: string;
 }
 
 /** How often a running program's kept files are looked at: a token it renews may end the one sealed before. */
 const LOOK_MS = 2000;
-/** How long they must stay as they are to be taken: a file may be half written when it is read. */
-const SETTLED_MS = 100;
+/** The same for the file by which a sign-in is known to have ended, of which nothing else tells that it is whole. */
+const WRITTEN_MS = 500;
+/** How often the keyholder is tried once an answer has ended, and how long apart: what is not kept then is lost. */
+const TRIES = 3;
+const TRY_MS = 1000;
 /** How much of an answer waits for a worker that does not take it, in bytes. */
 const UNSENT_MAX = 8 * 1024 * 1024;
 const VERSION_MS = 60_000;
@@ -53,16 +71,22 @@ class Home implements Run {
     this.home = join(options.homes, randomUUID());
   }
 
-  /** Makes a home folder with the files of a sign-in in it, and then the program's settings, which are always this
-   *  build's: a program may have changed its own. */
-  static async make(options: HostOptions, files: Packed = []): Promise<Home> {
+  /** Makes a home folder with the files of a sign-in in it, where `keeper` has some, and then the program's settings, which
+   *  are always this build's: a program may have changed its own. Or says why the files could not be had. */
+  static async make(options: HostOptions): Promise<Home>;
+  static async make(options: HostOptions, keeper: Keeper): Promise<Home | "unknown" | "unreachable">;
+  static async make(options: HostOptions, keeper?: Keeper): Promise<Home | "unknown" | "unreachable"> {
     const made = new Home(options);
     const { user } = options.runs;
-    for (const folder of [made.home, join(made.home, "work")]) {
+    for (const folder of [made.home, join(made.home, "work"), join(made.home, TEMPORARY)]) {
       await mkdir(folder, { recursive: true, mode: 0o700 });
       if (user !== null) await chown(folder, user.uid, user.gid);
     }
-    await unpack(made.home, files, user);
+    const brought = await keeper?.restore(made.home);
+    if (brought === "unknown" || brought === "unreachable") {
+      await made.remove();
+      return brought;
+    }
     for (const [path, text] of Object.entries(options.adapter.files ?? {})) await made.write(path, text);
     return made;
   }
@@ -82,7 +106,15 @@ class Home implements Run {
   }
 
   read(path: string): Promise<string | null> {
-    return readUnder(this.home, path);
+    return readWork(this.home, path);
+  }
+
+  settled(path: string): Promise<boolean> {
+    return isSettled(this.home, path, WRITTEN_MS);
+  }
+
+  holds(path: string, text: string): Promise<boolean> {
+    return holds(this.home, path, text, this.options.runs.user);
   }
 
   async stop(): Promise<void> {
@@ -92,6 +124,7 @@ class Home implements Run {
   async remove(): Promise<void> {
     await this.stop();
     await rm(this.home, { recursive: true, force: true, maxRetries: 5 });
+    await clearShared(this.options.runs.user);
   }
 }
 
@@ -102,10 +135,11 @@ interface Answer {
 }
 
 class Host {
-  private signing: { readonly home: Home; readonly under: SigningIn } | null = null;
+  /** A sign-in under way; `done` once the program says it has ended and only its files are still to be kept. */
+  private signing: { readonly home: Home; readonly under: SigningIn; done: boolean } | null = null;
+  /** The end of a sign-in while it is made: whoever asks again meanwhile is given the same. */
+  private finishing: Promise<HostFinished> | null = null;
   private answering: Answer | null = null;
-  /** The last state sealed here, for a worker that did not hear of it. */
-  private sealed: string | null = null;
   private readonly options: HostOptions;
   private readonly found: Promise<string | null>;
 
@@ -133,6 +167,8 @@ class Host {
   }
 
   async open(): Promise<HostOpened> {
+    // Asked for in a home folder of its own, whose end clears the shared folders of all that is the program's.
+    await this.found;
     await this.drop();
     const home = await Home.make(this.options);
     const under = await this.options.adapter.signIn(home).catch(() => null);
@@ -140,22 +176,44 @@ class Host {
       await home.remove();
       return { ok: false, code: "no-sign-in-page" };
     }
-    this.signing = { home, under };
+    this.signing = { home, under, done: false };
     return { ok: true, page: under.page, codeToType: under.codeToType };
   }
 
-  async finish(code: string | null, sealing: Sealing): Promise<HostFinished> {
-    if (this.signing === null) return { ok: false, code: "sign-in-lapsed" };
-    const { home, under } = this.signing;
-    const stands = await under.finish(code).catch(() => "refused" as const);
-    if (stands === "waiting") return { ok: false, code: "sign-in-waiting" };
-    // Read once the program has ended, so that no file is half written.
-    await home.stop();
-    const files = stands === "done" ? await pack(home.home, this.options.adapter.keeps) : null;
+  private keeper(ref: HostRef): Keeper {
+    return new Keeper(this.options.door, ref, this.options.runs.user);
+  }
+
+  finish(ref: HostRef): Promise<HostFinished> {
+    this.finishing ??= this.end(ref).finally(() => {
+      this.finishing = null;
+    });
+    return this.finishing;
+  }
+
+  private async end(ref: HostRef): Promise<HostFinished> {
+    const { signing } = this;
+    if (signing === null) return { ok: false, code: "sign-in-lapsed" };
+    const { home, under } = signing;
+    const keeper = this.keeper(ref);
+    if (!signing.done) {
+      const stands = await under
+        .finish((into) => into.typedBy((input) => keeper.typeCode(input)))
+        .catch(() => "refused" as const);
+      if (stands === "waiting") return { ok: false, code: "sign-in-waiting" };
+      // Taken once the program has ended, so that no file is half written.
+      await home.stop();
+      signing.done = stands === "done";
+    }
+    const kept = signing.done
+      ? await keeper.keep(home.home, await placesIn(home.home, this.options.adapter.keeps))
+      : null;
+    // The sign-in stands with the provider and its files are here still: asked again, only they are tried.
+    if (kept === "unreachable") return { ok: false, code: "sign-in-waiting" };
     await this.drop();
-    return files === null || !areWhole(files)
-      ? { ok: false, code: "sign-in-refused" }
-      : { ok: true, sealed: seal(files, sealing) };
+    if (kept === "kept") return { ok: true };
+    // The provider accepted it, and the keyholder keeps it no more, or takes what the program wrote for no sign-in.
+    return { ok: false, code: kept === null ? "sign-in-refused" : "sign-in-lapsed" };
   }
 
   private async drop(): Promise<void> {
@@ -168,15 +226,15 @@ class Host {
     return this.answering !== null;
   }
 
-  /** Ends the answer under way, if any, once all it keeps is sealed. */
+  /** Ends the answer under way, if any, once all it keeps is with the keyholder. */
   async stop(): Promise<HostStopped> {
     this.answering?.over("cut-off");
     await this.answering?.ended;
-    return { ok: true, sealed: this.sealed };
+    return { ok: true };
   }
 
   /** Begins an answer, whose lines go to `to`. There is one at a time: two would spend one renewing token. */
-  ask(asked: HostAsk, to: (line: HostLine) => void): Answer {
+  ask(asked: HostAsk, to: (line: AnswerEvent) => void): Answer {
     let over: (code: AnswerFailure) => void = () => {};
     const cut = new Promise<AnswerFailure>((resolve) => {
       over = resolve;
@@ -194,28 +252,31 @@ class Host {
 
   private async answer(
     asked: HostAsk,
-    to: (line: HostLine) => void,
+    to: (line: AnswerEvent) => void,
     ends: { readonly over: (code: AnswerFailure) => void; readonly cut: Promise<AnswerFailure> },
   ): Promise<AnswerEvent> {
     const { adapter } = this.options;
-    const files = open(asked.sealed, asked);
-    if (files === null) return { kind: "failed", code: "signed-out", use: null };
-    const home = await Home.make(this.options, files);
+    const keeper = this.keeper(asked);
+    const home = await Home.make(this.options, keeper);
+    if (typeof home === "string") {
+      return { kind: "failed", code: home === "unknown" ? "signed-out" : "cut-off", use: null };
+    }
     let use: AnswerUse | null = null;
-    let kept = files;
-    const packed = () => pack(home.home, adapter.keeps).catch(() => null);
-    /** Seals the kept files anew where they changed. Files that are gone, or not whole, are not taken for a sign-in. */
-    const look = async (): Promise<void> => {
-      const now = await packed();
-      const said = JSON.stringify(now);
-      if (now === null || said === JSON.stringify(kept) || !areWhole(now, kept)) return;
-      await new Promise((resolve) => setTimeout(resolve, SETTLED_MS));
-      if (JSON.stringify(await packed()) !== said) return;
-      kept = now;
-      this.sealed = seal(now, asked);
-      to({ kind: "sealed", sealed: this.sealed });
+    const places = () => placesIn(home.home, adapter.keeps);
+    let seen = asOne(await places());
+    /** Has the files kept anew where they changed; false when the keyholder did not answer. It refuses files that are gone
+     *  or not whole, which are no sign-in. */
+    const look = async (): Promise<boolean> => {
+      const now = await places();
+      const said = asOne(now);
+      if (said === seen) return true;
+      await pause(SETTLED_MS);
+      if (asOne(await places()) !== said) return true;
+      if ((await keeper.keep(home.home, now)) === "unreachable") return false;
+      seen = said;
+      return true;
     };
-    let looking: Promise<void> = Promise.resolve();
+    let looking: Promise<unknown> = Promise.resolve();
     const looks = setInterval(() => {
       looking = looking.then(look);
     }, LOOK_MS);
@@ -236,8 +297,8 @@ class Host {
     }
     clearInterval(looks);
     await home.stop();
-    await looking;
-    await look();
+    await looking.catch(() => {});
+    for (let tries = 1; !(await look()) && tries < TRIES; tries++) await pause(TRY_MS);
     await home.remove();
     return end.kind === "text" ? end : { ...end, use };
   }
@@ -246,7 +307,7 @@ class Host {
   private async hear(
     home: Home,
     asked: HostAsk,
-    to: (line: HostLine) => void,
+    to: (line: AnswerEvent) => void,
     { over, cut }: { readonly over: (code: AnswerFailure) => void; readonly cut: Promise<AnswerFailure> },
     uses: (use: AnswerUse) => void,
   ): Promise<AnswerEvent> {
@@ -274,13 +335,13 @@ class Host {
     }
   }
 
-  async signOut(sealed: string, sealing: Sealing): Promise<{ readonly ok: boolean }> {
+  async signOut(ref: HostRef): Promise<{ readonly ok: boolean }> {
     await this.stop();
     await this.drop();
     const { adapter } = this.options;
-    const files = adapter.signOut === null ? null : open(sealed, sealing);
-    if (adapter.signOut === null || files === null) return { ok: false };
-    const home = await Home.make(this.options, files);
+    if (adapter.signOut === null) return { ok: false };
+    const home = await Home.make(this.options, this.keeper(ref));
+    if (typeof home === "string") return { ok: false };
     try {
       if (typeof adapter.signOut === "function") return { ok: await adapter.signOut(home) };
       const program = home.start({ argv: adapter.signOut }).listen();
@@ -295,14 +356,24 @@ class Host {
   }
 }
 
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** What opens a sign-in's files, in a form that a header of a request can carry; or null. */
+function refOf(v: Readonly<Record<string, unknown>>): HostRef | null {
+  const { signIn, member, holder } = v;
+  const isPart = (part: unknown): part is string => isText(part) && /^[\w-]+$/.test(part);
+  return isPart(signIn) && isPart(member) && isPart(holder) ? { signIn, member, holder } : null;
+}
+
 /** A request to answer, or null when it is not one this build sends. */
 function hostAskOf(v: Readonly<Record<string, unknown>>): HostAsk | null {
-  const { sealed, ask, answerMs, silenceMs } = v;
+  const { ask, answerMs, silenceMs } = v;
+  const ref = refOf(v);
   const isTime = (ms: unknown): ms is number => typeof ms === "number" && ms > 0;
-  if (!isSealing(v) || !isText(sealed) || !isTime(answerMs) || !isTime(silenceMs) || !isFields(ask)) return null;
+  if (ref === null || !isTime(answerMs) || !isTime(silenceMs) || !isFields(ask)) return null;
   const { instructions, prompt, model } = ask;
   if (!isText(instructions) || !isText(prompt) || !textOrNull(model)) return null;
-  return { key: v.key, bound: v.bound, sealed, ask: { instructions, prompt, model }, answerMs, silenceMs };
+  return { ...ref, ask: { instructions, prompt, model }, answerMs, silenceMs };
 }
 
 const json = (to: ServerResponse, body: object, status = 200): void => {
@@ -311,26 +382,30 @@ const json = (to: ServerResponse, body: object, status = 200): void => {
 
 export function createHost(options: HostOptions): Server {
   const host = new Host(options);
+  const key = Buffer.from(options.key);
+  const isKey = (given: unknown): boolean => {
+    const it = Buffer.from(String(given ?? ""));
+    return it.length === key.length && timingSafeEqual(it, key);
+  };
   return createServer((from, to) => {
+    // Whatever runs in the container can call this server too.
+    if (!isKey(from.headers[HOST_KEY_HEADER])) return json(to, { ok: false }, 403);
     void (async () => {
       const chunks: Buffer[] = [];
       for await (const chunk of from) chunks.push(chunk as Buffer);
       const asked = parsed(Buffer.concat(chunks).toString("utf8") || "{}");
       if (from.url === HOST.health) return json(to, await host.health());
       if (from.method !== "POST" || !isFields(asked)) return json(to, { ok: false }, 404);
+      const ref = refOf(asked);
       switch (from.url) {
         case HOST.open:
           return json(to, await host.open());
         case HOST.stop:
           return json(to, await host.stop());
         case HOST.finish:
-          return isSealing(asked)
-            ? json(to, await host.finish(typeof asked.code === "string" ? asked.code : null, asked))
-            : json(to, { ok: false }, 400);
+          return ref === null ? json(to, { ok: false }, 400) : json(to, await host.finish(ref));
         case HOST.signOut:
-          return isSealing(asked) && typeof asked.sealed === "string"
-            ? json(to, await host.signOut(asked.sealed, asked))
-            : json(to, { ok: false }, 400);
+          return ref === null ? json(to, { ok: false }, 400) : json(to, await host.signOut(ref));
         case HOST.ask: {
           const ask = hostAskOf(asked);
           if (ask === null) return json(to, { ok: false }, 400);
@@ -342,7 +417,7 @@ export function createHost(options: HostOptions): Server {
             to.write(`${JSON.stringify(line)}\n`);
             if (to.writableLength > UNSENT_MAX) answer.over("cut-off");
           });
-          // Nobody hears it any more: a program that went on would renew the sign-in unheard.
+          // Nobody hears it any more.
           to.once("close", () => answer.over("cut-off"));
           await answer.ended;
           to.end();

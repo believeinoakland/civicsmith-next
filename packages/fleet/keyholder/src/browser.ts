@@ -1,14 +1,20 @@
 // The keyholder's public address: what a browser brings from a provider's page, or from the form a person fills in. It
 // serves no page and answers no token. Every answer sends the browser on to the main program, or is empty.
 
-import type { GiveCode, KeyGiveCode, KeyReturned, ProviderRow, Returned } from "../contract.ts";
+import type { GiveCode, KeyGiveCode, KeyReturned, ProgramReturned, ProviderRow, Returned } from "../contract.ts";
 import { workerConfiguration } from "./configuration.ts";
 import type { Brought, Deps, Settings } from "./deps.ts";
 import { FORM_MAX_BYTES } from "./limits.ts";
-import { isStorePlace, isTestName } from "./wire.ts";
+import { isProgramSignInName, isStorePlace, isTestName } from "./wire.ts";
 
-/** Where each form is sent: a connection's, a key for the gateway's store, and a test's key. */
-export const GIVE_PATHS = { connection: "/give", store: "/give-key", test: "/give-test" } as const;
+/** Where each form is sent: a connection's, a key for the gateway's store, a test's key, and the code of a sign-in in a
+ *  provider's own program. */
+export const GIVE_PATHS = {
+  connection: "/give",
+  store: "/give-key",
+  test: "/give-test",
+  program: "/give-code",
+} as const;
 export const FORM = { ticket: "ticket", given: "given" } as const;
 
 /** On every answer: nothing of it is kept, framed or run, and the address, with what it carries, is told to nobody. */
@@ -41,6 +47,7 @@ export async function answerBrowser(deps: Deps, request: Request): Promise<Respo
     const ticket = form.get(FORM.ticket) ?? "";
     const given = form.get(FORM.given) ?? "";
     if (pathname === GIVE_PATHS.connection) return finish(deps, settings, ticket, { by: "form", given });
+    if (pathname === GIVE_PATHS.program) return codeToProgram(deps, settings, ticket, given.trim());
     return pathname === GIVE_PATHS.store
       ? keyToStore(deps, settings, ticket, given.trim())
       : keyToTest(deps, settings, ticket, given.trim());
@@ -102,10 +109,20 @@ async function keyToTest(deps: Deps, settings: Settings, ticket: string, key: st
   return onward(settings, { test: says.test, ...keyGiven(given) });
 }
 
+async function codeToProgram(deps: Deps, settings: Settings, ticket: string, code: string): Promise<Response> {
+  const says = await settings.sealer.slipSays("program", ticket);
+  if (says === null || !isProgramSignInName(says.signIn)) return onward(settings, { refused: "ticket-unknown" });
+  const given = await deps.programSignIn(says.signIn).give(says.signIn, ticket, code);
+  return onward(settings, {
+    signIn: says.signIn,
+    ...(given.ok ? { given: "true" as const } : { refused: given.code }),
+  });
+}
+
 const keyGiven = (given: { readonly ok: true } | { readonly ok: false; readonly code: KeyGiveCode }) =>
   given.ok ? ({ given: "true" } as const) : { refused: given.code };
 
-function onward(settings: Settings, returned: Returned | KeyReturned): Response {
+function onward(settings: Settings, returned: Returned | KeyReturned | ProgramReturned): Response {
   const url = new URL(settings.returnTo);
   for (const [name, value] of Object.entries(returned)) url.searchParams.set(name, value);
   return new Response(null, { status: 303, headers: { ...HEADERS, location: url.href } });

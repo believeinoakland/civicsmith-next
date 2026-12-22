@@ -6,7 +6,16 @@
     "types": ["@cloudflare/workers-types", "node"]
   },
   "include": ["**/*.ts"],
-  "exclude": ["client.ts", "configuration.ts", "limits.ts", "providers.ts", "test-client.ts", "wire.ts"],
+  "exclude": [
+    "client.ts",
+    "configuration.ts",
+    "limits.ts",
+    "program-client.ts",
+    "program-reach.ts",
+    "providers.ts",
+    "test-client.ts",
+    "wire.ts"
+  ],
   "references": [
     {
       "path": ".."

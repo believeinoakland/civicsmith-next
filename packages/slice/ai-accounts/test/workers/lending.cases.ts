@@ -255,7 +255,8 @@ export const Cases = casesObject({
       const { hold } = value(await ask(cyd, "cyd"));
       const which = { for: { account }, way: "program", password: PASSWORD, told: [NORTH], limitsTold: LIMITS };
       const { signIn } = (await w.done(bob, beginSignIn, which as never)) as SignInShown;
-      const { account: signed } = await w.done(bob, finishSignIn, { signIn, code: "c" });
+      w.programs.gave();
+      const { account: signed } = await w.done(bob, finishSignIn, { signIn });
       assert.deepEqual([signed.way, signed.lentTo], ["program", []]);
       refusedWith(await lend(), "not_lendable");
       refusedWith(await ask(cyd, "cyd"), "no_account");
