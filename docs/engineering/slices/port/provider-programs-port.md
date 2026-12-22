@@ -1,5 +1,71 @@
 # `fleet/provider-programs`: port report
 
+## Item 361: nothing outside the keyholder carries or opens a provider's token (22 December 2026, `claude/s-provider-tokens`)
+
+**It can be done, and is built.** The file's older parts describe the package before this.
+
+### What was found
+| Question | Answer | Seen in |
+|---|---|---|
+| Can the platform let HTTPS out by name without ending it? | No. With the internet off, only traffic an intercept handles leaves, and an intercept ends TLS | [outbound traffic](https://developers.cloudflare.com/containers/configuration/outbound-traffic/) |
+| Could a Worker relay the encrypted bytes? | Not to every provider: sockets to Cloudflare's own addresses are blocked | [TCP sockets](https://developers.cloudflare.com/workers/runtime-apis/tcp-sockets/) |
+| Inside the container, by server name? | Yes on Linux, tried here with own servers: the relay saw no token, and nothing else got out. But a path can't be held (`/repos/private` was reached), and neither can another host named inside. The internet must be on, so the wall is inside the machine it guards | trial |
+| Can the intercept's handler be another Worker? | Yes: "Worker entrypoint or service binding" | [container API](https://developers.cloudflare.com/containers/api/durable-object-container/#interceptoutboundhttps) |
+| Can the platform keep the files itself? | A snapshot gives back only a handle. But it is a beta, is tied to one image (each update would mean signing in again), a Worker can't delete one, and it lapses after 30 days unused | [snapshots](https://developers.cloudflare.com/containers/guides/snapshots/) |
+| Could Cloudflare's Secrets Store or AI Gateway hold them? | No. A program can't write a renewed token to the store, and the gateway adds fixed keys to calls and runs no program's sign-in | [Secrets Store](https://developers.cloudflare.com/secrets-store/integrations/workers/), [stored keys](https://developers.cloudflare.com/ai-gateway/configuration/bring-your-own-keys/) |
+
+### What was built
+- **The container's only way out is the keyholder's door**, bound to the platform directly. It judges host and path, and sends the request on. The old `Gate` is gone.
+- **The keyholder keeps the sign-in's files**, sealed under its key and the member's secret. `curl`, run as the program's user, carries them; our host looks at a file's place, size and time, never in it.
+- **A pasted code goes by the keyholder's form.** This was not in the task: Devin's page gives the token itself, and it passed through the main program. A code sent the old way is refused (`code-by-form`).
+- **Cursor's command no longer reads the key**: the library finds it itself.
+- **Offered:** Codex (`codex exec`, `codex login --device-auth`) and Z.ai's ZCode are new, each with two of its provider's sentences in `words`. **Not offered:** ByteDance's is removed; Kiro and Augment were never there. Sign in with ChatGPT stays off, being unregistered.
+- **Off by default:** with no `PROGRAMS`, or without the keyholder's doors, no program runs. Tested.
+
+### How far it is proved
+- Real `curl` against the keyholder in workerd, over a binding with `props`: files went and came back whole; another holder got nothing.
+- Codex 0.179.0, unmodified, in the image built here, by the real host: signed in, answered, was cut, tried a tool, met a limit, signed out, against own servers. The other images were not rebuilt.
+- ZCode was only read in its source. Its provider publishes no built program, so who installs it supplies the file.
+- **Not proved: Cloudflare's platform.** That it hands a container's requests to another Worker's entrypoint with its `props` is its documentation's word. Try it on the first deployment.
+
+### The limit that remains
+**Whoever owns a container can run any command in it**, so our Worker could read the files if it were changed to. It does not, and its type leaves those calls out. Only putting the container under the keyholder itself would make that a wall. *Cost:* the keyholder stops being very small. *Recommend:* leave it, and tell members the keyholder's two limits for these plans too.
+
+### Tests
+85 pass here and 88 in the keyholder. Of the 62 tests written here, 45 are as they were, 14 now assert the same of files kept by the keyholder, and 3 went: the gate's two are in the keyholder's tests, and the worker's own sealing is no more. Added: 6 here, a run of each new program, and 9 in the keyholder. No test calls a provider.
+
+### Contract changes
+| Item | Change | Used by |
+|---|---|---|
+| keyholder: `programSignIns`, `programDoor`, `programReach`, `ProgramReturned`, a setting `PROGRAM_SIGN_INS`, four `workerConfiguration` fields | new | this package |
+| `SignInOpened.give`, `ProgramFacts.words`, `modelTaken`, `programsConfiguration` | new | `slice/ai-accounts` (`programCatalog`, `openSignIn`) |
+| `finishSignIn`: `code` optional, a string refused `code-by-form`; `model-not-taken` | new codes | `slice/ai-accounts` |
+| `seal-key-missing` → `keyholder-missing`; `ProgramsVersion.sealKey` → `keyholder` | renamed; `SEAL_KEY` is gone | `slice/ai-accounts`, in a test |
+
+Two lines of `slice/ai-accounts`' test fixtures were changed so that it type-checks. Its tests were not run.
+
+### What others must change
+- **`slice/ai-accounts`:** show `words` before connecting; for `code-pasted`, draw `give` and stop taking the code; on return, match `ProgramReturned.signIn` to its own row; pass no model where `modelTaken` is false. Until then those plans can't connect.
+- **The main program's return page:** reads `signIn` with `given` or `refused`.
+- **Distribution:** the bindings in `programsConfiguration`, and the keyholder's new class.
+- **Canon, not folded:** `3z91de` (the sealing key), `rkzt3a` and `sppjdb` (the keyholder now also serves these programs), `wrnn3d` ("for any other provider the keyholder is used").
+
+### Notices taken
+Here: `n40d8k655`, `nnhh5q0p6`, `n659vdnww`, `n1rz20jnb`. Keyholder: `n9jb0z54d`, `nab085s05`, `npq314b46`.
+
+### Decisions, with tradeoffs
+1. **The door is in the keyholder, not a relay by name.** *Cost:* the keyholder sees these requests, prompts included. *For:* paths stay held; Copilot's token reaches repositories and ChatGPT's reaches conversations.
+2. **One binding for each program.** *Cost:* 19 bindings. *For:* no caller can say which program it is.
+3. **Files not taken at once are tried again;** a renewal lost after three tries means signing in again.
+4. **An ended sign-in the keyholder didn't erase is asked for again**, after a minute and then hourly.
+
+### Question
+**Technical:** Mistral's and Tabnine's plans may be used "only while the person is present" (`PROVIDERS.md`). Nothing here knows whether anyone is. *Recommend* that `slice/ai-accounts` refuse them for unattended work.
+
+---
+
+## The first port, as it was reported
+
 22 December 2026, branch `claude/s-provider-programs`. New package, contract first. The old code has nothing like it, so no old test was kept or dropped; its file scanner's layout was followed.
 
 ## Done
