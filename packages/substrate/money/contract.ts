@@ -234,8 +234,8 @@ export const registerBindingResolver: (money: Money, resolver: BindingResolver) 
 export type HypothesisTest = (id: Id<string>) => boolean;
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/inquiry`'s test. No fact, check's parameter or detector names a hypothesis in any field; until the test is
- *  filled, none of them is written. */
+ *  `slice/understanding`'s test, which judges an id by its form alone and reads no row. No fact, check's parameter or
+ *  detector names a hypothesis in any field; until the test is filled, none of them is written. */
 // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
 export const registerHypothesisTest: (money: Money, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;

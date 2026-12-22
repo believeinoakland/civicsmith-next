@@ -270,9 +270,10 @@ export const registerOverlapKinds: (ties: Ties, kinds: readonly RelationshipKind
 export type HypothesisTest = (id: Id<string>) => boolean;
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/inquiry`'s test, as time's is. A member's connection is a world fact held as a row the record's gate does not
- *  see, so `assertConnection` refuses an end that names a hypothesis; until the test is filled, it refuses
- *  `hypotheses_unreadable`. Every other act ties takes cites passages of captured documents, which no hypothesis is. */
+ *  `slice/understanding`'s test, as time's is, which judges an id by its form alone and reads no row. A member's
+ *  connection is a world fact held as a row the record's gate does not see, so `assertConnection` refuses an end that
+ *  names a hypothesis; until the test is filled, it refuses `hypotheses_unreadable`. Every other act ties takes cites
+ *  passages of captured documents, which no hypothesis is. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const registerHypothesisTest: (ties: Ties, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;

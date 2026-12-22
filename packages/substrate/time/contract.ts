@@ -251,8 +251,9 @@ export const registerGoverningLines: (time: Time, kinds: readonly RelationshipKi
 export type HypothesisTest = (id: Id<string>) => boolean;
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/inquiry`'s test. Every act that writes a world fact (an attestation, a participant, a relation, a placement)
- *  refuses one citing a hypothesis; until the test is filled, such acts are refused `hypotheses_unreadable`. */
+ *  `slice/understanding`'s test, which judges an id by its form alone and reads no row. Every act that writes a world
+ *  fact (an attestation, a participant, a relation, a placement) refuses one citing a hypothesis; until the test is
+ *  filled, such acts are refused `hypotheses_unreadable`. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const registerHypothesisTest: (time: Time, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;

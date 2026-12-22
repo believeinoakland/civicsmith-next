@@ -301,8 +301,9 @@ export const registerRosterSource: (
 export type HypothesisTest = (id: Id<string>) => boolean;
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/inquiry`'s test. A line (a member's declared tie included), an identity claim, a person fact or a check naming
- *  a hypothesis anywhere is refused, and until the test is filled every such write is refused. */
+ *  `slice/understanding`'s test, which judges an id by its form alone and reads no row. A line (a member's declared tie
+ *  included), an identity claim, a person fact or a check naming a hypothesis anywhere is refused, and until the test
+ *  is filled every such write is refused. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const registerHypothesisTest: (organisations: Organisations, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
