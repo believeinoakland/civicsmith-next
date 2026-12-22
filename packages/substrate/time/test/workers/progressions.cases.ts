@@ -240,7 +240,8 @@ export const Cases = casesObject({
       const place = async (key: string, item: string, body = council) =>
         wrote(w, placeInStage, { progression: "ordinance", entity: body, stage: key, item });
       await place("notice", (await event(w, "statement", "2026-12-10")).id);
-      const same = await place("hearing", (await event(w, "hearing", "2026-12-10")).id);
+      const hearing = await event(w, "hearing", "2026-12-10");
+      const same = await place("hearing", hearing.id);
       assert.deepEqual(
         same.stages.map((r) => [r.stage, r.state, r.why]).slice(0, 2),
         [
@@ -249,6 +250,12 @@ export const Cases = casesObject({
         ],
         "the same day at day precision settles no order",
       );
+      // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+      for (const status of ["postponed", "canceled"]) {
+        await wrote(w, setStatus, { event: hearing.id, status, attestation: testimony("The notice says so.") });
+        const off = value(await act(w, readInstance, { progression: "ordinance", entity: council })).stages[1];
+        assert.deepEqual([off?.state, off?.why], ["present", null], "a day it did not happen on orders nothing");
+      }
       const board = await entity(w, "body", "Parks Board");
       await place("notice", (await event(w, "statement", "2030-03-01")).id, board);
       const later = await place("hearing", (await event(w, "hearing", "2030-03-05")).id, board);

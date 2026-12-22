@@ -549,10 +549,10 @@ export type Attribution = "team" | "project" | "cover" | "name";
 
 /** A line: its id, kind and ends; its role, capacity (`holds` alone) and title as the basis words it; its validity in
  *  the common form, a bound being a date or the event that bounds it (an appointment, a departure), with no date while
- *  that event is put off and its new day not known, or is canceled (`substrate/time`'s `dateGiven`), a missing end "not stated" and
- *  never "current"; its basis; its grade in two parts, who asserts it and how each end resolved, never combined; for a
- *  member's declared tie, the attribution its disclosure takes; who recorded it and when, marked machine-written where
- *  a rule wrote it; and its withdrawal, or `null`. It holds no amount. */
+ *  that event is put off and its new day not known, or is canceled (`substrate/time`'s `dateGiven`), a missing end "not
+ *  stated" and never "current"; its basis; its grade in two parts, who asserts it and how each end resolved, never
+ *  combined; for a member's declared tie, the attribution its disclosure takes; who recorded it and when, marked
+ *  machine-written where a rule wrote it; and its withdrawal, or `null`. It holds no amount. */
 // canon:8b4704 — Line
 // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
 // canon:xw2sj3 — Two-part grade
@@ -1604,8 +1604,9 @@ export type CheckNoticed = {
 
 /** A check version whose last completed run did not read everything the record holds: the entities of whom it read the
  *  first 500 lines, events or money facts at one end and not the rest, so that what rests on the rest was not checked.
- *  An entity is named only where the call itself may see more than 500, since to anyone else it would tell of what they
- *  may not see. */
+ *  An entity is named only where the call itself may see more than 500, and what led the check to it, since to anyone
+ *  else it would tell of what they may not see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:m3nb22 — A count is a disclosure
 export type CheckCut = { readonly check: CheckId; readonly version: number; readonly of: readonly EntityId[] };

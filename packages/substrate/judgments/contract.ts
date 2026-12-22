@@ -460,14 +460,14 @@ export const TREATMENTS: readonly Treatment[] = TREATMENTSImpl;
 export const ENDING_TREATMENTS: readonly Treatment[] = ENDING_TREATMENTSImpl;
 
 /** Until when a stay holds: a date at day precision with the passage of the later judgment's held text that states it,
- *  an event whose date ends it (none while it is put off and its new day not known, or once it is canceled), or not stated, which reads "not
- *  stated in the record", never "until lifted". The stay holds on the days from its effective date to the day before
- *  its end. A treatment's detail is this for a stay and `null` for every other treatment. Judgments names the event,
- *  and the date and its passage, to the core (`NamedDetail`), so a treatment read by a viewer `eventOf` refuses the
- *  event answers `{ event: null }`, and one read by a viewer who may not read the passage `{ date: null, cites: null
- *  }`; such a stay's end is read as not stated. A stay proposed (`proposeToNorms`) is held to the same checks: a dated
- *  end's passage outside the later judgment's held text is refused `detail_refused` (`passage_not_in_text`) when
- *  proposed and again when taken up. */
+ *  an event whose date ends it (none while it is put off and its new day not known, or once it is canceled), or not
+ *  stated, which reads "not stated in the record", never "until lifted". The stay holds on the days from its effective
+ *  date to the day before its end. A treatment's detail is this for a stay and `null` for every other treatment.
+ *  Judgments names the event, and the date and its passage, to the core (`NamedDetail`), so a treatment read by a
+ *  viewer `eventOf` refuses the event answers `{ event: null }`, and one read by a viewer who may not read the passage
+ *  `{ date: null, cites: null }`; such a stay's end is read as not stated. A stay proposed (`proposeToNorms`) is held
+ *  to the same checks: a dated end's passage outside the later judgment's held text is refused `detail_refused`
+ *  (`passage_not_in_text`) when proposed and again when taken up. */
 // canon:qzdqd7 — Whether a decision still stands depends on the viewer
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 export type StayUntil =

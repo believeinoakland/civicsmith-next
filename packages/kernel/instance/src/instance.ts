@@ -187,8 +187,8 @@ function writeChoice(store: PackageStore, actor: Actor, choice: ProfileChoice): 
   });
 }
 
-/** Takes instance's store handle, its ops hold, the probe of its parts and the clock, provides every op, and returns the
- *  hold. */
+/** Takes instance's store handle, its ops hold, the probe of its parts and the clock, provides every op, and returns
+ *  the hold. */
 export function startInstance(
   store: PackageStore,
   ops: PackageOps,

@@ -14,8 +14,9 @@ const table = (
   key: readonly string[],
   bundleColumn: string | null,
   migrations: readonly Migration[],
+  purge: "clear" | "exempt" = "clear",
 ): TableDeclaration =>
-  must(declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn, migrations }), `the table ${name}`);
+  must(declareTable({ name, mode, key, purge, exportClass, bundleColumn, migrations }), `the table ${name}`);
 
 /** Every entity: its id, kind and label, the label folded, who registered it and when. An entity is never changed or
  *  removed. */
@@ -149,6 +150,20 @@ export const CHANGE = table(
   created((t) => [sql`CREATE TABLE ${t} (position INTEGER NOT NULL, entity TEXT NOT NULL)`]),
 );
 
+/** The last position given in the feed of changed resolutions, as one row. It holds no content and outlives a purge of
+ *  the whole store, which clears the rows that hold positions, so none is given again; an export carries it, so that
+ *  none is in a copy put back. */
+// canon:dcw5xt — An id carries no count and is never issued again
+export const LAST_POSITION = table(
+  "last_position",
+  "exported",
+  "mutable",
+  [],
+  null,
+  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), position INTEGER NOT NULL)`]),
+  "exempt",
+);
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ENTITY,
   ALIAS,
@@ -159,4 +174,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RESOLUTION,
   DISPUTE,
   CHANGE,
+  LAST_POSITION,
 ]);

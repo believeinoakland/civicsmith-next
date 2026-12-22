@@ -264,12 +264,13 @@ export const Cases = casesObject({
         best.map(({ id, from, to }) => ({ connection: id, from, to })),
         [made?.strongest],
       );
-      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      for (let n = 0; n < 2; n += 1) value(await act(w, deriveThrough, { entity: person, bound: null }));
       const kept = derivationsMade(w.ties, null, 10).next;
       assert.ok(Number(kept) > 1_000_000, "the clock's, not a number of derivations");
       await w.purgeWhole();
       assert.deepEqual(derivationsMade(w.ties, null, 10), { derivations: [], next: null });
-      w.clock.advance(1000);
+      // The positions given in one millisecond ran ahead of the clock, which has not yet passed the last.
+      w.clock.advance(1);
       value(await act(w, deriveThrough, { entity: await pat(w), bound: null }));
       assert.deepEqual(
         derivationsMade(w.ties, kept, 10).derivations.map((one) => one.pairs),

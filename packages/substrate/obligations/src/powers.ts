@@ -90,7 +90,8 @@ function eventIn(when: AsJson<DateTime> | null, from: string | null, to: string 
   );
 }
 
-/** Where an event falls, for ordering: its earliest instant, or none for one placed nowhere, as one put off or canceled is. */
+/** Where an event falls, for ordering: its earliest instant, or none for one placed nowhere, as one put off or canceled
+ *  is. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 function startOf(event: Event): number | null {
   const when = placeOf(event);
@@ -100,7 +101,8 @@ function startOf(event: Event): number | null {
 }
 
 /** The events a power has acts on that the call may see, dated within the days or placed nowhere (one put off with no
- *  new day known, or canceled, among them), oldest first and those placed nowhere last, each with the latest act on it. */
+ *  new day known, or canceled, among them), oldest first and those placed nowhere last, each with the latest act on
+ *  it. */
 function usesOf(
   state: ObligationsState,
   ctx: CallContext,

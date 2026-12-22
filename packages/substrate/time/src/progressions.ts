@@ -49,7 +49,16 @@ import {
 } from "./declare.ts";
 import { inTransaction } from "./event-acts.ts";
 import { limitOk, PAGE_MAX } from "./event-reads.ts";
-import { entityHeld, eventIdOf, eventView, hypothesisFence, isMember, seenStanding, standing } from "./events.ts";
+import {
+  dateGiven,
+  entityHeld,
+  eventIdOf,
+  eventView,
+  hypothesisFence,
+  isMember,
+  seenStanding,
+  standing,
+} from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
 import type { OpenToTeam } from "./open-to-team.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -307,7 +316,7 @@ function placedItem(
     const governs = view.attestations.find((one) => one.governs);
     return {
       id: item,
-      when: view.when as DateTime | null,
+      when: dateGiven(view) as DateTime | null,
       canceled: view.status === "canceled",
       putOff: view.putOff,
       grade: governs === undefined ? { scale: "connection", letter: null } : hopGrade(governs.grade),
@@ -470,7 +479,7 @@ function readStages(
       return read({ state: "not_yet_due", due: null, why: null, level: null });
     // A meeting put off did not happen on the day it still holds, so nothing is counted from that day.
     // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-    const anchor = anchors.find((item) => item.when !== null && !item.putOff);
+    const anchor = anchors.find((item) => item.when !== null);
     if (anchor === undefined || anchor.when === null) {
       const why = anchors.some((item) => item.putOff) ? "anchor_postponed" : "anchor_undated";
       return read({ state: "undetermined", due: null, why, level: null });

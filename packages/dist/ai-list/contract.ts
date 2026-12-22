@@ -167,9 +167,9 @@ export type ResultSource =
 /** One test's result as whoever opened and scored it states it: where it comes from; the AI, by one id for every test
  *  of it, listed or not, with its name; the provider, the host and the exact version tested, since another version is
  *  another AI and its results are never this one's; the day it was tested; the team's name, only where the sealed results
- *  say that the team agreed to be named, and published only once checked with it (`checkName`); the names the AI answered under; and what was measured, as `found/ai-gate`
- *  measures it, with every answer held, on its own invented items or, for a run of Civicsmith's own alone, on real public
- *  matters. It holds no conversation. */
+ *  say that the team agreed to be named, and published only once checked with it (`checkName`); the names the AI
+ *  answered under; and what was measured, as `found/ai-gate` measures it, with every answer held, on its own invented
+ *  items or, for a run of Civicsmith's own alone, on real public matters. It holds no conversation. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 // canon:npzxaq — Results other teams sent
 export type ResultGiven = {
@@ -289,12 +289,12 @@ export type ListActs = {
    *  taken from it but worked out from what was measured, by the pass marks in force whenever a list is made. The list's
    *  results join what counting tests measured of an AI, part by part, within one version of the gate, the one the part's
    *  newest test was made at; an older result joins once it is recorded again at that version, which it is only where
-   *  that version says that it still scores the set the result was made on (`found/ai-gate`'s `SETS_SCORED`). A set of items asked twice
-   *  counts once, as the newest test asked it, and a test that did not finish a part is joined only where none did. An
-   *  AI's own listing goes by the newest of Civicsmith's own tests that rated each part. The same source recorded
-   *  again takes the place of what was recorded of it, as when a corrected scorer reads it again. A result counts for
-   *  six months from its day, and in an AI's own listing however old it is. Sealed results are kept as long as their
-   *  result counts, and then removed. A challenge stays used even where its result
+   *  that version says that it still scores the set the result was made on (`found/ai-gate`'s `SETS_SCORED`). A set of
+   *  items asked twice counts once, as the newest test asked it, and a test that did not finish a part is joined only
+   *  where none did. An AI's own listing goes by the newest of Civicsmith's own tests that rated each part. The same
+   *  source recorded again takes the place of what was recorded of it, as when a corrected scorer reads it again. A
+   *  result counts for six months from its day, and in an AI's own listing however old it is. Sealed results are kept
+   *  as long as their result counts, and then removed. A challenge stays used even where its result
    *  is discarded or recorded again under another. */
   // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
   // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part

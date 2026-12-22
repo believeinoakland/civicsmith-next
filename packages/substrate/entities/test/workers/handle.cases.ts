@@ -404,5 +404,15 @@ export const Cases = casesObject({
       const one = resolutionsChangedAfter(w.entities, null, 1);
       assert.deepEqual([one.entities, resolutionsChangedAfter(w.entities, one.next, 10).entities], [[a], [b, a, c]]);
       assert.ok(Number(one.next) > 1_000_000, "the clock's, not the first number");
+      // The changes made in one millisecond ran ahead of the clock, which has not yet passed the last.
+      await w.purgeWhole();
+      w.clock.advance(1);
+      const anew = await entity(w, "person", "Alpha");
+      value(await act(w, resolve, { document: D1, references: [ref(D1, "x", null, "Alpha")] }));
+      assert.deepEqual(
+        resolutionsChangedAfter(w.entities, rest.next, 10).entities,
+        [anew],
+        "a reader that kept its place through a purge of the whole store misses none",
+      );
     },
 });

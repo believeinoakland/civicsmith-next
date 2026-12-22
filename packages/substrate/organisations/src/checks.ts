@@ -550,24 +550,45 @@ function cutFor(state: OrgState, ctx: CallContext, { entity, read }: Cut): boole
   return facts.ok && facts.value.more;
 }
 
-/** The entities some of whose facts the checks shown for the project did not read, as far as the call sees that there
- *  are more, each check's in the order of their ids. */
-function cutsFor(state: OrgState, ctx: CallContext, project: string): readonly CheckCut[] {
-  const found = new Map<string, { readonly check: CheckId; readonly version: number; readonly of: EntityId[] }>();
-  for (const row of state.rows(sql`SELECT check_id, version, cut FROM ${CHECK_CUT} ORDER BY check_id, version, cut`)) {
-    const [check, version] = [text(row.check_id) as CheckId, Number(row.version)];
-    if (gateOf(state, check, version) === null || !switchedOn(state, check, project)) continue;
-    const cut = json<Cut>(row.cut);
-    const key = canonicalJson([check, version]);
-    const held = found.get(key) ?? { check, version, of: [] };
-    if (held.of.includes(cut.entity as EntityId) || !cutFor(state, ctx, cut)) continue;
-    held.of.push(cut.entity as EntityId);
-    found.set(key, held);
-  }
-  return [...found.values()];
+/** Whether a unit of the check's pass, walked again as the call sees what it reads, makes the read and finds it cut: an
+ *  entity reached only through what the call may not see is not reached. */
+// canon:m3nb22 — A count is a disclosure
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function leadsTo(state: OrgState, ctx: CallContext, check: InterestCheck, person: string, cut: string): boolean {
+  if (entityAt(state, ctx, person) === null) return false;
+  const cuts = new Cuts();
+  evaluate(state, ctx, check, person, cuts);
+  return cuts.held.has(cut);
 }
 
-/** The facts at one end for an entity, as the scheduler's call reads them. */
+/** The entities some of whose facts the checks shown for the project did not read in the last completed pass, as far as
+ *  the call sees that there are more and what led the check to them, each check's in the order of their ids. */
+function cutsFor(state: OrgState, ctx: CallContext, project: string): readonly CheckCut[] {
+  const answered: CheckCut[] = [];
+  const held = state.rows(sql`SELECT DISTINCT check_id, version FROM ${CHECK_CUT} WHERE held = 1 ORDER BY check_id`);
+  for (const { check_id, version } of held) {
+    const row = versionsOf(state, text(check_id)).find((one) => one.version === version);
+    const check = row === undefined ? null : checkOf(state, row);
+    if (check === null || check.gate === null || !switchedOn(state, check.id, project)) continue;
+    const of = new Set<EntityId>();
+    for (const one of state.rows(
+      sql`SELECT DISTINCT cut FROM ${CHECK_CUT} WHERE check_id = ${check.id} AND version = ${check.version} AND held = 1 ORDER BY cut`,
+    )) {
+      const read = text(one.cut);
+      const cut = json<Cut>(read);
+      // Asked first of the read alone, since what led to it takes a walk for each person who did.
+      if (of.has(cut.entity as EntityId) || !cutFor(state, ctx, cut)) continue;
+      const led = state.rows(
+        sql`SELECT person FROM ${CHECK_CUT} WHERE check_id = ${check.id} AND version = ${check.version} AND cut = ${read} AND held = 1 ORDER BY person`,
+      );
+      if (led.some(({ person }) => leadsTo(state, ctx, check, text(person), read))) of.add(cut.entity as EntityId);
+    }
+    if (of.size > 0) answered.push({ check: check.id, version: check.version, of: [...of] });
+  }
+  return answered;
+}
+
+/** The facts at one end for an entity, as the call reads them: the scheduler's, or a reader's whose sight is asked. */
 function factsAt(state: OrgState, ctx: CallContext, entity: string, end: CheckEnd, cuts: Cuts): readonly EndFact[] {
   if ("line" in end) {
     const out: EndFact[] = [];
@@ -576,6 +597,7 @@ function factsAt(state: OrgState, ctx: CallContext, entity: string, end: CheckEn
       // shown the result.
       const sector = end.sector === null ? null : sectorOf(state, line.to.entity);
       if (end.sector !== null && sector?.sector !== end.sector) continue;
+      if (sector !== null && sector.document !== null && !state.sees(ctx, sector.document)) continue;
       out.push({
         id: line.id,
         owner: "line",
@@ -652,9 +674,12 @@ function joinOf(
   const starts: [string, string[]][] = [[a, []]];
   for (const line of cuts.lines(state, ctx, a, ["post_in", "part_of"], "from"))
     starts.push([line.to.entity, [line.id]]);
-  for (const [start, via] of starts)
-    for (const line of cuts.lines(state, ctx, start, join, "from")) if (line.to.entity === b) return [...via, line.id];
-  return null;
+  // Each start is read, whichever joins, so that a cut found does not turn on a line some reader may not see.
+  const found = starts.flatMap(([start, via]) => {
+    const line = cuts.lines(state, ctx, start, join, "from").find((one) => one.to.entity === b);
+    return line === undefined ? [] : [[...via, line.id]];
+  });
+  return found[0] ?? null;
 }
 
 /** The people reached from a person through at most `hops` standing "related to" and "associate of" lines, each with
@@ -721,13 +746,71 @@ function everyPerson(state: OrgState, ctx: CallContext): readonly string[] {
 const unitKey = (check: InterestCheck, person: string): string =>
   `${check.id}|${String(check.version).padStart(9, "0")}|${person}`;
 
+/** One check over one person, as the call sees what it reads: the facts of its first end, each result found, by its
+ *  inputs, with every way its events were found to match, and in `cuts` each read that was cut. */
+function evaluate(
+  state: OrgState,
+  ctx: CallContext,
+  check: InterestCheck,
+  person: string,
+  cuts: Cuts,
+): { readonly firsts: readonly EndFact[]; readonly found: ReadonlyMap<string, Held> } {
+  const condition = check.condition;
+  const firsts = factsAt(state, ctx, person, condition.from, cuts);
+  const found = new Map<string, Held>();
+  const joins = new Map<string, readonly string[] | null>();
+  const joined = (a: string, b: string): readonly string[] | null => {
+    const key = `${a} ${b}`;
+    const known = joins.get(key);
+    if (known !== undefined) return known;
+    const read = joinOf(state, ctx, a, b, condition.join, cuts);
+    joins.set(key, read);
+    return read;
+  };
+  const saying = (fact: EndFact, counterparty: string, at: When | null): readonly Shown[] =>
+    fact.shown === undefined
+      ? []
+      : [{ ...fact.shown, counterparty, ...(condition.order?.after === true ? { at } : {}) }];
+  const line = (id: string) => ({ owner: "line" as const, id });
+  if (firsts.length > 0)
+    for (const [other, via] of reach(state, ctx, person, condition.hops, cuts)) {
+      const seconds = factsAt(state, ctx, other, condition.to, cuts);
+      for (const first of firsts)
+        for (const second of seconds) {
+          if (first.id === second.id || !ordered(first, second, condition.order)) continue;
+          for (const a of first.counterparties)
+            for (const b of second.counterparties) {
+              const joining = joined(a, b);
+              if (joining === null) continue;
+              const inputs = [
+                { owner: first.owner, id: first.id },
+                ...via.map(line),
+                { owner: second.owner, id: second.id },
+                ...joining.map(line),
+              ];
+              const key = canonicalJson(inputs);
+              const way = [...saying(first, a, first.end), ...saying(second, b, second.start)];
+              const ways = [...(found.get(key)?.ways ?? []), way];
+              found.set(key, {
+                check: check.id,
+                version: check.version,
+                inputs,
+                rests: [...new Set([...first.rests, ...second.rests])].sort(),
+                ...(way.length === 0 ? {} : { ways }),
+              });
+            }
+        }
+    }
+  return { firsts, found };
+}
+
 /** Evaluates every check's current version over the people the record holds (those organisations holds facts about, or,
  *  where the first end is an event or money, every person registered), one check and person per unit of a
  *  pass, within its budget, resuming where the last firing stopped: each match held once, stamped with the pass, and
  *  each version's denominator counted (the people holding a fact of its first end, each kept with those facts, so that
  *  a reader's count leaves out what they may not see) and kept as the pass ends, when
  *  the results it did not raise again are removed. A read of one entity's facts cut at `FACTS_READ` is kept beside the
- *  results. Reads only what the record holds, through the owners' reads; never
+ *  results, likewise as the pass ends. Reads only what the record holds, through the owners' reads; never
  *  a declared tie or a source link. Answers whether the pass ended. */
 // canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
 // canon:h98657 — A check's results go to their own table, never stored on the person
@@ -745,57 +828,12 @@ export function runChecks(state: OrgState, ctx: CallContext, began: number): Pro
     units: [...byKey.keys()],
     begin: (tx) => {
       runIn(tx, sql`UPDATE ${CHECK_COUNT} SET found = NULL`);
+      runIn(tx, sql`UPDATE ${CHECK_CUT} SET found = 0`);
     },
     unit: async (key, pass) => {
       const { check, person } = byKey.get(key) as { check: InterestCheck; person: string };
-      const condition = check.condition;
       const cuts = new Cuts();
-      const firsts = factsAt(state, ctx, person, condition.from, cuts);
-      // One result per set of inputs, with every way its events were found to match.
-      const found = new Map<string, Held>();
-      const joins = new Map<string, readonly string[] | null>();
-      const joined = (a: string, b: string): readonly string[] | null => {
-        const key = `${a} ${b}`;
-        const known = joins.get(key);
-        if (known !== undefined) return known;
-        const read = joinOf(state, ctx, a, b, condition.join, cuts);
-        joins.set(key, read);
-        return read;
-      };
-      const saying = (fact: EndFact, counterparty: string, at: When | null): readonly Shown[] =>
-        fact.shown === undefined
-          ? []
-          : [{ ...fact.shown, counterparty, ...(condition.order?.after === true ? { at } : {}) }];
-      const line = (id: string) => ({ owner: "line" as const, id });
-      if (firsts.length > 0)
-        for (const [other, via] of reach(state, ctx, person, condition.hops, cuts)) {
-          const seconds = factsAt(state, ctx, other, condition.to, cuts);
-          for (const first of firsts)
-            for (const second of seconds) {
-              if (first.id === second.id || !ordered(first, second, condition.order)) continue;
-              for (const a of first.counterparties)
-                for (const b of second.counterparties) {
-                  const joining = joined(a, b);
-                  if (joining === null) continue;
-                  const inputs = [
-                    { owner: first.owner, id: first.id },
-                    ...via.map(line),
-                    { owner: second.owner, id: second.id },
-                    ...joining.map(line),
-                  ];
-                  const key = canonicalJson(inputs);
-                  const way = [...saying(first, a, first.end), ...saying(second, b, second.start)];
-                  const ways = [...(found.get(key)?.ways ?? []), way];
-                  found.set(key, {
-                    check: check.id,
-                    version: check.version,
-                    inputs,
-                    rests: [...new Set([...first.rests, ...second.rests])].sort(),
-                    ...(way.length === 0 ? {} : { ways }),
-                  });
-                }
-            }
-        }
+      const { firsts, found } = evaluate(state, ctx, check, person, cuts);
       const at = state.now();
       return (tx) => {
         for (const one of found.values()) {
@@ -808,7 +846,7 @@ export function runChecks(state: OrgState, ctx: CallContext, began: number): Pro
         for (const cut of cuts.held)
           runIn(
             tx,
-            sql`INSERT INTO ${CHECK_CUT} (check_id, version, cut, pass) VALUES (${check.id}, ${check.version}, ${cut}, ${pass}) ON CONFLICT (check_id, version, cut) DO UPDATE SET pass = excluded.pass`,
+            sql`INSERT INTO ${CHECK_CUT} (check_id, version, cut, person, held, found) VALUES (${check.id}, ${check.version}, ${cut}, ${person}, 0, 1) ON CONFLICT (check_id, version, cut, person) DO UPDATE SET found = 1`,
           );
         if (firsts.length === 0) return;
         const facts = canonicalJson(
@@ -827,7 +865,8 @@ export function runChecks(state: OrgState, ctx: CallContext, began: number): Pro
     },
     end: (tx, pass) => {
       runIn(tx, sql`DELETE FROM ${CHECK_RESULT} WHERE pass < ${pass}`);
-      runIn(tx, sql`DELETE FROM ${CHECK_CUT} WHERE pass < ${pass}`);
+      runIn(tx, sql`DELETE FROM ${CHECK_CUT} WHERE found = 0`);
+      runIn(tx, sql`UPDATE ${CHECK_CUT} SET held = 1`);
       runIn(tx, sql`DELETE FROM ${CHECK_COUNT} WHERE found IS NULL`);
       runIn(tx, sql`UPDATE ${CHECK_COUNT} SET facts = found`);
     },

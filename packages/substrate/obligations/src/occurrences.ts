@@ -152,6 +152,10 @@ export type EventRests = {
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const placeOf = (event: Event): AsJson<DateTime> | null => dateGiven(event);
 
+/** Whether an event is placed, and may fall, in the days. One placed nowhere is read apart, whatever day it holds. */
+const isPlacedIn = (event: Event, from: string, to: string): boolean =>
+  placeOf(event) !== null && inWindow(event.when, from, to);
+
 export const startedBy = (event: Event): OccurrenceTrigger => ({
   kind: "event",
   ref: event.id,
@@ -182,8 +186,9 @@ const expansion = (
 
 /** The instances of the obligation's trigger in the window, with the sources that could not answer. An event trigger's
  *  events are read as `events` says; either way only an event the call sees naming the trigger's entity starts an
- *  occurrence. Those with no date lie in no window, so they are read apart, at most `EVENTS_CONCERNING_MAX`, and
- *  answered with a `null` when. */
+ *  occurrence. Those that give no date (none held, put off or canceled) lie in no window, so they are read apart, at
+ *  most `EVENTS_CONCERNING_MAX`, and answered with a `null` when. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 export async function triggersOf(
   state: ObligationsState,
@@ -210,7 +215,7 @@ export async function triggersOf(
     const read = eventsByWindow(state, ctx, t.entity, t.eventKind, from, to);
     const ids = entityIds(state, ctx, t.entity);
     for (const event of read.events)
-      if (event.kind === t.eventKind && inWindow(event.when, from, to) && namesEntity(event, ids)) take(event);
+      if (event.kind === t.eventKind && isPlacedIn(event, from, to) && namesEntity(event, ids)) take(event);
     if (read.cut !== null) unread.push(read.cut);
   } else if (t.kind === "event") {
     const ids = entityIds(state, ctx, t.entity);
@@ -234,7 +239,7 @@ export async function triggersOf(
         break;
       }
       for (const event of read.value.items)
-        if (event.kind === t.eventKind && inWindow(event.when, from, to) && namesEntity(event, ids)) take(event);
+        if (event.kind === t.eventKind && isPlacedIn(event, from, to) && namesEntity(event, ids)) take(event);
       if (read.value.next === null) break;
       after = read.value.next;
     }
@@ -415,8 +420,8 @@ function metState(
 /** A date something is met on, with the events it was read from and what each read rests on. */
 type DatedRead = { readonly when: AsJson<DateTime> | null; readonly from: readonly DatedBy[] };
 
-/** The date a money fact is placed at: the first dated event it concerns, nowhere while that event is put off or once it
- *  is canceled, else its own period. */
+/** The date a money fact is placed at: the first dated event it concerns, nowhere while that event is put off or once
+ *  it is canceled, else its own period. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 function factDate(state: ObligationsState, ctx: CallContext, fact: MoneyFactId): DatedRead {
   const read = factOf(state.money, ctx, fact);
@@ -816,7 +821,9 @@ export async function arisingRun(
   return read.ok ? accept({ obligations: read.value.obligations }) : read;
 }
 
-/** Whether every duty arising in the matters is met or met late, as the system's own sight reads them. */
+/** Whether every duty arising in the matters is met or met late, as the system's own sight reads them. For an event
+ *  canceled there is no duty to meet, so it neither counts nor stands in the way. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
 export async function allMet(
   state: ObligationsState,
@@ -835,8 +842,10 @@ export async function allMet(
   const read = await readArising(state, ctx, matters, asOf, "concerning");
   if (!read.ok) return read;
   const { obligations, whole } = read.value;
-  const met = (one: Arising) =>
-    one.occurrences.length > 0 && one.occurrences.every((o) => o.state === "met" || o.state === "met_late");
+  const met = (one: Arising) => {
+    const owed = one.occurrences.filter((o) => !("nothingOwed" in o.due));
+    return owed.length > 0 && owed.every((o) => o.state === "met" || o.state === "met_late");
+  };
   return accept({ allMet: whole && obligations.length > 0 && obligations.every(met) });
 }
 

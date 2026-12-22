@@ -329,7 +329,9 @@ export const CHECK_COUNT = table(
 );
 
 /** Each read of an entity's facts that a check version's pass cut at the most it reads, as JSON (whose, and which
- *  facts), with the pass that last found it so. */
+ *  facts), with the person whose unit of the pass made it: what led there is walked again in a reader's own sight.
+ *  `held` says that the last completed pass found it so, and `found` that the one under way has, apart until it
+ *  ends. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const CHECK_CUT = table(
   "check_cut",
@@ -337,7 +339,7 @@ export const CHECK_CUT = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, cut TEXT NOT NULL, pass INTEGER NOT NULL, PRIMARY KEY (check_id, version, cut))`,
+    sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, cut TEXT NOT NULL, person TEXT NOT NULL, held INTEGER NOT NULL, found INTEGER NOT NULL, PRIMARY KEY (check_id, version, cut, person))`,
   ]),
 );
 

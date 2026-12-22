@@ -1,6 +1,6 @@
 // Positions as a reader is shown them: each row's order in its list, passed through a permutation keyed by the scope's
-// key, so that two positions tell nothing of how many rows lie between them, and only the record, holding the key, reads
-// one back. The change feed, the feed of cascades and each package's own lists are keyed apart.
+// key, so that two positions tell nothing of how many rows lie between them, and only the record, holding the key,
+// reads one back. The change feed, the feed of cascades and each package's own lists are keyed apart.
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { type Randomness, sql } from "@civicsmith/kernel-store";
 import type { RecordHold } from "../contract.ts";

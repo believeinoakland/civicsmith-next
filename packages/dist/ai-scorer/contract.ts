@@ -236,8 +236,8 @@ export type ScorerActs = {
   // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
   readonly scoreWaiting: () => Acted<Scored, ResultsKeyAbsent | ResultsKeyMalformed | ListUnavailable>;
   /** Scores sealed results once more, waiting or recorded, as after the scorer was corrected or the gate has a new
-   *  version: one that still scores the sets of the version they were made at has them join its own. What is found now takes the
-   *  place of what was; where this release can't read them, what was recorded stands. */
+   *  version: one that still scores the sets of the version they were made at has them join its own. What is found now
+   *  takes the place of what was; where this release can't read them, what was recorded stands. */
   // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
   readonly scoreAgain: (sealed: {
     readonly receipt: Sha256Hex;

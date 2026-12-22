@@ -43,7 +43,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { currentRule, isPairBound } from "./rules.ts";
 import { asJson, heldBound, isObject } from "./shapes.ts";
 import { isMember, jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
-import { AWAITING_USE, CHOICE, CONNECTION, DERIVATION, DERIVATION_MADE, FEED } from "./tables.ts";
+import { AWAITING_USE, CHOICE, CONNECTION, DERIVATION, DERIVATION_MADE, FEED, LAST_POSITION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -91,6 +91,22 @@ function pairOf(a: ConcernedDocument, b: ConcernedDocument): Pair {
   const from = first.strongest.grade;
   const to = second.strongest.grade;
   return { first, second, ends: { from, to, weaker: weakerGrade(from, to) } };
+}
+
+/** The position of the derivation being made, held as the last given: the clock's, or one past the last, a purge since
+ *  or not, where the clock has not moved past it, so that none counts those before it and none is given again. */
+// canon:dcw5xt — An id carries no count and is never issued again
+function nextPosition(tx: Transaction, at: Instant): number {
+  const [last] = runIn(
+    tx,
+    sql`SELECT max(coalesce((SELECT position FROM ${LAST_POSITION}), 0), coalesce((SELECT max(position) FROM ${DERIVATION_MADE}), 0)) AS position`,
+  );
+  const position = Math.max(Number(last?.position ?? 0) + 1, Date.parse(at));
+  runIn(
+    tx,
+    sql`INSERT INTO ${LAST_POSITION} (one, position) VALUES (1, ${position}) ON CONFLICT (one) DO UPDATE SET position = excluded.position`,
+  );
+  return position;
 }
 
 /** Derives the connections through the entity under the bound, one per pair of the documents the call sees, each graded
@@ -186,12 +202,10 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
       best === null
         ? null
         : { connection: best.connection, from: best.pair.first.document, to: best.pair.second.document };
-    const [last] = runIn(tx, sql`SELECT coalesce(max(position), 0) AS position FROM ${DERIVATION_MADE}`);
+    const position = nextPosition(tx, at);
     must(
       append(tx, DERIVATION_MADE, {
-        // The clock's, or one past the last where the clock has not moved past it, so that none counts those before it.
-        // canon:dcw5xt — An id carries no count and is never issued again
-        position: Math.max(Number(last?.position ?? 0) + 1, Date.parse(at)),
+        position,
         entity,
         made_by: ctx.caller,
         class: ctx.class,

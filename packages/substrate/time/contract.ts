@@ -125,9 +125,9 @@ import {
   withdrawEventRelation as withdrawEventRelationImpl,
   withdrawRecurrence as withdrawRecurrenceImpl,
 } from "./src/declare.ts";
+import { dateGiven as dateGivenImpl } from "./src/events.ts";
 import {
   datedFactOf as datedFactOfImpl,
-  dateGiven as dateGivenImpl,
   dueDate as dueDateImpl,
   EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
   eventDocuments as eventDocumentsImpl,
@@ -1105,7 +1105,8 @@ export const eventsListed: (
 export type EventsConcerning = { readonly events: readonly Event[]; readonly truncated: boolean };
 
 /** Inclusive local days, in the jurisdiction's zone, each `null` at an open end; or, asked apart since they lie in no
- *  days, the events with no date the call may see. */
+ *  days, the events the call may see that give no date (`dateGiven`): with none, put off, or canceled. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type EventWindow = { readonly from: string | null; readonly to: string | null } | { readonly undated: true };
@@ -1118,10 +1119,10 @@ export const EVENTS_CONCERNING_MAX: number = EVENTS_CONCERNING_MAXImpl;
  *  the events concerning the entity: those it takes part in through a participant the call may see, or that an
  *  attestation the call may see says concern it, each as the call may see it; an event the call may not see, or sees
  *  only through attestations that do not name the entity, is not answered. In a window, an event is answered where its
- *  when may lie in the days, and one with no when only where neither end is given, or where those with none are asked:
- *  the cut then falls within the window, and one whose start is open or unknown is answered before it, so a caller
- *  reads past it by a later window, from the day the last one answered begins. Read by `substrate/organisations`'
- *  party reader, which looks for a contract's signatories in its signing events. */
+ *  when may lie in the days, and one with no when only where neither end is given; where those that give no date are
+ *  asked, whatever day they hold: the cut then falls within the window, and one whose start is open or unknown is
+ *  answered before it, so a caller reads past it by a later window, from the day the last one answered begins. Read by
+ *  `substrate/organisations`' party reader, which looks for a contract's signatories in its signing events. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:vehp3e — Each participant cites the attestation that states it
 export const eventsConcerning: (

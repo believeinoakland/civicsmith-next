@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { attest, chooseGoverning, holdEvent, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  everyDutyMet,
   liveDeadlines,
+  matchOccurrence,
   type ObligationId,
   type Occurrence,
   type Occurrences,
@@ -16,6 +18,7 @@ import {
 } from "../../contract.ts";
 import {
   at,
+  captured,
   day,
   declared,
   entity,
@@ -298,6 +301,49 @@ export const Cases = casesObject({
     await wrote(w, chooseGoverning, { event: postponed.id, attestation: governs, reason: "The later notice." });
     for (const one of [id, own]) assert.deepEqual(await ofMoved(one), ["overdue", null]);
   },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "an event put off or canceled is passed over in no window, and the day it holds never lets every duty be said to be met":
+    async (s) => {
+      const w = await world(s);
+      at(w, "2026-03-01T16:00:00Z");
+      const clerk = await entity(w);
+      const report = captured(w);
+      const trigger = { kind: "event", eventKind: "communication", entity: clerk };
+      const id = await declared(w, fields(clerk, await norm(w), { matter: { document: report }, trigger }));
+      const asOf = "2026-03-09T16:00:00Z";
+      const asked = { matters: [{ document: report as never }], asOf: asOf as never };
+      const all = async () => value(await everyDutyMet(w.obligations, w.ctx.scheduler, asked)).allMet;
+      const said = { testimony: { basis: "The notice says so.", date: null } };
+      const met = await event(w, "communication", "2026-02-20", [clerk]);
+      const [one] = (await read(w, id)).occurrences;
+      const reason = "They answered.";
+      const match = { obligation: id, occurrence: one?.key, event: met.id, exception: null, payment: null, reason };
+      await wrote(w, matchOccurrence, match);
+      const early = await event(w, "communication", "2020-02-03", [clerk]);
+      const ahead = await event(w, "communication", "2026-05-03", [clerk]);
+      const undated = async (from: string | null, to: string | null) =>
+        (await looked(w, occurrencesOf, { obligation: id, asOf, from, to })).undated
+          .map((found) => found.trigger.ref)
+          .sort();
+      assert.deepEqual([await all(), await undated(null, null)], [true, []], "none of another day is the window's");
+      await wrote(w, setStatus, { event: early.id, status: "canceled", attestation: said });
+      assert.equal(await all(), true, "nothing is owed for it");
+      await wrote(w, setStatus, { event: ahead.id, status: "postponed", attestation: said });
+      assert.equal(await all(), false, "it may have been held since");
+      const both = [early.id, ahead.id].sort();
+      for (const [from, to] of [
+        [null, null],
+        ["2026-02-01", "2026-02-28"],
+        ["2026-05-01", "2026-05-31"],
+      ] as const)
+        assert.deepEqual(await undated(from, to), both);
+      await wrote(w, setStatus, { event: ahead.id, status: "canceled", attestation: said });
+      assert.equal(await all(), true);
+      await wrote(w, setStatus, { event: met.id, status: "canceled", attestation: said });
+      assert.equal(await all(), false, "no duty is left to be met");
+    },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it

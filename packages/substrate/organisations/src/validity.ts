@@ -41,8 +41,8 @@ export const NOT_STATED = (zone: string): HeldValidity => ({
   valid: { from: null, to: null, precision: "day", zone },
 });
 
-/** The moment an event states: its when, or `null` where it has none and where time says that the event gives none, being
- *  put off or canceled. */
+/** The moment an event states: its when, or `null` where it has none and where time says that the event gives none,
+ *  being put off or canceled. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const whenOf = (event: Pick<Event, "putOff" | "status" | "when">): DateTime | null =>
   dateGiven(event) as DateTime | null;

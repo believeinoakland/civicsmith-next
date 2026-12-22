@@ -528,9 +528,15 @@ export const receiptsOf: (provenance: Provenance, ctx: CallContext, capture: Sha
 /** Takes provenance's handle, the call's context, a source address, a position to read after (0 for the start) and a
  *  limit, and returns the receipts of captures of the document at that address, whatever address each was actually
  *  fetched from, that the context may see, oldest first, with the position to read the next page after. A receipt whose
- *  address was cut back is at no address, the shorter one included: two that share it are no versions of each other. The
- *  position is opaque, and is the one given when no receipt is answered, so neither it nor its standing still tells of a
- *  receipt the context may not see. */
+ *  address was cut back is at no address, the shorter one included: two that share it are no versions of each other.
+ *  The position is opaque, and is the one given when no receipt is answered, so neither it nor its standing still tells
+ *  of a receipt the context may not see.
+ *
+ *  Positions are made under a key that no export carries (`kernel/record`'s `positionShown`). So in a copy put back
+ *  this answers none, though receipts are held (`receiptsOf` answers them), until the scope records its first change
+ *  there, which makes a new key; and a position given before the copy was put back names no place in it, so a reader
+ *  begins again from the start. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:m3nb22 — A count is a disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const receiptsAt: (
@@ -788,7 +794,8 @@ export const determineAuthority: Op<
 
 /** Takes provenance's handle, the call's context, a position to read after (0 for the start) and a limit, and returns
  *  the receipts the context may see whose content authority is undetermined and awaits a member, oldest first, with
- *  the position to read the next page after, which is as `receiptsAt`'s is. The visible record of what is still to be
+ *  the position to read the next page after, which is as `receiptsAt`'s is, in a copy put back too: none answered there
+ *  is not that none awaits until the scope has recorded a change. The visible record of what is still to be
  *  followed up. */
 // canon:m3nb22 — A count is a disclosure
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
@@ -800,7 +807,8 @@ export const awaitingDetermination: (
 ) => { readonly receipts: readonly Receipt[]; readonly next: number } = awaitingDeterminationImpl;
 
 /** A position in provenance's feed of raised determinations, opaque: two of them tell neither how many lie between them
- *  nor which came first. It is read back only by `undeterminedRaised`, a purge or an expunging of its row past or not. */
+ *  nor which came first. It is read back only by `undeterminedRaised`, a purge or an expunging of its row past or
+ *  not. */
 // canon:dcw5xt — An id carries no count and is never issued again
 export type RaisedPosition = Branded<number, "RaisedPosition">;
 
@@ -818,7 +826,9 @@ export type AuthorityRaised = {
 /** Takes provenance's handle, a position to read after (`null` for the start) and a limit, and returns, in the order
  *  they committed, the undetermined authorities raised at capture, each written in the transaction of its receipt,
  *  with the position to read the next page after. This is the queue the task inbox reads to create each task; a
- *  reader keeps its own position. Where the task is stored and who sees it is not provenance's (`qxqtgv`, open). */
+ *  reader keeps its own position. In a copy put back it answers none until the scope records a change, and a
+ *  position kept from before names no place there, both as `receiptsAt` states, so a reader begins again from the
+ *  start. Where the task is stored and who sees it is not provenance's (`qxqtgv`, open). */
 // canon:y0cd3w — An undetermined authority raises a task
 export const undeterminedRaised: (
   provenance: Provenance,

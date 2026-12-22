@@ -1959,8 +1959,8 @@ export const cascade: (
   event: CascadeEvent,
 ) => Outcome<Cascaded, BundleUnknown> = cascadeImpl;
 
-/** A position in one scope's feed of cascades, read back only for that scope. It is opaque: two of them tell neither how
- *  many cascades lie between them nor which came first. None is given again after a purge. */
+/** A position in one scope's feed of cascades, read back only for that scope. It is opaque: two of them tell neither
+ *  how many cascades lie between them nor which came first. None is given again after a purge. */
 // canon:dcw5xt — An id carries no count and is never issued again
 export type CascadePosition = Branded<number, "CascadePosition">;
 
@@ -2123,10 +2123,11 @@ export const changesAfter: (
 ) => { readonly changes: readonly Change[]; readonly next: FeedPosition | null } = changesAfterImpl;
 
 /** Takes a package's hold and a row's order in one of that package's own lists (a whole number from 0; any other is a
- *  defect and throws), and returns the position a reader is shown for it, which tells neither the order nor how many rows
- *  lie between it and another; `null` until the hold's scope has recorded its first change, before which the package has
- *  no bundle for a row to be about. Made under a key the scope keeps, and each package's own: the same order gives the
- *  same position at every call, and another in another package. It is for a list whose rows some reader may not see. */
+ *  defect and throws), and returns the position a reader is shown for it, which tells neither the order nor how many
+ *  rows lie between it and another; `null` until the hold's scope has recorded its first change, before which the
+ *  package has no bundle for a row to be about. Made under a key the scope keeps, and each package's own: the same
+ *  order gives the same position at every call, and another in another package. It is for a list whose rows some reader
+ *  may not see. */
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:m3nb22 — A count is a disclosure
 export const positionShown: (hold: RecordHold, order: number) => number | null = positionShownImpl;

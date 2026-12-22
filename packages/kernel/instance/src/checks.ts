@@ -1,5 +1,5 @@
-// The checks on what a caller or the install gives: a list of profile ids, a zone name, a fiscal year and a bar. Pure: they
-// read only the profiles `found/jurisdictions` holds and the runtime's zone database.
+// The checks on what a caller or the install gives: a list of profile ids, a zone name, a fiscal year and a bar. Pure:
+// they read only the profiles `found/jurisdictions` holds and the runtime's zone database.
 import { governingZone, type ProfileId, profileId } from "@civicsmith/found-jurisdictions";
 import type { GradeLetter, Outcome } from "@civicsmith/kernel-grammar";
 import type {

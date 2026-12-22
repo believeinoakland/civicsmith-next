@@ -221,8 +221,9 @@ export type SlotClosed = "slot_closed";
 export type SourceNameTaken = "source_name_taken";
 
 /** What sets one occurrence running: the trigger's kind, the instance's reference (an event's id, a recurrence's
- *  date, the trigger date, or a source's own item id), its date (`null` when placed nowhere, as is an event with no date,
- *  put off with no new day known, or canceled: `substrate/time`'s `dateGiven`) and the source's label, or `null`. */
+ *  date, the trigger date, or a source's own item id), its date (`null` when placed nowhere, as is an event with no
+ *  date, put off with no new day known, or canceled: `substrate/time`'s `dateGiven`) and the source's label, or
+ *  `null`. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export type OccurrenceTrigger = {
   readonly kind: TriggerKind;
@@ -840,10 +841,11 @@ export type DueRead = AsJson<DueDate>;
  *  matches it otherwise.
  *
  *  A money fact is dated by the first dated event it concerns, and by no date while that event is put off or once it is
- *  canceled, else by its own accounting period. Its limit: where money holds that period undetermined (`MoneyFact.period.period` is `null`) and it concerns no dated event, the
- *  payment is placed nowhere, and the occurrence it matches reads undetermined for want of a date (`match_undated`).
- *  A debt fact on no dated event has no row in a debt instrument's schedule, and `substrate/contracts` offers no list
- *  of such facts, so nothing here dates it from a schedule. */
+ *  canceled, else by its own accounting period. Its limit: where money holds that period undetermined
+ *  (`MoneyFact.period.period` is `null`) and it concerns no dated event, the payment is placed nowhere, and the
+ *  occurrence it matches reads undetermined for want of a date (`match_undated`). A debt fact on no dated event has no
+ *  row in a debt instrument's schedule, and `substrate/contracts` offers no list of such facts, so nothing here dates
+ *  it from a schedule. */
 // canon:m9j4zm — An occurrence is matched to the events that discharge or miss it
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:qv9g37 — An exception that lawfully discharges a duty is held with it
@@ -1059,11 +1061,11 @@ export const matchOccurrence: Op<
  *  the call may see is refused as one never made. A transition is answered only to a call that may see all it rests on:
  *  the obligation, the occurrence's trigger (for an event, the event, the attestation that governed the when recorded,
  *  and its naming the trigger's entity), the governing match's event or money facts, with the attestations
- *  that dated it or say that its event is put off or canceled, the measured evidence that counted, the events and norms its
- *  source's in-force answer names, and the clauses a contract's period beside it cites; the consumer derives with every
- *  project in sight, and what rests on confidential material or a project's own thinking is withheld, never a public
- *  document because a hidden project captured it. The same holds for `stateKnownOn`, `overdueNoticed`, `liveDeadlines`
- *  and an occurrence's `transitions`. */
+ *  that dated it or say that its event is put off or canceled, the measured evidence that counted, the events and norms
+ *  its source's in-force answer names, and the clauses a contract's period beside it cites; the consumer derives with
+ *  every project in sight, and what rests on confidential material or a project's own thinking is withheld, never a
+ *  public document because a hidden project captured it. The same holds for `stateKnownOn`, `overdueNoticed`,
+ *  `liveDeadlines` and an occurrence's `transitions`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
 // canon:m3nb22 — A count is a disclosure
@@ -1150,11 +1152,12 @@ export const arisingIn: Op<
 /** The caller's sight is not every project, so an obligation it may not see may not be met. */
 export type SightNotWhole = "sight_not_whole";
 
-/** Takes the handle, the call's context, up to 200 matters and an instant, and answers whether every standing obligation
- *  arising in them has at least one occurrence and all are met or met late, as of the instant; or refuses. It is not
- *  said where an occurrence of one may have been left out unread, nor where none arises. It is the system's own question,
- *  asked from the scheduler, whose sight is every project; what a member is then shown says no more than their own
- *  `arisingIn` tells them. Read by `slice/action`. */
+/** Takes the handle, the call's context, up to 200 matters and an instant, and answers whether every standing
+ *  obligation arising in them has at least one occurrence and all are met or met late, as of the instant; or refuses.
+ *  An event canceled owes nothing, so its occurrence is not among them, while one put off is, and is not met. It is not
+ *  said where an occurrence of one may have been left out unread, nor where none arises. It is the system's own
+ *  question, asked from the scheduler, whose sight is every project; what a member is then shown says no more than
+ *  their own `arisingIn` tells them. Read by `slice/action`. */
 // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
 export const everyDutyMet: (
   obligations: Obligations,

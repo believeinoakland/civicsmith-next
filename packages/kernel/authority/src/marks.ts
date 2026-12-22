@@ -67,7 +67,8 @@ export function registerStakeWatcher(
   return accept(true);
 }
 
-/** Tells the watcher, if one is registered, that a project's stake changed. What it fails at is its own to make good. */
+/** Tells the watcher, if one is registered, that a project's stake changed. What it fails at is its own to make
+ *  good. */
 async function tellStake(auth: Authority, project: ProjectId): Promise<void> {
   try {
     await auth.stakes?.(project);

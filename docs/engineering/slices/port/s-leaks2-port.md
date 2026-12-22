@@ -57,7 +57,7 @@ Branch `claude/s-leaks2`, 22 December 2026, with `main` at pull request 241 merg
 **Left open:** `nfq5styyf`, telling Bob of marks inside Civicsmith: its means is still to be designed. The others on these packages ask for none of this.
 
 ## Tests
-Kept: every case; dropped: none; ported: none. Added 9: record, provenance, authority, time, organisations, ai-gate and ai-list 1 each, instance 2. Some 25 cases were extended; one in ties, one in obligations and two in provenance were changed because the contract did. The scorer's reading of an older set is untested, since no version names one; the gate's half is tested with a stand-in list. Run once when finished, the 18 packages with changed code, all passing; the whole tree type-checks (91 of 91). `substrate/contracts` changed in a type alone, so its tests were not run.
+Kept: every case; dropped: none; ported: none. Added 9: record, provenance, authority, time, organisations, ai-gate and ai-list 1 each, instance 2. Some 25 cases were extended; one in ties, one in obligations and two in provenance were changed because the contract did. The scorer's reading of an older set, and the gate's, are tested with stand-ins, since no version names an older one. Run once when finished, the 18 packages with changed code, all passing; the whole tree type-checks (91 of 91). `substrate/contracts` changed in a type alone, so its tests were not run.
 
 ## Owed elsewhere
 - `slice/content`, `inquiry`, `operations`, in their code: feeds with no caller answer no row number (`positionShown`, or the clock's).
@@ -67,3 +67,27 @@ Kept: every case; dropped: none; ported: none. Added 9: record, provenance, auth
 
 ## Questions
 Technical, on `vh3ss6`: two items can stand in a stage that holds one, and no act takes an item out, so whoever sees both can't settle it. *Recommended:* an act that removes a placement, with a reason, kept. Not built, since no entry asks for it.
+
+## Fixes
+Of the blind verifier's nine findings (`s-leaks2-verify.md`), nine are fixed and none rejected. Run once when finished: the tests of time, obligations, organisations, ties, entities and ai-scorer, all passing. The other packages changed in comments alone, so they were type-checked, with the whole tree, and not tested.
+- **V1, fixed.** Real: the undated read asked only for events that hold no when. Time's `{ undated: true }` now answers every event that gives no date, and obligations reads those apart, whatever window is asked. That alone would have made one meeting canceled years ago keep `everyDutyMet` from ever saying yes, so an event canceled, for which nothing is owed, is no longer counted there; one put off still is.
+- **V2, fixed.** Real. A cut is now kept with the person whose unit of the pass made it, and is told only where that unit, walked again in the reader's own sight, makes the read and finds it cut. A sector read from a document the reader may not see leads nowhere either.
+- **V3, fixed.** Real, in both places. Lateness and stage order go by `dateGiven`. A meeting put off is also no longer left out of the cases for the old day it holds: it is a case that can't be told.
+- **V4, fixed.** Real, in ties and entities. Each keeps the last position given in a row that no purge clears.
+- **V5, fixed in the contract.** `receiptsAt`, `awaitingDetermination` and `undeterminedRaised` say what they answer in a copy put back, and that a reader begins again from the start. The key is not made at the read, since a read writes nothing. No test was added: what is stated is what the code did, read there and not run over a restored copy.
+- **V6, fixed.** Real. What a pass finds is held apart until it ends, as the counts are.
+- **V7, fixed.** `scored` takes a stand-in for the gate's word on older sets, and a case proves that such a result is scored anew, and is refused where its stated version or its set is not the one it names.
+- **V8, fixed.** Seven readers, and the comma.
+- **V9, fixed.** The word, and every comment line of this branch over 120 characters; the citations' titles stay whole.
+
+| Contract item changed by the fixes | Change | Contracts that use it |
+|---|---|---|
+| time `EventWindow` (`undated`), so `eventsConcerning` | those put off or canceled too | obligations, the only code that asks it; no contract names it |
+| obligations `everyDutyMet` | an event canceled is not counted | none (`slice/action` is not written) |
+| organisations `CheckCut` | told only where the reader sees what led there | none |
+| provenance's three reads | states a copy put back | none changed in type |
+
+Tradeoffs:
+- A cut the reader sees is confirmed by walking the check for each person who led to it until one does, so a page of results costs more where many people lead to one entity by ways the reader can't see.
+- A run reads the first 500 facts alone, so facts a reader can't see can still keep a check from reaching someone; the reader is then told of neither a result nor a cut.
+- An obligation on an event now also shows, in `undated`, the events of its kind canceled long before it was adopted; past 500 the read says it was cut, and `everyDutyMet` is then not said.

@@ -477,8 +477,8 @@ export const deriveThrough: Op<
   "authored"
 > = deriveThroughImpl;
 
-/** A position in the list of derivations made. Made only by `derivationsMade`. Positions only increase, and are no count:
- *  what lies between two of them tells nothing of how many derivations were made. */
+/** A position in the list of derivations made. Made only by `derivationsMade`. Positions only increase, and are no
+ *  count: what lies between two of them tells nothing of how many derivations were made. */
 // canon:dcw5xt — An id carries no count and is never issued again
 export type DerivationPosition = Branded<number, "DerivationPosition">;
 

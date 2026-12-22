@@ -309,11 +309,11 @@ export const registerHypothesisTest: (money: Money, test: HypothesisTest) => Out
  *  (the paid actual facts concerning it, and those counted toward it by an attribution), each summed under the
  *  summation rule and never stored; and a debt instrument's schedule, its facts of kind debt grouped by the governing
  *  date of the first dated event each concerns, principal and interest apart. A fact concerning no dated event, or
- *  whose event is put off with no new day known, or canceled (`substrate/time`'s `dateGiven`), is in no row and is answered
- *  apart, with why (`DebtService.undated`). Each reads with the call's sight. A date whose principal or interest the
- *  summation rule refuses is answered as that refusal on its row, with its facts, never as a figure, and the rest of
- *  the schedule is answered. A side with no fact the call may see, or whose events a hub or a bound cut from the walk,
- *  is answered as a refusal naming why, never as zero. */
+ *  whose event is put off with no new day known, or canceled (`substrate/time`'s `dateGiven`), is in no row and is
+ *  answered apart, with why (`DebtService.undated`). Each reads with the call's sight. A date whose principal or
+ *  interest the summation rule refuses is answered as that refusal on its row, with its facts, never as a figure, and
+ *  the rest of the schedule is answered. A side with no fact the call may see, or whose events a hub or a bound cut
+ *  from the walk, is answered as a refusal naming why, never as zero. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it

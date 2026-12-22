@@ -375,8 +375,9 @@ export type PartMeasure = {
   };
 };
 
-/** What a test measured: at which version it was scored, on whose items, and each part tried. `partial` where the answers were not held
- *  for every item of the parts tried, so of some only what needs none was scored; it is never judged. */
+/** What a test measured: at which version it was scored, on whose items, and each part tried. `partial` where the
+ *  answers were not held for every item of the parts tried, so of some only what needs none was scored; it is never
+ *  judged. */
 export type Measure = {
   readonly version: string;
   readonly source: ItemSet["source"];

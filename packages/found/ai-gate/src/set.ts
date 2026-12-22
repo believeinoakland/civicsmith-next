@@ -8,7 +8,7 @@ export const GATE_VERSION = "2";
 export const FULL_SET = 10;
 
 /** The earlier versions whose sets this one still draws item for item, from the same secret, and scores: a version
- *  changed the scoring alone may name the ones before it, and one that changed an item names none. */
+ *  that changed the scoring alone may name the ones before it, and one that changed an item names none. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 const OLDER_SETS_SCORED: readonly string[] = [];
 export const SETS_SCORED: readonly string[] = Object.freeze([GATE_VERSION, ...OLDER_SETS_SCORED]);

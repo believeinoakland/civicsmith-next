@@ -93,20 +93,25 @@ function measured(set: ItemSet, answers: SetAnswers, runs: readonly Run[], names
   return read?.ok ? read.measure : null;
 }
 
+const GATE = { sets: SETS_SCORED, redraw: redrawSet } as const;
+
 /** Takes what results hold, the names the AI was to answer as when they were made, and the last day they can be of; and
- *  scores them. */
+ *  scores them. `older` stands in for the gate's word on which versions it scores and how it draws their sets, so that
+ *  a test can name an older one while the gate names none. */
+// canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 export function scored(
   held: unknown,
   names: readonly string[],
   latest: string,
+  older: { readonly sets: readonly string[]; readonly redraw: typeof redrawSet } = GATE,
 ): { readonly ok: true; readonly scoring: Scoring } | { readonly ok: false; readonly code: Unscored } {
   if (!isObject(held) || typeof held.format !== "string") return refused("results_malformed");
   if (held.format !== FORMAT) return refused("other_format");
   if (typeof held.gate !== "string") return refused("results_malformed");
   // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
   const { gate } = held;
-  if (!SETS_SCORED.includes(gate)) return refused("other_version");
+  if (!older.sets.includes(gate)) return refused("other_version");
   const { ai, team, challenge, each, set: name, secret, started, ended } = held;
   const [at, model] = isObject(ai) ? [ai.at, ai.model] : [];
   const [begun, over] = [parseInstant(started), parseInstant(ended)];
@@ -130,7 +135,7 @@ export function scored(
   // Judged before the set is drawn, since a set may be said to be of any size.
   const day = new Date(over.value).toISOString().slice(0, 10) as Day;
   if (each !== FULL_SET || day > latest || begun.value > over.value) return refused("results_untrue");
-  const drawn = redrawSet(gate, secret, each, sha256);
+  const drawn = older.redraw(gate, secret, each, sha256);
   if (!drawn.ok || drawn.set.name !== name) return refused("results_untrue");
   const { set, answers } = drawn;
   const { runs } = asked;
