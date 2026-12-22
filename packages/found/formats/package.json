@@ -1,0 +1,20 @@
+{
+  "name": "@civicsmith/found-formats",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b test",
+    "test": "node --test --no-warnings \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@civicsmith/found-formats-container": "workspace:*",
+    "@civicsmith/found-runtime-limits": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "7.1.2"
+  }
+}

@@ -26,6 +26,9 @@
       "path": "packages/found/calc/test"
     },
     {
+      "path": "packages/found/formats/test"
+    },
+    {
       "path": "packages/found/court-citations/test"
     },
     {
