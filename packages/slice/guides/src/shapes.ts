@@ -1,5 +1,5 @@
-// Values as they enter from outside: each reader checks types alone and answers the value with its own fields, or `null`
-// for one that is not of its type. What a text holds is judged in `judge.ts`. Pure.
+// Values as they enter from outside: each reader checks types alone and answers the value with its own fields, or
+// `null` for one that is not of its type. What a text holds is judged in `judge.ts`. Pure.
 import { canonicalJson, type JsonValue, parseSha256 } from "@civicsmith/kernel-grammar";
 import type {
   DocumentKind,

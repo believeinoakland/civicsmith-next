@@ -1,5 +1,5 @@
-// Expunging what a guide says, a review, a reason or a proposal: the words go from everywhere guides holds them, and the
-// rows that say who wrote, reviewed, acted or proposed, and when, stay.
+// Expunging what a guide says, a review, a reason or a proposal: the words go from everywhere guides holds them, and
+// the rows that say who wrote, reviewed, acted or proposed, and when, stay.
 import assert from "node:assert/strict";
 import type { ExpungeGround, OneBundle, WholeStore } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -27,6 +27,7 @@ import {
   ask,
   type CallerName,
   COMPLAINT,
+  ELLERY,
   expungings,
   foreseesNothing,
   given,
@@ -36,6 +37,7 @@ import {
   look,
   namedReading,
   procedure,
+  profile,
   propose,
   reading,
   refusedWith,
@@ -50,6 +52,8 @@ import {
 
 const UNLAWFUL: ExpungeGround = { ground: "unlawful_to_hold" };
 const CONFIDENTIAL: ExpungeGround = { ground: "confidential" };
+/** The kind of lawful demand the made-up profile lists. */
+const LISTED = "officer_privacy";
 const SECRET = "Jane Roe, 12 Elm Street";
 const WHOLE = { form: "whole" } as const;
 
@@ -81,7 +85,7 @@ export const Cases = casesObject({
       w.tick(5);
       const args = { item: { guide: id }, ground: UNLAWFUL };
       await foreseesNothing(w, "bo", expungeGuideWords, args);
-      assert.deepEqual(await wipe(w, "bo", { guide: id }), { expunged: true }, "another member's guide");
+      assert.deepEqual(await wipe(w, "bo", { guide: id }), { expunged: true, remains: null }, "another member's");
       const { guide, reviews: shown, withheldFromAssistant } = await read(w, id);
       assert.equal(guide.body, null);
       assert.equal(guide.standing.state, "retired");
@@ -212,6 +216,36 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "an expunging says where the same words still stand: the proposal a guide was taken up from, or the guide it became":
+    async (state) => {
+      const w = await world(state);
+      const takenUp = async (who: "annRun" | "annOtherRun") => {
+        const proposal = await propose(w, who, reading());
+        const as = { proposal, taken: { uptake: "as_proposed" } } as const;
+        return { proposal, guide: (await act(w, "ann", acceptGuideProposal, as)).id };
+      };
+      const one = await takenUp("annOtherRun");
+      assert.deepEqual(await wipe(w, "bo", { guide: one.guide }), {
+        expunged: true,
+        remains: { proposal: one.proposal },
+      });
+      assert.deepEqual(await wipe(w, "bo", { proposal: one.proposal }), { expunged: true, remains: null });
+      const two = await takenUp("annRun");
+      assert.deepEqual(await wipe(w, "ann", { proposal: two.proposal }), {
+        expunged: true,
+        remains: { guide: two.guide },
+      });
+      // One who does not see the run's project cannot expunge its proposal, and is still told that it holds the words.
+      const three = await takenUp("annRun");
+      const { remains } = await wipe(w, "bo", { guide: three.guide });
+      assert.deepEqual(remains, { proposal: three.proposal });
+      const item = { proposal: String(three.proposal) };
+      await refuses(w, "bo", expungeGuideWords, { item, ground: UNLAWFUL }, "proposal_unknown");
+      const { guide } = await read(w, three.guide, "bo");
+      assert.deepEqual(guide.began, { proposal: three.proposal, uptake: "as_proposed" }, "every member is told it");
+    },
+
   "a copy's text goes, and a file already given away may be brought in anew": async (state) => {
     const w = await world(state);
     const { id } = await teams(w, "ann");
@@ -246,9 +280,29 @@ export const Cases = casesObject({
     );
     for (const ground of [
       { ground: "court_order", order: " " },
-      { ground: "lawful_demand", demandKind: "erasure", demand: "" },
+      { ground: "lawful_demand", demandKind: LISTED, demand: "" },
+      { ground: "lawful_demand", demandKind: " ", demand: "letter 4" },
     ] as const)
       await refuses(w, "ann", expungeGuideWords, { item: { guide: id }, ground }, "ground_incomplete");
+  },
+
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "a lawful demand of a kind no active profile lists is refused, and takes nothing from under a hold": async (
+    state,
+  ) => {
+    const w = await world(state, { holds: async () => true });
+    const { id } = await write(w, "ann");
+    const demand = (demandKind: string) =>
+      ({ item: { guide: id }, ground: { ground: "lawful_demand", demandKind, demand: "letter 4" } }) as const;
+    await refuses(w, "ann", expungeGuideWords, demand("because_i_say_so"), "demand_kind_unlisted");
+    w.now.profiles = [];
+    await refuses(w, "ann", expungeGuideWords, demand(LISTED), "demand_kind_unlisted");
+    // Profiles that differ on what the demand covers each list it all the same.
+    w.now.profiles = [ELLERY, profile("test-other", (copy) => void (copy.lawful_demands[0].within.amount = 9))];
+    await foreseesNothing(w, "ann", expungeGuideWords, demand(LISTED));
+    await act(w, "ann", expungeGuideWords, demand(LISTED));
+    assert.deepEqual(expungings(w), [["guide_text", { guide: id }, WHOLE, true]]);
   },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -276,7 +330,7 @@ export const Cases = casesObject({
     stands = true;
     await wipe(w, "ann", { guide: id }, { ground: "court_order", order: "RG26-1" });
     asked.length = 0;
-    await wipe(w, "ann", { proposal: hidden }, { ground: "lawful_demand", demandKind: "erasure", demand: "letter 4" });
+    await wipe(w, "ann", { proposal: hidden }, { ground: "lawful_demand", demandKind: LISTED, demand: "letter 4" });
     const project = { form: "bundle", bundle: TIPS } as const;
     assert.deepEqual([...new Set(asked.map((one) => JSON.stringify(one)))], [JSON.stringify(project)]);
     stands = false;

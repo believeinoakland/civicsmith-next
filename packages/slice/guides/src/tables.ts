@@ -34,8 +34,8 @@ const table = (
     `the table ${name}`,
   );
 
-/** Each guide as it was written or brought in: `based_on` and `began` are JSON or `NULL`; `by` is its author or, where it came as a file, the member who brought it, with the file's `digest` and the `team`
- *  the file names. */
+/** Each guide as it was written or brought in: `based_on` and `began` are JSON or `NULL`; `by` is its author or, where
+ *  it came as a file, the member who brought it, with the file's `digest` and the `team` the file names. */
 export const GUIDE = table(
   "guide",
   "append-only",

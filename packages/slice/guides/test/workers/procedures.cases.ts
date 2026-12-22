@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import { get, notYetReread } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { adoptGuide, type Given, type ProfileGuide, procedureGuides, withdrawGuide } from "../../contract.ts";
+import {
+  adoptGuide,
+  expungeGuideWords,
+  type Given,
+  type ProfileGuide,
+  procedureGuides,
+  withdrawGuide,
+} from "../../contract.ts";
 import {
   act,
   ask,
@@ -277,5 +284,16 @@ export const Cases = casesObject({
     // Another member's own guide is no position of the caller's, and the assistant is not told that it is there.
     for (const who of ["bo", "boRun", "teamRun"] as const) await bad(who, after);
     assert.equal((await guides(w, "ann", { own: true, after })).team.items.length, 1);
+    // One made for another kind stays so once the guides' texts, and their kinds with them, are expunged.
+    const { items } = (await look(w, "ann", procedureGuides, { action: records, own: true, after: null, limit: 2 }))
+      .team;
+    for (const one of items)
+      await act(w, "ann", expungeGuideWords, {
+        item: { guide: given(one).guide.id },
+        ground: { ground: "unlawful_to_hold" },
+      });
+    await bad("ann", elsewhere);
+    const still = await look(w, "ann", procedureGuides, { action: records, own: true, after: elsewhere, limit });
+    assert.deepEqual(still.team, { items: [], next: null }, "and still goes on for its own");
   },
 });

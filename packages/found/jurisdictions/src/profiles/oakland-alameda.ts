@@ -1,14 +1,14 @@
-// The first jurisdiction profile: the City of Oakland and Alameda County. Each fact names its basis: a fact resting on a
-// ruling names the entry recording it, a fact read from a source gives the day and the address it was read
-// at or, until that source is read again, shows that it is not, and a fact never measured says so. A fact with no
-// primary source is absent rather than guessed.
+// The first jurisdiction profile: the City of Oakland and Alameda County. Each fact names its basis: a fact resting on
+// a ruling names the entry recording it, a fact read from a source gives the day and the address it was read at or,
+// until that source is read again, shows that it is not, and a fact never measured says so. A fact with no primary
+// source is absent rather than guessed.
 // Patterns are `{re, flags?}` with a JavaScript regular-expression source.
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
 import type { Profile, ProfileId } from "../../contract.ts";
 
 const R = String.raw;
 
-// The addresses the later procedure guides were read at, each with the day: the Legislature's own copy of the codes and
+// Addresses that several procedure guides were read at, each with the day: the Legislature's own copy of the codes and
 // the Constitution, and the rules of the federal courts and of the Public Utilities Commission.
 // canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
 const CODES_READ = "2026-12-22 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
@@ -16,6 +16,9 @@ const FEDERAL_RULES_READ =
   "2026-12-22 https://www.uscourts.gov/sites/default/files/document/federal-rules-of-civil-procedure.pdf";
 const DISTRICT_RULES_READ = "2026-12-22 https://cand.uscourts.gov/media-library/uploads/local-rule/civil-local-rules";
 const CPUC_RULES_READ = "2026-12-22 https://docs.cpuc.ca.gov/PublishedDocs/Published/G000/M381/K267/381267826.PDF";
+
+// What a route that refers a matter to the State Controller says of the referral itself, on which its source is silent.
+const REFERRAL_UNSAID = "the law cited does not say whether, or how, the Controller takes a referral from the public";
 
 const CITY = { label: "City of Oakland", kind: "institution", ids: [] };
 
@@ -1939,10 +1942,12 @@ export const oaklandAlameda: Profile = {
     },
   ],
 
-  // Each route restates only what a law this profile cites says, with its citation. A kind whose routes no source here
-  // states has no guide, and the view says that it is missing, but for the kinds that follow no procedure. The grand
-  // jury's guide and public comment's are partial for that reason: no source here says how to complain to the grand jury, or how to speak at a meeting. A route says in
-  // its words where it also stands with no answer received, since `after` can name only the outcomes of a reply.
+  // Each route restates only what a law this profile cites says, with its citation, and says so where its source leaves
+  // unsaid what a member would need to know. A kind whose routes no source here states has no guide, and the view says
+  // that it is missing, but for the kinds that follow no procedure. The grand jury's guide and public comment's are
+  // partial for that reason: no source here says how to complain to the grand jury, or how to speak at a meeting. A
+  // route says in its words where it also stands with no answer received, since `after` can name only the outcomes of a
+  // reply.
   // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
   procedure_guides: [
     {
@@ -2098,10 +2103,9 @@ export const oaklandAlameda: Profile = {
       basis: "NOT_YET_REREAD",
     },
 
-    // The seven below were each written from sources opened on the day their basis gives, and leave out what none of
-    // them says: how the State Controller takes a referral from the public, and how long a claim under 42 U.S.C. § 1983
-    // may wait. In a kind of the third risk tier a route names the action the law gives and not the act of filing it,
-    // since counsel files there.
+    // No source here says how long a claim under 42 U.S.C. § 1983 may wait, so its guide leaves that out. In a kind of
+    // the third risk tier a route names the action the law gives and not the act of filing it, since counsel files
+    // there.
     // canon:372vkk — The three risk tiers and what Civicsmith prepares at each
     // canon:gyxb5n — Taking part as a formal party is a tier 2 action, and Civicsmith never says whether to become a party
     {
@@ -2110,8 +2114,7 @@ export const oaklandAlameda: Profile = {
         {
           route:
             "Refer to the State Controller a yearly financial report of a county, city or district that was not made in the time, form and manner required, or that there is reason to believe is false, incomplete or incorrect",
-          expect:
-            "a qualified accountant appointed to investigate, who reports the results to the Controller, with a copy filed with the governing body of the county, city or district",
+          expect: `a qualified accountant appointed to investigate, who reports the results to the Controller, with a copy filed with the governing body of the county, city or district; ${REFERRAL_UNSAID}`,
           citation: "Cal. Gov. Code § 12464(a)",
         },
         {
@@ -2122,20 +2125,17 @@ export const oaklandAlameda: Profile = {
         },
         {
           route: "Refer an audit report that a local agency owed the Controller and did not submit",
-          expect:
-            "the report within nine months after the end of the period audited, or as the law that requires it says; where it is late, the Controller notifies the agency, gives it a reasonable time, and may then appoint an accountant to complete the report at the agency's cost",
+          expect: `the report within nine months after the end of the period audited, or as the law that requires it says; where it is late, the Controller notifies the agency, gives it a reasonable time, and may then appoint an accountant to complete the report at the agency's cost; ${REFERRAL_UNSAID}`,
           citation: "Cal. Gov. Code § 12410.5(b); Cal. Gov. Code § 12410.5(d); Cal. Gov. Code § 12410.5(e)",
         },
         {
           route: "Refer weak internal controls at a local agency that is not a school district",
-          expect:
-            "that the Controller may audit whether the controls are adequate to detect and prevent financial errors and fraud",
+          expect: `that the Controller may audit whether the controls are adequate to detect and prevent financial errors and fraud; ${REFERRAL_UNSAID}`,
           citation: "Cal. Gov. Code § 12422.5(e); Cal. Gov. Code § 12422.5(f)",
         },
         {
           route: "Refer a payment of state money",
-          expect:
-            "that the Controller may audit its correctness, its legality, and whether the law provides for its payment",
+          expect: `that the Controller may audit its correctness, its legality, and whether the law provides for its payment; ${REFERRAL_UNSAID}`,
           citation: "Cal. Gov. Code § 12410",
         },
         {
@@ -2246,15 +2246,22 @@ export const oaklandAlameda: Profile = {
         },
         {
           route:
-            "Move in writing to intervene in a state agency's adjudicative hearing, as early as practicable before it, where the agency's regulations apply this law, stating facts that show a legal right substantially affected or a right to intervene under a statute or regulation",
+            "Move in writing to intervene in a state agency's adjudicative hearing, where the agency's regulations apply this law, as early as practicable before the hearing and, where there is a prehearing conference, before that conference, with copies served on all parties named in the agency's pleading, stating facts that show a legal right substantially affected or a right to intervene under a statute or regulation",
           expect:
-            "an order as early as practicable before the hearing that grants or denies the motion with brief reasons; it is granted only if the presiding officer also finds that justice and the orderly conduct of the hearing will not be impaired, and may limit the issues and procedures open to the intervenor",
+            "an order as early as practicable before the hearing, and at the prehearing conference where there is one, that grants or denies the motion with brief reasons; it is granted only if the presiding officer also finds that justice and the orderly conduct of the hearing will not be impaired, and may limit the issues and procedures open to the intervenor",
           citation:
             "Cal. Gov. Code § 11440.50(a); Cal. Gov. Code § 11440.50(b); Cal. Gov. Code § 11440.50(c); Cal. Gov. Code § 11440.50(d)",
         },
         {
           route:
-            "Move to become a party to a proceeding of the California Public Utilities Commission, in writing, or aloud at a prehearing conference or hearing, disclosing whose interest it is made for and the contentions intended",
+            "Become a party to a proceeding of the California Public Utilities Commission without a motion, by filing an application, petition or complaint; a protest or response to an application or petition; or comments in response to an order instituting rulemaking; an application for rehearing, or a protest or response to one, does not count",
+          expect:
+            "party status, or a ruling by the Administrative Law Judge that denies it or limits the part a party may take",
+          citation: "CPUC Rules of Practice and Procedure (May 2021), rule 1.4",
+        },
+        {
+          route:
+            "Move to become a party to a proceeding of the California Public Utilities Commission, in writing, or aloud at a prehearing conference or hearing, disclosing whose interest it is made for and the contentions intended, and showing that they are reasonably pertinent to the issues already presented",
           expect:
             "party status, or a ruling by the Administrative Law Judge that denies it or limits the part a party may take",
           citation: "CPUC Rules of Practice and Procedure (May 2021), rule 1.4",
@@ -2297,7 +2304,7 @@ export const oaklandAlameda: Profile = {
         {
           route: "Look for the vote that a new or increased levy of a local government needed",
           expect:
-            "a majority of the electorate for a general tax, and two-thirds for a special tax; for a property-related fee other than for sewer, water or refuse collection, a majority of the property owners or, if the agency so chooses, two-thirds of the electorate in the area",
+            "a majority of the electorate for a general tax, and two-thirds for a special tax, though the words cited do not say whether a special tax that citizens propose by initiative needs two-thirds: that turns on court decisions, which this guide does not give; for a property-related fee other than for sewer, water or refuse collection, a majority of the property owners or, if the agency so chooses, two-thirds of the electorate in the area, at an election at least 45 days after the public hearing",
           citation: "Cal. Const. art. XIII C, § 2(b); Cal. Const. art. XIII C, § 2(d); Cal. Const. art. XIII D, § 6(c)",
         },
         {
@@ -2362,9 +2369,9 @@ export const oaklandAlameda: Profile = {
         },
         {
           route:
-            "An action under the California False Claims Act in the name of the state or the local agency whose money is involved, filed in the superior court under seal, with the complaint and a written disclosure of the evidence sent to the Attorney General the same day",
+            "An action under the California False Claims Act, in the name of the state if any of its money is involved or of the local agency if only its own is, filed in the superior court under seal, with the complaint and a written disclosure of the evidence sent to the Attorney General the same day",
           expect:
-            "a complaint that may stay sealed for up to 60 days, and longer if the court extends it; then notice that the Attorney General or the local prosecuting authority proceeds with the action, or declines, and the person who brought it may conduct it; a dismissal, unless they oppose it, where substantially the same facts were publicly disclosed in a hearing, an official report or audit, or the news media, and the person is not an original source of them",
+            "a complaint that may stay sealed for up to 60 days, and longer if the court extends it; where a local agency's money is involved, a copy forwarded to its prosecuting authority within 15 days after the Attorney General receives the complaint, and, where no other money is, 45 days from the forwarding for that authority to decide, or longer if extended; then notice that the Attorney General, or that authority, proceeds with the action, or that none does, and the person who brought it may conduct it; a dismissal, unless they oppose it, where substantially the same facts were publicly disclosed in a hearing, an official report or audit, or the news media, and the person is not an original source of them",
           citation: "Cal. Gov. Code § 12652(c); Cal. Gov. Code § 12652(d)(3)",
         },
         {
@@ -2459,6 +2466,22 @@ export const oaklandAlameda: Profile = {
           expect:
             "action on the claim within 45 days; a claim not acted on by then is deemed rejected, unless the claimant and the entity agree in writing to a longer time",
           citation: "Cal. Gov. Code § 905; Cal. Gov. Code § 911.2(a); Cal. Gov. Code § 912.4; Cal. Gov. Code § 945.4",
+        },
+        {
+          route:
+            "A written application to the public entity for leave to present late a claim that was due within six months, with the reason for the delay and the claim itself, within a reasonable time that is not over one year after the cause of action accrued; the law does not count certain times of incapacity or dependency in that year",
+          expect:
+            "leave, or its denial, within 45 days, unless the claimant and the entity agree in writing to a longer time; an application not acted on by then is deemed denied",
+          citation:
+            "Cal. Gov. Code § 911.4(a); Cal. Gov. Code § 911.4(b); Cal. Gov. Code § 911.4(c); Cal. Gov. Code § 911.6(a); Cal. Gov. Code § 911.6(c)",
+        },
+        {
+          route:
+            "A petition to the superior court for relief from the need of a claim presented in time, within six months after the application for leave was denied, or deemed denied because no answer came",
+          expect:
+            "an order of relief where the application was made within a reasonable time and a ground the law lists applies, such as excusable neglect that does not prejudice the entity's defense; the suit is then due within 30 days after the order",
+          citation:
+            "Cal. Gov. Code § 946.6(a); Cal. Gov. Code § 946.6(b); Cal. Gov. Code § 946.6(c); Cal. Gov. Code § 946.6(f)",
         },
         {
           route:

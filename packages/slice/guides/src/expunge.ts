@@ -16,20 +16,25 @@ import {
   type TableDeclaration,
   type WholeStore,
 } from "@civicsmith/kernel-store";
+import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type {
   CapabilityMissing,
+  DemandKindUnlisted,
+  GuideId,
   GuideIsCivicsmiths,
   GuideUnknown,
   GuideWordsItem,
+  MachineBeginning,
   NothingToExpunge,
   ProposalUnknown,
+  WordsExpunged,
   WordsUnknown,
 } from "../contract.ts";
 import { move, record } from "./acts.ts";
 import { find } from "./held.ts";
 import { accept, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposals.ts";
-import { shows } from "./shapes.ts";
+import { json, shows } from "./shapes.ts";
 import { all, first, mayContribute, type Refusals } from "./standing.ts";
 import { type GuidesState, runIn } from "./state.ts";
 import { ACT, ACT_REASON, ASIDE_REASON, GUIDE_TEXT, PROPOSAL_TEXT, REVIEW, REVIEW_WORDS, STANDING } from "./tables.ts";
@@ -44,6 +49,7 @@ type Code =
   | WordsUnknown
   | NothingToExpunge
   | GroundIncomplete
+  | DemandKindUnlisted
   | HoldInPlace
   | HoldUnknown;
 
@@ -95,6 +101,14 @@ function* itemRefusals(
 const groundNamed = (ground: ExpungeGround): boolean =>
   Object.entries(ground).every(([key, value]) => key === "ground" || shows(String(value)));
 
+/** Whether an active profile lists a lawful demand of the kind, though the profiles differ on what it covers. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+function demandListed(state: GuidesState, kind: string): boolean {
+  const { view, conflicts } = state.given.jurisdiction();
+  const listed = (view.lawful_demands ?? []) as unknown as readonly { readonly kind: string }[];
+  return listed.some((one) => one.kind === kind) || conflicts.some(({ at }) => at === `lawful_demands[${kind}]`);
+}
+
 /** Every refusal of an expunging, in the order the act meets them. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 function* refusals(state: GuidesState, ctx: CallContext, { item, ground }: Args, hold: HoldAnswer): Refusals<Code> {
@@ -103,6 +117,7 @@ function* refusals(state: GuidesState, ctx: CallContext, { item, ground }: Args,
   if (refused !== null) yield refused;
   else if (heldIn(state, item).length === 0) yield "nothing_to_expunge";
   if (!groundNamed(ground)) yield "ground_incomplete";
+  else if (ground.ground === "lawful_demand" && !demandListed(state, ground.demandKind)) yield "demand_kind_unlisted";
   if (ground.ground === "confidential" && hold.stands !== false)
     yield hold.stands === null ? "hold_unknown" : "hold_in_place";
 }
@@ -122,6 +137,23 @@ export const expungeForeseen = (
 ): Promise<readonly WouldRefuse<Code>[]> =>
   askHold(state.given.store, covering(state, ctx, args.item), (hold) => all(refusals(state, ctx, args, hold)));
 
+/** What may still hold the words of an item now expunged: the proposal its guide was taken up from, or the guide its
+ *  proposal became, whichever is held. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+function remaining(state: GuidesState, ctx: CallContext, item: GuideWordsItem): WordsExpunged["remains"] {
+  let other: NonNullable<WordsExpunged["remains"]> | null = null;
+  if ("proposal" in item) {
+    const guide = proposalRow(state, ctx, item.proposal)?.guide ?? null;
+    if (guide !== null) other = { guide: String(guide) as GuideId };
+  } else if (!("review" in item || "act" in item)) {
+    const found = find(state, item.guide);
+    const began = found !== null && "held" in found ? (found.held.began ?? null) : null;
+    const from = began === null ? null : json<MachineBeginning>(began);
+    if (from !== null && "proposal" in from) other = { proposal: from.proposal as WorkProposalId };
+  }
+  return other !== null && heldIn(state, other).length > 0 ? other : null;
+}
+
 /** Removes the words through the store, all or none, leaving a tombstone for each row. A guide whose text goes is
  *  retired in the same commit, and what its kind was called goes with it. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -130,9 +162,9 @@ export const expungeGuideWordsRun = (
   state: GuidesState,
   ctx: CallContext,
   args: Args,
-): Promise<Outcome<{ readonly expunged: true }, Code>> =>
+): Promise<Outcome<WordsExpunged, Code>> =>
   askHold(state.given.store, covering(state, ctx, args.item), (hold) =>
-    state.act<{ readonly expunged: true }, Code>(ctx.caller, (tx) => {
+    state.act<WordsExpunged, Code>(ctx.caller, (tx) => {
       const refused = first(refusals(state, ctx, args, hold));
       if (refused !== null) return refuse(refused);
       for (const { table, key } of heldIn(state, args.item)) {
@@ -146,6 +178,6 @@ export const expungeGuideWordsRun = (
         else move(state, tx, ctx, guide, "retired", { did: "text_expunged" });
         runIn(tx, sql`UPDATE ${STANDING} SET purpose = '', kind = '' WHERE guide = ${guide}`);
       }
-      return accept({ expunged: true as const });
+      return accept({ expunged: true as const, remains: remaining(state, ctx, args.item) });
     }),
   );

@@ -234,9 +234,10 @@ export type GuideStanding =
 export type MachineBeginning =
   { readonly proposal: WorkProposalId; readonly uptake: Uptake<JsonValue>["uptake"] } | { readonly draft: DraftMark };
 
-/** A guide: its id; what it says, `null` once that is expunged; where it came from; where it stands; the guide it was written from, or `null`; how it
- *  began, `null` when no machine wrote it first; and when it was written or brought in, `null` for Civicsmith's. To the
- *  assistant's class `basedOn` is also `null` where it names a guide that class is not told of. */
+/** A guide: its id; what it says, `null` once that is expunged; where it came from; where it stands; the guide it was
+ *  written from, or `null`; how it began, `null` when no machine wrote it first; and when it was written or brought in,
+ *  `null` for Civicsmith's. To the assistant's class `basedOn` is also `null` where it names a guide that class is not
+ *  told of. */
 export type Guide = {
   readonly id: GuideId | LibraryGuideId;
   readonly body: GuideBody | null;
@@ -285,8 +286,8 @@ export type Given<T extends JsonValue> =
   | { readonly given: true; readonly value: T }
   | { readonly given: false; readonly guide: GuideRef; readonly why: WithheldFromAssistant };
 
-/** A page of a read: its items, and the position to read the next page after, or `null` when there is no more. A page of
- *  long guides may hold fewer than the limit asked and still give a position. */
+/** A page of a read: its items, and the position to read the next page after, or `null` when there is no more. A page
+ *  of long guides may hold fewer than the limit asked and still give a position. */
 export type Page<T> = { readonly items: readonly T[]; readonly next: string | null };
 
 // ---- Civicsmith's library ----
@@ -630,10 +631,10 @@ export type ProposalUnknown = "proposal_unknown";
  *  how it was taken up; its author then adopts it for the team, or not. Where what was proposed or what would be
  *  written is a procedure guide, `judgeUptake` is asked with `procedure_guide_draft`, so only the member's own words
  *  are written: an edit cannot turn a reading guide's draft into a procedure guide, nor the reverse; and a guide every
- *  text of whose items is one of the proposal's, whatever their order, their spacing and what is left out, is not in the
- *  member's own words. A profile's guide the proposal was written from, and still names, is kept though the profile has
- *  changed since. Every member of the team may read the guide from then on, whatever project the run was over. Admitted
- *  to a member's session. */
+ *  text of whose items is one of the proposal's, whatever their order, their spacing and what is left out, is not in
+ *  the member's own words. A profile's guide the proposal was written from, and still names, is kept though the profile
+ *  has changed since. Every member of the team may read the guide from then on, whatever project the run was over.
+ *  Admitted to a member's session. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:eg4sh8 — Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
@@ -645,8 +646,8 @@ export const acceptGuideProposal: Op<
 > = acceptGuideProposalImpl;
 
 /** Takes a proposal and a reason, or `null` for none, and sets the proposal aside: it is kept, is open no more and is
- *  never taken up. The reason is what `kernel/work`'s `parseSettingAside` takes, not held to `GUIDE_LIMITS.reason`. What
- *  is proposed again is a new proposal. Admitted to a member's session. */
+ *  never taken up. The reason is what `kernel/work`'s `parseSettingAside` takes, not held to `GUIDE_LIMITS.reason`.
+ *  What is proposed again is a new proposal. Admitted to a member's session. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setAsideGuideProposal: Op<
   SettingAside,
@@ -670,29 +671,44 @@ export type GuideWordsItem =
 export type WordsUnknown = "words_unknown";
 /** The act was done for no reason a member gave, or the words are expunged already. */
 export type NothingToExpunge = "nothing_to_expunge";
+/** No active profile lists a lawful demand of the kind named. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type DemandKindUnlisted = "demand_kind_unlisted";
 
-/** Takes what holds the words and a ground, and expunges the words through `kernel/store`, leaving a tombstone and never
- *  the words, as the act of a named member. The rows that say who wrote, reviewed, acted or proposed, and when, stay.
+/** What an expunging answers: that the words are gone; and where the same words may still stand, as the item its own
+ *  expunging would name, or `null` for nowhere: the proposal that a guide was taken up from, or the guide that a
+ *  proposal became, while its text is held. It is named though the caller does not see the proposal's project, since
+ *  the guide names that proposal to every member; one who sees the project may then expunge it. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export type WordsExpunged = {
+  readonly expunged: true;
+  readonly remains: { readonly guide: GuideId } | { readonly proposal: WorkProposalId } | null;
+};
+
+/** Takes what holds the words and a ground, and expunges the words through `kernel/store`, leaving a tombstone and
+ *  never the words, as the act of a named member. The rows that say who wrote, reviewed, acted or proposed, and when,
+ *  stay.
  *
  *  A guide whose text is expunged is retired by the same act, whoever's it is and wherever it stood: it is in force for
  *  no one, the team's guide adopted before it is in force again, and it is listed only where neither a purpose nor a
- *  kind is asked for. A proposal whose text is expunged is open no more and never taken up. Each text is expunged by its
- *  own call: a guide taken up from a proposal, one written from another and one brought in as a copy hold texts of their
- *  own, and a file already given away is beyond reach. Civicsmith's guides hold no team's words and are refused; a
- *  review of one is a member's.
+ *  kind is asked for. A proposal whose text is expunged is open no more and never taken up. Each text is expunged by
+ *  its own call: a guide taken up from a proposal, one written from another and one brought in as a copy hold texts of
+ *  their own, and a file already given away is beyond reach. The answer names the first of these. Civicsmith's guides
+ *  hold no team's words and are refused; a review of one is a member's.
  *
  *  Any member who contributes may expunge what they may read, their own or another's: a guide, its reviews and its
  *  reasons, or a proposal, decided or not, in the call's sight, for which `proposal_unknown` says that alone. While a
  *  litigation hold stands, or it cannot be told, the confidential ground is refused: a hold on the project for a
  *  proposal from a run over one, any hold in the team for the rest, which belong to no project. The other grounds
- *  proceed. Admitted to a member's session. Rung: irreversible. */
+ *  proceed; a lawful demand only of a kind an active profile lists, though the profiles differ on what that kind
+ *  covers. Admitted to a member's session. Rung: irreversible. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const expungeGuideWords: Op<
   { readonly item: GuideWordsItem; readonly ground: ExpungeGround },
-  { readonly expunged: true },
+  WordsExpunged,
   | ArgumentsMalformed
   | CapabilityMissing
   | GuideUnknown
@@ -701,6 +717,7 @@ export const expungeGuideWords: Op<
   | WordsUnknown
   | NothingToExpunge
   | GroundIncomplete
+  | DemandKindUnlisted
   | HoldInPlace
   | HoldUnknown,
   "authored"
@@ -818,10 +835,10 @@ export type ProcedureSaid = {
 
 /** What the active profiles give for a kind of action. `held`: one guide. `undetermined`: they disagree, and nothing is
  *  chosen: each one's guide where the guides differ; and what each says (`says`, else empty) where they differ on
- *  whether the kind follows a procedure at all, a guide that no other profile gives differently being withheld then. `missing`:
- *  the kind follows a procedure, and no active profile holds a guide for it yet. `none_needed`: every profile that
- *  holds the kind says that it follows no procedure. `not_given`: no active profile holds the kind, so nothing is
- *  said. */
+ *  whether the kind follows a procedure at all, a guide that no other profile gives differently being withheld then.
+ *  `missing`: the kind follows a procedure, and no active profile holds a guide for it yet. `none_needed`: every
+ *  profile that holds the kind says that it follows no procedure. `not_given`: no active profile holds the kind, so
+ *  nothing is said. */
 // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 export type ProfileGuides =
@@ -847,8 +864,8 @@ export type ProcedureGuides = {
  *  profiles' guide and a page of the team's own beside it, in the order adopted, then, where they count, the caller's
  *  own that are not the team's, in the order written; for the assistant's class, those of the member its run is for,
  *  always counted, whatever `own` says. No guide or route is ranked, scored or preferred, and none takes the place of
- *  another. Whatever the profiles give, the team's guides are answered beside it. Admitted to a member's session and to the
- *  assistant's class. */
+ *  another. Whatever the profiles give, the team's guides are answered beside it. Admitted to a member's session and
+ *  to the assistant's class. */
 // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
 // canon:0g18m6 — Procedure guide
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen

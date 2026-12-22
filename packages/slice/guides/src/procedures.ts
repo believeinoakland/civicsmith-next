@@ -1,5 +1,5 @@
-// The procedure guides for a kind of action: what the active profiles give, as they stand now, and the team's own beside
-// them. None is ranked, and none takes the place of another.
+// The procedure guides for a kind of action: what the active profiles give, as they stand now, and the team's own
+// beside them. None is ranked, and none takes the place of another.
 import type { Conflict, GuideState, ProfileId, JsonValue as ProfileJson, View } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -161,21 +161,33 @@ function profilesGiven(state: GuidesState, viewer: Viewer, action: string): Prof
 /** Where a page starts: among the team's or the caller's own, after the act that placed or wrote the last guide. */
 type From = { readonly part: "team" | "own"; readonly after: number };
 
+/** An act's position as it is answered for a kind of action, and back again: the one drawn at random, each digit
+ *  crossed with the kind's digest. So it is read only for the kind it was made for, though the guide's own kind is gone
+ *  with its text, and it tells no more than chance does. A text of no such form is read as it stands, and names no
+ *  act. */
+function crossed(position: string, kind: string): string {
+  if (!/^[0-9a-f]{32}$/.test(position)) return position;
+  const digest = sha256(kind);
+  return position.replace(/[0-9a-f]/g, (digit, at: number) =>
+    (Number.parseInt(digit, 16) ^ Number.parseInt(digest.charAt(at), 16)).toString(16),
+  );
+}
+
 /** A guide's position: that of the act on it that put it in this part of the list, so that one adopted again meanwhile
  *  does not carry the reader past the guides between. */
-const positionOf = (state: GuidesState, { held }: Held, part: From["part"]): string => {
+const positionOf = (state: GuidesState, { held }: Held, kind: string, part: From["part"]): string => {
   const [row] = state.rows(
     sql`SELECT position FROM ${ACT} WHERE guide = ${held.id ?? null} AND write_order = ${(part === "team" ? held.placed : held.written) ?? null}`,
   );
-  return String(row?.position);
+  return crossed(String(row?.position), kind);
 };
 
-/** Where the position stands, or `null` for one this read did not make for the call. An adoption's stands though the
- *  guide has since left the team's, or its text, and with it its kind, is expunged: no one holds it who was not given
- *  it, so taking it tells nothing of the guide. */
+/** Where the position stands, or `null` for one this read did not make for the call and the kind. An adoption's stands
+ *  though the guide has since left the team's, or its text, and with it its kind, is expunged: no one holds it who was
+ *  not given it, so taking it tells nothing of the guide. */
 function fromPosition(state: GuidesState, viewer: Viewer, kind: string, position: string): From | null {
   const [row] = state.rows(
-    sql`SELECT a.did, a.write_order, s.author FROM ${ACT} AS a JOIN ${STANDING} AS s ON s.guide = a.guide WHERE a.position = ${position} AND s.kind IN (${kind}, '')`,
+    sql`SELECT a.did, a.write_order, s.author FROM ${ACT} AS a JOIN ${STANDING} AS s ON s.guide = a.guide WHERE a.position = ${crossed(position, kind)}`,
   );
   if (row === undefined) return null;
   if (row.did === "adopted") return { part: "team", after: Number(row.write_order) };
@@ -192,7 +204,11 @@ function* listed(
 ): Generator<Listed<Given<GuideShown>>> {
   const list = function* (part: From["part"], batch: (after: number, most: number) => readonly Row[]) {
     for (const one of inOrder(state, from.part === part ? from.after : 0, batch))
-      yield { position: positionOf(state, one, part), size: sizeOf(one), item: () => giveShown(state, viewer, one) };
+      yield {
+        position: positionOf(state, one, kind, part),
+        size: sizeOf(one),
+        item: () => giveShown(state, viewer, one),
+      };
   };
   if (from.part === "team")
     yield* list("team", (after, most) =>
