@@ -18,7 +18,7 @@ import type {
 import { composeChain } from "../rules/chain.ts";
 import { ocrText } from "../rules/ocr.ts";
 import { pageRecord } from "../rules/provenance.ts";
-import { mergePictures } from "../rules/tiers.ts";
+import { mergePictures, picturesUnlisted } from "../rules/tiers.ts";
 import { pageUnits } from "../rules/units.ts";
 import { conversionOf, isUndecoded, placed, producersAt, withLines } from "./account.ts";
 import { landed } from "./settle.ts";
@@ -142,6 +142,7 @@ export async function readPage(given: {
       words: units.reduce((n, unit) => n + unit.words, 0),
       discarded: given.discarded ?? 0,
       pictures: record.unreadPictures,
+      unlisted: picturesUnlisted(page),
       gap: (given.gap ?? false) || (holds && page.undetermined.some(isUndecoded)),
       noPdfWorker,
     },

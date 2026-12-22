@@ -109,7 +109,8 @@ export type Link = {
  * of its code before its first switch. */
 export type Action = { readonly type: string; readonly target: string };
 
-/** A paragraph whose only content is a picture, with its text box's number or -1. */
+/** A paragraph that shows a picture, with its text box's number or -1; its paragraph is -1 for one in none, as behind the
+ * page. */
 export type Picture = { readonly at: Spot; readonly box: number };
 
 /** What a part holds beside its paragraphs. A map's first entry for a name stands. */
@@ -367,6 +368,8 @@ export class StoryReader {
   private readonly marks = new Map<string, Spot>();
   private readonly uses = new Map<string, Spot>();
   private readonly pictures: Picture[] = [];
+  // The objects of other programs open, each with the paragraph it stands in.
+  private readonly objects: { readonly para: OpenParagraph | null; embedded: boolean; pictured: boolean }[] = [];
   private readonly described: Described[] = [];
   private readonly tablesSaid: TableSaid[] = [];
   private readonly graphics = new Map<string, Cover>();
@@ -784,8 +787,22 @@ export class StoryReader {
         break;
       case "blip":
       case "imagedata":
-        if (para !== null) para.picture = true;
+        this.shows();
         break;
+      case "fill": {
+        // A shape or the page filled with a picture. One that repeats as a pattern is drawn, as a hatching is.
+        const picture = attrs.prefixed("id") ?? attrs.prefixed("relid");
+        if (picture !== null && attrs.get("type") !== "pattern") this.shows();
+        break;
+      }
+      case "object":
+        if (!empty) this.objects.push({ para, embedded: false, pictured: false });
+        break;
+      case "OLEObject": {
+        const object = this.objects.at(-1);
+        if (object !== undefined && attrs.get("Type") !== "Link") object.embedded = true;
+        break;
+      }
       case "txbxContent":
         if (!empty) this.openBox();
         break;
@@ -858,6 +875,7 @@ export class StoryReader {
     else if (name === "r" && this.para !== null) this.para.runs = Math.max(0, this.para.runs - 1);
     else if (name === "t" || name === "delText" || name === "instrText") this.reading = null;
     else if (name === "txbxContent") this.inBoxes.pop();
+    else if (name === "object") this.endObject();
     else if (name === this.linking.at(-1)?.name) {
       const spot = this.linking.pop()?.spot ?? null;
       if (spot !== null) this.settle(spot);
@@ -879,6 +897,28 @@ export class StoryReader {
     };
     this.holds(piece.id, piece.type, piece.author, piece.date, piece.initials);
     this.pieceOf.push(piece);
+  }
+
+  /** A picture stands here. The likeness of another program's object waits for the object's end, which tells whether the
+   * file holds the object, and so states it as not opened. */
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  private shows(): void {
+    const { para } = this;
+    const object = this.objects.at(-1);
+    if (object !== undefined && object.para === para) object.pictured = true;
+    else if (para !== null) para.picture = true;
+    else {
+      this.holds();
+      this.pictures.push({
+        at: { piece: this.piece, para: NOWHERE, run: null },
+        box: this.inBoxes.at(-1)?.index ?? NOWHERE,
+      });
+    }
+  }
+
+  private endObject(): void {
+    const object = this.objects.pop();
+    if (object?.pictured === true && !object.embedded) this.shows();
   }
 
   private openBox(): void {
@@ -943,7 +983,7 @@ export class StoryReader {
     const list = para.list === null && para.level === null ? null : { list: para.list, level: para.level };
     const shows = this.showsOf(para);
     this.paragraphs.set(number, text, cell, { piece, box, style, outline, list, shows, endHidden, endDeleted });
-    if (para.picture && !isVisible(text)) {
+    if (para.picture) {
       this.holds();
       this.pictures.push({ at: { piece, para: number, run: null }, box });
     }

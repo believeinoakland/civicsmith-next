@@ -46,7 +46,7 @@ import {
   withdrawInvitation,
 } from "../../contract.ts";
 import { MEMBER_EVENTS, MEMBERS } from "../../src/tables.ts";
-import { actor, DAY, ONE_TIME, PASSWORD, refusedWith, standInSecrets, value, world } from "./support.ts";
+import { actor, DAY, ONE_TIME, PASSWORD, refusedWith, standInSecrets, UNCOUNTED, value, world } from "./support.ts";
 
 const cover = (text: string) => text as Cover;
 const label = (text: string) => text as ExpertiseLabel;
@@ -219,6 +219,66 @@ export const Cases = casesObject({
     refusedWith(installClaim(w.root, "another"), "claim_spent");
   },
 
+  // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
+  "a claim is counted before its one-time password is judged, and taken back unless that was wrong; paused, it writes nothing":
+    async (state) => {
+      const w = world(state);
+      value(installClaim(w.root, ONE_TIME));
+      const told = async (args: {
+        readonly oneTime?: unknown;
+        readonly handle?: string;
+        readonly password?: string;
+      }) => {
+        w.claims.told.length = 0;
+        const answer = await w.act(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD, ...args });
+        return [answer.ok ? "accepted" : answer.code, ...w.claims.told];
+      };
+      assert.deepEqual(await told({ oneTime: "wrong" }), ["claim_unusable", "counted"]);
+      assert.deepEqual(await told({ oneTime: 7 }), ["claim_unusable", "counted"]);
+      assert.deepEqual(await told({ handle: "Fay" }), ["handle_malformed", "counted", "unjudged"]);
+      assert.deepEqual(await told({ password: "short" }), ["password_weak", "counted", "unjudged"]);
+      w.claims.paused = true;
+      assert.deepEqual(await told({}), ["sign_in_paused"]);
+      assert.deepEqual([w.kept.size, w.rows(sql`SELECT member FROM ${MEMBER_EVENTS}`).length], [0, 0]);
+      w.claims.paused = false;
+      assert.deepEqual(await told({}), ["accepted", "counted", "accepted"]);
+      assert.deepEqual(await told({}), ["claim_unusable", "counted"], "the claim is spent");
+    },
+
+  // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
+  "a claim spent by another while its password was being kept stays counted; one whose handle was being taken is taken back":
+    async (state) => {
+      const w = world(state, { register: false });
+      const { secrets, claims } = standInSecrets();
+      value(
+        registerMemberSecrets(w.root, {
+          ...secrets,
+          keep: async (member, presented) => {
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            return secrets.keep(member, presented);
+          },
+        }),
+      );
+      value(installClaim(w.root, ONE_TIME));
+      const claiming = (handle: string) => w.act(undefined, claim, { oneTime: ONE_TIME, handle, password: PASSWORD });
+      const invited = await w.done("operator", inviteMember, { cover: cover("Early"), capabilities: ["contribute"] });
+      const [enrolled, taken] = await Promise.all([
+        w.act(undefined, enroll, { invitation: invited.secret, handle: "fay", password: PASSWORD }),
+        claiming("fay"),
+      ]);
+      assert.ok(enrolled.ok);
+      refusedWith(taken, "handle_taken");
+      assert.deepEqual(claims.told.splice(0), ["counted", "unjudged"]);
+      const [first, second] = await Promise.all([claiming("gus"), claiming("hal")]);
+      assert.ok(first.ok);
+      refusedWith(second, "claim_unusable");
+      assert.deepEqual(
+        claims.told,
+        ["counted", "counted", "accepted"],
+        "both were judged open before either was spent",
+      );
+    },
+
   // canon:6ztvcj — At enrollment the member chooses a handle and a password
   "until the seam of member secrets is registered, enrollment and the claim refuse and write nothing": async (
     state,
@@ -263,6 +323,7 @@ export const Cases = casesObject({
         return { ok: true, value: true };
       },
       confirm: async () => ({ ok: true, value: true }),
+      claiming: UNCOUNTED,
     };
     value(registerMemberSecrets(w.root, slow));
     value(installClaim(w.root, ONE_TIME));

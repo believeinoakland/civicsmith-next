@@ -8,16 +8,7 @@ import { readBundle } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, EntityId, Page } from "@civicsmith/substrate-entities";
 import type { Event, LateStageAsked, LateStageCase, LateStageCount, LateStageMeasure } from "../contract.ts";
-import {
-  attestationSeen,
-  deriveWhen,
-  entityHeld,
-  eventIdOf,
-  eventView,
-  factSeen,
-  seenStanding,
-  standing,
-} from "./events.ts";
+import { attestationSeen, deriveWhen, entityHeld, eventIdOf, eventView, seenStanding, standing } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
 import { definition, followed, latestOf, stageDue } from "./progressions.ts";
 import { idText, json, text } from "./shapes.ts";
@@ -127,17 +118,13 @@ function joined(dates: readonly Days[]): Days {
   return { first: end((one) => one.first, 0), last: end((one) => one.last, -1) };
 }
 
-/** The days a document may have been published on, by the dates it states of that; it has no when of its own. A date
- *  drawn for a request or a finding not open to the whole team is none of them. */
+/** The days a document may have been published on, by the dates it states of that; it has no when of its own. */
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
-const publishedOn = (state: OpenToTeam, ctx: CallContext, document: string): Days =>
+const publishedOn = (state: OpenToTeam, document: string): Days =>
   joined(
     state
-      .rows(
-        sql`SELECT id, value, precision, zone FROM ${DATED_FACT} WHERE document = ${document} AND kind = 'published'`,
-      )
-      .filter((row) => factSeen(state, ctx, { id: text(row.id), document }))
+      .rows(sql`SELECT value, precision, zone FROM ${DATED_FACT} WHERE document = ${document} AND kind = 'published'`)
       .map((row) =>
         daysOf(state, {
           value: text(row.value),
@@ -188,7 +175,7 @@ function laterOf(
 ): Later | null {
   if (eventIdOf(item) === null)
     return state.sees(ctx, item)
-      ? { item, on: publishedOn(state, ctx, item), of: attested.get(item) ?? new Set<string>() }
+      ? { item, on: publishedOn(state, item), of: attested.get(item) ?? new Set<string>() }
       : null;
   const event = standing(state, item);
   const view = event === null ? null : eventView(state, ctx, event, true);
@@ -205,7 +192,7 @@ function laterOf(
 
 /** One thing the late stage was owed for: the days it may have fallen on, whether it was put off from them, and what
  *  belongs to it of the late stage. */
-type Case = { readonly days: Days; readonly postponed: boolean; readonly later: Map<string, Later> };
+type Case = { readonly days: Days; readonly putOff: boolean; readonly later: Map<string, Later> };
 
 /** The latest day a stage may be met on without being late, counted from a day on the local calendar. */
 function lastDay(state: TimeState, from: string, days: number): string | null {
@@ -225,7 +212,7 @@ function lastDay(state: TimeState, from: string, days: number): string | null {
 // canon:r6qz6p — A statement of absence names the search level it was found at
 function bears(state: TimeState, one: Case, asked: Judged, today: string): LateStageCase["bears"] {
   const { first, last } = one.days;
-  if (one.postponed || first === null || last === null) return "undetermined";
+  if (one.putOff || first === null || last === null) return "undetermined";
   if (asked.since !== null && first < asked.since) return "undetermined";
   const soonest = lastDay(state, first, asked.days);
   const latest = lastDay(state, last, asked.days);
@@ -272,12 +259,12 @@ function casesOf(from: TimeState, ctx: CallContext, asked: Judged, asOf: Instant
     if (!cases.has(id)) {
       const view = event === null ? null : eventView(state, ctx, event, true);
       if (view === "event_unknown" || view === "when_stale" || (view === null && !state.sees(ctx, id))) continue;
-      const days = view === null ? publishedOn(state, ctx, id) : heldOn(state, view);
+      const days = view === null ? publishedOn(state, id) : heldOn(state, view);
       const outside =
         view?.status === "canceled" ||
         (days.first !== null && days.first > now) ||
         (asked.since !== null && days.last !== null && days.last < asked.since);
-      cases.set(id, outside ? null : { days, postponed: view?.status === "postponed", later: new Map() });
+      cases.set(id, outside ? null : { days, putOff: view?.putOff === true, later: new Map() });
       if (!outside) counted += 1;
       if (counted > LATE_STAGE_CASES_MAX) return null;
     }

@@ -291,8 +291,11 @@ export type Received = Uploaded | PulledKnock | FetchedInOwnBrowser;
  *  which is one of that digest's homes, and the inner path. How the container was fetched, or where it came from, is
  *  how its files were and where they did, so a file's receipt tells whoever may see the file the hops, custody notes
  *  and giver of that document of the container, and nothing of another document of the same bytes. A file is therefore
- *  homed at a document seen by no more callers than that one is (`ContainerRestricted`). Opening the file's document to
- *  the team later opens those facts too, which its owner weighs before the release. */
+ *  homed at a document seen by no more callers than that one is (`ContainerRestricted`). A container may yet be limited
+ *  to a project whose material is kept from a caller (`Sight.keptAway`) who sees the file: to that caller the file's
+ *  receipt is absent, as it is where the container is no longer held. Opening the file's document to the team later
+ *  opens those facts too, to every caller, which its owner weighs before the release. */
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 // canon:wtjztg — The evidence stays shared, with named exceptions
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type Unpacked = {
@@ -306,7 +309,8 @@ export type Unpacked = {
  *  instant of its receipt, since the same page may have been fetched more than once; the part's own address; the
  *  address it was fetched from; the host or archive that served it and when; and, for an arrival an archive served,
  *  when the archive took the part (`null` for any other). The rest of the fetch, by what directed and signed in as
- *  whom, is that arrival's: provenance reads it from its receipt, and the capturing component states none of it. */
+ *  whom, is that arrival's: provenance reads it from its receipt, and the capturing component states none of it. The
+ *  part's receipt is absent, as an unpacked file's is, to a caller from whom the page's document is kept away. */
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
 // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document

@@ -1,0 +1,34 @@
+{
+  "name": "@civicsmith/slice-operations",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b test",
+    "test": "node --test --no-warnings \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@civicsmith/found-formats": "workspace:*",
+    "@civicsmith/found-recognisers": "workspace:*",
+    "@civicsmith/intake-acquisition": "workspace:*",
+    "@civicsmith/intake-capture": "workspace:*",
+    "@civicsmith/intake-fetch": "workspace:*",
+    "@civicsmith/intake-file-safety": "workspace:*",
+    "@civicsmith/kernel-authority": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-notice": "workspace:*",
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-provenance": "workspace:*",
+    "@civicsmith/kernel-record": "workspace:*",
+    "@civicsmith/kernel-scheduler": "workspace:*",
+    "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/kernel-work": "workspace:*",
+    "@civicsmith/slice-looks": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "7.1.2"
+  }
+}

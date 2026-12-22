@@ -569,18 +569,32 @@ test("a slide, notes, comments or a master that cannot be read is stated at its 
   assert.deepEqual(s.unread, [b, c, d, n, m]);
 });
 
-test("a slide with nothing but pictures says each is unread; one with words says nothing", async () => {
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("each picture a slide shows is said to be unread, whatever words stand beside it; a picture for a list's mark is none", async () => {
   const background = `<p:bg><a:blipFill><a:blip r:embed="r9"/></a:blipFill></p:bg>`;
   const piece = await whole({
     slides: [
       { file: "a.xml", shapes: background + picture("r1") + group(picture("r2")) },
       { file: "b.xml", shapes: picture("r1") + box("Words") },
+      {
+        file: "c.xml",
+        shapes:
+          '<p:sp><p:txBody><a:p><a:pPr><a:buBlip><a:blip r:embed="r1"/></a:buBlip></a:pPr><a:r><a:t>One</a:t></a:r></a:p></p:txBody></p:sp>',
+      },
     ],
   });
+  // The likeness of an object the file holds is no picture beside the object; that of one kept elsewhere is.
+  const object = (held: string): string =>
+    `<p:graphicFrame><a:graphicData><p:oleObj><p:${held}/>${picture("r1")}</p:oleObj></a:graphicData></p:graphicFrame>`;
+  const drawn = await whole({ slides: [{ file: "a.xml", shapes: object("embed") + object("link") }] });
   assert.deepEqual(
-    piece.unread,
-    [slide(1), slide(1, 0), slide(1, 2)].map((at) => unread("picture-unread", { part: "ppt/slides/a.xml", at })),
+    drawn.unread.map((u) => [u.code, u.at]),
+    [["picture-unread", slide(1, 3)]],
   );
+  assert.deepEqual(piece.unread, [
+    ...[slide(1), slide(1, 0), slide(1, 2)].map((at) => unread("picture-unread", { part: "ppt/slides/a.xml", at })),
+    unread("picture-unread", { part: "ppt/slides/b.xml", at: slide(2, 0) }),
+  ]);
 });
 
 test("an embedded file, and a chart or a diagram that is none, are stated as not opened, at the slide they hang on", async () => {
@@ -853,7 +867,15 @@ test("the words of charts and diagrams and what a deck says of its pictures are 
       [true, slide(2)],
     ],
   );
-  assert.deepEqual(piece.unread, []);
+  const master = "ppt/slideMasters/slideMaster1.xml";
+  assert.deepEqual(piece.unread, [
+    unread("picture-unread", { part: "ppt/slides/a.xml", at: slide(1, 1) }),
+    unread("picture-unread", { part: "ppt/slides/a.xml", at: slide(1, 2) }),
+    unread("picture-unread", {
+      part: master,
+      at: { kind: "doc-part", ref: master, part: master, element: master },
+    }),
+  ]);
 });
 
 // ---- links ----

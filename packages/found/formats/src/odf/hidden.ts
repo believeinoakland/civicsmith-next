@@ -1,4 +1,5 @@
-// Which words of an OpenDocument text are formatted as hidden. A style says so, of a run or of a paragraph, itself or by
+// What an OpenDocument file's styles say of what is read: which words are formatted as hidden, and what has a picture
+// behind it. A style says so, of a run or of a paragraph, itself or by
 // the style it is based on, and the innermost that says anything stands; a part's text comes before all of the styles
 // are known, so what a text rests on is kept as it is read, and asked of the styles once both are.
 
@@ -7,7 +8,12 @@ import { Nearest, type StyleSays } from "../office/nearest.ts";
 import type { Attributes } from "../office/scan.ts";
 import { type HiddenWords, isVisible } from "../units.ts";
 
-type Style = { readonly parent: string | null; hidden: boolean | null };
+type Style = {
+  readonly parent: string | null;
+  hidden: boolean | null;
+  /** Whether it puts a picture behind what it styles, null where it says nothing of it. */
+  picture: boolean | null;
+};
 
 /** A stretch of text by its style and the stretch it stands in, the outermost its paragraph's. A file nests them as deep
  * as it likes, so those alike are one, and its answer is kept with it. */
@@ -47,15 +53,31 @@ export class HidingStyles {
       this.style = null;
       const family = attrs.get("family");
       const named = attrs.get("name");
-      if (named === null || (family !== "paragraph" && family !== "text")) return;
-      const parent = attrs.get("parent-style-name");
-      keeps(named.length + (parent?.length ?? 0));
-      this.style = { parent: parent === null ? null : owned(parent), hidden: null };
-      this.styles.set(`${family} ${owned(named)}`, this.style);
-    } else if (name === "style:text-properties" && this.style !== null) {
-      const display = attrs.get("display");
-      if (display !== null) this.style.hidden = display === "none";
+      if (named !== null && family !== null) this.defines(family, named, attrs.get("parent-style-name"), keeps);
+      return;
     }
+    if (name === "style:page-layout") {
+      this.style = null;
+      const named = attrs.get("name");
+      if (named !== null) this.defines(PAGE_LAYOUT, named, null, keeps);
+      return;
+    }
+    const { style } = this;
+    if (style === null) return;
+    if (name === "style:text-properties") {
+      const display = attrs.get("display");
+      if (display !== null) style.hidden = display === "none";
+    }
+    // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+    const fill = name.endsWith("-properties") ? attrs.get("fill") : null;
+    if (fill === "bitmap" || (name === "style:background-image" && attrs.get("href") !== null)) style.picture = true;
+    else if (fill !== null || name === "style:background-image") style.picture ??= false;
+  }
+
+  private defines(family: string, named: string, parent: string | null, keeps: (chars: number) => void): void {
+    keeps(named.length + (parent?.length ?? 0));
+    this.style = { parent: parent === null ? null : owned(parent), hidden: null, picture: null };
+    this.styles.set(`${owned(family)} ${owned(named)}`, this.style);
   }
 
   /** The stretch of this style in `around`; `made` is told of a new one within another. */
@@ -81,12 +103,63 @@ export class HidingStyles {
     return one.alone;
   }
 
-  /** What a style of the family says of hiding, by a name of the form `family name`. */
-  says(named: string): StyleSays<boolean> | undefined {
+  /** What a style of the family says of hiding, or of a picture behind what it styles, by a name of the form
+   * `family name`. */
+  says(named: string, of: "hidden" | "picture"): StyleSays<boolean> | undefined {
     const style = this.styles.get(named);
     if (style === undefined) return undefined;
     const family = named.slice(0, named.indexOf(" "));
-    return { value: style.hidden, basedOn: style.parent === null ? null : `${family} ${style.parent}` };
+    return { value: style[of], basedOn: style.parent === null ? null : `${family} ${style.parent}` };
+  }
+}
+
+const PAGE_LAYOUT = "page-layout";
+
+/** The families a style of each element may be of. */
+const FAMILIES: ReadonlyMap<string, readonly string[]> = new Map([
+  ["text:p", ["paragraph"]],
+  ["text:h", ["paragraph"]],
+  ["text:section", ["section"]],
+  ["table:table", ["table"]],
+  ["table:table-row", ["table-row"]],
+  ["table:table-cell", ["table-cell"]],
+  ["table:covered-table-cell", ["table-cell"]],
+  ["draw:page", ["drawing-page"]],
+  ["presentation:notes", ["drawing-page"]],
+  ["style:master-page", ["drawing-page"]],
+  ["style:handout-master", ["drawing-page"]],
+]);
+const DRAWN = ["graphic", "presentation"];
+
+/** What the nearest style that speaks says, by the styles of all a document's parts. */
+const nearestIn = (parts: readonly HidingStyles[], of: "hidden" | "picture"): Nearest<boolean> =>
+  new Nearest((named) => {
+    for (const part of parts) {
+      const says = part.says(named, of);
+      if (says !== undefined) return says;
+    }
+    return undefined;
+  });
+
+/** Answers what has a picture behind it, once the styles of all a document's parts are known. */
+export class Backgrounds {
+  private readonly styles: Nearest<boolean>;
+  constructor(parts: readonly HidingStyles[]) {
+    this.styles = nearestIn(parts, "picture");
+  }
+  /** Whether an element shows a picture by its style, or a master page by its layout. */
+  behind(name: string, attrs: Attributes): boolean {
+    const families = FAMILIES.get(name) ?? (name.startsWith("draw:") ? DRAWN : []);
+    if (families.length === 0) return false;
+    const style = attrs.get("style-name");
+    const layout = name === "style:master-page" ? attrs.get("page-layout-name") : null;
+    return (
+      (style !== null && families.some((family) => this.shows(family, style))) ||
+      (layout !== null && this.shows(PAGE_LAYOUT, layout))
+    );
+  }
+  private shows(family: string, style: string): boolean {
+    return this.styles.of(`${family} ${style}`)?.value ?? false;
   }
 }
 
@@ -94,13 +167,7 @@ export class HidingStyles {
 export class Hiding {
   private readonly styles: Nearest<boolean>;
   constructor(parts: readonly HidingStyles[]) {
-    this.styles = new Nearest((named) => {
-      for (const part of parts) {
-        const says = part.says(named);
-        if (says !== undefined) return says;
-      }
-      return undefined;
-    });
+    this.styles = nearestIn(parts, "hidden");
   }
 
   /** How much of a text is hidden; one with no visible words hides none. */

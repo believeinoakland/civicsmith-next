@@ -8,6 +8,8 @@
 // tell of a source. It lives in the corpus, in tables no other package reads, none of which is ever exported.
 
 import type {
+  AddressKept,
+  AddressNotCut,
   AlreadyHeld,
   ArrivalMalformed,
   Captured,
@@ -62,6 +64,7 @@ import type {
   PackageDeclaration,
   PackageStore,
   Randomness,
+  Transaction,
 } from "@civicsmith/kernel-store";
 
 // ---- binding ----
@@ -81,16 +84,25 @@ export type Sources = Branded<object, "Sources">;
 /** Answers whether a member is active on the team now. The shape of `kernel/authority`'s reader. */
 export type ActiveMember = (member: Actor) => boolean;
 
-/** What sources is given at startup: its store handle; the files that wait, which no other package is given; its holds
- *  on ops, the record, the scheduler and the catalog of what is put before members, bound with `SOURCES_ITEMS`; the
- *  handles of provenance and of capture; the key knockers' secrets are
- *  digested under, a binding of this team's alone, kept the same across restarts and shared with nothing else; the
- *  readers of the contribute capability and of active members; the clock and the randomness. */
+/** Removes what one package keeps of the file that waits with an item, given the open transaction in which the item
+ *  stops holding it, which it joins, and the item. It awaits nothing; a throw undoes the act. The shape of
+ *  `intake/file-safety`'s `forgetWaiting`, with its handle given. */
+// canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export type WaitingForgetter = (tx: Transaction, item: Id<string>) => void;
+
+/** What sources is given at startup: its store handle; the files that wait, which no other package is given; what
+ *  removes the safe view made of one, called wherever an item is pulled, cleared or expunged; its holds on ops, the
+ *  record, the scheduler and the catalog of what is put before members, bound with `SOURCES_ITEMS`; the handles of
+ *  provenance and of capture; the key knockers' secrets are digested under, a binding of this team's alone, kept the
+ *  same across restarts and shared with nothing else; the readers of the contribute capability and of active members;
+ *  the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 export type SourcesStart = {
   readonly store: PackageStore;
   readonly waiting: WaitingFiles;
+  readonly forgetWaiting: WaitingForgetter;
   readonly ops: PackageOps;
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
@@ -110,7 +122,8 @@ export type SecretKeyMalformed = "secret_key_malformed";
 
 /** Takes what sources is given; registers with capture the reader of paid marks (`paidReader`); registers the consumers
  *  `sources-clear`, `sources-tell` and `sources-gatekeeper`, and the producer of `SOURCES_ITEMS`; provides every op
- *  below; and returns the handle, or refuses. Called once by the composition root, at startup.
+ *  below; and returns the handle, or refuses. Called once by the composition root, at startup, which then gives
+ *  `waitingFile` to `intake/file-safety`.
  *
  *  `sources-clear` clears what was discarded (`DISCARDS_KEPT_DAYS`), each batch inside `kernel/store`'s `askHold` of
  *  the whole store and only where that answers that no hold stands, so that while one does, or none can be asked about,
@@ -481,9 +494,11 @@ export declare const inboxItem: Op<
   "look"
 >;
 
-/** Takes the handle, the call's context and an item, and returns the file that waits with it, or refuses; for the
- *  package that shows a file in safe view, which is the one way a waiting file is looked at. It answers a member's own
- *  session alone: for every other class of caller the item is unknown. */
+/** Takes the handle, the call's context and an item, and returns the file that waits with it, a discarded one's too
+ *  until it is cleared; or refuses one that holds none, was pulled or was expunged (`item_standing`). It is for
+ *  `intake/file-safety`, whose safe view is the one way a waiting file is looked at (`waitingView`), and which the
+ *  composition root gives it to, bound to the handle. It answers a member's own session alone: for every other class
+ *  of caller the item is unknown. */
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export declare const waitingFile: (
@@ -588,8 +603,7 @@ export type Gatekeeper = { readonly on: boolean; readonly by: Actor | null; read
 export declare const gatekeeper: Op<Record<never, never>, Gatekeeper, ArgumentsMalformed | NotASession, "look">;
 
 /** Takes whether the gatekeeper is on, and turns it so, answering how it stands. Admitted to an administrator's
- *  session. Provisional: the canon says that a team may have one and not who decides, and the list of what an
- *  administrator may do does not name this. Bob is asked. */
+ *  session. */
 // canon:xs06z7 — A gatekeeper that dismisses obvious spam and flooding is optional, and its work is labeled as machine work
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 export declare const setGatekeeper: Op<
@@ -1249,15 +1263,17 @@ export type Rests = "no_source" | "named" | "withheld" | "undetermined";
 export type WithheldReason = "nothing_allows_naming";
 
 /** One source behind a document, for the package that publishes: the source; the receipts of the knocks by which this
- *  document came from them, each as its fingerprint and when it came, none for a source who came another way; what may
- *  be shown of them; and why their name is withheld, `null` where it is not. One that shows nothing is "an unnamed
- *  source", with a receipt's fingerprint and time, which are kept though the knock's file is expunged. */
+ *  document came from them, each as its fingerprint and the day it came in, by UTC, `YYYY-MM-DD`, none for a source who
+ *  came another way; what may be shown of them; and why their name is withheld, `null` where it is not. One that shows
+ *  nothing is "an unnamed source", with a receipt's fingerprint and day, which are kept though the knock's file is
+ *  expunged. The time is given to no package that publishes: it can point to who was at work, or whose network was
+ *  used. The source has it on their own receipt. */
 // canon:bas156 — Published case
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 export type SourceTold = {
   readonly source: SourceId;
-  readonly receipts: readonly { readonly fingerprint: Sha256Hex; readonly received: Instant }[];
+  readonly receipts: readonly { readonly fingerprint: Sha256Hex; readonly day: string }[];
   readonly shown: readonly Shown[];
   readonly withheld: WithheldReason | null;
 };
@@ -1342,7 +1358,8 @@ export declare const SERVICE_MAX: 200;
 /** The document has no arrival at that instant that the call may see. */
 export type ArrivalUnknown = "arrival_unknown";
 /** A mark that one arrival of a document is a result of a paid or account-gated service: when it arrived; who captured
- *  it, whose mark it is; the service; and when it was marked. */
+ *  it, whose mark it is; the service; and when it was marked. The address kept of it is the document's
+ *  (`intake/capture`'s `HeldDocument`). */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type PaidMark = {
   readonly arrived: Instant;
@@ -1351,21 +1368,42 @@ export type PaidMark = {
   readonly at: Instant;
 };
 
-/** Takes a document, the instant of the caller's own arrival of it, and the service it is a result of, or `null` for
- *  none, which takes back a mark made in error; and marks that one arrival. The latest governs, and none is removed.
- *  What was searched for is not asked, and is not to be written. Admitted to a session of the member who captured
- *  it, holding contribute. */
+/** Takes a document, the instant of the caller's own arrival of it, the service it is a result of, or `null` for none,
+ *  which takes back a mark made in error, and, where the captured address' path itself tells what was searched for, the
+ *  shorter address the member cuts it back to (`null` where the path tells nothing, and with no service); and marks
+ *  that one arrival, answering the address kept of it and whether the longer one still stands whole (`AddressKept`).
+ *  The latest mark governs, and none is removed.
+ *
+ *  In the same commit the address is cut back to where its path ends, or to the one given, in every place that kept it
+ *  for them or for whoever was signed in, with what was observed of those fetches (`intake/capture`'s
+ *  `cutPaidAddress`). It stays whole only where another captured it as a public page. The screen shows the member the
+ *  path that stays, before and after, and says that the rest is destroyed. A mark made again may cut it further; one
+ *  taken back brings nothing back. What was searched for is not asked, and is not to be written: so no reason is taken
+ *  but the service.
+ *
+ *  While any litigation hold stands in the team, or none can be asked about, no service can be named, since that
+ *  destroys what a hold keeps, and the arrival, where it was signed in, stays lowered as it is; a mark can be taken
+ *  back. Its rung is irreversible. Admitted to a session of the member who captured it, holding contribute. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:waqscn — A paid people-search database is used only by a member's own act, on their own account or the team's, under the vendor's terms
 export declare const markPaidResult: Op<
-  { readonly document: string; readonly arrived: Instant; readonly service: string | null },
-  { readonly document: InformationId; readonly mark: PaidMark | null },
+  {
+    readonly document: string;
+    readonly arrived: Instant;
+    readonly service: string | null;
+    readonly keep: string | null;
+  },
+  { readonly document: InformationId; readonly mark: PaidMark | null } & AddressKept,
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing
   | DocumentUnknown
   | ArrivalUnknown
   | NotTheCapturer
+  | AddressNotCut
+  | HoldInPlace
+  | HoldUnknown
   | WordsMalformed,
   "authored"
 >;
@@ -1486,20 +1524,23 @@ export declare const expungedUnderHold: (
 
 // ---- what members are told ----
 
-/** What an item about an inbox file removed elsewhere says: that an inbox item or a document holding the same file was
- *  removed, as unlawful to hold, as confidential, or because an order or a demand required it. */
+/** What an item about an inbox file removed elsewhere says: that the same file was removed elsewhere, as unlawful to
+ *  hold, as confidential, or because an order or a demand required it. */
 export type FileHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
 
 /** The kinds of item sources puts before members, for the composition root to bind to the catalog: one, a To-do for
- *  each inbox item or document that still holds the file of an inbox item that was expunged, or of a document that was
- *  expunged and had come through the inbox, where `intake/capture`'s own item does not say so already. It is addressed,
- *  for an inbox item, to the administrators, and for a document as `HolderTold` says, naming to each caller only the
- *  projects they see; is seen only by who may see what remains, which is the one thing it names; and says on what
- *  ground the other was removed and when. It offers `expungeItem`, or capture's `expungeDocument`; it leaves by the
- *  general "resolve", and by itself once what remained is gone. A knock raises no item, and nothing here is ever told
- *  of who a source is. */
+ *  each inbox item that still holds the file of another that was expunged, or of a document that was removed
+ *  (`documentsGone`), and for each document that still holds the file of an inbox item that was expunged. It is
+ *  addressed, for an inbox item, to the administrators, and for a document as `HolderTold` says, naming to each caller
+ *  only the projects they see; and is seen only by who may see what remains, which is the one thing it names. As for
+ *  capture's own item, where the other was removed as confidential it is seen only by who could see that one too; and
+ *  on the other three grounds it says the ground and when, and nothing else of the other. It offers `expungeItem`, or
+ *  capture's `expungeDocument`; it leaves by the general "resolve", and by itself once what remained is gone. A knock
+ *  raises no item, and nothing here is ever told of who a source is. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:ta4bwf — The doorbell's inbox and the task inbox share the word and nothing else
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export declare const SOURCES_ITEMS: readonly [ItemKind<FileHeldCode>];

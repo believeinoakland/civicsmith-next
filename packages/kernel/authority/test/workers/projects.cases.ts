@@ -357,6 +357,21 @@ export const Cases = casesObject({
     },
 
   // canon:hjk254 — The assistant never reads material under a keep-away limit
+  // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+  "a run's sight says which projects' material is kept from AI, so that what is limited to one of them beside its own is too":
+    async (state) => {
+      const w = await team(state);
+      const [mine, away] = [await w.project("ann", "Mine", null), await w.project("ann", "Away", null)];
+      const sight = async (credential: string) => (await w.admit(credential)).sight;
+      const run = `ai:ann:project:${mine}`;
+      assert.deepEqual(await sight(run), { projects: [mine], skeleton: [], administers: false });
+      w.limit.away = { team: false, projects: [away] };
+      assert.deepEqual(await sight(run), { projects: [mine], skeleton: [], administers: false, keptAway: [away] });
+      assert.deepEqual(await sight(`ai:ann:project:${away}`), { projects: [], skeleton: [], administers: false });
+      assert.equal((await sight("session:ann")).keptAway, undefined, "a member is not touched");
+    },
+
+  // canon:hjk254 — The assistant never reads material under a keep-away limit
   "until what is kept from AI has a reader, every assistant is refused and members are not": async (state) => {
     const w = world(state, { keepAway: false });
     await w.founded();

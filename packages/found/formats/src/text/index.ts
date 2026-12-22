@@ -15,7 +15,7 @@ import type { TextOpened, TextPiece, TextReader } from "../reader.ts";
 import { sourceUnreadable } from "../source.ts";
 import { isVisible, PieceRoom, paraPlace, refused, unitsOf } from "../units.ts";
 import { NO_SEAM, runsOf, runUnit, type Seam } from "./runs.ts";
-import { type Decoded, partlyDecoded, TextView, WINDOW, type Window } from "./view.ts";
+import { type Decoded, PART, partlyDecoded, TextView, WINDOW, type Window } from "./view.ts";
 
 /** A paragraph longer than a window: where its text is, the part of it in hand, and where what follows it begins. */
 type Long = { readonly from: number; readonly to: number; readonly next: number; readonly seam: Seam };
@@ -28,6 +28,8 @@ type At = Decoded & {
   seq: number;
   given: number;
   words: number;
+  /** The parts of the file met whose own bytes say another encoding, each by the byte it begins at. */
+  readonly disagree: number[];
   /** Whether the file has a blank line, and so is read by paragraph. */
   readonly blank: boolean;
   long: Long | null;
@@ -40,14 +42,40 @@ const stateOf = (at: At, encoding: string | null): CursorState => [
   at.long === null
     ? null
     : [at.long.from, at.long.to, at.long.next, at.long.seam.run, at.long.seam.lead, at.long.seam.inWord],
+  bitsOf(at.disagree),
 ];
 
+// Parts by their numbers as bits, six to a character: a cursor has room for a bit of each part of the largest file, and
+// not for its number.
+const DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
+const PER_DIGIT = 6;
+function bitsOf(parts: readonly number[]): string {
+  const digits: number[] = [];
+  for (const byte of parts) {
+    const n = byte / PART;
+    const digit = Math.floor(n / PER_DIGIT);
+    while (digits.length <= digit) digits.push(0);
+    digits[digit] = (digits[digit] ?? 0) | (1 << (n % PER_DIGIT));
+  }
+  return digits.map((d) => DIGITS.charAt(d)).join("");
+}
+function partsOf(bits: string): number[] {
+  const parts: number[] = [];
+  for (let n = 0; n < bits.length * PER_DIGIT; n++)
+    if ((DIGITS.indexOf(bits.charAt(Math.floor(n / PER_DIGIT))) >> (n % PER_DIGIT)) & 1) parts.push(n * PART);
+  return parts;
+}
+
+/** The file's unit that all before a place is read. */
+const readTo = ({ at, long }: At): number => long?.from ?? at;
+
 function atOf(state: CursorState, size: number): { readonly at: At; readonly encoding: string | null } | null {
-  if (!Array.isArray(state) || state.length !== 4) return null;
-  const [counts, blank, encoding, stretch] = state as readonly CursorState[];
+  if (!Array.isArray(state) || state.length !== 5) return null;
+  const [counts, blank, encoding, stretch, disagree] = state as readonly CursorState[];
   if (!Array.isArray(counts) || counts.length !== 7 || !counts.every(isCount) || typeof blank !== "boolean")
     return null;
   if (!(encoding === null || typeof encoding === "string")) return null;
+  if (typeof disagree !== "string" || !/^[\w-]*$/.test(disagree)) return null;
   const [at = 0, para = 0, seq = 0, given = 0, words = 0, replaced = 0, chars = 0] = counts as readonly number[];
   let long: Long | null = null;
   if (stretch !== null) {
@@ -58,7 +86,7 @@ function atOf(state: CursorState, size: number): { readonly at: At; readonly enc
     long = { from, to, next, seam: { run, lead, inWord } };
   }
   if (at > size) return null;
-  return { at: { at, para, seq, given, words, replaced, chars, blank, long }, encoding };
+  return { at: { at, para, seq, given, words, replaced, chars, disagree: partsOf(disagree), blank, long }, encoding };
 }
 
 // The white space of a blank line: what is there is told in the window's marks, where a no-break space in UTF-8 is two.
@@ -172,14 +200,15 @@ class TextDocument implements TextOpened {
   private readonly view: TextView;
   constructor(view: TextView) {
     this.view = view;
-    const { encoding, assumed, headReplaced: replaced, head } = view;
-    this.head = { title: null, dialect: null, encoding: { encoding, assumed, replaced }, head };
+    const { encoding, assumed, headReplaced: replaced, headDisagrees: disagree, head } = view;
+    this.head = { title: null, dialect: null, encoding: { encoding, assumed, replaced, disagree }, head };
   }
 
   async units(state: CursorState | null, budget: PieceBudget | undefined): Promise<TextPiece | DocumentRefusal> {
     const at = state === null ? await this.begin() : this.resume(state);
     if (at === null) return state === null ? sourceUnreadable : refused("cursor-differs");
     const { view } = this;
+    const from = readTo(at) * view.width;
     const room = new PieceRoom(budget);
     let took: Took = "more";
     for (let reach = FIRST_WINDOW; took === "more" && at.at < view.size && room.open; reach *= 2)
@@ -189,13 +218,22 @@ class TextDocument implements TextOpened {
           : await this.long(at, at.long, room);
     if (took === "lost") return sourceUnreadable;
     const ended = at.at >= view.size;
-    const encoding: TextEncodingRead = { encoding: view.encoding, assumed: view.assumed, replaced: at.replaced };
+    const through = ended ? view.bytes : readTo(at) * view.width;
+    const met = await view.disagreeing(from, through);
+    if (met === undefined) return sourceUnreadable;
+    at.disagree.push(...(met ?? []));
+    const encoding: TextEncodingRead = {
+      encoding: view.encoding,
+      assumed: view.assumed,
+      replaced: at.replaced,
+      disagree: met && [...at.disagree],
+    };
     const totals: DocumentTotals = { paragraphs: at.para, rows: null, words: at.words, setAside: 0, encoding };
     return {
       ok: true,
       units: room.units,
       next: ended ? null : stateOf(at, view.known),
-      through: ended ? view.bytes : (at.long?.from ?? at.at) * view.width,
+      through,
       total: view.bytes,
       unread: ended ? partlyDecoded(at) : [],
       totals: ended ? totals : null,
@@ -217,7 +255,7 @@ class TextDocument implements TextOpened {
     const { view } = this;
     const end = await endFrom(view, view.start, true);
     if (end === null) return null;
-    const none = { para: 0, seq: 0, given: 0, words: 0, replaced: 0, chars: 0, long: null };
+    const none = { para: 0, seq: 0, given: 0, words: 0, replaced: 0, chars: 0, disagree: [], long: null };
     return { at: view.start, blank: end.found, ...none };
   }
 

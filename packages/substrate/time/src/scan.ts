@@ -8,6 +8,7 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, transact } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { OverdueDerivation, OverduePosition, OverdueRaised, ProgressionKey } from "../contract.ts";
+import { plain } from "./dates.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { eventIdOf, eventView, standing } from "./events.ts";
 import { accept, must } from "./outcome.ts";
@@ -53,11 +54,14 @@ export function scanOnce(state: TimeState, ctx: CallContext, day: string): void 
   }
   must(
     transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
-      for (const one of raised)
+      for (const { progression, entity, stage, derivation } of raised) {
+        const { from, fromWhen, due } = derivation;
+        const counted = canonicalJson([from, fromWhen as unknown as JsonValue, due.value]);
         runIn(
           tx,
-          sql`INSERT INTO ${RAISED} (progression, entity, stage, due, day, derivation) VALUES (${one.progression}, ${one.entity}, ${one.stage}, ${one.derivation.due.value}, ${day}, ${canonicalJson(one.derivation as unknown as JsonValue)}) ON CONFLICT DO NOTHING`,
+          sql`INSERT INTO ${RAISED} (progression, entity, stage, counted, day, derivation) VALUES (${progression}, ${entity}, ${stage}, ${counted}, ${day}, ${canonicalJson(derivation as unknown as JsonValue)}) ON CONFLICT DO NOTHING`,
         );
+      }
       runIn(tx, sql`INSERT INTO ${SCANNED} (day) VALUES (${day}) ON CONFLICT DO NOTHING`);
       return accept(true);
     }),
@@ -93,17 +97,26 @@ export function overdueScan(state: TimeState): ConsumerSpec {
   };
 }
 
-/** Whether the call may see what an item was timed from: an event and its governing attestation, or a document. */
+/** Whether what was raised still stands as the call sees it: it was counted from the very when the call now reads of
+ *  the event, so neither a day since corrected nor one that only a document it may not see states is told; and nothing
+ *  is overdue for an event since canceled or put off. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function fromSeen(state: TimeState, ctx: CallContext, from: string): boolean {
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+function fromStands(state: TimeState, ctx: CallContext, derivation: OverdueDerivation): boolean {
+  const { from, fromWhen } = derivation;
   const event = eventIdOf(from) === null ? null : standing(state, from);
   if (event === null) return eventIdOf(from) === null && state.sees(ctx, from);
   const view = eventView(state, ctx, event, true);
-  return typeof view !== "string" && view.when !== null;
+  if (typeof view === "string" || view.when === null) return false;
+  if (view.status === "canceled" || view.putOff) return false;
+  const same = (when: OverdueDerivation["fromWhen"]) => canonicalJson(plain(when) as unknown as JsonValue);
+  return same(view.when) === same(fromWhen);
 }
 
-/** What the scan raised after the position that the call may see (the item each was timed from, and its when),
- *  oldest first, with the position to read after, past the items it may not see as well. */
+/** What the scan raised after the position that the call may see (the item each was timed from, and its when)
+ *  and that still stands, oldest first, with the position to read after, past every item left out as well. */
 export function overdueRaisedRun(
   state: TimeState,
   ctx: CallContext,
@@ -124,7 +137,7 @@ export function overdueRaisedRun(
         day: text(row.day),
         derivation: json<OverdueDerivation>(row.derivation),
       }))
-      .filter((item) => fromSeen(state, ctx, item.derivation.from)),
+      .filter((item) => fromStands(state, ctx, item.derivation)),
     next: last === undefined ? after : (Number(last.position) as OverduePosition),
   };
 }

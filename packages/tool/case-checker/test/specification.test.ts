@@ -26,6 +26,7 @@ import {
   passage,
   photo,
   SIGNED,
+  unnamedMinutes,
   workbook,
 } from "./support.ts";
 
@@ -102,7 +103,8 @@ test("it names every publication check, every departure of a manifest, and every
         walk(one);
       }
   };
-  for (const value of [doc, manifest, caseOf({ materials: [minutes(), photo()] })]) walk(value);
+  const unnamed = unnamedMinutes([{ by: "project", day: "2024-03-04" }]);
+  for (const value of [doc, manifest, caseOf({ materials: [minutes(), photo()] }), unnamed]) walk(value);
   // The names a recipe gives its own inputs are its writer's, and the engine's own step fields are the engine's.
   const steps = ["from", "where", "test", "field", "part", "whole", "op", "as", "kind"];
   const untold = [...names].filter((name) => !steps.includes(name) && !new RegExp(`\\b${name}\\b`).test(TEXT));

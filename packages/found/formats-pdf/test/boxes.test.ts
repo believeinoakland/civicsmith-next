@@ -155,7 +155,7 @@ test("every painted image covering at least 0.001 of its visible page box says i
   assert.equal(r.text.counts.chars, r.text.document.length);
 });
 
-test("with images null (a page not walked, or encryption) no image-unread marker is added", async () => {
+test("an image-unread marker is added wherever a page was walked, and none in an encrypted document", async () => {
   const n = await readPdf(
     doc(
       [
@@ -169,7 +169,10 @@ test("with images null (a page not walked, or encryption) no image-unread marker
     ),
   );
   assert.equal(n.images, null);
-  assert.ok(!n.text.undetermined.some((m: any) => m.reason === "image-unread"));
+  assert.deepEqual(
+    n.text.undetermined.filter((m: any) => m.reason === "image-unread").map((m: any) => m.page),
+    [0],
+  );
   const enc = await readPdf(
     doc([{ content: "q 600 0 0 800 0 0 cm /I Do Q", resources: "/XObject << /I 20 0 R >>" }], {
       objs: { 20: IMG, 90: "<< /Filter /Standard /V 1 /R 2 /O (o) /U (u) /P -4 >>" },

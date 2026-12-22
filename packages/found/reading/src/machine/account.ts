@@ -146,7 +146,11 @@ export function countersOf({ pages, tally }: Reading): Counters {
   for (const page of pages) {
     written += page.units;
     owed += page.pictures;
-    if (page.unread === null && !page.noPdfWorker) continue;
+    if (page.unread === null && !page.noPdfWorker) {
+      // The same reader would list its pictures no better.
+      if (page.unlisted) skipped++;
+      continue;
+    }
     if (page.noPdfWorker || page.unread === null || unreadStands[page.unread] === "owed") owed++;
     else skipped++;
   }
@@ -164,7 +168,10 @@ export function wordsOf(reading: Reading): { readonly read: number; readonly tot
   const read = pages.reduce((n, page) => n + page.words, 0);
   const counted =
     tally.skipped === 0 &&
-    pages.every((page) => !page.gap && page.pictures === 0 && (page.unread === null || page.unread === "below-floor"));
+    pages.every(
+      (page) =>
+        !page.gap && page.pictures === 0 && !page.unlisted && (page.unread === null || page.unread === "below-floor"),
+    );
   return { read, total: counted ? pages.reduce((n, page) => n + page.discarded, read) : null };
 }
 
