@@ -5,6 +5,7 @@
 import {
   CORE_FIELDS as CORE_FIELDSImpl,
   FIELD_ALIASES as FIELD_ALIASESImpl,
+  frontMatterCarries as frontMatterCarriesImpl,
   readDocument as readDocumentImpl,
   writeDocument as writeDocumentImpl,
 } from "./src/front-matter.ts";
@@ -463,6 +464,14 @@ export const writeDocument: (
   fields: { readonly [K in CoreFieldName]: FrontMatterValue } & FrontMatterFields,
   body: string,
 ) => string = writeDocumentImpl;
+
+/** Takes a text, and answers whether front matter can carry it exactly as it is, as a field's value, a map's member or
+ *  an item of a list, whichever it is written as: so that whoever takes a text from a member refuses one it cannot
+ *  before anything is written, where `writeDocument` would throw. It cannot carry one that breaks its line, one that
+ *  holds half of a surrogate pair, which no stored text keeps, and a rare mix of both quotation marks with several
+ *  ` #`, which no spelling reads back. An inline list carries fewer, as none that holds a comma. */
+// canon:0c3kz4 — Front matter
+export const frontMatterCarries: (text: string) => boolean = frontMatterCarriesImpl;
 
 // ---- prose headings ----
 

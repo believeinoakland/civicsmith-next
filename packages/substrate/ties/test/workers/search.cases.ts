@@ -247,7 +247,7 @@ export const Cases = casesObject({
     assert.ok(records(w, {}).includes(secret));
   },
 
-  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
   "pages take up where the last stopped, in ties' own order and in one asked for": async (state) => {
     const w = await world(state);
     const [doc, other] = [capture(w), capture(w)];

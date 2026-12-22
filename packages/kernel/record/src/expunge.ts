@@ -78,7 +78,7 @@ export function expungeHistory(
   { readonly version?: VersionKey }
 > {
   const hold = Hold.of(given);
-  const reach = writeReach(hold, tx);
+  const reach = writeReach(hold, tx, ctx);
   const live = bundleRow(reach, bundle);
   const type = live?.type ?? deletedType(reach, bundle);
   if (type === null || !visible(ctx.sight, reach.project, restrictionOf(reach, bundle))) {

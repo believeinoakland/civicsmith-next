@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderCompanion } from "../src/companion.ts";
+import { readListing } from "../src/listing.ts";
 import type { Work } from "../src/markup.ts";
 import { queueSteps } from "../src/plan.ts";
 import { walkPage } from "../src/scan.ts";
@@ -30,12 +31,22 @@ const companionSteps = (html: string): number => {
   return work.steps;
 };
 
+const listingSteps = (text: string): number => {
+  const work: Work = { steps: 0 };
+  readListing({ text, base: `${ORIGIN}/list` }, work);
+  return work.steps;
+};
+
+type Readings = readonly (readonly [string, (text: string) => number])[];
+const PAGE: Readings = [
+  ["scan", scanSteps],
+  ["companion", companionSteps],
+];
+const LISTING: Readings = [["listing", listingSteps]];
+
 // Steps per character of the page, read at two sizes: bounded, and no more at the larger size.
-function linear(name: string, page: (n: number) => string, n = 20000): void {
-  for (const [what, steps] of [
-    ["scan", scanSteps],
-    ["companion", companionSteps],
-  ] as const) {
+function linear(name: string, page: (n: number) => string, n = 20000, readings = PAGE): void {
+  for (const [what, steps] of readings) {
     const small = page(n);
     const large = page(2 * n);
     const a = steps(small);
@@ -124,4 +135,31 @@ test("noscript, lazy images and lazy backgrounds are read in steps that grow wit
     `<img class=lazy src="" data-srcset="/a 1x, /b 2x"><noscript><img src=/c></noscript>`.repeat(n / 16),
   );
   linear("unclosed lazy noscript", (n) => `<img class=lazy><noscript>${"<img data-src=/x>".repeat(n / 8)}`);
+});
+
+// canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
+test("a listing is read in steps that grow with it, whatever it repeats, the addresses it answers among them", () => {
+  for (const [open, piece] of [
+    ["<p>", "<a href=x"],
+    ["<p>", "<a>&amp;"],
+    ["<a href=x>", "<b>"],
+    ["<a href=x>", "<!--"],
+    ["<rss>", "<item><title><"],
+    ["<rss>", "<![CDATA["],
+    ["<rss><item><title>", "<a "],
+    ["<rss><item><title>", "&lt;"],
+    ["<rss><item>", "<a b='"],
+    ["<rss><item>", "<a><b></a>"],
+    ["<rss><item><b>", "<item>"],
+    ["<!DOCTYPE rss [", "<!ENTITY a '>'"],
+    ["<urlset>", "<!--"],
+  ] as const)
+    linear(`${open}${piece}`, (n) => open + piece.repeat(n), 20000, LISTING);
+  const base = `/${"d".repeat(8000)}/`;
+  for (const [name, page] of [
+    ["a long base", (n: number) => `<base href="${base}">${"<a href=1>x</a>".repeat(n)}`],
+    ["a long xml:base", (n: number) => `<feed xml:base="${base}">${'<entry><link href="1"/></entry>'.repeat(n)}`],
+    ["bases in each other", (n: number) => `<feed>${'<a xml:base="b/">'.repeat(n / 8)}<entry><link href="1"/></entry>`],
+  ] as const)
+    linear(name, page, 4000, LISTING);
 });

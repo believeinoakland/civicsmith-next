@@ -1,13 +1,20 @@
 // The class resolver in workerd: which class each presented credential reaches the ops as, and what resolves to
 // nothing.
 import assert from "node:assert/strict";
+import { deactivateMember } from "@civicsmith/kernel-authority";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { bindOpsPackage, createOps, type ResolvedCaller } from "@civicsmith/kernel-ops";
+import { admitPackageCaller, bindOpsPackage, call, createOps, type ResolvedCaller } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { CREDENTIALS_PACKAGE, liveToken, startCredentials } from "../../contract.ts";
+import {
+  awayCredentials,
+  CREDENTIALS_PACKAGE,
+  liveToken,
+  recoveryCodesLeft,
+  startCredentials,
+} from "../../contract.ts";
 import { startJudgingTokens } from "../../src/start.ts";
 import { liveAgainst } from "../../src/tokens.ts";
-import { OPERATOR_TOKEN, PASSWORD, QUESTION, refusedWith, testClock, value, world } from "./support.ts";
+import { actor, OPERATOR_TOKEN, PASSWORD, QUESTION, refusedWith, testClock, value, world } from "./support.ts";
 
 const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
 
@@ -58,6 +65,36 @@ export const Cases = casesObject({
     );
     const ctx = await w.admit(scheduler);
     assert.deepEqual(ctx.sight, { projects: "all", skeleton: [], administers: false });
+  },
+
+  // canon:xrdpye — A member's standing question that runs without a member's act only reads
+  // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
+  "a member away is admitted, with their own sight and no op, only by the object made for them": async (state) => {
+    const w = world(state);
+    const fay = await w.founded();
+    const ann = await w.member("ann", fay);
+    const project = await w.project(fay, "Streets");
+    await w.joined(project, fay, "ann", ann);
+    const make = awayCredentials(w.started.root);
+    const credential = make(actor("ann"));
+    assert.deepEqual(
+      { ...value(await w.started.resolver(credential)) },
+      { caller: "ann", class: "interface", actsFor: "ann", session: null, away: true },
+    );
+    const ctx = value(await admitPackageCaller(w.desk, credential));
+    assert.deepEqual(ctx.sight, (await w.admit(ann)).sight);
+    refusedWith(await call(w.desk, ctx, recoveryCodesLeft, {}), "session_required");
+    const { resolver } = w.started;
+    refusedWith(await resolver({}), "credential_malformed", "a look-alike object");
+    refusedWith(
+      await resolver(JSON.parse(JSON.stringify(credential))),
+      "credential_malformed",
+      "as the door carries it",
+    );
+    refusedWith(await restarted(w, "", liveToken).resolver(credential), "credential_malformed", "another's");
+    await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
+    refusedWith(await admitPackageCaller(w.desk, credential), "sight_member_inactive");
+    refusedWith(await admitPackageCaller(w.desk, make(actor("nobody"))), "sight_member_absent");
   },
 
   // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class

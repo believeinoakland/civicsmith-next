@@ -39,7 +39,7 @@ export function annotate(
   text: string,
 ): Outcome<Annotation, BundleUnknown | TypeNotOwned | AnnotationEmpty | AnnotationHeld> {
   const hold = Hold.of(given);
-  const reach = writeReach(hold, tx);
+  const reach = writeReach(hold, tx, ctx);
   const live = liveOf(hold, reach, ctx, target);
   if (live === null) return refuse("bundle_unknown");
   if (!hold.pkg.types.has(live.row.type)) return refuse("type_not_owned");
@@ -76,7 +76,7 @@ export function addressAnnotation(
   AnnotationUnknown | TypeNotOwned | AnnotationAddressed | ResponseMissing
 > {
   const hold = Hold.of(given);
-  const reach = writeReach(hold, tx);
+  const reach = writeReach(hold, tx, ctx);
   const [held] = annotationRows(reach, { id: annotation });
   const live = held === undefined ? null : liveOf(hold, reach, ctx, held.target);
   if (held === undefined || live === null) return refuse("annotation_unknown");

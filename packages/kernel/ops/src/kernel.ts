@@ -114,6 +114,7 @@ export class Kernel {
     const sight = producer(resolved.value);
     if (!sight.ok) return refuse(sight.code);
     const { caller, class: callerClass, session } = resolved.value;
+    const away = awayIn(resolved.value);
     const ctx = Object.freeze({
       caller,
       class: callerClass,
@@ -125,10 +126,21 @@ export class Kernel {
       browser: callerClass === "interface" ? arrival.browser : null,
       // canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
       country: callerClass === "stranger" ? arrival.country : null,
+      away,
     });
     this.#contexts.add(ctx);
     return accept(ctx as unknown as CallContext);
   }
+}
+
+// Whether the caller resolved is a member away. One said to be signed in too, or of a class that is no member's, is the
+// resolver's defect.
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
+function awayIn({ class: callerClass, session, away }: ResolvedCaller): boolean {
+  if (away !== true) return false;
+  if (callerClass !== "interface" || session !== null)
+    throw new TypeError("ops: a member away has no session, and is of the interface's class");
+  return true;
 }
 
 // The run an assistant's credential is for, copied; `null` for one that has none, and for every other class.
