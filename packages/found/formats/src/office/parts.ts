@@ -39,6 +39,16 @@ const partRefused = (code: PartCode, part: string, detail: PartDetail | null): P
   detail,
 });
 
+/** A part's name in the form two names of one part share: part names are the same whatever their case, and a target may
+ * write a character by its number. */
+export function sameName(name: string): string {
+  try {
+    return decodeURIComponent(name).toLowerCase();
+  } catch {
+    return name.toLowerCase();
+  }
+}
+
 /** Whether the package holds a member of this name. */
 export const hasPart = (file: OfficeFile, name: string): boolean => file.container.byName.has(normalizePartName(name));
 
@@ -60,6 +70,18 @@ export function partNames(file: OfficeFile): readonly PartName[] {
  * bytes. The listing refuses a member two tools could read two ways, one over its limits, and an archive whose members
  * together declare too much; what is read of any of them would be of nothing sure, so they are not here. */
 export async function memberRows(file: OfficeFile): Promise<ReadonlyMap<string, ArchiveRow> | null> {
+  const known = listed.get(file);
+  if (known !== undefined) return known;
+  const rows = await listMembers(file);
+  // A source that did not give its bytes may give them when asked again.
+  if (rows !== null) listed.set(file, rows);
+  return rows;
+}
+
+// Kept for as long as the file is open: a package may hold thousands of damaged parts, and each asks for the listing.
+const listed = new WeakMap<OfficeFile, ReadonlyMap<string, ArchiveRow>>();
+
+async function listMembers(file: OfficeFile): Promise<ReadonlyMap<string, ArchiveRow> | null> {
   const listing = await listArchive(file.source);
   const rows = new Map<string, ArchiveRow>();
   if (!listing.ok) return listing.code === "source-unreadable" ? null : rows;
@@ -139,8 +161,35 @@ async function spelledIn(file: OfficeFile, part: string): Promise<number | null>
   return marks?.count ?? 0;
 }
 
+/** Tells whether a part ended with its root element open. */
+class Rooted implements PartReader {
+  private readonly reader: PartReader;
+  private root: string | null = null;
+  private depth = 0;
+  constructor(reader: PartReader) {
+    this.reader = reader;
+  }
+  get standing(): boolean {
+    return this.depth > 0;
+  }
+  open(...told: Parameters<PartReader["open"]>): void {
+    const [name, , empty] = told;
+    this.root ??= name;
+    if (name === this.root && !empty) this.depth++;
+    this.reader.open(...told);
+  }
+  close(name: string): void {
+    if (name === this.root && this.depth > 0) this.depth--;
+    this.reader.close(name);
+  }
+  text(text: string): void {
+    this.reader.text(text);
+  }
+}
+
 /** Scans a part, awaiting the file's `breathe` between pieces. `gathered`, when given, ends the scan with its refusal
- * as soon as it is over. */
+ * as soon as it is over. A part that ends with its root element open is stated as cut short, wherever the cut falls: one
+ * between two tags leaves the scanner no unfinished markup. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export async function scanPart(
   file: OfficeFile,
@@ -149,7 +198,8 @@ export async function scanPart(
   gathered: Gathered = new Gathered(),
 ): Promise<PartScan> {
   const part = normalizePartName(name);
-  const scanner = new Scanner(reader, () => gathered.refusal !== null);
+  const rooted = new Rooted(reader);
+  const scanner = new Scanner(rooted, () => gathered.refusal !== null);
   let characters = 0;
   let replaced = 0;
   const read = await readPartPieces(
@@ -192,7 +242,7 @@ export async function scanPart(
   }
   if (replaced > characters * PARTLY) notes.push(unread("part-partly-decoded", { part, count: replaced }));
   if (scanner.tagsOver > 0) notes.push(unread("tag-over-limit", { part, count: scanner.tagsOver }));
-  if (scanner.unterminated) notes.push(unread("markup-unterminated", { part }));
+  if (scanner.unterminated || rooted.standing) notes.push(unread("markup-unterminated", { part }));
   return { ok: true, unread: notes };
 }
 

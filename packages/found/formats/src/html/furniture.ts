@@ -28,9 +28,9 @@ export type Plan = {
 
 // The tokens of a page kept to judge it by. A page of more is read whole with nothing set aside: its words are all
 // there, its menus among them.
-const MOST_TOKENS: number = readBounds.pdf.objects.standard;
+const MOST_TOKENS: number = readBounds.reading.page_tokens.standard;
 // The names of elements told apart; an element of a further name is as one that is never closed.
-const MOST_NAMES = 4096;
+const MOST_NAMES: number = readBounds.reading.page_names.standard;
 // A notice is short: a block of more characters is none.
 const NOTICE_CHARS = 400;
 

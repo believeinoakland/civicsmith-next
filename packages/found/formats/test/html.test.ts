@@ -524,7 +524,7 @@ test("a large page is read in windows and not over and over, and one of too many
   assert.ok(Math.max(...source.asked.map(([, n]) => n)) <= WINDOW);
   const pulled = source.asked.reduce((n, [, length]) => n + length, 0);
   assert.ok(pulled <= 2.5 * bytes.length, `${pulled} of ${bytes.length}`);
-  const tags = readBounds.pdf.objects.standard / 2;
+  const tags = readBounds.reading.page_tokens.standard / 2;
   const { units: all, last } = await read(`<nav>Menu</nav><p>${"<i>".repeat(tags)}x${"</i>".repeat(tags)}</p>`, "html");
   assert.deepEqual(
     all.map((u) => u.text),

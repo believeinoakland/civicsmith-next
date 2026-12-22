@@ -121,51 +121,9 @@ export class StringTable {
   }
 }
 
-// ---- a part cut short ----
+// ---- a part beside the rows ----
 
-/** Tells whether the root element of a part was closed. */
-class Rooted implements PartReader {
-  private readonly reader: PartReader;
-  private root: string | null = null;
-  private depth = 0;
-  closed = false;
-  constructor(reader: PartReader) {
-    this.reader = reader;
-  }
-  open(...told: Parameters<PartReader["open"]>): void {
-    const [name, , empty] = told;
-    this.root ??= name;
-    if (name === this.root) {
-      if (!empty) this.depth++;
-      else if (this.depth === 0) this.closed = true;
-    }
-    this.reader.open(...told);
-  }
-  close(name: string): void {
-    if (name === this.root && --this.depth === 0) this.closed = true;
-    this.reader.close(name);
-  }
-  text(text: string): void {
-    this.reader.text(text);
-  }
-}
-
-/** As `scanPart`, a part that ends with its root element open being stated as cut short: the scanner states an
- * unfinished tag, and a cut between two tags leaves none. */
-// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
-export async function scanWhole(
-  file: OfficeFile,
-  part: string,
-  reader: PartReader,
-  taken: Gathered = new Gathered(),
-): ReturnType<typeof scanPart> {
-  const rooted = new Rooted(reader);
-  const scan = await scanPart(file, part, rooted, taken);
-  if (!scan.ok || rooted.closed || scan.unread.some((u) => u.code === "markup-unterminated")) return scan;
-  return { ok: true, unread: [...scan.unread, unread("markup-unterminated", { part })] };
-}
-
-/** As `scanWhole`, for a part the workbook stands without: one that could not be read is stated among `into`, with
+/** As `scanPart`, for a part the workbook stands without: one that could not be read is stated among `into`, with
  * `false` for an answer. */
 export async function scanSide(
   file: OfficeFile,
@@ -174,7 +132,7 @@ export async function scanSide(
   into: Unread[],
   taken: Gathered = new Gathered(),
 ): Promise<boolean | DocumentRefusal> {
-  const scan = await scanWhole(file, part, reader, taken);
+  const scan = await scanPart(file, part, reader, taken);
   if (scan.ok) {
     into.push(...scan.unread);
     return true;

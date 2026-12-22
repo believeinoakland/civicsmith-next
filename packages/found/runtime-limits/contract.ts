@@ -198,7 +198,9 @@ export type BoundNames = {
    * `pdf_range_pages` and `pdf_range_bytes`: the most pages of a PDF, and of their decoded content, one piece reads.
    * `ocr_pages`: the most pages one invocation asks the OCR worker for. `batch_units`: the most units landed in one
    * transaction, beside `platformFigures.landBatchBytes`. `answer_bytes`: the unit text one answer to a member carries.
-   * `answer_cells`: the typed cells one answer carries.
+   * `answer_cells`: the typed cells one answer carries. `page_tokens`: the most tags and texts of a web page kept to tell
+   * its content from its furniture, over which it is read whole with its furniture. `page_names`: the most names of
+   * elements told apart there. `page_tag`: the most characters of a web page's tag that are read.
    */
   readonly reading:
     | "window_bytes"
@@ -210,7 +212,10 @@ export type BoundNames = {
     | "ocr_pages"
     | "batch_units"
     | "answer_bytes"
-    | "answer_cells";
+    | "answer_cells"
+    | "page_tokens"
+    | "page_names"
+    | "page_tag";
   readonly render: "safe_view_bytes" | "safe_view_pages" | "dom_bytes";
   readonly capture:
     | "keep_bytes"

@@ -86,7 +86,7 @@ export async function readStyles(
   let style: Style | null = null;
   // Inside a tracked change of formatting, which holds what a style said before.
   let former = false;
-  const seen: { root: string | null; ended: boolean } = { root: null, ended: false };
+  const seen: { root: string | null } = { root: null };
   const own = (text: string | null): string => {
     gathered.text(text?.length ?? 0);
     return owned(text ?? "");
@@ -97,10 +97,7 @@ export async function readStyles(
     part,
     {
       open(name, attrs, empty) {
-        if (seen.root === null) {
-          seen.root = name;
-          seen.ended = empty;
-        }
+        seen.root ??= name;
         if (name === "style") {
           const id = attrs.get("styleId");
           const type = attrs.get("type") ?? "paragraph";
@@ -120,7 +117,6 @@ export async function readStyles(
       close(name) {
         if (name === "style") style = null;
         else if (name === "pPrChange") former = false;
-        else if (name === seen.root) seen.ended = true;
       },
       text() {},
     },
@@ -131,7 +127,5 @@ export async function readStyles(
   if (typeof read !== "boolean") return read;
   if (read && seen.root !== "styles") return byIdAlone("part-malformed");
   into.push(...notes);
-  if (read && !seen.ended && !notes.some((n) => n.code === "markup-unterminated"))
-    into.push(unread("markup-unterminated", { part }));
   return { ok: true, styles: read ? styles : new Styles() };
 }

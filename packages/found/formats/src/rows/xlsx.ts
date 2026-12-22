@@ -18,6 +18,8 @@ import {
   type Relationships,
   readRelationships,
   resolveTarget,
+  sameName,
+  scanPart,
 } from "../office/parts.ts";
 import { readProperties, titleOf } from "../office/properties.ts";
 import type { OfficeFile, OfficeOpened, Section } from "../reader.ts";
@@ -36,7 +38,7 @@ import {
 import { type Attr, attr } from "../xml.ts";
 import { headerText, notesReader, type SheetNote, shapesReader } from "./beside.ts";
 import { type Block, cellPlace, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
-import { Hand, kept, lostPart, refusesPart, rowSections, StringTable, scanSide, scanWhole, Taken } from "./held.ts";
+import { Hand, kept, lostPart, refusesPart, rowSections, StringTable, scanSide, Taken } from "./held.ts";
 import { lenient } from "./lenient.ts";
 import { placeOfReference, SheetNames } from "./names.ts";
 import { noteOfEnvelope, sheetFacts } from "./structure.ts";
@@ -49,15 +51,6 @@ const NOT_OPENED_BY_RELATIONSHIP =
   /\/(?:chart|chartEx|chartUserShapes|diagramData|oleObject|package|pivotCacheRecords|externalLink|revisionLog)$/;
 const NOT_OPENED =
   /^xl\/(?:charts\/chart[^/]*\.xml|charts\/chartex[^/]*\.xml|diagrams\/data[^/]*\.xml|embeddings\/[^/]+|pivotCache\/pivotCacheRecords[^/]*\.xml|externalLinks\/externalLink[^/]*\.xml|revisions\/revisionLog[^/]*\.xml)$/i;
-
-// Part names are the same whatever their case, and a target may write a character by its number.
-function sameName(name: string): string {
-  try {
-    return decodeURIComponent(name).toLowerCase();
-  } catch {
-    return name.toLowerCase();
-  }
-}
 
 /** The parts of the package that may hold text and are not opened, in its order. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -231,7 +224,7 @@ async function walkSheet(
       ofRow.text(t);
     },
   });
-  const scan = await scanWhole(file, part, reader, taken);
+  const scan = await scanPart(file, part, reader, taken);
   if (!scan.ok) {
     if (taken.refusal !== null || !refusesPart(scan)) return scan;
     const declared = declaredBytes(file, part);
@@ -275,7 +268,7 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
     return { ok: false, code: "over-limit", key, limit: standard, size: over };
   }
   const { reader, bookOf } = bookReader(file.mainPart);
-  const scan = await scanWhole(file, file.mainPart, lenient(reader));
+  const scan = await scanPart(file, file.mainPart, lenient(reader));
   if (!scan.ok) return scan;
   const targets = new Map<string, string>();
   for (const r of relationships.of.get(file.mainPart) ?? [])

@@ -29,7 +29,7 @@ function atOf(state: CursorState | null, sections: number): At | null {
 }
 
 /** A section's units, numbered from the section's first element, and how many elements they come from. */
-type Held = { readonly read: SectionRead; readonly units: readonly Unit[]; readonly elements: number };
+type Held = Pick<SectionRead, "unread" | "paragraphs"> & { readonly units: readonly Unit[]; readonly elements: number };
 
 /** Gives an opened office file's text in pieces. */
 export function pagerOf(
@@ -53,7 +53,13 @@ export function pagerOf(
       for (const unit of of) units.push(unit);
       elements++;
     }
-    const now = { read, units, elements };
+    // The elements are let go: a section's text is not held twice while its pieces are asked for.
+    const now: Held = {
+      unread: read.unread,
+      ...(read.paragraphs === undefined ? {} : { paragraphs: read.paragraphs }),
+      units,
+      elements,
+    };
     held = { section, units: now };
     return now;
   };
@@ -68,11 +74,11 @@ export function pagerOf(
     while (at.section < sections.length && room.open) {
       const here = await sectionAt(at.section);
       if ("ok" in here) return here;
-      const { read, units, elements } = here;
+      const { units, elements } = here;
       if (at.unit > units.length) return refused("cursor-differs");
       if (!at.told) {
-        unread.push(...read.unread);
-        if (read.paragraphs !== undefined) at.paragraphs = (at.paragraphs ?? 0) + read.paragraphs;
+        for (const u of here.unread) unread.push(u);
+        if (here.paragraphs !== undefined) at.paragraphs = (at.paragraphs ?? 0) + here.paragraphs;
         at.told = true;
       }
       let unit = units[at.unit];

@@ -2,7 +2,7 @@
 // them or else by their usual names; the files embedded in it; and the parts that may hold text and are not opened.
 
 import type { PartName, Relationship } from "@civicsmith/found-formats-container";
-import { partNames, type Relationships, resolveTarget } from "../office/parts.ts";
+import { partNames, type Relationships, resolveTarget, sameName } from "../office/parts.ts";
 import type { OfficeFile } from "../reader.ts";
 
 export type SideKind = "footnote" | "endnote" | "header" | "footer" | "comment";
@@ -42,15 +42,6 @@ export const toldElsewhere = (r: Relationship): boolean =>
 
 /** The last word of a relationship's type, which says what its target is. */
 export const typeOf = (r: Relationship): string => /\/relationships\/([^/]+)$/.exec(r.type ?? "")?.[1] ?? "";
-
-// Part names are the same whatever their case, and a target may write a character by its number.
-function sameName(name: string): string {
-  try {
-    return decodeURIComponent(name).toLowerCase();
-  } catch {
-    return name.toLowerCase();
-  }
-}
 
 /** What a Word package holds, by what its relationships and its parts' names say. */
 export class WordParts {

@@ -17,7 +17,7 @@ import type {
 import { GRID_COLUMNS, GRID_ROWS } from "../address.ts";
 import { cellOf, repeats, valueOf } from "../ods.ts";
 import { embeddedLinks, outsideLink } from "../office/links.ts";
-import { bytesInFile, hasPart, partNames, resolveTarget } from "../office/parts.ts";
+import { bytesInFile, hasPart, partNames, resolveTarget, scanPart } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
 import type { Attributes, PartReader } from "../office/scan.ts";
 import type { OfficeFile, OfficeOpened } from "../reader.ts";
@@ -26,7 +26,7 @@ import { type Element, PartPlaces, refused, unread } from "../units.ts";
 import { attr, qattr } from "../xml.ts";
 import type { SheetNote } from "./beside.ts";
 import { type Block, cellPlace, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
-import { Hand, kept, type RowsWalked, rowSections, scanSide, scanWhole, Taken } from "./held.ts";
+import { Hand, kept, type RowsWalked, rowSections, scanSide, Taken } from "./held.ts";
 import { placeOfAddress, SheetNames } from "./names.ts";
 import { noteOfEnvelope, sheetFacts } from "./structure.ts";
 
@@ -423,7 +423,7 @@ async function walkContent(
       } else append(t);
     },
   };
-  const scan = await scanWhole(file, part, reader, taken);
+  const scan = await scanPart(file, part, reader, taken);
   if (!scan.ok) return scan;
   // Two sheets of one name would give their rows one place; and a part with no spreadsheet in it is not a workbook's.
   if (malformed || !spreadsheet) return { ok: false, code: "part-malformed", part, detail: null };

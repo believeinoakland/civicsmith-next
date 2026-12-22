@@ -12,6 +12,7 @@ import {
   type Relationships,
   readRelationships,
   resolveTarget,
+  sameName,
   scanSidePart,
   sourceOfRels,
 } from "../office/parts.ts";
@@ -58,15 +59,6 @@ export type Deck = {
   /** The part of the package a relationship leads to, or null for one outside it or not there. */
   targetOf(from: string, relationship: Relationship): PartName | null;
 };
-
-// Part names are the same whatever their case, and a target may write a character by its number.
-function sameName(name: string): string {
-  try {
-    return decodeURIComponent(name).toLowerCase();
-  } catch {
-    return name.toLowerCase();
-  }
-}
 
 /** What a relationship is, by its type's last word, which both forms of the standard and Microsoft's later types keep. */
 export const kindOf = (r: Relationship): string => r.type?.slice(r.type.lastIndexOf("/") + 1) ?? "";

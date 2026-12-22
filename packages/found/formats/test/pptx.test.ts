@@ -342,7 +342,11 @@ test("where the deck's order cannot be read, its slides are read with no number,
     assert.deepEqual(piece.unread.at(-1), why, what);
     assert.deepEqual(
       piece.unread.slice(0, -1),
-      what === "an entry over the tag limit" ? [unread("tag-over-limit", { part: main, count: 1 })] : [],
+      what === "an entry over the tag limit"
+        ? [unread("tag-over-limit", { part: main, count: 1 })]
+        : what === "a list never closed"
+          ? [unread("markup-unterminated", { part: main })]
+          : [],
       what,
     );
     assert.ok(piece.units.every((u) => u.anchor === null));

@@ -69,8 +69,6 @@ export type Picture = { readonly at: Spot; readonly box: number };
 /** What a part holds beside its paragraphs. A map's first entry for a name stands. */
 export type Story = {
   readonly root: string | null;
-  /** Whether the root element closed: a part that ends before it does is not whole. */
-  readonly ended: boolean;
   readonly paragraphs: number;
   readonly pieces: readonly Piece[];
   readonly tables: readonly TableRead[];
@@ -247,7 +245,6 @@ export class StoryReader {
   private readonly uses = new Map<string, Spot>();
   private readonly pictures: Picture[] = [];
   private readonly held = { objects: 0, chars: 0 };
-  private ended = false;
 
   private reading: "text" | "deleted" | "code" | null = null;
   private former: { readonly name: string; depth: number } | null = null;
@@ -296,7 +293,6 @@ export class StoryReader {
     for (const text of [...words.pieces, ...words.boxes]) this.held.chars += text.length;
     return {
       root: this.root,
-      ended: this.ended,
       paragraphs: this.count,
       pieces: this.pieceOf.map((p, k) => ({ ...p, text: words.pieces[k] ?? "" })),
       tables: this.tables.all(),
@@ -445,10 +441,7 @@ export class StoryReader {
   // ---- elements ----
 
   private opened(name: string, attrs: Attributes, empty: boolean): void {
-    if (this.root === null) {
-      this.root = name;
-      this.ended = empty;
-    }
+    this.root ??= name;
     this.endLoose();
     if (this.former !== null) {
       if (!CONTENT.has(name)) {
@@ -563,7 +556,6 @@ export class StoryReader {
   }
 
   private closed(name: string): void {
-    if (name === this.root) this.ended = true;
     this.endLoose();
     if (this.former !== null) {
       if (!CONTENT.has(name)) {

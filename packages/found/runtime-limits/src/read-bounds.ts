@@ -139,6 +139,10 @@ const table: ReadBoundsTable = {
     batch_units: same(256, "reading", "batch_units"),
     answer_bytes: same(mib, "reading", "answer_bytes"),
     answer_cells: same(20_000, "reading", "answer_cells"),
+    // Each token takes 12 bytes while a page is judged.
+    page_tokens: same(2_000_000, "reading", "page_tokens"),
+    page_names: same(4096, "reading", "page_names"),
+    page_tag: same(64 * kib, "reading", "page_tag"),
   },
   render: {
     safe_view_bytes: same(32 * mib, "render", "safe_view_bytes"),

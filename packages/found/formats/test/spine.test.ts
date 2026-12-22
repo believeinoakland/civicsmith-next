@@ -158,6 +158,12 @@ test("a cursor of another file, a changed one, and one naming no place in the fi
 });
 
 test("runs outside the body are named in their element, and pieces a part names alike are told apart", () => {
+  const spaced = new PartPlaces();
+  assert.deepEqual(
+    ["comment 1", " comment 1"].map((name) => spaced.place("p.xml", name).element),
+    ["comment 1", " comment 1 #2"],
+    "an address does not hold the white space around a name",
+  );
   const places = new PartPlaces();
   const names = ["comment 1", "comment 1", "comment 1 #2", "comment 1", null, " "].map(
     (e) => places.place("c.xml", e).element,

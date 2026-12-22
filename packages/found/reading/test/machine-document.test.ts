@@ -248,7 +248,7 @@ test("the digest is of the text a recognizer reads, and moves with it alone", as
   );
 });
 
-test("what a reader stated unread is counted: text for good, a picture owed, a link not at all", async () => {
+test("what a reader stated unread is counted: text for good, a picture owed, a link or a menu not at all", async () => {
   const counted = async (unread: readonly UnreadCode[]) => {
     const { finished, pieces } = await drive(told(), documentOf("pptx", [{ units: [para(0, "x")], unread }]));
     assert.deepEqual(
@@ -265,7 +265,7 @@ test("what a reader stated unread is counted: text for good, a picture owed, a l
     null,
   ]);
   assert.deepEqual(await counted(["picture-unread"]), [0, 1, "partial", null]);
-  assert.deepEqual(await counted(["links-unread", "properties-unread"]), [0, 0, "whole", 1]);
+  assert.deepEqual(await counted(["links-unread", "properties-unread", "furniture-kept"]), [0, 0, "whole", 1]);
 });
 
 test("a structure that cannot be read does not lose the text, and the paragraphs counted at the end stand", async () => {
@@ -392,8 +392,8 @@ test("a file with no reading is stated with why, and nothing more is asked", asy
   assert.deepEqual(await stated(failed({ ended: true })), { why: "reader-ended" });
   assert.deepEqual(await stated(failed({ code: "store-gone" })), { why: "reader-failed", code: "store-gone" });
   assert.deepEqual(await stated(detected("later" as FormatKey)), {
-    why: "refused",
-    refusal: { ok: false, code: "reader-absent", detail: "later" },
+    why: "reader-failed",
+    code: "format-unknown",
   });
   for (const format of ["docx", "png", "text"] as const) {
     const size = 2 ** 31;

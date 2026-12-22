@@ -54,12 +54,15 @@ export class Shape extends Holder {
   readonly number: number | null;
   /** Whether it is a frame that is no placeholder of the slide's layout: a text box in it is then a free one. */
   readonly frame: boolean;
+  /** Whether the slide does not show it, itself or with the group that holds it. */
+  readonly hidden: boolean;
   /** Whether it is a free text box. */
   box = false;
-  constructor(number: number | null, frame: boolean) {
+  constructor(number: number | null, frame: boolean, hidden = false) {
     super();
     this.number = number;
     this.frame = frame;
+    this.hidden = hidden;
   }
 }
 
@@ -84,6 +87,8 @@ export type Slide = {
   readonly shapes: Shape[];
   /** How many shapes are numbered. */
   count: number;
+  /** The shapes the file itself says are hidden, by their numbers. */
+  readonly hiddenShapes: number[];
   notes: Notes | null;
   readonly comments: Piece[];
 };
@@ -299,7 +304,7 @@ export class Deck extends Walk {
     const own = attrs.get("visibility");
     const hidden = own === null ? this.hides.get(attrs.get("style-name") ?? "") === true : own === "hidden";
     const number = this.slides.length + 1;
-    const slide: Slide = { number, hidden, shapes: [], count: 0, notes: null, comments: [] };
+    const slide: Slide = { number, hidden, shapes: [], count: 0, hiddenShapes: [], notes: null, comments: [] };
     this.slides.push(slide);
     this.slide = slide;
     const name = attrs.get("name");
@@ -350,8 +355,13 @@ export class Deck extends Walk {
     }
     if (NUMBERED.has(name)) {
       this.gathered.object();
-      const shape = new Shape(slide.count++, name === "draw:frame" && attrs.get("class") === null);
+      const marked = attrs.get("display") === "none";
+      const number = slide.count++;
+      // What a hidden group holds is hidden with it.
+      const hidden = marked || (within instanceof Shape && within.hidden);
+      const shape = new Shape(number, name === "draw:frame" && attrs.get("class") === null, hidden);
       slide.shapes.push(shape);
+      if (marked) slide.hiddenShapes.push(number);
       const named = attrs.get("name");
       if (named !== null && !this.shapeNames.has(named)) {
         this.keeps(named);

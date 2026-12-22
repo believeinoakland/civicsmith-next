@@ -90,7 +90,7 @@ export const openDocx: OfficeReader = async (file) => {
     // A body that is not one is no empty document.
     // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
     if (story.root !== "document") return malformed(part);
-    known = { story, unread: [...scan.unread, ...cutShort(part, story, scan.unread)] };
+    known = { story, unread: scan.unread };
     return { ok: true, paragraphs: reader.paragraphs, ...known };
   };
   const body = async () => (known === null ? readBody() : ({ ok: true, ...known } as const));
@@ -151,7 +151,6 @@ export const openDocx: OfficeReader = async (file) => {
       into.push(unread("part-malformed", { part }));
       return null;
     }
-    into.push(...cutShort(part, story, scanned));
     if (unit === null) {
       const piece = pieceOf(reader.paragraphs);
       const { objects, chars } = story.held;
@@ -358,11 +357,6 @@ const brokeOff = (read: readonly Unread[]): boolean => read.some((u) => u.code =
 // canon:2j973e — A container's extents have three states, and are never zero
 const paragraphsOf = (story: Story, read: readonly Unread[]): number | null =>
   brokeOff(read) || story.paragraphs === 0 ? null : story.paragraphs;
-
-/** States a part that ends between two tags, its root never closed; one that ends inside a tag its scan has stated. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-const cutShort = (part: string, story: Story, read: readonly Unread[]): readonly Unread[] =>
-  story.ended || brokeOff(read) ? [] : [unread("markup-unterminated", { part })];
 
 /** The piece a place in a side part is in: a part that is one text has one. */
 const pieceAt = ({ piece }: Spot): number => Math.max(0, piece);

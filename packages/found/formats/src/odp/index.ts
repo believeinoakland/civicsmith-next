@@ -1,5 +1,5 @@
-// OpenDocument decks: the slides, each one unit, then what hangs on each slide and the text of the master pages, each a
-// unit of its own kind.
+// OpenDocument decks: the slides, each one unit followed by its text boxes and the words of its hidden shapes, then the
+// slides' notes, their comments and the text of the master pages, each a unit of its own kind.
 
 import type { EnvelopeRead } from "../../contract.ts";
 import { Envelope, type Kind, opensOdf } from "../odf/document.ts";
@@ -17,28 +17,29 @@ const deck: Kind<Deck> = {
   walk: (part, gathered, placeOf) => new Deck(part, gathered, placeOf),
   read(walked, masters, places) {
     const body: Element[] = [];
-    const beside: Element[] = [];
+    const said: Element[] = [];
+    const remarks: Element[] = [];
     const envelope = new Envelope(walked.part);
     for (const slide of walked.slides) {
       const { number, hidden, notes } = slide;
       const place = slidePlace(number);
-      const text = textOf(slide.shapes.filter((s) => !s.box));
+      const text = textOf(slide.shapes.filter((s) => !s.box && !s.hidden));
       if (isVisible(text)) body.push({ kind: "body", place, text, hidden });
       for (const shape of slide.shapes) {
-        if (!shape.box || !isVisible(shape.text)) continue;
+        if (!(shape.box || shape.hidden) || !isVisible(shape.text)) continue;
+        const at = slidePlace(number, shape.number);
+        const unshown = hidden || shape.hidden;
+        if (!shape.box) {
+          body.push({ kind: "body", place: at, text: shape.text, hidden: unshown });
+          continue;
+        }
         // The names of what hangs on a slide are part of the addresses of what is cited in it: a shape's is from zero.
         const box = places.name(walked.part, `slide ${number} shape ${shape.number}`);
-        beside.push({
-          kind: "text-box",
-          place: box,
-          text: shape.text,
-          hidden,
-          anchor: slidePlace(number, shape.number),
-        });
+        body.push({ kind: "text-box", place: box, text: shape.text, hidden: unshown, anchor: at });
       }
       if (notes !== null) {
         places.give(notes, `slide ${number} (notes)`);
-        beside.push(...places.element(notes, { hidden, anchor: place }));
+        said.push(...places.element(notes, { hidden, anchor: place }));
         if (isVisible(notes.text))
           envelope.items.push({
             item: "speaker-note",
@@ -49,9 +50,17 @@ const deck: Kind<Deck> = {
           });
       }
       if (hidden) envelope.items.push({ item: "hidden-slide", place: null, at: place, ...unsigned, text: null });
+      for (const shape of slide.hiddenShapes)
+        envelope.items.push({
+          item: "hidden-shape",
+          place: null,
+          at: slidePlace(number, shape),
+          ...unsigned,
+          text: null,
+        });
       for (const comment of slide.comments) {
         places.give(comment, `slide ${number} (comment)`);
-        beside.push(...places.element(comment, { hidden, anchor: place }));
+        remarks.push(...places.element(comment, { hidden, anchor: place }));
         const item: EnvelopeRead = {
           item: "comment",
           place: envelope.place("comment", place),
@@ -62,6 +71,7 @@ const deck: Kind<Deck> = {
         envelope.items.push(item);
       }
     }
+    const beside: Element[] = [...said, ...remarks];
     for (const { piece, name } of walked.running) {
       places.give(piece, name);
       beside.push(...places.element(piece));

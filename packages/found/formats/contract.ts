@@ -612,8 +612,9 @@ export type UnreadCode =
   | "part-partly-decoded"
   /** A part that may hold text and that this package does not open: a chart, a diagram, an embedded object. */
   | "part-not-opened"
-  /** A tag longer than `limit.xml.tag`, read as no markup; or, in a web page, by its first characters to that limit, so
-   * that a role, class or id after them did not tell whether it is furniture. `count` is how many. */
+  /** A tag longer than `limit.xml.tag`, read as no markup; or, in a web page, one longer than `limit.reading.page_tag`,
+   * read by its first characters to that limit, so that a role, class or id after them did not tell whether it is
+   * furniture. `count` is how many. */
   | "tag-over-limit"
   /** Markup that never closes, or a part cut short; what stands before it was read, less the one cell, string, note or
    * shape it is cut in, which is not whole. In a delimited file, a quote that never closes: it was read as text that opens
@@ -658,11 +659,7 @@ export type DocumentCode =
   /** The text declares an encoding this package does not decode; `detail` is its name. It is never read as another. */
   | "encoding-unsupported"
   /** The cursor was not made from this file as this reader reads it. */
-  | "cursor-differs"
-  /** The format is known and this package has no reader for it yet; `detail` is the format. The file is read once it
-   * has one. */
-  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-  | "reader-absent";
+  | "cursor-differs";
 
 /** A document refused for a reason of its own. */
 export type DocumentRefused = { readonly ok: false; readonly code: DocumentCode; readonly detail: string | null };
@@ -779,7 +776,7 @@ export interface OpenedDocument {
  *   less what a program puts in as it prints. A delimited file is one sheet named `csv`.
  * - `html`: the visible text of the page's `main`, else its `article`, else the page, with its furniture set aside.
  *   A script, a style, a template and a comment are no text; an unresolved template token is no passage.
- *   A page of more than two million tags and texts is read whole, its furniture with it, and says so. Text that the
+ *   A page of more tags and texts than `limit.reading.page_tokens` is read whole, its furniture with it, and says so. Text that the
  *   page hides by an attribute or a style is read as the rest and not told apart: whether it shows is its styles' and
  *   its program's to say, and neither is run. A character reference by a name that is none of HTML 4's, `apos` or a
  *   fraction's is left as written.

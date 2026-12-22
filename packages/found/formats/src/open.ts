@@ -70,8 +70,8 @@ export const openerOf =
     if (file === null) return sourceUnreadable;
     if (file.size === 0) return refused("empty");
     const row = rowOf(format);
-    const reader = Object.hasOwn(readers, format) ? readers[format] : undefined;
-    if (row === null || reader === undefined) return refused("reader-absent", String(format));
+    if (row === null || !Object.hasOwn(readers, format)) throw new TypeError(`not a document's format: ${format}`);
+    const reader = readers[format];
     const [kind, name] = row.limit;
     const bounds: Readonly<Record<string, { readonly standard: number; readonly key: OverLimit["key"] }>> =
       readBounds[kind];

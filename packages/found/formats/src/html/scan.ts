@@ -24,7 +24,7 @@ const AHEAD = 1024;
 const NAME = new RegExp(`[A-Za-z][A-Za-z0-9:-]{0,${NAME_CHARS - 1}}`, "y");
 const QUOTE_OR_END = /[>"']/g;
 // What of a tag is read, so that a picture written in one is not held.
-const TAG: number = readBounds.xml.tag.standard;
+const TAG: number = readBounds.reading.page_tag.standard;
 
 const rawEnd = (name: string): RegExp => new RegExp(`</${name}[ \\t\\n\\f\\r\\v]*>`, "gi");
 

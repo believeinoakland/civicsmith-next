@@ -650,10 +650,12 @@ export interface MergedPages {
 }
 
 /**
- * Merges tier 2's pages into tier 1's. Tier 2 wins a page only when it has fewer undetermined characters, counted in
- * its text as those a decode failed on, than tier 1 marked, and more glyphs; a tie keeps tier 1. A page tier 1 read
- * nothing of, and marked with no count, has failed on every character found there. A page won keeps what tier 1 said of
- * its pictures, which tier 2 does not read, and what tier 2 failed on is marked. No page of tier 1's is dropped, and a
+ * Merges tier 2's pages into tier 1's. Tier 2 wins a page only when it has fewer undetermined characters, those its
+ * text marks and those it left out (`undetermined`), than tier 1 marked, and more glyphs; a tie keeps tier 1, and so does
+ * a count tier 2 cannot tell (`null`). A page tier 1 read nothing of, and marked with no count, has failed on every
+ * character found there, so any glyph of tier 2's wins it. A page won keeps what tier 1 said of
+ * its pictures, which tier 2 does not read, and what its text says tier 2 failed on is marked, the caller marking
+ * what tier 2 left out. No page of tier 1's is dropped, and a
  * page tier 1 lacks is taken.
  */
 // canon:0aqrrp — Tiers merge page by page, and tier 2 wins a page only when it admits fewer undetermined characters and decodes more glyphs
@@ -661,7 +663,7 @@ export interface MergedPages {
 // canon:e9yzxn — Why a character count never promotes a page
 export const mergePdfWorker: (
   pages: readonly LadderPage[],
-  answer: readonly { readonly page: number; readonly text: string }[],
+  answer: readonly Pick<PdfWorkerAnswer["pages"][number], "page" | "text" | "undetermined">[],
 ) => MergedPages = mergePdfWorkerImpl;
 
 /** Why a page read from its picture was not merged. */

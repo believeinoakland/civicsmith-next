@@ -76,7 +76,7 @@ test("each slide is one unit in the deck's order, a group's text once, hidden sl
 });
 
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
-test("text boxes, notes, comments, the deck's footers and its masters are units of their own after the slides", async () => {
+test("text boxes, notes, comments, the deck's footers and its masters are units of their own, the boxes beside their slides", async () => {
   const one = (name: string, attrs = ""): string =>
     page(
       `${held(`${name} title`)}${loose(`${name} loose box`)}<officeooo:annotation><dc:creator>B</dc:creator><text:p>${name} remark</text:p></officeooo:annotation>${notes(`${name} said`)}`,
@@ -93,12 +93,12 @@ test("text boxes, notes, comments, the deck's footers and its masters are units 
     piece.units.map((u) => [u.kind, named(u.place), u.text, u.hidden, u.anchor]),
     [
       ["body", "slide 1", "one title", false, null],
-      ["body", "slide 2", "two title", true, null],
       ["text-box", "slide 1 shape 1", "one loose box", false, slide(1, 1)],
-      ["speaker-note", "slide 1 (notes)", "one said", false, slide(1)],
-      ["comment", "slide 1 (comment)", "one remark", false, slide(1)],
+      ["body", "slide 2", "two title", true, null],
       ["text-box", "slide 2 shape 1", "two loose box", true, slide(2, 1)],
+      ["speaker-note", "slide 1 (notes)", "one said", false, slide(1)],
       ["speaker-note", "slide 2 (notes)", "two said", true, slide(2)],
+      ["comment", "slide 1 (comment)", "one remark", false, slide(1)],
       ["comment", "slide 2 (comment)", "two remark", true, slide(2)],
       ["footer", "ftr1 (footer)", "Ward 3 budget", false, null],
       ["footer", "dtd1 (date)", "May 2026", false, null],
@@ -109,6 +109,37 @@ test("text boxes, notes, comments, the deck's footers and its masters are units 
     assert.ok(readExtent(u.place).ok);
     assert.ok(checkExtentBounds(u.place, structure.facts).ok, u.place.ref);
   }
+});
+
+// canon:vkfdk1 — What the envelope adds
+test("the words of a hidden shape are apart from the slide's, marked hidden, and a hidden group hides what it holds", async () => {
+  const { piece, structure } = await read(
+    page(
+      `${held("Shown")}<draw:rect draw:display="none"><text:p>Withdrawn</text:p></draw:rect><draw:g draw:display="none"><draw:rect><text:p>In the group</text:p></draw:rect>${loose("Boxed")}</draw:g><draw:rect draw:display="always"><text:p>Last</text:p></draw:rect>`,
+    ),
+  );
+  assert.deepEqual(
+    piece.units.map((u) => [u.kind, u.place, u.text, u.hidden]),
+    [
+      ["body", slide(1), "Shown\nLast", false],
+      ["body", slide(1, 1), "Withdrawn", true],
+      ["body", slide(1, 3), "In the group", true],
+      [
+        "text-box",
+        { kind: "doc-part", ref: "slide 1 shape 4", part: "content.xml", element: "slide 1 shape 4" },
+        "Boxed",
+        true,
+      ],
+    ],
+  );
+  assert.deepEqual(
+    structure.envelope.map((e) => [e.item, e.place, e.at]),
+    [
+      ["hidden-shape", null, slide(1, 1)],
+      ["hidden-shape", null, slide(1, 2)],
+    ],
+  );
+  for (const u of piece.units) assert.ok(checkExtentBounds(u.place, structure.facts).ok, u.place.ref);
 });
 
 test("a slide's table and words in a shape that has no number are the slide's own", async () => {

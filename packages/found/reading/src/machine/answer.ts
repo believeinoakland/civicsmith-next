@@ -30,11 +30,7 @@ async function takeFormat(reading: Reading, answer: Detection | StepFailed): Pro
   }
   if (answer.format === null) return refusedWhole(reading, { why: "no-reader", format: answer.unread });
   const row = formatRows.find(({ format }) => format === answer.format);
-  if (row === undefined)
-    return refusedWhole(reading, {
-      why: "refused",
-      refusal: { ok: false, code: "reader-absent", detail: String(answer.format) },
-    });
+  if (row === undefined) return refusedWhole(reading, { why: "reader-failed", code: "format-unknown" });
   const known = { ...reading, facts: noFacts(row.container) };
   const over = overLimit(row, reading.told);
   if (over !== null) return refusedWhole(known, over);
@@ -71,6 +67,8 @@ const unreadCounts: { readonly [C in UnreadCode]: "skipped" | "owed" | null } = 
   "part-not-opened": "skipped",
   "tag-over-limit": "skipped",
   "markup-unterminated": "skipped",
+  // All of the page was read, and its furniture with it.
+  "furniture-kept": null,
   "picture-unread": "owed",
   "slide-order-unread": "skipped",
   "links-unread": null,
