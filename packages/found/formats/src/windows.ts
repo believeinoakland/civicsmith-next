@@ -54,6 +54,9 @@ export class SpelledMarks {
   }
 }
 
+/** How a first window is decoded, before any part of the file is judged against it. */
+export type FirstDecoded = Omit<TextEncodingRead, "disagree">;
+
 /** How a text's first window is decoded, by its mark, the charset its source declared, its own declaration, or its
  * bytes, and then stated as assumed; or the refusal of an encoding not decoded, named as it was declared. The first
  * window is what is judged: bytes after it that the encoding cannot read are replaced and counted. `cut` says that the
@@ -65,7 +68,7 @@ export function encodingOf(
   charset: string | null,
   kind: TextKind,
   cut: boolean,
-): TextEncodingRead | DocumentRefused {
+): FirstDecoded | DocumentRefused {
   const whole = (encoding: string) => (cut ? first.subarray(0, wholeCharacters(first, encoding)) : first);
   // Only UTF-8 is judged by whether its characters are whole.
   const read = decodeText(whole("utf-8"), { declared: charset, kind });

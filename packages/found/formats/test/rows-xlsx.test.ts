@@ -515,6 +515,59 @@ test("the words of a workbook's charts and what it says of its pictures are unit
   assert.deepEqual(read.unread, []);
 });
 
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("each picture a workbook shows is said to be unread: at its cell, behind a sheet, or in its header or footer", async () => {
+  const at = (row: number, inner: string): string =>
+    `<xdr:twoCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:row>${row}</xdr:row></xdr:from>${inner}</xdr:twoCellAnchor>`;
+  const blip = '<a:blip r:embed="p"/>';
+  const drawing =
+    at(
+      2,
+      `<xdr:pic><xdr:blipFill>${blip}</xdr:blipFill><xdr:spPr><a:blipFill>${blip}</a:blipFill></xdr:spPr></xdr:pic>`,
+    ) +
+    at(4, `<xdr:sp><xdr:txBody><a:p><a:pPr><a:buBlip>${blip}</a:buBlip></a:pPr></a:p></xdr:txBody></xdr:sp>`) +
+    at(6, `<xdr:sp><a:blipFill>${blip}</a:blipFill></xdr:sp>`);
+  const own = "<headerFooter><oddHeader>&amp;L&amp;G</oddHeader><oddFooter>&amp;&amp;G</oddFooter></headerFooter>";
+  // A person's own view of the sheet states its headers again.
+  const more = `<customSheetViews><customSheetView guid="{A}">${own}</customSheetView></customSheetViews>${own}`;
+  const bytes = xlsx({
+    sheets: [
+      {
+        name: "S",
+        xml: sheet(row(1, inline("A1", "x")), "", `${more}<picture r:id="b"/>`),
+        rels: rels([{ id: "d", type: `${REL}/drawing`, target: "/xl/drawings/drawing1.xml" }]),
+      },
+    ],
+    extra: [
+      {
+        name: "xl/drawings/drawing1.xml",
+        data: `<xdr:wsDr xmlns:xdr="x" xmlns:a="a" xmlns:r="r">${drawing}</xdr:wsDr>`,
+      },
+      { name: "xl/richData/richValueRel.xml", data: "<richValueRels/>" },
+      {
+        name: "xl/richData/_rels/richValueRel.xml.rels",
+        data: rels([
+          { id: "1", type: `${REL}/image`, target: "../media/a.png" },
+          { id: "2", type: `${REL}/image`, target: "../media/b.png" },
+        ]),
+      },
+    ],
+  });
+  const read = await whole(bytes, "xlsx");
+  assert.deepEqual(told(read), [
+    ["sheet-rows", "S!A1:A1", "x"],
+    ["footer", "S footer", "&G"],
+  ]);
+  const { unread } = read;
+  const part = "xl/drawings/drawing1.xml";
+  assert.deepEqual(unread, [
+    unreadOf("picture-unread", { part: "xl/richData/richValueRel.xml", count: 2 }),
+    unreadOf("picture-unread", { part: "xl/worksheets/sheet1.xml", count: 2 }),
+    unreadOf("picture-unread", { part, at: cellAt("S", "B3") }),
+    unreadOf("picture-unread", { part, at: cellAt("S", "B7") }),
+  ]);
+});
+
 // canon:vf3zdg — Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
 test("a workbook's chart is at the cell it is drawn at, what of it was not read too, and a shape the file hides is hidden", async () => {
   const at = (row: number, inner: string): string =>

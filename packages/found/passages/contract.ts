@@ -442,8 +442,8 @@ export type ExtentBounds =
  *  the facts do not settle is admitted as undetermined in one fixed shape, never refused and never read as zero. In a
  *  web page a paragraph is judged as in any document of paragraphs, and every other place is refused; a standalone
  *  image is one page, page 0, and any page past it is outside the document.
- *  `slice/content` registers with `kernel/record` the check that an extent resolves, reading the facts it holds and
- *  calling this. Never throws. */
+ *  The check that an extent resolves is `slice/content`'s `passageReader`, which reads the facts of the document and
+ *  calls this; the composition root registers it with `kernel/record`. Never throws. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
 // canon:fq1zhh — An extent inside its document is accepted, including a cell that exists and is empty
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape

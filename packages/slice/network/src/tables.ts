@@ -34,6 +34,7 @@ const sealing = (
   key: readonly string[],
   { bundleColumn, derivedFrom }: Shape,
   statements: Migration["statements"],
+  later: readonly Migration[] = [],
 ) =>
   must(
     declareTable({
@@ -44,7 +45,7 @@ const sealing = (
       exportClass: "administrators_only",
       derivedFrom: derivedFrom ?? [],
       bundleColumn: bundleColumn ?? null,
-      migrations: created(statements),
+      migrations: [...created(statements), ...later],
     }),
     `the table ${name}`,
   );
@@ -57,7 +58,7 @@ export const POSITIONS = sealing("positions", "mutable", [], { derivedFrom: [REC
 ]);
 
 /** The lines of the week being gathered, and of the ended weeks after it while it waits, each with the record whose
- *  change gave it (`source`) and where that is kept. `project` is `null` until the focus of a team-wide source is said;
+ *  change gave it (`source`) and where that is kept. `projects` is a JSON list of those it counts for, `null` until the focus of a team-wide source is said;
  *  `gone` says that the source was deleted in that week, after which nothing changes it. */
 export const GATHERED = sealing(
   "gathered",
@@ -67,6 +68,17 @@ export const GATHERED = sealing(
   (t) => [
     sql`CREATE TABLE ${t} (week TEXT NOT NULL, place TEXT NOT NULL, source TEXT NOT NULL, record TEXT NOT NULL, kind TEXT NOT NULL, project TEXT, gone INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (week, source, record, kind))`,
     sql`CREATE INDEX ${t}_by_project ON ${t} (project, record)`,
+  ],
+  [
+    {
+      step: 2,
+      statements: (t) => [
+        sql`DROP INDEX ${t}_by_project`,
+        sql`ALTER TABLE ${t} RENAME COLUMN project TO projects`,
+        sql`UPDATE ${t} SET projects = json_array(projects) WHERE projects IS NOT NULL`,
+        sql`CREATE INDEX ${t}_by_record ON ${t} (record)`,
+      ],
+    },
   ],
 );
 

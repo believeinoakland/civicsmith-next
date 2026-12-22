@@ -105,7 +105,10 @@ test("a drawing's title is no text of its paragraph, and a script and bytes held
     piece.units.map((u) => u.text),
     ["Seen", "A map\nof the ward"],
   );
-  assert.deepEqual(piece.unread, [unread("part-not-opened", { at: para(0) })]);
+  assert.deepEqual(piece.unread, [
+    unread("part-not-opened", { at: para(0) }),
+    unread("picture-unread", { at: para(0) }),
+  ]);
   assert.deepEqual(structure.active, [{ kind: "script-event", part: "content.xml" }]);
 });
 
@@ -464,20 +467,82 @@ test("a link in a note, a box or a header is made from the unit that holds its w
   );
 });
 
-// canon:8ghvb1 — Undetermined is a first-class answer
-test("a place whose only content is a picture is stated, and one with words beside it is not", async () => {
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a place that shows a picture is stated, alone or with words beside it", async () => {
   const picture = `<draw:frame><draw:image xlink:href="Pictures/a.png"/></draw:frame>`;
   const { piece } = await read(
     `<text:p>${picture}</text:p><text:p>words ${picture}</text:p><text:p>${box(`<text:p>${picture}Caption</text:p>`)}</text:p><text:p>${box(`<text:p>${picture}</text:p>`)}</text:p>${picture}`,
   );
   assert.deepEqual(piece.unread, [
-    unread("picture-unread", { at: para(0) }),
-    unread("picture-unread", { at: para(3) }),
+    ...[0, 1, 2, 3].map((n) => unread("picture-unread", { at: para(n) })),
     unread("picture-unread"),
   ]);
 });
 
-test("a note, a comment, a header or a footer that holds only a picture is stated, and so is an object kept in the markup", async () => {
+test("a picture among deleted words is stated where the change is marked, and in a header as in the body", async () => {
+  const picture = `<draw:frame><draw:image xlink:href="Pictures/a.png"/></draw:frame>`;
+  const gone = (id: string): string =>
+    region(id, `<text:deletion>${info("a", "b")}<text:p>${picture} gone ${picture}</text:p></text:deletion>`);
+  const changes = (id: string): string => `<text:tracked-changes>${gone(id)}</text:tracked-changes>`;
+  const { piece } = await read(
+    `${changes("d")}<text:p>one</text:p><text:p>two<text:change text:change-id="d"/></text:p>`,
+    {
+      master: `<style:master-page style:name="S"><style:header>${changes("h")}<text:p>w</text:p></style:header></style:master-page>`,
+    },
+  );
+  const name = "S (header, deletion)";
+  assert.deepEqual(piece.unread, [
+    unread("picture-unread", { at: para(1) }),
+    unread("picture-unread", {
+      part: "styles.xml",
+      at: { kind: "doc-part", ref: name, part: "styles.xml", element: name },
+    }),
+  ]);
+});
+
+test("a picture that fills a shape, or stands behind a paragraph, a table or the page by its style, is stated", async () => {
+  const image = '<style:background-image xlink:href="Pictures/a.png"/>';
+  const style = (name: string, family: string, inner: string, more = ""): string =>
+    `<style:style style:name="${name}" style:family="${family}"${more}>${inner}</style:style>`;
+  const styles =
+    style("P1", "paragraph", `<style:paragraph-properties>${image}</style:paragraph-properties>`) +
+    style("P2", "paragraph", "", ' style:parent-style-name="P1"') +
+    style(
+      "P3",
+      "paragraph",
+      "<style:paragraph-properties><style:background-image/></style:paragraph-properties>",
+      ' style:parent-style-name="P1"',
+    ) +
+    style("gr1", "graphic", '<style:graphic-properties draw:fill="bitmap" draw:fill-image-name="a"/>') +
+    style("gr2", "graphic", '<style:graphic-properties draw:fill="solid"/>', ' style:parent-style-name="gr1"') +
+    style("ce1", "table-cell", `<style:table-cell-properties>${image}</style:table-cell-properties>`);
+  const p = (inner: string, own = ""): string =>
+    `<text:p${own === "" ? "" : ` text:style-name="${own}"`}>${inner}</text:p>`;
+  const cell = `<table:table-cell table:style-name="ce1">${p("c")}</table:table-cell>`;
+  const { piece } = await read(
+    p("a", "P1") +
+      p("b", "P2") +
+      p("c", "P3") +
+      p('<draw:rect draw:style-name="gr1"/>') +
+      p('<draw:rect draw:style-name="gr2"/>') +
+      `<table:table><table:table-row>${cell}${cell}</table:table-row></table:table>`,
+    {
+      styles,
+      master: '<style:master-page style:name="S" style:page-layout-name="none"/>',
+    },
+  );
+  const table: Extent = { kind: "doc-table", ref: "table 1", table: 0 };
+  assert.deepEqual(piece.unread, [
+    ...[0, 1, 3].map((n) => unread("picture-unread", { at: para(n) })),
+    unread("picture-unread", { at: table }),
+  ]);
+  const page = await read(p("a"), {
+    master: `<style:page-layout style:name="pm"><style:page-layout-properties>${image}</style:page-layout-properties></style:page-layout><style:master-page style:name="S" style:page-layout-name="pm"/>`,
+  });
+  assert.deepEqual(page.piece.unread, [unread("picture-unread", { part: "styles.xml" })]);
+});
+
+test("a note, a comment, a header or a footer that shows a picture is stated, and so is an object kept in the markup", async () => {
   const picture = `<draw:frame><draw:image xlink:href="Pictures/a.png"/></draw:frame>`;
   const object = `<draw:frame><draw:object><math:math/></draw:object><draw:image xlink:href="Pictures/a.png"/></draw:frame>`;
   const p = (inner: string): string => `<text:p>${inner}</text:p>`;
@@ -490,10 +555,9 @@ test("a note, a comment, a header or a footer that holds only a picture is state
   const inStyles = (code: C.UnreadCode, name: string): C.Unread =>
     unread(code, { part: "styles.xml", at: { kind: "doc-part", ref: name, part: "styles.xml", element: name } });
   assert.deepEqual(piece.unread, [
-    unread("picture-unread", { at: para(0) }),
-    unread("picture-unread", { at: para(1) }),
-    unread("picture-unread", { at: para(2) }),
+    ...[0, 1, 2, 3].map((n) => unread("picture-unread", { at: para(n) })),
     inStyles("picture-unread", "S (header)"),
+    inStyles("picture-unread", "S (footer)"),
     inStyles("part-not-opened", "S (footer-first)"),
   ]);
 });

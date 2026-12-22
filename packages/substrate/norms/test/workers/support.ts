@@ -624,11 +624,15 @@ function documentText(
 
 let captures = 0;
 
-/** A captured document, created by intake as Ann (its sight restricted to the projects given, if any); with
+/** A captured document, created by intake as Ann, or as the context given (its sight restricted to the projects given, if any); with
  *  `receivedAt`, its bytes registered and a receipt of them recorded at that instant. */
 export function captured(
   w: World,
-  options: { readonly restrictedTo?: readonly Id<string>[]; readonly receivedAt?: number } = {},
+  options: {
+    readonly restrictedTo?: readonly Id<string>[];
+    readonly receivedAt?: number;
+    readonly ctx?: CallContext;
+  } = {},
 ): Id<string> {
   captures += 1;
   const digest: Sha256Hex = sha256(`capture ${captures} ${Math.random()}`);
@@ -636,7 +640,7 @@ export function captured(
   const now = w.clock.now();
   if (options.receivedAt !== undefined) w.clock.set(options.receivedAt);
   const tx = transact(w.intake.store, attribution(), (t: Transaction) => {
-    const promoted = promote(w.intake.hold, t, w.ctx.ann, {
+    const promoted = promote(w.intake.hold, t, options.ctx ?? w.ctx.ann, {
       target: {
         create: "document" as ObjectTypeName,
         year: 2026,

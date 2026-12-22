@@ -561,8 +561,8 @@ export const Cases = casesObject({
       "set_unknown",
     );
     refusedWith(readBundle(w.record, w.ctx.bo, own.set), "bundle_unknown");
-    assert.equal(value(focusOf(w.record, own.set)), OVERSIGHT);
-    assert.equal(value(focusOf(w.record, team.set)), null);
+    assert.deepEqual(value(focusOf(w.record, own.set)), [OVERSIGHT]);
+    assert.deepEqual(value(focusOf(w.record, team.set)), []);
   },
 
   "the team's sets are listed newest first, a page at a time": async (state) => {

@@ -215,15 +215,16 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
     return texts(
       material.title,
       author !== null && "named" in author ? author.named : null,
-      author !== null && "asOf" in author ? author.asOf : null,
+      author !== null && "undetermined" in author ? ("day" in author ? author.day : author.asOf) : null,
       ...(source !== null && "named" in source
         ? [source.named, source.basis === "already_public" ? source.citation : null]
         : []),
+      ...(source !== null && "receipts" in source ? source.receipts.map(({ day }) => day) : []),
       material.origin,
       material.archivedCopy,
       "citedAs" in material.travels ? material.travels.citedAs : null,
-      ...material.custody.map((hop) => hop.at),
-      ...material.attestations.map((one) => ("at" in one ? one.at : null)),
+      ...material.custody.map((hop) => ("day" in hop ? hop.day : hop.at)),
+      ...material.attestations.map((one) => ("day" in one ? one.day : "at" in one ? one.at : null)),
       ...(quoted.get(material.sha256) ?? []),
     );
   };

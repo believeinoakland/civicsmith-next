@@ -1220,8 +1220,8 @@ export type KeptAway = {
 };
 
 /** Takes the team or a project, on or off, and a reason, which turning it on needs. The team's keeps everything from
- *  every assistant, whoever's account; a project's keeps what is the project's own, and what the project shares
- *  follows the team's. It holds from the next call on, a run under way included. A session's act. */
+ *  every assistant, whoever's account; a project's keeps what is the project's own, what is
+ *  limited to it beside other projects included, and what the project shares follows the team's. It holds from the next call on, a run under way included. A session's act. */
 // canon:1z1391 — Every member sees who kept the team's material away from AI, when, and why
 // canon:50n2r8 — Keep-away binds every account
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
@@ -1792,7 +1792,7 @@ export type Chosen = {
   } | null;
 };
 
-/** The project the work is in keeps its own material away from AI. */
+/** The project the work is in keeps its own material away from AI, what is limited to it beside others included. */
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 export type ProjectKeptAway = "project_kept_away";
 /** The member the work is for is deactivated, or, in a session, is not the caller. */

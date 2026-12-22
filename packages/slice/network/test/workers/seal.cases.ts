@@ -3,9 +3,22 @@ import assert from "node:assert/strict";
 import type { Outcome, TeamSlug } from "@civicsmith/kernel-grammar";
 import { projectedChanges } from "@civicsmith/kernel-record";
 import { fire, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
-import { lastWholePurge, parseStoreName, purge, registerHoldCheck } from "@civicsmith/kernel-store";
+import {
+  bindPackage,
+  run as change,
+  declareTable,
+  lastWholePurge,
+  openStore,
+  parseStoreName,
+  purge,
+  read,
+  registerHoldCheck,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import { type Case, casesObject } from "@civicsmith/workers-test/cases";
-import { armWeeklySeal, sealHealth, startNetwork } from "../../contract.ts";
+import { armWeeklySeal, NETWORK_PACKAGE, sealHealth, startNetwork } from "../../contract.ts";
+import { GATHERED, LINES, PRODUCED_BY, SYSTEM } from "../../src/tables.ts";
 import {
   type Answering,
   bound,
@@ -129,6 +142,25 @@ export const Cases = casesObject({
     for (const project of [LEASE, DREDGING])
       for (const one of [free.id, lost.id, LEASE, DREDGING]) assert.deepEqual(weeksOf(w, one, project), []);
     assert.equal(health(w).leftOut, null, "a record that names no project was not left out for want of an answer");
+  },
+
+  "a team-wide record that belongs to several projects counts for each held, and no line of one names it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const paper = create(w, "paper", { by: "scheduler" });
+    const lost = id("PROJ-2026-none000000000000");
+    const shared = create(w, "question", { focus: [LEASE, DREDGING, lost, paper.id], cites: [paper.id] });
+    // A project's own record, which nobody can write here: another's id stands for it.
+    w.now.projects = [LEASE, DREDGING, paper.id];
+    await mondayAfter(w, 1);
+    await run(w);
+    for (const project of [LEASE, DREDGING])
+      for (const one of [shared.id, paper.id]) assert.deepEqual(weeksOf(w, one, project), [W50]);
+    const own = read(w.given.store, sql`SELECT record FROM ${LINES} WHERE project = ${paper.id}`);
+    assert.deepEqual(value(own), [{ record: shared.id }]);
+    assert.deepEqual(health(w), { unsealed: null, untimestamped: null, leftOut: null });
   },
 
   // canon:18xbfb — An idle instance holds no alarm and spends nothing
@@ -526,5 +558,37 @@ export const Cases = casesObject({
   "a handle that is not network's is a defect": async (state, env) => {
     const w = await world(state, env);
     assert.throws(() => sealHealth({} as typeof w.network), TypeError);
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "the lines gathered before a record could belong to several projects are read on after": async (state) => {
+    const steady = { fill: (into: Uint8Array) => void crypto.getRandomValues(into) };
+    const opened = () => value(openStore(state.storage, value(parseStoreName("team")), { now: () => MONDAY }, steady));
+    const first = value(declareTable({ ...GATHERED, migrations: GATHERED.migrations.slice(0, 1) }));
+    const tables = NETWORK_PACKAGE.tables.map((one) => (one === GATHERED ? first : one));
+    value(
+      transact(
+        value(bindPackage(opened(), { ...NETWORK_PACKAGE, tables })),
+        { producedBy: PRODUCED_BY, actor: SYSTEM },
+        (tx) => {
+          for (const [record, project] of [
+            ["INQ-2026-0001-said", LEASE],
+            ["INQ-2026-0002-awaited", null],
+          ] as const)
+            value(
+              change(
+                tx,
+                sql`INSERT INTO ${first} (week, place, source, record, kind, project) VALUES (${W50}, ${"meaning"}, ${record}, ${record}, ${"itself"}, ${project})`,
+              ),
+            );
+          return { ok: true as const, value: true };
+        },
+      ),
+    );
+    const after = value(bindPackage(opened(), NETWORK_PACKAGE));
+    assert.deepEqual(
+      value(read(after, sql`SELECT projects FROM ${GATHERED} ORDER BY record`)).map(({ projects }) => projects),
+      [JSON.stringify([LEASE]), null],
+    );
   },
 });

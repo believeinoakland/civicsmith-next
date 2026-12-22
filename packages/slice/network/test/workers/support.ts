@@ -217,7 +217,7 @@ export type Now = {
   at: number;
   projects: readonly Id<string>[] | null;
   team: TeamSlug | null;
-  readonly focus: Map<string, Id<string> | null | "unknown">;
+  readonly focus: Map<string, Id<string> | readonly Id<string>[] | "unknown">;
   answering: Answering;
   /** The bytes each asking sent. */
   readonly asked: string[];
@@ -276,10 +276,10 @@ export async function bound(
   const questionHold = value(bindRecordPackage(record, stores.meaning, QUESTIONS, questionTypes));
   const noteHold = value(bindRecordPackage(record, stores.project, NOTES, [typeOf("note", KINDS.note.prefix)]));
   const focus = (bundle: Id<string>) => {
-    const said = now.focus.get(bundle) ?? null;
+    const said = now.focus.get(bundle) ?? [];
     return said === "unknown"
       ? { ok: false as const, code: "focus_unknown" as const }
-      : { ok: true as const, value: said };
+      : { ok: true as const, value: [said].flat() };
   };
   value(registerFocusReader(paperHold, "paper" as ObjectTypeName, focus));
   value(registerFocusReader(questionHold, "question" as ObjectTypeName, focus));
@@ -424,7 +424,7 @@ type How = {
   readonly cites?: readonly Citing[];
   readonly by?: Caller;
   readonly in?: Id<string>;
-  readonly focus?: Id<string> | "unknown";
+  readonly focus?: Id<string> | readonly Id<string>[] | "unknown";
   readonly restrictedTo?: readonly Id<string>[];
   readonly slug?: string;
 };

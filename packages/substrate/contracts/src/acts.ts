@@ -34,6 +34,7 @@ import type {
 import {
   createRecord,
   dateVersion,
+  earned,
   type HeldVersion,
   heldRecord,
   heldVersion,
@@ -48,6 +49,7 @@ import { isKind, PRODUCED_BY, parseClause, parseKind, parsePeriod, parseTerms } 
 import { accept, refuse } from "./outcome.ts";
 import { documentId, heldWithin, passage, passages, requirements, unpublishedAtSource } from "./passages.ts";
 import { boundOf, type GivenBound, periodInverted, periodOf, UNSTATED } from "./period.ts";
+import { seen } from "./sight.ts";
 import type { ContractsState } from "./state.ts";
 import { runIn, text } from "./state.ts";
 import { CONTRACT } from "./tables.ts";
@@ -100,11 +102,11 @@ export async function recordContractRun(
   return transact(state.store, attribution(ctx), (tx) => {
     if (indexed(state, contract, tx) !== null) return refuse("record_held");
     createRecord(state, tx, ctx, { contract, kind, instrument: null, period: UNSTATED });
-    return accept({ contract, kind, terms: null, period: UNSTATED });
+    return accept({ contract, kind, terms: null, period: UNSTATED, grade: earned([]) });
   });
 }
 
-/** Corrects the record's kind. */
+/** Corrects the record's kind, answering the record as the call may see it. */
 export async function setKindRun(
   state: ContractsState,
   ctx: CallContext,
@@ -120,7 +122,7 @@ export async function setKindRun(
     const index = indexed(state, contract, tx);
     if (index === null) return refuse("record_absent");
     reviseRecord(state, tx, ctx, index.bundle, { ...heldRecord(state, ctx, index.bundle), kind }, []);
-    return accept(recordOf(state, ctx, contract, { ...index, kind }));
+    return accept(seen(state, ctx, recordOf(state, ctx, contract, { ...index, kind })));
   });
 }
 

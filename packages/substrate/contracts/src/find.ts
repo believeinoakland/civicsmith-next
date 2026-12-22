@@ -37,6 +37,7 @@ export const CONTRACTS_FIND_FIELDS: readonly FindField[] = Object.freeze([
   findField("start", "date"),
   findField("end", "date"),
   findField("longest_extension", "date"),
+  findField("grade", "grade"),
 ]);
 
 /** The zone the jurisdiction holds, in which the days a search asks are read, or `null` where it holds none. */
@@ -115,6 +116,8 @@ function candidate(record: ContractRecord): FindRecord {
           return boundHolding(period.end);
         case "longest_extension":
           return boundHolding(period.longestExtension);
+        case "grade":
+          return { holds: "grade", letter: record.grade.letter };
         default:
           return null;
       }
@@ -137,7 +140,7 @@ function candidate(record: ContractRecord): FindRecord {
       cites,
       grounds: {
         basis: { cites: [...new Set(cites.map((one) => one.document))] },
-        grade: { scale: "capture", letter: null },
+        grade: record.grade,
       },
       valid,
     }),

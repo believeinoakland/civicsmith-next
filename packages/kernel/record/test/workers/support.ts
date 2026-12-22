@@ -158,6 +158,18 @@ export function bindTerms(w: World): { readonly store: PackageStore; readonly ho
   };
 }
 
+export const PAPER = value(declareIdKind("PAPER", "opaque", "sequential", false, true));
+export const PAPER_TYPE = typeOf("paper", PAPER);
+
+/** A package whose ids are opaque and carry no slug, and once carried a sequence and a slug. */
+export const PAPERS = (): PackageDeclaration<"corpus"> => ({
+  name: pkg("slice-papers"),
+  scope: "corpus",
+  tables: [],
+  idKinds: [PAPER],
+  dependsOn: [],
+});
+
 export const MEMOS = (): PackageDeclaration<"corpus"> => ({
   name: pkg("slice-memos"),
   scope: "corpus",
@@ -179,6 +191,8 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
   bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: "s-2" as SessionId },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+  // An assistant whose run is over project A, while project B keeps its material from AI.
+  run: { caller: actor("ai-2"), class: "assistant", actsFor: actor("run"), session: null },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
   operator: { caller: actor("operator"), class: "operator", actsFor: null, session: null },
 };
@@ -186,10 +200,11 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
 const SIGHTS: Readonly<Record<string, Sight>> = {
   ann: { projects: [PROJECT_A], skeleton: [], administers: false },
   bo: { projects: [PROJECT_B], skeleton: [PROJECT_A], administers: false },
+  run: { projects: [PROJECT_A], skeleton: [], administers: false, keptAway: [PROJECT_B] },
 };
 
 /** Contexts admitted through ops for each test caller. */
-export type Contexts = Readonly<Record<"ann" | "bo" | "assistant" | "scheduler" | "operator", CallContext>>;
+export type Contexts = Readonly<Record<"ann" | "bo" | "assistant" | "run" | "scheduler" | "operator", CallContext>>;
 
 export async function contexts(clock: Clock): Promise<Contexts> {
   const ops = createOps<"credential_unknown", never>(clock);

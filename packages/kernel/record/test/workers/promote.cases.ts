@@ -2,9 +2,10 @@
 // producing team, and every refusal `promote` names, each leaving nothing written.
 import assert from "node:assert/strict";
 import { type ObjectTypeName, readDocument, type Slug, sha256 } from "@civicsmith/kernel-grammar";
-import { transact } from "@civicsmith/kernel-store";
+import { bindPackage, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  bindRecordPackage,
   bundleHistory,
   declareMechanicalOperation,
   INLINE_MAX,
@@ -28,6 +29,8 @@ import {
   id,
   inline,
   inTx,
+  PAPER_TYPE,
+  PAPERS,
   PROJECT_A,
   PROJECT_B,
   refusedWith,
@@ -195,6 +198,32 @@ export const Cases = casesObject({
       "id_held",
     );
   },
+
+  // canon:a7ncz0 — The id grammar
+  // canon:y3v11t — A canonical id is assigned at creation and never changes
+  "a type whose ids are now opaque is given one that counts nothing, and still replays one written with a sequence and a slug":
+    async (state) => {
+      const w = await world(state);
+      const store = value(bindPackage(w.store, PAPERS()));
+      const papers = value(bindRecordPackage(w.record, w.stores.corpus, PAPERS(), [PAPER_TYPE]));
+      const paper = "paper" as ObjectTypeName;
+      const write = (target: Promotion["target"], stated: string) =>
+        inTx(store, (tx) =>
+          promote(papers, tx, w.ctx.operator, {
+            target,
+            writer,
+            files: [inline("bundle.md", documentOf("paper", { id: stated }))],
+            resolves: [],
+          }),
+        );
+      const made = value(write({ create: paper, year: 2026, slug: null }, "any")) as Promoted;
+      assert.match(made.bundle, /^PAPER-2026-[a-z0-9]{16}$/);
+      refusedWith(write({ create: paper, year: 2026, slug: "open-data" as Slug }, "any"), "id_unallocated");
+      const old = "PAPER-2025-0420-open-data";
+      const replayed = value(write({ replay: paper, id: id(old) }, old)) as Promoted;
+      assert.equal(value(readBundle(papers, w.ctx.bo, replayed.bundle)).id, old);
+      refusedWith(write({ replay: paper, id: id(old) }, old), "id_held");
+    },
 
   // canon:5dx1qg — A promotion lands whole or not at all
   "a refusal writes nothing, and the caller's transaction leaves nothing either": async (state) => {
