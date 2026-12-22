@@ -1,5 +1,16 @@
 // The overdue scan on the one scheduler alarm, and the feed of what it raised.
 import assert from "node:assert/strict";
+import {
+  bindPackage,
+  declareTable,
+  openStore,
+  parseStoreName,
+  read,
+  run,
+  sql,
+  type TableDeclaration,
+  transact,
+} from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   attest,
@@ -8,9 +19,26 @@ import {
   holdEvent,
   overdueRaised,
   placeInStage,
+  readEvent,
   setStatus,
+  TIME_PACKAGE,
 } from "../../contract.ts";
-import { datedFact, document, entity, event, fireOnce, testimony, type World, world, wrote } from "./support.ts";
+import { ATTESTATION, RAISED, STATED, WHEN } from "../../src/tables.ts";
+import {
+  act,
+  actor,
+  datedFact,
+  document,
+  entity,
+  event,
+  fireOnce,
+  testClock,
+  testimony,
+  value,
+  type World,
+  world,
+  wrote,
+} from "./support.ts";
 
 export const Cases = casesObject({
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
@@ -94,8 +122,8 @@ export const Cases = casesObject({
       await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
       await fireOnce(w);
       const days = () => overdueRaised(w.time, w.ctx.ann, null, 10).items.map((item) => item.derivation.fromWhen.value);
-      const now = (status: string) =>
-        wrote(w, setStatus, { event: meeting.id, status, attestation: testimony("The notice says so.") });
+      const now = (status: string, attestation = testimony("The notice says so.")) =>
+        wrote(w, setStatus, { event: meeting.id, status, attestation });
       assert.deepEqual(days(), ["2026-12-01"]);
       for (const status of ["canceled", "postponed"]) {
         await now(status);
@@ -103,19 +131,159 @@ export const Cases = casesObject({
         await now("scheduled");
         assert.deepEqual(days(), ["2026-12-01"], "a status corrected brings it back");
       }
-      const told = await wrote(w, attest, { event: meeting.id, attestation: testimony("It moved.", "2026-12-05") });
+      const moved = testimony("It moved.", "2026-12-05");
+      const told = await wrote(w, attest, { event: meeting.id, attestation: moved });
       const governs = told.attestations.at(-1)?.id;
       await wrote(w, chooseGoverning, { event: meeting.id, attestation: governs, reason: "The later notice." });
-      await now("rescheduled");
+      assert.deepEqual(days(), []);
+      assert.equal((await now("rescheduled")).putOff, true, "nothing says that the day it holds is the new one");
+      assert.equal((await now("rescheduled", moved)).putOff, false, "the notice states the day it now holds");
       assert.deepEqual(days(), []);
       w.clock.set(Date.UTC(2026, 11, 23, 9, 0));
       await fireOnce(w);
       assert.deepEqual(days(), ["2026-12-05"], "overdue anew, counted from the day it was held");
     },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
+  "what was raised from a day since corrected is no longer read, so the day only a hidden document states is never told":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      await minutesFlow(w);
+      const stating = async (restricted: boolean, date: string) => ({
+        datedFact: (await datedFact(w, document(w, restricted), date)).id,
+        passage: null,
+      });
+      const meeting = await wrote(w, holdEvent, {
+        kind: "meeting",
+        status: "scheduled",
+        attestation: await stating(true, "2026-10-01"),
+        where: null,
+        concerns: [],
+        within: null,
+      });
+      await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+      await fireOnce(w);
+      const days = (ctx = w.ctx.ann) =>
+        overdueRaised(w.time, ctx, null, 10).items.map((item) => item.derivation.fromWhen.value);
+      assert.deepEqual([days(), days(w.ctx.bo)], [["2026-10-01"], []]);
+      const told = await wrote(w, attest, { event: meeting.id, attestation: await stating(false, "2026-10-05") });
+      const governs = told.attestations.at(-1)?.id;
+      await wrote(w, chooseGoverning, { event: meeting.id, attestation: governs, reason: "The posted agenda." });
+      assert.equal(value(await act(w, readEvent, { event: meeting.id }, w.ctx.bo)).when?.value, "2026-10-05");
+      assert.deepEqual([days(), days(w.ctx.bo)], [[], []], "its date was corrected, its status left as it was");
+      w.clock.set(Date.UTC(2026, 11, 23, 9, 0));
+      await fireOnce(w);
+      assert.deepEqual([days(), days(w.ctx.bo)], [["2026-10-05"], ["2026-10-05"]]);
+    },
+
+  // canon:kgagp5 — An expected document that has not appeared by its due date is a dated fact about the body
+  // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
+  "a meeting moved to a day from which the same day is due is raised anew, once": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    await minutesFlow(w, { due: "after", amount: 5, unit: "business_days" });
+    const meeting = await event(w, "meeting", "2026-10-31");
+    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+    await fireOnce(w);
+    const raised = () =>
+      overdueRaised(w.time, w.ctx.ann, null, 10).items.map(({ derivation }) => [
+        derivation.fromWhen.value,
+        derivation.due.value,
+      ]);
+    assert.deepEqual(raised(), [["2026-10-31", "2026-11-06"]]);
+    const moved = testimony("It was held a day later.", "2026-11-01");
+    const told = await wrote(w, setStatus, { event: meeting.id, status: "rescheduled", attestation: moved });
+    assert.deepEqual(raised(), [], "put off, and its new day not yet its when");
+    const governs = told.attestations.at(-1)?.id;
+    await wrote(w, chooseGoverning, { event: meeting.id, attestation: governs, reason: "The later notice." });
+    for (const day of [23, 24]) {
+      w.clock.set(Date.UTC(2026, 11, day, 9, 0));
+      await fireOnce(w);
+      assert.deepEqual(raised(), [["2026-11-01", "2026-11-06"]]);
+    }
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "what was raised and what put an event off, as held before this release, read on after it": async (s) => {
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    const opened = () => value(openStore(s.storage, value(parseStoreName("harbor-team")), testClock(), randomness));
+    // Both tables as their first step made them.
+    const first = (table: TableDeclaration, name: string) =>
+      value(
+        declareTable({
+          name,
+          mode: "mutable",
+          key: [],
+          purge: "clear",
+          exportClass: "exported",
+          bundleColumn: null,
+          migrations: [
+            {
+              step: 1,
+              statements: (t) =>
+                table === RAISED
+                  ? [
+                      sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, due TEXT NOT NULL, day TEXT NOT NULL, derivation TEXT NOT NULL, UNIQUE (progression, entity, stage, due))`,
+                    ]
+                  : [
+                      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, event TEXT NOT NULL, part TEXT NOT NULL, value TEXT NOT NULL, attestation TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+                      sql`CREATE INDEX ${t}_by_event ON ${t} (event, part, seq)`,
+                    ],
+            },
+          ],
+        }),
+      );
+    const [raised, stated] = [first(RAISED, "overdue_raised"), first(STATED, "event_stated")];
+    const tables = TIME_PACKAGE.tables.map((one) => (one === RAISED ? raised : one === STATED ? stated : one));
+    const before = value(bindPackage(opened(), { ...TIME_PACKAGE, tables }));
+    const at = "2026-12-01T00:00:00Z";
+    const day = (date: string) => `{"precision":"day","value":"${date}","zone":"America/Los_Angeles"}`;
+    const derivation = `{"due":${day("2026-11-06")},"from":"EVT-2026-a","fromWhen":${day("2026-10-31")},"timing":{"amount":5,"due":"after","unit":"business_days"}}`;
+    const attested = (seq: number, form: string) =>
+      sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, directness, grade, author, made_at) VALUES (${seq}, ${`att-${seq}`}, ${`EVT-2026-${seq}`}, ${form}, ${"direct"}, ${"{}"}, ${"ann"}, ${at})`;
+    const held = (seq: number) =>
+      sql`INSERT INTO ${WHEN} (event, governing, value) VALUES (${`EVT-2026-${seq}`}, ${`att-${seq}`}, ${day("2026-10-01")})`;
+    const status = (event: string, part: string, said: string) =>
+      sql`INSERT INTO ${stated} (event, part, value, attestation, author, made_at) VALUES (${event}, ${part}, ${said}, ${"att-1"}, ${"ann"}, ${at})`;
+    const writing = { producedBy: { component: TIME_PACKAGE.name, version: "test" }, actor: actor("ann") };
+    value(
+      transact(before, writing, (tx) => {
+        for (const statement of [
+          sql`INSERT INTO ${raised} (progression, entity, stage, due, day, derivation) VALUES (${"meetings"}, ${"ENT-2026-1"}, ${"minutes"}, ${"2026-11-06"}, ${"2026-11-07"}, ${derivation})`,
+          attested(1, "testimony"),
+          attested(2, "source_row"),
+          held(1),
+          held(2),
+          status("EVT-2026-1", "status", '"rescheduled"'),
+          status("EVT-2026-2", "status", '"postponed"'),
+          status("EVT-2026-3", "status", '"rescheduled"'),
+          status("EVT-2026-1", "status", '"canceled"'),
+          status("EVT-2026-1", "place", "null"),
+        ])
+          value(run(tx, statement));
+        return { ok: true as const, value: null };
+      }),
+    );
+    const after = value(bindPackage(opened(), TIME_PACKAGE));
+    assert.deepEqual(value(read(after, sql`SELECT position, counted, derivation FROM ${RAISED}`)), [
+      { position: 1, counted: `["EVT-2026-a",${day("2026-10-31")},"2026-11-06"]`, derivation },
+    ]);
+    assert.deepEqual(
+      value(read(after, sql`SELECT put_off_from FROM ${STATED} ORDER BY seq`)).map((row) =>
+        row.put_off_from === null ? null : JSON.parse(String(row.put_off_from)),
+      ),
+      [{ by: "att-1", row: null }, { by: "att-2", row: JSON.parse(day("2026-10-01")) }, null, null, null],
+    );
+  },
 });
 
-/** Declares a flow whose minutes are due ten days after the meeting. */
-async function minutesFlow(w: World): Promise<void> {
+const TEN_DAYS = { due: "after", amount: 10, unit: "days" };
+
+/** Declares a flow whose minutes are due after the meeting, ten days unless told otherwise. */
+async function minutesFlow(w: World, timing: object = TEN_DAYS): Promise<void> {
   await wrote(w, declareProgression, {
     key: "meetings",
     name: "Meetings",
@@ -127,7 +295,7 @@ async function minutesFlow(w: World): Promise<void> {
         name: "minutes",
         after: ["meeting"],
         holds: "any",
-        timing: { due: "after", amount: 10, unit: "days" },
+        timing,
         required: "always",
       },
     ],

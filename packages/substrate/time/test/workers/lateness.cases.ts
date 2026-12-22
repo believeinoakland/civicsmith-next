@@ -18,6 +18,7 @@ import {
   placeInStage,
   recordDatedFacts,
   relateEvents,
+  setStatus,
 } from "../../contract.ts";
 import {
   datedFact,
@@ -157,6 +158,12 @@ export const Cases = casesObject({
       const minutes = await event(w, "publication", "2026-06-10");
       await place(w, board, "minutes", minutes.id);
       assert.deepEqual(count(w, asked(board)), [0, 1, 1], "put off, its day may be the old one, so it cannot be told");
+      const notice = testimony("The new notice.", "2026-03-01");
+      const told = await wrote(w, setStatus, { event: postponed.id, status: "rescheduled", attestation: notice });
+      assert.deepEqual(count(w, asked(board)), [0, 1, 1], "rescheduled, it still holds the day it was put off from");
+      const governs = told.attestations.at(-1)?.id;
+      await wrote(w, chooseGoverning, { event: postponed.id, attestation: governs, reason: "The later notice." });
+      assert.deepEqual(count(w, asked(board)), [1, 1, 0]);
     },
 
   // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing

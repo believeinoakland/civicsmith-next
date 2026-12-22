@@ -60,3 +60,55 @@ Final runs, all passing: time 160, organisations 115, contracts 77, case-documen
 ## Questions
 
 None.
+
+## Fixes
+
+22 December 2026, from `b6-sub-verify.md`. Nine findings fixed; V9 is another worker's package and is handed on. None is rejected, save one part of V7. What this section says replaces decisions 2, 3 and 6 above. Two more packages changed: `kernel/dimension` and `substrate/obligations`.
+
+- **V1, fixed.** `Event.putOff` is the one answer that instances, `dueDate`, the measure, the feed and `obligations` read: `postponed`, or `rescheduled` until the event holds a day its dates settle to be another than the one it was put off from. Each such status now keeps what gave that day, never a copy of a dated fact's date. A row of a source keeps it however often it is imported. `obligations` judged the status by itself, so it had the same fault, in its own window dates too.
+- **V2, V3, fixed.** The feed shows only what was counted from the very when the call now reads of the event, whatever its status.
+- **V4, fixed.** What was raised is unique by the item, its when and the due day. Table step 2, tested on rows of the shape before.
+- **V5, fixed.** `by` and `recorded` of a dated fact, in a search and in "find in this", are of the first drawing the call may see, and undetermined where it sees none.
+- **V6, fixed.** Everything the document of a withheld source states of when is a day: attestations of every kind, and also when its author was found undetermined, which was an instant too. The shape refuses an instant.
+- **V7, fixed in `drawnFor`.** A proposal is told where it answers no request, or one the call may see, and to the member who took it up. **Rejected for `openTimeProposals`:** `kernel/work`'s contract (`OpenProposal`) has every receiving package tell the request to whoever sees all the proposal names; the id is random and names no project, and `f49wsh` is about dated facts.
+- **V8, fixed.** The source line itself says "an unnamed source. Withheld: {reason}".
+- **V9, not edited:** see "For others" below.
+- **V10, fixed.** Each case named is now tested. The case in `due.cases.ts` that held a rescheduled meeting due on its old day is turned round. In `scan.cases.ts` the status now cites the notice of the new day, since one that cites another testimony leaves the event put off, which is asserted too.
+
+**Tests.** All passing: time 165, obligations 104, `kernel/dimension` 60, case-document 143. Biome clean. Every user of a changed contract type-checks but `tool/case-checker`, and `slice/public-read` through it alone.
+
+### Contract changes
+
+| Item | Change and reason | Contracts that use it |
+|---|---|---|
+| time `Event` | gains `putOff` (V1) | `obligations` reads it; none other builds or names an `Event` |
+| time `DrawnFor`, `TimeField`, `StageUndetermined`, `dueDate`, `overdueRaised` | words, with their behavior (V1 to V5, V7) | `obligations` (`dueDate`) |
+| obligations `UndeterminedReason` | words of `trigger_postponed` (V1) | none |
+| `kernel/dimension` `RecordedAt.recordedBy` | may be `null`, where the call may not see who (V5) | none; the other owners always give an actor |
+| case-document `Material`, withheld source | `attestations` is `AttestationByDay[]`, `author` is `ContentAuthorByDay`, both new (V6) | `tool/case-checker` (breaks), `slice/publication`, `slice/public-read` |
+| case-document `FixedWordKey`, `FixedLabel` | `source.unnamed`; `attested_member_day`, `attested_timestamp_day` (V6, V8) | the same |
+
+### Decisions (technical)
+
+1. **An event first held as `rescheduled` is put off from the day it is held with,** which may be the old one. *Tradeoff:* a source that lists only the new day leaves it undetermined until a member sets `scheduled`, or cites the notice of the new day.
+2. **A new day made to govern before the status is set counts as known only where the status cites the attestation that states it.** Otherwise it can't be told from a corrected old day. *Tradeoff:* one more thing for the member to cite; the screen that sets the status should offer that attestation.
+3. **An event put off before this release** is taken as put off from the day it holds when the tables are brought up. *Tradeoff:* one already moved reads undetermined until its status is stated again; it is never said to be overdue.
+4. **A timestamp and an archive's copy stay possible for a withheld source,** by the day, since `pzvs1j` has the material travel with its co-attestations. But a token file tells its own time, and the contract tells whoever prepares the case to leave out one that could tell when the material came in.
+
+### For others
+
+- **`tool/case-checker`** must merge with this, or `ci` fails:
+  - `src/check.ts:80` reads `one.at` of a timestamp. Where it has `day`, the token's time is to fall on that day, by UTC.
+  - `src/specification.ts:154-157`: where the source is withheld, `source` is `{withheld, reason, receipts}`, `receipts` a list of `{fingerprint, day}`; `custody` is a list of `{who, did, day}`; each attestation has `day` for `at`; and an undetermined `author` has `day` for `asOf` (V9).
+  - `test/support.ts:326-336`: its `material` helper must no longer spread attestations by the instant into the withheld form.
+- **`slice/case-preparation`:** cuts attestations and the author's `asOf` to the day by UTC, and weighs which tokens to leave out.
+- **`slice/find`,** when built: "find in this" may say that who recorded a date is not told.
+
+### Notices, ready to close
+
+- `kernel/dimension`: `nekfdvcy1` (title brought up); needing no change, `nnxhm3anp`.
+- Obligations: `nqs0d924s` (title brought up); needing no change, `n1vrfaygz`, `naxds309a`, `nv5v0xwzc`, `nzeb05ggc`, `nzw9meyh4`.
+
+### Question for the coordinator
+
+May a case carry a timestamp token on a withheld source's document at all? `bas156` says "never the time", and the token tells it; `pzvs1j` says that co-attestations travel. Built: allowed, with the day alone in the document and the duty above on whoever prepares it.

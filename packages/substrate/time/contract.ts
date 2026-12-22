@@ -335,8 +335,9 @@ export type TimeRecordType = "event" | "event_relation" | "dated_fact" | "recurr
 /** The fields a search may ask of time's records, a closed list; a record of a type that has no such field never
  *  matches a condition on it. `kind`: an event's, a relation's or a dated fact's. `status` and `role` (that some
  *  participant has it): an event's. `when`: an event's when or a dated fact's value. `grade`: an event's governing
- *  attestation's, a relation's assertion's or a dated fact's. `by`: who held or wrote it, and of an event, who held the
- *  first attestation the call may see. `recorded`: when. Each but `role` may order an answer.
+ *  attestation's, a relation's assertion's or a dated fact's. `by`: who held or wrote it; of an event, who held the first
+ *  attestation the call may see; and of a dated fact, who first drew it for something the call may see (`DrawnFor`),
+ *  undetermined where it may see none of that. `recorded`: when. Each but `role` may order an answer.
  *
  *  A when is compared as the band it is: a comparison its band does not settle, and any on an event's when or status
  *  where the call may see none, is undetermined. */
@@ -428,7 +429,9 @@ export type DatedFactKind =
 export type DatedFactId = Branded<string, "DatedFactId">;
 
 /** One thing a dated fact was drawn for: what asked for the document, a finding that cites it or a member's request; or
- *  the proposal a member took up. */
+ *  the proposal a member took up, told where that proposal answers no request, or one the call may see, and to the
+ *  member who took it up. */
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 export type DrawnFor = { readonly asked: Id<string> } | { readonly proposal: WorkProposalId };
 
 /** A document's own stated date: which document and which passage, its kind, its value with its precision and zone
@@ -633,11 +636,19 @@ export type EventRelation = {
  *  when none states one); where, if known; its participants; what it concerns; the larger event it is within, as the
  *  call may see it (held with the event, where it sees that event and the attestation stating it, else by a `within`
  *  relation through an attestation it may see); its attestations; and the old identifiers of acts that are its aliases.
+ *  `putOff` says that it was put off and its new day is not known, as the call may see it, so that nothing is timed from
+ *  the day it holds: its status is `postponed`; or `rescheduled` while its when is not settled to be another day than the
+ *  one it held when it was put off. A date its status's attestation states is its when only once that attestation
+ *  governs (`chooseGoverning`). An event first held as `rescheduled` was put off from the day it was held with, which
+ *  may be the old one; and where the new day was made to govern before the status was set, the status tells it only by
+ *  resting on the attestation that states that day.
+ *
  *  Its status and where are the latest an attestation the call may see states: a status only hidden attestations state
  *  is `null`, undetermined, and such a where reads as not known. `statusBy` is the attestation its status is read from,
  *  `null` with it, so what is derived from a status is shown only to who may see it stated; after a split it may be one
  *  the other event holds. */
 // canon:gg86z4 — Event
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 // canon:dbfx2f — An event never holds an amount; the amount is a money fact
@@ -647,6 +658,7 @@ export type Event = {
   readonly kind: EventKind;
   readonly status: EventStatus | null;
   readonly statusBy: AttestationId | null;
+  readonly putOff: boolean;
   readonly when: AsJson<DateTime> | null;
   readonly where: Where;
   readonly participants: readonly Participant[];
@@ -1227,8 +1239,8 @@ export const readProgression: Op<
 > = readProgressionImpl;
 
 /** Why a stage reads undetermined: `order_undetermined`, the dates do not settle the order of the stage and the one it
- *  presupposes; `anchor_undated`, the item it is timed from has no when; `anchor_postponed`, it was put off, and until
- *  its status says that it was `rescheduled` the day it holds may be the old one, so nothing is overdue for it;
+ *  presupposes; `anchor_undated`, the item it is timed from has no when; `anchor_postponed`, it was put off and
+ *  its new day is not known (`Event.putOff`), so nothing is overdue for it;
  *  `calendar_undetermined`, the count on the calendar is undetermined; `basis_undetermined`, the definition's basis
  *  names a norm whose force is undetermined. Codes, whose words are bound at the edge. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
@@ -1504,7 +1516,7 @@ export type DueDate = DueAnswer | NothingOwed;
  *  each local fact's confirmation read from time's own record, and answers the due date with its basis kind, its trace
  *  and whether law sets it (only a rule does), or undetermined with why. Counted from an event, or before one, it goes
  *  by that event's status as the call may see it: nothing is owed for one canceled, and for one put off the date is
- *  undetermined (`anchor_postponed`), whatever day it still holds, until its status says that it was `rescheduled`.
+ *  undetermined (`anchor_postponed`), whatever day it still holds, until its new day is known (`Event.putOff`).
  *  Derived on every read and never stored: the owner of the duty or the clock adopts the basis, not the date. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
@@ -1842,8 +1854,9 @@ export type OverdueRaised = {
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit, and answers what the scan
  *  raised after it that the call may see, with the position to read after. What was raised for an event since canceled
- *  or put off, or on the old day of one since rescheduled, is left out: nothing is overdue for it. Read by the slice
- *  that shows "Noticed". */
+ *  or put off is left out, as nothing is overdue for it, and so is what was counted from any other when than the one the
+ *  call now reads of the event, as where its date was corrected. One that then holds another day is raised anew once it
+ *  is overdue from that. Read by the slice that shows "Noticed". */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const overdueRaised: (
   time: Time,

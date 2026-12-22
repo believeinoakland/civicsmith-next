@@ -136,7 +136,9 @@ export type WithheldSource = { readonly withheld: true; readonly reason: string 
 
 /** The unnamed source of a document: withheld, with the receipt of each time they handed it to the team, by its
  *  fingerprint and the day it came in, by UTC, `YYYY-MM-DD`; none for a source who came another way. The day is all a
- *  case tells of when: the time can point to who was at work, or whose network was used. */
+ *  case tells of when, here and of everything else its document states of when (`CustodyHopByDay`, `AttestationByDay`,
+ *  `ContentAuthorByDay`): the time can point to who was at work, or whose network was used. Whether or not there is a
+ *  receipt, the page says that the source is unnamed. */
 // canon:bas156 — Published case
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 export type UnnamedSource = WithheldSource & {
@@ -522,6 +524,17 @@ export type Attestation =
   | { readonly by: "project"; readonly at: Instant }
   | { readonly by: "team" };
 
+type ByDay<A> = A extends { readonly at: Instant } ? Omit<A, "at"> & { readonly day: string } : A;
+
+/** Who vouches for a document whose source is withheld, as `Attestation`, but stating the day alone, by UTC,
+ *  `YYYY-MM-DD`: the project's, or the first member's, can be the moment the material came in. What an authority or an
+ *  archive holds is theirs, and tells its own time: a timestamp's token does to whoever reads that file, and an archived
+ *  page does at its address. A case that leaves one out is whole without it, and whoever prepares it leaves out
+ *  each whose time could tell when the material came in. */
+// canon:bas156 — Published case
+// canon:pzvs1j — An off-the-record source's material is presentable and travels whole, with its attestations
+export type AttestationByDay = ByDay<Attestation>;
+
 /** How a document or observation travels: whole, with its extracted text and, where it was taken from a container,
  *  that container by its digest; as a copy, by its digest, of a photo (`covered` says whether an area of it is) or
  *  of a document a member supplied, with neither the original, nor its text, nor a container either came in; not
@@ -560,11 +573,18 @@ export type ContentAuthor =
   | { readonly undetermined: true; readonly asOf: Instant; readonly basis: string }
   | WithheldSource;
 
+/** Who wrote the content of a document whose source is withheld, as `ContentAuthor`, but undetermined as of a day alone,
+ *  by UTC, `YYYY-MM-DD`: that was first judged when the material came in, or soon after. */
+// canon:bas156 — Published case
+export type ContentAuthorByDay =
+  | Exclude<ContentAuthor, { asOf: Instant }>
+  | { readonly undetermined: true; readonly day: string; readonly basis: string };
+
 /** One document or observation a finding of the case rests on, keyed by its capture's digest: what it is; its title;
  *  its extracted text's digest, stated only where it travels whole with its text, since a short text is found by trying
  *  words until some give the digest; its custody, hop by hop; who vouches for it; how it travels; and where it came from.
  *  A document states who wrote its content and its source, and from a named source also the address it came from and
- *  its archived copy's. A withheld source has neither, but its receipts, and its document's custody is by the day.
+ *  its archived copy's. A withheld source has neither, but its receipts, and its document states every when by the day.
  *  An observation is a member's own account: the first to vouch for it is the member who wrote it, credited as they
  *  chose, and it has no other author or source. A copy's original is named by its digest here and never carried. */
 // canon:fp4kz9 — What the case file holds
@@ -592,11 +612,11 @@ export type Material = {
   | {
       readonly is: "document" | "photo" | "member_document";
       readonly custody: readonly CustodyHopByDay[];
-      readonly author: ContentAuthor;
+      readonly author: ContentAuthorByDay;
       readonly source: UnnamedSource;
       readonly origin: null;
       readonly archivedCopy: null;
-      readonly attestations: readonly Attestation[];
+      readonly attestations: readonly AttestationByDay[];
     }
   | {
       readonly is: "observation";
@@ -1806,10 +1826,12 @@ export type FixedLabel =
   | "asserted"
   | "attested_archive"
   | "attested_member"
+  | "attested_member_day"
   | "attested_project"
   | "attested_signed"
   | "attested_team"
   | "attested_timestamp"
+  | "attested_timestamp_day"
   | "author"
   | "bar"
   | "bar_reason"
@@ -2072,6 +2094,8 @@ export type FixedWordKey =
   | "bar.none"
   // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
   | "source.withheld"
+  // canon:yt47r5 — A detail about a source is shown only by consent or if already public
+  | "source.unnamed"
   | "source.lowered"
   // canon:gwrwm8 — "No falsifier stated" is a first-class value that names who accepted the absence and when
   | "falsifier.none_stated"

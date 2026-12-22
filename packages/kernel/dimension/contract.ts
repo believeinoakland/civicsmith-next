@@ -342,7 +342,7 @@ export type CountAsk = {
 /** What a search asks one owner for: what `CountAsk` states, the order (by a sortable field, or `null` for the owner's
  *  own), which the owner always ends with the record's id, the position to read after (or `null` for the start), and
  *  the page's limit. */
-// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
 export type FindAsk = CountAsk & {
   readonly order: { readonly field: string; readonly descending: boolean } | null;
   readonly after: FindCursor | null;
@@ -406,12 +406,14 @@ export type RecordedAtAsk = {
 };
 
 /** A record that cites one of the passages asked, or a part of one: its id and type, the passage it cites, and who
- *  recorded it. */
+ *  recorded it, or `null` where the call may see the record and not who that was, as for a date drawn from a document
+ *  for a finding of a hidden project. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type RecordedAt = {
   readonly record: Id<string>;
   readonly type: ObjectTypeName;
   readonly extent: JsonValue;
-  readonly recordedBy: Actor;
+  readonly recordedBy: Actor | null;
 };
 
 /** An owner's records at the passages asked, as the call's sight allows, none twice at one passage; and whether there
@@ -649,7 +651,7 @@ export const rederive: (
  *  of the documents asked, citing what is not a passage, with grounds that are not as `Grounds` states (a grade on
  *  capture, connection or testimony with a letter of its scale, or none), with a validity that is not one (a bound
  *  missing or no real time, or its end before its start), or marked undetermined in days or a field not asked; a count
- *  that is not whole numbers of zero or more; for `recordedAtIn`, a record at a passage none of those asked covers, given twice at one, or recorded by no actor; or a refusal as
+ *  that is not whole numbers of zero or more; for `recordedAtIn`, a record at a passage none of those asked covers, given twice at one, or recorded by what is no actor and not `null`; or a refusal as
  *  `AnswerNonconforming` states. What only the owner can see is its own duty: its sight, its match of the words, the
  *  fields and the days, and its order. */
 export type FindNonconforming = AnswerNonconforming;

@@ -120,6 +120,24 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+  "the proposal a date was drawn for is told to who took it up, and to others only where it answers no request they may not see":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const made: string[] = [];
+      for (const [n, request] of [requestId(1), null].entries()) {
+        const proposal = { datedFact: { passage: onPage(doc, n + 1), kind: "published", value: "2026-12-02" } };
+        const { proposal: id } = value(await act(w, proposeToTime, { request, proposal }, w.ctx.assistant));
+        await wrote(w, acceptTimeProposal, { proposal: id, taken: { uptake: "as_proposed" } });
+        made.push(id);
+      }
+      const drawnFor = async (ctx = w.ctx.ann) =>
+        value(await act(w, datedFactsFor, { document: doc }, ctx)).map((fact) => fact.drawnFor);
+      assert.deepEqual(await drawnFor(), [[{ proposal: made[0] }], [{ proposal: made[1] }]]);
+      assert.deepEqual(await drawnFor(w.ctx.bo), [[], [{ proposal: made[1] }]]);
+    },
+
   // canon:3c03sk — Proposal
   "proposals of one request, or of none, are each held under their own id, and taking one up leaves the others": async (
     s,

@@ -240,6 +240,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
 
   // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
   "source.withheld": "Withheld: {reason}",
+  // canon:yt47r5 — A detail about a source is shown only by consent or if already public
+  "source.unnamed": "an unnamed source. Withheld: {reason}",
   "order.withheld": "Withheld by a court order, named by entry {entry} of the docket of case {case}",
   "source.lowered": "one grade lower, because the source is not named",
   "falsifier.none_stated":
@@ -431,9 +433,11 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.hop_day": "{who}: {did}, on {day}",
   "label.unrecorded": "who is not recorded",
   "label.attested_member": "Attested by {credit}, at {at}",
+  "label.attested_member_day": "Attested by {credit}, on {day}",
   "label.attested_signed": "Their signed statement: {statement}",
   "label.signature": "Signature: {signature}",
   "label.attested_timestamp": "Timestamped by {authority}, at {at}; token SHA-256 {token}",
+  "label.attested_timestamp_day": "Timestamped by {authority}, on {day}; token SHA-256 {token}",
   "label.attested_archive": "Held by a public archive at {locator}, since {at}",
   "label.attested_project": "Held in the project's record since {at}",
   "label.attested_team": "Vouched for by the team, by its signature on this case",

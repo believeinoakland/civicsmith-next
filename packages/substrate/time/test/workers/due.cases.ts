@@ -5,6 +5,7 @@ import { declareRelation, entityKinds } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   actOnLocalFact,
+  chooseGoverning,
   type DueDate,
   dueDate,
   factsDue,
@@ -697,9 +698,17 @@ export const Cases = casesObject({
             "Bo reads no status that only a hidden document states",
           );
         }
-        // Held on another day after all, it is counted from the day it then holds.
-        await wrote(w, setStatus, { event: open.id, status: "rescheduled", attestation: testimony("A new notice.") });
-        for (const ask of asks(open)) assert.ok("due" in value(dueDate(w.time, w.ctx.bo, ask)));
+        // Rescheduled, it is still counted from no day until it holds another than the one it was put off from.
+        const notice = testimony("A new notice.", "2026-12-08");
+        const told = await wrote(w, setStatus, { event: open.id, status: "rescheduled", attestation: notice });
+        assert.deepEqual([told.when?.value, told.putOff], ["2026-12-01", true]);
+        for (const ask of asks(open)) assert.ok("undetermined" in value(dueDate(w.time, w.ctx.bo, ask)));
+        const governs = told.attestations.at(-1)?.id;
+        const moved = await wrote(w, chooseGoverning, { event: open.id, attestation: governs, reason: "The later." });
+        assert.deepEqual([moved.event.when?.value, moved.event.putOff], ["2026-12-08", false]);
+        const dues = asks(open).map((ask) => dueOf(value(dueDate(w.time, w.ctx.bo, ask))));
+        const day = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" });
+        assert.deepEqual(dues, [day("2026-12-18"), day("2026-12-05")]);
       }
     },
 });

@@ -30,7 +30,7 @@ import {
   uncheckedOf,
 } from "./shapes.ts";
 import { rowsIn, runIn, type TimeState } from "./state.ts";
-import { DATED_FACT, DRAWN_FOR, STALE } from "./tables.ts";
+import { DATED_FACT, DRAWN_FOR, PROPOSAL, STALE } from "./tables.ts";
 import { type Taking, takeUp } from "./uptake.ts";
 
 export type Given = {
@@ -74,43 +74,54 @@ function givenFact(
 }
 
 /** A dated fact's row as the contract's `DatedFact`, with what it was drawn for as the call may see it. */
-const factOf = (row: Row, drawnFor: readonly DrawnFor[]): DatedFact => ({
+const factOf = (row: Row, drawings: readonly Drawing[]): DatedFact => ({
   id: text(row.id) as DatedFactId,
   passage: json<CitedPassage>(row.passage),
   kind: text(row.kind) as DatedFactKind,
   value: { value: text(row.value), precision: text(row.precision) as DateTime["precision"], zone: text(row.zone) },
   method: text(row.method),
   grade: json<Grade>(row.grade),
-  drawnFor,
+  drawnFor: drawings.map((one) => one.for),
   ...uncheckedOf(row),
   ...staleOf(row),
 });
 
-/** What each dated fact of a document was drawn for that the call may see, in the order it was first drawn for each: a
- *  finding or a request it sees, and a proposal taken up, which names nothing but the document's own passage. */
+/** One drawing of a dated fact: what it was drawn for, who drew it and when. */
+export type Drawing = { readonly for: DrawnFor; readonly by: string; readonly at: string };
+
+/** Each drawing of the dated facts of a document that the call may see, in the order drawn: one for a finding or a
+ *  request it sees; and one for a proposal taken up where that answers no request, or one the call sees, or the caller
+ *  is who took it up, to whom the request was told with it. Who drew a date and when are part of what it was drawn for:
+ *  they tell that somebody was looking. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
-function drawnForSeen(
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export function drawingsSeen(
   state: TimeState,
   ctx: CallContext,
   document: string,
   tx: Transaction | null = null,
-): (fact: string) => readonly DrawnFor[] {
-  const seen = new Map<string, DrawnFor[]>();
-  const asked = new Map<string, boolean>();
+): (fact: string) => readonly Drawing[] {
+  const seen = new Map<string, Drawing[]>();
+  const known = new Map<string, boolean>();
   const sees = (id: string): boolean => {
-    const known = asked.get(id) ?? state.sees(ctx, id);
-    asked.set(id, known);
-    return known;
+    const held = known.get(id) ?? state.sees(ctx, id);
+    known.set(id, held);
+    return held;
   };
   for (const row of rowsIn(
     state,
     tx,
-    sql`SELECT fact, asked_by, proposal FROM ${DRAWN_FOR} WHERE document = ${document} ORDER BY write_order`,
+    sql`SELECT d.fact, d.asked_by, d.proposal, d.author, d.made_at, p.id AS proposed, p.request FROM ${DRAWN_FOR} d LEFT JOIN ${PROPOSAL} p ON d.proposal = 1 AND p.id = d.asked_by WHERE d.document = ${document} ORDER BY d.write_order`,
   )) {
-    const by = text(row.asked_by);
-    const one: DrawnFor | null =
-      Number(row.proposal) === 1 ? { proposal: by as WorkProposalId } : sees(by) ? { asked: by as Id<string> } : null;
-    if (one !== null) seen.set(text(row.fact), [...(seen.get(text(row.fact)) ?? []), one]);
+    const [asked, by] = [text(row.asked_by), text(row.author)];
+    const proposal = Number(row.proposal) === 1;
+    const told = proposal
+      ? by === ctx.caller || (row.proposed !== null && (row.request === null || sees(text(row.request))))
+      : sees(asked);
+    if (!told) continue;
+    const drawnFor = proposal ? { proposal: asked as WorkProposalId } : { asked: asked as Id<string> };
+    const fact = text(row.fact);
+    seen.set(fact, [...(seen.get(fact) ?? []), { for: drawnFor, by, at: text(row.made_at) }]);
   }
   return (fact) => seen.get(fact) ?? [];
 }
@@ -214,7 +225,7 @@ export function holdFacts(
     if (taking !== null) must(takeUp(state, tx, ctx, taking, ids[0] ?? null), "a proposal's uptake");
     const list = canonicalJson(ids);
     const held = runIn(tx, sql`SELECT * FROM ${DATED_FACT} WHERE id IN (SELECT value FROM json_each(${list}))`);
-    const drawn = drawnForSeen(state, ctx, document, tx);
+    const drawn = drawingsSeen(state, ctx, document, tx);
     const byId = new Map(held.map((row) => [text(row.id), factOf(row, drawn(text(row.id)))]));
     return accept([...new Set(ids)].flatMap((id) => byId.get(id) ?? []));
   });
@@ -286,7 +297,7 @@ export async function datedFactsForRun(
   const document = idText(args.value.document);
   if (document === null) return refuse("arguments_malformed");
   if (!state.sees(ctx, document)) return refuse("passage_unknown");
-  const drawn = drawnForSeen(state, ctx, document);
+  const drawn = drawingsSeen(state, ctx, document);
   return accept(
     state
       .rows(

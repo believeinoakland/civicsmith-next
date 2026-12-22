@@ -19,6 +19,7 @@ import {
 } from "@civicsmith/slice-basis";
 import type {
   Attestation,
+  AttestationByDay,
   CalculationOutput,
   CalculationStep,
   CaseCalculation,
@@ -885,20 +886,26 @@ function hopWords(say: Say, who: CustodyHop["who"]): string {
   return say("source.withheld", { reason: who.reason });
 }
 
-function attestation(say: Say, one: Attestation): string | Item {
+function attestation(say: Say, one: Attestation | AttestationByDay): string | Item {
   switch (one.by) {
     case "member": {
-      const words = say("label.attested_member", { credit: creditWords(say, one.credit), at: one.at });
+      const credit = creditWords(say, one.credit);
+      const words =
+        "day" in one
+          ? say("label.attested_member_day", { credit, day: one.day })
+          : say("label.attested_member", { credit, at: one.at });
       if (one.signed === null) return words;
       const { statement, signature } = one.signed;
       return item(words, [list([say("label.attested_signed", { statement }), say("label.signature", { signature })])]);
     }
     case "timestamp":
-      return say("label.attested_timestamp", { authority: one.authority, at: one.at, token: one.token });
+      return "day" in one
+        ? say("label.attested_timestamp_day", { authority: one.authority, day: one.day, token: one.token })
+        : say("label.attested_timestamp", { authority: one.authority, at: one.at, token: one.token });
     case "archive":
-      return say("label.attested_archive", { locator: one.locator, at: one.at });
+      return say("label.attested_archive", { locator: one.locator, at: "day" in one ? one.day : one.at });
     case "project":
-      return say("label.attested_project", { at: one.at });
+      return say("label.attested_project", { at: "day" in one ? one.day : one.at });
     case "team":
       return say("label.attested_team");
   }
@@ -912,14 +919,14 @@ function sourceLines(say: Say, material: Material): readonly string[] {
       ? say("label.author", { author: author.named })
       : "undetermined" in author
         ? // canon:8v01kw — An undetermined content author is stated, dated and carried into what the public reads
-          say("author.undetermined", { as_of: author.asOf, basis: author.basis })
+          say("author.undetermined", { as_of: "day" in author ? author.day : author.asOf, basis: author.basis })
         : say("label.author", { author: say("source.withheld", { reason: author.reason }) });
   // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
   // canon:bas156 — Published case
   if ("withheld" in source)
     return [
       written,
-      say("label.source", { source: say("source.withheld", { reason: source.reason }) }),
+      say("label.source", { source: say("source.unnamed", { reason: source.reason }) }),
       ...source.receipts.map(({ fingerprint, day }) => say("label.receipt", { day, fingerprint })),
     ];
   const basis =

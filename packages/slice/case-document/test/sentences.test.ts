@@ -296,6 +296,7 @@ test("a sentence may give the day an unnamed source's document came in, as its r
     checkSentences([said(text, { cites: [cite] })], caseEvidence(every)).map(({ code }) => code);
   assert.deepEqual(on("The memo came in on April 9, 2024."), []);
   assert.deepEqual(on("The memo came in on April 8, 2024."), ["sentence_fact_not_cited"]);
+  assert.deepEqual(on("The project held the memo on April 13, 2024."), []);
 });
 
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium

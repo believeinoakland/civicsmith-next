@@ -30,6 +30,7 @@ import type {
   Acknowledgments,
   AgainstOffice,
   Attestation,
+  AttestationByDay,
   BiasManifest,
   CarriedSide,
   CaseDocument,
@@ -48,6 +49,7 @@ import type {
   CitedPassage,
   CitedStandard,
   ContentAuthor,
+  ContentAuthorByDay,
   Credit,
   CustodyHop,
   CustodyHopByDay,
@@ -377,24 +379,29 @@ const hopByDay: Shape<CustodyHopByDay> = object<CustodyHopByDay>({ who: hopWho, 
 
 /** A signed account shows its signer's key, so it is admitted only beside a member credited by name. */
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
-const memberAttestation: Shape<MemberAttestation> = (value, at) => {
-  const bad = object({
-    by: word("member"),
-    at: instant,
-    credit,
-    signed: orNull(object({ statement: text, signature: text })),
-  })(value, at);
-  if (bad !== null) return bad;
-  const { credit: by, signed } = value as MemberAttestation;
-  return signed === null || by.level === "name" ? null : `${at}.signed`;
-};
-const attestation: Shape<Attestation> = tagged<Attestation, "by">("by", {
-  member: memberAttestation as Shape<never>,
-  timestamp: object({ by: word("timestamp"), authority: text, at: instant, token: digest }),
-  archive: object({ by: word("archive"), locator: text, at: instant }),
-  project: object({ by: word("project"), at: instant }),
-  team: object({ by: word("team") }),
+const signedByName =
+  (attested: Shape<never>): Shape<MemberAttestation> =>
+  (value, at) => {
+    const bad = attested(value, at);
+    if (bad !== null) return bad;
+    const { credit: by, signed } = value as MemberAttestation;
+    return signed === null || by.level === "name" ? null : `${at}.signed`;
+  };
+const form = (fields: Readonly<Record<string, Shape<unknown>>>): Shape<never> => object(fields) as Shape<never>;
+/** The forms of an attestation, given how each states when. */
+const attestationForms = (when: Readonly<Record<string, Shape<unknown>>>) => ({
+  member: signedByName(
+    form({ by: word("member"), ...when, credit, signed: orNull(object({ statement: text, signature: text })) }),
+  ) as Shape<never>,
+  timestamp: form({ by: word("timestamp"), authority: text, ...when, token: digest }),
+  archive: form({ by: word("archive"), locator: text, ...when }),
+  project: form({ by: word("project"), ...when }),
+  team: form({ by: word("team") }),
 });
+const atInstant = attestationForms({ at: instant });
+const memberAttestation = atInstant.member as Shape<MemberAttestation>;
+const attestation: Shape<Attestation> = tagged<Attestation, "by">("by", atInstant);
+const attestationByDay: Shape<AttestationByDay> = tagged<AttestationByDay, "by">("by", attestationForms({ day }));
 const travels: Shape<Travels> = tagged<Travels, "as">("as", {
   whole: object({ as: word("whole"), container: orNull(digest) }),
   photo_copy: object({ as: word("photo_copy"), copy: digest, pixels: digest, covered: flag }),
@@ -407,13 +414,10 @@ const travels: Shape<Travels> = tagged<Travels, "as">("as", {
     howToRead: text,
   }),
 });
-const author = chosen<ContentAuthor>((row) =>
-  has(row, "undetermined")
-    ? object({ undetermined: yes, asOf: instant, basis: text })
-    : has(row, "withheld")
-      ? withheld
-      : object({ named: text }),
-);
+const authorSaid = (undetermined: Shape<never>) => (row: Readonly<Record<string, unknown>>) =>
+  has(row, "undetermined") ? undetermined : has(row, "withheld") ? withheld : object({ named: text });
+const author = chosen<ContentAuthor>(authorSaid(form({ undetermined: yes, asOf: instant, basis: text })));
+const authorByDay = chosen<ContentAuthorByDay>(authorSaid(form({ undetermined: yes, day, basis: text })));
 const materialFields = {
   sha256: digest,
   document: id<string>(),
@@ -424,14 +428,14 @@ const materialFields = {
 const documentFields = {
   ...materialFields,
   is: oneOf<Exclude<Material["is"], "observation">>({ document: true, photo: true, member_document: true }),
-  author,
-  attestations: list(attestation),
 };
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 // canon:bas156 — Published case
 const fromWithheld = object({
   ...documentFields,
   custody: list(hopByDay),
+  author: authorByDay,
+  attestations: list(attestationByDay),
   source: unnamedSource,
   origin: none,
   archivedCopy: none,
@@ -439,6 +443,8 @@ const fromWithheld = object({
 const fromNamed = object({
   ...documentFields,
   custody: list(hop),
+  author,
+  attestations: list(attestation),
   source: namedSource,
   origin: orNull(text),
   archivedCopy: orNull(text),

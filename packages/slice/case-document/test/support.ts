@@ -417,9 +417,10 @@ export function everyForm(): CaseDocument {
       { who: "unrecorded", did: "kept it", day: null },
     ],
     attestations: [
-      { by: "member", at: instant(), credit: { level: "cover", name: "Heron" }, signed: null },
-      { by: "timestamp", authority: "A timestamp authority", at: instant(), token: digest("token") },
-      { by: "archive", locator: "https://archive.example/1", at: instant() },
+      { by: "member", day: "2024-04-10", credit: { level: "cover", name: "Heron" }, signed: null },
+      { by: "timestamp", authority: "A timestamp authority", day: "2024-04-11", token: digest("token") },
+      { by: "archive", locator: "https://archive.example/1", day: "2024-04-12" },
+      { by: "project", day: "2024-04-13" },
       { by: "team" },
     ],
   });
