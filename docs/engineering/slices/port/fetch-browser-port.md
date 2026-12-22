@@ -48,7 +48,7 @@ Done, all nine, as "The landing" says.
 Changed for: `nfrbqhkbp`, `nym855b2s`, `n8xypqchc`, `npm7ygm81`, `ncz3h0yqw`, `ng5hqyzx7`, `n3mhe2vph`, `ngv9rvcqf` (a context of a member who is away could direct a fetch; now refused). Read, nothing to change: `n9rb31b1v`, `nbxrz83gr`, `nfz6j9667`, `n12kq8eeq`, `n8ezx7nnf`, `nea0j87nm`, `ng3jz6dza`, `njmbbr9zc`, `nsqr0jcqp`, `ntg30erdy`, `nv41sr7bw`, `nzsqnkma4`, `neh9s4aga`, `nengwrsaw`, `nzcaywypk`, `n8f2gwrbf`, `nh77xt2zf`, `n2794b3jj` (`address_cut` does it). On the two others, nothing to change: `ng3n7g7xz`, `npnr8vm88`.
 
 ## Decisions, with tradeoffs
-1. **An `https` address is never asked over `http`;** only one given or led to as `http` is. *Cost:* a member who types `https` for an `http`-only site is refused.
+1. **An `https` address is never asked over `http`;** only one given or led to as `http` is. *Cost:* a member who types `https` for an `http`-only site is refused. **Corrected:** this goes against item 348 (b); such a site is asked over `http`, whatever was typed. See (a) at the end.
 2. **"Offers no `https`" is no connection, a bad certificate, or a redirect back to `http`.** A slow answer is not. *Cost:* one failed request each time, and a site that silently drops the port at several addresses may read as slow.
 3. **An `http` redirect on the way makes the copy unprotected,** though the last page came over `https`. *Cost:* a lower grade for some sound copies.
 4. **A page that came over `https` never takes a part over `http`.** *Cost:* a missing picture.
@@ -57,7 +57,7 @@ Changed for: `nfrbqhkbp`, `nym855b2s`, `n8xypqchc`, `npm7ygm81`, `ncz3h0yqw`, `n
 7. **`openSourceSignIn` is a function for the package that keeps runs,** not an op, so no opening reaches a page. *Cost:* that package has an op of its own to write.
 8. **A member who left is found at the consumer's next wake,** unless `forgetMemberSignIns` is called. *Cost:* one who comes back before then keeps their browser. *Recommend:* whoever deactivates calls it.
 9. **An archive's 403 or 503 for a part is not heard as its own refusal;** 429 is. *Cost:* the browser tells only the status.
-10. **A browser that is down is asked again in 5 minutes, or 6 hours where that lasts.**
+10. **A browser that is down is asked again in 5 minutes, or in an hour** where somebody must set it up first or it stopped again at the same work. (Corrected: this said 6 hours; the code, `browserAgain` in `intake/capture`'s `src/state.ts`, says an hour.)
 11. **Earlier logins are dropped by the migration.** Their sealed secrets would stay in `kernel/credentials`; no copy is installed.
 12. **Each member states a source's charge for themselves,** the team's account included. *Cost:* one may not know what another stated.
 
@@ -125,7 +125,7 @@ Changed for: `nfrbqhkbp`, `nym855b2s`, `n8xypqchc`, `npm7ygm81`, `ncz3h0yqw`, `n
 
 Text for a harvest map §6 item: **What the code of fetch over the team's own browser decided** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/port/fetch-browser-port.md`).
 
-- (a) *An address given as `https` is never asked over `http`.* *Tradeoff:* a member who types `https` for a site that has none is refused.
+- (a) *Where a site offers only `http`, an address is fetched over it however the member typed it,* marked as unprotected and graded no higher than C (item 348 (b), `f79d4s`). *Tradeoff:* someone on the way can force the weaker connection, which the capture then says. **Corrected on 22 December 2026:** as merged, one typed as `https` was refused, against Bob's ruling, which makes no exception for how it was typed. `claude/s-small-fixes` changes the code.
 - (b) *A site offers no `https` where no connection is made in time, its certificate doesn't hold, or it leads back to `http`.* *Tradeoff:* one failed try each time.
 - (c) *One `http` step on the way makes the whole copy unprotected, and its letter C.* *Tradeoff:* a lower letter for some sound copies; the same bytes fetched later over `https` earn B.
 - (d) *A page that came over `https` takes no part over `http`.* *Tradeoff:* a missing picture.
@@ -133,7 +133,7 @@ Text for a harvest map §6 item: **What the code of fetch over the team's own br
 - (f) *An opening belongs to one run, member and place.* *Tradeoff:* one more table.
 - (g) *A member who left loses their remembered sign-ins at the consumer's next wake,* or at once where whoever deactivates calls `forgetMemberSignIns`. *Tradeoff:* a short delay without that call.
 - (h) *Each member states a source's charge for themselves.* *Tradeoff:* one may not know what another stated.
-- (i) *A capture that finds the browser down waits,* 5 minutes, or an hour where somebody must set it up first, without end, and says so. It is no failed look. *Tradeoff:* in a copy with no browser, requests wait until they are withdrawn.
+- (i) *A capture that finds the browser down waits,* 5 minutes, or an hour where somebody must set it up first or it stopped a second time at this very work, and says so. Since pull request 256 the third stop at the same work ends the asking; any other wait has no end. It is no failed look. *Tradeoff:* in a copy with no browser, requests wait until they are withdrawn.
 - (j) *A page asking for a password is a refusal only where a redirect led to another page, or a page built in the browser came to it.* A change of scheme, of a leading "www", of a slash or an index page's name is no other page. *Tradeoff:* a real page that a redirect led to, with a sign-in box on it, is refused until its own address is named; and one that asks for the name first is captured.
 - (k) *What was fetched unprotected is asked for whole each time,* never "only if changed", so that a site which gains `https` raises the letter. *Tradeoff:* more bytes from such sites.
 - (l) *A redacted copy counts as given by a person where its original was, or the archive that was cut from,* and where that can no longer be told. *Tradeoff:* a second timestamp that may not be needed.
