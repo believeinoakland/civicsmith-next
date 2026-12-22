@@ -41,6 +41,9 @@
       "path": "packages/found/recognisers/test"
     },
     {
+      "path": "packages/found/html-capture/test"
+    },
+    {
       "path": "packages/kernel/grammar/test"
     },
     {
