@@ -2,13 +2,15 @@
 // there is, and who is told where a member has left.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { openFiles, parseStoreName } from "@civicsmith/kernel-store";
+import { hasFile, openFiles, parseStoreName } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   archiveEntries,
   beginUpload,
+  captureAddress,
   expungeDocument,
   finishUpload,
+  heldAt,
   heldDocument,
   partsOf,
   putUploadPart,
@@ -20,9 +22,13 @@ import {
 import {
   bytesOf,
   type CallerName,
+  FACT,
+  HOUR,
   html,
+  NOTHING,
   PAGE,
   refusedWith,
+  START,
   stated,
   TIPS,
   value,
@@ -30,15 +36,32 @@ import {
   world,
 } from "./support.ts";
 
-/** The team's files, which cannot be reached while `down` says so. */
-async function failing(w: World, name: string) {
-  const mode = { down: true };
+const asked = (address: string) =>
+  ({
+    address,
+    page: "as_served",
+    weighing: FACT,
+    purpose: NOTHING,
+    archiveSave: "declined",
+    signIn: null,
+  }) as const;
+
+/** The team's files, which cannot be reached while `down` says so, or never answer from one use on. */
+async function failing(w: World, name: string, silentFrom?: number) {
+  const mode = { down: true, stopped: false };
+  let uses = 0;
   const bucket = new Proxy(w.env.FILES, {
     get: (target, key) => {
       const held = Reflect.get(target, key) as unknown;
       if (typeof held !== "function") return held;
-      return (...given: readonly unknown[]) =>
-        mode.down ? Promise.reject(new Error("the bucket is away")) : Reflect.apply(held, target, given);
+      return (...given: readonly unknown[]) => {
+        uses += 1;
+        if (silentFrom !== undefined) {
+          mode.stopped ||= uses >= silentFrom;
+          return mode.stopped ? new Promise(() => undefined) : Reflect.apply(held, target, given);
+        }
+        return mode.down ? Promise.reject(new Error("the bucket is away")) : Reflect.apply(held, target, given);
+      };
     },
   });
   const files = value(openFiles(bucket, value(parseStoreName(name)), "captured"));
@@ -82,6 +105,80 @@ export const Cases = casesObject({
     refusedWith(await rawFiles(w.capturing).read(capture, 0, 1), "files_unavailable");
     mode.down = false;
     assert.equal((await w.captured("ann", PAGE)).capture, sha256("the minutes"));
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a capture stopped at any use of the team's files is finished after a restart, and filed once": async (
+    state,
+    env,
+  ) => {
+    const page = html('<img src="/a.png"><p>the minutes</p>');
+    const serve = (w: World) => {
+      w.net.on(PAGE, { headers: { "content-type": "text/html" }, body: page });
+      w.net.on("https://records.example.gov/a.png", { headers: { "content-type": "image/png" }, body: "a" });
+    };
+    let at = START;
+    let stopped = 0;
+    for (let use = 1; ; use += 1) {
+      const w = await world(state, env, { startedAt: at });
+      serve(w);
+      // The bucket never answers from this use on: the platform took the object out of memory there.
+      const mode = await failing(w, `team-${state.id}`, use);
+      const address = `${PAGE}?use=${use}`;
+      const served = html(`<img src="/a.png"><p>the minutes, ${use}</p>`);
+      w.net.on(address, { headers: { "content-type": "text/html" }, body: served });
+      let ended = false;
+      void w.ask("ann", captureAddress, asked(address)).then(() => (ended = true));
+      while (!ended && !mode.stopped) await new Promise((done) => setTimeout(done, 50));
+      if (!mode.stopped) break;
+      stopped += 1;
+      at = w.clock.now() + HOUR;
+      const again = await world(state, env, { startedAt: at });
+      again.net.on(address, { headers: { "content-type": "text/html" }, body: served });
+      serve(again);
+      await again.settle();
+      again.clock.advance(HOUR);
+      await again.settle();
+      const { items } = await again.done("ann", heldAt, { at: { address }, after: null, limit: 9 });
+      assert.equal(items.length, 1, `stopped at use ${use}`);
+      const parts = await again.done("ann", partsOf, { document: items[0]?.document ?? "", after: null, limit: 9 });
+      assert.equal(parts.items[0]?.held?.capture, sha256("a"));
+      assert.equal((await again.receipts("ann", sha256(served))).length, 1);
+      assert.equal(await hasFile(again.files, sha256(served)), true);
+      at = again.clock.now() + HOUR;
+    }
+    assert.ok(stopped >= 2, `${stopped} uses`);
+  },
+
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+  "the same file captured twice at once is one document, and the second a sighting of it": async (state, env) => {
+    const w = await world(state, env);
+    w.net.on(/^https:\/\/records/, { headers: { "content-type": "text/plain" }, body: "the minutes" });
+    const outcomes = await Promise.all([w.capture("ann", PAGE), w.capture("bo", `${PAGE}/copy`)]);
+    assert.deepEqual(outcomes.map(({ outcome }) => outcome).sort(), ["already_held", "captured"]);
+    const [upload, second] = [
+      await w.uploaded("ann", bytesOf("a letter")),
+      await w.uploaded("ann", bytesOf("a letter")),
+    ];
+    const filed = await Promise.all([upload, second].map((one) => w.done("ann", finishUpload, { upload: one })));
+    assert.deepEqual(filed.map(({ outcome }) => outcome).sort(), ["already_held", "captured"]);
+    assert.equal(new Set(filed.map(({ document }) => document)).size, 1);
+    const twice = await w.uploaded("ann", bytesOf("another"));
+    const ends = await Promise.all([1, 2].map(() => w.ask("ann", finishUpload, { upload: twice })));
+    assert.deepEqual(ends.map((end) => (end.ok ? "filed" : end.code)).sort(), ["filed", "upload_unknown"]);
+  },
+
+  "a source that answers with nothing brings nothing in, and an empty file a member has is held": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.net.on(PAGE, { headers: { "content-type": "text/plain" }, body: "" });
+    const outcome = await w.capture("ann", PAGE);
+    assert.equal(outcome.outcome === "not_captured" && outcome.why, "source_failed");
+    assert.equal(outcome.outcome === "not_captured" && outcome.reason, "empty");
+    const held = value(await w.bring("ann", ""));
+    assert.equal((await w.heldBy("bo", held.document)).bytes, 0);
   },
 
   // canon:k2b07q — An archive that needs more memory than the main program has is read in a container, and until then waits and says so
