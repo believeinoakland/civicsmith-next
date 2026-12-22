@@ -1,0 +1,506 @@
+// The frontier at a level, read from the log and from what each channel knows of. It keeps nothing of its own: which
+// subject comes next is worked out from the looks the call may see, so a hidden look moves no entry, order or count.
+import { parseSearchLevel, type SearchLevel } from "@civicsmith/kernel-dimension";
+import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
+import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { type Row, sql } from "@civicsmith/kernel-store";
+import type {
+  FrontierChannel,
+  FrontierLooked,
+  FrontierNotLooked,
+  FrontierPage,
+  FrontierPart,
+  FrontierSource,
+  KnownHow,
+  KnownSubject,
+  LevelUnknown,
+  Look,
+  LookState,
+  LookSubject,
+  LooksPage,
+  LookTally,
+  NotRead,
+  PartUnknown,
+  PositionMalformed,
+  SubjectLooked,
+  SubjectSeen,
+} from "../contract.ts";
+import {
+  EARLIER_TRACES,
+  FRONTIER_CHANNELS,
+  FRONTIER_PARTS,
+  LOOK_WORDS_MAX,
+  LOOKS_PAGE_MAX,
+  oneOf,
+  TALLY_MAX,
+} from "./declare.ts";
+import { leadKey, leadsRead } from "./leads.ts";
+import { openedOf, readMissing } from "./missing.ts";
+import { accept, refuse } from "./outcome.ts";
+import { pageOf, subjectAt } from "./reads.ts";
+import { lookOf, type Place, rowOf, type SubjectAt, standingAt, walk } from "./rows.ts";
+import { isCode, isObject, json, keyOf, pageLimit, subjectOf, textOrNull } from "./shapes.ts";
+import { Viewer } from "./sight.ts";
+import type { LooksState } from "./state.ts";
+import { LEAD, LEAD_LOOK, LEAD_SHARE, LOOK, LOOK_WORDS, SEEN } from "./tables.ts";
+
+/** How many rows a walk reads at a time; `walk` takes a page shorter than this as the last. */
+const WALK = 100;
+const LATEST = Number.MAX_SAFE_INTEGER;
+
+/** What an answer did not read, each once. */
+class Unread {
+  readonly list: NotRead[] = [];
+  add(what: NotRead["what"], why: NotRead["why"]): void {
+    if (!this.list.some((one) => one.what === what)) this.list.push({ what, why });
+  }
+}
+
+// ---- the subjects looked at ----
+
+/** A place in the order of the subjects looked at: by when the latest look was made; at one instant, looks before
+ *  looks on leads; then the latest recorded first. */
+type At = Place & { readonly onLead: boolean };
+
+/** The key two rows at one subject share: the words of a described one while they are held. */
+function subjectKeyOf(row: Row): SubjectAt {
+  const words = textOrNull(row.words ?? null);
+  return words === null ? { key: String(row.subject_key) } : { words };
+}
+
+const levelRows = (state: LooksState, level: SearchLevel, { ms, place }: Place): readonly Row[] =>
+  state.rows(
+    sql`SELECT l.*, s.revisits, s.last_seen, s.latest_ms, s.place, w.words FROM ${SEEN} AS s JOIN ${LOOK} AS l ON l.id = s.look LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id WHERE s.level = ${level} AND (s.latest_ms, s.place) < (${ms}, ${place}) ORDER BY s.latest_ms DESC, s.place DESC LIMIT ${WALK}`,
+  );
+
+/** The looks on the leads the call may read, latest first: the lead's reach is applied before any latest is chosen. */
+// canon:nyx5qk — At the internet level, everyone outside a lead's reach is answered as for a lead that does not exist
+function leadRows(viewer: Viewer, { ms, place }: Place): readonly Row[] {
+  const { author, projects } = viewer.reach();
+  return viewer.state.rows(
+    sql`SELECT l.*, l.ms AS latest_ms, l.write_order AS place FROM ${LEAD_LOOK} AS l JOIN ${LEAD} AS d ON d.id = json_extract(l.subject, '$.lead') WHERE (d.author = ${author} OR EXISTS (SELECT 1 FROM ${LEAD_SHARE} AS s WHERE s.lead = d.id AND s.project IN (SELECT value FROM json_each(${JSON.stringify(projects)})))) AND (l.ms, l.write_order) < (${ms}, ${place}) ORDER BY l.ms DESC, l.write_order DESC LIMIT ${WALK}`,
+  );
+}
+
+type Standing = { readonly at: At; readonly subject: SubjectAt; readonly looked: SubjectLooked };
+
+/** Each subject once, at its latest look the call may see: a row that is not its subject's latest is passed over. */
+function* standings(
+  viewer: Viewer,
+  level: SearchLevel,
+  next: (from: Place) => readonly Row[],
+  from: Place,
+  onLead: boolean,
+): Generator<Standing> {
+  for (let at = from; ; ) {
+    const rows = next(at);
+    for (const row of rows) {
+      at = { ms: Number(row.latest_ms), place: Number(row.place) };
+      if (lookOf(viewer, row) === null) continue;
+      const subject = onLead ? { lead: String(row.subject_key) } : subjectKeyOf(row);
+      const looked = standingAt(viewer, level, subject);
+      if (looked !== null && looked.latest.id === row.id) yield { at: { ...at, onLead }, subject, looked };
+    }
+    if (rows.length < WALK) return;
+  }
+}
+
+/** Every subject looked at at a level that the call may see, latest first, after a place. */
+// canon:dwgd18 — The frontier at a level is the latest row for each subject, a view of the log
+// canon:dwbk5b — At the internet level the frontier reads looks on a lead, a run's searches and capture attempts, each only to a viewer who may see why it was made
+function* lookedAt(viewer: Viewer, level: SearchLevel, after: At | null): Generator<Standing> {
+  const start = { ms: LATEST, place: LATEST };
+  const from: Place = after === null ? start : after.onLead ? { ms: after.ms, place: 0 } : after;
+  const looks = standings(viewer, level, (place) => levelRows(viewer.state, level, place), from, false);
+  if (level !== "internet") {
+    yield* looks;
+    return;
+  }
+  const leadsFrom: Place = after === null || after.onLead ? (after ?? start) : { ms: after.ms, place: LATEST };
+  const leads = standings(viewer, level, (place) => leadRows(viewer, place), leadsFrom, true);
+  let look = looks.next();
+  let lead = leads.next();
+  while (look.done !== true || lead.done !== true) {
+    if (lead.done === true || (look.done !== true && look.value.at.ms >= lead.value.at.ms)) {
+      if (look.done !== true) yield look.value;
+      look = looks.next();
+    } else {
+      yield lead.value;
+      lead = leads.next();
+    }
+  }
+}
+
+/** Why each subject could now be read better, all `null` where nobody can say. */
+// canon:wcnrqy — The frontier is the list of the next repairs
+function repairsOf(
+  viewer: Viewer,
+  level: SearchLevel,
+  subjects: readonly SubjectSeen[],
+  unread: Unread,
+): readonly (ForeignCode | null)[] {
+  const none = subjects.map(() => null);
+  const reader = viewer.state.repairs.get(level);
+  if (reader === undefined) {
+    unread.add("repair", "channel_unfilled");
+    return none;
+  }
+  if (subjects.length === 0) return none;
+  try {
+    const answered: unknown = reader(viewer.ctx, subjects);
+    if (
+      Array.isArray(answered) &&
+      answered.length === subjects.length &&
+      answered.every((one) => one === null || isCode(one))
+    )
+      return answered as readonly (ForeignCode | null)[];
+  } catch {
+    // Said below: what could be read better is not known.
+  }
+  unread.add("repair", "channel_unreadable");
+  return none;
+}
+
+const isKnownHow = (value: unknown): value is KnownHow =>
+  isObject(value) &&
+  (value.foundIn === null || typeof value.foundIn === "string") &&
+  typeof value.throughHunch === "boolean";
+
+const NOWHERE: KnownHow = { foundIn: null, throughHunch: false };
+
+/** A subject as the channels are asked about it, or `null` where they are not: a lead, which only its own channel
+ *  knows of, and a described subject whose words are expunged. */
+function askable(subject: SubjectSeen): LookSubject | null {
+  if (subject.kind === "lead" || subject.kind === "run") return null;
+  if (subject.kind === "described") return subject.words === null ? null : { kind: "described", words: subject.words };
+  return subject;
+}
+
+/** How each channel of the level knows of each subject, in the channels' order. */
+// canon:d8fea6 — A proposed area to explore is never indistinguishable from a member's lead
+// canon:2jc2b0 — A hunch stays visible in whatever builds a plan, and never lends a plan a grade
+function knownBy(
+  viewer: Viewer,
+  level: SearchLevel,
+  subjects: readonly SubjectSeen[],
+  unread: Unread,
+): readonly FrontierLooked["known"][] {
+  const known: (KnownHow & { readonly channel: FrontierChannel })[][] = subjects.map(() => []);
+  const asked = subjects.map(askable);
+  const given = asked.filter((one) => one !== null);
+  for (const channel of FRONTIER_CHANNELS[level]) {
+    if (channel === "lead") {
+      subjects.forEach((subject, at) => {
+        if (subject.kind === "lead") known[at]?.push({ channel, ...NOWHERE });
+      });
+      continue;
+    }
+    const answered = fromSource(viewer.state, level, channel, unread, (source) => source.known(viewer.ctx, given));
+    if (answered === null) continue;
+    if (
+      !Array.isArray(answered) ||
+      answered.length !== given.length ||
+      !answered.every((one) => one === null || isKnownHow(one))
+    ) {
+      unread.add(channel, "channel_unreadable");
+      continue;
+    }
+    let next = 0;
+    asked.forEach((subject, at) => {
+      if (subject === null) return;
+      const how = answered[next++] as KnownHow | null;
+      if (how !== null) known[at]?.push({ channel, foundIn: how.foundIn, throughHunch: how.throughHunch });
+    });
+  }
+  return known;
+}
+
+/** Asks a channel's reader, and says why where it was not read: none is registered, it refused, or it threw. What it
+ *  answers is still to be checked. */
+function fromSource<T>(
+  state: LooksState,
+  level: SearchLevel,
+  channel: FrontierChannel,
+  unread: Unread,
+  ask: (source: FrontierSource) => Outcome<T, ForeignCode>,
+): unknown {
+  const source = state.sources.get(`${level} ${channel}`);
+  if (source === undefined) {
+    unread.add(channel, "channel_unfilled");
+    return null;
+  }
+  try {
+    const answered: unknown = ask(source);
+    if (isObject(answered) && answered.ok === true && answered.value !== null) return answered.value;
+    unread.add(
+      channel,
+      isObject(answered) && isCode(answered.code) ? (answered.code as ForeignCode) : "channel_unreadable",
+    );
+  } catch {
+    unread.add(channel, "channel_unreadable");
+  }
+  return null;
+}
+
+type Entry = Standing & { readonly repair: ForeignCode | null };
+
+/** A page of the subjects looked at, or of those to look at again. */
+function lookedPage(
+  viewer: Viewer,
+  level: SearchLevel,
+  part: Exclude<FrontierPart, "not_looked">,
+  after: At | null,
+  limit: number,
+  unread: Unread,
+): LooksPage<FrontierLooked> {
+  const entries: Entry[] = [];
+  const found = lookedAt(viewer, level, after);
+  for (let done = false; !done && entries.length <= limit; ) {
+    const batch: Standing[] = [];
+    while (batch.length < Math.min(limit + 1 - entries.length, LOOKS_PAGE_MAX)) {
+      const next = found.next();
+      done = next.done === true;
+      if (next.done === true) break;
+      batch.push(next.value);
+    }
+    const subjects = batch.map(({ looked }) => looked.latest.subject);
+    const repairs = repairsOf(viewer, level, subjects, unread);
+    batch.forEach((standing, at) => {
+      const repair = repairs[at] ?? null;
+      if (part === "looked" || isCandidate(standing.looked.latest, repair)) entries.push({ ...standing, repair });
+    });
+  }
+  const held = entries.slice(0, limit);
+  const last = held.at(-1);
+  const known = knownBy(
+    viewer,
+    level,
+    held.map(({ looked }) => looked.latest.subject),
+    unread,
+  );
+  return {
+    items: held.map(({ looked, repair }, at) => ({
+      ...looked,
+      candidate: isCandidate(looked.latest, repair),
+      repair,
+      known: known[at] ?? [],
+    })),
+    next:
+      entries.length > limit && last !== undefined
+        ? JSON.stringify([part, level, last.at.ms, last.looked.latest.id])
+        : null,
+  };
+}
+
+const isCandidate = (latest: Look, repair: ForeignCode | null): boolean =>
+  latest.state !== "present" || repair !== null;
+
+/** The place a position names: the instant of the look answered last, and that look, which the call must still see. */
+function placeOf(viewer: Viewer, level: SearchLevel, ms: unknown, id: unknown): At | null {
+  if (typeof ms !== "number" || typeof id !== "string") return null;
+  const row = rowOf(viewer.state, id);
+  if (row === null || row.level !== level || row.place === null || lookOf(viewer, row) === null) return null;
+  return {
+    ms,
+    place: Number(row.place),
+    onLead: json<{ readonly kind: string }>(row.authority).kind === "lead",
+  };
+}
+
+// ---- the subjects not looked at ----
+
+/** Where a page of the subjects not looked at begins: a channel of the level, and a position of its own in it. */
+type Channelled = { readonly channel: FrontierChannel; readonly after: string | null };
+
+/** Reads the level's channels in order from a place, and answers the first subjects no look the call may see was made
+ *  at, with the place after them. One more is looked for, so that `next` is `null` when none follows. */
+function notLookedPage(
+  viewer: Viewer,
+  level: SearchLevel,
+  from: Channelled | null,
+  limit: number,
+  unread: Unread,
+): LooksPage<FrontierNotLooked> {
+  const channels = FRONTIER_CHANNELS[level];
+  const opened = openedOf(viewer.state);
+  const items: FrontierNotLooked[] = [];
+  // Where the next page begins, once this one is full.
+  let resume: Channelled | null = null;
+  for (let at = from === null ? 0 : channels.indexOf(from.channel); at < channels.length; at += 1) {
+    const channel = channels[at] as FrontierChannel;
+    let after = channel === from?.channel ? from.after : null;
+    do {
+      // No more subjects are asked for than there is room for, so a page ends where its source's page does.
+      const page = channelPage(viewer, level, channel, after, Math.max(limit - items.length, 1), unread);
+      if (page === null) break;
+      const fresh = page.items.filter(({ subject }) => standingAt(viewer, level, subject) === null);
+      if (resume !== null && fresh.length > 0)
+        return { items, next: JSON.stringify(["not_looked", level, resume.channel, resume.after]) };
+      for (const { seen, entered, trace, foundIn, throughHunch } of fresh)
+        items.push({
+          looked: false,
+          missing: readMissing(opened, entered, trace),
+          foundIn,
+          throughHunch,
+          subject: seen,
+          channel,
+        });
+      after = page.next;
+      if (items.length === limit && resume === null) {
+        const following = after === null ? channels[at + 1] : channel;
+        if (following === undefined) return { items, next: null };
+        resume = { channel: following, after };
+      }
+    } while (after !== null);
+  }
+  return { items, next: null };
+}
+
+type Known = Omit<KnownSubject, "subject"> & { readonly subject: SubjectAt; readonly seen: SubjectSeen };
+
+/** A page of what a channel knows of, or `null` where it was not read. */
+function channelPage(
+  viewer: Viewer,
+  level: SearchLevel,
+  channel: FrontierChannel,
+  after: string | null,
+  limit: number,
+  unread: Unread,
+): { readonly items: readonly Known[]; readonly next: string | null } | null {
+  if (channel === "lead") return leadsPage(viewer, after, limit);
+  const answered = fromSource(viewer.state, level, channel, unread, (source) => source.page(viewer.ctx, after, limit));
+  if (answered === null) return null;
+  const items =
+    isObject(answered) && Array.isArray(answered.items) && answered.items.length <= limit
+      ? answered.items.map(knownOf)
+      : [null];
+  const next = isObject(answered) ? answered.next : undefined;
+  // A page that stands still would be read for ever.
+  const moves = next === null || (typeof next === "string" && next !== after);
+  if (moves && items.every((one) => one !== null)) return { items, next };
+  unread.add(channel, "channel_unreadable");
+  return null;
+}
+
+function knownOf(value: unknown): Known | null {
+  if (!isObject(value) || !oneOf(EARLIER_TRACES, value.trace)) return null;
+  const subject = subjectOf(value.subject, LOOK_WORDS_MAX);
+  const entered = value.entered === null ? null : parseInstant(value.entered);
+  const { trace } = value;
+  if (subject === null || (entered !== null && !entered.ok) || !isKnownHow(value)) return null;
+  return {
+    subject: subjectAt(subject),
+    seen: subject,
+    entered: entered?.value ?? null,
+    trace,
+    foundIn: value.foundIn,
+    throughHunch: value.throughHunch,
+  };
+}
+
+/** The leads the call may read, newest first, as a channel answers them. None can have been looked at before the log
+ *  was open, since each is written in it. */
+// canon:622vw6 — A derived frontier is blind where the held documents are, and the authored lead is the only channel outside
+function leadsPage(
+  viewer: Viewer,
+  after: string | null,
+  limit: number,
+): { readonly items: readonly Known[]; readonly next: string | null } {
+  const page = pageOf(leadsRead(viewer, after === null ? null : viewer.lead(after)), limit, (row) => String(row.id));
+  const items = page.items.map(
+    (row): Known => ({
+      subject: { lead: leadKey(String(row.id)) },
+      seen: { kind: "lead", lead: String(row.id) as Id<"LEAD">, words: textOrNull(row.words ?? null) },
+      entered: String(row.at) as Instant,
+      trace: "none",
+      ...NOWHERE,
+    }),
+  );
+  return { items, next: page.next };
+}
+
+// ---- the tally ----
+
+/** How many of a level's subjects stand in each state, by their latest look the call may see. Rows are walked latest
+ *  first, so the first of a subject is its latest. */
+// canon:1ddnn4 — Counts of a member's leads and of indeterminate-marker reads are not published; the log's tallies are taken through the viewer's sight
+// canon:m3nb22 — A count is a disclosure
+function tallyOf(viewer: Viewer, level: SearchLevel): LookTally {
+  const counts: Record<LookState, number> = { present: 0, partial: 0, looked_absent: 0, looked_indeterminate: 0 };
+  const subjects = new Set<string>();
+  for (const look of walk(viewer, (from) => levelRows(viewer.state, level, from))) {
+    const { subject } = look;
+    const key =
+      subject.kind === "described" ? (subject.words === null ? look.id : `words ${subject.words}`) : keyOf(subject);
+    if (subjects.has(key)) continue;
+    if (subjects.size === TALLY_MAX) return { ...counts, bounded: true };
+    subjects.add(key);
+    counts[look.state] += 1;
+  }
+  return { ...counts, bounded: false };
+}
+
+// ---- the read ----
+
+type Position = { readonly at: At } | { readonly from: Channelled };
+
+/** A position as this read made it, or `null`. */
+function positionOf(viewer: Viewer, part: FrontierPart, level: SearchLevel, after: string): Position | null {
+  let given: unknown;
+  try {
+    given = JSON.parse(after);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(given) || given.length !== 4 || given[0] !== part || given[1] !== level) return null;
+  const [, , first, second] = given as readonly unknown[];
+  if (part !== "not_looked") {
+    const at = placeOf(viewer, level, first, second);
+    return at === null ? null : { at };
+  }
+  if (!oneOf(FRONTIER_CHANNELS[level], first) || (second !== null && typeof second !== "string")) return null;
+  if (first === "lead" && second !== null && viewer.lead(second) === null) return null;
+  return { from: { channel: first, after: second } };
+}
+
+// canon:9bva5m — Frontier
+// canon:0gw5ah — A plan of where to look is a proposal, never a fetch
+export async function readFrontierRun(
+  state: LooksState,
+  ctx: CallContext,
+  given: { readonly level: string; readonly part: string; readonly after: string | null; readonly limit: number },
+): Promise<Outcome<FrontierPage, LevelUnknown | PartUnknown | PositionMalformed>> {
+  const level = parseSearchLevel(given.level);
+  if (!level.ok) return refuse("level_unknown");
+  const { part } = given;
+  if (!oneOf(FRONTIER_PARTS, part)) return refuse("part_unknown");
+  const viewer = new Viewer(state, ctx);
+  const position = given.after === null ? null : positionOf(viewer, part, level.value, given.after);
+  if (given.after !== null && position === null) return refuse("position_malformed");
+  const limit = pageLimit(given.limit, LOOKS_PAGE_MAX);
+  const unread = new Unread();
+  const entries =
+    part === "not_looked"
+      ? notLookedPage(
+          viewer,
+          level.value,
+          position !== null && "from" in position ? position.from : null,
+          limit,
+          unread,
+        )
+      : lookedPage(
+          viewer,
+          level.value,
+          part,
+          position !== null && "at" in position ? position.at : null,
+          limit,
+          unread,
+        );
+  return accept({
+    level: level.value,
+    opened: openedOf(state),
+    entries,
+    tally: level.value === "internet" ? null : tallyOf(viewer, level.value),
+    notRead: unread.list,
+  });
+}

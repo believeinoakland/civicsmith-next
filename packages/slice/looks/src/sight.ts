@@ -1,0 +1,133 @@
+// What one call may see: the things a row of the log names, the acts looks were made under, and leads. One is made for
+// each call and remembers what it asked, since a page of the log names the same few things again and again.
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { homeOf } from "@civicsmith/kernel-provenance";
+import { bundleHistory, heldAndVisible, purgedBundle } from "@civicsmith/kernel-record";
+import { type Row, sql } from "@civicsmith/kernel-store";
+import type { ActAuthorityKind } from "../contract.ts";
+import type { LooksState } from "./state.ts";
+import { LEAD, LEAD_SHARE, LEAD_WORDS } from "./tables.ts";
+
+/** How a thing a row names stands to the call: seen; purged since, which only a call with no member behind it is told;
+ *  or hidden, which a thing never held is too. */
+export type Standing = "seen" | "purged" | "hidden";
+
+/** Whether the document that was a capture's home when a row was recorded has been purged; `false` where that home is
+ *  not known. */
+export const homePurged = (state: LooksState, home: string | null): boolean =>
+  home !== null && purgedBundle(state.record, home as Id<string>);
+
+/** The leads a call may read: those it wrote, and those shared with these projects. */
+export type Reach = { readonly author: string | null; readonly projects: readonly string[] };
+
+export class Viewer {
+  readonly state: LooksState;
+  readonly ctx: CallContext;
+  readonly #things = new Map<string, Standing>();
+  readonly #acts = new Map<string, boolean>();
+  readonly #leads = new Map<string, Row | null>();
+  #reach: Reach | null = null;
+
+  constructor(state: LooksState, ctx: CallContext) {
+    this.state = state;
+    this.ctx = ctx;
+  }
+
+  /** Whether no member is behind the call, so that it is told what was purged. The assistant is not such a call:
+   *  members read what it writes. */
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  get unattended(): boolean {
+    return this.ctx.class === "scheduler" || this.ctx.class === "operator";
+  }
+
+  /** How a document, or anything else the record holds by its id, stands to the call. One a gated deletion removed is
+   *  seen by a call that may see its history. */
+  thing(id: string): Standing {
+    const known = this.#things.get(id);
+    if (known !== undefined) return known;
+    const { record } = this.state;
+    const named = id as Id<string>;
+    const standing =
+      heldAndVisible(record, this.ctx, named).ok || bundleHistory(record, this.ctx, named, 0, 1).ok
+        ? "seen"
+        : this.unattended && purgedBundle(record, named)
+          ? "purged"
+          : "hidden";
+    this.#things.set(id, standing);
+    return standing;
+  }
+
+  /** How a capture stands to the call: as the document that was its home when the row was recorded. Where the call that
+   *  recorded the row could not see that home, the one held now stands for it. */
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  capture(capture: string, home: string | null): Standing {
+    const document = home ?? this.homeNow(capture);
+    return document === null ? "hidden" : this.thing(document);
+  }
+
+  /** The document that is a capture's home now, where the call may see it. */
+  homeNow(capture: string): string | null {
+    const found = homeOf(this.state.provenance, this.ctx, capture as Sha256Hex);
+    return found.home === "held" ? found.document : null;
+  }
+
+  /** Whether the call may see an act of the kind, as the package that keeps such acts answers. */
+  act(kind: ActAuthorityKind, id: string): boolean {
+    const key = `${kind} ${id}`;
+    const known = this.#acts.get(key);
+    if (known !== undefined) return known;
+    let seen = false;
+    try {
+      seen = this.state.acts.get(kind)?.(this.ctx, id as Id<string>) === true;
+    } catch {
+      // A reader that throws withholds the look, and its error goes no further.
+    }
+    this.#acts.set(key, seen);
+    return seen;
+  }
+
+  /** Whether the call's sight holds a project, never as a skeleton. */
+  project(id: string): boolean {
+    const { projects } = this.ctx.sight;
+    return projects === "all" || (projects as readonly string[]).includes(id);
+  }
+
+  /** The leads the call may read. A member's own session reaches those they wrote and those shared with a project they
+   *  have joined, by their position in it and never by what they see; an assistant's reaches those shared with the
+   *  project its run is over; no other call reaches any. */
+  // canon:cntv9f — A lead is readable by its author and those it was shared with
+  // canon:86wenk — An AI credential sees no more than the one it acts for
+  reach(): Reach {
+    this.#reach ??= this.#reached();
+    return this.#reach;
+  }
+
+  #reached(): Reach {
+    const { ctx, state } = this;
+    if (ctx.class === "interface") {
+      const shared = state.rows(sql`SELECT DISTINCT project FROM ${LEAD_SHARE}`).map((row) => String(row.project));
+      return {
+        author: ctx.caller,
+        projects: shared.filter((project) => state.joined(ctx, project as Id<string>) === true),
+      };
+    }
+    if (ctx.class !== "assistant" || ctx.run === null || ctx.run.context.kind !== "project")
+      return { author: null, projects: [] };
+    const project = ctx.run.context.item;
+    return { author: null, projects: this.project(project) ? [project] : [] };
+  }
+
+  /** The lead of that id with its words, or `null` where none is held or the call may not read it. */
+  // canon:nyx5qk — At the internet level, everyone outside a lead's reach is answered as for a lead that does not exist
+  lead(id: string): Row | null {
+    const known = this.#leads.get(id);
+    if (known !== undefined) return known;
+    const { author, projects } = this.reach();
+    const [row = null] = this.state.rows(
+      sql`SELECT l.*, w.words, w.locator FROM ${LEAD} AS l LEFT JOIN ${LEAD_WORDS} AS w ON w.lead = l.id WHERE l.id = ${id} AND (l.author = ${author} OR EXISTS (SELECT 1 FROM ${LEAD_SHARE} AS s WHERE s.lead = l.id AND s.project IN (SELECT value FROM json_each(${JSON.stringify(projects)}))))`,
+    );
+    this.#leads.set(id, row);
+    return row;
+  }
+}

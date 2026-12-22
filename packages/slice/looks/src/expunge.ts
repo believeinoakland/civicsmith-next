@@ -1,0 +1,132 @@
+// Expunging the words kept beside the log: a lead's and its reasons for sharing, one look's, or those kept with every
+// look withheld because it names something purged. The rows that say who looked, when and what was found stay.
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  askHold,
+  type ExpungeGround,
+  expunge,
+  type GroundIncomplete,
+  type HoldAnswer,
+  type HoldInPlace,
+  type HoldUnknown,
+  type Row,
+  sql,
+  type TableDeclaration,
+} from "@civicsmith/kernel-store";
+import type {
+  LeadUnknown,
+  LookUnknown,
+  NothingToExpunge,
+  WordsExpunged,
+  WordsItem,
+  WordsNotSaid,
+} from "../contract.ts";
+import { accept, refuse } from "./outcome.ts";
+import { lookOf, namedBy, rowOf } from "./rows.ts";
+import { said } from "./shapes.ts";
+import { homePurged, Viewer } from "./sight.ts";
+import type { LooksState } from "./state.ts";
+import { LEAD_LOOK, LEAD_LOOK_WORDS, LEAD_WORDS, LOOK, LOOK_WORDS, SHARE_REASON } from "./tables.ts";
+
+/** Words held in one row, by its key. */
+type Held = { readonly table: TableDeclaration; readonly key: Row };
+
+type Refused = LeadUnknown | LookUnknown | NothingToExpunge | GroundIncomplete | HoldInPlace | HoldUnknown;
+
+/** How many looks with words are weighed at a time. */
+const BATCH = 200;
+
+/** Whether the ground names the order or the demand it rests on, asked before anything is looked for, so that the
+ *  answer to a purged thing's id turns on the ground alone. */
+const groundNamed = (ground: ExpungeGround): boolean =>
+  Object.entries(ground).every(([key, value]) => key === "ground" || said(value));
+
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export const expungeWordsRun = (
+  state: LooksState,
+  ctx: CallContext,
+  { item, ground }: { readonly item: WordsItem; readonly ground: ExpungeGround },
+): Promise<Outcome<WordsExpunged | WordsNotSaid, Refused>> =>
+  askHold(state.store, { form: "whole" }, (hold) => {
+    if ("purged" in item) {
+      if (!groundNamed(ground)) return refuse("ground_incomplete");
+      removed(state, ctx, wordsNaming(state, item.purged), ground, hold);
+      // Whatever was done or kept back, the answer is one.
+      // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+      return accept({ expunged: "not_said" as const });
+    }
+    const held = "lead" in item ? leadWords(state, ctx, item.lead) : lookWords(state, ctx, item.look);
+    if (!held.ok) return held;
+    if (held.value.length === 0) return refuse("nothing_to_expunge");
+    return removed(state, ctx, held.value, ground, hold);
+  });
+
+function leadWords(state: LooksState, ctx: CallContext, lead: string): Outcome<readonly Held[], LeadUnknown> {
+  const row = new Viewer(state, ctx).lead(lead);
+  if (row === null) return refuse("lead_unknown");
+  const reasons = state.rows(sql`SELECT project FROM ${SHARE_REASON} WHERE lead = ${lead}`);
+  return accept([
+    ...(row.words === null ? [] : [{ table: LEAD_WORDS, key: { lead } }]),
+    ...reasons.map(({ project = null }) => ({ table: SHARE_REASON, key: { lead, project } })),
+  ]);
+}
+
+function lookWords(state: LooksState, ctx: CallContext, look: string): Outcome<readonly Held[], LookUnknown> {
+  const row = rowOf(state, look);
+  if (row === null || lookOf(new Viewer(state, ctx), row) === null) return refuse("look_unknown");
+  const kept = [LOOK_WORDS, LEAD_LOOK_WORDS].filter(
+    (table) => state.rows(sql`SELECT 1 AS held FROM ${table} WHERE look = ${look}`).length > 0,
+  );
+  return accept(kept.map((table) => ({ table, key: { look } })));
+}
+
+/** Whether a row names something purged by the id or digest given. A capture is purged when the document that was its
+ *  home at the look is, and is named by that document's id as well as by its own digest. */
+function namesAsPurged(state: LooksState, row: Row, purged: string): boolean {
+  const { ids, captures } = namedBy(row);
+  if (ids.includes(purged) && homePurged(state, purged)) return true;
+  return captures.some(({ capture, home }) => (capture === purged || home === purged) && homePurged(state, home));
+}
+
+/** The words kept with every look that names the thing given and that is purged since. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+function wordsNaming(state: LooksState, purged: string): readonly Held[] {
+  const found: Held[] = [];
+  for (const [table, words] of [
+    [LOOK, LOOK_WORDS],
+    [LEAD_LOOK, LEAD_LOOK_WORDS],
+  ] as const) {
+    for (let after = 0; ; ) {
+      const rows = state.rows(
+        sql`SELECT l.* FROM ${words} AS w JOIN ${table} AS l ON l.id = w.look WHERE l.write_order > ${after} AND instr(l.authority || l.subject || coalesce(l.result, '') || l.homes, ${JSON.stringify(purged)}) > 0 ORDER BY l.write_order LIMIT ${BATCH}`,
+      );
+      for (const row of rows)
+        if (namesAsPurged(state, row, purged)) found.push({ table: words, key: { look: row.id ?? null } });
+      if (rows.length < BATCH) break;
+      after = Number(rows.at(-1)?.write_order);
+    }
+  }
+  return found;
+}
+
+/** Removes the words through the store, all or none, leaving a tombstone for each. */
+function removed(
+  state: LooksState,
+  ctx: CallContext,
+  held: readonly Held[],
+  ground: ExpungeGround,
+  hold: HoldAnswer,
+): Outcome<WordsExpunged, GroundIncomplete | HoldInPlace | HoldUnknown> {
+  return state.act(ctx.caller, (tx) => {
+    for (const { table, key } of held) {
+      const done = expunge(tx, table, key, ground, ctx.caller, hold);
+      if (done.ok) continue;
+      if (done.code === "ground_incomplete" || done.code === "hold_in_place" || done.code === "hold_unknown")
+        return refuse(done.code);
+      throw new TypeError(`looks: an expunging was refused (${done.code})`);
+    }
+    return accept({ expunged: true as const });
+  });
+}
