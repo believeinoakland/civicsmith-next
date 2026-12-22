@@ -37,8 +37,9 @@ import type {
 import { viewOf } from "./bundle.ts";
 import { holding } from "./expunge.ts";
 import { noteWith } from "./held.ts";
+import { copiesOf, isBroughtByAnother, isPublished, whose } from "./origins.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { documentRow, holderOf, limitedTo, sees } from "./sight.ts";
+import { documentRow, holderOf, limitedTo, seenRow, sees } from "./sight.ts";
 import { add, CaptureState, idOf, nextTurn, runIn } from "./state.ts";
 import {
   ACCOUNT,
@@ -67,25 +68,18 @@ export const releaseJudge =
   (ctx, bundle) =>
     holds(state, ctx, bundle);
 
-/** Whether a member may have a document limited that is open: they hold it, or something it was cut or copied from. */
+/** Whether a member may have a document limited that is open: they hold it, or something it was cut or made from, and
+ *  nothing of it is another's since a hand-off. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const restrictionJudge =
   (state: CaptureState): RestrictionJudge =>
-  (ctx, bundle) => {
-    let row = documentRow(state, bundle);
-    while (row !== null && holderOf(row) !== ctx.caller)
-      row = row.made === "redacted" || row.made === "container" ? documentRow(state, String(row.parent)) : null;
-    return row !== null;
-  };
+  (ctx, bundle) =>
+    whose(state, ctx.caller, bundle) === "mine";
 
 function holds(state: CaptureState, ctx: CallContext, document: string): boolean {
   const row = documentRow(state, document);
   return row !== null && holderOf(row) === ctx.caller;
 }
-
-/** Whether the call may open a document. */
-const mayOpen = (state: CaptureState, ctx: CallContext, document: string): boolean =>
-  limitedTo(state, document) !== null && holds(state, ctx, document);
 
 /** The limited documents that the files of an archive are held as, at any depth. */
 function insideOf(state: CaptureState, document: string, found: Set<string> = new Set()): ReadonlySet<string> {
@@ -97,6 +91,16 @@ function insideOf(state: CaptureState, document: string, found: Set<string> = ne
   }
   return found;
 }
+
+/** Whether the call may open a limited document to the team: it holds that and every limited document that a file of it is
+ *  held as, whose bytes would open with it. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const mayOpen = (state: CaptureState, ctx: CallContext, document: string): boolean =>
+  [document, ...insideOf(state, document)].every((one) => opens(state, ctx, one));
+
+/** Whether the call holds a limited document it sees. A member may no longer see what they hold. */
+const opens = (state: CaptureState, ctx: CallContext, document: string): boolean =>
+  limitedTo(state, document) !== null && holds(state, ctx, document) && sees(state, ctx, document);
 
 /** Keeps a member's act on a document that is limited, or was. */
 function confide(
@@ -128,7 +132,7 @@ export function openEach(
     if (!sees(state, ctx, document)) return { item, outcome: refuse("document_unknown") };
     if (limitedTo(state, document) === null) return { item, outcome: refuse("not_limited") };
     if (!mayOpen(state, ctx, document)) return { item, outcome: refuse("not_the_receiver") };
-    const each = [document, ...insideOf(state, document)].filter((one) => mayOpen(state, ctx, one));
+    const each = [document, ...insideOf(state, document)];
     const opened = state.write(ctx.caller, (tx) => each.map((one) => openOne(state, tx, ctx, one, reason)));
     return { item, outcome: accept({ opened }) };
   });
@@ -154,20 +158,15 @@ function openOne(
 
 // ---- handing it on ----
 
-/** What stands with a limited document in one member's hands: itself, the files cut from it, and the limited redacted
- *  copies made from any of them, each held by whoever holds it. */
-function standingWith(state: CaptureState, document: string): readonly string[] {
-  const holder = holderOf(documentRow(state, document) as Row);
+/** What stands with a limited document in the caller's hands: itself, the files cut from it, and the limited redacted
+ *  copies made from any of them, each that the caller holds and sees. One they no longer see stays as it is, since
+ *  nothing can be said of who else reads it. */
+function standingWith(state: CaptureState, ctx: CallContext, document: string): readonly string[] {
   const found = [document, ...insideOf(state, document)];
-  for (const one of found) {
-    const copies = state.rows(sql`SELECT document FROM ${DOCUMENT} WHERE parent = ${one} AND made = 'redacted'`);
-    for (const { document: copy } of copies)
-      for (const each of [String(copy), ...insideOf(state, String(copy))]) if (!found.includes(each)) found.push(each);
-  }
-  return found.filter((one) => {
-    const row = documentRow(state, one);
-    return row !== null && holderOf(row) === holder && limitedTo(state, one) !== null;
-  });
+  for (const one of found)
+    for (const copy of copiesOf(state, one))
+      for (const each of [copy, ...insideOf(state, copy)]) if (!found.includes(each)) found.push(each);
+  return found.filter((one) => opens(state, ctx, one));
 }
 
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
@@ -184,14 +183,15 @@ export function handEach(
   const { activeMember, joined } = state.given;
   return documents.map((document) => {
     const item = idOf(document);
-    const view = sees(state, ctx, document) ? viewOf(state, ctx, document) : null;
-    if (view === null) return { item, outcome: refuse("document_unknown") };
-    if (view.restrictedTo === null) return { item, outcome: refuse("not_limited") };
+    if (!sees(state, ctx, document)) return { item, outcome: refuse("document_unknown") };
+    if (limitedTo(state, document) === null) return { item, outcome: refuse("not_limited") };
     if (!holds(state, ctx, document)) return { item, outcome: refuse("not_the_receiver") };
+    const each = standingWith(state, ctx, document);
     // Only of a project the caller sees is it said who takes part in it.
-    const reads = view.restrictedTo.some((project) => joined(project, to));
-    if (to === ctx.caller || activeMember(to) !== true || !reads) return { item, outcome: refuse("cannot_hold") };
-    const each = standingWith(state, document);
+    const reads = (one: string): boolean =>
+      viewOf(state, ctx, one)?.restrictedTo?.some((project) => joined(project, to)) ?? false;
+    if (to === ctx.caller || activeMember(to) !== true || !each.every(reads))
+      return { item, outcome: refuse("cannot_hold") };
     state.write(ctx.caller, (tx) => {
       for (const one of each) {
         confide(state, tx, one, "handed", ctx.caller, reason, to);
@@ -224,11 +224,20 @@ export function whoMayOpen(
   const row = sees(state, ctx, document) ? documentRow(state, document) : null;
   if (row === null) return refuse("document_unknown");
   if (limitedTo(state, document) === null) return accept(null);
-  const holder = holderOf(row);
-  const active = state.given.activeMember(holder);
+  const { activeMember } = state.given;
+  // Whoever holds an archive asks the one who holds a file of it, where they may be told who that is.
+  const kept = holds(state, ctx, document)
+    ? [...insideOf(state, document)].find((one) => !opens(state, ctx, one))
+    : undefined;
+  const asked = kept === undefined ? row : seenRow(state, ctx, kept);
+  const holder = asked === null ? null : holderOf(asked);
   return accept({
-    caller: ctx.class === "interface" && ctx.session !== null && active === true && holder === ctx.caller,
-    ask: active === false ? "nobody" : holder,
+    caller:
+      ctx.class === "interface" &&
+      ctx.session !== null &&
+      activeMember(ctx.caller) === true &&
+      mayOpen(state, ctx, document),
+    ask: holder === null || activeMember(holder) === false ? "nobody" : holder,
   });
 }
 
@@ -246,57 +255,42 @@ export function registerRestingReader(
   return accept(true);
 }
 
-/** One document to be limited, and the member who brought in what it is or was made from. */
-type Made = { readonly row: Row; readonly giver: string };
-
 /** Everything open that is limited with a document: itself, every file cut from it, and every redacted copy made from
- *  any of them, with what was cut from that. A copy, and what was cut from it, is the giving of whoever approved it. */
+ *  any of them, with what was cut from that. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-function madeFrom(state: CaptureState, document: string): ReadonlyMap<string, Made> {
-  const found = new Map<string, Made>();
-  const waiting: { readonly document: string; readonly giver: string | null }[] = [{ document, giver: null }];
+function madeFrom(state: CaptureState, document: string): ReadonlyMap<string, Row> {
+  const found = new Map<string, Row>();
+  const waiting = [document];
   for (let one = waiting.pop(); one !== undefined; one = waiting.pop()) {
-    const known = found.has(one.document) || limitedTo(state, one.document) !== null;
-    const row = known ? null : documentRow(state, one.document);
+    const known = found.has(one) || limitedTo(state, one) !== null;
+    const row = known ? null : documentRow(state, one);
     if (row === null) continue;
-    const giver = one.giver ?? String(row.brought_by);
-    found.set(one.document, { row, giver });
-    const copies = state.rows(
-      sql`SELECT document FROM ${DOCUMENT} WHERE parent = ${one.document} AND made = 'redacted'`,
-    );
+    found.set(one, row);
     const files = state.rows(
-      sql`SELECT document FROM ${DOCUMENT} WHERE parent = ${one.document} AND made = 'container' UNION SELECT filed FROM ${ENTRY} WHERE document = ${one.document} AND filed IS NOT NULL`,
+      sql`SELECT document FROM ${DOCUMENT} WHERE parent = ${one} AND made = 'container' UNION SELECT filed FROM ${ENTRY} WHERE document = ${one} AND filed IS NOT NULL`,
     );
-    for (const copy of copies) waiting.push({ document: String(copy.document), giver: null });
-    for (const file of files) waiting.push({ document: String(file.document), giver });
+    waiting.push(...copiesOf(state, one), ...files.map((file) => String(file.document)));
   }
   return found;
 }
 
-/** The ways a document comes in that say that it was not published: handed over, made in person, and cut or made from
- *  what was. */
-const NOT_PUBLIC: readonly string[] = ["given", "pulled", "in_person", "unpacked", "redacted"];
+type WhyOpen = PublicNotLimited | BroughtByAnother | NotTheReceiver | HeldOpenly;
 
-type WhyOpen = PublicNotLimited | BroughtByAnother | HeldOpenly;
-
-/** Why one of the documents to be limited stays open, or `null`: it was published, another member brought it in too, or
- *  the team holds its bytes in a document that is none of them. */
+/** Why one of the documents to be limited stays open, or `null`: it was published, another member brought it in too or
+ *  holds it since a hand-off, or the team holds its bytes in a document that is none of them. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 function staysOpen(
   state: CaptureState,
   ctx: CallContext,
   tx: Transaction,
-  { row, giver }: Made,
+  row: Row,
   among: ReadonlySet<string>,
 ): { readonly why: WhyOpen; readonly items: readonly Id<string>[] } | null {
   const document = String(row.document);
-  const own: readonly string[] = [giver, ctx.caller];
-  const arrivals = runIn(tx, sql`SELECT came, address, by_member FROM ${ARRIVAL} WHERE document = ${document}`);
-  const itself = [idOf<string>(document)];
-  if (arrivals.some((one) => one.address !== null || !NOT_PUBLIC.includes(String(one.came))))
-    return { why: "public_not_limited", items: itself };
-  if (arrivals.some((one) => one.came !== "redacted" && !own.includes(String(one.by_member))))
-    return { why: "brought_by_another", items: itself };
+  const items = [idOf<string>(document)];
+  if (isPublished(state, document)) return { why: "public_not_limited", items };
+  if (isBroughtByAnother(state, ctx.caller, document, among)) return { why: "brought_by_another", items };
+  if (whose(state, ctx.caller, document) !== "mine") return { why: "not_the_receiver", items };
   const open = holding(state, tx, String(row.capture)).filter(
     (one) => !among.has(one) && limitedTo(state, one) === null,
   );

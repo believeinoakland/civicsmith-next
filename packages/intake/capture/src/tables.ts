@@ -65,14 +65,20 @@ export const DOCUMENT = table(
  *  letter it earns by itself and what that rests on; the words a stranger sent with it; the address it came at; when
  *  the source, or the archive, served it; what was observed of its fetch; and whether provenance holds a receipt of it.
  *  Of a file cut from an archive, `letter` is what the archive's was as the file was cut, or as the archive was
- *  removed (`lowered`, whether that was lowered): it counts once the archive is gone. */
+ *  removed (`lowered`, whether that was lowered): it counts once the archive is gone. `published` is 1 where the
+ *  document it was cut or made from is gone and had been published. */
 // canon:047g5p — Re-capturing a held document creates an observation, not a new document
 // canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
-export const ARRIVAL = table("arrival", { key: ["arrival"], exportClass: "exported" }, (t) => [
-  sql`CREATE TABLE ${t} (arrival INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, turn INTEGER NOT NULL, at TEXT NOT NULL, by_member TEXT, came TEXT NOT NULL, note TEXT, from_document TEXT, from_at TEXT, signed_in INTEGER, route TEXT NOT NULL, confirmed TEXT NOT NULL, receipt INTEGER NOT NULL, letter TEXT, letter_by TEXT, lowered INTEGER NOT NULL DEFAULT 0, rests TEXT NOT NULL, address TEXT, address_key TEXT, address_cut INTEGER NOT NULL DEFAULT 0, served_by TEXT NOT NULL, served_at TEXT NOT NULL, transport TEXT, etag TEXT, last_modified TEXT)`,
-  sql`CREATE UNIQUE INDEX ${t}_by_turn ON ${t} (document, turn)`,
-  sql`CREATE INDEX ${t}_by_address ON ${t} (address_key)`,
-]);
+export const ARRIVAL = table(
+  "arrival",
+  { key: ["arrival"], exportClass: "exported" },
+  (t) => [
+    sql`CREATE TABLE ${t} (arrival INTEGER PRIMARY KEY AUTOINCREMENT, document TEXT NOT NULL, turn INTEGER NOT NULL, at TEXT NOT NULL, by_member TEXT, came TEXT NOT NULL, note TEXT, from_document TEXT, from_at TEXT, signed_in INTEGER, route TEXT NOT NULL, confirmed TEXT NOT NULL, receipt INTEGER NOT NULL, letter TEXT, letter_by TEXT, lowered INTEGER NOT NULL DEFAULT 0, rests TEXT NOT NULL, address TEXT, address_key TEXT, address_cut INTEGER NOT NULL DEFAULT 0, served_by TEXT NOT NULL, served_at TEXT NOT NULL, transport TEXT, etag TEXT, last_modified TEXT)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_turn ON ${t} (document, turn)`,
+    sql`CREATE INDEX ${t}_by_address ON ${t} (address_key)`,
+  ],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN published INTEGER NOT NULL DEFAULT 0`],
+);
 
 /** Every weighing a member, or an act, gave a document, in order. */
 // canon:rwrmga — Every submission carries its classification and its criticality

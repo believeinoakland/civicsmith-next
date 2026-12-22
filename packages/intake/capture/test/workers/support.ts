@@ -323,6 +323,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     gone: new Set<string>(),
     idle: new Set<string>(),
     gate: true as boolean | null,
+    /** A project a known member takes part in no more, by their name. */
+    leftProject: new Map<string, Id<string>>(),
     /** What another package's acts authorize, by kind and id. */
     acts: new Map<string, Mandate>(),
     /** Whether an act of another package's may be seen. */
@@ -369,7 +371,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       const none: Sight = { projects: [], skeleton: [], administers: false };
       if (CALLERS[String(caller.caller)] === undefined && !String(caller.caller).startsWith("ai-"))
         return authority.sight(caller);
-      return { ok: true, value: caller.actsFor === null ? all : (SIGHTS[String(caller.actsFor)] ?? none) };
+      if (caller.actsFor === null) return { ok: true, value: all };
+      const sight = SIGHTS[String(caller.actsFor)] ?? none;
+      const left = here.leftProject.get(String(caller.actsFor));
+      const projects = sight.projects === "all" ? "all" : sight.projects.filter((project) => project !== left);
+      return { ok: true, value: { ...sight, projects } };
     }),
   );
   value(registerQuestionCheck(credentials.root, async () => true));

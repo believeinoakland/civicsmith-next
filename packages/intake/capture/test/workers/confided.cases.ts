@@ -73,13 +73,20 @@ const REDACTED: Options = {
     value: { bytes: bytesOf(COPY), mediaType: "text/plain", leftOut: [], unsought: [], stillShown: [], unread: [] },
   }),
 };
-/** A redacted copy of a document, made and approved, answering the copy's own document. */
-async function copied(w: World, document: string, copyTo: "team" | "as_original", who: CallerName): Promise<string> {
-  const { redaction } = await w.done(who, redactDocument, {
+const redacting = (document: string) =>
+  ({
     document,
     removals: [{ place: { at: "page", page: 0 }, class: "other", reason: "a private name" }],
     copy: { made: "here", shownElsewhere: "refuse" },
-  });
+  }) as const;
+/** The documents the files of an archive are held as. */
+const filesIn = async (w: World, document: string): Promise<readonly string[]> =>
+  (await w.done("ann", archiveEntries, { document, state: null, after: null, limit: 9 })).entries.items.flatMap(
+    ({ state: one }) => ("document" in one && one.document !== null ? [String(one.document)] : []),
+  );
+/** A redacted copy of a document, made and approved, answering the copy's own document. */
+async function copied(w: World, document: string, copyTo: "team" | "as_original", who: CallerName): Promise<string> {
+  const { redaction } = await w.done(who, redactDocument, redacting(document));
   const { approved } = await w.done(who, approveRedaction, { redaction, copyTo, reason: "it is clean" });
   return approved?.document ?? assert.fail("the copy was not approved");
 }
@@ -340,6 +347,149 @@ export const Cases = casesObject({
       "assistant_fenced",
     );
     assert.equal((await w.heldBy("cy", plain)).limitedTo, null);
+  },
+
+  // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+  "nothing is handed to a member who would not read all that goes with it, and what the giver no longer sees stays":
+    async (state, env) => {
+      const w = await world(state, env, REDACTED);
+      const letter = await brought(w);
+      const copy = await copied(w, letter, "team", "ann");
+      value(await limit(w, "ann", [copy], [DUES]));
+      value(await limit(w, "ann", [letter], [TIPS]));
+      assert.deepEqual(await hand(w, "ann", letter, "bo"), ["cannot_hold"], "he would not read the copy");
+      assert.deepEqual([await held(w, "ann"), await held(w, "bo")], [2, 0], "nothing went");
+      assert.deepEqual(await hand(w, "ann", copy, "cy"), ["done"]);
+      assert.deepEqual(await hand(w, "ann", letter, "bo"), ["done"]);
+      assert.deepEqual([await held(w, "ann"), await held(w, "bo"), await held(w, "cy")], [0, 1, 1]);
+      assert.deepEqual([await open(w, "bo", letter), await open(w, "cy", copy)], [["done"], ["done"]]);
+
+      const archive = await brought(w, zip({ name: "a.txt", body: "one" }));
+      await w.settle();
+      const [file = ""] = await filesIn(w, archive);
+      value(await limit(w, "ann", [archive]));
+      assert.deepEqual(await open(w, "ann", file), ["done"]);
+      value(await limit(w, "ann", [file], [DUES]));
+      w.here.leftProject.set("ann", DUES);
+      assert.deepEqual(await open(w, "ann", archive), ["not_the_receiver"], "a file of it is out of her sight");
+      assert.deepEqual(value(whoMayOpen(w.capturing, await w.as("ann"), id(archive))), {
+        caller: false,
+        ask: "nobody",
+      });
+      assert.deepEqual(await hand(w, "ann", archive, "bo"), ["done"]);
+      assert.deepEqual([await held(w, "ann"), await held(w, "bo")], [1, 1], "the file stayed, and was not told of");
+      assert.deepEqual(await open(w, "bo", archive), ["not_the_receiver"]);
+      w.here.leftProject.delete("ann");
+      assert.deepEqual([await open(w, "ann", file), await open(w, "bo", archive)], [["done"], ["done"]]);
+    },
+
+  // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+  // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
+  "an archive is not opened, nor a copy of it, while another holds a file of it, and that one is asked": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env, REDACTED);
+    const archive = await brought(w, zip({ name: "a.txt", body: "one" }), { limitedTo: [TIPS] });
+    await w.settle();
+    const [file = ""] = await filesIn(w, archive);
+    assert.deepEqual(await hand(w, "ann", file, "bo"), ["done"]);
+    assert.deepEqual(await open(w, "ann", archive), ["not_the_receiver"]);
+    assert.deepEqual((await w.heldBy("ann", archive)).limitedTo, [TIPS]);
+    const may = async (who: CallerName) => value(whoMayOpen(w.capturing, await w.as(who), id(archive)));
+    assert.deepEqual(
+      [await may("ann"), await may("bo")],
+      [
+        { caller: false, ask: "bo" },
+        { caller: false, ask: "ann" },
+      ],
+    );
+    const listed = (await w.done("ann", limitedDocuments, { after: null, limit: 5 })).items;
+    assert.deepEqual(
+      listed.map(({ document, mayOpen }) => [document, mayOpen]),
+      [
+        [file, false],
+        [archive, false],
+      ],
+    );
+    const { redaction } = await w.done("ann", redactDocument, redacting(archive));
+    refusedWith(
+      await w.ask("ann", approveRedaction, { redaction, copyTo: "team", reason: "it is clean" }),
+      "not_the_receiver",
+    );
+    w.here.gone.add("bo");
+    assert.deepEqual(await may("ann"), { caller: false, ask: "nobody" });
+    w.here.gone.delete("bo");
+    assert.deepEqual(await hand(w, "bo", file, "ann"), ["done"]);
+    assert.deepEqual(await open(w, "ann", archive), ["done"]);
+    assert.equal((await w.heldBy("cy", file)).limitedTo, null, "its file opened with it");
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "what rests on a copy that several documents share rests on each of them": async (state, env) => {
+    const w = await world(state, env, REDACTED);
+    const [first, second] = [await brought(w, "letter one"), await brought(w, "letter two")] as const;
+    const copy = await copied(w, first, "team", "ann");
+    assert.equal(await copied(w, second, "team", "ann"), copy);
+    const asked = w.question(copy);
+    refusedWith(await limit(w, "ann", [second]), "rests_elsewhere", { items: [asked] });
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "limiting takes the shared copy, whoever approved it, and never one made from another member's document too": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env, REDACTED);
+    const [first, second] = [await brought(w, "letter one"), await brought(w, "letter two")] as const;
+    const copy = await copied(w, first, "team", "cy");
+    assert.equal(await copied(w, second, "team", "ann"), copy);
+    assert.deepEqual([...value(await limit(w, "ann", [second])).limited].sort(), [copy, second].sort());
+    assert.equal(await seesIt(w, "cy", copy), false);
+    assert.deepEqual(await w.done("ann", handOver, { documents: [second], to: actor("bo"), reason: "I am leaving" }), [
+      { item: second, outcome: { ok: true, value: { handed: [second, copy] } } },
+    ]);
+    assert.deepEqual([await open(w, "bo", copy), await open(w, "bo", second)], [["done"], ["done"]]);
+    refusedWith(await limit(w, "ann", [first]), "not_the_receiver", { items: [copy] });
+
+    const others = await brought(w, "letter three", {}, "cy");
+    assert.equal(await copied(w, others, "team", "cy"), copy);
+    refusedWith(await limit(w, "bo", [second]), "brought_by_another", { items: [copy] });
+    refusedWith(await limit(w, "cy", [others]), "brought_by_another", { items: [copy] });
+    assert.equal(await seesIt(w, "adm", copy), true);
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "what was made from public material stays public, once that is removed too": async (state, env) => {
+    const w = await world(state, env, REDACTED);
+    w.net.on(PAGE, { headers: { "content-type": "text/plain" }, body: "public minutes" });
+    const page = (await w.captured("ann", PAGE)).document;
+    await w.settle();
+    const copy = await copied(w, page, "team", "ann");
+    refusedWith(await limit(w, "ann", [copy]), "public_not_limited", { items: [copy] });
+    // An archive stated to be posted at an address, not fetched.
+    const posted = { arrival: { ...GIVEN, where: { address: PAGE } } as typeof GIVEN };
+    const archive = await brought(w, zip({ name: "a.txt", body: "one" }), posted);
+    await w.settle();
+    const [file = ""] = await filesIn(w, archive);
+    refusedWith(await limit(w, "ann", [file]), "public_not_limited", { items: [file] });
+    for (const document of [page, archive])
+      value(await w.ask("ann", expungeDocument, { document, ground: { ground: "unlawful_to_hold" }, reason: "x" }));
+    for (const one of [copy, file]) refusedWith(await limit(w, "ann", [one]), "public_not_limited", { items: [one] });
+    assert.equal((await w.heldBy("cy", copy)).limitedTo, null);
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+  "an archive is not limited while another holds a file of it that they were handed": async (state, env) => {
+    const w = await world(state, env);
+    const file = await brought(w, "one", { limitedTo: [TIPS] });
+    assert.deepEqual(await hand(w, "ann", file, "bo"), ["done"]);
+    assert.deepEqual(await open(w, "bo", file), ["done"]);
+    const archive = await brought(w, zip({ name: "a.txt", body: "one" }));
+    await w.settle();
+    refusedWith(await limit(w, "ann", [archive]), "not_the_receiver", { items: [file] });
+    assert.equal((await w.heldBy("cy", archive)).limitedTo, null);
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

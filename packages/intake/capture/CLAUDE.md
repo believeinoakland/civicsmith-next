@@ -1,6 +1,6 @@
 # `intake/capture`
 
-The contract is `contract.ts`; it is this package's only export. Why each choice was made is in `docs/engineering/slices/contracts/capture.md`; how it was built, in `docs/engineering/slices/port/capture-port.md`. Where to begin in `src/`: `filing.ts` is the one place a file becomes a document; `advance.ts` works a request step by step; `keep.ts` holds the files; `expunge.ts` and `cut.ts` take things away; `limited.ts` keeps what is limited to projects, and is the one place that says that something may rest on a document elsewhere; `consumers.ts` says what hangs on the alarm.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made is in `docs/engineering/slices/contracts/capture.md`; how it was built, in `docs/engineering/slices/port/capture-port.md`. Where to begin in `src/`: `filing.ts` is the one place a file becomes a document; `advance.ts` works a request step by step; `keep.ts` holds the files; `expunge.ts` and `cut.ts` take things away; `limited.ts` keeps what is limited to projects, and is the one place that says that something may rest on a document elsewhere; `origins.ts` says what a document was cut or made from, and what was made of it; `consumers.ts` says what hangs on the alarm.
 
 ## Keys this package implements
 

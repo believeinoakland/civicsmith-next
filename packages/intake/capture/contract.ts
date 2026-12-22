@@ -1375,7 +1375,8 @@ export const limitedDocuments: Op<
 
 /** The document is open to the team. */
 export type NotLimited = "not_limited";
-/** The caller is not the member who holds it: the one who brought it in, or the one it was handed to since. */
+/** The caller is not the member who holds it: the one who brought it in, or the one it was handed to since; or it is an
+ *  archive, and they do not hold every limited document that a file of it is held as, or no longer see one. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export type NotTheReceiver = "not_the_receiver";
@@ -1384,7 +1385,8 @@ export type NotTheReceiver = "not_the_receiver";
  *  of it is held as, answering each by itself. It is opened too where the record holds the same bytes open elsewhere:
  *  both documents stand, and the later repeats the earlier (`digestsOf`). Admitted to the member who holds it, in their
  *  session, and to nobody else: once they have left without handing it on (`handOver`), the members of its projects
- *  still read it and nobody opens it. */
+ *  still read it and nobody opens it. An archive is not opened while another member holds a limited file of it, whose
+ *  bytes would open with it, until that one opens the file or hands it back. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export const openToTeam: Op<
@@ -1395,14 +1397,15 @@ export const openToTeam: Op<
 > = openToTeamImpl;
 
 /** The member named can't hold the document: it is the caller, or is no active member of the team, or has joined none of
- *  the projects it is limited to that the caller sees. */
+ *  the projects that it, or something that would go with it, is limited to that the caller sees. What is limited to
+ *  other projects than the rest is handed on first, by itself, to a member of those. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export type CannotHold = "cannot_hold";
 
 /** Takes limited documents, another member of a project each is limited to, and a reason, and hands each to that member,
  *  who from then on stands in the caller's place: that member alone can open it to the team, hand it on, or let it go to
- *  an outside security company. The files cut from it that the caller holds go with it, those still to be cut included,
- *  and so do the limited redacted copies made from any of them. It answers each by itself, and the giver takes nothing
+ *  an outside security company. The files cut from it that the caller holds and sees go with it, those still to be cut
+ *  included, and so do the limited redacted copies made from any of them. It answers each by itself, and the giver takes nothing
  *  back. Who brought it in stays as it is, and so does who may read it. Admitted to the member who holds it, in their
  *  session. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
@@ -1423,7 +1426,8 @@ export const handOver: Op<
 export const heldInConfidence: (capturing: Capturing) => ConfidentialReader = heldInConfidenceImpl;
 
 /** Whether the caller could open a limited document to the team now, and whom to ask who can: the member who holds it,
- *  or `nobody` once they have left the team. */
+ *  or, for whoever holds an archive a file of which they do not, the member who holds that; or `nobody` once that one
+ *  has left the team, or where it is a file that the caller may not see. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 export type MayOpen = { readonly caller: boolean; readonly ask: Actor | "nobody" };
@@ -1440,7 +1444,8 @@ export const whoMayOpen: (
 
 /** A document named is limited to projects already; the items name it. */
 export type LimitedAlready = "limited_already";
-/** Another member brought in a document named, or a file that would be limited with it, as well; the items name it. */
+/** Another member brought in as well a document named, or a file or a redacted copy that would be limited with it, or
+ *  another document that one of these was cut or made from; the items name it. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type BroughtByAnother = "brought_by_another";
 /** Something outside those projects may rest on a document named, on a file cut from it or on a redacted copy made from
@@ -1455,12 +1460,13 @@ export type RestsElsewhere = "rests_elsewhere";
  *  the copy, all of which the caller then holds. A copy that is limited already stays as it is. To anyone else they are
  *  from then on as documents not held, and what was made of them follows by the record's feed.
  *
- *  Refused where one of them was published, or was brought in by another member too, or where the team holds its bytes
- *  openly in a document that is none of them, whose readers would lose nothing (`HeldOpenly`); and while something
- *  outside those projects rests on one: a bundle of the record that cites it by an edge, a hidden project's included, or
- *  what `registerRestingReader`'s readers name. The answer says that others may already have read what was limited, for
- *  the screen to say so. Admitted to the member who brought it in, or the one it was handed to since, in their
- *  session. */
+ *  Refused where one of them, or what it was cut or made from, was published (`PublicNotLimited`) or was brought in by
+ *  another member too (`BroughtByAnother`); where one, a file or a copy included, is another member's to hold since it
+ *  was handed on (`NotTheReceiver`); where the team holds its bytes openly in a document that is none of them, whose
+ *  readers would lose nothing (`HeldOpenly`); and while something outside those projects rests on one: a bundle of the
+ *  record that cites it by an edge, a hidden project's included, or what `registerRestingReader`'s readers name. The
+ *  answer says that others may already have read what was limited, for the screen to say so. Admitted to the member who
+ *  brought it in, or the one it was handed to since, in their session. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const limitToProjects: Op<
   { readonly documents: readonly string[]; readonly projects: readonly string[]; readonly reason: string },

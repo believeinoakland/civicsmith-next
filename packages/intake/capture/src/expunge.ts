@@ -33,6 +33,7 @@ import type {
 import { viewOf } from "./bundle.ts";
 import { strongest } from "./grade.ts";
 import { forRequest, loosen, unname } from "./keep.ts";
+import { isPublished } from "./origins.ts";
 import { accept, refuse } from "./outcome.ts";
 import { documentRow, holderOf, limitedTo, seenId } from "./sight.ts";
 import { CaptureState, idOf, runIn } from "./state.ts";
@@ -105,6 +106,10 @@ export function expungeIn(
     tx,
     sql`UPDATE ${ARRIVAL} SET letter = ${letter}, letter_by = ${by}, lowered = ${lowered ? 1 : 0} WHERE rests = 'container' AND from_document = ${document}`,
   );
+  // And what was cut or made from it stays public material.
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  if (isPublished(state, document))
+    runIn(tx, sql`UPDATE ${ARRIVAL} SET published = 1 WHERE from_document = ${document}`);
 
   const deleted = deleteBundle(record, tx, ctx, { bundle, base: view.version, reason });
   if (!deleted.ok) throw new TypeError(`capture: a document's deletion was refused (${deleted.code})`);

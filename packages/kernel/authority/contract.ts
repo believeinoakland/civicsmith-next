@@ -264,8 +264,7 @@ export const AUTHORITY_READINGS: OwnerReadings = AUTHORITY_READINGSImpl;
 // canon:szpcqh — A member is never deleted
 export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "deactivated_at"> = MEMBERS_EXPOSUREImpl;
 
-/** Authority's hold for the composition root: where the seam below is registered. Held by the composition root alone.
- *  */
+/** Authority's hold for the composition root: where the seam below is registered. Held by the composition root alone. */
 export type AuthorityRoot = Branded<object, "AuthorityRoot">;
 
 /** The member is not a member: the resolved caller acts for an actor no member holds. */
@@ -369,8 +368,7 @@ export const materialForAi: (root: AuthorityRoot) => MaterialForAi = materialFor
  *  caller, an assistant's credential, the scheduler's and the operator's classes and a stranger among them, since only
  *  a session holds capabilities. Read from the record at every call, never kept, so a capability withdrawn or a member
  *  deactivated reads as not held from the next call on. Whether the caller has joined a project is `PositionReader`'s
- *  to answer: neither this nor the call's sight says it. The same shape as `substrate/money`'s `ContributeReader`,
- *  which authority does not import. */
+ *  to answer: neither this nor the call's sight says it. The same shape as `substrate/money`'s `ContributeReader`, which authority does not import. */
 // canon:16bxxq — Capabilities gate a session, not a credential
 // canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
@@ -530,9 +528,9 @@ export type MemberContributesReader = (member: Actor) => boolean;
 // canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
 export const memberContributesReader: (root: AuthorityRoot) => MemberContributesReader = memberContributesReaderImpl;
 
-/** Answers whether an active member has joined a project, or owns it: `false` for one only invited, for one who takes
- *  no part, administrators included, for a member deactivated, and where the project or the member does not exist. It
- *  asks no caller and judges no sight: whoever holds it uses the answer to check work that goes on for a member with no
+/** Answers whether an active member has joined a project, or owns it: `false` for one only invited, for one who takes no
+ *  part, administrators included, for a member deactivated, and where the project or the member does not exist. It asks
+ *  no caller and judges no sight: whoever holds it uses the answer to check work that goes on for a member with no
  *  session of theirs, and tells it to nobody. For the caller's own position ask `PositionReader`. */
 // canon:xchknf — A member's position in a project
 export type JoinedReader = (project: Id<string>, member: Actor) => boolean;
@@ -543,8 +541,7 @@ export const joinedReader: (root: AuthorityRoot) => JoinedReader = joinedReaderI
 
 /** Whether a project is hidden now, and the instant it was last made hidden, by an owner's setting or by its creation,
  *  or `null` where it never was. Setting a hidden project hidden again does not move the instant, and it stays once the
- *  project is made discoverable again, so what must end when a project is hidden ends though nobody looked meanwhile.
- *  */
+ *  project is made discoverable again, so what must end when a project is hidden ends though nobody looked meanwhile. */
 // canon:6c8cbn — A project is discoverable or hidden, and nothing else
 // canon:fywx56 — With no setting, a project is hidden
 export type ProjectHiding = { readonly hidden: boolean; readonly lastHidden: Instant | null };
@@ -1032,8 +1029,8 @@ export type AdditionStanding = {
  *  endorsement, a proposal being its proposer's; and, once every existing administrator has endorsed (the first
  *  administrator's addition of a second needing only theirs), makes the member an administrator or issues the
  *  invitation. Only the endorsements of administrators as they stand count; one who endorsed already carries an
- *  addition nobody must still endorse by endorsing again. The voter is the session's member. Admitted to an
- *  administrator's session; the operator's class is refused, by name. */
+ *  addition nobody must still endorse by endorsing again. The voter is the session's member. Admitted to an administrator's session; the operator's class is
+ *  refused, by name. */
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:xr00fe — A later administrator needs the endorsement of every existing one
 // canon:t7ttpj — An administrator's proposal is their endorsement
@@ -1089,9 +1086,8 @@ export type RemovalStanding = {
 };
 
 /** Takes the administrator to remove, a reason and the caller's password; records the caller's vote, and removes the
- *  target once a majority of all administrators has voted, counting only the votes of administrators as they stand,
- *  recording the deciders and the reason. Admitted to an administrator's session; the operator's class is refused, by
- *  name. */
+ *  target once a majority of all administrators has voted, counting only the votes of administrators as they stand, recording the deciders and the reason. Admitted to an
+ *  administrator's session; the operator's class is refused, by name. */
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
 // canon:xnd1m9 — A removal is recorded with the deciders and a reason
@@ -1321,8 +1317,7 @@ export const forkProject: Op<
 > = forkProjectImpl;
 
 /** Takes a project, a sight setting and an optional reason, and records the setting as the owner's act, kept as a
- *  history; setting it hidden lapses every open request to join, and a counsel matter is not set discoverable. Admitted
- *  to an owner's session. */
+ *  history; setting it hidden lapses every open request to join, and a counsel matter is not set discoverable. Admitted to an owner's session. */
 // canon:16csfn — Only an owner sets a project's sight, as a recorded act
 // canon:tzf9fq — Setting a project hidden lapses every open request
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
@@ -1367,8 +1362,7 @@ export type ProjectDiscoverable = "project_discoverable";
 
 /** Takes a project, whether it is a counsel matter and a reason, and marks it as one or lifts the mark, from now on;
  *  every setting is kept. Only a hidden project is marked. Admitted to a joined member's session: to mark, whatever
- *  capabilities they hold; to lift the mark, which opens the project to being shown and published, holding contribute.
- *  */
+ *  capabilities they hold; to lift the mark, which opens the project to being shown and published, holding contribute. */
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 // canon:a1sssq — An invited member sees the skeleton; a joined one works
 export const setCounselMatter: Op<
@@ -1688,8 +1682,7 @@ export type ProjectStanding = {
 
 /** Takes a project, and answers the caller's standing in it, or refuses as for an id naming nothing when the caller
  *  cannot see it. A caller that is not a member's session is placed by its sight: joined in a project it sees in full,
- *  invited in its skeleton, uninvited to the classes that see every project; it holds no owner's act. Every package
- *  that acts on a project asks this before its own checks. Admitted to every class. */
+ *  invited in its skeleton, uninvited to the classes that see every project; it holds no owner's act. Every package that acts on a project asks this before its own checks. Admitted to every class. */
 // canon:9vkpjy — Every act on a project checks the actor's own position
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const projectStanding: Op<
@@ -1770,9 +1763,8 @@ export type LifecycleEntry = {
 export type ProjectHistoryEntry =
   SightSetEntry | ParticipantRemovedEntry | OwnershipChangedEntry | RescuedEntry | LifecycleEntry;
 
-/** Takes a project, and answers its history of authority acts, oldest first: every entry to a joined participant; to an
- *  invited member, and to an administrator or the founder who takes no part, the sight setting's history only. Admitted
- *  to a member's session. */
+/** Takes a project, and answers its history of authority acts, oldest first: every entry to a joined participant; to
+ *  an invited member, and to an administrator or the founder who takes no part, the sight setting's history only. Admitted to a member's session. */
 // canon:16csfn — Only an owner sets a project's sight, as a recorded act
 // canon:d75pvm — Administrators see a project's sight setting and cannot change it
 // canon:r8gy5z — Only an owner removes a participant

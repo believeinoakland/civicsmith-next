@@ -56,3 +56,20 @@ Kept: every case of the packages. Dropped: none. Added: 28 cases: capture 17 (`c
 ## Questions
 - **Technical, on `72kdx3`: does a question outside the projects that cites a fact drawn from the material (a date, a payment), and not the material, rest on it?** *Recommended:* yes, since that fact is seen as its document is, and the question would lose it. It then needs a reader of each package that keeps such facts. Built meanwhile: only what those packages say through the slot counts.
 - **For Bob:** none new; `qqns9h8cy` stands.
+
+## Fixes
+
+Every finding of `capture2-verify.md` was checked against the code and the canon: eight fixed, none rejected. Seven cases were added, six in `confided` and one in `races`; capture's tests ran once, all passing (171). `kernel/authority` changed in comments alone, so its tests were not run again.
+
+- **V1, fixed.** Who may approve a copy is judged in one place (`approvable`, `src/redact.ts`), before the copy is read and again in the transaction that files it. The approver is refused with `not_the_receiver`, or `redaction_unknown` where they no longer see the material. `redactDocument` had the same gap while a copy is made, and now answers `document_unknown`, which it already declared.
+- **V2, fixed.** Copies are found by their redactions, not by `parent` (`copiesOf`, in the new `src/origins.ts`). A copy that another member's document was made into as well is not limited: `brought_by_another`, naming the copy.
+- **V3, fixed.** Whether something was published is asked of all it was cut or made from (`isPublished`). When a published document is removed, what came from it keeps the mark (`arrival.published`, a new column), as it keeps its letter.
+- **V4, fixed.** The receiver must have joined a project of everything that goes with the document, or it is `cannot_hold` and nothing goes. A piece the giver no longer sees stays with them, untold.
+- **V5, fixed.** An archive opens only if the caller holds and sees every limited document in it; otherwise `not_the_receiver`, never a throw.
+- **V6, fixed.** What another member holds since a hand-off is refused with `not_the_receiver`, naming it. The judge the record asks and the refusal rest on the same function (`whose`), so they can't part.
+- **V7, fixed.** The archive's opening is refused while another holds a limited file of it. The same rule decides a team copy of the archive, `LimitedDocument.mayOpen` and `whoMayOpen`, which then names who holds the file. *Tradeoff:* if that member leaves without handing it back, the archive can't be opened; that is what `zfxwwe` says of the file.
+- **V8, fixed.** The ten re-wrapped comments of `kernel/authority` are as they were.
+
+**Contract changes:** in `intake/capture` alone, in comments, with no type changed: `NotTheReceiver`, `CannotHold`, `BroughtByAnother`, `MayOpen`, `openToTeam`, `handOver`, `limitToProjects`. No other package's contract uses them yet; `intake/file-safety` will read `whoMayOpen`, whose `nobody` now also covers a file the caller may not see.
+
+**One limit left:** once the original of a redacted copy is removed, only the copy's own arrival says who brought it in, which for an open copy is whoever approved it. The original's giver is not kept, since the original may have been removed as confidential.
