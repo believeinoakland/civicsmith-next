@@ -141,7 +141,7 @@ test("an arm is asked by its bare part, by the part whose word the value is, or 
   ]);
 });
 
-// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
 test("a sort asks an order and selects nothing, descending unless ascending is asked, and the last one stands", () => {
   const sorts: [string, object | null][] = [
     ["water", null],
