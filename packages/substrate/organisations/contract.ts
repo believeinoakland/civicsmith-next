@@ -548,8 +548,8 @@ export type LineEnd = { readonly entity: EntityId } | { readonly member: Actor }
 export type Attribution = "team" | "project" | "cover" | "name";
 
 /** A line: its id, kind and ends; its role, capacity (`holds` alone) and title as the basis words it; its validity in
- *  the common form, a bound being a date or the event that bounds it (an appointment, a departure), a missing end "not
- *  stated" and never "current"; its basis; its grade in two parts, who asserts it and how each end resolved, never
+ *  the common form, a bound being a date or the event that bounds it (an appointment, a departure; at no moment while
+ *  that event is put off), a missing end "not stated" and never "current"; its basis; its grade in two parts, who asserts it and how each end resolved, never
  *  combined; for a member's declared tie, the attribution its disclosure takes; who recorded it and when, marked
  *  machine-written where a rule wrote it; and its withdrawal, or `null`. It holds no amount. */
 // canon:8b4704 — Line
@@ -1157,12 +1157,14 @@ export const disclosedTies: Op<{ readonly project: string }, readonly DisclosedT
  *  administrators as "Noticed", the machine's, a hypothesis, never a "conflict": the project; the tie and its member;
  *  the entity matched, as the tie's own entity exactly, and how the project names it (among its entities, or as the
  *  payee of a money fact it holds); the denominator (the member's standing ties, against the project's entities and
- *  vendors as counted); and when it was noticed. Held in its own table, never on the person, the project or the tie.
- *  It widens no one's sight of the tie, and does not stand for the attestation before publication. */
+ *  money facts, counted at the read as the call may see them); and when it was noticed. Held in its own table, never on
+ *  the person, the project or the tie. It widens no one's sight of the tie, and does not stand for the attestation
+ *  before publication. */
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:h98657 — A check's results go to their own table, never stored on the person
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
+// canon:m3nb22 — A count is a disclosure
 export type TieNoticed = {
   readonly project: Id<string>;
   readonly tie: LineId;
@@ -1176,11 +1178,15 @@ export type TieNoticed = {
 /** Takes a member (or `null` for the caller), a position and a limit (at most 500), and answers a page of what the
  *  machine noticed matching their standing declared ties: seen by that member and by administrators, never by a caller
  *  of the assistant's class, any other caller answered exactly as for none; only for a project the call's sight holds,
- *  and only where it may see every money fact cited. No participant switches it off: it reaches no one else. */
+ *  and only where it may see every money fact cited. No participant switches it off: it reaches no one else. A position
+ *  is the last match's key, so it tells nothing of those withheld; one naming a match not shown to the call, or no
+ *  longer raised, a withdrawn tie's among them, is refused as one never made. */
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 // canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
+// canon:m3nb22 — A count is a disclosure
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const tieMatches: Op<
   { readonly member: string | null; readonly after: string | null; readonly limit: number },
   Page<TieNoticed>,
@@ -1573,10 +1579,11 @@ export type InterestCheck = {
 
 /** What a check raised, reaching members as "Noticed", the machine's, as a hypothesis: the check and version, the
  *  cited derivation (the lines, events and money facts it matched), the denominator as its check states it, and how
- *  many the last completed run counted in it (`null` before a run has counted that version). Held in the checks' own
- *  table, never on the person; never a fact, and never a "conflict". */
+ *  many people the last completed run counted in it by a fact the call may see (`null` before a run has counted that
+ *  version). Held in the checks' own table, never on the person; never a fact, and never a "conflict". */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:h98657 — A check's results go to their own table, never stored on the person
+// canon:m3nb22 — A count is a disclosure
 export type CheckNoticed = {
   readonly check: CheckId;
   readonly version: number;

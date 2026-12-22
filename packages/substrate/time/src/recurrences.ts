@@ -3,16 +3,16 @@
 import { bounds, type DateTime, expandRecurrence, localDay } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Actor, sql } from "@civicsmith/kernel-store";
+import { type Actor, allocateId, sql } from "@civicsmith/kernel-store";
 import type { CitationRefused, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import type { ExpectedMeetings, LocalFactPath, Recurrence, RecurrenceId } from "../contract.ts";
 import { mayCite } from "./citing.ts";
 import { days } from "./dates.ts";
-import { parseExpectedMeetings, parseHoldRecurrence, parseWithdrawRecurrence } from "./declare.ts";
+import { parseExpectedMeetings, parseHoldRecurrence, parseWithdrawRecurrence, RECURRENCE_ID } from "./declare.ts";
 import { inTransaction } from "./event-acts.ts";
 import { entityHeld, eventView, hypothesisFence, isMember, linkedEvents, nextSeq } from "./events.ts";
 import { OpenToTeam } from "./open-to-team.ts";
-import { accept, refuse } from "./outcome.ts";
+import { accept, must, refuse } from "./outcome.ts";
 import { heldBound, isObject, json, keysAre, memberText, passage, text, uncheckedOf } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { RECURRENCE } from "./tables.ts";
@@ -113,7 +113,7 @@ export async function holdRecurrenceRun(
   if (fence !== null) return fence;
   return inTransaction(state, ctx, (tx) => {
     const seq = nextSeq(tx, RECURRENCE);
-    const id = `rec-${seq}`;
+    const id = must(allocateId(tx, RECURRENCE_ID, state.year(), null), "a recurrence's id");
     runIn(
       tx,
       sql`INSERT INTO ${RECURRENCE} (seq, id, body, rule, start, zone, origin, unchecked, author, made_at) VALUES (${seq}, ${id}, ${body}, ${rule}, ${start}, ${zone}, ${canonicalJson(origin as unknown as JsonValue)}, ${heldBound(judged.value[0] ?? null)}, ${ctx.caller}, ${state.now()})`,

@@ -34,6 +34,7 @@ import {
   parseSetWhere,
   parseSplit,
   parseWithdrawRelation,
+  RELATION_ID,
   RELATION_KINDS,
 } from "./declare.ts";
 import {
@@ -751,7 +752,7 @@ export function relateEventsNow(
     if (held !== null) return answer(held);
     const att = holdAttestation(state, tx, ctx, null, attestation, unchecked);
     const seq = nextSeq(tx, RELATION);
-    const id = `rel-${seq}`;
+    const id = must(allocateId(tx, RELATION_ID, state.year(), null), "a relation's id");
     runIn(
       tx,
       sql`INSERT INTO ${RELATION} (seq, id, kind, from_event, to_event, attestation, author, made_at) VALUES (${seq}, ${id}, ${kind}, ${from}, ${to}, ${att}, ${ctx.caller}, ${state.now()})`,

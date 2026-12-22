@@ -100,6 +100,7 @@ import {
   holdEvent,
   recordDatedFacts,
   registerHypothesisTest,
+  setStatus,
   startTime,
   TIME_PACKAGE,
   TIME_WORK_KIND,
@@ -881,6 +882,16 @@ export async function event(
     where: null,
     concerns,
     within: null,
+  } as never);
+  return value(held).written;
+}
+
+/** States by testimony that the event has the status, dated only where told; answers the event. */
+export async function stated(w: World, id: string, status: string, date: string | null = null): Promise<Event> {
+  const held = await call(w.caller, w.ctx.ann, setStatus, {
+    event: id,
+    status,
+    attestation: { testimony: { basis: "The notice says so.", date } },
   } as never);
   return value(held).written;
 }
