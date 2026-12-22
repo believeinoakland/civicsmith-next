@@ -85,3 +85,18 @@ All pass: `slice/looks` 103, `slice/export` 88, `slice/restore` 40, `tool/team-c
 **Assertions changed,** each since what it held changed: which of looks' tables never leave; the markers of a shared lead's words, now of `shared_lead`; and that a manifest without `leftOut`, or with a code not known here, is malformed, which is V2 itself.
 
 **No longer owed:** what "Left for others" says of `opening`, and of the numbers of the feed. The composition root still registers `looksRebuild`: were it missing, `readCopy` would say `never_leaves` of those tables.
+
+## On landing
+
+22 December 2026. `main` merged in without a conflict. Both sides had changed `kernel/store` alone (there, the file kind `imported`), so its tests were run again and all pass (173); the whole tree type-checks. No other package needed a change that could be made now: the composition root and the edge are not written. Nothing here is Bob's to decide: that authors are told is his ruling (item 348), and `pg8wrt` giving way to it is wording.
+
+**Notices left open, each needing work:**
+
+- **`slice/export`** `n32bbcs4q`, `ncra30cpw` and **`slice/restore`** `nbgqnmaj4`, `nv41cht7e`: a file store may now be of the kind `imported`. An export hands over captured and published files only, so the files of an imported case would stay behind. `NamedBytes.files` changes in one unit with `slice/export`, `slice/restore` and `tool/team-copy`, before `slice/import` runs (`../contracts/import.md`).
+- **`slice/export`** `nwq9rm7f3`, `nzepajpa6`: the extract of a register's row, with `slice/registers` (V8).
+- **`slice/looks`**: the 13 that are for `claude/s-capture`.
+- **`kernel/store`** `nyeq8dj57` (an edition deleted for cause) and `n4drqne4q`: another unit's.
+
+## Text for harvest map §6
+
+> **Leads in a full export, as built** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/port/export-leads-port.md`). It carries out item 348 (c). (a) *What leaves of a shared lead is written a second time, in one table of its own; a private lead stands in no table that leaves.* *Tradeoff:* a shared lead is held twice, and a change to the shape of a lead's tables must change the copy too. (b) *Every copy says that private leads are left out, and never whether there were any.* *Tradeoff:* a team with none reads it too. A copy made before exports said so is still read, and is told as not saying. (c) *Each author is told by a notice they read when signed in, from the moment the export begins, with how many of theirs stay behind, so they can still share one. What the export carries is settled when the last page of shared leads is read.* *Tradeoff:* nothing is sent, so an author who can no longer sign in isn't told; and a lead shared just as that page is read may be told as left out and leave all the same. (d) *A copy put back tells nobody of the exports of the old Civicsmith.* *Tradeoff:* an author who missed the notice there isn't told here. (e) *No export begins until the package that holds leads has said what it leaves out.* *Tradeoff:* `slice/export` names that package. (f) *A table that comes back in part is told as such,* not as one never exported. (g) *The place of an answered look in its feed is its instant, not a number,* so a copy doesn't tell that private leads had answers. (h) *`pg8wrt` ("every administrator is notified, and nobody else") gains "but for the authors `awqq55` names",* `awqq55` being the later. They learn that an export began and when, never its reason. *Not proved:* the real packages together in one test, which the composition root brings.
