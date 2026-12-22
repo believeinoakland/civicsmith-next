@@ -11,7 +11,7 @@
 - drop: refusal numbers, declared ops, `onFollowed`, stored pieces, the browse registration's shape, the two-lane proceeding;
 - new: each answer with another project's follow of the same thing present and absent, equal field by field; new bytes held, cleared, refused and withdrawn between the two steps; a policy not public, whose watch no outsider can tell; a member leaving in the middle of a body's reading; a closed address; each slot unfilled; a meeting known to one project alone moving no look.
 
-**Checked.** `turbo run typecheck` on the package passes, and `biome check` is clean on it. The titles of the 91 entries cited were written from the canon as it stands. No other package was changed, and none imports this one.
+**Checked.** `turbo run typecheck` on the package passes, and `biome check` is clean on it. The titles of the 92 entries cited were written from the canon as it stands. No other package was changed, and none imports this one.
 
 **Contract changes elsewhere.** None made. Asked for in `following.md`: `substrate/time`, `slice/operations`, `found/html-capture`, `intake/capture`, and the profiles' legislative systems. The branch `claude/below6` was read, committed and uncommitted; it makes none of them.
 
