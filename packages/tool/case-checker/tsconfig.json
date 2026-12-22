@@ -1,0 +1,28 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../found/calc"
+    },
+    {
+      "path": "../../found/formats-container"
+    },
+    {
+      "path": "../../found/signatures"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../slice/basis"
+    },
+    {
+      "path": "../../slice/case-document"
+    }
+  ]
+}

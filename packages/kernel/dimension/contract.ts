@@ -8,7 +8,18 @@
 import type { Validity } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
 import type { FieldCondition, QueryField, Words } from "@civicsmith/found-query";
-import type { Branded, Id, Instant, JsonValue, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
+import {
+  type Branded,
+  gradeRank as gradeRankInOrder,
+  type Id,
+  type Instant,
+  type JsonValue,
+  type ObjectTypeName,
+  type GradeLetter as OrderedLetter,
+  type GradeRank as OrderedRank,
+  type Outcome,
+  weakerGrade as weakerInOrder,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { Actor, PackageDeclaration, PackageName } from "@civicsmith/kernel-store";
 import { derivedRelationshipId as derivedRelationshipIdImpl } from "./src/derived.ts";
@@ -19,11 +30,7 @@ import {
   findIn as findInImpl,
   recordedAtIn as recordedAtInImpl,
 } from "./src/find.ts";
-import {
-  gradeRank as gradeRankImpl,
-  isEstablished as isEstablishedImpl,
-  weakerGrade as weakerGradeImpl,
-} from "./src/grades.ts";
+import { isEstablished as isEstablishedImpl } from "./src/grades.ts";
 import { parseSearchLevel as parseSearchLevelImpl, SEARCH_LEVELS as SEARCH_LEVELSImpl } from "./src/levels.ts";
 import {
   NEIGHBOURS_PAGE_MAX as NEIGHBOURS_PAGE_MAXImpl,
@@ -41,9 +48,10 @@ import {
 
 // ---- grades and bases ----
 
-/** The letters of the record's evidence scales, from A down to D. Not every scale has every letter. */
+/** The letters of the record's evidence scales, from A down to D: `kernel/grammar`'s, whose order ranks them. Not every
+ *  scale has every letter. */
 // canon:tx0bf8 — No dimension invents or composes a scale of its own
-export type GradeLetter = "A" | "B" | "C" | "D";
+export type GradeLetter = OrderedLetter;
 
 /** The letters of the capture scale: A, B or C. */
 // canon:8399w9 — Capture grade
@@ -104,27 +112,26 @@ export type EndGrades = { readonly from: Grade; readonly to: Grade; readonly wea
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
 export type Grounds = { readonly basis: Basis; readonly grade: Grade | null; readonly ends?: EndGrades };
 
-// ---- the one grade order ----
+// ---- the one grade order, `kernel/grammar`'s ----
 
 /** A grade's place in the one order every reader of grades shares: 4 for A, 3 for B, 2 for C and 1 for D, whatever the
  *  scale, testimony's D included; 0 for undetermined, below every letter, so that a derivation from what cannot be
- *  graded cannot be graded either, and an unknown never strengthens a chain (harvest map §6 item 276). A higher rank is
- *  a stronger grade. */
+ *  graded cannot be graded either, and an unknown never strengthens a chain. A higher rank is a stronger grade. */
 // canon:nvqmnn — Each step of derivation can only weaken a grade
-export type GradeRank = 0 | 1 | 2 | 3 | 4;
+export type GradeRank = OrderedRank;
 
 /** Takes a grade and returns its rank. A hunch has no grade and so no rank: a value that is not a grade is a defect
  *  and throws. */
 // canon:nvqmnn — Each step of derivation can only weaken a grade
 // canon:knbze0 — A hunch is never treated as an undetermined leg
-export const gradeRank: (grade: Grade) => GradeRank = gradeRankImpl;
+export const gradeRank: (grade: Grade) => GradeRank = gradeRankInOrder;
 
 /** Takes two grades and returns the weaker, by rank, itself; on a tie, the first. What derives from both is no
  *  stronger: a connection through an entity takes its weaker end's letter. A value that is not a grade is a defect and
  *  throws. */
 // canon:nvqmnn — Each step of derivation can only weaken a grade
 // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
-export const weakerGrade: (first: Grade, second: Grade) => Grade = weakerGradeImpl;
+export const weakerGrade: (first: Grade, second: Grade) => Grade = weakerInOrder;
 
 /** Takes a grade and returns whether it is established: A or B, which rest on an identifier (the source's own, or an
  *  exact match), and not C, a correspondence such as a name, D, or undetermined. A value that is not a grade is a

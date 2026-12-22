@@ -129,6 +129,54 @@
     },
     {
       "path": "packages/substrate/judgments/test"
+    },
+    {
+      "path": "packages/intake/fetch/test"
+    },
+    {
+      "path": "packages/slice/looks/test"
+    },
+    {
+      "path": "packages/slice/bias/test"
+    },
+    {
+      "path": "packages/slice/export/test"
+    },
+    {
+      "path": "packages/slice/ai-accounts/test"
+    },
+    {
+      "path": "packages/slice/guides/test"
+    },
+    {
+      "path": "packages/fleet/pdf-worker/test"
+    },
+    {
+      "path": "packages/fleet/ocr-worker/test"
+    },
+    {
+      "path": "packages/fleet/sheet-worker/test"
+    },
+    {
+      "path": "packages/fleet/file-scanner/test"
+    },
+    {
+      "path": "packages/slice/basis/test"
+    },
+    {
+      "path": "packages/slice/case-document/test"
+    },
+    {
+      "path": "packages/slice/publication/test"
+    },
+    {
+      "path": "packages/slice/network/test"
+    },
+    {
+      "path": "packages/tool/case-checker/test"
+    },
+    {
+      "path": "packages/slice/public-read/test"
     }
   ]
 }
