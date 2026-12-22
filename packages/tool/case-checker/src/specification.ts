@@ -1,0 +1,304 @@
+// The open specification of each format: published words that a stranger builds a checker from. They say what
+// `slice/case-document` does under that version, so the two change together and only as a new format. Paths, digests and
+// names of checks are written out here and not made from the code, so that a mistake in the code cannot agree with
+// itself.
+
+import { type CaseFormat, gradingMethodText } from "@civicsmith/slice-case-document";
+
+// canon:ndm7nh — The case file's format is published and versioned, under an open specification
+// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
+const VERSION_1 = `# The case file, \`civicsmith-case/1\`
+
+A case file carries one edition of a published case, with its evidence, so that anyone can check it and recreate its findings without a copy of Civicsmith and without the publisher's help. This document says what is in one, how every digest is made, what every signature is over, and what a checker does. Anyone may write a checker from it.
+
+**Recreating is not endorsing.** A case that recreates is intact and consistent with itself. That does not make it true.
+
+## 1. The words used here
+
+- **Digest:** the SHA-256 of some bytes, as 64 lower-case hexadecimal characters. The digest of a text is that of its UTF-8.
+- **Canonical JSON:** JSON with the keys of every object in order of their UTF-16 code units, no white space outside strings, and strings and numbers as JavaScript's \`JSON.stringify\` writes them. A field with no value is written \`null\` and never left out, unless this document says that it may be.
+- **Instant:** a moment in UTC, \`YYYY-MM-DDTHH:MM:SSZ\` or \`YYYY-MM-DDTHH:MM:SS.sssZ\`.
+- **Id:** the name of a thing in the publisher's record, such as \`CASE-2026-0001-harbor-lease\`: a prefix in capitals, a year, a number of at least four digits or sixteen lower-case letters and digits, and for some kinds words joined by hyphens.
+- **Place:** a position in a list, counted from 0. Parts and editions are counted from 1.
+- **Path of a field:** the names from the top down, joined by periods, a place in brackets: \`findings[0].strength\`.
+
+A text from outside is refused, and not read in part, if it is over 8,388,608 bytes, nests deeper than 32 levels of objects and lists, or lists more than 20,000 files.
+
+## 2. Parts
+
+A case file is one or more ZIP archives, called parts. Each part holds, with nothing in it compressed:
+
+- the manifest at \`manifest.json\`, the same bytes in every part;
+- each file the manifest lists in that part, at that file's path.
+
+A large case is split into parts and never trimmed. An archive that holds two entries of one name is not read, since two programs could take different files from it. An entry the manifest does not list is no part of the case. A file is known by its digest: a copy that matches the manifest may come from anywhere.
+
+## 3. The manifest
+
+\`manifest.json\` is canonical JSON with exactly these fields. Nobody signs it, so nothing is believed because the manifest alone says it.
+
+| Field | What it holds |
+|---|---|
+| \`format\` | \`civicsmith-case/1\` |
+| \`team\` | the publishing team's short name: lower-case letters and digits, in words joined by hyphens |
+| \`displayName\` | the name the team went by when it published, or \`null\`. It is not signed, and anyone could change it in a copy |
+| \`case\`, \`edition\` | the case's id and the edition's number |
+| \`document\` | the digest of the case document |
+| \`keys\` | every public key that a signature of the case is by, and no other: at least one, each the bare base64 of an \`ssh-ed25519\` key |
+| \`parts\` | each part in order, as \`sha256\` and \`bytes\` |
+| \`files\` | every file but the manifest, in order of path, each as \`path\`, \`sha256\`, \`bytes\` and \`part\` |
+
+A part's \`bytes\` is the sum of its files' sizes. Its \`sha256\` is the digest of one line for each of its files, in order of path: the path, a space, the file's digest, a space, its size in bytes, and a newline.
+
+## 4. The files
+
+\`<finding>\` is a finding's key in the case document: words of lower-case letters and digits joined by hyphens, at most 64 characters. \`<material>\` is the digest of a document's or an observation's original. \`<digest>\` is the file's own.
+
+| Path | What it is | Present |
+|---|---|---|
+| \`case.md\` | the case document (section 5) | always |
+| \`case.md.sig\` | its signature | always |
+| \`complete-edition.html\` | the complete edition (section 9) | always |
+| \`findings/<finding>/finding.json\` | the text the finding's signature is over (section 6) | for every finding in \`findings\` or \`chain\` |
+| \`findings/<finding>/finding.json.sig\` | that signature | the same |
+| \`materials/<material>/material.sig\` | the signature of a document or an observation | for each in \`materials\` |
+| \`materials/<material>/original\` | its original bytes | where it travels \`whole\` |
+| \`materials/<material>/extracted-text.json\` | its extracted text (section 7) | where it travels \`whole\` and \`text\` is not \`null\` |
+| \`materials/<material>/copy\` | the copy carried in its place | where it travels as \`photo_copy\` or \`cleaned_copy\` |
+| \`materials/<material>/attestations/<digest>\` | a timestamp's token, alone and not the authority's whole response | for each attestation by \`timestamp\` |
+| \`materials/<material>/containers/<digest>\` | the container it was taken from | where \`travels.container\` is not \`null\` |
+| \`calculations/inputs/<digest>\` | a table or a figure (section 8) | for each input carried, and for the readings of a recipe's identifiers where every input is |
+| \`calculations/workbooks/<digest>\` | a workbook's cleaned copy | for each calculation by workbook |
+
+No other file is in a case file. The original of something that does not travel whole, its text, and a workbook as it was supplied are never in one, under any path.
+
+## 5. The case document
+
+\`case.md\` is UTF-8 text. Its first line is \`civicsmith-case/1\` alone. Its last line is the case's facts, as canonical JSON. Between them is the page a person reads, written from those facts in the fixed words of the format. The text ends with a newline.
+
+The facts and the page are one statement: the page is what the format's own code writes for these facts, and a text whose page is anything else is refused. The fixed words and the layout of the page are published with the format's source, as \`fixedWords\` and \`writeCaseDocument\`; a checker that does not write the page again must say that it did not compare it. In the page, each further line of a text of the case's own begins with \`|\`, and a character that cannot be seen is written as its number, such as \`\\u{200b}\`.
+
+The facts have exactly the fields below; a text that lacks one, or has another, is refused. \`A or null\` says a field may be \`null\`.
+
+### The case
+
+| Field | What it holds |
+|---|---|
+| \`format\`, \`language\` | \`civicsmith-case/1\`; \`en\` |
+| \`method\` | \`grading\` and \`checks\`: the versions of the grading method and of the publication checks |
+| \`team\` | \`slug\`, and \`address\`, that of its public page |
+| \`case\`, \`edition\`, \`project\`, \`title\` | the case's id, the edition's number, the project's id, the title |
+| \`addressed\` | \`to\` whom and \`for\` what |
+| \`area\` | the area of government, in words |
+| \`risk\` | \`file_freely\`, \`file_with_caution\`, \`not_without_counsel\` or \`undetermined\` |
+| \`stakes\` | \`team\` and \`matter\`, each \`{says, since}\` or null |
+| \`relatedWork\` | a list of \`{team, title, address}\` |
+| \`previous\` | the edition before, or null: \`{edition, document, preparedAt, title, findings}\`, each finding \`{inquiry, claim, role, strength}\`. A title, claim, role or strength that a court order withholds is \`{withheldBy: {case, entry}}\` |
+| \`publisher\` | a credit |
+| \`preparedAt\` | an instant |
+| \`statementWriter\` | \`{by, from}\`, \`from\` being \`draft\` or \`publishing\`; or \`{undetermined: true}\` |
+| \`acknowledgments\` | \`read\`, a list of \`{by, at}\`; \`leftOut\`, the counts \`writer\`, \`publisher\` and \`undetermined\`; and \`draft\`, \`{tiedBy, at}\` or null |
+| \`statements\` | \`says\`, \`why_this_subject\`, \`scope\`, \`left_out\`, \`acknowledgment\` and \`what_changed\`, each a list of sentences |
+| \`account\` | a list of sentences |
+| \`machineDrafts\` | a list of \`{part, then}\`: a part that began as the assistant's draft, and whether a member \`revised\` or \`adopted\` it. A finding is \`{finding}\` |
+| \`exclusions\` | a list of \`{what, why}\` |
+| \`bar\` | \`{capture, connection, declaredAt, reason}\`, each letter or null and not both null; or null for no bar |
+| \`findings\` | the case's own findings: a list of \`{key, role, edition, sha256, strength}\`, \`role\` being \`relied_on\` or \`supporting\`, \`sha256\` the digest of the finding's text (section 6) |
+| \`chain\` | every finding the case holds, those its own rest on included |
+| \`materials\`, \`calculations\` | the evidence |
+| \`searched\` | \`at\`; \`levels\`, for \`meaning\`, \`content\`, \`documents\` and \`internet\` each \`{outcome, subjects, looked, neverLooked, undetermined, unidentified, lastLooked}\`; and \`looks\`, a list of \`{level, asked, outcome, at}\` |
+| \`timeline\` | \`theyDid\` and \`weDid\`, each a list of \`{when, what, source}\`, \`source\` being \`{material}\` or \`team_record\` |
+| \`actions\` | a list of \`{is, what, when}\`, \`is\` being \`act\`, \`escalation\` or \`evidence_seeking\`; or \`stopped_pursuing\`, which also has \`reason\` |
+| \`lens\` | the declared bias in force: \`sets\`, a list of \`{set, revision, scope}\`; \`statements\`, a list of \`{id, kind, subject, text, justification, citations, withheld}\`; \`fingerprint\`; and \`pinsNotAdopted\`, a list of \`{set, revision, scope, state}\` |
+| \`contradictions\` | a list of \`{findings, sides, publisherSays}\`, two sides, each \`{at, says}\`, the second perhaps \`{notCarried: true}\` |
+| \`people\` | a list of \`{name, basis, cites}\` |
+| \`ties\` | a list of \`{by, at, signs, ties}\` |
+| \`comments\` | a list of \`{by, at, text}\` |
+| \`thinking\` | a list of \`{is, text}\` |
+
+A **credit** is \`{level}\` for \`team\` or \`project\`, which name nobody, or \`{level, name}\` for \`cover\` or \`name\`. A person outside the team is \`{recipient}\`. A **sentence** is \`{text, cites, as}\`, \`as\` being \`fact\`, \`opinion\`, \`question\` or \`own_reason\`. A **cite** has \`to\`, and what names the thing: \`finding\`; \`leg\` (\`finding\`, \`leg\`); \`material\`; \`calculation\`; \`timeline\` (\`lane\`, \`item\`); \`action\`, \`look\`, \`exclusion\` and \`contradiction\` (\`item\`); \`level\`; \`lens\` (\`statement\`); or \`previous_edition\`. A **strength** has \`capture\`, \`connection\` and \`testimony\`, each \`{state, letter}\`: \`graded\` with a letter from A to D, or \`unrated\` or \`undetermined\` with \`null\`. A **date** is \`{value, precision, zone}\` or null.
+
+The lens's \`fingerprint\` is the digest of the canonical JSON of the statements in order of \`id\`, each as \`{id, kind, subject, text}\`.
+
+### A finding of the chain
+
+\`{key, inquiry, question, version, claim, againstOffice, falsifier, legs, grounds, independence, appliedToClaim, dividedFrom}\`.
+
+- \`inquiry\` is the id of its question. No question has two findings.
+- \`againstOffice\` is null, or \`{office, criteria, condition, cause, effect, recommendation}\`; a part is \`{says, legs}\`, \`cause\` may be \`not_established\`, and \`effect\` and \`recommendation\` may be null.
+- \`falsifier\` is \`{stated}\`, or \`{none: true, acceptedBy, acceptedAt}\`.
+- \`grounds\` is a list of \`{label, assertedBy, at, statement}\`: the sets of reasons each said to be enough by itself.
+- \`independence\` is \`{state, shared}\`.
+- \`appliedToClaim\` lists the bias statements applied to the claim.
+- \`dividedFrom\` is null, or \`{parent, siblings, othersNotPublished}\`.
+
+A **leg** is one thing the finding rests on. Every leg has \`role\` (\`supports\` or \`cuts_against\`), \`ground\` (a label or null), \`facts\` and \`target\`. \`facts\` is what a grade is worked out from and nothing else in the document says: \`own\`, with the bounds of its letter on \`capture\` and \`connection\`, each \`{kind, letter}\`; \`hunch\`; \`independentOf\`, the places of the legs that are independent evidence beside it; and \`applied\`, a list of \`{statement, effect}\`, \`effect\` being \`{did: "lowered", axis, to}\`, \`{did: "excluded"}\` or \`{did: "inference_refused"}\`. By the target's \`kind\` it also has:
+
+| \`kind\` | Target | What the leg states |
+|---|---|---|
+| \`content\` | \`document\`, \`address\` | \`version\`, \`{capture}\` or \`undetermined\`; and \`passages\`, a list of \`{capture, extent, chain, quoted, address}\` |
+| \`inquiry\` | \`inquiry\` | nothing more: the finding of that question in the chain |
+| \`calculation\` | \`calculation\` | nothing more |
+| \`published_case\` | \`case\`, \`edition\`, \`finding\` | \`published\`: \`{manifest, address, strength}\` |
+| \`imported_finding\` | \`imported\`, \`edition\`, \`finding\` | \`accepted\`: the same three, and \`team\`, \`case\`, \`edition\`, \`recreated\`, \`missing\`, \`accepted\` (\`{by, at, reason}\`) and \`openIssues\` |
+| \`standard\` | \`norm\`, \`portion\` | \`standard\`: \`{title, madeBy, citedAs, access, binding, text, heldIn}\`, \`binding\` being \`{answer, body, because}\` |
+| \`occurrence\` | \`obligation\`, \`occurrence\` | \`occurrence\`: \`{duty, owedBy, owedTo, due, heldIn}\` |
+| \`derived_connection\` | \`id\`, \`relationship\`, \`from\`, \`to\`, \`method\`, \`asOf\` | \`connection\`: \`{from, to, relationship, asserted, heldIn}\`, \`asserted\` being \`{by, says}\` |
+
+### A document or observation
+
+\`{is, sha256, document, title, text, custody, travels, author, source, origin, archivedCopy, attestations}\`.
+
+- \`is\` is \`document\`, \`photo\`, \`member_document\` or \`observation\`, a member's own account, which has no author, source, origin or archived copy.
+- \`sha256\` is the digest of its original, \`document\` its id, and \`text\` the digest of its extracted text, null unless it travels whole with one.
+- \`custody\` is a list of \`{who, did, at}\`, \`who\` being \`{named}\`, \`{member}\` with a credit, \`{withheld: true, reason}\` or \`unrecorded\`.
+- \`travels\` is \`{as: "whole", container}\`; \`{as: "photo_copy", copy, pixels, covered}\`; \`{as: "cleaned_copy", copy}\`; \`{as: "fingerprint"}\`; or \`{as: "passages_only", citedAs, access, howToRead}\`, for a standard whose text may not be published.
+- \`author\` is \`{named}\`, \`{undetermined: true, asOf, basis}\` or withheld as above; \`source\` is \`{named, basis}\`, \`{named, basis: "already_public", citation}\` or withheld.
+- \`attestations\` is a list by who vouches: \`{by: "member", at, credit, signed}\`, \`signed\` being \`{statement, signature}\` or null; \`{by: "timestamp", authority, at, token}\`; \`{by: "archive", locator, at}\`; \`{by: "project", at}\`; or \`{by: "team"}\`.
+
+**A photo's copy is verified by its picture.** \`pixels\` is the digest of these bytes: the text \`civicsmith-pixels/1\`, a newline, the width, \`x\`, the height, and a newline, then the picture's samples. The picture is upright, as a JPEG's own orientation has it, and as it is stored for a PNG. Its samples are red, green and blue, 8 bits each, rows from the top; a gray picture has each value three times. The file's own digest, \`copy\`, only informs: the same picture in another file is not a difference, and a checker says that the bytes are others.
+
+### A calculation
+
+Every one has \`calculation\` (its id), \`question\`, \`inputs\`, \`method\` (\`bio-calc/1\`), \`recomputed\` (\`agrees\`, \`differs\` or \`unbound\`, as found when the case was prepared) and \`disclosed\` (words or null). One by a recipe also has \`recipe\`, \`settings\`, \`results\` and \`resultKey\`, and \`workbook\` is null; one by a workbook has \`workbook\`, and \`recipe\` is null. Section 8 says how each is made again.
+
+## 6. The signatures
+
+A signature is an armored SSH signature (SSHSIG, version 1) by an \`ssh-ed25519\` key, in the namespace \`bio-ratify\`. \`ssh-keygen -Y verify\` checks one. Each is over the bytes of one line that ends in a newline:
+
+| What is signed | The line |
+|---|---|
+| the case document | \`bio-ratify-case <case id> <edition> <digest of case.md>\` |
+| a finding | \`bio-ratify <its question's id> <digest of finding.json>\` |
+| a document or an observation | \`bio-ratify <its id> <its digest>\` |
+| a member's own words for one | \`bio-capture-account <its digest>\`, a newline, then the words of \`signed.statement\` exactly as they stand, with nothing after them |
+
+The first three are all by one key, that of the owner who published. The last is by the member's own, and its signature is \`signed.signature\` in the case document. Every key is in the manifest's \`keys\`, and every key there made a signature.
+
+The team's public page lists its keys. A key that is in the file and not on a list taken since the case was published is a stranger's. The file cannot show whether a key since revoked signed before or after.
+
+**The text of a finding,** \`finding.json\`, is canonical JSON and a newline, with \`format\`, \`inquiry\`, \`question\`, \`version\`, \`claim\` and \`againstOffice\` as the chain has them; \`falsifier\`, \`{stated}\` or \`{none, acceptedAt}\`; \`legs\`, each as \`target\`, \`role\` and \`ground\`, with \`version\` and \`passages\` for one on content; and \`grounds\`, each as \`label\`, \`at\` and \`statement\`. So the same finding has the same text in every case it is in.
+
+## 7. Passages
+
+**The extracted text** of a document is canonical JSON: a list of its units in reading order, each \`{extent, text}\`.
+
+**A passage's \`address\`** is the digest of the canonical JSON of \`{"capture_sha", "chain", "extent", "v"}\`: the capture's digest, the passage's \`chain\` (a text or null), its extent in canonical form as a text, and the number 1.
+
+An extent says which part of a document is meant. It has \`kind\`, and \`ref\`, which a person reads and no digest covers. The canonical form is canonical JSON of the fields below, one that is absent as \`null\`:
+
+| \`kind\` | Fields of the canonical form |
+|---|---|
+| \`document\` | none: the whole of it |
+| \`pdf-page\` | \`page\` from 0, \`rect\`, and \`run\` where stated |
+| \`sheet-cell\` | \`sheet\`, \`cell\` |
+| \`sheet-range\` | \`sheet\`, \`range\`, and \`run\` where stated |
+| \`slide-shape\` | \`slide\`, \`shape\`, and \`run\` where stated |
+| \`doc-para\` | \`para\` from 0, \`run\` |
+| \`doc-table\` | \`table\` from 0, \`cell\` |
+| \`image\` | \`cited_as\` (\`bytes\` or \`text\`), \`part\` in lower case, \`page\`, \`rect\` |
+| \`doc-part\` | \`part\`, and the extent's \`element\` as \`ref\` |
+| \`envelope\` | \`cited_as\` (\`envelope\`), \`item\`, \`part\`, \`at\` in canonical form, \`name\`, \`n\` |
+
+A \`rect\` is \`[least x, least y, greatest x, greatest y]\`. A cell is written \`B7\` and a range \`B2:C9\`, without \`$\`, in capitals, a range always with both corners.
+
+**A passage is where it is said to be** when its words stand in the text of the units that are the same place as its extent, lie inside it or hold it, joined in order by a space. Runs of white space count as one space, and the words may not begin or end inside a word. A document holds all its parts, a page its rectangles, a sheet its cells, a slide its shapes, a paragraph its runs, a table its cells. A picture cited as itself has no words to find.
+
+## 8. Calculations
+
+**An input** is \`{name, readFrom, people, is, figure, sha256, carried}\`. Where \`carried\` is \`true\`, its file is canonical JSON: of a table, \`{fields, rows}\`, each row its cells in the order of the fields, an empty one \`null\`; of a figure, \`{figure}\`. A field of a table is \`{name, type}\` and perhaps \`composed\`, \`unit\`, \`currency\`, \`locale\` and \`zone\`; a figure has \`sign\` and \`precision\`, and either \`value\` or \`low\` and \`high\`, and perhaps \`lowPrecision\`, \`highPrecision\`, \`approximate\`, \`unit\`, \`currency\` and \`asRead\`. In these two alone, a field with no value is left out. Where \`carried\` is \`{notCarried}\`, the input may not be published, \`sha256\` and \`figure\` are null, and the calculation cannot be made again from the case file.
+
+**A recipe** is \`{method, inputs, steps, output}\`: data, never code. Each step has a name, \`as\`, and an \`op\`: \`select\`, \`count\`, \`sum\`, \`difference\`, \`ratio\`, \`share\`, \`group\`, \`span\`, \`compare\`, \`round\`, \`join\` or \`sort\`. Numbers are exact decimals, and a rounding always states its places and its mode. A row that cannot be decided is set aside, counted by why, and never read as zero. The engine, \`bio-calc/1\`, is published with the checker's source.
+
+**\`settings\`** is what else the engine is given. \`calendar\` is null or \`{office, weekend, years}\`: the days of every week that are not worked, and for each \`year\` its other \`closed\` days. A business day of a year not listed is undetermined. \`identifiers\` is a list of \`{space, version, sha256}\`: the digest of a table with two fields, \`written\` and \`normal\`, by which a join reads the identifiers of that space.
+
+**\`results\`** is \`{output, undeterminedRows, steps}\`. An output is, by \`is\`: \`figure\`; \`ratio\`, with \`value\`, \`numerator\` and \`denominator\`; \`comparison\`, with \`stands\`; \`undetermined\`, with \`why\`; or \`table\`, with \`fields\` and \`rows\`. A step is \`{step, op, inputRows, output, apart}\`, a table given by its count of rows, \`{is: "rows", rows}\`, and \`apart\` the rows set aside as \`{why, side, rows}\`. The recipe made again over the inputs carried must give the same results, whole.
+
+**\`resultKey\`** is the digest of the canonical JSON of \`{inputs, method_version, recipe}\`, \`inputs\` holding each input's digest by its name, or \`not_carried\`.
+
+**A workbook** is \`{copy, original, bindings, results, recompute}\`. A binding is \`{sheet, range, input, inputRange, agreed}\`: a rectangle of the workbook's cells, and the input it is tied to. Of a table, \`inputRange\` is a range of the same size in which the names of the fields are row 1 and the first field is column A. Each cell must be its source's: numbers by exact decimal value, text exactly. \`results\` is a list of \`{sheet, cell, value}\`, the cells the case reads its results from and what the file holds there. \`recompute\` says what making the formulas again found when the case was prepared: \`{at, outcome, engine}\`, or \`{at, outcome: "not_recomputed_here", why}\`. A checker that does not run a workbook's formulas says so.
+
+## 9. The complete edition
+
+\`complete-edition.html\` is one page that opens with nothing installed. It is made from the case document, that text's digest, and the manifest's \`keys\` and \`displayName\`, and from nothing else, so the same four always give the same bytes. The code that makes it is published with the format's source, as \`writeCompleteEdition\`. A checker makes it again and compares, or says that it did not.
+
+## 10. Checking a case
+
+For each finding of the chain a checker answers one of three things. **Recreated in part** names what is missing, and **did not recreate** names what differs.
+
+1. **Files.** Each file's digest and size are the manifest's. A file that is not at hand is missing, and is never judged as if it differed. A photo's copy is judged by its picture.
+2. **The manifest** departs from the case for any of:
+   - \`manifest_other_case\`: it names another case, edition, team, format or case document;
+   - \`path_refused\`: a path is not one of section 4, is listed twice or is out of order;
+   - \`part_differs\`: a part's digest or size is not that of its files, it holds none, or a file is in a part not listed;
+   - \`file_missing\`: a file the case needs is not listed;
+   - \`file_differs\`: a file's digest is not the one the case document states;
+   - \`file_unexplained\`: a file is listed that the case document gives no reason for;
+   - \`original_listed\`: the original, or the text, of something that does not travel whole is listed, or a workbook as it was supplied.
+3. **Signatures** hold, as section 6 says.
+4. **Passages** are where they are said to be, and each address is the passage's own.
+5. **Timestamps.** Each token is an RFC 3161 timestamp token over the digest of the original, and gives the time stated. \`openssl ts -verify -token_in\` checks that its authority signed it.
+6. **Calculations** made again give what is stated. One that the case itself says \`differs\` is said to differ, and is no fault of the findings on it.
+7. **Grades.** Each finding's strength, worked out by section 12 from the facts of the chain, is the one stated.
+8. **The publication checks** of section 11 find nothing.
+9. **The complete edition** is the one the case document gives.
+
+A fault of one finding, of one of its legs, or of the evidence it rests on counts against it and every finding that rests on it, and no other. A fault of the case as a whole counts against every finding. A leg on another published edition is as strong as that edition states; whoever wants to confirm it checks that edition's case file, whose manifest has the digest given. A document that is not included, once fetched, is confirmed by its digest and completes a finding recreated in part.
+
+What a checker cannot do is said and is not counted: whether the extracted text is what the original says, whether an archive's copy is there, and whether the case still stands, which the team's docket says.
+
+## 11. The publication checks, \`civicsmith-checks/1\`
+
+These are judged from the case document alone. The sentence checks read English.
+
+| Check | It finds a fault where |
+|---|---|
+| \`no_relied_on_finding\` | no finding is relied on |
+| \`finding_below_bar\` | a relied-on finding does not reach the bar on an axis the bar sets |
+| \`strength_differs\` | a finding's stated strength is not what its facts give |
+| \`chain_incomplete\` | a finding of the case, a finding or a calculation that a leg rests on is not there, or a question has two findings |
+| \`evidence_unreached\` | a finding, a document or a calculation is there that no finding of the case comes to rest on |
+| \`grounds_malformed\` | a leg names a set of reasons not declared, or cuts against the claim while in one; or a set is declared twice or holds no supporting leg |
+| \`finding_text_differs\` | a finding's stated digest is not that of its text |
+| \`hunch_uncleared\` | a leg is a hunch |
+| \`anonymous_uncorroborated\` | a relied-on finding rests on an anonymous account, or on evidence at the lowest letter from a source not named, that nothing independent bears out |
+| \`independence_overstated\` | a leg is said to be independent of another that the case shows it is not |
+| \`material_unlisted\` | a leg, or a calculation's input, rests on a document the case does not list; or a standard, an occurrence or a connection names none |
+| \`passage_misstated\` | under a relied-on finding a leg on content quotes nothing; or no passage is the one its target addresses, one is of another capture, or an address is not the passage's own |
+| \`material_not_presentable\` | a relied-on finding rests on something that travels as its fingerprint; something fetched travels as a copy; something carried whole is quoted and has no text; or something travels as passages only and may not |
+| \`original_carried\` | a photo or a member's document travels as it was taken in; or what does not travel whole is carried in another way, as an input, a result or a workbook's cells, or the digest of its text is stated |
+| \`standard_text_carried\` | a standard whose text is not free travels whole or as a copy |
+| \`standard_passage_unrelied\` | words of such a standard are quoted that no finding relies on |
+| \`benchmark_called_violation\` | something is called nonconforming, violated, a breach or not met against a standard that does not bind the body |
+| \`office_finding_unsupported\` | a finding against an office leaves a part blank, or takes it from no leg |
+| \`calculation_incomplete\` | a calculation does not state what it needs to be made again |
+| \`custody_incomplete\` | a hop of custody is not recorded, or a name or a reason in the evidence is blank |
+| \`calculation_undisclosed\` | a relied-on calculation differs or is unbound and does not say so in words |
+| \`searched_inconsistent\` | what is said of a search is not what its counts give |
+| \`lens_inconsistent\` | a bias statement applied is not printed, the fingerprint is not that of those printed, or some are printed with no set adopted |
+| \`machine_drafts_inconsistent\` | a part is listed twice, or a finding listed is not in the chain |
+| \`reference_unlisted\` | something else in the document names what it does not hold, or a person has no name or no cited basis |
+| \`metadata_missing\` | the title, whom it is addressed to and for what, the area, a stake or an act is blank |
+| \`previous_edition_missing\` | an edition after the first does not state the one before, or a first edition states one |
+| \`statement_missing\` | a statement is empty; \`what_changed\` is asked from the second edition on |
+| \`tie_unattested\` | nobody who signs attests that they have no undeclared tie |
+| \`sentence_framed\` | a sentence outside the acknowledgment cites a bias statement |
+| \`sentence_unsupported\` | a sentence states a fact and cites nothing, or cites what is not there |
+| \`sentence_fact_not_cited\` | a quotation, a date, a figure or a name in a sentence is in nothing it cites |
+| \`sentence_contradicted\` | a sentence denies a finding's claim, states one as established that is not, or reads a leg that cuts against as support |
+
+These need the publisher's record. The publisher's copy judged them before the case was signed, and nobody can judge them from the file, which a checker says: \`counsel_matter\`, \`finding_moved\`, \`contradiction_undisclosed\`, \`material_not_in_use\`, \`source_not_consented\`, \`withdrawal_waiting\`, \`person_without_basis\`, \`acceptance_lapsed\`, \`statement_repeated\`, \`copy_outdated\`, \`unpublished_reference\`, \`independence_misstated\`, \`edition_misstated\`, \`tie_undisclosed\`, \`standard_misstated\`, \`stake_misstated\`, \`actions_misstated\`, \`lens_misstated\`, \`searched_misstated\`, \`machine_drafts_misstated\` and \`framing_carried\`.
+
+## 12. The grading method
+
+What a leg's own facts do not say is taken from where the case document does: whether it is a member's account (\`is\` is \`observation\`), whether its source is withheld, and how the member who vouches for it is credited, from the documents it rests on; and what it inherits, from the finding or the edition it rests on. A leg that rests on a document the case does not list has no letter.
+
+**Weighing the case under another lens** changes only the statements applied to its legs, and grades again. It weighs the analysis there is. It cannot write the analysis another lens would have written.
+
+`;
+
+const TEXTS: Readonly<Record<CaseFormat, string>> = {
+  "civicsmith-case/1": `${VERSION_1}${gradingMethodText("civicsmith-grading/1")}\n`,
+};
+
+export const caseFileSpecification = (format: CaseFormat): string => TEXTS[format];

@@ -2,8 +2,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { checkPassage, type ExtractedUnit, lensFingerprint, pixelsDigest, writeExtractedText } from "../contract.ts";
-import { digest, extent, MINUTES, passage, statement } from "./support.ts";
+import {
+  checkPassage,
+  checkPassages,
+  type ExtractedUnit,
+  lensFingerprint,
+  pixelsDigest,
+  writeExtractedText,
+} from "../contract.ts";
+import { digest, extent, LEASE, MINUTES, PAGE_3, passage, statement } from "./support.ts";
 
 const page = (place: number, rect?: readonly number[]) =>
   extent({
@@ -116,4 +123,24 @@ test("a picture's digest is of its size and its samples, and samples of another 
     [Number.NaN, 3],
   ] as const)
     assert.throws(() => pixelsDigest(width, height, samples), RangeError);
+});
+
+// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
+test("many passages of one document are each answered as by themselves, in order, from one reading", () => {
+  const text = writeExtractedText([{ extent: PAGE_3, text: "The Board approved the lease." }]);
+  const cited = [
+    passage(MINUTES, "approved the lease"),
+    passage(MINUTES, "refused the lease"),
+    { ...passage(MINUTES, "approved"), address: passage(LEASE, "approved").address },
+  ];
+  for (const against of [text, "[", null])
+    assert.deepEqual(
+      checkPassages(cited, against),
+      cited.map((one) => checkPassage(one, against)),
+    );
+  assert.deepEqual(
+    checkPassages(cited, text).map((one) => (one.ok ? null : one.code)),
+    [null, "passage_not_found", "passage_address_differs"],
+  );
+  assert.deepEqual(checkPassages([], text), []);
 });

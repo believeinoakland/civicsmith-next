@@ -62,6 +62,7 @@ import { writeCompleteEdition as writeCompleteEditionImpl } from "./src/edition.
 import { caseEvidence as caseEvidenceImpl } from "./src/evidence.ts";
 import {
   checkPassage as checkPassageImpl,
+  checkPassages as checkPassagesImpl,
   writeExtractedText as writeExtractedTextImpl,
 } from "./src/extracted-text.ts";
 import { chainFacts as chainFactsImpl } from "./src/facts.ts";
@@ -1565,6 +1566,17 @@ export const checkPassage: (
   extractedText: string | null,
 ) => Outcome<true, PassageAddressDiffers | ExtractedTextMalformed | PassageNotFound | PassageTextNotCarried> =
   checkPassageImpl;
+
+/** Takes the passages cited of one document and its extracted text, and returns for each, in order, what `checkPassage`
+ *  gives for it. It reads the text once, so a long document cited many times costs one reading. Never throws. */
+// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
+export const checkPassages: (
+  passages: readonly CitedPassage[],
+  extractedText: string | null,
+) => readonly Outcome<
+  true,
+  PassageAddressDiffers | ExtractedTextMalformed | PassageNotFound | PassageTextNotCarried
+>[] = checkPassagesImpl;
 
 // ---- the case file ----
 

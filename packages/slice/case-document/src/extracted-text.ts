@@ -39,22 +39,29 @@ export const hasNoWords = (extent: Extent): boolean => citedAs(extent) === "byte
 // Readers break a text into units at places of their own, so white space alone is not held against a passage.
 const spaced = (text: string): string => text.replace(/\s+/g, " ").trim();
 
+type PassageRead = Outcome<
+  true,
+  PassageAddressDiffers | ExtractedTextMalformed | PassageNotFound | PassageTextNotCarried
+>;
+
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
-export function checkPassage(
-  passage: CitedPassage,
-  extractedText: string | null,
-): Outcome<true, PassageAddressDiffers | ExtractedTextMalformed | PassageNotFound | PassageTextNotCarried> {
-  if (!isOwnAddress(passage)) return refuse("passage_address_differs", {});
-  if (extractedText === null) return refuse("passage_text_not_carried", {});
-  const units = readUnits(extractedText);
-  if (units === null) return refuse("extracted_text_malformed", {});
-  const quoted = spaced(passage.quoted);
-  if (quoted === "") return hasNoWords(passage.extent) ? accept(true) : refuse("passage_not_found", {});
-  const beside = units.filter((unit) =>
-    ["same", "narrower", "wider"].includes(extentRelation(passage.extent, unit.extent)),
-  );
-  // Words read out of the middle of a word are another word.
-  return holds(spaced(beside.map((unit) => unit.text).join(" ")), quoted)
-    ? accept(true)
-    : refuse("passage_not_found", {});
+export function checkPassages(passages: readonly CitedPassage[], extractedText: string | null): readonly PassageRead[] {
+  const units = extractedText === null ? null : readUnits(extractedText);
+  return passages.map((passage) => {
+    if (!isOwnAddress(passage)) return refuse("passage_address_differs", {});
+    if (extractedText === null) return refuse("passage_text_not_carried", {});
+    if (units === null) return refuse("extracted_text_malformed", {});
+    const quoted = spaced(passage.quoted);
+    if (quoted === "") return hasNoWords(passage.extent) ? accept(true) : refuse("passage_not_found", {});
+    const beside = units.filter((unit) =>
+      ["same", "narrower", "wider"].includes(extentRelation(passage.extent, unit.extent)),
+    );
+    // Words read out of the middle of a word are another word.
+    return holds(spaced(beside.map((unit) => unit.text).join(" ")), quoted)
+      ? accept(true)
+      : refuse("passage_not_found", {});
+  });
 }
+
+export const checkPassage = (passage: CitedPassage, extractedText: string | null): PassageRead =>
+  checkPassages([passage], extractedText)[0] as PassageRead;
