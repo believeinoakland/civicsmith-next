@@ -452,6 +452,67 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/intake/file-safety:
+    dependencies:
+      '@civicsmith/fleet-file-scanner':
+        specifier: workspace:*
+        version: link:../../fleet/file-scanner
+      '@civicsmith/found-formats':
+        specifier: workspace:*
+        version: link:../../found/formats
+      '@civicsmith/found-formats-container':
+        specifier: workspace:*
+        version: link:../../found/formats-container
+      '@civicsmith/found-formats-pdf':
+        specifier: workspace:*
+        version: link:../../found/formats-pdf
+      '@civicsmith/found-images':
+        specifier: workspace:*
+        version: link:../../found/images
+      '@civicsmith/found-runtime-limits':
+        specifier: workspace:*
+        version: link:../../found/runtime-limits
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../capture
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../fetch
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
+      '@civicsmith/kernel-dimension':
+        specifier: workspace:*
+        version: link:../../kernel/dimension
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/kernel/authority:
     dependencies:
       '@civicsmith/kernel-grammar':
