@@ -7,6 +7,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { append, joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AuthorityRaised,
+  CapturerAsSource,
   CaptureUnhomed,
   ContainerTooDeep,
   ContainerUnregistered,
@@ -18,7 +19,8 @@ import type {
   RaisedPosition,
   Receipt,
 } from "../contract.ts";
-import { buildChain, type ContainerChain, observationNamed } from "./chain.ts";
+import { buildChain, type ContainerChain, capturerStatedAsSource, observationSound } from "./chain.ts";
+import { fetchSeenBy } from "./direction.ts";
 import {
   documentProject,
   Kernel,
@@ -57,7 +59,15 @@ function containerChain(
   ).find(seenBy(kernel, ctx));
   if (row === undefined) return null;
   const held = receiptOf(row);
-  return { hops: held.receipt.hops, fetched: held.receipt.fetched, depth: held.depth };
+  const { hops, fetched, source } = held.receipt;
+  return { hops, fetched, fetch: held.fetch, source, depth: held.depth };
+}
+
+/** Answers held receipts as the caller may see them, each with how it was fetched. Made per call. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+function receiptSeen(kernel: Kernel, ctx: CallContext): (held: Pick<HeldReceipt, "fetch" | "receipt">) => Receipt {
+  const seen = fetchSeenBy(kernel, ctx);
+  return ({ fetch, receipt }) => Object.freeze({ ...receipt, fetch: fetch === null ? null : seen(fetch) });
 }
 
 // canon:p832q6 — No transaction spans two scopes
@@ -76,11 +86,12 @@ export function recordReceipt(
   observed: Observation,
 ): Outcome<
   Receipt,
-  ObservationMalformed | DocumentUnknown | CaptureUnhomed | ContainerUnregistered | ContainerTooDeep
+  ObservationMalformed | CapturerAsSource | DocumentUnknown | CaptureUnhomed | ContainerUnregistered | ContainerTooDeep
 > {
   const kernel = Kernel.of(provenance);
   const own = joinTransaction(tx, kernel.store);
-  if (!observationNamed(observed)) return refuse("observation_malformed");
+  if (!observationSound(observed)) return refuse("observation_malformed");
+  if (capturerStatedAsSource(observed, ctx.caller)) return refuse("capturer_as_source");
   const seen = documentProject(kernel, ctx, document);
   if (seen === null) return refuse("document_unknown");
   const [home] = runIn(own, sql`SELECT document FROM ${REGISTER} WHERE capture = ${capture}`);
@@ -96,11 +107,12 @@ export function recordReceipt(
   if (built.depth > ARCHIVE_DEPTH) return refuse("container_too_deep");
   const [last] = runIn(own, sql`SELECT coalesce(max(seq), 0) AS seq FROM ${RECEIPTS}`);
   const seq = Number(last?.seq ?? 0) + 1;
-  const receipt: Receipt = Object.freeze({
+  const receipt: HeldReceipt["receipt"] = Object.freeze({
     capture,
     document,
     route: observed.route,
     fetched: built.fetched,
+    source: built.source,
     hops: Object.freeze([...built.hops]),
     at,
     by: ctx.caller,
@@ -117,6 +129,8 @@ export function recordReceipt(
       restricted_to: seen.restrictedTo,
       route: receipt.route,
       fetched: receipt.fetched ? 1 : 0,
+      fetch: built.fetch === null ? null : canonicalJson(built.fetch),
+      source: built.source === null ? null : canonicalJson(built.source),
       hops: canonicalJson(receipt.hops as unknown as JsonValue),
       at,
       by_actor: receipt.by,
@@ -132,7 +146,7 @@ export function recordReceipt(
   if (receipt.authority.status === "undetermined") {
     must(append(own, RAISED, { position: seq, capture, document, project: seen.project, at }), "a raised row");
   }
-  return accept(receipt);
+  return accept(receiptSeen(kernel, ctx)({ fetch: built.fetch, receipt }));
 }
 
 /** Every receipt of the capture the context may see, oldest first, with what its row holds beside it. */
@@ -149,16 +163,21 @@ export function heldReceiptsOf(kernel: Kernel, ctx: CallContext, capture: Sha256
 
 // canon:pspvfz — Provenance
 export function receiptsOf(provenance: Provenance, ctx: CallContext, capture: Sha256Hex): readonly Receipt[] {
-  return heldReceiptsOf(Kernel.of(provenance), ctx, capture).map((held) => held.receipt);
+  const kernel = Kernel.of(provenance);
+  return heldReceiptsOf(kernel, ctx, capture).map(receiptSeen(kernel, ctx));
 }
 
-// A page of receipts read by number, and the number to read the next page after: the last read, seen or not, or where
-// it started.
-function page(read: { readonly found: readonly Row[]; readonly last: number }): {
+// A page of receipts read by number, as the caller may see them, and the number to read the next page after: the last
+// read, seen or not, or where it started.
+function page(
+  kernel: Kernel,
+  ctx: CallContext,
+  read: { readonly found: readonly Row[]; readonly last: number },
+): {
   readonly receipts: readonly Receipt[];
   readonly next: number;
 } {
-  return { receipts: read.found.map((row) => receiptOf(row).receipt), next: read.last };
+  return { receipts: read.found.map(receiptOf).map(receiptSeen(kernel, ctx)), next: read.last };
 }
 
 const seqOf = (row: Row): number => Number(row.seq);
@@ -175,6 +194,8 @@ export function receiptsAt(
   const from = wholeAtLeast(after, 0);
   const { all, seen } = sightValues(ctx.sight);
   return page(
+    kernel,
+    ctx,
     seenPage(
       kernel,
       ctx,
@@ -201,6 +222,8 @@ export function awaitingDetermination(
   const from = wholeAtLeast(after, 0);
   const { all, seen } = sightValues(ctx.sight);
   return page(
+    kernel,
+    ctx,
     seenPage(
       kernel,
       ctx,

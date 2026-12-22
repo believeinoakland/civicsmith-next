@@ -29,12 +29,12 @@ import {
   inTx,
   large,
   refusedWith,
+  uploaded,
   value,
   type World,
   world,
 } from "./support.ts";
 
-const uploaded: Observation = { route: "upload", locator: { locator: "in_hand", custody: "handed over" } };
 const ADDRESS = "https://clerk.example.gov/closed-session.pdf";
 
 const edge = (record: string): CorroboratingEdge => ({
@@ -77,7 +77,7 @@ export const Cases = casesObject({
   "the receipts, waits and weight of a restricted document are absent to a caller who may not see it": async (s) => {
     const w = await world(s);
     const bytes = digest("closed session minutes");
-    const held = secret(w, "closed session minutes", uploaded);
+    const held = secret(w, "closed session minutes", uploaded());
     assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, bytes), [held.receipt]);
     assert.deepEqual(receiptsOf(w.provenance, w.ctx.bo, bytes), []);
     assert.deepEqual(awaitingDetermination(w.provenance, w.ctx.ann, 0, 10).receipts, [held.receipt]);

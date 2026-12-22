@@ -2,19 +2,23 @@
 // caller passes the instant, the actor and, for an unpacked capture, the chain of its container.
 import { canonicalJson, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { Actor } from "@civicsmith/kernel-store";
-import type { ContentAuthority, Hop, Locator, Observation } from "../contract.ts";
+import type { ContentAuthority, Fetch, Hop, Locator, Observation, ReceivedSource } from "../contract.ts";
 
-/** The chain of the container an unpacked capture was cut from: its hops, whether it was fetched, and how many
- *  containers it lies inside itself. */
+/** The chain of the container an unpacked capture was cut from: its hops, whether and how it was fetched, where it
+ *  came from when received, and how many containers it lies inside itself. */
 export type ContainerChain = {
   readonly hops: readonly Hop[];
   readonly fetched: boolean;
+  readonly fetch: Fetch | null;
+  readonly source: ReceivedSource | null;
   readonly depth: number;
 };
 
 /** What a receipt is built of, short of its capture, document, actor and evidence. */
 export type Built = {
   readonly fetched: boolean;
+  readonly fetch: Fetch | null;
+  readonly source: ReceivedSource | null;
   readonly hops: readonly Hop[];
   readonly authority: ContentAuthority;
   readonly address: string | null;
@@ -34,7 +38,8 @@ const hop = (
   binding: Hop["binding"],
 ): Hop => Object.freeze({ who, asserts: Object.freeze({ sha256, locator, at }), evidence: shown, binding });
 
-// A response the system read over TLS is bound to the host that served it; over plain HTTP it is only stated.
+// A response the system read over TLS is bound to the host that served it; over plain HTTP it is only stated. Read from
+// the address actually fetched, not the document's.
 const servedBinding = (address: string): Hop["binding"] => (/^https:\/\//i.test(address) ? "bound" : "stated");
 
 // The host an address names, lower-cased, as the origin a second hop reaches; an address that names none is named
@@ -56,9 +61,30 @@ function entryLocator(container: Sha256Hex, innerPath: string, chain: ContainerC
 const undetermined = (otherOrigins: readonly string[], by: Actor, at: Instant): ContentAuthority =>
   Object.freeze({ status: "undetermined", otherOrigins: Object.freeze([...new Set(otherOrigins)]), by, at });
 
-/** Builds the receipt's chain, from the team back to the origin, and its content authority, from the observation,
- *  the instant of receipt, the actor whose act the capture is, the system's name, and the container's chain for an
- *  unpacked capture (`null` for any other route). */
+// How the fetch was made and where received material came from, as the receipt holds them: the declared facts alone,
+// so nothing else the observation's object carries, such as an account, is kept.
+// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+// canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
+// canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
+const fetchHeld = ({ retrievedFrom, onBehalfOf, directedBy, signedInAs }: Fetch): Fetch =>
+  Object.freeze({
+    retrievedFrom,
+    onBehalfOf,
+    directedBy:
+      directedBy.directed === "none"
+        ? Object.freeze({ directed: "none" })
+        : Object.freeze({ directed: "act", kind: directedBy.kind, act: directedBy.act }),
+    signedInAs,
+  });
+
+const sourceHeld = (source: ReceivedSource): ReceivedSource =>
+  source.source === "stated"
+    ? Object.freeze({ source: "stated", giver: source.giver })
+    : Object.freeze({ source: "unnamed_sender", receipt: source.receipt });
+
+/** Builds the receipt's chain, from the team back to the origin, how it was fetched or where it came from, and its
+ *  content authority, from the observation, the instant of receipt, the actor whose act the capture is, the system's
+ *  name, and the container's chain for an unpacked capture (`null` for any other route). */
 // canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
@@ -76,15 +102,30 @@ export function buildChain(
     // canon:1ar7x7 — Provenance authority and content authority
     case "direct": {
       const { address } = observed.locator;
+      const { retrievedFrom } = observed.fetch;
       const host = hostOf(address);
-      // Who served the bytes is the host only when the server is the host the address names; a CDN or any other
-      // server is another origin that supplied them.
-      const servers = observed.servedBy.toLowerCase() === host ? [] : [observed.servedBy];
+      // Who served the bytes is the host only when the server is the host the document's address names, and the bytes
+      // were fetched from that host; a CDN, the host a redirect ended at or any other server is another origin that
+      // supplied them.
+      const from = hostOf(retrievedFrom);
+      const servers = [
+        ...(observed.servedBy.toLowerCase() === host ? [] : [observed.servedBy]),
+        ...(from === host || from === observed.servedBy.toLowerCase() ? [] : [from]),
+      ];
       const others = [...servers, ...observed.otherOrigins];
       return {
         fetched: true,
+        fetch: fetchHeld(observed.fetch),
+        source: null,
         hops: [
-          hop(observed.servedBy, capture, observed.locator, at, evidence("served_response"), servedBinding(address)),
+          hop(
+            observed.servedBy,
+            capture,
+            observed.locator,
+            at,
+            evidence("served_response"),
+            servedBinding(retrievedFrom),
+          ),
         ],
         authority:
           observed.hostAlone && others.length === 0
@@ -101,8 +142,17 @@ export function buildChain(
       const { address } = observed.locator;
       return {
         fetched: true,
+        fetch: fetchHeld(observed.fetch),
+        source: null,
         hops: [
-          hop(observed.archive, capture, observed.locator, at, evidence("archive_response"), "bound"),
+          hop(
+            observed.archive,
+            capture,
+            observed.locator,
+            at,
+            evidence("archive_response"),
+            servedBinding(observed.fetch.retrievedFrom),
+          ),
           hop(
             hostOf(address),
             capture,
@@ -117,16 +167,24 @@ export function buildChain(
         depth: 0,
       };
     }
+    // The hop is the source's, who carries no name when unnamed and is identified by the knock's receipt.
     // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
+    // canon:hpw9ba — The capturing member is never recorded as the source
+    // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
     case "upload":
-    case "doorbell":
+    case "doorbell": {
+      const { source } = observed;
+      const who = source.source === "stated" ? source.giver : source.receipt;
       return {
         fetched: false,
-        hops: [hop(caller, capture, observed.locator, null, evidence(observed.route), "stated")],
+        fetch: null,
+        source: sourceHeld(source),
+        hops: [hop(who, capture, observed.locator, null, evidence(observed.route), "stated")],
         authority: undetermined([], system, at),
         address: observed.locator.locator === "address" ? observed.locator.address : null,
         depth: 0,
       };
+    }
     // canon:xqn32w — An uploaded archive is opened as a fetched one is, and its files take the upload's received grade
     case "unpacked": {
       if (container === null) throw new Error("provenance: an unpacked capture's chain is built from its container's");
@@ -141,6 +199,8 @@ export function buildChain(
       );
       return {
         fetched: container.fetched,
+        fetch: container.fetch,
+        source: container.source,
         hops: [entry, ...container.hops],
         authority: undetermined([], system, at),
         address: locator.locator === "address" ? locator.address : null,
@@ -151,6 +211,8 @@ export function buildChain(
     case "in_person":
       return {
         fetched: false,
+        fetch: null,
+        source: null,
         hops: [
           hop(
             caller,
@@ -172,6 +234,8 @@ export function buildChain(
     case "imported":
       return {
         fetched: true,
+        fetch: fetchHeld(observed.fetch),
+        source: null,
         hops: [
           hop(
             observed.publisher,
@@ -191,13 +255,30 @@ export function buildChain(
 
 const named = (value: string): boolean => value.trim() !== "";
 
-/** Whether every name and address the observation gives is named in at least one character besides spaces: the
- *  address of every locator, who served or archived the bytes, each other origin, the publishing team, and the inner
- *  path of an entry cut from a container. */
+// An address that names something and carries no user name or password, which a receipt would show to every reader. An
+// address parser takes a web address's slashes in any number and either way round, so they are read so here.
+const soundAddress = (address: string): boolean =>
+  named(address) && !/^\s*(?:https?:[\\/]*|[a-z][a-z0-9+.-]*:[\\/]{2})[^\\/?#]*@/i.test(address);
+
+// A fetch is some member's, or some recorded act's; one signed in as the member has a member to be.
+// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+const soundFetch = ({ retrievedFrom, onBehalfOf, directedBy, signedInAs }: Fetch): boolean =>
+  soundAddress(retrievedFrom) &&
+  (onBehalfOf === null ? directedBy.directed === "act" && signedInAs !== "member" : named(onBehalfOf)) &&
+  (directedBy.directed === "none" || named(directedBy.act));
+
+/** Whether the giver stated is the member who brought the material in, written as that member's handle. */
+// canon:hpw9ba — The capturing member is never recorded as the source
+export const capturerStatedAsSource = (observed: Observation, caller: Actor): boolean =>
+  observed.route === "upload" && observed.source.giver.trim().toLowerCase() === caller.toLowerCase();
+
+/** Whether the observation could be what happened: every name and address it gives is named in at least one character
+ *  besides spaces, no address carries a login, and its fetch is sound. */
 // canon:z4kz1j — Product packages are written in strict TypeScript
-export function observationNamed(observed: Observation): boolean {
+export function observationSound(observed: Observation): boolean {
   const locator = "locator" in observed ? observed.locator : null;
-  if (locator !== null && locator.locator === "address" && !named(locator.address)) return false;
+  if (locator !== null && locator.locator === "address" && !soundAddress(locator.address)) return false;
+  if ("fetch" in observed && !soundFetch(observed.fetch)) return false;
   switch (observed.route) {
     case "direct":
       return named(observed.servedBy) && observed.otherOrigins.every(named);
@@ -207,6 +288,10 @@ export function observationNamed(observed: Observation): boolean {
       return named(observed.publisher);
     case "unpacked":
       return named(observed.innerPath);
+    case "upload":
+      return named(observed.source.giver);
+    case "doorbell":
+      return named(observed.source.receipt);
     default:
       return true;
   }

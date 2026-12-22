@@ -4,17 +4,22 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { call, describeOp, dryRun } from "@civicsmith/kernel-ops";
 import type { Edge, EdgeKind } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { awaitingDetermination, type CorroboratingEdge, determineAuthority, weightOf } from "../../contract.ts";
 import {
-  awaitingDetermination,
-  type CorroboratingEdge,
-  determineAuthority,
-  type Observation,
-  weightOf,
-} from "../../contract.ts";
-import { capture, digest, direct, id, receive, refusedWith, value, type World, world } from "./support.ts";
+  capture,
+  digest,
+  direct,
+  fetchOf,
+  id,
+  receive,
+  refusedWith,
+  uploaded,
+  value,
+  type World,
+  world,
+} from "./support.ts";
 
 const SYSTEM = "@civicsmith/kernel-provenance";
-const uploaded: Observation = { route: "upload", locator: { locator: "in_hand", custody: "handed over" } };
 
 const determine = (w: World, args: unknown, ctx = w.ctx.ann) =>
   call(w.intakeOps, ctx, determineAuthority, args as Parameters<typeof call>[3] as never);
@@ -28,9 +33,9 @@ export const Cases = casesObject({
   // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
   "what awaits a member is every undetermined receipt the context sees, oldest first, page by page": async (s) => {
     const w = await world(s);
-    const a = capture(w, digest("a"), uploaded);
+    const a = capture(w, digest("a"), uploaded());
     capture(w, digest("b"));
-    const c = capture(w, digest("c"), uploaded);
+    const c = capture(w, digest("c"), uploaded());
     const first = awaitingDetermination(w.provenance, w.ctx.ann, 0, 1);
     assert.deepEqual(first.receipts, [a.receipt]);
     const rest = awaitingDetermination(w.provenance, w.ctx.ann, first.next, 10);
@@ -44,7 +49,7 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const bytes = digest("letter");
-      const held = capture(w, bytes, uploaded);
+      const held = capture(w, bytes, uploaded());
       w.clock.advance(60_000);
       const answer = value(
         await determine(w, {
@@ -70,7 +75,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(s);
     const bytes = digest("letter");
-    const held = capture(w, bytes, uploaded);
+    const held = capture(w, bytes, uploaded());
     const answer = value(
       await determine(w, {
         capture: bytes,
@@ -93,7 +98,7 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const bytes = digest("letter");
-      const held = capture(w, bytes, uploaded);
+      const held = capture(w, bytes, uploaded());
       value(
         await determine(w, {
           capture: bytes,
@@ -102,7 +107,7 @@ export const Cases = casesObject({
         }),
       );
       w.clock.advance(1000);
-      const later = value(receive(w, bytes, held.document, uploaded));
+      const later = value(receive(w, bytes, held.document, uploaded()));
       assert.deepEqual(awaitingDetermination(w.provenance, w.ctx.ann, 0, 10).receipts, [later]);
       assert.deepEqual(value(weightOf(w.provenance, w.ctx.ann, bytes, [])).sourceAuthority, later.authority);
     },
@@ -111,8 +116,8 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const bytes = digest("letter");
-      const held = capture(w, bytes, uploaded);
-      const other = capture(w, digest("other"), uploaded);
+      const held = capture(w, bytes, uploaded());
+      const other = capture(w, digest("other"), uploaded());
       const outcome = { status: "determined", issuer: "The City Clerk" };
       refusedWith(await determine(w, { capture: bytes, document: id("DOC-2026-9999"), outcome }), "document_unknown");
       refusedWith(await determine(w, { capture: bytes, document: other.document, outcome }), "capture_unknown");
@@ -134,7 +139,7 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const bytes = digest("letter");
-      const held = capture(w, bytes, uploaded);
+      const held = capture(w, bytes, uploaded());
       const args = { capture: bytes, document: held.document, outcome: { status: "determined", issuer: "Mallory" } };
       refusedWith(await determine(w, args, w.ctx.assistant), "assistant_fenced");
       refusedWith(await determine(w, args, w.ctx.scheduler), "class_refused");
@@ -146,7 +151,7 @@ export const Cases = casesObject({
   "the dry run foresees the refusals the determination would meet and writes nothing": async (s) => {
     const w = await world(s);
     const bytes = digest("letter");
-    const held = capture(w, bytes, uploaded);
+    const held = capture(w, bytes, uploaded());
     const outcome = { status: "determined", issuer: "The City Clerk" };
     const preview = (args: unknown) => dryRun(w.intakeOps, w.ctx.ann, determineAuthority, args as never);
     assert.deepEqual(value(await preview({ capture: bytes, document: held.document, outcome })), []);
@@ -169,6 +174,7 @@ export const Cases = casesObject({
       const held = capture(w, bytes, {
         route: "archive",
         locator: { locator: "address", address: "https://clerk.example.gov/minutes.pdf" },
+        fetch: fetchOf("https://web.archive.org/web/2024/https://clerk.example.gov/minutes.pdf"),
         archive: "web.archive.org",
         archivedAt: "2024-03-01T12:00:00Z" as Instant,
       });
@@ -208,7 +214,7 @@ export const Cases = casesObject({
         direct("https://mayor.example.gov/pr", "mayor.example.gov"),
       );
       const sameAgain = capture(w, digest("agenda, again"), direct("https://clerk.example.gov/agenda-2"));
-      const undetermined = capture(w, digest("handout"), uploaded);
+      const undetermined = capture(w, digest("handout"), uploaded());
       const edges = [
         edge(sameHost.document),
         edge(otherHost.document),

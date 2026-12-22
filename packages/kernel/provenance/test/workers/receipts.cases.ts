@@ -2,7 +2,7 @@
 // capture, the feed of undetermined authorities, and the reads of receipts by capture and by address.
 import assert from "node:assert/strict";
 import { canonicalJson, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
-import { transact } from "@civicsmith/kernel-store";
+import { type Actor, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type Observation,
@@ -19,10 +19,12 @@ import {
   createDocument,
   digest,
   direct,
+  fetchOf,
   id,
   inTx,
   receive,
   refusedWith,
+  uploaded,
   value,
   type World,
   world,
@@ -35,13 +37,15 @@ const evidence = (kind: string, facts: Readonly<Record<string, string>> = {}) =>
 const archived = (address = "https://clerk.example.gov/minutes.pdf"): Observation => ({
   route: "archive",
   locator: { locator: "address", address },
+  fetch: fetchOf(`https://web.archive.org/web/20240301/${address}`),
   archive: "web.archive.org",
   archivedAt: "2024-03-01T12:00:00Z" as Instant,
 });
-const uploaded = (route: "upload" | "doorbell" = "upload"): Observation => ({
-  route,
-  locator: { locator: "in_hand", custody: "handed over at the council meeting" },
-});
+const knocked: Observation = {
+  route: "doorbell",
+  locator: { locator: "in_hand", custody: "left at the doorbell" },
+  source: { source: "unnamed_sender", receipt: "KNK-7f3a" },
+};
 const unpacked = (container: Sha256Hex, innerPath = "minutes/item-4.pdf"): Observation => ({
   route: "unpacked",
   container,
@@ -71,6 +75,13 @@ export const Cases = casesObject({
         document,
         route: "direct",
         fetched: true,
+        fetch: {
+          retrievedFrom: "https://clerk.example.gov/minutes.pdf",
+          onBehalfOf: "ann",
+          directedBy: { directed: "none" },
+          signedInAs: null,
+        },
+        source: null,
         hops: [
           {
             who: "clerk.example.gov",
@@ -103,6 +114,7 @@ export const Cases = casesObject({
       const { document, receipt } = capture(w, bytes, {
         route: "direct",
         locator: { locator: "address", address: "http://city.example.gov/agenda" },
+        fetch: fetchOf("http://city.example.gov/agenda"),
         servedBy: "city.example.gov",
         hostAlone: false,
         otherOrigins: ["cdn.vendor.example", "api.vendor.example", "cdn.vendor.example"],
@@ -126,6 +138,7 @@ export const Cases = casesObject({
     const { receipt } = capture(w, digest("agenda"), {
       route: "direct",
       locator: { locator: "address", address: "https://city.example.gov/agenda" },
+      fetch: fetchOf("https://city.example.gov/agenda"),
       servedBy: "city.example.gov",
       hostAlone: true,
       otherOrigins: ["api.vendor.example"],
@@ -165,25 +178,48 @@ export const Cases = casesObject({
     const w = await world(s);
     const held = capture(w, digest("container"));
     const address = (text: string) => ({ locator: "address" as const, address: text });
+    const x = "https://clerk.example.gov/x";
+    const fetch = fetchOf(x);
+    const inHand = { locator: "in_hand" as const, custody: "" };
     const blanks: readonly Observation[] = [
-      { route: "direct", locator: address(" "), servedBy: "clerk.example.gov", hostAlone: true, otherOrigins: [] },
       {
         route: "direct",
-        locator: address("https://clerk.example.gov/x"),
+        locator: address(" "),
+        fetch,
+        servedBy: "clerk.example.gov",
+        hostAlone: true,
+        otherOrigins: [],
+      },
+      direct(x, "clerk.example.gov", { retrievedFrom: " " }),
+      direct(x, "clerk.example.gov", { onBehalfOf: " " as Actor }),
+      direct(x, "clerk.example.gov", { directedBy: { directed: "act", kind: "sweep", act: id(" ") } }),
+      {
+        route: "direct",
+        locator: address(x),
+        fetch,
         servedBy: " ",
         hostAlone: true,
         otherOrigins: [],
       },
       {
         route: "direct",
-        locator: address("https://clerk.example.gov/x"),
+        locator: address(x),
+        fetch,
         servedBy: "clerk.example.gov",
         hostAlone: false,
         otherOrigins: [""],
       },
-      { route: "archive", locator: address("https://clerk.example.gov/x"), archive: "", archivedAt: AT },
-      { route: "imported", locator: address("https://partner.example.org/1"), publisher: "  ", edition: digest("e") },
-      { route: "upload", locator: address("") },
+      { route: "archive", locator: address(x), fetch, archive: "", archivedAt: AT },
+      {
+        route: "imported",
+        locator: address("https://partner.example.org/1"),
+        fetch,
+        publisher: "  ",
+        edition: digest("e"),
+      },
+      { route: "upload", locator: address(""), source: { source: "stated", giver: "the clerk" } },
+      { route: "upload", locator: inHand, source: { source: "stated", giver: " " } },
+      { route: "doorbell", locator: inHand, source: { source: "unnamed_sender", receipt: "" } },
       unpacked(digest("container"), " "),
     ];
     for (const observed of blanks) {
@@ -257,28 +293,49 @@ export const Cases = casesObject({
     },
 
   // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
-  "an upload and a pulled knock are received, never fetched: one stated hop by the member, the receipt dating them":
-    async (s) => {
-      const w = await world(s);
-      for (const route of ["upload", "doorbell"] as const) {
-        const { receipt } = capture(w, digest(`handed in by ${route}`), uploaded(route), { ctx: w.ctx.bo });
-        assert.equal(receipt.fetched, false);
-        assert.equal(receipt.at, AT, "the receipt proves the bytes existed then");
-        assert.deepEqual(receipt.hops, [
-          {
-            who: "bo",
-            asserts: {
-              sha256: digest(`handed in by ${route}`),
-              locator: { locator: "in_hand", custody: "handed over at the council meeting" },
-              at: null,
-            },
-            evidence: evidence(route),
-            binding: "stated",
-          },
-        ]);
-        assert.equal(receipt.authority.status, "undetermined");
-      }
-    },
+  // canon:hpw9ba — The capturing member is never recorded as the source
+  // canon:170x29 — An upload requires the member's statement of where the file came from
+  // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
+  "an upload and a pulled knock are received, never fetched: one stated hop by the giver, never by the member": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const routes = [
+      ["Dana Ortiz, city clerk", uploaded()],
+      ["KNK-7f3a", knocked],
+    ] as const;
+    for (const [who, observed] of routes) {
+      if (observed.route !== "upload" && observed.route !== "doorbell") assert.fail("a received route");
+      const bytes = digest(`handed in by ${observed.route}`);
+      const { receipt } = capture(w, bytes, observed, { ctx: w.ctx.bo });
+      assert.equal(receipt.fetched, false);
+      assert.equal(receipt.fetch, null);
+      assert.deepEqual(receipt.source, observed.source);
+      assert.equal(receipt.by, "bo", "the member is who captured it");
+      assert.equal(receipt.at, AT, "the receipt proves the bytes existed then");
+      assert.deepEqual(receipt.hops, [
+        {
+          who,
+          asserts: { sha256: bytes, locator: observed.locator, at: null },
+          evidence: evidence(observed.route),
+          binding: "stated",
+        },
+      ]);
+      assert.equal(receipt.authority.status, "undetermined");
+      assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, bytes), [receipt]);
+    }
+  },
+
+  // canon:hpw9ba — The capturing member is never recorded as the source
+  "a member who states their own handle as the giver is refused, and nothing is written": async (s) => {
+    const w = await world(s);
+    const held = capture(w, digest("letter"));
+    for (const giver of ["ann", " Ann "]) {
+      refusedWith(receive(w, digest("letter"), held.document, uploaded(giver)), "capturer_as_source");
+    }
+    assert.equal(receive(w, digest("letter"), held.document, uploaded("Ann Li, resident")).ok, true);
+    assert.equal(receiptsOf(w.provenance, w.ctx.ann, digest("letter")).length, 2);
+  },
 
   // canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
   // canon:qt2g4j — A recording of an event is primary evidence, and notes are a witness account
@@ -325,6 +382,7 @@ export const Cases = casesObject({
     const { receipt } = capture(w, edition, {
       route: "imported",
       locator: { locator: "address", address: "https://partner.example.org/cases/1" },
+      fetch: fetchOf("https://partner.example.org/cases/1"),
       publisher: "Partner Team",
       edition,
     });
@@ -360,6 +418,25 @@ export const Cases = casesObject({
         "a file is never a version of its container",
       );
     },
+
+  // canon:drdgpk — Supply your own source login so a refused capture can succeed
+  // canon:hpw9ba — The capturing member is never recorded as the source
+  "a file cut from a container keeps how the container was fetched, or who gave it": async (s) => {
+    const w = await world(s);
+    const signedIn = digest("zip behind a login");
+    const given = digest("zip handed over");
+    const outer = capture(
+      w,
+      signedIn,
+      direct("https://clerk.example.gov/packet.zip", "clerk.example.gov", { signedInAs: "team" }),
+    );
+    capture(w, given, uploaded());
+    const a = value(cut(w, signedIn, digest("file behind the login")));
+    assert.equal(a.fetch?.signedInAs, "team");
+    assert.deepEqual([a.fetch, a.source], [outer.receipt.fetch, null]);
+    const b = value(cut(w, given, digest("file handed over")));
+    assert.deepEqual([b.fetch, b.source], [null, { source: "stated", giver: "Dana Ortiz, city clerk" }]);
+  },
 
   "a file cut from a container the register does not hold is refused, and nothing is written": async (s) => {
     const w = await world(s);

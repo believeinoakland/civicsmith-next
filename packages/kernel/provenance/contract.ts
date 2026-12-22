@@ -289,7 +289,7 @@ export type ContentAuthority = Determined | Undetermined;
 
 /** One arrival of a capture, as provenance recorded it: the capture's digest, the document it belongs to, the route,
  *  whether it was fetched or received, how the fetch was made (`null` when it was not fetched), where received material
- *  came from (`null` when it was not received), the chain of hops the system built, the instant of receipt (which
+ *  came from (`null` when it was not received; a file cut from a container has its container's of both), the chain of hops the system built, the instant of receipt (which
  *  proves the bytes existed then), the actor that captured it and its class, the kind of evidence, and the content
  *  authority assigned at capture. Every item that answers a receipt answers it as the call may see it: what directed
  *  its fetch is withheld as `registerActReader` says. */
@@ -356,12 +356,7 @@ export const recordReceipt: (
   observed: Observation,
 ) => Outcome<
   Receipt,
-  | ObservationMalformed
-  | CapturerAsSource
-  | DocumentUnknown
-  | CaptureUnhomed
-  | ContainerUnregistered
-  | ContainerTooDeep
+  ObservationMalformed | CapturerAsSource | DocumentUnknown | CaptureUnhomed | ContainerUnregistered | ContainerTooDeep
 > = recordReceiptImpl;
 
 /** Takes provenance's handle, the call's context and a capture's digest, and returns every receipt of it the context
@@ -372,8 +367,7 @@ export const receiptsOf: (provenance: Provenance, ctx: CallContext, capture: Sha
 
 /** Takes provenance's handle, the call's context, a source address, a position to read after (0 for the start) and a
  *  limit, and returns the receipts of captures of the document at that address, whatever address each was actually
- *  fetched from, that the context may see, oldest first, with the
- *  position to read the next page after. */
+ *  fetched from, that the context may see, oldest first, with the position to read the next page after. */
 export const receiptsAt: (
   provenance: Provenance,
   ctx: CallContext,
