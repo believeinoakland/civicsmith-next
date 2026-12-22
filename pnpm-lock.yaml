@@ -364,6 +364,25 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/kernel/notice:
+    dependencies:
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../ops
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/kernel/ops:
     dependencies:
       '@civicsmith/kernel-grammar':
