@@ -24,5 +24,23 @@ export const sevenZip: Buffer = written(
   "eNozr9qzXl2GgSXpfcRSY0kGMIiGUAwscotl///7zxQby8DAxB/OlHGs4twN/gnPXm+7K1+QtEFRXeTnxqldEQmKVTprnpfPuO/admtNpkkmr0VK6KPtEmKrXERn7ls0oZvzmvxJ9//v78061rvf+ObWK1nrxd5+ad6TWXJR+dnxFjmh2ctKJ4RN6CySiqiPsmtg8wlLta94vfb6sVBr+fTHK8y7JGd+8nm29DRDYWf0eTHlxkkfv7Pvn/3uzi8xYb7ACwKZHXb3nuw9vOzB1GZt7xVTS2dUSXcxlVQsW/gnK+HD0rVaJ0KPnNdn40+Sntu6U1TmxOwpkmlX2BTa1BavrcloYdKv7tcOLzIK23yjg9+3njnM9vDVGeaHXz34e+zOTB9VAyGPpB0r3T6/tf5lHjV1Ae+z5IW7nf7s29og+NDmve9q1ymLewybl7JxGt0tS1hrvKKSd726vFe8U0t8u8Bc0RX7G981PaxqTTh96so/85mKXyWCIh0vK6/4wdZ982v9NV5p+9ry1c0iinkXr1Z9thMJTipbE/nkaTQrx8/jt9b++R2kXXJWLlrB6efdYNsfmimc1g2ntXLub7X+cGSvXvwqfjvvNKcJwnz/BSb/KKyI/MF99v9UDTf+lX9q7v2eZaAXdqC/9XNz44HUI6rBP75ONDNkXbrhXf7BAl93nosTBVetTZDddW6jukRMZNvLtKCIfS8Hzuoz3CnR8/8LMGozvCkOXv5337oaQ6n523sN8wrmLVeOf6NxuvXi1BlddVoTP6mXfpc8wDbDd8bfG+uvTuAf9D6jkdWB/PabRgNsNMBGA2w0wEYDbDTARgNsNMBGA2w0wEYDbDTARgNsNMBGA2w0wEYDbDTARgNsNMBGA4xaAdYg9JBBleHZiT3MdvYCCtvPuy5jqW25OOfn3/6H21ru/Olsv3f1wJprZgrlAf8ZGFnYGBg5ZxozsHMzMjAqKjLK8DxSZWhg4OBl4nzEwNDAxbg+g9Vn4UrOZAYGViZBTYYchlSGFIZ0IFnEoMeQxJDJkMfAAMT5DCVAMT0gWQHEIAAAJl3Edw==",
 );
 
+/** A TAR of one empty entry whose extended header gives it a name of `length` letters. */
+export function tarNamed(length: number): Buffer {
+  const header = (type: string, size: number): Buffer => {
+    const block = Buffer.alloc(512);
+    block.write("a", 0);
+    block.write(size.toString(8).padStart(11, "0"), 124);
+    block.write(`        ${type}`, 148);
+    const sum = block.reduce((all: number, byte: number) => all + byte, 0);
+    block.write(`${sum.toString(8).padStart(6, "0")}\0 `, 148);
+    return block;
+  };
+  // A record's length counts its own digits, which are four here.
+  const record = `${length + 11} path=${"n".repeat(length)}\n`;
+  const content = Buffer.alloc(Math.ceil(record.length / 512) * 512);
+  content.write(record);
+  return Buffer.concat([header("x", record.length), content, header("0", 0), Buffer.alloc(1024)]);
+}
+
 /** `ledger.bin` alone, as `zstd --long=26` compresses it. */
 export const zst: Buffer = zstdCompressSync(ledger, { params: { [constants.ZSTD_c_windowLog]: 26 } });

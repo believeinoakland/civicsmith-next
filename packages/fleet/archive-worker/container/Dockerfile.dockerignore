@@ -9,3 +9,4 @@
 !fleet/archive-worker/package.json
 !fleet/archive-worker/src/wire.ts
 !fleet/archive-worker/container/reader.ts
+!fleet/archive-worker/container/reading.ts

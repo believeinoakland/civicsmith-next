@@ -1,6 +1,6 @@
-// The image's program: a small HTTP server that is sent an archive with each request, lists it or cuts files out of it
-// with the main program's own reader given more memory, and keeps nothing of it afterwards. It reads one archive at a
-// time, since each may need most of the memory there is, and opens no connection of its own.
+// The image's program: a small HTTP server that is sent an archive with each request, has a thread list it or cut files
+// out of it, and keeps nothing of it afterwards. It reads one archive at a time, since each may need most of the memory
+// there is, and opens no connection of its own.
 
 import { createHash } from "node:crypto";
 import { type FileHandle, mkdtemp, open, rm } from "node:fs/promises";
@@ -8,48 +8,26 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  cutPacked,
-  listPacked,
-  type PackedCut,
-  type PackedFormat,
-  type PackedListing,
-  type PackedRow,
-  type RangeSource,
-} from "@civicsmith/found-formats-container";
+import { Worker } from "node:worker_threads";
+import type { PackedFormat } from "@civicsmith/found-formats-container";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { ArchiveRefused, NotReached } from "../contract.ts";
-import {
-  Arriving,
-  ENDED,
-  FRAMES,
-  HEADERS,
-  isDigest,
-  lengthBytes,
-  lengthIn,
-  PATHS,
-  PIECE,
-  READER,
-} from "../src/wire.ts";
-
-/** The memory the decoders are allowed: more than an archive within the published limits can call for. Its windows are
- *  together no larger than the 2 GiB it may unpack to, and a 7z's nested coders add under half a GiB of tables. */
-const WINDOW_BYTES = 3 * 2 ** 30;
+import type { NotReached } from "../contract.ts";
+import { Arriving, HEADERS, isDigest, isFormat, lengthIn, PATHS, READER } from "../src/wire.ts";
+import type { Reading, Said } from "./reading.ts";
 
 /** How long a sender or a taker may stand still before the reader is freed of it. */
-const STALLED_MS = 600_000;
+const STALLED_MS = Number(process.env.STALLED_MS) || 600_000;
 
-/** Over the longest that the rows of one archive come to. */
-const ROWS_MAX = 2 ** 28;
+/** Over the longest that the rows of one archive come to: a name is written twice, once as two digits a byte and once
+ *  as text, whose every byte may take six characters; the rest of a row is under 512. */
+const ROWS_MAX = readBounds.archive.members.standard * (readBounds.archive.name.standard * 8 + 512);
 
-const FORMATS: Readonly<Record<PackedFormat, true>> = {
-  tar: true,
-  "seven-zip": true,
-  gzip: true,
-  bzip2: true,
-  xz: true,
-  zstd: true,
-};
+/** The most the thread may hold in objects and text, in MiB, beside the decoders' windows. A listing of the most files
+ *  with the longest names takes over 2 GiB as it is made, which is more than Node allows by itself. */
+const HEAP_MIB = 3 * 2 ** 10;
+
+/** The most bytes an answer's taker is waited for at once. */
+const TAKEN_AT_ONCE = 2 ** 20;
 
 type Asked = {
   readonly path: typeof PATHS.list | typeof PATHS.cut;
@@ -61,10 +39,12 @@ type Asked = {
 function askedOf(req: IncomingMessage): Asked | null {
   const { pathname: path, searchParams } = new URL(req.url ?? "/", "http://container");
   const digest = searchParams.get("digest");
-  const format = searchParams.get("format") ?? "";
+  const format = searchParams.get("format");
+  const tar = searchParams.get("tar");
   if (req.method !== "POST" || (path !== PATHS.list && path !== PATHS.cut)) return null;
-  if (!isDigest(digest) || !Object.hasOwn(FORMATS, format)) return null;
-  return { path, digest, format: format as PackedFormat, tar: searchParams.get("tar") === "true" };
+  if (!isDigest(digest) || !isFormat(format)) return null;
+  if (path === PATHS.cut && tar !== "true" && tar !== "false") return null;
+  return { path, digest, format, tar: tar === "true" };
 }
 
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
@@ -74,39 +54,59 @@ const headersOf = (type: string): Record<string, string> => ({
   ...(process.env.BUILD ? { [HEADERS.image]: encodeURIComponent(process.env.BUILD) } : {}),
 });
 
-function json(res: ServerResponse, body: object): void {
+function json(res: ServerResponse, body: NotReached): void {
   res.writeHead(200, headersOf("application/json"));
   res.end(JSON.stringify(body));
 }
 
-/** Writes to an answer as fast as it is taken; throws once nobody is there to take it. */
-async function write(res: ServerResponse, ...pieces: readonly Uint8Array[]): Promise<void> {
-  let room = true;
-  for (const piece of pieces) room = res.write(piece);
-  if (res.destroyed) throw new Error("nobody takes the answer");
-  if (room) return;
-  await new Promise<void>((resolve, reject) => {
-    const stalled = setTimeout(() => res.destroy(), STALLED_MS);
-    const settle = (): void => {
+/** The request's bytes, its connection ended where the sender stands still. */
+function arrivingIn(req: IncomingMessage): Arriving {
+  const pieces = req[Symbol.asyncIterator]() as AsyncIterator<Buffer, undefined>;
+  return new Arriving(async () => {
+    const stalled = setTimeout(() => req.destroy(), STALLED_MS);
+    try {
+      return (await pieces.next()).value ?? null;
+    } finally {
       clearTimeout(stalled);
-      res.off("drain", settle).off("close", settle);
-      if (res.destroyed) reject(new Error("nobody takes the answer"));
-      else resolve();
-    };
-    res.on("drain", settle).on("close", settle);
+    }
   });
 }
 
-const encoded = (value: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(value));
-
-function rowsIn(bytes: Uint8Array): readonly PackedRow[] | null {
-  try {
-    const rows: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    // Each row is held to the archive by the cut itself, which takes one of any shape.
-    return Array.isArray(rows) ? rows : null;
-  } catch {
-    return null;
+/** Writes to an answer as fast as it is taken; throws once nobody is there to take it. */
+async function write(res: ServerResponse, bytes: Uint8Array): Promise<void> {
+  for (let at = 0; at < bytes.length; at += TAKEN_AT_ONCE) {
+    if (res.destroyed) throw new Error("nobody takes the answer");
+    if (res.write(bytes.subarray(at, at + TAKEN_AT_ONCE))) continue;
+    await new Promise<void>((resolve) => {
+      const stalled = setTimeout(() => res.destroy(), STALLED_MS);
+      const settle = (): void => {
+        clearTimeout(stalled);
+        res.off("drain", settle).off("close", settle);
+        resolve();
+      };
+      res.on("drain", settle).on("close", settle);
+    });
   }
+}
+
+/** The rows that open a request, or null where they are more than any archive's. */
+async function rowsOf(arriving: Arriving): Promise<Uint8Array<ArrayBuffer> | null> {
+  const pieces: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const length = lengthIn(await arriving.take(4));
+    if (length === 0) break;
+    size += length;
+    if (size > ROWS_MAX) return null;
+    pieces.push(await arriving.take(length));
+  }
+  const rows = new Uint8Array(size);
+  let at = 0;
+  for (const piece of pieces) {
+    rows.set(piece, at);
+    at += piece.length;
+  }
+  return rows;
 }
 
 /** Keeps the archive that follows in a file; answers its size, or null where it does not hold to its digest. */
@@ -122,81 +122,57 @@ async function receive(arriving: Arriving, file: FileHandle, digest: string): Pr
   }
 }
 
-/** The file by ranges, for as long as the answer is wanted. */
-const sourceOf = (file: FileHandle, size: number, res: ServerResponse): RangeSource => ({
-  size,
-  async read(offset, length) {
-    if (res.destroyed) throw new Error("nobody takes the answer");
-    const bytes = Buffer.allocUnsafe(length);
-    let had = 0;
-    while (had < length) {
-      const { bytesRead } = await file.read(bytes, had, length - had, offset + had);
-      if (bytesRead === 0) break;
-      had += bytesRead;
-    }
-    return bytes.subarray(0, had);
-  },
-});
-
-const UNAVAILABLE: NotReached = { ok: false, code: "reader-unavailable" };
-
-async function listed(source: RangeSource, format: PackedFormat): Promise<PackedListing | ArchiveRefused | NotReached> {
-  const listing = await listPacked(source, format, { windowBytes: WINDOW_BYTES });
-  if (listing.ok) return listing;
-  // canon:k2b07q — An archive that needs more memory than the main program has is read in a container, and until then waits and says so
-  if (listing.code === "over-inline-bound") {
-    const { key, standard } = readBounds.archive.unpacked_bytes;
-    return { ok: false, code: "over-limit", key: key as "limit.archive.unpacked_bytes", limit: standard, final: true };
-  }
-  if (listing.code === "archive-ambiguous" || listing.code === "over-limit") return listing;
-  // The file is this program's own copy, so one it cannot read is its own failure.
-  return listing.code === "source-unreadable" ? UNAVAILABLE : { ok: false, code: listing.code };
-}
-
-/** Cuts the rows, a frame at a time. The files are asked for by hand: a loop left early would have the reader unpack
- *  the rest of the file under way for nobody. */
-async function cut(source: RangeSource, asked: Asked, rows: readonly PackedRow[], res: ServerResponse): Promise<void> {
-  res.writeHead(200, headersOf(FRAMES));
-  const members = cutPacked(source, asked, rows, { windowBytes: WINDOW_BYTES })[Symbol.asyncIterator]();
-  for (let member = await members.next(); !member.done; member = await members.next()) {
-    const chunks = member.value.chunks[Symbol.asyncIterator]();
-    for (let chunk = await chunks.next(); !chunk.done; chunk = await chunks.next())
-      if (chunk.value.length > 0)
-        await write(res, Uint8Array.of(PIECE, ...lengthBytes(chunk.value.length)), chunk.value);
-    let ending: PackedCut = await member.value.done;
-    // A row that asks for so much is of no listing, which would have refused the archive.
-    if (!ending.ok && ending.code === "over-inline-bound")
-      ending = { ok: false, code: "row-invalid", index: ending.index };
-    const said = encoded(ending);
-    await write(res, Uint8Array.of(ENDED, ...lengthBytes(said.length)), said);
+/** Has a thread read the archive and passes its answer on as it is taken. The thread ends with its answer, or as soon
+ *  as nobody is there to take one, and its memory with it. */
+async function read(reading: Reading, res: ServerResponse): Promise<void> {
+  if (res.destroyed) throw new Error("nobody takes the answer");
+  const thread = new Worker(new URL("./reading.ts", import.meta.url), {
+    workerData: reading,
+    resourceLimits: { maxOldGenerationSizeMb: HEAP_MIB },
+    transferList: reading.rows === null ? [] : [reading.rows.buffer as ArrayBuffer],
+  });
+  const end = (): void => void thread.terminate();
+  res.on("close", end);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      thread.on("message", (said: Said) => {
+        if (typeof said === "string") res.writeHead(200, headersOf(said));
+        else write(res, said).then(() => thread.postMessage(null), reject);
+      });
+      thread.on("error", reject);
+      thread.on("exit", (code) => (code === 0 ? resolve() : reject(new Error("the reading was ended"))));
+    });
+  } finally {
+    res.off("close", end);
+    await thread.terminate();
   }
 }
 
-/** Does what is asked with the archive that arrives, and answers what is left to say once the archive is gone again:
- *  an answer in JSON, or null after a cut, whose frames are all written. */
-async function work(asked: Asked, req: IncomingMessage, res: ServerResponse): Promise<object | null> {
-  const pieces = req[Symbol.asyncIterator]() as AsyncIterator<Buffer, undefined>;
-  const arriving = new Arriving(async () => (await pieces.next()).value ?? null);
-  const length = lengthIn(await arriving.take(4));
-  const malformed: NotReached = { ok: false, code: "request-malformed" };
-  const rows = asked.path === PATHS.list ? [] : length > ROWS_MAX ? null : rowsIn(await arriving.take(length));
+/** Does what is asked with the archive that arrives. Answers a refusal, or null once the thread's answer is written;
+ *  either way the archive is gone again, and the answer is left to be ended. */
+async function work(asked: Asked, req: IncomingMessage, res: ServerResponse): Promise<NotReached | null> {
+  const arriving = arrivingIn(req);
+  const rows = await rowsOf(arriving);
   if (rows === null) {
     // An answer sent over bytes still arriving might not be read, so they are let pass first.
     while ((await arriving.some(2 ** 20)) !== null);
-    return malformed;
+    return { ok: false, code: "request-malformed" };
   }
   const folder = await mkdtemp(join(tmpdir(), "archive-"));
-  let file: FileHandle | null = null;
   try {
-    file = await open(join(folder, "archive"), "wx+");
-    const size = await receive(arriving, file, asked.digest);
-    if (size === null) return { ok: false, code: "digest-mismatch" } satisfies NotReached;
-    const source = sourceOf(file, size, res);
-    if (asked.path === PATHS.list) return await listed(source, asked.format);
-    await cut(source, asked, rows, res);
+    const path = join(folder, "archive");
+    const file = await open(path, "wx");
+    let size: number | null;
+    try {
+      size = await receive(arriving, file, asked.digest);
+    } finally {
+      await file.close();
+    }
+    if (size === null) return { ok: false, code: "digest-mismatch" };
+    const { format, tar } = asked;
+    await read({ path, size, format, tar, rows: asked.path === PATHS.cut ? rows : null }, res);
     return null;
   } finally {
-    await file?.close();
     await rm(folder, { recursive: true, force: true });
   }
 }
@@ -205,28 +181,35 @@ let reading = false;
 
 async function answer(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const asked = askedOf(req);
-  if (asked === null) return json(res, { ok: false, code: "request-malformed" } satisfies NotReached);
-  if (reading) return json(res, { ok: false, code: "reader-busy" } satisfies NotReached);
+  if (asked === null) return json(res, { ok: false, code: "request-malformed" });
+  if (reading) return json(res, { ok: false, code: "reader-busy" });
   reading = true;
-  let last: object | null = UNAVAILABLE;
+  let refusal: NotReached | null = { ok: false, code: "reader-unavailable" };
   try {
-    last = await work(asked, req, res);
+    refusal = await work(asked, req, res);
   } catch (why) {
     // A caller gone, a disk that is full, memory that was not to be had: a cut under way breaks off, for its taker to see.
     if (!res.destroyed) console.error(JSON.stringify({ code: "reader-failed", error: (why as Error)?.name }));
     if (res.headersSent) res.destroy();
   }
-  // The memory of one archive is given back before the next asks for as much again.
-  globalThis.gc?.();
   // Free before the answer ends, since whoever asked may ask for more the moment it does.
   reading = false;
   if (res.destroyed) return;
-  if (last === null) res.end();
-  else json(res, last);
+  if (refusal === null) res.end();
+  else json(res, refusal);
 }
 
 const server = createServer((req, res) => void answer(req, res));
-server.requestTimeout = STALLED_MS;
+// It bounds a request's whole time, and an archive may take long to arrive as long as it keeps arriving.
+server.requestTimeout = 0;
 server.listen(Number(process.env.PORT), () => {
   console.log(JSON.stringify({ code: "listening", port: (server.address() as AddressInfo).port }));
+});
+
+// canon:sppjdb — The seven fleet members: what each does, what it reads, and how it runs
+// The platform puts the container to sleep, or replaces it, by this signal, which the first process of a container
+// ignores unless it listens for it. An answer under way is finished first, and its connection not kept for another.
+process.on("SIGTERM", () => {
+  server.keepAliveTimeout = 1;
+  server.close(() => process.exit(0));
 });

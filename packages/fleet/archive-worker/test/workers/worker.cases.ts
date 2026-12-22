@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import type { PackedListing, PackedRow } from "@civicsmith/found-formats-container";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type ArchiveWorkerBinding, archiveWorker, type StoredArchive } from "../../contract.ts";
-import { ENDED, FRAMES, HEADERS, lengthBytes, lengthIn, PIECE, READER } from "../../src/wire.ts";
+import { Arriving, ENDED, FRAMES, HEADERS, lengthBytes, lengthIn, PIECE, READER } from "../../src/wire.ts";
 import worker, { ArchiveReader, type Env } from "../../src/worker.ts";
 
 const row: PackedRow = {
@@ -33,7 +33,7 @@ const digestOf = async (bytes: Uint8Array): Promise<string> =>
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 
-async function stored(files: R2Bucket, name: string, size: number): Promise<StoredArchive> {
+async function stored(files: R2Bucket, name: string, size: number): Promise<{ key: string; digest: string }> {
   const bytes = new Uint8Array(size).fill(size % 251);
   await files.put(name, bytes);
   return { key: name, digest: await digestOf(bytes) };
@@ -46,8 +46,15 @@ function classOf(answer: () => Response, sent: Sent[] = []): DurableObjectNamesp
   const get = (instance: string) => ({
     async fetch(request: Request) {
       const bytes = new Uint8Array(await request.arrayBuffer());
-      const start = 4 + lengthIn(bytes);
-      const rows = start === 4 ? null : JSON.parse(new TextDecoder().decode(bytes.subarray(4, start)));
+      const decoder = new TextDecoder();
+      let text = "";
+      let start = 0;
+      for (let length = -1; length !== 0; ) {
+        length = lengthIn(bytes.subarray(start));
+        start += 4 + length;
+        text += decoder.decode(bytes.subarray(start - length, start), { stream: true });
+      }
+      const rows = text === "" ? null : JSON.parse(text);
       const { pathname, search } = new URL(request.url);
       sent.push({ instance, address: pathname + search, rows, archive: await digestOf(bytes.subarray(start)) });
       return answer();
@@ -67,6 +74,7 @@ const over = (env: Env) => {
   return archiveWorker(bound({ fetch } as unknown as Fetcher));
 };
 const by = { build: "1.0.0", image: "2.0.0" };
+const uploaded = { key: "limit.archive.uploaded_bytes", limit: 524_288_000, final: true };
 const nobody = { build: "1.0.0", image: null };
 
 export const Cases = casesObject({
@@ -142,12 +150,7 @@ export const Cases = casesObject({
     assert.deepEqual(await on(failing).list(archive, "xz"), refusal("file-unreadable"));
     // canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
     const sized = (size: number) => ({ get: async () => ({ size, body: new Blob(["x"]).stream() }) });
-    assert.deepEqual(await on(sized(524_288_001)).list(archive, "xz"), {
-      ...refusal("over-limit"),
-      key: "limit.archive.uploaded_bytes",
-      limit: 524_288_000,
-      final: true,
-    });
+    assert.deepEqual(await on(sized(524_288_001)).list(archive, "xz"), { ...refusal("over-limit"), ...uploaded });
     assert.deepEqual(sent, []);
     assert.ok((await on(sized(524_288_000)).list(archive, "xz")).ok);
   },
@@ -194,12 +197,148 @@ export const Cases = casesObject({
     }
   },
 
+  // canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
+  "an archive held in parts is sent as one, and a part that is not held, or is another's, is named": async (
+    _state,
+    env,
+  ) => {
+    const sizes = [2_000_000, 1, 1_000_000];
+    const bytes = new Uint8Array(3_000_001).map((_, i) => i % 251);
+    const parts: { key: string; size: number }[] = [];
+    let at = 0;
+    for (const size of sizes) {
+      const part = { key: `part ${parts.length}`, size };
+      await env.FILES.put(part.key, bytes.subarray(at, at + size));
+      parts.push(part);
+      at += size;
+    }
+    const digest = await digestOf(bytes);
+    const sent: Sent[] = [];
+    const parted = over({ CAPTURES: env.FILES, READER: classOf(json(listing), sent), VERSION: "1.0.0" });
+    assert.ok((await parted.list({ parts, digest }, "xz")).ok);
+    assert.deepEqual(
+      sent.map((s) => s.archive),
+      [digest],
+    );
+
+    const [first, second, third] = parts as [(typeof parts)[0], (typeof parts)[0], (typeof parts)[0]];
+    const refusal = (code: string) => ({ ok: false, ...nobody, code });
+    const gone = { key: "gone", size: 5 };
+    const wrong: [parts: typeof parts, refusal: object][] = [
+      [[gone, second], { ...refusal("part-not-found"), part: 0 }],
+      [[first, second, gone, gone], { ...refusal("part-not-found"), part: 2 }],
+      [[first, { ...second, size: 2 }, third], refusal("digest-mismatch")],
+      [[first, { ...third, size: 524_288_000 }], { ...refusal("over-limit"), ...uploaded }],
+      [[], refusal("request-malformed")],
+      [[{ ...first, size: 0 }], refusal("request-malformed")],
+    ];
+    for (const [given, answer] of wrong) assert.deepEqual(await parted.list({ parts: given, digest }, "xz"), answer);
+    assert.equal(sent.length, 1);
+  },
+
+  "a request that is none is refused before the archive is read or the container is woken": async (_state, env) => {
+    const archive = await stored(env.FILES, "unread", 10);
+    let calls = 0;
+    const touched = () => {
+      calls++;
+      throw new Error("touched");
+    };
+    const store = { get: touched } as unknown as R2Bucket;
+    const on = over({ CAPTURES: store, READER: classOf(touched), VERSION: "1.0.0" });
+    const malformed = { ok: false, ...nobody, code: "request-malformed" };
+    assert.deepEqual(await on.list(archive, "rar" as "xz"), malformed);
+    assert.deepEqual(await on.list({ ...archive, parts: [] } as unknown as StoredArchive, "xz"), malformed);
+    assert.deepEqual(await on.list(null as unknown as StoredArchive, "xz"), malformed);
+    assert.deepEqual(await on.cut(archive, { format: "xz", tar: 1 as unknown as boolean }, []), malformed);
+    // Rows are kept and read back, so they may come as anything.
+    for (const rows of [null, undefined, {}, "[]", [{ ...row, size: 1n }]])
+      assert.deepEqual(await on.cut(archive, listing, rows as unknown as PackedRow[]), malformed);
+    assert.equal(calls, 0);
+  },
+
+  "rows too many to hold go to the container as they come": async (_state, env) => {
+    const archive = await stored(env.FILES, "rows", 10);
+    const rows = JSON.stringify(Array.from({ length: 60 }, () => "r".repeat(100_000)));
+    const line = `${JSON.stringify({ ...archive, format: "xz", tar: true })}\n`;
+    const text = new TextEncoder().encode(line + rows);
+    // The rest of the rows is written only once the container has the first of them.
+    let begun = () => {};
+    const hasBegun = new Promise<void>((resolve) => {
+      begun = resolve;
+    });
+    let at = 0;
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        if (at > 1_000_000) await hasBegun;
+        controller.enqueue(text.slice(at, at + 700_000));
+        at += 700_000;
+        if (at >= text.length) controller.close();
+      },
+    });
+    let got = "";
+    const get = () => ({
+      async fetch(request: Request) {
+        const reader = (request.body as ReadableStream<Uint8Array>).getReader();
+        const arriving = new Arriving(async () => (await reader.read()).value ?? null);
+        const decoder = new TextDecoder();
+        for (;;) {
+          const length = lengthIn(await arriving.take(4));
+          if (length === 0) break;
+          got += decoder.decode(await arriving.take(length), { stream: true });
+          begun();
+        }
+        assert.equal((await arriving.take(10)).length, 10);
+        return json({ ok: false, code: "reader-busy" })();
+      },
+    });
+    const READER = { idFromName: (name: string) => name, get } as unknown as DurableObjectNamespace;
+    const request = new Request("https://archive-worker/cut", { method: "POST", body });
+    const answer = await worker.fetch(request as Parameters<typeof worker.fetch>[0], {
+      CAPTURES: env.FILES,
+      READER,
+    });
+    assert.deepEqual(await answer.json(), { ok: false, code: "reader-busy" });
+    assert.ok(got === rows);
+  },
+
   // canon:qjapzr — A fleet member holds no record and writes nothing to it
+  "of the file store the Worker asks only for files, and leaves it as it was": async (_state, env) => {
+    const archive = await stored(env.FILES, "untouched", 100);
+    const held = async () =>
+      (await env.FILES.list()).objects.map(({ key, version, uploaded }) => [key, version, uploaded.getTime()]);
+    const before = await held();
+    const used = new Set<PropertyKey>();
+    const CAPTURES = new Proxy(env.FILES, {
+      get(files, name) {
+        used.add(name);
+        const value: unknown = Reflect.get(files, name, files);
+        return typeof value === "function" ? value.bind(files) : value;
+      },
+    });
+    assert.ok((await over({ CAPTURES, READER: classOf(json(listing)) }).list(archive, "xz")).ok);
+    const framed = () => new Response(new Blob([]).stream(), { headers: said(FRAMES) });
+    const answer = await over({ CAPTURES, READER: classOf(framed) }).cut(archive, listing, [row]);
+    assert.ok(answer.ok);
+    for await (const { done } of answer.members) await done;
+    assert.deepEqual([...used], ["get"]);
+    assert.deepEqual(await held(), before);
+  },
+
   "the container is started with no internet access": async (state) => {
-    const container = { running: false, getTcpPort: () => ({}), monitor: () => new Promise(() => {}) };
-    // The test runtime starts no containers, so the object is given one that only says it is there.
+    const started: unknown[] = [];
+    // The test runtime starts no containers, so the object is given one that notes how it is started.
+    const container = {
+      running: false,
+      start(options: unknown) {
+        started.push(options);
+        this.running = true;
+      },
+      getTcpPort: () => ({ fetch: async () => new Response("up") }),
+      monitor: () => new Promise(() => {}),
+    };
     Object.defineProperty(state, "container", { value: container });
     const reader = new ArchiveReader(state as never, {});
-    assert.equal(reader.enableInternet, false);
+    assert.equal(await (await reader.fetch(new Request("http://container/list"))).text(), "up");
+    assert.deepEqual(started, [{ enableInternet: false }]);
   },
 });

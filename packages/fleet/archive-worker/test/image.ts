@@ -8,7 +8,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } fro
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ArchiveWorker, StoredArchive } from "../contract.ts";
+import type { ArchivePart, ArchiveWorker } from "../contract.ts";
 import { archiveWorker } from "../contract.ts";
 import { type Deps, handle } from "../src/handler.ts";
 
@@ -33,21 +33,30 @@ function layOut(root: string): string {
 
 export interface Image {
   readonly address: string;
+  /** Where it keeps an archive while it reads it. */
+  readonly folder: string;
   /** The archives it holds. */
   readonly held: () => string[];
   readonly program: ChildProcess;
   readonly stop: () => void;
 }
 
-/** Runs the image's program on a port of its own choosing. */
-export async function startImage(build: string): Promise<Image> {
+/** Runs the image's program on a port of its own choosing, with the time a caller may stand still where one is given. */
+export async function startImage(build: string, stalledMs?: number): Promise<Image> {
   const root = mkdtempSync(join(tmpdir(), "archive-worker-"));
   const [command = "", ...args] = JSON.parse(lines("CMD")[0] ?? "[]") as string[];
   const files = join(root, "tmp");
   mkdirSync(files);
   const program = spawn(command, args, {
     cwd: layOut(root),
-    env: { PATH: process.env.PATH, PORT: "0", BUILD: build, TMPDIR: files, NODE_NO_WARNINGS: "1" },
+    env: {
+      PATH: process.env.PATH,
+      PORT: "0",
+      BUILD: build,
+      TMPDIR: files,
+      NODE_NO_WARNINGS: "1",
+      ...(stalledMs === undefined ? {} : { STALLED_MS: String(stalledMs) }),
+    },
     stdio: ["ignore", "pipe", "inherit"],
   });
   const port = await new Promise<number>((resolve, reject) => {
@@ -56,6 +65,7 @@ export async function startImage(build: string): Promise<Image> {
   });
   return {
     address: `http://127.0.0.1:${port}`,
+    folder: files,
     held: () => readdirSync(files),
     program,
     stop() {
@@ -85,10 +95,20 @@ export function memoryStore() {
   } as unknown as R2Bucket;
   return {
     store,
-    put(bytes: Uint8Array): StoredArchive {
+    put(bytes: Uint8Array): { key: string; digest: string } {
       const digest = sha256(bytes);
       held.set(`files/${digest}`, new Uint8Array(bytes));
       return { key: `files/${digest}`, digest };
+    },
+    /** Puts it in three files, and none under the key of the whole. */
+    putInParts(bytes: Uint8Array): { parts: ArchivePart[]; digest: string } {
+      const cuts = [0, 1000, 1001, bytes.length];
+      const parts = cuts.slice(1).map((end, part) => {
+        const piece = new Uint8Array(bytes.subarray(cuts[part], end));
+        held.set(`parts/${part}`, piece);
+        return { key: `parts/${part}`, size: piece.length };
+      });
+      return { parts, digest: sha256(bytes) };
     },
   };
 }

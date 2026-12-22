@@ -10,7 +10,7 @@ COPY found/formats-container/package.json found/formats-container/contract.ts fo
 COPY found/formats-container/src found/formats-container/src
 COPY fleet/archive-worker/package.json fleet/archive-worker/
 COPY fleet/archive-worker/src/wire.ts fleet/archive-worker/src/
-COPY fleet/archive-worker/container/reader.ts fleet/archive-worker/container/
+COPY fleet/archive-worker/container/reader.ts fleet/archive-worker/container/reading.ts fleet/archive-worker/container/
 # Node finds each package by its name, and runs it as it is, stripping its types: it does so only for a file whose real
 # place is outside node_modules, so the names are links.
 RUN mkdir -p node_modules/@civicsmith && ln -s ../../found/runtime-limits node_modules/@civicsmith/found-runtime-limits && ln -s ../../found/formats-container node_modules/@civicsmith/found-formats-container
@@ -18,4 +18,4 @@ ARG BUILD=
 ENV NODE_ENV=production PORT=8080 BUILD=$BUILD
 USER node
 EXPOSE 8080
-CMD ["node", "--expose-gc", "fleet/archive-worker/container/reader.ts"]
+CMD ["node", "fleet/archive-worker/container/reader.ts"]

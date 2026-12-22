@@ -23,6 +23,7 @@ import type {
   NotListed,
   NotReached,
   RouteUnknown,
+  StoredArchive,
   Unanswered,
   WorkerVersion,
 } from "../contract.ts";
@@ -50,7 +51,9 @@ type Table<Code extends string> = Readonly<Record<Code, true>>;
 const isIn = (table: Readonly<Record<string, true>>, v: unknown): boolean =>
   typeof v === "string" && Object.hasOwn(table, v);
 
-type Bare<R> = R extends { readonly code: infer Code extends string } ? Exclude<Code, "over-limit"> : never;
+type Bare<R> = R extends { readonly code: infer Code extends string }
+  ? Exclude<Code, "over-limit" | "part-not-found">
+  : never;
 
 const NOT_REACHED: Table<Bare<NotReached>> = {
   "request-malformed": true,
@@ -114,8 +117,11 @@ const HEX = /^([0-9a-f]{2})*$/;
 const isOver = (given: Fields, isKey: (key: unknown) => boolean): boolean =>
   given.code === "over-limit" && isKey(given.key) && isCount(given.limit) && given.final === true;
 
-const isNotReached = (given: Fields): boolean =>
-  given.ok === false && (isIn(NOT_REACHED, given.code) || isOver(given, (key) => key === UPLOADED));
+const isNotReached = (given: Fields, asked: StoredArchive | null): boolean =>
+  given.ok === false &&
+  (isIn(NOT_REACHED, given.code) ||
+    (given.code === "part-not-found" && isCount(given.part) && given.part < (asked?.parts?.length ?? 0)) ||
+    isOver(given, (key) => key === UPLOADED));
 
 const isRefused = (given: Fields): boolean =>
   given.ok === false &&
@@ -160,16 +166,44 @@ const isVersion = (given: Fields): boolean =>
 function isEnding(given: unknown, row: PackedRow, size: number): given is PackedCut {
   if (!isFields(given)) return false;
   if (given.ok === true)
-    return isDigest(given.sha256) && isCrc(given.crc32) && given.size === size && row.size === size;
+    return (
+      isDigest(given.sha256) &&
+      isCrc(given.crc32) &&
+      given.size === size &&
+      // canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
+      row.verdict === "ok" &&
+      row.size === size &&
+      (row.crc32 === null || row.crc32 === given.crc32)
+    );
   // A row that is none has no place of its own to name.
   const index = isCount(row?.index) ? row.index : null;
   if (given.ok !== false || given.index !== index) return false;
   return isIn(UNCUT, given.code) || (given.code === "member-corrupt" && isIn(CORRUPT, given.detail));
 }
 
-/** The files of `rows`, as the frames of `body` bring them. The rows were sent in this order. */
-async function* membersOf(body: AnswerBody, rows: readonly PackedRow[]): AsyncGenerator<PackedMember, void, void> {
+type Reader = ReturnType<AnswerBody["getReader"]>;
+
+/** The files of `rows`, as the frames of `body` bring them, given once. */
+function membersOf(body: AnswerBody, rows: readonly PackedRow[]): AsyncIterable<PackedMember> {
   const reader = body.getReader();
+  const members = framed(reader, rows);
+  let begun = false;
+  const given: AsyncIterator<PackedMember, void, void> = {
+    next() {
+      begun = true;
+      return members.next();
+    },
+    async return() {
+      // A generator that has not begun ends without running its `finally`, and the container would stay held.
+      if (!begun) await reader.cancel().catch(() => {});
+      return members.return();
+    },
+  };
+  return { [Symbol.asyncIterator]: () => given };
+}
+
+/** The files of `rows`, read from their frames. The rows were sent in this order. */
+async function* framed(reader: Reader, rows: readonly PackedRow[]): AsyncGenerator<PackedMember, void, void> {
   const arriving = new Arriving(async () => {
     const { done, value } = await reader.read();
     return done ? null : (value ?? new Uint8Array(0));
@@ -236,9 +270,41 @@ async function* membersOf(body: AnswerBody, rows: readonly PackedRow[]): AsyncGe
   }
 }
 
-const stated = (value: string | null): string | null => (value === null ? null : decodeURIComponent(value));
-
 type Response = Awaited<ReturnType<ArchiveWorkerBinding["fetch"]>>;
+
+/** Who the headers say answered, or null where a build is written as none is. */
+function whoIn({ headers }: Response): AnsweredBy | null {
+  const stated = (name: string): string | null => {
+    const value = headers.get(name);
+    return value === null ? null : decodeURIComponent(value);
+  };
+  try {
+    return { build: stated(HEADERS.build), image: stated(HEADERS.image) };
+  } catch {
+    return null;
+  }
+}
+
+/** Lets go of an answer nobody will read, so that whoever sends it stops. */
+async function dropped({ body }: Response): Promise<void> {
+  await body
+    ?.getReader()
+    .cancel()
+    .catch(() => {});
+}
+
+/** A request's body, or none where what the caller gave cannot be written as one: the worker then answers, and says who
+ *  it is, that the request is malformed. */
+function written(write: () => string): string {
+  try {
+    return write();
+  } catch {
+    return "";
+  }
+}
+
+const lineOf = ({ key, parts, digest }: StoredArchive, format: PackedFormat, tar?: boolean): string =>
+  `${JSON.stringify({ key, parts, digest, format, tar })}\n`;
 
 export function archiveWorker(binding: ArchiveWorkerBinding | null | undefined): ArchiveWorker {
   /** Sends one request and gives what `take` makes of an answer of ours, or, where it makes nothing of it, says so. */
@@ -253,50 +319,52 @@ export function archiveWorker(binding: ArchiveWorkerBinding | null | undefined):
       const response = await binding.fetch(`https://${WORKER}${path}`, init);
       const { status, headers } = response;
       if (headers.get(HEADERS.by) !== WORKER) {
-        await response.body
-          ?.getReader()
-          .cancel()
-          .catch(() => {});
+        await dropped(response);
         return status === 200 ? unreadable : { ok: false, code: "worker-unreachable", status };
       }
-      const by = { build: stated(headers.get(HEADERS.build)), image: stated(headers.get(HEADERS.image)) };
-      if (headers.get("content-type") === FRAMES) return take(response, by, null) ?? unreadable;
+      const by = whoIn(response);
+      const framed = headers.get("content-type") === FRAMES;
+      const taken = framed && by !== null ? take(response, by, null) : null;
+      if (taken !== null) return taken;
+      if (framed || by === null) {
+        await dropped(response);
+        return unreadable;
+      }
       const given: unknown = await response.json();
       if (!isFields(given)) return unreadable;
       if (given.ok === false && given.code === "route-unknown") return { ...by, ok: false, code: "route-unknown" };
       return take(response, by, given) ?? unreadable;
     } catch (failure) {
-      // A body that arrived whole and is not JSON is a parse error, and a build that is none a malformed address;
-      // anything else means that no answer arrived.
-      if (failure instanceof SyntaxError || failure instanceof URIError) return unreadable;
+      // A body that arrived whole and is not JSON is a parse error; anything else means that no answer arrived.
+      if (failure instanceof SyntaxError) return unreadable;
       return { ok: false, code: "worker-unreachable", status: null };
     }
   }
 
-  const query = (fields: Readonly<Record<string, string>>): string => new URLSearchParams(fields).toString();
-
   return {
-    list: ({ key, digest }, format) =>
+    list: (archive, format) =>
       ask<Listed | Exclude<NotListed, Unanswered>>(
-        `${PATHS.list}?${query({ key, digest, format })}`,
-        { method: "POST" },
+        PATHS.list,
+        { method: "POST", body: written(() => lineOf(archive, format)) },
         (_response, by, given) => {
           if (given === null) return null;
           if (isListing(given, format)) return { ...by, ok: true, listing: given as unknown as PackedListing };
-          if (!isNotReached(given) && !isRefused(given)) return null;
+          if (!isNotReached(given, archive) && !isRefused(given)) return null;
           return { ...(given as unknown as NotReached | ArchiveRefused), ...by };
         },
       ),
-    cut: ({ key, digest }, { format, tar }, rows) => {
-      const inOrder = [...rows].sort((a, b) => (a?.index ?? -1) - (b?.index ?? -1));
-      return ask<Cutting | Exclude<NotCut, Unanswered>>(
-        `${PATHS.cut}?${query({ key, digest, format, tar: String(tar) })}`,
-        { method: "POST", body: JSON.stringify(inOrder) },
-        ({ body }, by, given) => {
-          if (given === null) return body && { ...by, ok: true, members: membersOf(body, inOrder) };
-          return isNotReached(given) ? { ...(given as unknown as NotReached), ...by } : null;
-        },
-      );
+    cut(archive, of, rows) {
+      let inOrder: readonly PackedRow[] = [];
+      // The rows may have been kept and read back, so they may be anything.
+      const body = written(() => {
+        if (!Array.isArray(rows)) return "";
+        inOrder = [...rows].sort((a, b) => (a?.index ?? -1) - (b?.index ?? -1));
+        return lineOf(archive, of.format, of.tar) + JSON.stringify(inOrder);
+      });
+      return ask<Cutting | Exclude<NotCut, Unanswered>>(PATHS.cut, { method: "POST", body }, (response, by, given) => {
+        if (given === null) return response.body && { ...by, ok: true, members: membersOf(response.body, inOrder) };
+        return isNotReached(given, archive) ? { ...(given as unknown as NotReached), ...by } : null;
+      });
     },
     version: () =>
       ask<WorkerVersion>(PATHS.version, { method: "GET" }, (_response, by, given) =>

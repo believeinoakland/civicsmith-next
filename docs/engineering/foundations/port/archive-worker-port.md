@@ -52,3 +52,30 @@ None open on `18z6y5`. The two open on `0ctfxz` (`nbsknnvft`, `njqbyymfk`) belon
 ## Questions
 
 None. The canon settled what was asked.
+
+## Fixes
+
+After the blind verification (`archive-worker-verify.md`), 22 December 2026. Twelve findings: 12 fixed, 0 rejected.
+
+- **V1, fixed.** The program listens for SIGTERM, finishes the answer under way and exits with 0. The test tells that exit from an end by the signal. That Cloudflare runs the `CMD` as process 1 is still not shown.
+- **V2, fixed.** `return()` before the first file cancels the answer, and the reader is free. The contract says that a caller who wants none of the files calls it.
+- **V3, fixed.** The archive is read in a thread of its own (`container/reading.ts`), so the server answers `reader-busy` at once, and ends the thread, with its memory, when the caller leaves. A decoder has no place to pause for the server, so a pause within one thread would have meant changing `found/formats-container`.
+- **V4, fixed here; its cause is below.** The Worker passes the rows on in pieces and never holds them. `ROWS_MAX` is worked out from the published limits (333 MB). Tried by hand with the verifier's archive: 329,506,754 characters of rows, listed and all 10,000 files cut. The thread is allowed 3 GiB of heap, since Node's own 2 GiB was too little to list it.
+- **V5, fixed.** The Worker holds the request to a key or parts, a digest, a known format, a `tar` that is true or false and the opening of a list, before it reads the store or wakes the container. The client sends rows only as a whole list.
+- **V6, fixed.** Whatever cannot be written as a request is sent as an empty one, so the Worker answers `request-malformed` and says who it is. A missing archive is met the same way.
+- **V7, fixed.** The limit is on each wait for the next bytes, and `requestTimeout` is off. An answer is also written in pieces of 1 MiB, so a slow taker of a large listing is not let go.
+- **V8, fixed.** An archive may be named by `parts`, as in `fleet/pdf-worker`, and `part-not-found` names the first that is missing.
+- **V9, fixed.** An ending with `ok: true` is held to the row's verdict and CRC.
+- **V10, fixed.** Every answer that is not read is cancelled, one with a malformed build included.
+- **V11, fixed.** Each has a test. `STALLED_MS` sets the time limit; without it, it is ten minutes.
+- **V12, fixed.** The test records what the Worker calls on the file store (`get` alone) and compares the store before and after. The test of internet access now sees what the container is started with.
+
+**Contract changes**, with no package yet using any of them: `StoredArchive` takes `key` or `parts`, with the new `ArchivePart`; `NotReached` gains `part-not-found` (V8). The words of `request-malformed`, `file-not-found`, `digest-mismatch`, `list` and `cut` say more.
+
+**Memory by hand again**, since the thread changed it: the 2 GiB XZ stating a 4 GiB dictionary, listed and cut twice, digests equal, 17 s and 57 s as before. The peak over the whole run, which began with the archive of long names, was 3.45 GiB; that archive alone reached 3.10 GiB.
+
+**`found/formats-container` must change** (not touched here). Its TAR reader does not count a name repeated by a global header against `limit.archive.directory`, so a 5 MB TAR lists to over 120 MB. And `hex` in `src/images.ts` builds each `nameRaw` two characters at a time, which cost 2.3 GB of heap for that archive where the result takes 130 MB. The main program, which reads a plain TAR itself, would run out of memory at either; here, such names together with a window near 2 GiB could pass the container's 4 GiB.
+
+**`fleet/file-scanner`**: its two images start `node` by `CMD` with no SIGTERM handler, as V1 found here.
+
+The section "Done" above speaks of one program in the container; it is now a server and a thread. `intake/capture` treats `part-not-found` as it does `file-not-found`.

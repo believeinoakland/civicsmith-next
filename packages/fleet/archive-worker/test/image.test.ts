@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { after, before, test } from "node:test";
-import { gzipSync } from "node:zlib";
+import { setTimeout as pause } from "node:timers/promises";
+import { gzipSync, zstdCompressSync } from "node:zlib";
 import {
   cutPacked,
   listPacked,
@@ -13,10 +14,10 @@ import {
   type PackedMember,
 } from "@civicsmith/found-formats-container";
 import type { ArchiveWorker, Cutting, Listed, StoredArchive } from "../contract.ts";
-import { ledger, note, sevenZip, tarXz, zst } from "./archives.ts";
+import { ledger, note, sevenZip, tarNamed, tarXz, zst } from "./archives.ts";
 import { type Image, memoryStore, readerOf, startImage, workerOver } from "./image.ts";
 
-const { store, put } = memoryStore();
+const { store, put, putInParts } = memoryStore();
 let image: Image;
 let worker: ArchiveWorker;
 
@@ -143,7 +144,10 @@ test("a row that is not a listing's, or no file, is refused by its code, and one
 });
 
 test("an archive is refused by the codes the main program's reader has", async () => {
+  const longName = { code: "over-limit", key: "limit.archive.name", limit: 4096, final: true };
+  assert.equal((await listed(put(tarNamed(4096)), "tar")).entries[0]?.name?.length, 4096);
   const refusals: readonly (readonly [bytes: Buffer, format: PackedFormat, refusal: object])[] = [
+    [tarNamed(4097), "tar", longName],
     [note, "xz", { code: "not-the-format" }],
     [tarXz.subarray(0, 4000), "xz", { code: "archive-truncated" }],
     [Buffer.concat([tarXz, note]), "xz", { code: "archive-ambiguous", detail: "data-after-end" }],
@@ -167,6 +171,41 @@ test("only what unpacks to more than the published limit can need more memory th
     limit: 2 ** 31,
     final: true,
   });
+  // No listing gives a row of it, so one made up is no row of the archive.
+  const row = {
+    index: 0,
+    nameRaw: "",
+    name: null,
+    nameEncoding: null,
+    nameShared: 1,
+    pathUnsafe: false,
+    kind: "file",
+    size: 1,
+    crc32: 0,
+    modified: null,
+    offset: 0,
+    verdict: "ok",
+  } as const;
+  const [made] = await all(await cutting(put(vast), { format: "zstd", tar: false }, [row]));
+  assert.deepEqual(made?.cut, { ok: false, code: "row-invalid", index: 0 });
+});
+
+// canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
+test("an archive held in parts is listed and cut as one held whole", async () => {
+  const listing = await listed(put(tarXz), "xz");
+  const archive = putInParts(tarXz);
+  assert.deepEqual(await listed(archive, "xz"), listing);
+  const taken = await all(await cutting(archive, listing, listing.entries));
+  assert.deepEqual(
+    taken.map((t) => t.cut.ok && t.cut.sha256),
+    [ledger, note].map(sha256),
+  );
+  const { parts, digest } = archive;
+  assert.deepEqual(await worker.list({ parts: parts.toReversed(), digest }, "xz"), {
+    ok: false,
+    ...by,
+    code: "digest-mismatch",
+  });
 });
 
 test("bytes that are not the digest's are never read as an archive", async () => {
@@ -185,17 +224,17 @@ test("the image is sent every file its Dockerfile copies", () => {
   assert.deepEqual(sent, copied);
 });
 
-test("a request that names no format or whose rows are none is refused", async () => {
-  const archive = put(tarXz);
-  const malformed = { ok: false, ...by, code: "request-malformed" };
-  assert.deepEqual(await worker.list(archive, "rar" as PackedFormat), malformed);
-  const digest = archive.digest;
-  const ask = (body: string, path = `/cut?digest=${digest}&format=xz`) =>
+test("the container refuses a request of another build that names no format, or whose rows are none", async () => {
+  const digest = sha256(note);
+  const ask = (body: string, path = `/cut?digest=${digest}&format=xz&tar=true`) =>
     fetch(`${image.address}${path}`, { method: "POST", body }).then((answer) => answer.json());
-  assert.deepEqual(await ask("\0\0\0\u0002{}rest of it"), { ok: false, code: "request-malformed" });
-  assert.deepEqual(await ask("\0\0\0\u0002[}"), { ok: false, code: "request-malformed" });
-  assert.deepEqual(await ask("\x7f\0\0\0"), { ok: false, code: "request-malformed" });
-  assert.deepEqual(await ask("", "/"), { ok: false, code: "request-malformed" });
+  const malformed = { ok: false, code: "request-malformed" };
+  assert.deepEqual(await ask(`\0\0\0\u0002{}\0\0\0\0${note}`), malformed);
+  assert.deepEqual(await ask(`\0\0\0\u0002[}\0\0\0\0${note}`), malformed);
+  assert.deepEqual(await ask("\x7f\0\0\0rest of it"), malformed);
+  assert.deepEqual(await ask("", "/"), malformed);
+  assert.deepEqual(await ask("", `/cut?digest=${digest}&format=rar&tar=true`), malformed);
+  assert.deepEqual(await ask("", `/cut?digest=${digest}&format=xz&tar=1`), malformed);
 });
 
 test("one archive is read at a time, another is told so at once, and the reader is free again when the caller stops", async () => {
@@ -207,14 +246,144 @@ test("one archive is read at a time, another is told so at once, and the reader 
   assert.deepEqual(await worker.list(archive, "xz"), { ok: false, ...by, code: "reader-busy" });
   await members.return?.();
   assert.ok((await one.value.done).ok);
-  let again = await worker.list(archive, "xz");
-  // The reader learns that its caller has gone a moment after the caller goes.
-  while (!again.ok && again.code === "reader-busy") {
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    again = await worker.list(archive, "xz");
-  }
-  assert.ok(again.ok);
+  assert.ok((await freed(archive)).ok);
   assert.deepEqual(image.held(), []);
+
+  // One that stops before it took a file.
+  const unwanted = (await cutting(archive, listing, listing.entries))[Symbol.asyncIterator]();
+  await unwanted.return?.();
+  assert.ok((await unwanted.next()).done);
+  assert.ok((await freed(archive)).ok);
+});
+
+/** Lists the archive once the reader is free: it learns that its caller has gone a moment after the caller goes. */
+async function freed(archive: StoredArchive, of: ArchiveWorker = worker) {
+  for (;;) {
+    const answer = await of.list(archive, "xz");
+    if (answer.ok || answer.code !== "reader-busy") return answer;
+    await pause(5);
+  }
+}
+
+/** Sends the container a list of its own, to be left or watched. */
+const sendList = (
+  from: Image,
+  body: Uint8Array | ReadableStream,
+  digest: string,
+  format: string,
+  signal?: AbortSignal,
+) =>
+  fetch(`${from.address}/list?digest=${digest}&format=${format}`, {
+    method: "POST",
+    body,
+    duplex: "half",
+    signal,
+  } as unknown as RequestInit);
+const NO_ROWS = Buffer.alloc(4);
+
+test("while it unpacks what compresses well, the reader answers others, and stops when its caller leaves", async () => {
+  const zeros = zstdCompressSync(Buffer.alloc(2 ** 29));
+  const ask = (signal?: AbortSignal) => sendList(image, Buffer.concat([NO_ROWS, zeros]), sha256(zeros), "zstd", signal);
+  const started = async () => {
+    while (image.held().length === 0) await pause(1);
+  };
+  const small = put(tarXz);
+
+  const from = performance.now();
+  let isDone = false;
+  const whole = ask().then(async (answer) => {
+    isDone = true;
+    return (await answer.json()) as PackedListing;
+  });
+  await started();
+  assert.deepEqual(await worker.list(small, "xz"), { ok: false, ...by, code: "reader-busy" });
+  assert.equal(isDone, false, "told so before the reading ended");
+  assert.equal((await whole).declaredTotal, 2 ** 29);
+  const took = performance.now() - from;
+
+  const leaving = new AbortController();
+  const left = assert.rejects(ask(leaving.signal));
+  await started();
+  leaving.abort();
+  await left;
+  const since = performance.now();
+  assert.ok((await freed(small)).ok);
+  assert.ok(performance.now() - since < took / 2, "not kept until the reading would have ended");
+});
+
+// canon:sppjdb — The seven fleet members: what each does, what it reads, and how it runs
+test("told to stop, the container finishes the answer under way and ends", async () => {
+  const stopping = await startImage("");
+  try {
+    const over = workerOver({ store, reader: readerOf(stopping), build: null });
+    const archive = put(tarXz);
+    const list = await over.list(archive, "xz");
+    assert.ok(list.ok);
+    const answer = await over.cut(archive, list.listing, list.listing.entries);
+    assert.ok(answer.ok);
+    const members = answer.members[Symbol.asyncIterator]();
+    const first = await members.next();
+    assert.ok(!first.done);
+    const exit = once(stopping.program, "exit");
+    stopping.program.kill("SIGTERM");
+    const rest = await all({ [Symbol.asyncIterator]: () => members });
+    assert.ok((await first.value.done).ok);
+    assert.deepEqual(
+      rest.map((t) => t.sha256),
+      [sha256(note)],
+    );
+    // An exit of its own, and not an end by the signal, which would not come to the first process of a container.
+    assert.deepEqual(await exit, [0, null]);
+  } finally {
+    stopping.stop();
+  }
+});
+
+test("a reader that fails in its own work says so of that request alone", async () => {
+  const archive = put(tarXz);
+  rmSync(image.folder, { recursive: true });
+  try {
+    assert.deepEqual(await worker.list(archive, "xz"), { ok: false, ...by, code: "reader-unavailable" });
+  } finally {
+    mkdirSync(image.folder);
+  }
+  assert.ok((await worker.list(archive, "xz")).ok);
+});
+
+test("a caller that stands still is let go of, and one that is only slow is not", async () => {
+  const limit = 2000;
+  const strict = await startImage("", limit);
+  try {
+    const over = workerOver({ store, reader: readerOf(strict), build: null });
+    const archive = put(tarXz);
+
+    const still = new ReadableStream({ start: (c) => c.enqueue(NO_ROWS) });
+    await assert.rejects(sendList(strict, still, archive.digest, "xz"));
+    assert.ok((await over.list(archive, "xz")).ok);
+
+    // More than the sockets between them hold, so the rest waits on a taker.
+    const list = await over.list(archive, "xz");
+    assert.ok(list.ok);
+    const untaken = await over.cut(archive, list.listing, list.listing.entries);
+    assert.ok(untaken.ok);
+    assert.ok((await freed(archive, over)).ok);
+
+    const slow = Buffer.concat([NO_ROWS, gzipSync(note)]);
+    let at = 0;
+    const steady = new ReadableStream({
+      async pull(controller) {
+        await pause(limit / 30);
+        controller.enqueue(slow.subarray(at, ++at));
+        if (at === slow.length) controller.close();
+      },
+    });
+    const from = performance.now();
+    const answer = await sendList(strict, steady, sha256(slow.subarray(4)), "gzip");
+    assert.ok(performance.now() - from > limit);
+    assert.equal(((await answer.json()) as PackedListing).declaredTotal, note.length);
+  } finally {
+    strict.stop();
+  }
 });
 
 test("a cut the container dies in says so of the file it was in and of each after it, and the next request that none is there", async () => {

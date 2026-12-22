@@ -16,6 +16,7 @@ const { archiveWorker } = await import("../contract.ts");
 hooks.deregister();
 
 const archive: StoredArchive = { key: "files/a b&c", digest: "1".repeat(64) };
+const inParts: StoredArchive = { parts: [1, 2].map((size) => ({ key: `part ${size}`, size })), digest: archive.digest };
 const of: PackedArchive = { format: "xz", tar: true };
 const row: PackedRow = {
   index: 0,
@@ -69,20 +70,22 @@ test("an instance with no archive worker, or one that does not answer, is told s
 });
 
 test("what is asked goes over the binding whole, the rows in the archive's order", async () => {
-  const asked: [url: string, method: string, body: unknown][] = [];
+  const asked: [url: string, method: string, line: unknown, rows: unknown][] = [];
   const worker = archiveWorker({
-    async fetch(url, { method, body }) {
-      asked.push([url, method, body === undefined ? null : JSON.parse(body)]);
+    async fetch(url, { method, body = "" }) {
+      const [line = "", ...rest] = body.split("\n");
+      asked.push([url, method, JSON.parse(line), rest.join("\n") === "" ? null : JSON.parse(rest.join("\n"))]);
       return new Response("{}", { headers: OURS });
     },
   });
   const later = { ...row, index: 4 };
   await worker.list(archive, "seven-zip");
+  await worker.list(inParts, "gzip");
   await worker.cut(archive, of, [later, row]);
-  const place = `key=files%2Fa+b%26c&digest=${archive.digest}`;
   assert.deepEqual(asked, [
-    [`https://archive-worker/list?${place}&format=seven-zip`, "POST", null],
-    [`https://archive-worker/cut?${place}&format=xz&tar=true`, "POST", [row, later]],
+    ["https://archive-worker/list", "POST", { ...archive, format: "seven-zip" }, null],
+    ["https://archive-worker/list", "POST", { ...inParts, format: "gzip" }, null],
+    ["https://archive-worker/cut", "POST", { ...archive, ...of }, [row, later]],
   ]);
 });
 
@@ -104,6 +107,13 @@ test("each refusal is given on with who answered, and only where the contract ha
     assert.deepEqual(await json(refusal).list(archive, "xz"), { ...refusal, ...by });
     assert.deepEqual(await json(refusal).cut(archive, of, []), { ...refusal, ...by });
   }
+  // canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
+  const absent = (part: number) => ({ ok: false, code: "part-not-found", part });
+  const unreadable = { ok: false, code: "answer-unreadable" };
+  assert.deepEqual(await json(absent(1)).list(inParts, "xz"), { ...absent(1), ...by });
+  assert.deepEqual(await json(absent(1)).cut(inParts, of, []), { ...absent(1), ...by });
+  assert.deepEqual(await json(absent(2)).list(inParts, "xz"), unreadable);
+  assert.deepEqual(await json(absent(0)).list(archive, "xz"), unreadable);
   const ofAnArchive = [
     { ok: false, code: "not-the-format" },
     { ok: false, code: "archive-truncated" },
@@ -119,7 +129,6 @@ test("each refusal is given on with who answered, and only where the contract ha
     over("limit.archive.name"),
     over("limit.archive.unpacked_bytes"),
   ];
-  const unreadable = { ok: false, code: "answer-unreadable" };
   for (const refusal of ofAnArchive) {
     assert.deepEqual(await json(refusal).list(archive, "xz"), { ...refusal, ...by });
     assert.deepEqual(await json(refusal).cut(archive, of, []), unreadable);
@@ -160,6 +169,17 @@ test("a listing, a cut or a version that is not one of this contract is refused 
   await everyAnswer(answering("{"), unreadable);
   await everyAnswer(answering("{}", {}), unreadable);
   await everyAnswer(answering("{}", { ...OURS, [HEADERS.build]: "%" }), unreadable);
+  // One in frames where none belong, or of a build written as none is, is let go of, so that its sender stops.
+  for (const headers of [
+    { ...OURS, "content-type": FRAMES },
+    { ...OURS, "content-type": FRAMES, [HEADERS.build]: "%" },
+  ]) {
+    let dropped = 0;
+    const endless = async () => new Response(new ReadableStream({ cancel: () => void dropped++ }), { headers });
+    const worker = archiveWorker({ fetch: endless });
+    assert.deepEqual([await worker.list(archive, "xz"), await worker.version()], [unreadable, unreadable]);
+    assert.equal(dropped, 2);
+  }
   const version = { ok: true, worker: WORKER, bound: { store: true, reader: false }, archiveBytes: 9 };
   assert.deepEqual(await json(version).version(), { ...version, ...by });
   for (const wrong of [{ worker: "sheet-worker" }, { bound: { store: true } }, { archiveBytes: null }])
@@ -222,6 +242,7 @@ test("each way a cut may end is given on", async () => {
 });
 
 test("a cut that breaks off, or an ending that is not this file's, is never taken for the file, nor what follows it", async () => {
+  const checked = { ...row, crc32: 7 };
   const second = { ...row, index: 1 };
   const broken = (index: number) => ({ ok: false, code: "source-unreadable", index });
   const rest = [piece("abc"), ending(whole)];
@@ -232,6 +253,7 @@ test("a cut that breaks off, or an ending that is not this file's, is never take
     [piece("ab"), ending(whole), ...rest],
     [piece("ab"), ending({ ...whole, size: 2 }), ...rest],
     [piece("abc"), ending({ ...whole, sha256: "A".repeat(64) }), ...rest],
+    [piece("abc"), ending({ ...whole, crc32: 8 }), ...rest],
     [piece("abc"), ending({ ok: false, code: "row-invalid", index: 1 }), ...rest],
     [piece("abc"), ending({ ok: false, code: "ok", index: 0 }), ...rest],
     [piece("abc"), ending({ ok: false, code: "over-inline-bound", index: 0 }), ...rest],
@@ -241,11 +263,24 @@ test("a cut that breaks off, or an ending that is not this file's, is never take
     [piece("abc"), frame(ENDED, new Uint8Array(5000)), ...rest],
   ];
   for (const frames of strange) {
-    const files = await given(frames, [row, second], 99);
+    const files = await given(frames, [checked, second], 99);
     assert.deepEqual(
       files.map(([, cut]) => cut),
       [broken(0), broken(1)],
     );
     assert.equal(files[1]?.[0], "");
   }
+  // No cut gives a link's bytes as proved.
+  assert.deepEqual(await given([ending({ ...whole, size: 0 })], [{ ...row, size: 0, verdict: "symlink" }], 99), [
+    ["", broken(0)],
+  ]);
+});
+
+test("a cut nobody begins to take is let go of", async () => {
+  let dropped = 0;
+  const body = new ReadableStream({ cancel: () => void dropped++ });
+  const answer = await answering(body, { ...OURS, "content-type": FRAMES }).cut(archive, of, [row]);
+  assert.ok(answer.ok);
+  await answer.members[Symbol.asyncIterator]().return?.();
+  assert.equal(dropped, 1);
 });

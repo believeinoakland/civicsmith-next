@@ -1,9 +1,9 @@
 // The contract of `fleet/archive-worker`: the archive worker as the main program uses it, a typed client over the
 // binding the caller holds. It lists a stored archive and cuts its files as `listPacked` and `cutPacked` of
 // `found/formats-container` do, by the same code, in a container with the memory for any window an archive within the
-// published limits can need. The caller names the archive by its key and its digest, and the worker reads it from the
-// file store itself. Importing this contract brings in neither that program nor a decoder. Every refusal is a returned
-// code, and nothing here carries a sentence a person reads.
+// published limits can need. The caller names the archive by its key, or by the keys of its parts, and its
+// digest, and the worker reads it from the file store itself. Importing this contract brings in neither that program nor
+// a decoder. Every refusal is a returned code, and nothing here carries a sentence a person reads.
 
 import type {
   OverLimit,
@@ -69,27 +69,43 @@ export type Unanswered =
 
 // ---- the archive ----
 
-/** A stored archive: its key in the file store, as the caller composes it (the worker knows no layout of the store),
- *  and the SHA-256 of its bytes as 64 lowercase hexadecimal characters. */
-export interface StoredArchive {
+/** One part of an archive the file store holds in parts: the key of the file that holds it, as the caller composes it,
+ *  and its size in bytes, at least 1. */
+export interface ArchivePart {
   readonly key: string;
-  readonly digest: string;
+  readonly size: number;
 }
+
+/** A stored archive, named by `key`, its key in the file store, or, where the store holds it in parts, by `parts`, all
+ *  of them in the archive's order; the caller composes every key, and the worker knows no layout of the store. `digest`
+ *  is the SHA-256 of the whole archive's bytes as 64 lowercase hexadecimal characters, whichever way it is held. */
+// canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
+export type StoredArchive = { readonly digest: string } & (
+  | { readonly key: string; readonly parts?: undefined }
+  | { readonly parts: readonly ArchivePart[]; readonly key?: undefined }
+);
 
 /** Why an archive was not reached. None but `over-limit` says anything of the archive itself. */
 export type NotReached =
-  /** The request is not a key, a digest, a format and, for a cut, rows. Nothing was read. */
+  /** The request is not a key or parts, a digest, a format and, for a cut, whether the format holds a TAR and a list of
+   *  rows. Nothing was read. */
   | { readonly ok: false; readonly code: "request-malformed" }
   /** The worker was installed without its binding to the file store. */
   | { readonly ok: false; readonly code: "store-not-bound" }
   /** The worker was installed without its container. */
   | { readonly ok: false; readonly code: "reader-not-bound" }
-  /** The file store holds no file under that key. */
+  /** The file store holds no file under that key. It does not say the archive is not held: one held in parts has no file
+   *  under the key of its whole, and is asked for by its parts. */
+  // canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
   | { readonly ok: false; readonly code: "file-not-found" }
+  /** The file store holds no file under the key of a part: `part` is the first such part's place among them, from zero.
+   *  It does not say that those after it are held. */
+  // canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
+  | { readonly ok: false; readonly code: "part-not-found"; readonly part: number }
   /** The file store failed while the file was read; the same request may succeed later. */
   | { readonly ok: false; readonly code: "file-unreadable" }
-  /** The bytes held under that key do not have the digest given: they are not the capture. Nothing of them was read as
-   *  an archive. */
+  /** The bytes held under that key, or the parts together, do not have the digest given, or a part is not of the size
+   *  given: they are not the capture. Nothing of them was read as an archive. */
   | { readonly ok: false; readonly code: "digest-mismatch" }
   /** The container is reading another archive; it reads one at a time. The same request succeeds later. */
   | { readonly ok: false; readonly code: "reader-busy" }
@@ -140,7 +156,8 @@ export interface ArchiveWorker {
   /**
    * Lists a stored archive. The caller sends here what `listPacked` refused as `over-inline-bound`; any other archive of
    * these formats is listed too. No bytes come back until the whole archive is unpacked, which for one of the largest
-   * takes minutes.
+   * takes minutes. The listing is then held whole, as `listPacked`'s is: 10,000 files of the longest names come to over
+   * 100 MB of it.
    */
   // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
   // canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
@@ -151,7 +168,8 @@ export interface ArchiveWorker {
    * proof or refusal, made in the container; the client holds the bytes that arrived to the size it states, and does not
    * hash them. A cut broken off on the way, as when the container stops, is `source-unreadable` for the file it was in and
    * for each after it: the caller begins again with the rows it still wants. The container is held until every file was
-   * taken or the caller stops, so a caller takes them without waiting on anything long.
+   * taken or the caller stops, so a caller takes them without waiting on anything long, and one that wants none of them
+   * still calls `return` on the iterator.
    */
   // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
   // canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
