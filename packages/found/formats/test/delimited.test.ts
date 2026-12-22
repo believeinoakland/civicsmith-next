@@ -199,7 +199,7 @@ test("a window whose own delimiter differs from the file's is read under its own
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
 test("a quote left open at the end is refused with the row it opened on, never a short table", async () => {
   const r = await refused(enc('a,b\n1,2\n3,"open\n4,5\n'));
-  assert.deepEqual(r, { ok: false, code: "quote-unclosed", at: 3 });
+  assert.deepEqual(r, { ok: false, code: "quote-unclosed", at: 3, extent: null, sheets: null });
 });
 
 // canon:4paph4 — A format is detected by its leading bytes first and its declared type second
@@ -214,15 +214,25 @@ test("bytes that open with a workbook's, a PDF's or another binary signature are
       ok: false,
       code: "not-delimited",
       at: null,
+      extent: null,
+      sheets: null,
     });
 });
 
 test("no bytes are refused empty, and a UTF-32 byte-order mark is an encoding not decoded", async () => {
-  assert.deepEqual(await refused(new Uint8Array(0)), { ok: false, code: "empty", at: null });
+  assert.deepEqual(await refused(new Uint8Array(0)), {
+    ok: false,
+    code: "empty",
+    at: null,
+    extent: null,
+    sheets: null,
+  });
   assert.deepEqual(await refused(new Uint8Array([0xff, 0xfe, 0, 0, 0x61, 0, 0, 0])), {
     ok: false,
     code: "encoding-unsupported",
     at: null,
+    extent: null,
+    sheets: null,
   });
 });
 
@@ -282,4 +292,11 @@ test("more cells than a table holds are refused with the count, never cut short"
   const bound = readBounds.table.cells.standard;
   const r = await refused(enc("a,b\n".repeat(bound / 2 + 1)));
   assert.deepEqual(r, { ok: false, code: "over-limit", key: "limit.table.cells", limit: bound, size: bound + 2 });
+});
+
+test("a field holding a sequence cut off at the end of a file otherwise ASCII is undetermined as not US-ASCII", async () => {
+  const r = await read(bytes("a,b\nc,d\ne,f\nx\xc3,g\n".slice(0, -3)));
+  assert.equal(r.dialect?.encoding, "us-ascii");
+  assert.deepEqual(r.rows.at(-1), [null]);
+  assert.deepEqual(r.undetermined, [{ row: 4, column: 1, code: "not-us-ascii" }]);
 });

@@ -2,12 +2,18 @@
 // number formats that make a number a date, and each sheet's cells walked in order. Values are taken as the file
 // stores them, never re-rendered through a binary float, and nothing is recalculated.
 
-import { normalizePartName, type PartName, parseRels, relsPartFor } from "@civicsmith/found-formats-container";
+import {
+  normalizePartName,
+  type PartName,
+  parseRels,
+  type Relationship,
+  relsPartFor,
+} from "@civicsmith/found-formats-container";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DefinedName, OverLimit, PartRefused } from "../contract.ts";
 import { columnLetters, corner, GRID_COLUMNS, GRID_ROWS } from "./address.ts";
-import { hasPart, malformed, type Opened, partText, textWithin } from "./package.ts";
-import type { HiddenRun, SheetWalk, WalkedCell } from "./sheet.ts";
+import { hasPart, malformed, type Opened, partText, structuralText, textWithin } from "./package.ts";
+import { ArrayIndex, type HiddenRun, type SheetWalk, type WalkedCell } from "./sheet.ts";
 import { type Attr, attr, scanXml } from "./xml.ts";
 
 const WORKBOOK_PART = "xl/workbook.xml";
@@ -41,9 +47,18 @@ export function resolveTarget(fromPart: string, target: string): string {
   return out.join("/");
 }
 
-/** Reads the workbook part and its relationships. */
+/** SpreadsheetML's escape of a character in text, `_xHHHH_` (ECMA-376 22.9.2.19): each one decoded, left to right, so
+ * `_x005F_` gives the underscore that keeps a following `xHHHH_` literal. */
+export function decodeEscapes(s: string): string {
+  return s.indexOf("_x") < 0
+    ? s
+    : s.replace(/_x([0-9A-Fa-f]{4})_/g, (_m, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+}
+
+/** Reads the workbook part and its relationships. A sheet's name stated twice, read without regard to case as every
+ * spreadsheet program reads it, is malformed. */
 export async function readXlsxBook(opened: Opened): Promise<XlsxBook | Refusal> {
-  const xml = await partText(opened, WORKBOOK_PART);
+  const xml = await structuralText(opened, WORKBOOK_PART);
   if (typeof xml !== "string") return xml;
   const raw: { name: string | null; state: string | null; id: string | null }[] = [];
   const names: { name: string; local: string | null; text: string }[] = [];
@@ -75,16 +90,16 @@ export async function readXlsxBook(opened: Opened): Promise<XlsxBook | Refusal> 
   const relsPart = relsPartFor(WORKBOOK_PART);
   const targets = new Map<string, string>();
   if (hasPart(opened, relsPart)) {
-    const relsXml = await partText(opened, relsPart);
-    if (typeof relsXml !== "string") return relsXml;
-    const rels = parseRels(relsXml);
-    if (!rels.ok) return malformed(relsPart);
+    const rels = await readRels(opened, relsPart);
+    if (!("relationships" in rels)) return rels;
     for (const r of rels.relationships)
       if (r.id !== null && !r.external) targets.set(r.id, resolveTarget(WORKBOOK_PART, r.target));
   }
   const sheets: XlsxSheet[] = [];
+  const taken = new Set<string>();
   for (const [i, s] of raw.entries()) {
-    if (s.name === null) return malformed(WORKBOOK_PART);
+    if (s.name === null || taken.has(s.name.toLowerCase())) return malformed(WORKBOOK_PART);
+    taken.add(s.name.toLowerCase());
     const state = s.state === "hidden" ? "hidden" : s.state === "veryHidden" ? "very-hidden" : "visible";
     sheets.push({ name: s.name, state, part: s.id === null ? null : (targets.get(s.id) ?? null) });
     if (i + 1 > readBounds.sheet.sheets.standard)
@@ -104,6 +119,20 @@ export async function readXlsxBook(opened: Opened): Promise<XlsxBook | Refusal> 
       return { name: n.name, sheet: local?.name ?? null, refersTo: n.text.trim() };
     }),
   };
+}
+
+/** A relationships part's relationships, its text held to the structural limit and its markup well-formed, or its
+ * refusal: a part the container's reading would take in part is malformed here. */
+export async function readRels(
+  opened: Opened,
+  part: string,
+): Promise<{ readonly relationships: readonly Relationship[] } | Refusal> {
+  const xml = await structuralText(opened, part);
+  if (typeof xml !== "string") return xml;
+  const unparseable: PartRefused = { ...malformed(normalizePartName(part)), detail: "rels-unparseable" };
+  if (!scanXml(xml, { open() {}, close() {}, text() {} })) return unparseable;
+  const rels = parseRels(xml);
+  return rels.ok ? { relationships: rels.relationships } : unparseable;
 }
 
 // The relationship id of a `<sheet>`, whatever prefix the file binds the relationships namespace to.
@@ -208,7 +237,7 @@ export async function readXlsxSupport(
       },
       close(name) {
         if (name === "si" && cur !== null) {
-          strings.push(cur);
+          strings.push(decodeEscapes(cur));
           cur = null;
         } else if (name === "rPh") phonetic--;
         else if (name === "t") inT = false;
@@ -223,7 +252,7 @@ export async function readXlsxSupport(
   const numFmts = new Map<number, string>();
   const xfs: number[] = [];
   if (hasPart(opened, STYLES_PART)) {
-    const xml = await partText(opened, STYLES_PART);
+    const xml = await structuralText(opened, STYLES_PART);
     if (typeof xml !== "string") return xml;
     let inCellXfs = false;
     const ok = scanXml(xml, {
@@ -361,7 +390,9 @@ type Raw = {
 const ROWS_RANGE = /^\$?([A-Za-z]{1,3})\$?(\d+)(?::\$?([A-Za-z]{1,3})\$?(\d+))?$/;
 
 /** Walks one sheet's part, calling `onCell` for each cell holding a value or a formula, in the file's order; answers
- * the hidden rows and columns, or the part's refusal. */
+ * the hidden rows and columns and the part's root element, or the part's refusal. Rows and the cells of a row must
+ * come in increasing order, an array's range must begin at its own cell and overlap no other, and a shared formula's
+ * dependent must follow its master: otherwise the part is malformed, never read with a cell lost or guessed. */
 export async function walkXlsxSheet(
   opened: Opened,
   sheet: XlsxSheet,
@@ -374,7 +405,8 @@ export async function walkXlsxSheet(
   if (typeof xml !== "string") return xml;
   const hidden: HiddenRun[] = [];
   const masters = new Map<string, { formula: string; row: number; column: number }>();
-  const arrays: { ref: string; formula: string; r1: number; c1: number; r2: number; c2: number }[] = [];
+  const arrays = new ArrayIndex();
+  let root: string | null = null;
   let rowNo = 0;
   let colNo = 0;
   let inRow = false;
@@ -398,29 +430,41 @@ export async function walkXlsxSheet(
       if (c.f !== null && c.f !== "") masters.set(c.si, { formula: c.f, row: c.row, column: c.column });
       else {
         const m = masters.get(c.si);
-        if (m !== undefined) c.f = shiftFormula(m.formula, c.row - m.row, c.column - m.column);
+        if (m === undefined) {
+          bad = true;
+          return;
+        }
+        c.f = shiftFormula(m.formula, c.row - m.row, c.column - m.column);
       }
     }
     let array: string | null = null;
-    if (c.fType === "array" && c.f !== null && c.fRef !== null) {
-      const m = ROWS_RANGE.exec(c.fRef);
+    if (c.fType === "array" && c.f !== null) {
+      const m = c.fRef === null ? null : ROWS_RANGE.exec(c.fRef);
       const a = m?.[1] !== undefined && m[2] !== undefined ? corner(`${m[1]}${m[2]}`) : null;
       const b = m?.[3] !== undefined && m[4] !== undefined ? corner(`${m[3]}${m[4]}`) : a;
-      if (a && b) arrays.push({ ref: c.fRef, formula: c.f, r1: a.row, c1: a.column, r2: b.row, c2: b.column });
+      if (c.fRef === null || a === null || b === null || a.row !== c.row || a.column !== c.column) {
+        bad = true;
+        return;
+      }
+      const range = { ref: c.fRef, formula: c.f, r1: a.row, c1: a.column, r2: b.row, c2: b.column };
+      if (b.row < a.row || b.column < a.column || !arrays.add(range)) {
+        bad = true;
+        return;
+      }
       array = c.fRef;
     } else if (c.f === null) {
-      for (const a of arrays)
-        if (c.row >= a.r1 && c.row <= a.r2 && c.column >= a.c1 && c.column <= a.c2) {
-          c.f = a.formula;
-          array = a.ref;
-          break;
-        }
+      const a = arrays.find(c.row, c.column);
+      if (a !== null) {
+        c.f = a.formula;
+        array = a.ref;
+      }
     }
     if (c.v === null && c.f === null && c.is === null) return;
     onCell(resolve(c, array, support));
   };
   const ok = scanXml(xml, {
     open(name, attrs, self) {
+      if (root === null) root = name;
       if (name === "row") {
         const r = attr(attrs, "r");
         const given = r !== null && /^[1-9]\d*$/.test(r) ? Number(r) : null;
@@ -444,6 +488,7 @@ export async function walkXlsxSheet(
         endCell();
         const r = attr(attrs, "r");
         const at = r === null ? null : corner(r);
+        if (r !== null && (at === null || at.column <= colNo)) bad = true;
         colNo = at !== null ? at.column : colNo + 1;
         if (colNo > GRID_COLUMNS || (at !== null && at.row !== rowNo)) bad = true;
         cell = {
@@ -511,7 +556,7 @@ export async function walkXlsxSheet(
   });
   flushHiddenRows();
   if (!ok || bad) return malformed(part);
-  return { hidden };
+  return { hidden, root: root ?? "" };
 }
 
 const BOOLEAN: Readonly<Record<string, string>> = { "1": "TRUE", "0": "FALSE", true: "TRUE", false: "FALSE" };
@@ -533,10 +578,12 @@ function resolve(c: Raw, array: string | null, support: XlsxSupport): WalkedCell
       const s = support.shared?.[i];
       return s === undefined ? plain(null, "shared-string-absent") : plain(s);
     }
-    case "inlineStr":
-      return plain(c.is ?? c.v);
+    case "inlineStr": {
+      const t = c.is ?? c.v;
+      return plain(t === null ? null : decodeEscapes(t));
+    }
     case "str":
-      return plain(c.v);
+      return plain(c.v === null ? null : decodeEscapes(c.v));
     case "b": {
       const b = c.v === null ? undefined : BOOLEAN[c.v];
       return b === undefined ? plain(c.v) : { ...base, text: b, kind: "boolean", stored: c.v, undetermined: null };

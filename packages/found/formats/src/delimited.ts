@@ -391,11 +391,12 @@ type Window = {
 // canon:mnhdeq — Where an encoding is undetermined, the grid is kept and only the cells holding an undecodable byte are undetermined
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
 export function readDelimited(b: Uint8Array, charset: string | null | undefined): CellsRead | CellsRefusal {
-  if (b.length === 0) return { ok: false, code: "empty", at: null };
+  if (b.length === 0) return { ok: false, code: "empty", at: null, extent: null, sheets: null };
   for (const sig of BINARY_SIGNATURES)
-    if (sig.every((x, i) => b[i] === x)) return { ok: false, code: "not-delimited", at: null };
+    if (sig.every((x, i) => b[i] === x))
+      return { ok: false, code: "not-delimited", at: null, extent: null, sheets: null };
   const bom = readBom(b);
-  if (bom === "utf-32") return { ok: false, code: "encoding-unsupported", at: null };
+  if (bom === "utf-32") return { ok: false, code: "encoding-unsupported", at: null, extent: null, sheets: null };
   const bomBytes = bom?.bytes ?? 0;
   const bytesBound = readBounds.csv.bytes;
   if (b.length - bomBytes > bytesBound.standard)
@@ -411,7 +412,8 @@ export function readDelimited(b: Uint8Array, charset: string | null | undefined)
   const windows: Window[] = [];
   const texts: string[] = [];
   const stream: Decoder | null = utf16 === null ? null : decoder(utf16);
-  if (utf16 !== null && stream === null) return { ok: false, code: "encoding-unsupported", at: null };
+  if (utf16 !== null && stream === null)
+    return { ok: false, code: "encoding-unsupported", at: null, extent: null, sheets: null };
   for (let k = 0; k < nWin; k++) {
     const [lo, hi] = span(k);
     const sub = b.subarray(lo, hi);
@@ -456,7 +458,7 @@ export function readDelimited(b: Uint8Array, charset: string | null | undefined)
     texts[k] = "";
     if (refused !== null) return refused;
   }
-  if (!walk.end()) return { ok: false, code: "quote-unclosed", at: walk.openAt };
+  if (!walk.end()) return { ok: false, code: "quote-unclosed", at: walk.openAt, extent: null, sheets: null };
   if (refused !== null) return refused;
 
   // The file's dialect: the encoding by the majority of its non-ASCII windows, the delimiter by the majority of the

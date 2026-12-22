@@ -2,6 +2,7 @@
 // parts are named. The container reader is given this table and knows no format of its own.
 
 import type { Flavour, OdfFlavour, OpcFlavour } from "@civicsmith/found-formats-container";
+import type { OtherFormat } from "../contract.ts";
 
 const docx = "word/document.xml";
 const xlsx = "xl/workbook.xml";
@@ -45,6 +46,11 @@ export const FLAVOURS: readonly Flavour[] = Object.freeze([
   odf("ods", "application/vnd.oasis.opendocument.spreadsheet"),
   odf("odp", "application/vnd.oasis.opendocument.presentation"),
 ]);
+
+const OTHER_FORMATS: ReadonlySet<string> = new Set<OtherFormat>(["zip", "docx", "pptx", "odt", "odp"]);
+
+/** Whether a container's format is one a readable ZIP may be that is no spreadsheet. */
+export const isOtherFormat = (format: string): format is OtherFormat => OTHER_FORMATS.has(format);
 
 /** The XLSX package's media type, as a written spreadsheet is served. */
 export const XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";

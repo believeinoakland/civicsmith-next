@@ -6,7 +6,7 @@
 
 import { crc32 } from "@civicsmith/found-formats-container";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { OverLimit, WriteCell, WriteRefused, WriteSteps, WriteTable, WriteValue, Written } from "../contract.ts";
+import type { OverLimit, WriteCell, WriteRefused, WriteSteps, WriteTable, Written } from "../contract.ts";
 import { cellName, GRID_COLUMNS, GRID_ROWS } from "./address.ts";
 import { overLimit } from "./package.ts";
 import { utf8 } from "./platform.ts";
@@ -21,16 +21,29 @@ const NUMBER = /^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$/;
 const UNWRITABLE =
   /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 
-// Thrown inside the writer only, to leave the walk of sheets and cells at the first refusal; caught at its top.
-class Refusal {
-  readonly answer: WriteRefused | OverLimit;
-  constructor(answer: WriteRefused | OverLimit) {
-    this.answer = answer;
-  }
-}
+type Refusal = WriteRefused | OverLimit;
 
+const refuse = (code: WriteRefused["code"], sheet: string | null, cell: string | null): WriteRefused => ({
+  ok: false,
+  code,
+  sheet,
+  cell,
+});
+
+// Markup's own characters, and a carriage return, which a reader would otherwise read back as a line feed.
 const escape = (s: string): string =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/\r/g, "&#13;");
+
+// An attribute's value: as text, with the white space a reader would otherwise read back as a space kept too.
+const escapeAttr = (s: string): string => escape(s).replace(/\n/g, "&#10;").replace(/\t/g, "&#9;");
+
+// A cell's text: an underscore that would begin SpreadsheetML's `_xHHHH_` escape is itself escaped (ECMA-376
+// 22.9.2.19), so a program reads back the text given, never the character the sequence names.
+const escapeCellText = (s: string): string => escape(s.replace(/_(?=x[0-9A-Fa-f]{4}_)/g, "_x005F_"));
+
+// The bytes a stored ZIP adds to its members: a local header and a central entry for each, and the end record.
+const zipOverhead = (name: Uint8Array): number => 30 + 46 + 2 * name.length;
+const ZIP_END = 22;
 
 /** A stored ZIP of `entries`, in the order given, laid into one buffer. */
 function zipStored(entries: readonly (readonly [string, Uint8Array])[]): Uint8Array {
@@ -78,39 +91,62 @@ function zipStored(entries: readonly (readonly [string, Uint8Array])[]): Uint8Ar
   return out;
 }
 
-/** Writes tables and steps as an XLSX package, or refuses. */
+/** Writes tables and steps as an XLSX package, or refuses. The parts other than the sheets are made first, so the
+ * workbook's byte limit is checked against the package's whole size as each row is written. */
 export function writeSpreadsheet(
   tables: readonly WriteTable[],
   steps: WriteSteps | null,
 ): Written | WriteRefused | OverLimit {
   const sheets: WriteTable[] = [...tables];
   if (steps !== null) sheets.push({ name: steps.sheet, rows: steps.steps.map((s) => [{ text: s.name }, s.result]) });
+  if (sheets.length === 0) return refuse("sheets-none", null, null);
   const sheetsBound = readBounds.sheet.sheets;
   if (sheets.length > sheetsBound.standard) return overLimit(sheetsBound.key, sheetsBound.standard, sheets.length);
-  const bytesBound = readBounds.workbook.bytes;
   const taken = new Set<string>();
-  const written: Uint8Array[] = [];
-  let total = 0;
-  try {
-    for (const sheet of sheets) {
-      const refused = (code: WriteRefused["code"], cell: string | null): never => {
-        throw new Refusal({ ok: false, code, sheet: sheet.name, cell });
-      };
-      if (sheet.name === "" || sheet.name.length > 31 || /[[\]:*?/\\]/.test(sheet.name) || /^'|'$/.test(sheet.name))
-        refused("sheet-name-invalid", null);
-      if (UNWRITABLE.test(sheet.name)) refused("text-unwritable", null);
-      if (taken.has(sheet.name.toLowerCase())) refused("sheet-name-taken", null);
-      taken.add(sheet.name.toLowerCase());
-      const xml = sheetXml(sheet, refused);
-      total += xml.length;
-      if (total > bytesBound.standard) throw new Refusal(overLimit(bytesBound.key, bytesBound.standard, total));
-      written.push(xml);
-    }
-  } catch (e) {
-    if (e instanceof Refusal) return e.answer;
-    throw e;
+  for (const sheet of sheets) {
+    const name = sheet.name;
+    if (name === "" || name.length > 31 || /[[\]:*?/\\]/.test(name) || /^'|'$/.test(name))
+      return refuse("sheet-name-invalid", name, null);
+    if (UNWRITABLE.test(name)) return refuse("text-unwritable", name, null);
+    if (taken.has(name.toLowerCase())) return refuse("sheet-name-taken", name, null);
+    taken.add(name.toLowerCase());
   }
-  const entries: [string, Uint8Array][] = [
+  const fixed = fixedParts(sheets);
+  const budget = new Budget();
+  for (const [name, data] of fixed) budget.spend(utf8(name), data.length);
+  if (budget.over()) return budget.refusal();
+  const written: [string, Uint8Array][] = [];
+  for (const [i, sheet] of sheets.entries()) {
+    const name = `xl/worksheets/sheet${i + 1}.xml`;
+    budget.spend(utf8(name), 0);
+    const xml = sheetXml(sheet, budget);
+    if (!(xml instanceof Uint8Array)) return xml;
+    written.push([name, xml]);
+  }
+  const bytes = zipStored([...fixed, ...written]);
+  if (bytes.length > readBounds.workbook.bytes.standard) return budget.refusal(bytes.length);
+  return { ok: true, bytes, mediaType: XLSX_MEDIA_TYPE };
+}
+
+/** The package's size as it is made, against the workbook's byte limit. */
+class Budget {
+  private total = ZIP_END;
+  private readonly bound = readBounds.workbook.bytes;
+  /** Counts a member's name and headers and `bytes` of its data. */
+  spend(name: Uint8Array | null, bytes: number): void {
+    this.total += (name === null ? 0 : zipOverhead(name)) + bytes;
+  }
+  over(): boolean {
+    return this.total > this.bound.standard;
+  }
+  refusal(size = this.total): OverLimit {
+    return overLimit(this.bound.key, this.bound.standard, size);
+  }
+}
+
+// The parts every package holds besides its sheets: content types, relationships, the workbook and its styles.
+function fixedParts(sheets: readonly WriteTable[]): [string, Uint8Array][] {
+  return [
     [
       "[Content_Types].xml",
       utf8(
@@ -139,7 +175,7 @@ export function writeSpreadsheet(
       "xl/workbook.xml",
       utf8(
         `${HEAD}<workbook xmlns="${NS}" xmlns:r="${REL}"><sheets>` +
-          sheets.map((s, i) => `<sheet name="${escape(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("") +
+          sheets.map((s, i) => `<sheet name="${escapeAttr(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("") +
           `</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`,
       ),
     ],
@@ -167,62 +203,75 @@ export function writeSpreadsheet(
           `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
       ),
     ],
-    ...written.map((xml, i): [string, Uint8Array] => [`xl/worksheets/sheet${i + 1}.xml`, xml]),
   ];
-  return { ok: true, bytes: zipStored(entries), mediaType: XLSX_MEDIA_TYPE };
 }
 
-// One sheet's part, every cell checked before it is written.
-function sheetXml(sheet: WriteTable, refused: (code: WriteRefused["code"], cell: string | null) => never): Uint8Array {
-  const cellsBound = readBounds.sheet.cell_chars.standard;
-  if (sheet.rows.length > GRID_ROWS) refused("rows-over-grid", null);
-  const out: string[] = [`${HEAD}<worksheet xmlns="${NS}"><sheetData>`];
+// One sheet's part, every cell checked before it is written and every row counted against the budget as it is made.
+function sheetXml(sheet: WriteTable, budget: Budget): Uint8Array | Refusal {
+  if (sheet.rows.length > GRID_ROWS) return refuse("rows-over-grid", sheet.name, null);
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  const put = (text: string): boolean => {
+    const b = utf8(text);
+    chunks.push(b);
+    length += b.length;
+    budget.spend(null, b.length);
+    return !budget.over();
+  };
+  if (!put(`${HEAD}<worksheet xmlns="${NS}"><sheetData>`)) return budget.refusal();
   for (const [i, cells] of sheet.rows.entries()) {
     const r = i + 1;
-    if (cells.length > GRID_COLUMNS)
-      throw new Refusal(overLimit(readBounds.sheet.columns.key, GRID_COLUMNS, cells.length));
+    if (cells.length > GRID_COLUMNS) return overLimit(readBounds.sheet.columns.key, GRID_COLUMNS, cells.length);
     let row = "";
     for (const [j, c] of cells.entries()) {
       const ref = cellName(r, j + 1);
-      row += cellXml(ref, c, (code) => refused(code, ref), cellsBound);
+      const xml = cellXml(ref, c);
+      if (typeof xml !== "string")
+        return "code" in xml && xml.code === "over-limit" ? xml : { ...xml, sheet: sheet.name };
+      row += xml;
     }
-    if (row !== "") out.push(`<row r="${r}">${row}</row>`);
+    if (row !== "" && !put(`<row r="${r}">${row}</row>`)) return budget.refusal();
   }
-  out.push("</sheetData></worksheet>");
-  return utf8(out.join(""));
+  if (!put("</sheetData></worksheet>")) return budget.refusal();
+  const out = new Uint8Array(length);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.length;
+  }
+  return out;
 }
 
-function cellXml(ref: string, c: WriteCell, refused: (code: WriteRefused["code"]) => never, maxChars: number): string {
+// A text checked: a character XML cannot carry is refused, a text over a cell's characters is over the limit.
+function checked(s: string, ref: string): string | Refusal {
+  const maxChars = readBounds.sheet.cell_chars.standard;
+  if (UNWRITABLE.test(s)) return refuse("text-unwritable", null, ref);
+  if (s.length > maxChars) return overLimit(readBounds.sheet.cell_chars.key, maxChars, s.length);
+  return s;
+}
+
+// One cell's markup, or its refusal (its sheet filled in by the caller).
+function cellXml(ref: string, c: WriteCell): string | Refusal {
   if (c === null) return "";
-  const checkText = (s: string): string => {
-    if (UNWRITABLE.test(s)) refused("text-unwritable");
-    if (s.length > maxChars) throw new Refusal(overLimit(readBounds.sheet.cell_chars.key, maxChars, s.length));
-    return escape(s);
-  };
   if ("formula" in c) {
-    if (c.formula === "" || c.formula.startsWith("=")) refused("formula-invalid");
-    const f = checkText(c.formula);
+    if (c.formula === "" || c.formula.startsWith("=")) return refuse("formula-invalid", null, ref);
+    const f = checked(c.formula, ref);
+    if (typeof f !== "string") return f;
     const k = c.cached;
-    if (k === null) return `<c r="${ref}"><f>${f}</f></c>`;
-    if ("number" in k) return `<c r="${ref}"><f>${f}</f><v>${numberText(k.number, refused)}</v></c>`;
-    if ("boolean" in k) return `<c r="${ref}" t="b"><f>${f}</f><v>${k.boolean ? 1 : 0}</v></c>`;
-    return `<c r="${ref}" t="str"><f>${f}</f><v>${checkText(k.text)}</v></c>`;
+    if (k === null) return `<c r="${ref}"><f>${escape(f)}</f></c>`;
+    if ("number" in k)
+      return NUMBER.test(k.number)
+        ? `<c r="${ref}"><f>${escape(f)}</f><v>${k.number}</v></c>`
+        : refuse("number-invalid", null, ref);
+    if ("boolean" in k) return `<c r="${ref}" t="b"><f>${escape(f)}</f><v>${k.boolean ? 1 : 0}</v></c>`;
+    const t = checked(k.text, ref);
+    return typeof t !== "string" ? t : `<c r="${ref}" t="str"><f>${escape(f)}</f><v>${escapeCellText(t)}</v></c>`;
   }
-  return valueXml(ref, c, refused, checkText);
-}
-
-function valueXml(
-  ref: string,
-  v: WriteValue,
-  refused: (code: WriteRefused["code"]) => never,
-  checkText: (s: string) => string,
-): string {
-  if ("number" in v) return `<c r="${ref}"><v>${numberText(v.number, refused)}</v></c>`;
-  if ("boolean" in v) return `<c r="${ref}" t="b"><v>${v.boolean ? 1 : 0}</v></c>`;
-  return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${checkText(v.text)}</t></is></c>`;
-}
-
-function numberText(n: string, refused: (code: WriteRefused["code"]) => never): string {
-  if (!NUMBER.test(n)) refused("number-invalid");
-  return n;
+  if ("number" in c)
+    return NUMBER.test(c.number) ? `<c r="${ref}"><v>${c.number}</v></c>` : refuse("number-invalid", null, ref);
+  if ("boolean" in c) return `<c r="${ref}" t="b"><v>${c.boolean ? 1 : 0}</v></c>`;
+  const t = checked(c.text, ref);
+  return typeof t !== "string"
+    ? t
+    : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${escapeCellText(t)}</t></is></c>`;
 }

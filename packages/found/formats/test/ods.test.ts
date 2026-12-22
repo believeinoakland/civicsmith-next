@@ -163,9 +163,13 @@ test("an empty run costs nothing, a hidden row run one unit however long, and ea
   );
 });
 
-test("the repeat count is per sheet: each sheet starts at zero", async () => {
+test("the repeat count is the workbook's: a sheet's units are added to the sheets' before it", async () => {
   const full = row(text("v").repeat(512), 'table:number-rows-repeated="512"');
-  const r = await cells(ods(table("A", full) + table("B", row(text("w", 2)))), "B");
+  const b = ods(table("A", full) + table("B", row(text("w", 2))));
+  assert.deepEqual(await C.readCells(b, { sheet: "B", range: null }), overRepeats(MAX + 2));
+  assert.deepEqual(await C.readWorkbook(b), overRepeats(MAX + 2));
+  const half = row(text("v").repeat(256), 'table:number-rows-repeated="512"');
+  const r = await cells(ods(table("A", half) + table("B", row(text("w", 2)))), "B");
   assert.deepEqual(r.rows, [["w", "w"]]);
 });
 
@@ -174,6 +178,8 @@ test("an unknown sheet is refused, and an OpenDocument package recognized only s
     ok: false,
     code: "sheet-absent",
     at: null,
+    extent: "B",
+    sheets: 1,
   });
   const notFirst = zip([
     { name: "content.xml", data: "<x/>" },
@@ -292,8 +298,121 @@ test("Basic and script parts, bound script events, named ranges and linked sheet
     autoRun: [],
     suspicious: [],
     events: ["office:load"],
-    unread: [],
+    unread: [
+      { part: "Basic/Standard/Module1.xml", code: "macro-not-read" },
+      { part: "Basic/script-lc.xml", code: "macro-not-read" },
+    ],
   });
   assert.deepEqual(w.externalLinks, [{ part: "content.xml", type: "table-source", target: "file:///budget.ods" }]);
   assert.deepEqual(w.names, [{ name: "Rate", sheet: null, refersTo: "$S.$A$1" }]);
 });
+
+// ---- the verifier's findings ----
+
+const malformedContent: C.PartRefused = { ok: false, code: "part-malformed", part: "content.xml", detail: null };
+
+// canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
+test("a formula holding an escaped < is read as written", async () => {
+  const f = `<table:table-cell table:formula="of:=[.B1]&lt;3" office:value-type="boolean" office:boolean-value="true"><text:p>TRUE</text:p></table:table-cell>`;
+  const w = await book(ods(table("S", row(f))));
+  assert.deepEqual(
+    w.formulas.map((x) => [x.cell, x.formula, x.cached]),
+    [["A1", "of:=[.B1]<3", "TRUE"]],
+  );
+});
+
+test("elements are matched by namespace: another namespace's table is not a sheet's end, and any prefix bound to OpenDocument's is read", async () => {
+  const foreign = `<table:table-cell office:value-type="string"><text:p>a<foo:table xmlns:foo="urn:example"/>b</text:p></table:table-cell>`;
+  const r = await cells(ods(table("S", row(foreign + text("c")) + row(text("d")))), "S");
+  assert.deepEqual(r.rows, [["ab", "c"], ["d"]]);
+  const rebound =
+    `<t:table xmlns:t="urn:oasis:names:tc:opendocument:xmlns:table:1.0" t:name="R"><t:table-row>` +
+    `<t:table-cell office:value-type="float" office:value="7"><text:p>7</text:p></t:table-cell></t:table-row></t:table>`;
+  assert.deepEqual((await cells(ods(rebound), "R")).rows, [["7"]]);
+  const unbound = ods(table("S", row(`<table:table-cell><q:p>x</q:p></table:table-cell>`)));
+  assert.deepEqual(await C.readCells(unbound, { sheet: "S", range: null }), malformedContent);
+});
+
+test("a table inside a sheet makes the content malformed, never a sheet ended early", async () => {
+  const inner = `<table:table-cell><table:table table:name="I">${row(text("x"))}</table:table></table:table-cell>`;
+  const b = ods(table("S", row(inner + text("y")) + row(text("z"))));
+  assert.deepEqual(await C.readCells(b, { sheet: "S", range: null }), malformedContent);
+  assert.deepEqual(await C.readWorkbook(b), malformedContent);
+});
+
+test("two sheets of the same name, without regard to case, make the content malformed", async () => {
+  const b = ods(table("S", row(text("1"))) + table("s", row(text("x") + text("2"))));
+  assert.deepEqual(await C.readCells(b, { sheet: "S", range: null }), malformedContent);
+});
+
+test("a matrix formula's range is given to each of its cells; matrices that overlap are malformed", async () => {
+  const master = `<table:table-cell table:formula="of:=MUNIT(2)" table:number-matrix-columns-spanned="2" table:number-matrix-rows-spanned="2" office:value-type="float" office:value="1"><text:p>1</text:p></table:table-cell>`;
+  const v = (n: string): string =>
+    `<table:table-cell office:value-type="float" office:value="${n}"><text:p>${n}</text:p></table:table-cell>`;
+  const w = await book(ods(table("M", row(master + v("0") + v("5")) + row(v("0") + v("1")))));
+  assert.deepEqual(
+    w.formulas.map((f) => [f.cell, f.formula, f.array]),
+    [
+      ["A1", "of:=MUNIT(2)", "A1:B2"],
+      ["B1", "of:=MUNIT(2)", "A1:B2"],
+      ["A2", "of:=MUNIT(2)", "A1:B2"],
+      ["B2", "of:=MUNIT(2)", "A1:B2"],
+    ],
+  );
+  assert.deepEqual(
+    w.constants.map((c) => c.cell),
+    ["C1"],
+  );
+  const second = master.replace("MUNIT(2)", "MUNIT(1)");
+  const overlap = ods(table("M", row(master + v("0")) + row(v("0") + second)));
+  assert.deepEqual(await C.readWorkbook(overlap), malformedContent);
+});
+
+test("a hyperlink out of the document is recorded as a link; one inside it is not", async () => {
+  const link = (href: string): string =>
+    `<table:table-cell office:value-type="string"><text:p><text:a xlink:href="${href}">go</text:a></text:p></table:table-cell>`;
+  const w = await book(ods(table("S", row(link("https://example.org/x") + link("#S.A1")))));
+  assert.deepEqual(w.externalLinks, [{ part: "content.xml", type: "a", target: "https://example.org/x" }]);
+  assert.deepEqual(
+    w.constants.map((c) => c.value),
+    ["go", "go"],
+  );
+});
+
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+test("content declared over the ODS content limit is refused before it is inflated", async () => {
+  const bound = readBounds.ods.content_xml.standard;
+  const b = ods(table("S", row(text("v"))));
+  const over = zip([
+    { name: "mimetype", data: "application/vnd.oasis.opendocument.spreadsheet", stored: true },
+    { name: "content.xml", data: memberText(b, "content.xml"), declaredSize: bound + 1 },
+    { name: "META-INF/manifest.xml", data: memberText(b, "META-INF/manifest.xml") },
+  ]);
+  const refused: C.OverLimit = {
+    ok: false,
+    code: "over-limit",
+    key: "limit.ods.content_xml",
+    limit: bound,
+    size: bound + 1,
+  };
+  assert.deepEqual(await C.readCells(over, { sheet: "S", range: null }), refused);
+  assert.deepEqual(await C.readWorkbook(over), refused);
+});
+
+// A member's text, read back by node:zlib.
+import { inflateRawSync } from "node:zlib";
+
+function memberText(b: Uint8Array, name: string): string {
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  let at = 0;
+  while (dv.getUint32(at, true) === 0x04034b50) {
+    const method = dv.getUint16(at + 8, true);
+    const csize = dv.getUint32(at + 18, true);
+    const nlen = dv.getUint16(at + 26, true);
+    const raw = b.subarray(at + 30 + nlen, at + 30 + nlen + csize);
+    if (new TextDecoder().decode(b.subarray(at + 30, at + 30 + nlen)) === name)
+      return new TextDecoder().decode(method === 8 ? inflateRawSync(raw) : raw);
+    at += 30 + nlen + csize;
+  }
+  throw new Error(name);
+}

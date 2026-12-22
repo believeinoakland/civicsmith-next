@@ -1,18 +1,22 @@
 // A linear scanner of the XML in spreadsheet parts. Each character is read once: tags are found by `indexOf`, never by
-// a backtracking expression. Element names are given by their local name; nothing is fetched, no document type is
-// read and no entity but XML's five and character references is expanded, so a part that declares a document type,
-// leaves an element open or closes one it did not open is malformed, never read in part.
+// a backtracking expression. Element names are given by their local name and the namespace their prefix is bound to;
+// nothing is fetched, no document type is read and no entity but XML's five and character references is expanded, so
+// a part that declares a document type, leaves an element open, closes one it did not open or names an element by a
+// prefix it never bound is malformed, never read in part.
 
 /** An attribute as written: its qualified name and its decoded value. */
 export type Attr = { readonly name: string; readonly value: string };
 
-/** What a scan tells its reader: each element opened (its local name, its attributes, whether it closed itself), each
- * element closed, and each run of character data, decoded. */
+/** What a scan tells its reader: each element opened (its local name, its attributes, whether it closed itself, and
+ * its namespace, `null` for none), each element closed, and each run of character data, decoded. */
 export interface XmlReader {
-  open(name: string, attrs: readonly Attr[], selfClosing: boolean): void;
-  close(name: string): void;
+  open(name: string, attrs: readonly Attr[], selfClosing: boolean, ns: string | null): void;
+  close(name: string, ns: string | null): void;
   text(text: string): void;
 }
+
+// The namespace the `xml` prefix is bound to by definition.
+const XML_NS = "http://www.w3.org/XML/1998/namespace";
 
 const localOf = (name: string): string => {
   const colon = name.indexOf(":");
@@ -89,8 +93,11 @@ function attrsOf(raw: string): Attr[] | null {
     if (q !== '"' && q !== "'") return null;
     const e = raw.indexOf(q, k + 1);
     if (e < 0) return null;
-    const value = decodeEntities(raw.slice(k + 1, e));
-    if (value === null || value.indexOf("<") >= 0) return null;
+    // A raw `<` is not allowed in a value; an escaped one (`&lt;`) is, so the test is made before decoding.
+    const written = raw.slice(k + 1, e);
+    if (written.indexOf("<") >= 0) return null;
+    const value = decodeEntities(written);
+    if (value === null) return null;
     out.push({ name, value });
     i = e + 1;
   }
@@ -100,7 +107,17 @@ function attrsOf(raw: string): Attr[] | null {
 /** Scans `xml` whole, telling `reader` what it finds in order; answers false when the markup is malformed, and then
  * what was told is not the part. */
 export function scanXml(xml: string, reader: XmlReader): boolean {
-  const stack: string[] = [];
+  // Each open element: its qualified name, its namespace and the prefixes it bound. Each prefix's bindings are a stack,
+  // so a lookup costs the same at any depth.
+  const stack: { readonly name: string; readonly ns: string | null; readonly bound: readonly string[] }[] = [];
+  const bindings = new Map<string, string[]>();
+  const nsOf = (prefix: string): string | null | undefined => {
+    if (prefix === "xml") return XML_NS;
+    const b = bindings.get(prefix);
+    const uri = b === undefined ? undefined : b[b.length - 1];
+    if (uri === undefined) return prefix === "" ? null : undefined;
+    return uri === "" ? null : uri;
+  };
   const n = xml.length;
   let at = 0;
   while (at < n) {
@@ -141,8 +158,10 @@ export function scanXml(xml: string, reader: XmlReader): boolean {
     at = gt + 1;
     if (body.startsWith("/")) {
       const name = body.slice(1).trim();
-      if (stack.pop() !== name) return false;
-      reader.close(localOf(name));
+      const top = stack.pop();
+      if (top === undefined || top.name !== name) return false;
+      reader.close(localOf(name), top.ns);
+      for (const p of top.bound) bindings.get(p)?.pop();
       continue;
     }
     const selfClosing = body.endsWith("/");
@@ -152,9 +171,26 @@ export function scanXml(xml: string, reader: XmlReader): boolean {
     const name = m[0];
     const attrs = attrsOf(inner.slice(name.length));
     if (attrs === null) return false;
-    reader.open(localOf(name), attrs, selfClosing);
-    if (selfClosing) reader.close(localOf(name));
-    else stack.push(name);
+    const bound: string[] = [];
+    for (const a of attrs) {
+      const prefix = a.name === "xmlns" ? "" : a.name.startsWith("xmlns:") ? a.name.slice(6) : null;
+      if (prefix === null) continue;
+      let b = bindings.get(prefix);
+      if (b === undefined) {
+        b = [];
+        bindings.set(prefix, b);
+      }
+      b.push(a.value);
+      bound.push(prefix);
+    }
+    const colon = name.indexOf(":");
+    const ns = nsOf(colon < 0 ? "" : name.slice(0, colon));
+    if (ns === undefined) return false;
+    reader.open(localOf(name), attrs, selfClosing, ns);
+    if (selfClosing) {
+      reader.close(localOf(name), ns);
+      for (const p of bound) bindings.get(p)?.pop();
+    } else stack.push({ name, ns, bound });
   }
   return stack.length === 0;
 }

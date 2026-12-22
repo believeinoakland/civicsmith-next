@@ -163,7 +163,36 @@ test("more rows or columns than the grid, a cell over a sheet's characters, too 
     assert.equal(big.code, "over-limit");
     if (big.code === "over-limit") {
       assert.equal(big.key, "limit.workbook.bytes");
-      assert.ok((big.size ?? 0) > bytes);
+      assert.equal(big.limit, bytes);
+      // Refused at the row that crossed the limit: the size is the package so far, over it by less than one row.
+      const row = new TextEncoder().encode(
+        `<row r="${Math.ceil(bytes / chars)}"><c r="A1" t="inlineStr"><is><t xml:space="preserve">${"a".repeat(chars)}</t></is></c></row>`,
+      ).length;
+      assert.ok((big.size ?? 0) > bytes && (big.size ?? 0) <= bytes + row, String(big.size));
     }
   }
+});
+
+// ---- the verifier's findings ----
+
+test("no table and no steps is refused: a workbook holds at least one sheet", () => {
+  assert.deepEqual(C.writeSpreadsheet([], null), { ok: false, code: "sheets-none", sheet: null, cell: null });
+});
+
+test("a carriage return and an underscore that would begin an _xHHHH_ escape are written so every program reads the text back as given", async () => {
+  const texts = ["a\r\nb", "_x0041_", "_x005F_x0041_", "_xZZ_ and _x12_"];
+  const w = written([{ name: "S", rows: [texts.map((text) => ({ text }))] }], {
+    sheet: "Steps",
+    steps: [{ name: "x", result: { formula: '"a"', cached: { text: "_x000D_\r" } } }],
+  });
+  const xml = new TextDecoder().decode(w.bytes);
+  assert.ok(xml.includes("a&#13;\nb"), "a carriage return is a character reference");
+  assert.ok(xml.includes('<t xml:space="preserve">_x005F_x0041_</t>'), "the underscore is escaped");
+  assert.ok(xml.includes("_x005F_x000D_&#13;</v>"), "a cached text is escaped as a cell's text is");
+  const r = await C.readCells(w.bytes, { sheet: "S", range: null });
+  assert.equal(r.ok, true);
+  if (r.ok) assert.deepEqual(r.rows, [texts]);
+  const steps = await C.readCells(w.bytes, { sheet: "Steps", range: null });
+  assert.equal(steps.ok, true);
+  if (steps.ok) assert.deepEqual(steps.rows, [["x", "_x000D_\r"]]);
 });

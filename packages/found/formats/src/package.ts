@@ -12,8 +12,9 @@ import {
   readPart,
 } from "@civicsmith/found-formats-container";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { OverLimit, PackageRefused, PartRefused } from "../contract.ts";
-import { FLAVOURS } from "./registry.ts";
+import type { OverLimit, PackageRefused, PartDetail, PartRefused } from "../contract.ts";
+import { decoder } from "./platform.ts";
+import { FLAVOURS, isOtherFormat } from "./registry.ts";
 
 /** An opened spreadsheet package: its format, its variant, its bytes and its central directory. */
 export type Opened = {
@@ -32,7 +33,8 @@ export const overLimit = (key: OverLimit["key"], limit: number, size: number | n
   size,
 });
 
-const partRefused = (code: PartRefused["code"], part: string, detail: string | null): PartRefused => ({
+/** A part refused, by its code and name, with the container's detail for an unreadable one. */
+export const partRefused = (code: PartRefused["code"], part: string, detail: PartDetail | null): PartRefused => ({
   ok: false,
   code,
   part,
@@ -53,9 +55,14 @@ export async function openWorkbook(bytes: Uint8Array): Promise<Opened | PackageR
   }
   if ("code" in found) return { ok: false, code: "format-undetermined", detail: found.code };
   if (found.format !== "xlsx" && found.format !== "ods")
-    return { ok: false, code: "not-a-spreadsheet", detail: found.format };
+    return isOtherFormat(found.format)
+      ? { ok: false, code: "not-a-spreadsheet", detail: found.format }
+      : { ok: false, code: "format-undetermined", detail: "opc-main-part-unrecognized" };
   const container = readContainer(bytes);
-  if (!container.ok) return { ok: false, code: "not-a-workbook", detail: container.code };
+  if (!container.ok)
+    return container.code === "over-limit"
+      ? overLimit(container.key, container.limit, null)
+      : { ok: false, code: "not-a-workbook", detail: container.code };
   return { format: found.format, variant: found.format === "xlsx" ? found.variant : null, bytes, container };
 }
 
@@ -64,7 +71,9 @@ export function hasPart(opened: Opened, name: string): boolean {
   return opened.container.byName.has(normalizePartName(name));
 }
 
-/** A member's bytes, whole and verified, or its refusal. */
+/** A member's bytes, whole and verified, or its refusal. Every part this package reads is first held to a text limit
+ * below the container's inline figure, so a member left for the background (`over-inline-bound`) is not met here; were
+ * one met, this package has no background to read it in, and it is refused as unreadable with that code. */
 export async function partBytes(opened: Opened, name: string): Promise<Uint8Array | PartRefused | OverLimit> {
   const read = await readPart(opened.bytes, opened.container, name);
   if (read.ok) return read.bytes;
@@ -72,13 +81,36 @@ export async function partBytes(opened: Opened, name: string): Promise<Uint8Arra
   return partRefused("part-unreadable", normalizePartName(name), read.code);
 }
 
-/** A member's text, decoded as XML declares it; a member with bytes its encoding cannot read is refused. */
+/** A member's text, decoded as XML declares it, and as UTF-8 when it declares nothing (XML 1.0, 4.3.3); a member with
+ * bytes that encoding cannot read is refused, never read as another. The decoder counts every U+FFFD in its text, so
+ * a part holding one is decoded again strictly: a U+FFFD the bytes themselves spell is text, one put for an
+ * unreadable byte is not. */
 export async function partText(opened: Opened, name: string): Promise<string | PartRefused | OverLimit> {
   const bytes = await partBytes(opened, name);
   if (!(bytes instanceof Uint8Array)) return bytes;
   const text = decodeText(bytes, { kind: "xml", name });
-  if (!text.ok || text.replaced > 0) return partRefused("part-undecodable", normalizePartName(name), null);
+  const undecodable = partRefused("part-undecodable", normalizePartName(name), null);
+  if (!text.ok || (text.assumed && text.encoding !== "utf-8")) return undecodable;
+  if (text.replaced > 0) {
+    const strict = decoder(text.encoding, true);
+    if (strict === null) return undecodable;
+    try {
+      strict.decode(bytes);
+    } catch {
+      return undecodable;
+    }
+  }
   return text.text;
+}
+
+/** A structural part's text (a workbook part, its styles, a relationships part, the content types), its declared size
+ * held to the office structural limit before a byte of it is inflated. */
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+export async function structuralText(opened: Opened, name: string): Promise<string | PartRefused | OverLimit> {
+  const bound = readBounds.office.structural_part_bytes;
+  const declared = opened.container.byName.get(normalizePartName(name))?.uncompressedSize ?? 0;
+  if (declared > bound.standard) return overLimit(bound.key, bound.standard, declared);
+  return partText(opened, name);
 }
 
 /** A refusal for a part whose markup is malformed. */

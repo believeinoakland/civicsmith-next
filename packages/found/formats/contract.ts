@@ -5,6 +5,13 @@
 // storage, no clock, no words. Every refusal is a returned code; bytes are untrusted, and every size and count read
 // from them is bounded by a limit of `found/runtime-limits`, named in the refusal with its figure.
 
+import type {
+  PartRefusal as MemberRefusal,
+  NotAZipCode,
+  UndeterminedCode,
+  VbaCode,
+  VbaModuleCode,
+} from "@civicsmith/found-formats-container";
 import type { BoundKey } from "@civicsmith/found-runtime-limits";
 import { readCells as readCellsImpl } from "./src/cells.ts";
 import { readWorkbook as readWorkbookImpl } from "./src/workbook.ts";
@@ -38,9 +45,17 @@ export type PackageCode =
   /** A ZIP whose flavour cannot be honestly told; `detail` is the container's reason. */
   | "format-undetermined";
 
+/** An office format a readable ZIP may be that is no spreadsheet: a plain ZIP, or a registry row of another office
+ * format. */
+export type OtherFormat = "zip" | "docx" | "pptx" | "odt" | "odp";
+
+/** The detail of a package refused: the container's code for bytes that are not a readable ZIP or whose flavour is
+ * undetermined, or the format a readable ZIP is instead. */
+export type PackageDetail = NotAZipCode | UndeterminedCode | OtherFormat;
+
 /** A workbook's package refused: its code and the container's detail. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export type PackageRefused = { readonly ok: false; readonly code: PackageCode; readonly detail: string };
+export type PackageRefused = { readonly ok: false; readonly code: PackageCode; readonly detail: PackageDetail };
 
 /** Why a part a reading needs could not be read. */
 export type PartCode =
@@ -48,15 +63,21 @@ export type PartCode =
   | "part-unreadable"
   /** The part's bytes are not text in the encoding it declares, or not one this package decodes. */
   | "part-undecodable"
-  /** The part is not well-formed markup: a tag left open, a reference naming no character, an element out of place. */
+  /** The part is not well-formed markup, or not what its format allows: a tag left open, a reference naming no
+   * character, an element out of place, a cell or a sheet's name stated twice, arrays that overlap, or a shared
+   * formula naming a master it does not hold. */
   | "part-malformed";
+
+/** Why a part could not be read from the container: the member's own refusal, or a relationships part the container
+ * could not parse. */
+export type PartDetail = MemberRefusal["code"] | "rels-unparseable";
 
 /** A part refused: its code, its name and, for an unreadable part, the container's detail. */
 export type PartRefused = {
   readonly ok: false;
   readonly code: PartCode;
   readonly part: string;
-  readonly detail: string | null;
+  readonly detail: PartDetail | null;
 };
 
 /** A cell's address: its 1-based row and column, as its sheet numbers them. */
@@ -165,17 +186,25 @@ export type CellsCode =
   /** The extent's range is not an A1 range on the sheet's grid. */
   | "range-invalid";
 
-/** A source refused for a reason of its own; `at` is the row a quote opened on, else null. */
+/** A source refused for a reason of its own; `at` is the row a quote opened on, else null; `extent` is the sheet's
+ * name the workbook does not hold, or the range as given that is not one, else null; `sheets` is the number of
+ * sheets the workbook holds when a sheet is absent, else null. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
-export type CellsRefused = { readonly ok: false; readonly code: CellsCode; readonly at: number | null };
+export type CellsRefused = {
+  readonly ok: false;
+  readonly code: CellsCode;
+  readonly at: number | null;
+  readonly extent: string | null;
+  readonly sheets: number | null;
+};
 
 /** Every refusal of `readCells`. */
 export type CellsRefusal = CellsRefused | OverLimit | PackageRefused | PartRefused;
 
 /**
  * Reads the cells of `extent` in `bytes` to their end, or refuses; a short table is never made. A sheet extent's
- * bytes are told XLSX or ODS from their own parts; a whole delimited extent's bytes are refused when they open with a
- * workbook's, a PDF's or another binary format's signature. Formulas give their cached values, never computed here.
+ * bytes are told XLSX or ODS from their own parts; a whole delimited extent's bytes are never told from their own
+ * signature. Formulas give their cached values, never computed here; an XLSX text's `_xHHHH_` escapes are decoded.
  */
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
 // canon:4paph4 — A format is detected by its leading bytes first and its declared type second
@@ -191,8 +220,9 @@ export const readCells: (
 export type SheetState = { readonly name: string; readonly state: "visible" | "hidden" | "very-hidden" };
 
 /** One formula cell as the file holds it: its sheet and A1 address, its formula as written, the value the file cached
- * (`null` for none) with its kind, whether it calls a volatile function, and, for a cell of an array formula, the
- * array's range. A shared formula's dependents are given their master's formula moved to their own cell. */
+ * (`null` for none) with its kind, whether it calls a volatile function, and, for a cell of an array formula (an ODS
+ * matrix), the array's range. A shared formula's dependents are given their master's formula moved to their own cell,
+ * and an array's other cells its formula. */
 // canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
 export type FormulaCell = {
   readonly sheet: string;
@@ -224,12 +254,23 @@ export type HiddenPart =
  * as written. */
 export type DefinedName = { readonly name: string; readonly sheet: string | null; readonly refersTo: string };
 
+/** Why a macro project or part was not read. */
+export type MacroUnreadCode =
+  | VbaCode
+  | VbaModuleCode
+  | MemberRefusal["code"]
+  /** An OpenDocument Basic or script part: this package lists it and does not open it, so its modules, auto-run
+   * procedures and suspicious names are not looked for. */
+  | "macro-not-read";
+
 /** A macro project or part that was found and not read: its part and why. */
-export type MacroUnread = { readonly part: string; readonly code: string };
+export type MacroUnread = { readonly part: string; readonly code: MacroUnreadCode };
 
 /** What a workbook carries that could act, read as data and never run: every part holding macros (a VBA project,
- * Excel 4.0 macro sheets, ActiveX controls, OpenDocument Basic and scripts), the module names, auto-run procedures and
- * suspicious names read from VBA projects, the script events bound in the document, and the projects not read. */
+ * Excel 4.0 macro sheets, ActiveX controls, OpenDocument Basic and scripts), found by its name, its content type, the
+ * relationship that names it or its root element; the module names, auto-run procedures and suspicious names read
+ * from VBA projects; the script events bound in the document; and the projects and parts not read, so an empty list
+ * of names beside an unread part means not looked, never none present. */
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
 export type Macros = {
   readonly parts: readonly string[];
@@ -241,7 +282,9 @@ export type Macros = {
 };
 
 /** A link out of the workbook, never followed: the part that states it, its kind as the file names it (`null` for
- * none), and its target. */
+ * none), and its target. An XLSX link is each relationship whose target is external, hyperlinks included, with the
+ * relationship's type; an ODS link is a linked sheet's source (`table-source`) or a hyperlink (`a`) whose target is
+ * not inside the document. A reference to another file written inside a formula is in that formula, not here. */
 export type ExternalLink = { readonly part: string; readonly type: string | null; readonly target: string };
 
 /** A workbook as captured: its format and variant (`xlsm` and the like; `null` for none), its sheets, formula cells,
@@ -262,7 +305,7 @@ export type WorkbookRead = {
   readonly undetermined: readonly (CellUndetermined & { readonly sheet: string })[];
 };
 
-/** Every refusal of `readWorkbook`: no bytes, its package, a part it needs, or a limit. */
+/** Every refusal of `readWorkbook`. */
 export type WorkbookRefusal =
   { readonly ok: false; readonly code: "empty"; readonly at: null } | OverLimit | PackageRefused | PartRefused;
 
@@ -290,6 +333,8 @@ export type WriteSteps = { readonly sheet: string; readonly steps: readonly Writ
 
 /** Why a spreadsheet could not be written as given. */
 export type WriteCode =
+  /** No table and no steps: a workbook holds at least one sheet. */
+  | "sheets-none"
   /** A sheet's name is empty, over 31 characters, holds one of `[]:*?/\`, or begins or ends with `'`. */
   | "sheet-name-invalid"
   /** Two sheets' names are the same, read without regard to case. */
@@ -303,11 +348,12 @@ export type WriteCode =
   /** More rows than a sheet's grid holds (1,048,576). */
   | "rows-over-grid";
 
-/** A spreadsheet refused: its code, and the sheet and cell (`null` when the refusal is the sheet's) it concerns. */
+/** A spreadsheet refused: its code, and the sheet (`null` when the refusal is the workbook's) and cell (`null` when
+ * the refusal is the sheet's or the workbook's) it concerns. */
 export type WriteRefused = {
   readonly ok: false;
   readonly code: WriteCode;
-  readonly sheet: string;
+  readonly sheet: string | null;
   readonly cell: string | null;
 };
 
@@ -316,9 +362,10 @@ export type Written = { readonly ok: true; readonly bytes: Uint8Array; readonly 
 
 /**
  * Writes `tables` as one sheet each, in order, and `steps`, when given, as the last sheet, into the smallest XLSX
- * package every spreadsheet program opens, its parts stored uncompressed. Nothing is computed: a formula cell carries
- * the formula and the cached value it is given. Refuses a sheet, a value or a formula a spreadsheet cannot hold, and
- * a spreadsheet over the grid, a cell's characters, the number of sheets or the workbook's bytes.
+ * package every spreadsheet program opens, its parts stored uncompressed, or refuses. Nothing is computed: a formula
+ * cell carries the formula and the cached value it is given. Text is written so that every program reads it back as
+ * given: a carriage return as a character reference, and an underscore that would begin SpreadsheetML's `_xHHHH_`
+ * escape as that escape. The workbook's byte limit is the package's whole size, checked as each row is written.
  */
 export const writeSpreadsheet: (
   tables: readonly WriteTable[],

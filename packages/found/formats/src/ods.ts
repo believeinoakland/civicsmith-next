@@ -5,12 +5,34 @@
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DefinedName, ExternalLink, OverLimit, PartRefused, SheetState } from "../contract.ts";
-import { GRID_COLUMNS, GRID_ROWS } from "./address.ts";
+import { cellName, GRID_COLUMNS, GRID_ROWS } from "./address.ts";
 import { malformed, type Opened, overLimit, partText, textWithin } from "./package.ts";
-import type { HiddenRun, WalkedCell } from "./sheet.ts";
+import { ArrayIndex, type HiddenRun, type WalkedCell } from "./sheet.ts";
 import { type Attr, attr, qattr, scanXml } from "./xml.ts";
 
 const CONTENT_PART = "content.xml";
+
+// The OpenDocument namespaces whose elements the walk reads; an element of the same local name in any other namespace
+// is not one of them.
+const TABLE = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
+const TEXT = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
+const OFFICE = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
+const STYLE = "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
+const SCRIPT = "urn:oasis:names:tc:opendocument:xmlns:script:1.0";
+const PREFIXES: ReadonlyMap<string | null, string> = new Map([
+  [TABLE, "table"],
+  [TEXT, "text"],
+  [OFFICE, "office"],
+  [STYLE, "style"],
+  [SCRIPT, "script"],
+]);
+
+// An element's name under the conventional prefix of its namespace, whatever prefix the file bound; "" for any other
+// namespace.
+const qualified = (local: string, ns: string | null): string => {
+  const p = PREFIXES.get(ns);
+  return p === undefined ? "" : `${p}:${local}`;
+};
 
 /** A whole ODS workbook walked: its sheets, each sheet's hidden runs, its names, links and script events. */
 export type OdsWalk = {
@@ -46,6 +68,12 @@ function valueOf(attrs: readonly Attr[], type: string | null): string | null {
   return null;
 }
 
+// A matrix's span in rows or columns, or 0 when none is stated.
+const spanOf = (raw: string | null): number => {
+  const n = raw === null ? 0 : Number.parseInt(raw, 10);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+};
+
 const repeats = (raw: string | null): number => {
   const n = raw === null ? 1 : Number.parseInt(raw, 10);
   return Number.isInteger(n) && n > 0 ? n : 1;
@@ -54,6 +82,8 @@ const repeats = (raw: string | null): number => {
 type PendingCell = {
   column: number;
   copies: number;
+  matrixRows: number;
+  matrixColumns: number;
   type: string | null;
   error: boolean;
   value: string | null;
@@ -64,9 +94,11 @@ type PendingCell = {
 
 /**
  * Walks `content.xml` within the ODS text limit, calling `onCell` with each sheet's name and each cell holding a
- * value or a formula, in sheet order and then row and column order. Each sheet counts against the repeat limit every
- * address a cell holding something is given, every space a `text:s` stands for at each of them, and each hidden row
- * run, before it is made; an empty repeat is advanced over and costs nothing.
+ * value or a formula, in sheet order and then row and column order. The workbook counts against the repeat limit,
+ * across all its sheets, every address a cell holding something is given, every space a `text:s` stands for at each of
+ * them, and each hidden row run, before it is made; an empty repeat is advanced over and costs nothing. Elements are
+ * matched by namespace and local name; a table inside a sheet, a sheet's name stated twice (read without regard to
+ * case) or matrices that overlap make the part malformed. A matrix formula's range is given to each of its cells.
  */
 // canon:66ax1y — What an OpenDocument reader does not open, stated
 export async function walkOds(
@@ -100,6 +132,9 @@ export async function walkOds(
   let annotation = 0;
   let refused: OverLimit | null = null;
   let bad = false;
+  let arrays = new ArrayIndex();
+  const matrices = new Map<WalkedCell, { readonly rows: number; readonly columns: number }>();
+  const taken = new Set<string>();
 
   const spend = (n: number): void => {
     units += n;
@@ -118,7 +153,12 @@ export async function walkOds(
       spend(c.copies + c.spaces * (c.copies - 1));
       rowSpaces += c.spaces * c.copies;
       const made = cellOf(c, display);
-      for (let k = 0; k < c.copies && refused === null; k++) rowCells.push({ ...made, column: c.column + k });
+      for (let k = 0; k < c.copies && refused === null; k++) {
+        const one = { ...made, column: c.column + k };
+        if (c.matrixRows > 0 && c.matrixColumns > 0)
+          matrices.set(one, { rows: c.matrixRows, columns: c.matrixColumns });
+        rowCells.push(one);
+      }
     }
   };
   const endRow = (): void => {
@@ -127,21 +167,49 @@ export async function walkOds(
       spend((rowCopies - 1) * (rowCells.length + rowSpaces));
       if (rowAt + rowCopies - 1 > GRID_ROWS) bad = true;
       for (let k = 0; k < rowCopies && refused === null && !bad; k++)
-        for (const c of rowCells) onCell(sheet, { ...c, row: rowAt + k });
+        for (const c of rowCells) {
+          const at = { ...c, row: rowAt + k };
+          const spans = matrices.get(c);
+          if (spans !== undefined && at.formula !== null) {
+            const r2 = at.row + spans.rows - 1;
+            const c2 = at.column + spans.columns - 1;
+            const ref =
+              spans.rows === 1 && spans.columns === 1
+                ? cellName(at.row, at.column)
+                : `${cellName(at.row, at.column)}:${cellName(r2, c2)}`;
+            if (
+              r2 > GRID_ROWS ||
+              c2 > GRID_COLUMNS ||
+              !arrays.add({ ref, formula: at.formula, r1: at.row, c1: at.column, r2, c2 })
+            ) {
+              bad = true;
+              break;
+            }
+            onCell(sheet, { ...at, array: ref });
+          } else if (at.formula === null) {
+            const a = arrays.find(at.row, at.column);
+            onCell(sheet, a === null ? at : { ...at, formula: a.formula, array: a.ref });
+          } else onCell(sheet, at);
+        }
     }
     rowAt += rowCopies - 1;
     rowCells = [];
+    matrices.clear();
     rowSpaces = 0;
   };
 
   const ok = scanXml(xml, {
-    open(name, attrs) {
-      if (refused !== null) return;
-      if (name === "style") styleName = attr(attrs, "name");
-      else if (name === "table-properties" && styleName !== null && attr(attrs, "display") === "false")
+    open(local, attrs, _self, ns) {
+      if (refused !== null || bad) return;
+      const name = qualified(local, ns);
+      if (name === "style:style") styleName = attr(attrs, "name");
+      else if (name === "style:table-properties" && styleName !== null && attr(attrs, "display") === "false")
         hiddenStyles.add(styleName);
-      else if (name === "table" && sheet === null) {
+      else if (name === "table:table" && sheet !== null) bad = true;
+      else if (name === "table:table") {
         const n = attr(attrs, "name") ?? "";
+        if (taken.has(n.toLowerCase())) bad = true;
+        taken.add(n.toLowerCase());
         const display = attr(attrs, "display");
         const style = attr(attrs, "style-name");
         const shown = display !== null ? display !== "false" : !(style !== null && hiddenStyles.has(style));
@@ -151,16 +219,16 @@ export async function walkOds(
         sheet = n;
         sheetHidden = [];
         hidden.set(n, sheetHidden);
-        units = 0;
+        arrays = new ArrayIndex();
         columnAt = 0;
         rowAt = 0;
-      } else if (name === "table-column" && sheet !== null) {
+      } else if (name === "table:table-column" && sheet !== null) {
         const n = repeats(attr(attrs, "number-columns-repeated"));
         const vis = attr(attrs, "visibility");
         if ((vis === "collapse" || vis === "filter") && columnAt < GRID_COLUMNS)
           sheetHidden.push({ what: "columns", first: columnAt + 1, last: Math.min(columnAt + n, GRID_COLUMNS) });
         columnAt += n;
-      } else if (name === "table-row" && sheet !== null) {
+      } else if (name === "table:table-row" && sheet !== null) {
         rowAt += 1;
         rowCopies = repeats(attr(attrs, "number-rows-repeated"));
         columnAt = 0;
@@ -169,10 +237,10 @@ export async function walkOds(
           spend(1);
           sheetHidden.push({ what: "rows", first: rowAt, last: Math.min(rowAt + rowCopies - 1, GRID_ROWS) });
         }
-      } else if ((name === "table-cell" || name === "covered-table-cell") && sheet !== null) {
+      } else if ((name === "table:table-cell" || name === "table:covered-table-cell") && sheet !== null) {
         const copies = repeats(attr(attrs, "number-columns-repeated"));
         const type = attr(attrs, "value-type");
-        if (name === "table-cell")
+        if (name === "table:table-cell")
           cell = {
             column: columnAt + 1,
             copies,
@@ -180,46 +248,53 @@ export async function walkOds(
             error: qattr(attrs, "calcext:value-type") === "error",
             value: valueOf(attrs, type),
             formula: attr(attrs, "formula"),
+            matrixRows: spanOf(attr(attrs, "number-matrix-rows-spanned")),
+            matrixColumns: spanOf(attr(attrs, "number-matrix-columns-spanned")),
             paragraphs: [],
             spaces: 0,
           };
         columnAt += copies;
-      } else if (name === "annotation") annotation++;
-      else if (cell !== null && annotation === 0) {
-        if (name === "p" || name === "h") paragraph = "";
-        else if (paragraph !== null && name === "s") {
+      } else if (name === "office:annotation") annotation++;
+      else if (name === "text:a") {
+        const href = attr(attrs, "href");
+        if (href !== null && href !== "" && !href.startsWith("#"))
+          links.push({ part: CONTENT_PART, type: "a", target: href });
+      } else if (cell !== null && annotation === 0) {
+        if (name === "text:p" || name === "text:h") paragraph = "";
+        else if (paragraph !== null && name === "text:s") {
           const n = repeats(attr(attrs, "c"));
           spend(n);
           cell.spaces += n;
           if (refused === null) paragraph += " ".repeat(n);
-        } else if (paragraph !== null && name === "tab") paragraph += "\t";
-        else if (paragraph !== null && name === "line-break") paragraph += "\n";
-      } else if (name === "named-range") {
+        } else if (paragraph !== null && name === "text:tab") paragraph += "\t";
+        else if (paragraph !== null && name === "text:line-break") paragraph += "\n";
+      } else if (name === "table:named-range") {
         const n = attr(attrs, "name");
         const ref = attr(attrs, "cell-range-address");
         if (n !== null && ref !== null) names.push({ name: n, sheet: null, refersTo: ref });
-      } else if (name === "named-expression") {
+      } else if (name === "table:named-expression") {
         const n = attr(attrs, "name");
         const ex = attr(attrs, "expression");
         if (n !== null && ex !== null) names.push({ name: n, sheet: null, refersTo: ex });
-      } else if (name === "table-source") {
+      } else if (name === "table:table-source") {
         const href = attr(attrs, "href");
         if (href !== null) links.push({ part: CONTENT_PART, type: "table-source", target: href });
-      } else if (name === "event-listener") {
+      } else if (name === "script:event-listener") {
         const ev = attr(attrs, "event-name");
         if (ev !== null) events.push(ev);
       }
     },
-    close(name) {
-      if (refused !== null) return;
-      if (name === "style") styleName = null;
-      else if (name === "annotation") annotation--;
-      else if ((name === "p" || name === "h") && cell !== null && paragraph !== null && annotation === 0) {
+    close(local, ns) {
+      if (refused !== null || bad) return;
+      const name = qualified(local, ns);
+      if (name === "style:style") styleName = null;
+      else if (name === "office:annotation") annotation--;
+      else if ((name === "text:p" || name === "text:h") && cell !== null && paragraph !== null && annotation === 0) {
         cell.paragraphs.push(paragraph);
         paragraph = null;
-      } else if (name === "table-cell") endCell();
-      else if (name === "table-row") endRow();
-      else if (name === "table") sheet = null;
+      } else if (name === "table:table-cell") endCell();
+      else if (name === "table:table-row") endRow();
+      else if (name === "table:table") sheet = null;
     },
     text(t) {
       if (paragraph !== null && annotation === 0) paragraph += t;

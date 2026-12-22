@@ -74,9 +74,19 @@ test("a formula cell gives its cached value; one with none is undetermined, neve
 
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 test("an unknown sheet and a range that is not an A1 range on the grid are refused by name", async () => {
-  assert.deepEqual(await C.readCells(grid, at("Nope")), { ok: false, code: "sheet-absent", at: null });
+  assert.deepEqual(await C.readCells(grid, at("Nope")), {
+    ok: false,
+    code: "sheet-absent",
+    at: null,
+    extent: "Nope",
+    sheets: 2,
+  });
   for (const bad of ["A0:B2", "A1:B2:C3", "XFE1", "A1048577", "Sheet!A1", ""])
-    assert.deepEqual(await C.readCells(grid, at("Data", bad)), { ok: false, code: "range-invalid", at: null }, bad);
+    assert.deepEqual(
+      await C.readCells(grid, at("Data", bad)),
+      { ok: false, code: "range-invalid", at: null, extent: bad, sheets: null },
+      bad,
+    );
 });
 
 // canon:m7p351 — A spreadsheet's date cells are read as dates, with the stored number kept beside
@@ -214,7 +224,13 @@ test("bytes that are not a ZIP, a ZIP of another office format and a ZIP claimin
     detail: "opc-main-part-unrecognized",
   });
   assert.deepEqual(await C.readWorkbook(new Uint8Array(0)), { ok: false, code: "empty", at: null });
-  assert.deepEqual(await C.readCells(new Uint8Array(0), at("S")), { ok: false, code: "empty", at: null });
+  assert.deepEqual(await C.readCells(new Uint8Array(0), at("S")), {
+    ok: false,
+    code: "empty",
+    at: null,
+    extent: null,
+    sheets: null,
+  });
 });
 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
@@ -392,6 +408,7 @@ test("a macro-enabled workbook's VBA project is read for its names, its macro sh
   assert.ok(w.macros.suspicious.includes("Shell"));
   assert.deepEqual(w.macros.unread, []);
   assert.deepEqual(w.externalLinks, [
+    { part: "xl/worksheets/sheet1.xml", type: `${REL}/hyperlink`, target: "https://example.org/" },
     { part: "xl/externalLinks/externalLink1.xml", type: `${REL}/externalLinkPath`, target: "file:///C:/budget.xlsx" },
   ]);
   const plain = await book(grid);
@@ -438,4 +455,230 @@ function unzipMember(b: Uint8Array, name: string): Uint8Array {
   const m = membersOf(b).find((x) => x.name === name);
   assert.ok(m, name);
   return m.data;
+}
+
+// ---- the verifier's findings ----
+
+const malformedPart = (part: string, detail: C.PartDetail | null = null): C.PartRefused => ({
+  ok: false,
+  code: "part-malformed",
+  part,
+  detail,
+});
+const one = (rows: string): Uint8Array => xlsx({ sheets: [{ name: "S", xml: sheet(rows) }] });
+
+// canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
+test("an attribute holding an escaped < is read; a raw < in an attribute is malformed", async () => {
+  const b = xlsx({
+    sheets: [
+      { name: "S", xml: sheet(`<row r="1"><c r="A1" s="1"><v>45413</v></c><c r="B1" s="2"><v>5</v></c></row>`) },
+    ],
+    styles: styles({ 164: "yyyy-mm-dd", 165: "[&lt;1000]0;0.0" }, [0, 164, 165]),
+  });
+  const r = await cells(b, at("S"));
+  assert.deepEqual(r.rows, [["2024-05-01", "5"]]);
+  const raw = one(`<row r="1"><c r="A1" t="str"><f>A2&lt;3</f><v>x</v></c></row>`);
+  assert.deepEqual((await book(raw)).formulas[0]?.formula, "A2<3");
+  const bad = one(`<row r="1"><c r="A<1"><v>1</v></c></row>`);
+  assert.deepEqual(await C.readCells(bad, at("S")), malformedPart("xl/worksheets/sheet1.xml"));
+});
+
+test("a part declaring a document type is malformed, never read", async () => {
+  const b = one(`<row r="1"><c r="A1"><v>1</v></c></row>`.replace("<row", "<row"));
+  const typed = zipWith(b, "xl/worksheets/sheet1.xml", (x) =>
+    x.replace('<?xml version="1.0"?>', '<?xml version="1.0"?><!DOCTYPE worksheet [<!ENTITY e "x">]>'),
+  );
+  assert.deepEqual(await C.readCells(typed, at("S")), malformedPart("xl/worksheets/sheet1.xml"));
+});
+
+test("each cell of an array formula is given its formula and range; arrays that overlap, or a range not at its own cell, are malformed", async () => {
+  const w = await book(
+    one(
+      `<row r="1"><c r="A1"><f t="array" ref="A1:B2">ROW(A1:B2)</f><v>1</v></c><c r="B1"><v>1</v></c><c r="C1"><f t="array" ref="C1">1</f><v>1</v></c></row>` +
+        `<row r="2"><c r="A2"><v>2</v></c><c r="B2"><v>2</v></c><c r="C2"><v>9</v></c></row>`,
+    ),
+  );
+  assert.deepEqual(
+    w.formulas.map((f) => [f.cell, f.formula, f.array]),
+    [
+      ["A1", "ROW(A1:B2)", "A1:B2"],
+      ["B1", "ROW(A1:B2)", "A1:B2"],
+      ["C1", "1", "C1"],
+      ["A2", "ROW(A1:B2)", "A1:B2"],
+      ["B2", "ROW(A1:B2)", "A1:B2"],
+    ],
+  );
+  assert.deepEqual(
+    w.constants.map((c) => c.cell),
+    ["C2"],
+  );
+  const part = "xl/worksheets/sheet1.xml";
+  const overlap = one(
+    `<row r="1"><c r="A1"><f t="array" ref="A1:B2">1</f><v>1</v></c></row>` +
+      `<row r="2"><c r="B2"><f t="array" ref="B2:C2">2</f><v>2</v></c></row>`,
+  );
+  assert.deepEqual(await C.readWorkbook(overlap), malformedPart(part));
+  const elsewhere = one(`<row r="1"><c r="A1"><f t="array" ref="B1:C1">1</f><v>1</v></c></row>`);
+  assert.deepEqual(await C.readWorkbook(elsewhere), malformedPart(part));
+  const unstated = one(`<row r="1"><c r="A1"><f t="array">1</f><v>1</v></c></row>`);
+  assert.deepEqual(await C.readWorkbook(unstated), malformedPart(part));
+});
+
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+test("a workbook part, its relationships or its styles declared over the structural limit are refused before inflation", async () => {
+  const bound = readBounds.office.structural_part_bytes.standard;
+  const over = (size: number): C.OverLimit => ({
+    ok: false,
+    code: "over-limit",
+    key: "limit.office.structural_part_bytes",
+    limit: bound,
+    size,
+  });
+  for (const part of ["xl/styles.xml", "xl/workbook.xml", "xl/_rels/workbook.xml.rels"]) {
+    const b = xlsx({ sheets: [{ name: "S", xml: sheet("") }], styles: styles({}, [0]) });
+    const big = redeclare(b, part, bound + 1);
+    assert.deepEqual(await C.readCells(big, at("S")), over(bound + 1), part);
+    assert.deepEqual(await C.readWorkbook(big), over(bound + 1), part);
+  }
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a relationships part that cannot be parsed refuses the workbook, never an incomplete list of links", async () => {
+  const b = xlsx({ sheets: [{ name: "S", xml: sheet(""), rels: "<Relationships><broken" }] });
+  assert.deepEqual(await C.readWorkbook(b), malformedPart("xl/worksheets/_rels/sheet1.xml.rels", "rels-unparseable"));
+});
+
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+test("macro parts are found by relationship, content type and root element, wherever they are stored", async () => {
+  const vba = new Uint8Array(readFileSync(new URL("./support/vba-sample.bin", import.meta.url)));
+  const ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+  const b = xlsx({
+    mainType: "application/vnd.ms-excel.sheet.macroEnabled.main+xml",
+    sheets: [
+      { name: "S", xml: sheet(`<row r="1"><c r="A1"><v>1</v></c></row>`) },
+      {
+        name: "M",
+        xml: `<?xml version="1.0"?><xm:macrosheet xmlns:xm="http://schemas.microsoft.com/office/excel/2006/main" ${ns}><sheetData><row r="1"><c r="A1"><f>EXEC("calc")</f><v>0</v></c></row></sheetData></xm:macrosheet>`,
+      },
+    ],
+    extra: [
+      {
+        name: "_rels/.rels",
+        data: rels([
+          { id: "rId1", type: `${REL}/officeDocument`, target: "xl/workbook.xml" },
+          {
+            id: "rId2",
+            type: "http://schemas.microsoft.com/office/2006/relationships/vbaProject",
+            target: "xl/code.bin",
+          },
+        ]),
+      },
+      { name: "xl/code.bin", data: vba },
+      { name: "xl/controls/x.bin", data: "x" },
+    ],
+  });
+  const typed = zipWith(dedupe(b), "[Content_Types].xml", (x) =>
+    x.replace(
+      "</Types>",
+      '<Override PartName="/xl/controls/x.bin" ContentType="application/vnd.ms-office.activeX"/></Types>',
+    ),
+  );
+  const w = await book(typed);
+  assert.deepEqual(w.macros.parts, ["xl/worksheets/sheet2.xml", "xl/code.bin", "xl/controls/x.bin"]);
+  assert.deepEqual(w.macros.modules, ["ThisDocument", "Module1"]);
+  assert.deepEqual(w.macros.autoRun, ["AutoOpen"]);
+  assert.deepEqual(w.macros.unread, []);
+  assert.ok(w.formulas.some((f) => f.sheet === "M" && f.formula === 'EXEC("calc")'));
+});
+
+test("SpreadsheetML's _xHHHH_ escapes are decoded in shared, inline and formula strings", async () => {
+  const b = xlsx({
+    sheets: [
+      {
+        name: "S",
+        xml: sheet(
+          `<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="inlineStr"><is><t>c_x0009_d</t></is></c>` +
+            `<c r="C1" t="str"><f>"e"</f><v>e_x000A_f</v></c><c r="D1" t="s"><v>1</v></c></row>`,
+        ),
+      },
+    ],
+    sharedStrings: sst(["a_x000D_b", "_x005F_x0041_"]),
+  });
+  assert.deepEqual((await cells(b, at("S"))).rows, [["a\rb", "c\td", "e\nf", "_x0041_"]]);
+});
+
+test("a cell stated twice, or out of order in its row, makes its sheet malformed", async () => {
+  const part = "xl/worksheets/sheet1.xml";
+  for (const row of [
+    `<row r="1"><c r="B1"><v>1</v></c><c r="B1"><v>2</v></c></row>`,
+    `<row r="1"><c r="B1"><v>1</v></c><c r="A1"><v>3</v></c></row>`,
+    `<row r="1"><c r="A1"><v>1</v></c><c><v>2</v></c><c r="B1"><v>3</v></c></row>`,
+  ])
+    assert.deepEqual(await C.readCells(one(row), at("S")), malformedPart(part), row);
+});
+
+test("a shared formula's dependent naming no master makes its sheet malformed", async () => {
+  const b = one(`<row r="1"><c r="A1"><f t="shared" si="7"/><v>1</v></c></row>`);
+  assert.deepEqual(await C.readWorkbook(b), malformedPart("xl/worksheets/sheet1.xml"));
+});
+
+test("a sheet's name stated twice, without regard to case, makes the workbook part malformed", async () => {
+  const b = xlsx({
+    sheets: [
+      { name: "S", xml: sheet("") },
+      { name: "s", xml: sheet("") },
+    ],
+  });
+  assert.deepEqual(await C.readCells(b, at("S")), malformedPart("xl/workbook.xml"));
+});
+
+test("a part spelling U+FFFD in valid UTF-8 is read; one with a byte UTF-8 does not allow is undecodable", async () => {
+  const ok = xlsx({
+    sheets: [{ name: "S", xml: sheet(`<row r="1"><c r="A1" t="s"><v>0</v></c></row>`) }],
+    sharedStrings: sst(["a\uFFFDb"]),
+  });
+  assert.deepEqual((await cells(ok, at("S"))).rows, [["a\uFFFDb"]]);
+  const raw = new TextEncoder().encode(sst(["a?b"]));
+  raw[new TextDecoder().decode(raw).indexOf("a?b") + 1] = 0xff;
+  const bad = xlsx({
+    sheets: [{ name: "S", xml: sheet(`<row r="1"><c r="A1" t="s"><v>0</v></c></row>`) }],
+    extra: [{ name: "xl/sharedStrings.xml", data: raw }],
+  });
+  assert.deepEqual(await C.readCells(bad, at("S")), {
+    ok: false,
+    code: "part-undecodable",
+    part: "xl/sharedStrings.xml",
+    detail: null,
+  });
+});
+
+test("a workbook listing more sheets than the sheet limit is refused with the count", async () => {
+  const many = readBounds.sheet.sheets.standard;
+  const list = Array.from({ length: many + 1 }, (_v, i) => `<sheet name="S${i}" sheetId="${i + 1}"/>`).join("");
+  const b = xlsx({ sheets: [] });
+  const wide = zipWith(b, "xl/workbook.xml", (x) => x.replace("<sheets></sheets>", `<sheets>${list}</sheets>`));
+  const over: C.OverLimit = { ok: false, code: "over-limit", key: "limit.sheet.sheets", limit: many, size: many + 1 };
+  assert.deepEqual(await C.readWorkbook(wide), over);
+});
+
+// ---- rewriting a fixture's members ----
+
+/** The package with one member's text rewritten, every other member as it was. */
+function zipWith(b: Uint8Array, name: string, change: (xml: string) => string): Uint8Array {
+  return zip(
+    membersOf(b).map((m) => ({
+      name: m.name,
+      data: m.name === name ? change(new TextDecoder().decode(m.data)) : m.data,
+    })),
+  );
+}
+/** The package with one member's declared size stated as `size`. */
+function redeclare(b: Uint8Array, name: string, size: number): Uint8Array {
+  return zip(membersOf(b).map((m) => (m.name === name ? { ...m, declaredSize: size } : m)));
+}
+/** The package with only the last member of each name kept, in the first one's place. */
+function dedupe(b: Uint8Array): Uint8Array {
+  const last = new Map<string, Uint8Array>();
+  for (const m of membersOf(b)) last.set(m.name, m.data);
+  return zip([...last].map(([name, data]) => ({ name, data })));
 }

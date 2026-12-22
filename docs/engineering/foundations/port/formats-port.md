@@ -43,3 +43,39 @@ The composition root cannot bind `FormatsPort` to this package as `substrate/ana
 | `63h1kb`, `2nan1z` | Technical | Should the cells read from a CSV be bounded by `limit.table.cells` (decision 3) or only by the CSV's bytes and rows? | The table's cells, since a reading larger than a table cannot become one. |
 | `9rdt90` | Technical | Is a damaged styles part "a source that cannot be read to its end" (decision 1)? | Yes. |
 | `m7p351` | Technical | Time-only formats stay numbers (the old code); should they be typed as times? | Keep numbers until a member needs times. |
+
+## Fixes (from the blind verification, `formats-verify.md`)
+
+Each finding was checked against the sources; every fix has a test that fails on the code before it. 77 tests pass.
+
+| Id | Outcome | Why |
+|---|---|---|
+| V1 | Fixed | `attrsOf` tests for a raw `<` before decoding, so `&lt;` in a number format or an ODS formula reads (the probe's `formatCode` also held an unescaped `"`, its own error). |
+| V2 | Fixed | `scanXml` resolves namespaces (an unbound element prefix is malformed); ODS elements are matched by namespace and local name, and a `table:table` inside a sheet is malformed, never an early end. |
+| V3 | Fixed | Array ranges are held in `ArrayIndex` (sorted, non-overlapping, searched by bisection), so each cell's lookup no longer grows with the arrays seen; overlapping arrays, or a range not at its own cell, are malformed. |
+| V4 | Fixed | `limit.ods.repeat_units` counts across the whole workbook, not per sheet (supersedes decision 2's "per sheet"). |
+| V5 | Fixed | The workbook part, styles, content types and every relationships part are held to `limit.office.structural_part_bytes` on their declared size before inflation. |
+| V6 | Fixed | Relationships are read part by part, each well-formed or the workbook refused (`part-malformed`, detail `rels-unparseable`); the container's lenient parse no longer hides a broken part. |
+| V7 | Fixed | Macro parts are also found by content type, by a macro relationship naming them, and by a sheet part whose root is `macrosheet`; a VBA project at any name is read. |
+| V8 | Fixed | Each OpenDocument Basic or script part is listed in `unread` with `macro-not-read` (66ax1y: not looked, never none). |
+| V9 | Fixed | `_xHHHH_` escapes are decoded in shared, inline and `str` strings (`_x005F_` keeps a literal). |
+| V10 | Fixed | The writer writes CR as `&#13;` and escapes an underscore that would begin `_xHHHH_` as `_x005F_`; tests read the raw XML too, not only the round trip. |
+| V11 | Fixed | A cell whose column is not past the previous one in its row makes the sheet malformed. |
+| V12 | Fixed | A shared dependent naming no master makes the sheet malformed. |
+| V13 | Fixed | A sheet name stated twice (case-insensitive) is malformed, in ODS and XLSX alike. |
+| V14 | Fixed | A U+FFFD count is re-checked with a strict decoder; also an XML part with no declaration is UTF-8 (XML 1.0 4.3.3), never a windows-1252 guess. |
+| V15 | Fixed | New `WriteCode` `sheets-none`. |
+| V16 | Fixed | External hyperlinks are kept (with their type), ODS `text:a` links out of the document are recorded, and the contract states that a file reference inside a formula stays in the formula. |
+| V17 | Fixed | `CellsRefused` carries `extent` (the sheet's name or the range) and `sheets` (the figure). |
+| V18 | Fixed | The fixed parts are made first and the package's whole size (headers included) is checked as each row is written; the test bounds the size reported to less than one row over. |
+| V19 | Fixed | Tests added for `part-undecodable`, `not-us-ascii` (reachable: a sequence cut at the end of an ASCII file), the DOCTYPE refusal, `limit.ods.content_xml`, `limit.sheet.sheets` on reading, the ODS matrix range, and V1-V15; `readWorkbook` `empty` was already tested (`xlsx.test.ts`, the empty-bytes test). |
+| V20 | Fixed | ODS `number-matrix-*-spanned` gives the matrix's range to each of its cells, as XLSX arrays do. |
+| V21 | Fixed in part | `PackageRefused.detail`, `PartRefused.detail` and `MacroUnread.code` are typed unions of the container's codes; `over-inline-bound` stays a `part-unreadable` detail, since every part read here is first held to a text limit far below the inline figure, and this package has no background to read one in. |
+| V22 | Fixed | The doc comments of `readCells`, `WorkbookRefusal` and `writeSpreadsheet` no longer enumerate refusals (xh1y8s). |
+| V23 | Fixed | The writer returns its refusals; nothing is thrown (19f91f). |
+
+Contract changes, each minimal; no other package's contract imports `found/formats` (`grep packages/*/*/contract.ts`), and `substrate/analysis` keeps its own `FormatsPort`:
+- `PackageDetail`, `OtherFormat`, `PartDetail`, `MacroUnreadCode` added, typing `PackageRefused.detail`, `PartRefused.detail`, `MacroUnread.code` (V21).
+- `CellsRefused` gains `extent` and `sheets` (V17).
+- `WriteCode` gains `sheets-none`, and `WriteRefused.sheet` becomes `string | null` for it (V15).
+- Doc comments: `PartCode` `part-malformed`, `FormulaCell`, `Macros`, `ExternalLink`, `readCells`, `WorkbookRefusal`, `writeSpreadsheet` (V7, V8, V16, V20, V22).

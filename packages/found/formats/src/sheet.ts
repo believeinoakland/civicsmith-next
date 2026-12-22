@@ -20,8 +20,9 @@ export type WalkedCell = {
 /** A run of hidden rows or columns of a sheet, 1-based and inclusive. */
 export type HiddenRun = { readonly what: "rows" | "columns"; readonly first: number; readonly last: number };
 
-/** What a sheet's walk found besides its cells. */
-export type SheetWalk = { readonly hidden: readonly HiddenRun[] };
+/** What a sheet's walk found besides its cells: its hidden runs, and its part's root element (an XLSX macro sheet's is
+ * `macrosheet`). */
+export type SheetWalk = { readonly hidden: readonly HiddenRun[]; readonly root: string };
 
 /** The functions whose value changes without their inputs changing; a formula that calls one is volatile. */
 const VOLATILE = /(?:^|[^A-Za-z0-9_.])(?:NOW|TODAY|RAND|RANDBETWEEN|RANDARRAY|OFFSET|INDIRECT|INFO|CELL)\s*\(/i;
@@ -29,4 +30,68 @@ const VOLATILE = /(?:^|[^A-Za-z0-9_.])(?:NOW|TODAY|RAND|RANDBETWEEN|RANDARRAY|OF
 /** Whether a formula calls a volatile function, outside its string literals. */
 export function isVolatile(formula: string): boolean {
   return VOLATILE.test(formula.replace(/"(?:[^"]|"")*"/g, '""'));
+}
+
+/** An array formula's range on a sheet, with its formula: rows `r1..r2`, columns `c1..c2`, inclusive. */
+export type ArrayRange = {
+  readonly ref: string;
+  readonly formula: string;
+  readonly r1: number;
+  readonly c1: number;
+  readonly r2: number;
+  readonly c2: number;
+};
+
+/**
+ * The array formulas of one sheet walked in row and column order, so each later cell finds the array it lies in by a
+ * binary search, at a cost that does not grow with the number of arrays seen. The ranges are kept sorted by their
+ * first column and never overlap; an array whose last row is behind the walk is dropped when it is next met, so at
+ * most one range a column is held.
+ */
+export class ArrayIndex {
+  private readonly ranges: ArrayRange[] = [];
+
+  // The index of the first range whose first column is past `column`.
+  private after(column: number): number {
+    let lo = 0;
+    let hi = this.ranges.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if ((this.ranges[mid]?.c1 ?? 0) <= column) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  /** Adds an array whose first row is the walk's row; false when it overlaps an array still in reach, which a sheet
+   * never holds. */
+  add(a: ArrayRange): boolean {
+    let at = this.after(a.c1);
+    const left = this.ranges[at - 1];
+    if (left !== undefined && left.c2 >= a.c1) {
+      if (left.r2 >= a.r1) return false;
+      this.ranges.splice(at - 1, 1);
+      at--;
+    }
+    while (at < this.ranges.length) {
+      const right = this.ranges[at];
+      if (right === undefined || right.c1 > a.c2) break;
+      if (right.r2 >= a.r1) return false;
+      this.ranges.splice(at, 1);
+    }
+    this.ranges.splice(at, 0, a);
+    return true;
+  }
+
+  /** The array holding the cell, or null. */
+  find(row: number, column: number): ArrayRange | null {
+    const at = this.after(column) - 1;
+    const a = this.ranges[at];
+    if (a === undefined || column > a.c2) return null;
+    if (row > a.r2) {
+      this.ranges.splice(at, 1);
+      return null;
+    }
+    return row >= a.r1 ? a : null;
+  }
 }

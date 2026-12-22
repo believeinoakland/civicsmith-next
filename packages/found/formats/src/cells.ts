@@ -1,7 +1,15 @@
 // The cells of an extent: a whole delimited file, or a sheet's range of an XLSX or ODS workbook, read to the end.
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { CellsExtent, CellsOptions, CellsRead, CellsRefusal, CellUndetermined, TypedCell } from "../contract.ts";
+import type {
+  CellsExtent,
+  CellsOptions,
+  CellsRead,
+  CellsRefusal,
+  CellsRefused,
+  CellUndetermined,
+  TypedCell,
+} from "../contract.ts";
 import { GRID_COLUMNS, GRID_ROWS, type Rect, range } from "./address.ts";
 import { readDelimited } from "./delimited.ts";
 import { walkOds } from "./ods.ts";
@@ -70,16 +78,25 @@ class Gather {
   }
 }
 
+/** A source refused for a reason of its own, with the extent it names and the figure it is outside. */
+export const refused = (
+  code: CellsRefused["code"],
+  extent: string | null = null,
+  sheets: number | null = null,
+  at: number | null = null,
+): CellsRefused => ({ ok: false, code, at, extent, sheets });
+
 /** Reads the cells of `extent` in `bytes` to their end, or refuses. */
 export async function readCells(
   bytes: Uint8Array,
   extent: CellsExtent,
   options?: CellsOptions,
 ): Promise<CellsRead | CellsRefusal> {
-  if (bytes.length === 0) return { ok: false, code: "empty", at: null };
+  if (bytes.length === 0) return refused("empty");
   if ("whole" in extent) return readDelimited(bytes, options?.charset);
   const rect = extent.range === null ? { r1: 1, c1: 1, r2: GRID_ROWS, c2: GRID_COLUMNS } : range(extent.range);
-  if (rect === null) return { ok: false, code: "range-invalid", at: null };
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+  if (rect === null) return refused("range-invalid", extent.range);
   const opened = await openWorkbook(bytes);
   if (!("container" in opened)) return opened;
   const gather = new Gather(rect);
@@ -87,7 +104,7 @@ export async function readCells(
     const book = await readXlsxBook(opened);
     if (!("sheets" in book)) return book;
     const sheet = book.sheets.find((s) => s.name === extent.sheet);
-    if (sheet === undefined) return { ok: false, code: "sheet-absent", at: null };
+    if (sheet === undefined) return refused("sheet-absent", extent.sheet, book.sheets.length);
     const support = await readXlsxSupport(opened, book, sheet.part === null ? [] : [sheet.part]);
     if (!("dateStyle" in support)) return support;
     const walked = await walkXlsxSheet(opened, sheet, support, (c) => gather.add(c));
@@ -98,6 +115,7 @@ export async function readCells(
     if (name === extent.sheet) gather.add(c);
   });
   if (!("sheets" in walked)) return walked;
-  if (!walked.sheets.some((s) => s.name === extent.sheet)) return { ok: false, code: "sheet-absent", at: null };
+  if (!walked.sheets.some((s) => s.name === extent.sheet))
+    return refused("sheet-absent", extent.sheet, walked.sheets.length);
   return gather.finish("ods");
 }
