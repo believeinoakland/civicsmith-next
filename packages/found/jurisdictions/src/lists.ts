@@ -220,9 +220,8 @@ export const documentWordUses = Object.freeze({
 } as const);
 
 // The kinds of word in a language's shared list (the words of the language itself, never a place's; the last five are
-// the phrases a statement about sources is read by), each entry
-// `{pattern, value?}`; a profile names its language and may add entries with their basis. The kinds that carry a value
-// say what it is in `languageWordValues`.
+// the phrases a statement about sources is read by), each entry `{pattern, value?}`; a profile names its language and
+// may add entries with their basis. The kinds that carry a value say what it is in `languageWordValues`.
 export const languageWordKinds = Object.freeze([
   "months",
   "month_abbreviations",

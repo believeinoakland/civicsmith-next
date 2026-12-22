@@ -3,14 +3,11 @@
 // one, its value. The words are those the readers of civic documents were measured with, over the documents of the
 // first profile's jurisdictions and the captured corpora held as the readers' fixtures; a profile adds what its own
 // documents print beside them.
-//
-// The phrases (the kinds ending in `_phrases`) are read otherwise: each is tested whole against one sentence, so it
-// carries its own word boundaries and flags. They are narrow, each needing the plain form of what it finds, because a
-// phrase wrongly found refuses an honest statement, while one missed is still before a reader.
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
 import type { LanguageWord, LanguageWordKind } from "../../contract.ts";
 import { notYetReread } from "../checks.ts";
+import { enPhrases } from "./en-phrases.ts";
 
 const R = String.raw;
 
@@ -473,80 +470,6 @@ export const en: {
       { pattern: { re: R`MMM?` }, value: "month" },
       { pattern: { re: R`YY(?:YY)?` }, value: "year" },
     ],
-    // A verdict is a truth value given wholesale to a source, or a speaker called a liar. Doubt, however strong, is
-    // none, so no word of doubt stands here.
-    // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
-    // canon:6pjqx3 — Strong scrutiny language without a verdict passes
-    verdict_phrases: [
-      {
-        pattern: {
-          re: R`\b(?:everything|anything|all|every|each|nothing|none)\b[^.]{0,60}?\b(?:is|are)\b[^.]{0,30}?\b(?:false|untrue|lies|a lie|fabricated|fabrications?|invented|made up|propaganda|disinformation)\b`,
-          flags: "i",
-        },
-      },
-      {
-        pattern: {
-          re: R`\b(?:is|are)\s+(?:a\s+)?(?:liars?|dishonest|untrustworthy|not\s+credible|never\s+credible|not\s+to\s+be\s+believed)\b`,
-          flags: "i",
-        },
-      },
-      { pattern: { re: R`\b(?:always|habitually|invariably|systematically)\s+lies\b`, flags: "i" } },
-      { pattern: { re: R`\bnever\s+tells\s+the\s+truth\b`, flags: "i" } },
-      // The bare "X lies" and "X lies about it", and not where something lies, or lies some distance off.
-      {
-        pattern: {
-          re: R`^\s*(?:(?:the|this|that)\s+[\w'-]+(?:\s+[\w'-]+){0,2}|[\w'-]+)\s+lies\s*[.!]?\s*$`,
-          flags: "i",
-        },
-      },
-      { pattern: { re: R`\blies?\s+about\b(?!\s+\d)`, flags: "i" } },
-    ],
-    // A threshold counts sources or names a grade; talk of sources with neither sets none.
-    // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
-    threshold_phrases: [
-      {
-        pattern: {
-          re: R`\b(?:more than one|at least (?:one|two|three|\d+)|two or more|\d+\s+or\s+more)\s+(?:independent\s+)?sources?\b`,
-          flags: "i",
-        },
-      },
-      {
-        pattern: {
-          re: R`\b(?:requires?|must (?:reach|be at|meet)|no (?:lower|less) than)\b[^.]{0,30}\bgrade\s*[A-D]\b`,
-          flags: "i",
-        },
-      },
-    ],
-    inference_block_phrases: [
-      { pattern: { re: R`\bdoes not (?:mean|indicate|imply|constitute)\b`, flags: "i" } },
-      { pattern: { re: R`\bis not (?:evidence|an indication|proof|confirmation)\b`, flags: "i" } },
-      { pattern: { re: R`\bshould not be (?:taken|read|treated|inferred)\b`, flags: "i" } },
-      { pattern: { re: R`\bdo not (?:assume|infer)\b`, flags: "i" } },
-      { pattern: { re: R`\bcannot be inferred\b`, flags: "i" } },
-      { pattern: { re: R`\bmust not be (?:taken|read) as\b`, flags: "i" } },
-    ],
-    scrutiny_phrases: [
-      { pattern: { re: R`\bverif(?:y|ied|ication)\b`, flags: "i" } },
-      { pattern: { re: R`\bcorroborat\w+\b`, flags: "i" } },
-      { pattern: { re: R`\bcross-?check\w*\b`, flags: "i" } },
-      { pattern: { re: R`\bconfirm\w*\b`, flags: "i" } },
-      { pattern: { re: R`\breliab\w+\b`, flags: "i" } },
-      { pattern: { re: R`\btrack record\b`, flags: "i" } },
-      { pattern: { re: R`\bmotive\b`, flags: "i" } },
-      { pattern: { re: R`\bdirect knowledge\b`, flags: "i" } },
-      { pattern: { re: R`\bfirst-?hand\b`, flags: "i" } },
-      { pattern: { re: R`\bvet(?:s|ted|ting)?\b`, flags: "i" } },
-      { pattern: { re: R`\bscrutin\w+\b`, flags: "i" } },
-      { pattern: { re: R`\bauthenticat\w+\b`, flags: "i" } },
-    ],
-    pattern_phrases: [
-      { pattern: { re: R`\broutinely\b`, flags: "i" } },
-      { pattern: { re: R`\bhabitually\b`, flags: "i" } },
-      { pattern: { re: R`\bhas a history of\b`, flags: "i" } },
-      { pattern: { re: R`\brepeatedly\b`, flags: "i" } },
-      { pattern: { re: R`\bconsistently\b`, flags: "i" } },
-      { pattern: { re: R`\btypically\b`, flags: "i" } },
-      { pattern: { re: R`\boften\b`, flags: "i" } },
-    ],
+    ...enPhrases,
   },
 };

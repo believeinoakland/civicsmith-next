@@ -1925,7 +1925,9 @@ export const oaklandAlameda: Profile = {
   ],
 
   // Each route restates only what a law this profile cites says, with its citation. A kind whose routes no source here
-  // states has no guide, so what is missing reads as missing.
+  // states has no guide, so what is missing reads as missing. The grand jury's guide and public comment's are partial for
+  // that reason: no source here says how to complain to the grand jury, or how to speak at a meeting. A route says in
+  // its words where it also stands with no answer received, since `after` can name only the outcomes of a reply.
   // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
   procedure_guides: [
     {
@@ -1939,13 +1941,14 @@ export const oaklandAlameda: Profile = {
         },
         {
           route: "Ask the City in writing, as an Immediate Disclosure Request under the Oakland Sunshine Ordinance",
-          expect: "the records within three business days, or advice within those days that more time is needed",
+          expect:
+            "the records within three business days, or advice within those days that more time is needed; the records in no event later than 14 days after the written determination",
           citation: "Oakland Mun. Code § 2.20.230(A), (B)",
         },
         {
           route: "Ask a federal agency for its own records under the Freedom of Information Act",
           expect:
-            "a determination, with its reasons, within 20 working days of receiving the request, or a written notice of unusual circumstances extending that time",
+            "a determination, with its reasons, within 20 working days of receiving the request, or a written notice of unusual circumstances extending that time by up to 10 working days",
           citation: "5 U.S.C. § 552(a)(3)(A); 5 U.S.C. § 552(a)(6)(A)(i); 5 U.S.C. § 552(a)(6)(B)(i)",
         },
         {
@@ -1968,21 +1971,29 @@ export const oaklandAlameda: Profile = {
           after: ["denied", "partial"],
         },
         {
-          route: "Petition the superior court to enforce a request under the California Public Records Act",
+          route:
+            "Petition the superior court to enforce a request under the California Public Records Act, after a denial or where no answer came",
           citation: "Cal. Gov. Code §§ 7923.000, 7923.100",
-          after: ["denied", "partial", "none_stated"],
         },
         {
           route:
-            "Bring proceedings for injunctive relief, declaratory relief or a writ of mandate under the Oakland Sunshine Ordinance",
+            "Bring proceedings for injunctive relief, declaratory relief or a writ of mandate under the Oakland Sunshine Ordinance, after a denial or where no answer came",
           citation: "Oakland Mun. Code § 2.20.270(B)(1)",
-          after: ["denied", "partial", "none_stated"],
+        },
+        {
+          route: "Seek mediation under the Oakland Sunshine Ordinance",
+          citation: "Oakland Mun. Code § 2.20.270(C)",
         },
         {
           route:
             "File a complaint in the United States district court, where a federal agency still withholds records after the appeal",
           citation: "5 U.S.C. § 552(a)(4)(B)",
           after: ["affirmed", "partial"],
+        },
+        {
+          route:
+            "File a complaint in the United States district court without a further appeal, where a federal agency has not answered the request or the appeal within the time the law sets: the administrative remedies are then deemed exhausted",
+          citation: "5 U.S.C. § 552(a)(6)(C)(i); 5 U.S.C. § 552(a)(4)(B)",
         },
       ],
       status: "researched",
@@ -2032,8 +2043,9 @@ export const oaklandAlameda: Profile = {
         },
         {
           route: "Look for the agenda of a special meeting of a City body",
-          expect: "the agenda at least 48 hours before the meeting, not counting Saturdays, Sundays and holidays",
-          citation: "Oakland Mun. Code § 2.20.070",
+          expect:
+            "the agenda at least 48 hours before the meeting, not counting Saturdays, Sundays and holidays; for a meeting on a Monday, by noon on the Friday before",
+          citation: "Oakland Mun. Code § 2.20.070; Oakland Mun. Code § 2.20.070(C)",
         },
       ],
       status: "researched",
@@ -2063,9 +2075,8 @@ export const oaklandAlameda: Profile = {
         },
         {
           route:
-            "Begin the court action within 15 days of receiving the body's written decision, or of the end of its 30 days, whichever is earlier",
+            "Begin the court action within 15 days of receiving the body's written decision, or of the end of its 30 days, whichever is earlier, so also where the body never answers",
           citation: "Cal. Gov. Code § 54960.1(c)(4)",
-          after: ["denied", "partial", "none_stated"],
         },
       ],
       status: "researched",

@@ -36,7 +36,8 @@ export type Namespace =
 
 /** The input is not what it must be: not a version-1 SSHSIG over an ssh-ed25519 key with a sha512 or sha256 inner
  * hash, a message that is not bytes, a timestamp response that is not DER of a TimeStampResp, or a token that is not
- * DER of signed data over a TSTInfo stating a UTC instant that exists. */
+ * DER of signed data over a version-1 TSTInfo or, where its instant is asked for, states no UTC instant that
+ * exists. */
 export interface Malformed {
   readonly ok: false;
   readonly code: "malformed";
@@ -156,7 +157,7 @@ export interface NoToken {
   readonly status: number;
 }
 
-/** The token does not hold the digest asked about, or the digest given is not hex. */
+/** The token's imprint is not the SHA-256 digest asked about, or the digest given is not 64 hexadecimal characters. */
 export interface NotBound {
   readonly ok: false;
   readonly code: "not-bound";
@@ -253,7 +254,8 @@ export interface TimestampToken {
 }
 
 /** The instant a timestamp's token states: UTC, written `YYYY-MM-DDTHH:MM:SS.sssZ`. An authority may state a finer
- * fraction than a millisecond; what is finer is cut off, never rounded up to a later instant. */
+ * fraction than a millisecond; what is finer is cut off, never rounded up to a later instant. A fraction ending in
+ * zeros is read, though RFC 3161 forbids writing one. */
 export interface TimestampInstant {
   readonly ok: true;
   readonly states: string;
@@ -365,13 +367,13 @@ export const fleetStatement: (
 
 // ---- release keys and the release notice ----
 
-// canon:t1np75 — There are three kinds of key: the release key, the recovery key and the ratify key
+// canon:t1np75 — There are four kinds of key: the release key, the recovery key, the ratify key and the list key
 // canon:cye777 — There is one release key; a development build reaches a test copy by a direct deploy, never by a signature
 // canon:ga2tfk — The installer refuses a release that no key on its list signed
 /** The public lines of the keys that sign a release, the release key and then the recovery key; frozen. */
 export const RELEASE_KEYS: readonly string[] = release.RELEASE_KEYS;
 
-// canon:37103q — One small service on Civicsmith's own account publishes the signed list and receives sealed test results it cannot open
+// canon:t1np75 — There are four kinds of key: the release key, the recovery key, the ratify key and the list key
 /** The public lines of the keys that sign the list of AIs, for `verifySshsig` in `NS_AI_LIST`; frozen. None of them is
  * a release key, so whoever holds one can sign a list and never a release. It is empty while no such key is held, and
  * then every list is refused as signed by an unknown key. */
@@ -421,8 +423,8 @@ export const timestampRequest: (sha256Hex: string, nonce: Uint8Array) => Timesta
   timestamps.timestampRequest;
 
 // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
-/** Reads an RFC 3161 TimeStampResp: granted, with a token that holds the digest asked about, or the refusal. Neither
- * the token's signature nor the nonce it echoes is checked here: the nonce is `checkTimestampNonce`'s, and the
+/** Reads an RFC 3161 TimeStampResp: granted, with a token whose imprint is the digest asked about, or the refusal.
+ * Neither the token's signature nor the nonce it echoes is checked here: the nonce is `checkTimestampNonce`'s, and the
  * signature is checked by stock tools, as `openssl ts -verify`. Never throws. */
 export const parseTimestampResponse: (
   bytes: Uint8Array,

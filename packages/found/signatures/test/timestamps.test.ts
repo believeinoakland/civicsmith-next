@@ -150,8 +150,37 @@ const tlv = (tag: number, body: Uint8Array): Uint8Array => {
 const statusInfo = (s: number): Uint8Array => tlv(0x30, tlv(0x02, new Uint8Array([s])));
 const resp = (s: number, token?: Uint8Array): Uint8Array => tlv(0x30, token ? u8(statusInfo(s), token) : statusInfo(s));
 const DIGEST = createHash("sha256").update("the capture").digest("hex");
-const fakeToken = (digestHex: string): Uint8Array =>
+/** Not a token: a SEQUENCE that only holds the digest somewhere. */
+const holding = (digestHex: string): Uint8Array =>
   tlv(0x30, u8(tlv(0x06, new Uint8Array([0x2a, 0x86])), tlv(0x04, Buffer.from(digestHex, "hex"))));
+
+/** A token built field by field, as RFC 3161 lays a TSTInfo in signed data. */
+const oid = (...b: number[]): Uint8Array => tlv(0x06, new Uint8Array(b));
+const SIGNED_DATA = oid(0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, 0x02);
+const TST_INFO = oid(0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x09, 0x10, 0x01, 0x04);
+const int = (...b: number[]): Uint8Array => tlv(0x02, new Uint8Array(b));
+const SHA256 = oid(0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01);
+const imprint = (digestHex: string, algorithm = SHA256): Uint8Array =>
+  tlv(0x30, u8(tlv(0x30, u8(algorithm, tlv(0x05, new Uint8Array(0)))), tlv(0x04, Buffer.from(digestHex, "hex"))));
+const tstInfoOf = (of: Uint8Array, version: Uint8Array, serial: Uint8Array, ...rest: Uint8Array[]): Uint8Array =>
+  tlv(0x30, u8(version, oid(0x2a), of, serial, ...rest));
+const tstInfo = (genTime: Uint8Array, ...optional: Uint8Array[]): Uint8Array =>
+  tstInfoOf(imprint(DIGEST), int(1), int(5), genTime, ...optional);
+const signedOver = (info: Uint8Array, outer = SIGNED_DATA, inner = TST_INFO, after: Uint8Array[] = []): Uint8Array =>
+  tlv(
+    0x30,
+    u8(
+      outer,
+      tlv(
+        0xa0,
+        tlv(0x30, u8(int(3), tlv(0x31, new Uint8Array(0)), tlv(0x30, u8(inner, tlv(0xa0, tlv(0x04, info)))), ...after)),
+      ),
+    ),
+  );
+const time = (s: string, tag = 0x18): Uint8Array => tlv(tag, enc(s));
+const NOON = time("20261222120000Z");
+/** A token over that digest. */
+const tokenOver = (digestHex: string): Uint8Array => signedOver(tstInfoOf(imprint(digestHex), int(1), int(5), NOON));
 
 /** A real reply from a throwaway authority made with openssl, with the request it answers and the time openssl reads in it. */
 function opensslReply(dataText: string): { reply: Uint8Array; query: Uint8Array; stated: string } {
@@ -239,23 +268,6 @@ test("a real granted reply is bound to its digest, and the token returned is the
   assert.deepEqual(checkTimestampNonce(r.token, nonceOf(query)), { ok: true });
 });
 
-/** A token built field by field, as RFC 3161 lays a TSTInfo in signed data. */
-const oid = (...b: number[]): Uint8Array => tlv(0x06, new Uint8Array(b));
-const SIGNED_DATA = oid(0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, 0x02);
-const TST_INFO = oid(0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x09, 0x10, 0x01, 0x04);
-const int = (...b: number[]): Uint8Array => tlv(0x02, new Uint8Array(b));
-const tstInfo = (genTime: Uint8Array, ...optional: Uint8Array[]): Uint8Array =>
-  tlv(0x30, u8(int(1), oid(0x2a), tlv(0x30, new Uint8Array(0)), int(5), genTime, ...optional));
-const signedOver = (info: Uint8Array, outer = SIGNED_DATA, inner = TST_INFO): Uint8Array =>
-  tlv(
-    0x30,
-    u8(
-      outer,
-      tlv(0xa0, tlv(0x30, u8(int(3), tlv(0x31, new Uint8Array(0)), tlv(0x30, u8(inner, tlv(0xa0, tlv(0x04, info))))))),
-    ),
-  );
-const time = (s: string, tag = 0x18): Uint8Array => tlv(tag, enc(s));
-const NOON = time("20261222120000Z");
 const MALFORMED = { ok: false, code: "malformed" };
 
 // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
@@ -264,6 +276,7 @@ test("a token's instant is read in UTC to the millisecond, a finer fraction cut 
   for (const [stated, states] of [
     ["20261222120000Z", "2026-12-22T12:00:00.000Z"],
     ["20261222120000.5Z", "2026-12-22T12:00:00.500Z"],
+    ["20261222120000.500Z", "2026-12-22T12:00:00.500Z"],
     ["20261222235959.9999999Z", "2026-12-22T23:59:59.999Z"],
     ["20280229000000Z", "2028-02-29T00:00:00.000Z"],
   ] as const) {
@@ -334,7 +347,7 @@ test("bytes that are not one token over a TSTInfo state no instant and echo no n
     {},
     [],
     new Uint8Array(0),
-    fakeToken(DIGEST),
+    holding(DIGEST),
     resp(0, whole),
     info,
     u8(whole, new Uint8Array([0])),
@@ -343,6 +356,17 @@ test("bytes that are not one token over a TSTInfo state no instant and echo no n
     signedOver(info, SIGNED_DATA, SIGNED_DATA),
     signedOver(tlv(0x30, u8(int(1), NOON))),
     signedOver(u8(info, info)),
+    // A TSTInfo has version 1, an imprint, and its optional fields once each in their order, each INTEGER minimal.
+    signedOver(tstInfoOf(imprint(DIGEST), int(9), int(5), NOON, int(7))),
+    signedOver(tstInfoOf(imprint(DIGEST), int(0, 1), int(5), NOON, int(7))),
+    signedOver(tstInfoOf(imprint(DIGEST), int(1), int(), NOON, int(7))),
+    signedOver(tstInfoOf(tlv(0x30, new Uint8Array(0)), int(1), int(5), NOON, int(7))),
+    signedOver(tstInfo(NOON, int(7), int(8))),
+    signedOver(tstInfo(NOON, tlv(0xa0, new Uint8Array(0)), int(7))),
+    signedOver(tstInfo(NOON, int(7), tlv(0x04, new Uint8Array(0)))),
+    signedOver(tstInfo(NOON, int(0, 7))),
+    signedOver(tstInfo(NOON, int(0xff, 0x80))),
+    signedOver(tstInfo(NOON, int())),
   ];
   for (let n = 0; n < TOKEN.der.length; n += 7) bad.push(TOKEN.der.subarray(0, n));
   for (const b of bad) {
@@ -358,7 +382,7 @@ test("bytes that are not one token over a TSTInfo state no instant and echo no n
 
 test("status 0 and 1 carrying a token that holds the digest are granted, the token returned", () => {
   for (const s of [0, 1]) {
-    const token = fakeToken(DIGEST);
+    const token = tokenOver(DIGEST);
     const r = parseTimestampResponse(resp(s, token), DIGEST);
     assert.ok(r.ok);
     assert.equal(r.status, s);
@@ -381,7 +405,7 @@ test("each kind of refusal: malformed, rejected with its status, no-token, and n
     assert.deepEqual(parseTimestampResponse(bad, DIGEST), { ok: false, code: "malformed" });
   }
   for (const s of [2, 3, 4, 5, 200]) {
-    assert.deepEqual(parseTimestampResponse(resp(s, fakeToken(DIGEST)), DIGEST), {
+    assert.deepEqual(parseTimestampResponse(resp(s, tokenOver(DIGEST)), DIGEST), {
       ok: false,
       code: "rejected",
       status: s,
@@ -394,19 +418,42 @@ test("each kind of refusal: malformed, rejected with its status, no-token, and n
       code: "no-token",
       status: s,
     });
-    assert.deepEqual(parseTimestampResponse(resp(s, fakeToken("11".repeat(32))), DIGEST), {
+    assert.deepEqual(parseTimestampResponse(resp(s, tokenOver("11".repeat(32))), DIGEST), {
       ok: false,
       code: "not-bound",
       status: s,
     });
     for (const d of [undefined, null, "", "abc", "zz".repeat(32), 42]) {
-      assert.deepEqual(parseTimestampResponse(resp(s, fakeToken(DIGEST)), loose(d)), {
+      assert.deepEqual(parseTimestampResponse(resp(s, tokenOver(DIGEST)), loose(d)), {
         ok: false,
         code: "not-bound",
         status: s,
       });
     }
   }
+});
+
+// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+test("a token is bound by its imprint alone: the digest elsewhere in it, a part of it or another algorithm's is not", () => {
+  const notBound = { ok: false, code: "not-bound", status: 0 };
+  const other = "bb".repeat(32);
+  const outside = signedOver(tstInfoOf(imprint(other), int(1), int(5), NOON), SIGNED_DATA, TST_INFO, [
+    tlv(0x04, Buffer.from(DIGEST, "hex")),
+  ]);
+  const inside = signedOver(
+    tstInfoOf(imprint(other), int(1), int(5), NOON, tlv(0xa1, tlv(0x04, Buffer.from(DIGEST, "hex")))),
+  );
+  for (const token of [outside, inside]) {
+    assert.deepEqual(parseTimestampResponse(resp(0, token), DIGEST), notBound);
+    assert.equal(parseTimestampResponse(resp(0, token), other).ok, true, "control: its own digest");
+  }
+  assert.deepEqual(parseTimestampResponse(resp(0, inside), "bb"), notBound);
+  assert.deepEqual(parseTimestampResponse(resp(0, tokenOver("bb")), "bb"), notBound);
+  const sha512 = oid(0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x03);
+  const another = signedOver(tstInfoOf(imprint(DIGEST, sha512), int(1), int(5), NOON));
+  assert.deepEqual(parseTimestampResponse(resp(0, another), DIGEST), notBound);
+  assert.equal(timestampInstant(another).ok, true, "it is a token all the same");
+  assert.deepEqual(parseTimestampResponse(resp(0, holding(DIGEST)), DIGEST), MALFORMED);
 });
 
 test("reading a timestamp response never throws", () => {
@@ -420,7 +467,7 @@ test("reading a timestamp response never throws", () => {
     [0x30, 0x00],
     new ArrayBuffer(4),
     new Uint8Array(0),
-    resp(0, fakeToken(DIGEST)),
+    resp(0, tokenOver(DIGEST)),
   ];
   for (const b of inputs)
     for (const d of [undefined, null, DIGEST, 7, {}, "a"]) {

@@ -3,8 +3,8 @@
 //
 // Checking a token's signature means parsing CMS, validating a certificate chain and choosing roots; code that got
 // that subtly wrong would be worse than code that does not claim to have done it, so it is left to review with
-// `openssl ts -verify`. What reading a response does guarantee is binding: the token holds the digest asked about, and,
-// where the caller checks it, the nonce of the request.
+// `openssl ts -verify`. What reading a response does guarantee is binding: the token's imprint is the digest asked
+// about, and, where the caller checks it, its nonce is the request's.
 
 import type {
   EmptyNonce,
@@ -111,10 +111,14 @@ function parseResponse(bytes: unknown, expectDigestHex: unknown): TimestampAnswe
   const token = readTlv(outer.value, info.end);
   if (token === null || token.tag !== 0x30) return { ok: false, code: "no-token", status };
   const tokenBytes = outer.value.subarray(info.end, token.end);
-  // The token's TSTInfo carries the imprint the authority signed, so the digest must appear in it. This stops a
-  // token for some other document being filed as this one's; it is not a check of the signature.
-  const want = typeof expectDigestHex === "string" && expectDigestHex !== "" ? fromHex(expectDigestHex) : null;
-  if (want === null || !contains(tokenBytes, want)) return { ok: false, code: "not-bound", status };
+  const tst = readTstInfo(tokenBytes);
+  if (tst === null) return { ok: false, code: "malformed" };
+  // The imprint is what the authority signed, so it alone binds: the digest found anywhere else in the token would let
+  // a token for some other document be filed as this one's. This is not a check of the signature.
+  const want = typeof expectDigestHex === "string" && expectDigestHex.length === 64 ? fromHex(expectDigestHex) : null;
+  if (want === null || tst.sha256 === null || !sameBytes(tst.sha256, want)) {
+    return { ok: false, code: "not-bound", status };
+  }
   return { ok: true, status, token: tokenBytes };
 }
 
@@ -149,8 +153,38 @@ function contentOf(typed: Uint8Array, type: Uint8Array): Uint8Array | null {
 }
 
 interface TstInfo {
+  /** The digest imprinted, or null when it is of another algorithm than SHA-256. */
+  readonly sha256: Uint8Array | null;
   readonly genTime: Uint8Array;
   readonly nonce: Uint8Array | null;
+}
+
+// The fields a TSTInfo may end with, in their order: accuracy, ordering, nonce, tsa and extensions.
+const TST_INFO_OPTIONAL = [0x30, 0x01, 0x02, 0xa0, 0xa1];
+
+/** Whether each field is one TSTInfo may end with, at most once and in its order. */
+function optionalInOrder(fields: readonly Tlv[]): boolean {
+  const places = fields.map((f) => TST_INFO_OPTIONAL.indexOf(f.tag));
+  return places.every((p, i) => p > (places[i - 1] ?? -1));
+}
+
+/** An INTEGER's contents, when DER would write them so: at least one byte, and none needless in front. */
+function integer(field: Tlv | undefined): Uint8Array | null {
+  if (field?.tag !== 0x02 || field.value.length === 0) return null;
+  const [first = 0, second] = field.value;
+  if (second !== undefined && ((first === 0 && second < 0x80) || (first === 0xff && second >= 0x80))) return null;
+  return field.value;
+}
+
+/** A MessageImprint { hashAlgorithm { algorithm, parameters OPTIONAL }, hashedMessage } read as a SHA-256 digest, or
+ * as null when it is another algorithm's; undefined when it is no MessageImprint. */
+function sha256Imprint(field: Tlv | undefined): Uint8Array | null | undefined {
+  const parts = field?.tag === 0x30 ? children(field.value) : null;
+  const [algorithm, hashed] = parts ?? [];
+  if (parts?.length !== 2 || algorithm?.tag !== 0x30 || hashed?.tag !== 0x04) return undefined;
+  const oid = children(algorithm.value)?.[0];
+  if (oid?.tag !== 0x06) return undefined;
+  return sameBytes(oid.value, OID_SHA256.subarray(2)) && hashed.value.length === 32 ? hashed.value : null;
 }
 
 // A token is CMS: ContentInfo { id-signedData, [0] SignedData { version, digestAlgorithms, encapContentInfo
@@ -169,12 +203,20 @@ function readTstInfo(token: unknown): TstInfo | null {
   const fields = info === null ? null : children(info);
   if (fields === null) return null;
   const [version, policy, imprint, serial, genTime, ...optional] = fields;
-  if (version?.tag !== 0x02 || policy?.tag !== 0x06 || imprint?.tag !== 0x30 || serial?.tag !== 0x02) return null;
-  if (genTime?.tag !== 0x18) return null;
-  return { genTime: genTime.value, nonce: optional.find((f) => f.tag === 0x02)?.value ?? null };
+  const v = integer(version);
+  const sha256 = sha256Imprint(imprint);
+  if (v?.length !== 1 || v[0] !== 1 || policy?.tag !== 0x06 || sha256 === undefined || integer(serial) === null) {
+    return null;
+  }
+  if (genTime?.tag !== 0x18 || !optionalInOrder(optional)) return null;
+  const stated = optional.find((f) => f.tag === 0x02);
+  const nonce = integer(stated);
+  if (stated !== undefined && nonce === null) return null;
+  return { sha256, genTime: genTime.value, nonce };
 }
 
-// RFC 3161 fixes GeneralizedTime to UTC with whole seconds stated and an optional fraction.
+// RFC 3161 fixes GeneralizedTime to UTC with whole seconds stated and an optional fraction. It forbids a fraction's
+// trailing zeros, but they leave the instant in no doubt, and refusing them would lose a genuine token over a spelling.
 const GENERALIZED_TIME = /^(\d{4})(\d{2})(\d{2})([01]\d|2[0-3])([0-5]\d)([0-5]\d)(?:\.(\d+))?Z$/;
 
 export function timestampInstant(token: Uint8Array): TimestampInstant | Malformed {
@@ -201,19 +243,10 @@ export function checkTimestampNonce(
   const info = readTstInfo(token);
   if (info === null) return { ok: false, code: "malformed" };
   // A set high bit makes the INTEGER negative, which no request of ours carries.
-  const echoed =
-    info.nonce !== null && info.nonce.length > 0 && ((info.nonce[0] ?? 0) & 0x80) === 0 ? info.nonce : null;
+  const echoed = info.nonce !== null && ((info.nonce[0] ?? 0) & 0x80) === 0 ? info.nonce : null;
   return echoed !== null && sameBytes(magnitude(echoed), magnitude(nonce))
     ? { ok: true }
     : { ok: false, code: "wrong-nonce" };
-}
-
-function contains(haystack: Uint8Array, needle: Uint8Array): boolean {
-  outer: for (let i = 0; i + needle.length <= haystack.length; i++) {
-    for (let k = 0; k < needle.length; k++) if (haystack[i + k] !== needle[k]) continue outer;
-    return true;
-  }
-  return false;
 }
 
 // A compiled constant, never a caller's list: a list a caller could supply would turn every instance into a probe of

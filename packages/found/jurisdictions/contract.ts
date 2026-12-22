@@ -438,12 +438,16 @@ export const languageWordKinds = lists.languageWordKinds;
 /** A kind of word in a language's shared list. */
 export type LanguageWordKind = (typeof languageWordKinds)[number];
 
-/** One word of a language: a pattern a reader composes into its own (its flags apply where it is tested alone), or for
- *  the kinds of phrase one tested alone against a sentence, with its own word boundaries and flags; for
- *  the kinds that carry one, its value: a month's or weekday's number (Monday 1), a number word's value, the unit a
- *  time word is (`minutes`, `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is
- *  (`and`, `or`), or the part of a date a blank stands for (`any`, `day`, `month`, `year`); and its basis: the shared
- *  list's for a word of the list, the profile's for a word a profile adds. */
+/** One word of a language: its pattern, its value where its kind carries one, and its basis.
+ *
+ *  A reader composes the pattern into its own, and its flags apply where it is tested alone. The pattern of a phrase
+ *  (the kinds ending in `_phrases`) is never composed: it carries its own word boundaries and flags, and is tested as it
+ *  is against one whole sentence.
+ *
+ *  The value is a month's or weekday's number (Monday 1), a number word's value, the unit a time word is (`minutes`,
+ *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), or the part
+ *  of a date a blank stands for (`any`, `day`, `month`, `year`). The basis is the shared list's for a word of the list,
+ *  and the profile's for a word a profile adds. */
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
 export interface LanguageWord {
