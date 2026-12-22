@@ -1,5 +1,7 @@
 # Search options other than stand-alone search APIs (22 December 2026)
 
+**Superseded in part, 22 December 2026.** Verdicts here that count a limit on *storing* results against an engine no longer stand: Civicsmith keeps no results. So do those that read such a limit as covering the address of a page Civicsmith visits itself; no words read say that. Microsoft's "links for crawling or scraping" limit is about AI summaries, not search results. The quotations stand. The verdicts are in `../../SEARCH-ENGINES.md`.
+
 **How to read the evidence.** [R] = I read the page itself on 22 December 2026. [S] = blocked by the session's network settings or refusing me, so known only from a web search: a lead, not a reading. "My reading" marks inference. US list prices; AI tokens are extra unless stated. Second pass, same day: Ceramic, Cloudflare's terms, SerpApi, DataForSEO, Serper, Bright Data and the court papers are now read. **That pass overturned the first verdict on Cloudflare with Ceramic.**
 
 ## 0. Verdicts against requirements.md
