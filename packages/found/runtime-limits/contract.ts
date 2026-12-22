@@ -139,7 +139,7 @@ export type BoundRow<Key extends string = BoundKey> = {
 
 /**
  * Every ceiling the table keeps: each kind of reading, with the names of its ceilings. Byte figures are bytes,
- * `_chars` figures characters, `_ms` and `ms` milliseconds, `pages` pages; the rest are counts.
+ * `_chars` figures characters, `_ms` and `ms` milliseconds, `pages` and `_pages` pages; the rest are counts.
  */
 export type BoundNames = {
   readonly text: "bytes" | "rows" | "request_bytes";
@@ -184,6 +184,26 @@ export type BoundNames = {
     | "rows_pixels"
     | "areas";
   readonly ocr: "frame_bytes" | "picture_edge";
+  /**
+   * How a document is read a piece at a time; none refuses a document. `window_bytes`: the bytes of a plain text, JSON,
+   * XML, web page or delimited file read at once. `unit_chars`: the most characters one unit of text holds before it is
+   * carried as consecutive runs. `piece_bytes` and `piece_units`: the most unit text and units one piece answers.
+   * `pdf_range_pages` and `pdf_range_bytes`: the most pages of a PDF, and of their decoded content, one piece reads.
+   * `ocr_pages`: the most pages one invocation asks the OCR worker for. `batch_units`: the most units landed in one
+   * transaction, beside `platformFigures.landBatchBytes`. `answer_bytes`: the unit text one answer to a member carries.
+   * `answer_cells`: the typed cells one answer carries.
+   */
+  readonly reading:
+    | "window_bytes"
+    | "unit_chars"
+    | "piece_bytes"
+    | "piece_units"
+    | "pdf_range_pages"
+    | "pdf_range_bytes"
+    | "ocr_pages"
+    | "batch_units"
+    | "answer_bytes"
+    | "answer_cells";
   readonly render: "safe_view_bytes" | "safe_view_pages" | "dom_bytes";
   readonly capture: "keep_bytes" | "profile_text_bytes";
   readonly document: "clean_bytes" | "part_bytes" | "pages";
@@ -196,6 +216,8 @@ export type BoundNames = {
   readonly monitoring: "docket_read_bytes";
   readonly following: "portal_parse_bytes";
   readonly office:
+    /** A DOCX, PPTX, ODT or ODP file's own size. */
+    | "bytes"
     | "entries"
     | "retained_objects"
     | "text_bytes"

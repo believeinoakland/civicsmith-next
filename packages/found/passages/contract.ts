@@ -56,7 +56,7 @@ export type ExtentKind =
   | "sheet-range"
   /** A slide of a deck, or one shape on it. */
   | "slide-shape"
-  /** A paragraph of a word-processing document, or one run in it. */
+  /** A paragraph of a word-processing document, a plain text or a web page, or one run in it. */
   | "doc-para"
   /** A table of a word-processing document, or one cell of it. */
   | "doc-table"
@@ -113,8 +113,9 @@ export interface SlideShapeExtent extends ExtentBase<"slide-shape"> {
   readonly run?: number;
 }
 
-/** A paragraph of a word-processing document by its index from zero, with one run of it when stated. Such a
- *  document is addressed by paragraph, never by page. */
+/** A paragraph by its index from zero, with one run of it when stated: of a word-processing document, which is
+ *  addressed by paragraph, never by page; of a plain text; or of a web page's visible text, as `found/formats` reads
+ *  it from the captured page, where a table's row is one paragraph. */
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
 export interface DocParaExtent extends ExtentBase<"doc-para"> {
   readonly para: number;
@@ -206,7 +207,8 @@ export interface ExtentUnreadable {
   readonly code: "extent_unreadable";
 }
 
-/** The kind names a region of a web page, which no reader produces; refused by its kind's name. */
+/** The kind names a region of a web page's markup (a node or a selector), which no reader produces; refused by its
+ *  kind's name. A paragraph of a web page is not this: its reader produces it, as `doc-para`. */
 // canon:1p1nf9 — An extent inside a web page is refused by name while no reader produces one
 export interface ExtentUnproduced {
   readonly ok: false;
@@ -305,7 +307,7 @@ export interface SheetFacts {
 }
 
 /** What the record knows of one document, each fact `null` where it holds none: its kind; its pages and their boxes
- *  (by page index); its paragraphs, slides (and each slide's shapes, by slide number), tables and sheets; the
+ *  (by page index); its paragraphs (a web page's are those of its visible text), slides (and each slide's shapes, by slide number), tables and sheets; the
  *  container members it holds (images, parts); and the image regions painted on each page. A map with no entry for a
  *  page or slide holds no fact for it, never zero: a page that paints no image is an entry with no regions. */
 export interface DocumentFacts {
@@ -361,7 +363,8 @@ export interface ExtentOutside {
 }
 
 /** The extent's kind, or the kind of an envelope item's anchor, does not address this kind of document: a page of a
- *  word-processing document, a shape anchoring a comment in one, or a part inside a web page. */
+ *  word-processing document, a shape anchoring a comment in one, or any place in a web page but a paragraph of its
+ *  visible text, the one place its reader produces. */
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
 // canon:1p1nf9 — An extent inside a web page is refused by name while no reader produces one
 export interface ExtentWrongContainer {
@@ -402,7 +405,8 @@ export type ExtentBounds =
   | ExtentRefMissing;
 
 /** Takes an extent and what the record knows of its document, and returns whether the extent lies inside it. A bound
- *  the facts do not settle is admitted as undetermined in one fixed shape, never refused and never read as zero.
+ *  the facts do not settle is admitted as undetermined in one fixed shape, never refused and never read as zero. In a
+ *  web page a paragraph is judged as in any document of paragraphs, and every other place is refused.
  *  `slice/content` registers with `kernel/record` the check that an extent resolves, reading the facts it holds and
  *  calling this. Never throws. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage

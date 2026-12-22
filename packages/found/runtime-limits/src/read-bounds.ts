@@ -110,6 +110,23 @@ const table: ReadBoundsTable = {
     frame_bytes: heavy(61_300_000, mb50, "ocr", "frame_bytes"),
     picture_edge: same(4096, "ocr", "picture_edge"),
   },
+  // How much of a document one step takes. Each figure sizes a step, so none refuses a document.
+  reading: {
+    window_bytes: same(mib, "reading", "window_bytes"),
+    // A count of characters, not bytes.
+    unit_chars: same(128 * kib, "reading", "unit_chars"),
+    piece_bytes: same(2 * mib, "reading", "piece_bytes"),
+    piece_units: same(4096, "reading", "piece_units"),
+    // Measured on a 1,354-page volume in an object's memory: 100 pages take about 7 s, and weigh about 1.2 MB.
+    pdf_range_pages: same(100, "reading", "pdf_range_pages"),
+    pdf_range_bytes: same(1_300_000, "reading", "pdf_range_bytes"),
+    // The platform states 32 Worker calls a request; 8 are left for the request's other calls.
+    ocr_pages: same(24, "reading", "ocr_pages"),
+    // A landed row was measured at about 0.28 ms, so 256 hold the object's other requests about 70 ms.
+    batch_units: same(256, "reading", "batch_units"),
+    answer_bytes: same(mib, "reading", "answer_bytes"),
+    answer_cells: same(20_000, "reading", "answer_cells"),
+  },
   render: {
     safe_view_bytes: same(32 * mib, "render", "safe_view_bytes"),
     safe_view_pages: same(500, "render", "safe_view_pages"),
@@ -149,6 +166,8 @@ const table: ReadBoundsTable = {
   monitoring: { docket_read_bytes: same(8 * mib, "monitoring", "docket_read_bytes") },
   following: { portal_parse_bytes: same(4 * mib, "following", "portal_parse_bytes") },
   office: {
+    // The old reader's whole-read ceiling inline; the published limit of a document.
+    bytes: heavy(24 * mib, mb100, "office", "bytes"),
     entries: same(100_000, "office", "entries"),
     retained_objects: same(250_000, "office", "retained_objects"),
     text_bytes: row(mb100, 20 * mib, mb100, "limit.office.text_bytes"),
