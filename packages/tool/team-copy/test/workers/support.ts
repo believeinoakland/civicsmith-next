@@ -41,6 +41,7 @@ import {
 import {
   EXPORT_PACKAGE,
   EXPORT_READINGS,
+  registerLeftOut,
   registerOwnerReadings,
   startExport,
   type TableExpected,
@@ -192,6 +193,14 @@ export async function world(
     value(registerOwnerReadings(exporting, readings));
     value(registerRestoredReadings(restoring, readings));
   }
+  value(
+    registerLeftOut(exporting, {
+      owner: PROBE,
+      what: "private_leads",
+      table: BODY.name,
+      of: (_member, at) => at.map(() => 0),
+    }),
+  );
   const expected = SCOPES.flatMap((scope) =>
     exportTables(exporter, scope).map(
       ({ owner, table: of, exportClass }) =>
@@ -344,6 +353,7 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "empty.never_leaves": true,
   "empty.unstated": true,
   "empty.withheld": true,
+  "left_out.private_leads": true,
   "program.usage": true,
   "program.folder_unopened": true,
   "program.folder_unwritten": true,

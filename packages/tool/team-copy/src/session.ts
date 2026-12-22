@@ -2,7 +2,7 @@
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type AuthoredNature, describeOp, type LookNature, type Op } from "@civicsmith/kernel-ops";
 import { parsePackageName } from "@civicsmith/kernel-store";
-import type { CheckPlace, ExportVerdict } from "@civicsmith/slice-export";
+import { type CheckPlace, type ExportCopy, type ExportVerdict, readManifest } from "@civicsmith/slice-export";
 import type {
   Civicsmith,
   CopyFolder,
@@ -67,7 +67,11 @@ export class Session {
   }
 
   /** Says a code of one of the closed lists; one with no word, as a newer Civicsmith may answer, by the code itself. */
-  tell(list: "misfit" | "empty" | "verdict" | "found" | "remark" | "unchecked", code: string, what?: string): void {
+  tell(
+    list: "misfit" | "empty" | "left_out" | "verdict" | "found" | "remark" | "unchecked",
+    code: string,
+    what?: string,
+  ): void {
     const key = `${list}.${code}`;
     const filled: Filled = what === undefined ? {} : { what };
     if ((this.#words as Readonly<Record<string, string | undefined>>)[key] !== undefined)
@@ -114,6 +118,15 @@ export class Session {
     this.#more(verdict.remarks);
     for (const code of verdict.unchecked) this.tell("unchecked", code);
     if (verdict.fingerprint !== null) this.say("program.fingerprint", { fingerprint: verdict.fingerprint });
+  }
+
+  /** Says what a copy leaves out of what members wrote, as its manifest states it; nothing where none can be read,
+   *  which the check says. */
+  // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+  async leftOut(copy: ExportCopy): Promise<void> {
+    const held = await copy.manifest();
+    const read = held.ok ? readManifest(held.value) : null;
+    if (read?.ok) for (const { what } of read.value.manifest.leftOut) this.tell("left_out", what);
   }
 
   #more({ listed, total }: { readonly listed: readonly unknown[]; readonly total: number }): void {

@@ -72,6 +72,7 @@ export function planOf(manifest: ExportManifest, own: readonly RestorableTable[]
     .map((table) => ({ ...placeOf(table), step: table.step }));
 }
 
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 export const readOf = (
   manifest: ExportManifest,
   fingerprint: Sha256Hex,
@@ -84,4 +85,5 @@ export const readOf = (
   made: manifest.made,
   counts: manifest.counts,
   ...fitOf(manifest, own),
+  leftOut: manifest.leftOut,
 });

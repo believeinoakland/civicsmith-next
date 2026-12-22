@@ -19,7 +19,14 @@ import {
   write,
 } from "./support.ts";
 
-const TAKEN = ["program.begun", "program.took", "program.completed", "verdict.verified", "program.fingerprint"];
+const TAKEN = [
+  "program.begun",
+  "program.took",
+  "program.completed",
+  "verdict.verified",
+  "program.fingerprint",
+  "left_out.private_leads",
+];
 const VERSIONS = "rows/corpus/slice-probe/version/0.json";
 
 const take = (
@@ -59,7 +66,10 @@ export const Cases = casesObject({
     assert.ok(![...folder.files.keys()].some((name) => folder.text(name).includes("Dana")), "what never leaves");
     const fingerprint = fingerprintIn(ran.lines);
     const known = await check(w, folder, "--fingerprint", fingerprint);
-    assert.deepEqual([known.status, known.keys], [0, ["verdict.verified", "program.fingerprint"]]);
+    assert.deepEqual(
+      [known.status, known.keys],
+      [0, ["verdict.verified", "program.fingerprint", "left_out.private_leads"]],
+    );
     const unknown = await check(w, folder);
     assert.deepEqual([unknown.status, unknown.keys.includes("unchecked.fingerprint_unknown")], [0, true]);
     const other = await check(w, folder, "--fingerprint", "0".repeat(64));
