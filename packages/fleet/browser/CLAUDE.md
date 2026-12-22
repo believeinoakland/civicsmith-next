@@ -1,6 +1,6 @@
 # `fleet/browser`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first. Why each choice was made, what must change in `intake/fetch` and `intake/capture`, and what only a live request can show, is in `docs/engineering/slices/contracts/browser.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made, what must change in `intake/fetch` and `intake/capture`, and what only a live request can show, is in `docs/engineering/slices/contracts/browser.md`.
 
 ## Keys this package implements
 
@@ -24,6 +24,42 @@ The team's own browser, in containers, as the main program and a member's page u
 - **Who can open it.** `open` takes the member's own secret, made by `memberSecret`, and answers an `Opening` of one place, for one act; `visit` takes it. Beginning a sign-in takes the secret itself, so an assistant can use a sign-in and never make one.
 - **Not here.** Whose act a fetch is, a host's pace, what a source charges, whether a member is active and who is asking: the main program judges all of these. This package trusts the binding and holds no record (`qjapzr`).
 
+## Three programs
+
+- **The Worker**, `src/worker.ts`: three classes, each object with a container of its own. `handler.ts` checks a request and finds its object. `pool.ts` is `Outlet` (one object, no engine started) and `Pages` (five, tried in order, two pages each, so together the copy's ten). `member.ts` is `Member`: what one member has remembered, their openings, visits and sign-ins; one more object of that class, named `.awake`, counts the members' browsers awake.
+- **The container's program**, `container/main.mts`, the same in every container. `serve.mts` takes one line for each thing asked. `send.mts` sends a plain request. `engine.mts` starts Chromium when the first page needs it. `page.mts` holds a page to its rulings; `visit.mts` and `sign-in.mts` use it; `look.mts` reads a page as a screen reader would; `places.mts` opens and seals a place.
+- **The clients**, `src/client.ts` for the main program and `src/view.ts` for the member's page. They compile without the Workers types.
+
+`src/wire.ts` states what they say to one another, and `src/line.ts` how: frames of JSON and bytes, over WebSockets as far as the Worker and over plain TCP to the container. A body is sent as it is read (`Room`), so nothing piles up on the way.
+
+## The only ways out
+
+`container/reach.mts` resolves every name, judges every address and dials the one it judged. The engine reaches it through `forwarder.mts` alone, which opens a connection only to a host some request was let go to: the engine asks for things of its own accord (a dictionary, reports) that no switch covers. Each request is held twice, by the page's session and by the engine itself, which stops what no page is named as asking. `held-back.mts` takes from a page what is no request at all: sockets, peer calls, shared and service workers, passkeys, calls to another program.
+
+## Where a sign-in is
+
+|                             | Has                                                                                         | Lacks                     |
+| --------------------------- | ------------------------------------------------------------------------------------------- | ------------------------- |
+| The storage, at rest        | each place sealed; the member's key, sealed; site names and dates in the open                | the secret, `SEALING_KEY` |
+| The Worker                  | `SEALING_KEY`; for the length of one call, the secret and the keys made with it              | either, once it is done   |
+| An opening                  | half of what opens one place's key; the other half is in the storage until it ends           | the other half            |
+| The container, while in use | one place open, in memory, and its key                                                      | every other place's       |
+| The main program            | the secret as it passes; an opening                                                         | what is sealed            |
+
+A place gets a new name each time the member signs in there, and each sealing a number, so that a visit begun before never writes over what came after. A saved name and password are sealed by themselves, so that they can be destroyed alone. What is kept is cookies, `localStorage` and `indexedDB` of the origins whose documents were shown; what a site stored in a frame under another site is not, nor a key the engine will not give out.
+
+## The image
+
+`container/Dockerfile`; `container/packages.json` states what is in it, and the Worker answers `version` from it. To move the engine: change both, run the tests with that Chromium (`CHROMIUM=<program>`), and look at what it offers a page that `held-back.mts` does not know. The engine runs as a user of its own with its sandbox on, and never with `--no-sandbox`: if a container does not let the sandbox start, `browser-not-started` says so.
+
+## Deployment
+
+The Worker needs what `browserConfiguration` names: `OUTLETS`, `PAGES` and `MEMBERS`, each a class with SQLite storage and a container application of the scheduling policy `durable-object` with this one image; `SEALING_KEY`; `VERSION`. No public address. Both logs off. Before it is relied on, the checks in `browser.md`, "What only a real request can show".
+
+## Tests
+
+`test/send`, `visit` and `sign-in` run the client, the Worker's code and the container's program with a real Chromium, against servers of their own (`rig.ts`, `site.ts`, `hands.ts`); they need Chromium on the machine or in `CHROMIUM`, and `openssl`. `test/workers/` runs the Worker as deployed in workerd, with a stand-in for the container. As root, the tests alone start the engine with `--no-sandbox`.
+
 ## Rules for a change
 
 - Nothing is logged but codes, counts and times. An error's own message is never passed on: it may quote an address or a header.
@@ -31,4 +67,4 @@ The team's own browser, in containers, as the main program and a member's page u
 
 ## Dependencies
 
-None.
+None at run time. The image holds Node, for the program; Chromium, as Google builds it for testing, since that build is given out by version and hash; its libraries and fonts, from Debian.

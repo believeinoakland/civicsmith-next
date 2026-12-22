@@ -134,7 +134,7 @@ test("a reader who stops holds the source back, and one who leaves ends the requ
   await until(() => gone);
 });
 
-// canon:f79d4s — Fetches are of public hosts over https only
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 test("a host that is not on the public internet is not reached, however its address is written or led to", async () => {
   net.names.set("inside.records.test", ["10.0.0.7"]);
   net.names.set("mixed.records.test", ["93.184.216.34", "::1"]);
@@ -149,7 +149,10 @@ test("a host that is not on the public internet is not reached, however its addr
     "[::ffff:10.0.0.1]",
     "169.254.169.254",
   ])
-    assert.deepEqual(await browser.send(get("", { address: `https://${host}/` })), { ok: false, code: "private-address" });
+    assert.deepEqual(await browser.send(get("", { address: `https://${host}/` })), {
+      ok: false,
+      code: "private-address",
+    });
   assert.equal(net.got.length, before);
   const notPublic = [
     ["0.1.2.3", "10.1.1.1", "100.64.0.1", "127.9.9.9", "169.254.1.1", "172.31.0.1", "192.168.1.1", "198.19.0.1"],
@@ -157,7 +160,10 @@ test("a host that is not on the public internet is not reached, however its addr
     ["2001:db8::1", "2001::1", "not an address"],
   ].flat();
   assert.deepEqual(notPublic.filter(isPublic), []);
-  assert.deepEqual(["8.8.8.8", "172.32.0.1", "100.128.0.1", "2606:4700::1111"].filter((a) => !isPublic(a)), []);
+  assert.deepEqual(
+    ["8.8.8.8", "172.32.0.1", "100.128.0.1", "2606:4700::1111"].filter((a) => !isPublic(a)),
+    [],
+  );
 });
 
 test("a name that leads elsewhere the second time is judged the second time", async () => {
@@ -183,7 +189,9 @@ test("a host that is not there, whose certificate is another's or that never ans
 
 test("a timestamp authority with no https is asked without it", async () => {
   net.sites.set("stamp.records.test", (_, response) => void response.end("a token"));
-  const answer = await browser.send(get("", { address: "http://stamp.records.test/tsr", method: "POST", body: new Uint8Array(3) }));
+  const answer = await browser.send(
+    get("", { address: "http://stamp.records.test/tsr", method: "POST", body: new Uint8Array(3) }),
+  );
   assert.ok(answer.ok);
   assert.equal(await textIn(answer.body), "a token");
 });

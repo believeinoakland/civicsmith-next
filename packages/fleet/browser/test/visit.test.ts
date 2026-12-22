@@ -82,14 +82,19 @@ test("every request presents the member's browser, a frame's and a worker's amon
   });
   net.sites.set(HOST_B, (_, response) => page(response, "<script>fetch('/data')</script>"));
   const html = await visited(browser, pageAt(`${A}/`, { presenting: { identification, hints } }));
-  assert.match(html, /<pre>Mozilla\/5\.0 \(Macintosh\) Chrome\/150\.0\.0\.0 Safari\/537\.36\|Chromium150,Not\)A;Brand8\|macOS<\/pre>/);
+  assert.match(
+    html,
+    /<pre>Mozilla\/5\.0 \(Macintosh\) Chrome\/150\.0\.0\.0 Safari\/537\.36\|Chromium150,Not\)A;Brand8\|macOS<\/pre>/,
+  );
   const asked = net.got.map(({ host, path }) => host + path);
   for (const path of [`${HOST_A}/`, `${HOST_A}/work.js`, `${HOST_A}/from-worker`, `${HOST_B}/frame`, `${HOST_B}/data`])
     assert.ok(asked.includes(path), `${path} was asked for`);
   for (const got of net.got) {
     assert.equal(headerIn(got, "user-agent"), identification, got.path);
     assert.deepEqual(
-      got.headers.filter(([name]) => /^sec-ch-/i.test(name)).map(([name, value]) => ({ name: name.toLowerCase(), value })),
+      got.headers
+        .filter(([name]) => /^sec-ch-/i.test(name))
+        .map(([name, value]) => ({ name: name.toLowerCase(), value })),
       hints,
       got.path,
     );
@@ -98,7 +103,12 @@ test("every request presents the member's browser, a frame's and a worker's amon
 });
 
 test("for a member whose browser presents nothing, nothing of the engine's own goes out", async () => {
-  net.sites.set(HOST_A, (_, response) => page(response, "<pre></pre><script>document.querySelector('pre').textContent = navigator.userAgent.trim() + '.'</script>"));
+  net.sites.set(HOST_A, (_, response) =>
+    page(
+      response,
+      "<pre></pre><script>document.querySelector('pre').textContent = navigator.userAgent.trim() + '.'</script>",
+    ),
+  );
   const html = await visited(browser, pageAt(`${A}/`, { presenting: { identification: null, hints: [] } }));
   assert.match(html, /<pre>\.<\/pre>/);
   for (const got of net.got) {
@@ -112,7 +122,10 @@ test("the caller's own headers go with the first request alone, for asking only 
     if (path === "/") response.writeHead(302, { location: "/now" }).end();
     else response.writeHead(304).end();
   });
-  const got = await browser.visit(documentAt(`${A}/`, { headers: [{ name: "if-none-match", value: '"7"' }] }), overseen());
+  const got = await browser.visit(
+    documentAt(`${A}/`, { headers: [{ name: "if-none-match", value: '"7"' }] }),
+    overseen(),
+  );
   assert.ok(got.ok && got.what === "document");
   assert.deepEqual([got.observed.status, got.body], [304, null]);
   assert.deepEqual(got.observed.redirects, [{ from: `${A}/`, to: `${A}/now`, status: 302 }]);
@@ -137,7 +150,14 @@ test("a redirect waits for its ruling, and one that is stopped is not followed",
     kind: "document",
   });
   assert.deepEqual(pathsTo(HOST_B), []);
-  assert.equal(await visited(browser, documentAt(`${A}/`), overseen(() => ({ go: false }))), "stopped");
+  assert.equal(
+    await visited(
+      browser,
+      documentAt(`${A}/`),
+      overseen(() => ({ go: false })),
+    ),
+    "stopped",
+  );
   assert.equal(
     await visited(
       browser,
@@ -174,7 +194,9 @@ test("a part goes where the ruling sends it, as to an archive's copy, and the pa
     response.writeHead(200, { "content-type": "text/javascript" });
     response.end("document.querySelector('pre').textContent = 'the copy'");
   });
-  const oversight = overseen(({ address }) => (address.endsWith("/x.js") ? { go: true, to: `${B}/copy/x.js` } : undefined));
+  const oversight = overseen(({ address }) =>
+    address.endsWith("/x.js") ? { go: true, to: `${B}/copy/x.js` } : undefined,
+  );
   assert.match(await visited(browser, pageAt(`${A}/`), oversight), /<pre>the copy<\/pre>/);
   assert.deepEqual(pathsTo(HOST_B), ["/copy/x.js"]);
   assert.ok(!pathsTo(HOST_A).includes("/x.js"));
@@ -182,19 +204,33 @@ test("a part goes where the ruling sends it, as to an archive's copy, and the pa
 
 // ---- why nothing came ----
 
-// canon:f79d4s — Fetches are of public hosts over https only
-test("an address that is not https is asked by nobody, whether told, redirected or led to by a page", async () => {
-  const oversight = overseen();
-  assert.equal(await visited(browser, documentAt("http://a.records.test/"), oversight), "not-https");
-  assert.equal(oversight.asked.length, 0);
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+test("a site that offers only http is fetched so, once each step is ruled on as what it is", async () => {
   net.sites.set(HOST_A, (_, response, { path }) => {
-    if (path === "/down") response.writeHead(302, { location: "http://a.records.test/plain" }).end();
-    else page(response, `<script>location.href = "http://a.records.test/plain"</script>`);
+    if (path === "/down") response.writeHead(302, { location: "http://a.records.test/old?id=1" }).end();
+    else if (path === "/i.txt") response.writeHead(200, { "content-type": "text/plain" }).end("part");
+    else page(response, `<p>old site</p><script>fetch("/i.txt")</script>`);
   });
-  assert.equal(await visited(browser, documentAt(`${A}/down`), oversight), "not-https");
-  assert.equal(await visited(browser, pageAt(`${A}/`), oversight), "not-https");
-  assert.ok(!pathsTo(HOST_A).includes("/plain"));
-  assert.ok(oversight.asked.every(({ address }) => address.startsWith("https:")));
+  const oversight = overseen();
+  const hints = [{ name: "sec-ch-ua", value: '"Chromium";v="150"' }];
+  const presenting = { identification: "Agent/1", hints };
+  assert.match(await visited(browser, documentAt("http://a.records.test/", { presenting }), oversight), /old site/);
+  assert.deepEqual(oversight.asked[0]?.address, "http://a.records.test/");
+  assert.equal(headerIn(net.got[0] ?? assert.fail(), "sec-ch-ua"), undefined);
+  const got = await browser.visit(documentAt(`${A}/down`), oversight);
+  assert.ok(got.ok);
+  assert.equal(got.observed.servedFrom, "http://a.records.test/old?id=1");
+  assert.match(await visited(browser, pageAt("http://a.records.test/"), oversight), /old site/);
+  assert.ok(
+    oversight.asked.some(({ address, for: what }) => address === "http://a.records.test/i.txt" && what === "part"),
+  );
+  const httpsAlone = overseen(({ address }) => (address.startsWith("http:") ? { go: false } : undefined));
+  assert.equal(await visited(browser, documentAt(`${A}/down`), httpsAlone), "stopped");
+  const inside = documentAt("http://127.0.0.1/");
+  assert.equal(await visited(browser, inside), "private-address");
+  const before = oversight.asked.length;
+  assert.equal(await visited(browser, documentAt("ftp://a.records.test/x"), oversight), "not-https");
+  assert.equal(oversight.asked.length, before);
 });
 
 test("a document on a host that is not public, cannot be reached or does not answer is refused as what it is", async () => {
@@ -278,10 +314,15 @@ test("a part is asked for as the page would ask, whatever it is, and the page it
   });
   for (const path of ["/style.css", "/seal.png", "/rows", "/style.css?v=2", "/wrong-kind.js"]) {
     const oversight = overseen();
-    const got = await browser.visit({ ...documentAt(B + path), what: "part", page: `${A}/minutes` } as Visit, oversight);
+    const got = await browser.visit(
+      { ...documentAt(B + path), what: "part", page: `${A}/minutes` } as Visit,
+      oversight,
+    );
     assert.ok(got.ok && got.what === "part", path);
     assert.equal(await textIn(got.body), `the bytes of ${path}`);
-    assert.ok(oversight.asked.every((asked) => asked.for === "part" && asked.by === "asked" && asked.address === B + path));
+    assert.ok(
+      oversight.asked.every((asked) => asked.for === "part" && asked.by === "asked" && asked.address === B + path),
+    );
   }
   assert.deepEqual(pathsTo(HOST_A), []);
   for (const got of net.got) assert.match(headerIn(got, "referer") ?? "", /^https:\/\/a\.records\.test\//);
@@ -333,7 +374,13 @@ test("a page is answered as the browser shows it at rest, with every load and th
   );
   const told = loads.map(({ address, kind, outcome, status, bytes, addressSha256 }) => {
     assert.equal(addressSha256, null);
-    return [address, kind, outcome, status, bytes === null || kind === "document" ? null : new TextDecoder().decode(bytes)];
+    return [
+      address,
+      kind,
+      outcome,
+      status,
+      bytes === null || kind === "document" ? null : new TextDecoder().decode(bytes),
+    ];
   });
   assert.deepEqual(told.filter(([address]) => address !== `${A}/favicon.ico`).sort(), [
     [`${A}/`, "document", "completed", 200, null],
@@ -344,20 +391,32 @@ test("a page is answered as the browser shows it at rest, with every load and th
 
 test("a load past the bounds is told of without its bytes", async () => {
   net.sites.set(HOST_A, (_, response, { path }) => {
-    if (path === "/") page(response, `<script>for (const at of ["/1", "/22", "/333"]) await fetch(at)</script>`.replace("<script>", '<script type="module">'));
+    if (path === "/")
+      page(
+        response,
+        `<script>for (const at of ["/1", "/22", "/333"]) await fetch(at)</script>`.replace(
+          "<script>",
+          '<script type="module">',
+        ),
+      );
     else response.end("x".repeat(path.length * 100));
   });
   const sizes = async (loads: { count: number; eachBytes: number; allBytes: number }) => {
     const found = new Map<string, number | null>();
-    await visited(browser, pageAt(`${A}/`, { loads, take: async (l) => void found.set(l.address, l.bytes?.length ?? null) }));
+    await visited(
+      browser,
+      pageAt(`${A}/`, { loads, take: async (l) => void found.set(l.address, l.bytes?.length ?? null) }),
+    );
     return ["/1", "/22", "/333"].map((path) => found.get(A + path));
   };
   assert.deepEqual(await sizes({ count: 100, eachBytes: 350, allBytes: 10_000 }), [200, 300, null]);
-  assert.deepEqual((await sizes({ count: 0, eachBytes: 350, allBytes: 10_000 })), [null, null, null]);
+  assert.deepEqual(await sizes({ count: 0, eachBytes: 350, allBytes: 10_000 }), [null, null, null]);
 });
 
 // canon:61jach — A rendered capture's completeness is stated apart from its grade
-test("how the wait ended is told: at rest but for requests held open, or out of time", { timeout: 60_000 }, async () => {
+test("how the wait ended is told: at rest but for requests held open, or out of time", {
+  timeout: 60_000,
+}, async () => {
   net.sites.set(HOST_A, (_, response, { path }) => {
     if (path === "/open") return void response.writeHead(200).write("a stream");
     if (path.startsWith("/tick")) return void setTimeout(() => response.end(), 100);
@@ -384,15 +443,24 @@ test("every origin that supplied data or ran code is named, and none that only l
       `<link rel="stylesheet" href="https://style.records.test/s.css"><script src="https://code.records.test/c.js"></script><script>fetch("https://data.records.test/d")</script>`,
     ),
   );
-  net.sites.set("style.records.test", (_, response) => void response.writeHead(200, { "content-type": "text/css" }).end("p{}"));
-  net.sites.set("code.records.test", (_, response) => void response.writeHead(200, { "content-type": "text/javascript" }).end("1"));
-  net.sites.set("data.records.test", (_, response) => void response.writeHead(200, { "access-control-allow-origin": "*" }).end("1"));
+  net.sites.set(
+    "style.records.test",
+    (_, response) => void response.writeHead(200, { "content-type": "text/css" }).end("p{}"),
+  );
+  net.sites.set(
+    "code.records.test",
+    (_, response) => void response.writeHead(200, { "content-type": "text/javascript" }).end("1"),
+  );
+  net.sites.set(
+    "data.records.test",
+    (_, response) => void response.writeHead(200, { "access-control-allow-origin": "*" }).end("1"),
+  );
   const got = await browser.visit(pageAt(`${A}/`), overseen());
   assert.ok(got.ok && got.what === "rendered");
   assert.deepEqual(got.origins, [A, "https://code.records.test", "https://data.records.test"]);
 });
 
-// canon:f79d4s — Fetches are of public hosts over https only
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 test("what a page could send without being held is kept from it, and a private part is told as blocked", async () => {
   net.names.set("inside.records.test", ["192.168.1.1"]);
   net.sites.set(HOST_A, (_, response, { path }) => {
@@ -411,7 +479,10 @@ test("what a page could send without being held is kept from it, and a private p
         </script>`,
         { "speculation-rules": '"/rules.json"', link: "</linked>; rel=prefetch" },
       );
-    } else response.writeHead(200, { "content-type": "application/speculationrules+json" }).end('{"prefetch":[{"source":"list","urls":["/ahead-by-header"]}]}');
+    } else
+      response
+        .writeHead(200, { "content-type": "application/speculationrules+json" })
+        .end('{"prefetch":[{"source":"list","urls":["/ahead-by-header"]}]}');
   });
   const loads: Load[] = [];
   const oversight = overseen();
@@ -431,7 +502,9 @@ test("what a page could send without being held is kept from it, and a private p
 });
 
 test("a dialog the page opens is dismissed, so that it is shown all the same", async () => {
-  net.sites.set(HOST_A, (_, response) => page(response, `<pre></pre><script>document.querySelector("pre").textContent = confirm("Go on?")</script>`));
+  net.sites.set(HOST_A, (_, response) =>
+    page(response, `<pre></pre><script>document.querySelector("pre").textContent = confirm("Go on?")</script>`),
+  );
   assert.match(await visited(browser, pageAt(`${A}/`)), /<pre>false<\/pre>/);
 });
 
@@ -454,7 +527,8 @@ test("a page that moves itself is ruled on as its document again, and one stoppe
 
 test("a page the source refuses, or a file it offers in place of one, is told of with no document", async () => {
   net.sites.set(HOST_A, (_, response, { path }) => {
-    if (path === "/busy") response.writeHead(429, { "retry-after": "120", "content-type": "text/html" }).end("<p>later");
+    if (path === "/busy")
+      response.writeHead(429, { "retry-after": "120", "content-type": "text/html" }).end("<p>later");
     else response.writeHead(200, { "content-type": "application/pdf", "content-disposition": "attachment" }).end("pdf");
   });
   const oversight = overseen();
@@ -480,10 +554,15 @@ test("whether a page asks for a password is seen from its fields, in a frame or 
   assert.equal(await asks("<form>Name <input> <input type=password></form>"), true);
   assert.equal(await asks(`<iframe src="${B}/"></iframe>`), true);
   assert.equal(
-    await asks(`<div></div><script>document.querySelector("div").attachShadow({ mode: "open" }).innerHTML = "<input type=password>"</script>`),
+    await asks(
+      `<div></div><script>document.querySelector("div").attachShadow({ mode: "open" }).innerHTML = "<input type=password>"</script>`,
+    ),
     true,
   );
-  assert.equal(await asks("<h1>Sign in</h1>Enter your password: <input><div hidden><input type=password></div>"), false);
+  assert.equal(
+    await asks("<h1>Sign in</h1>Enter your password: <input><div hidden><input type=password></div>"),
+    false,
+  );
 });
 
 test("what takes a page's loads may fail, which ends the visit and is not hidden", async () => {
@@ -508,9 +587,13 @@ test("what takes a page's loads may fail, which ends the visit and is not hidden
 
 test("a visit in no one's browser remembers nothing for the next", async () => {
   net.sites.set(HOST_A, (_, response) =>
-    page(response, `<pre></pre><script>document.querySelector("pre").textContent = document.cookie + (localStorage.k ?? ""); localStorage.k = "kept"</script>`, {
-      "set-cookie": "a=1; Max-Age=1000",
-    }),
+    page(
+      response,
+      `<pre></pre><script>document.querySelector("pre").textContent = document.cookie + (localStorage.k ?? ""); localStorage.k = "kept"</script>`,
+      {
+        "set-cookie": "a=1; Max-Age=1000",
+      },
+    ),
   );
   assert.match(await visited(browser, pageAt(`${A}/`)), /<pre>a=1<\/pre>/);
   assert.match(await visited(browser, pageAt(`${A}/`)), /<pre>a=1<\/pre>/);
@@ -523,7 +606,9 @@ test("a visit in no one's browser remembers nothing for the next", async () => {
 // ---- the copy's own limits ----
 
 // canon:hgsrwd — Long readings are carried by a durable workflow, and heavy kinds of file are read by established tools on a larger machine, built in stages
-test("so many pages are open at once in the whole copy, and the next is told when to ask again", { timeout: 120_000 }, async () => {
+test("so many pages are open at once in the whole copy, and the next is told when to ask again", {
+  timeout: 120_000,
+}, async () => {
   let let_go: () => void = () => {};
   const held = new Promise<undefined>((resolve) => {
     let_go = () => resolve(undefined);

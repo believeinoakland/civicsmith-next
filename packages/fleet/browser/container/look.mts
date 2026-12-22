@@ -137,8 +137,7 @@ export async function lookAt(
     const as = fresh ? "alert" : is;
     const together = block !== null && block === holder && last?.is === as && last.afterFields === fields.length;
     holder = block;
-    if (last !== undefined && together)
-      says[says.length - 1] = { ...last, text: `${last.text} ${text}` };
+    if (last !== undefined && together) says[says.length - 1] = { ...last, text: `${last.text} ${text}` };
     else says.push({ is: as, text, afterFields: fields.length });
   };
 

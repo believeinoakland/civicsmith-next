@@ -36,7 +36,7 @@ const SWITCHES = [
   "--disable-default-apps",
   "--disable-domain-reliability",
   "--disable-extensions",
-  "--disable-features=AcceptCHFrame,AutofillServerCommunication,DialMediaRouteProvider,GlobalMediaControls,InterestFeedContentSuggestions,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,Prerender2,SpareRendererForSitePerProcess,Translate",
+  "--disable-features=AcceptCHFrame,AutofillServerCommunication,DialMediaRouteProvider,GlobalMediaControls,HttpsFirstBalancedModeAutoEnable,HttpsUpgrades,InterestFeedContentSuggestions,MediaRouter,NetworkTimeServiceQuerying,OptimizationHints,Prerender2,SpareRendererForSitePerProcess,Translate",
   "--disable-print-preview",
   "--disable-quic",
   "--disable-speech-api",
@@ -63,7 +63,8 @@ const HOLDS = { patterns: [{ urlPattern: "*", requestStage: "Request" }] };
 
 /** The engine's own processes may write there for a moment after it has ended, and what is left then matters to nobody:
  *  no page's anything is in it. */
-const removed = (folder: string): Promise<void> => rm(folder, { recursive: true, force: true, maxRetries: 10 }).catch(() => {});
+const removed = (folder: string): Promise<void> =>
+  rm(folder, { recursive: true, force: true, maxRetries: 10 }).catch(() => {});
 
 export class Engine {
   readonly cdp: Cdp;
@@ -94,7 +95,7 @@ export class Engine {
     if (user !== null) await chown(folder, user.uid, user.gid);
     const child = spawn(
       program,
-      [...SWITCHES, `--proxy-server=http://127.0.0.1:${forwarder.port}`, `--user-data-dir=${folder}`, ...more],
+      [...SWITCHES, `--proxy-server=socks5://127.0.0.1:${forwarder.port}`, `--user-data-dir=${folder}`, ...more],
       {
         // What the engine and its pages write out goes nowhere: it may hold addresses and what pages say.
         // canon:p762cz — Logs carry codes, keys, ids and measured numbers only
@@ -183,7 +184,7 @@ export class Engine {
 
   /** Rules on a request at the engine itself, where each comes that a page was let make, and with them those no page is
    *  named as making, which were judged by nobody and are stopped. */
-  // canon:f79d4s — Fetches are of public hosts over https only
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   #pausedAgain(params: Fields): void {
     const requestId = textIn(params, "requestId");
     const address = textIn(fieldsOf(params.request), "url") ?? "";

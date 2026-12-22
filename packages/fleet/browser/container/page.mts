@@ -17,6 +17,9 @@ export type PageRules = {
   readonly window: { readonly width: number; readonly height: number } | null;
   /** The headers of the first request beside the engine's own. */
   readonly lead: readonly Header[];
+  /** Whether it may go to an address that is not https, where a site offers no other. Nothing a site knows a member by
+   *  crosses a connection that is not protected. */
+  readonly unprotected: boolean;
   readonly rule: (asked: Asked) => Promise<Ruling>;
   readonly answered: (host: string, status: number, retryAfter: string | null) => void;
   /** A key for one host alone. */
@@ -255,7 +258,7 @@ export class Page {
   }
 
   /** Holds every request of a page or frame, and of whatever it starts, before it can send one. */
-  // canon:f79d4s — Fetches are of public hosts over https only
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
   async #guard(session: string): Promise<void> {
     const send = (method: string, params: Fields = {}) => this.send(method, params, session);
@@ -290,12 +293,17 @@ export class Page {
   go(address: string, by: "asked" | "member"): void {
     this.#next = by;
     this.outcome = this.#fresh();
-    if (!/^https:/i.test(address)) return this.#settle("not-https");
+    if (!this.#mayAsk(address)) return this.#settle("not-https");
     this.send("Page.navigate", { url: address }, this.session, 600_000)
       .then((went) => {
         if (textIn(went, "errorText") !== null && this.landed === null) this.#settle(this.#failure(address));
       })
       .catch(() => this.#settle("unreachable"));
+  }
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  #mayAsk(address: string): boolean {
+    return /^https:/i.test(address) || (this.rules.unprotected && /^http:/i.test(address));
   }
 
   /** Shows the blank page that stands for the one a part is asked as of, and has it load the part. */
@@ -330,8 +338,7 @@ export class Page {
     const until = this.clock.now() + withinMs;
     for (;;) {
       const now = this.clock.now();
-      if (typeof this.landed === "string" || now >= until || this.engine.ended || this.#closed)
-        return "timed-out";
+      if (typeof this.landed === "string" || now >= until || this.engine.ended || this.#closed) return "timed-out";
       const open = [...this.loads.values()].filter(({ outcome }) => outcome === "still-open");
       const young = open.filter(({ since }) => now - since < LONG_OPEN_MS);
       this.#quietSince = open.length === 0 ? (this.#quietSince ?? now) : null;
@@ -439,8 +446,22 @@ export class Page {
         const frame = fieldsOf(params.frame);
         const [address, isShown] = [textIn(frame, "url") ?? "", textIn(frame, "unreachableUrl") === null];
         // A page gone back to may be shown as it was left, with no request of its own.
-        if (textIn(frame, "id") === this.frame && isShown && typeof this.landed === "string" && /^https:/i.test(address))
-          this.#settle({ address, status: 200, headers: [], request: "", session, led: true, newer: false, over: null });
+        if (
+          textIn(frame, "id") === this.frame &&
+          isShown &&
+          typeof this.landed === "string" &&
+          /^https:/i.test(address)
+        )
+          this.#settle({
+            address,
+            status: 200,
+            headers: [],
+            request: "",
+            session,
+            led: true,
+            newer: false,
+            over: null,
+          });
         return;
       }
       case "Page.loadEventFired":
@@ -634,14 +655,14 @@ export class Page {
     first: boolean,
     redirected: boolean,
   ): Promise<Failed | { readonly to: string | null }> {
-    if (!/^https:/i.test(address)) return "not-https";
+    if (!this.#mayAsk(address)) return "not-https";
     const by = redirected ? "redirect" : first || (main && this.#next === "member") ? this.#next : "page";
     const kind = (textIn(params, "resourceType") ?? "other").toLowerCase();
     const ruling = await this.clock.standing(() =>
       this.rules.rule({ address, for: main && this.rules.part === undefined ? "document" : "part", by, kind }),
     );
     if (!ruling.go) return "stopped";
-    return ruling.to === null || /^https:/i.test(ruling.to) ? { to: ruling.to } : "not-https";
+    return ruling.to === null || this.#mayAsk(ruling.to) ? { to: ruling.to } : "not-https";
   }
 
   /** Has what the member did next be told as theirs. */
@@ -659,7 +680,8 @@ export class Page {
       ...(first ? lead : []),
       // Left out, the engine would put its own back.
       { name: "user-agent", value: presenting.identification ?? "" },
-      ...presenting.hints,
+      // No browser gives its hints over a connection that is not protected.
+      ...(/^https:/i.test(address) ? presenting.hints : []),
       ...(key !== null && key.host === hostOf(address) ? [key.header] : []),
     ];
     const taken = new Set([...added, ...(key === null ? [] : [key.header])].map(({ name }) => name));
@@ -701,12 +723,7 @@ export class Page {
     }
     const kept = headers.filter(({ name }) => !LEADS_AHEAD.test(name));
     if (kept.length === headers.length) await this.send("Fetch.continueRequest", { requestId }, session);
-    else
-      await this.send(
-        "Fetch.continueResponse",
-        { requestId, responseCode: status, responseHeaders: kept },
-        session,
-      );
+    else await this.send("Fetch.continueResponse", { requestId, responseCode: status, responseHeaders: kept }, session);
   }
 
   // canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included

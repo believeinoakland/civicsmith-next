@@ -87,7 +87,7 @@ export const wrongIn = {
       headers: (value) => areHeaders(value) && !(value as readonly Header[]).some(mayNotCarry),
       mostBytes: isCount,
       answerWithinMs: isWait,
-      ...(what === "part" ? { page: isAddress("https:") } : {}),
+      ...(what === "part" ? { page: isAddress("https:", "http:") } : {}),
       ...(what === "rendered"
         ? {
             locale: orNull((value) => typeof value === "string" && /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$/.test(value)),

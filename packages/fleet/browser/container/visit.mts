@@ -92,7 +92,9 @@ const ASKS_PASSWORD = `(() => {
 
 export async function asksPassword(page: Page): Promise<boolean> {
   const frames = await page.everyFrame();
-  return (await Promise.all(frames.map((frame) => page.evaluateIn(frame, ASKS_PASSWORD).catch(() => false)))).includes(true);
+  return (await Promise.all(frames.map((frame) => page.evaluateIn(frame, ASKS_PASSWORD).catch(() => false)))).includes(
+    true,
+  );
 }
 
 // ---- a page's loads ----
@@ -241,6 +243,7 @@ export async function visitIn(visiting: Visiting): Promise<void> {
     if (given !== null) {
       place = await places.enter(engine, given, sealed ?? new Uint8Array(), popup);
       if (place === null) return await say({ ok: false, code: "not-remembered" });
+      if (visit.what === "part" && !/^https:/i.test(visit.page)) return await say({ ok: false, code: "not-https" });
     } else own = await engine.context(popup);
     const inPlace = place;
     const context = inPlace?.context ?? (own as Context);
@@ -251,6 +254,7 @@ export async function visitIn(visiting: Visiting): Promise<void> {
       locale: visit.what === "rendered" ? visit.locale : null,
       window: visit.what === "rendered" ? visit.window : null,
       lead: visit.headers,
+      unprotected: given === null,
       rule: (asked) => overseer.rule(asked),
       answered: (host, status, retryAfter) => overseer.answered(host, status, retryAfter),
       key: key === null || given === null ? null : { host: given.site, header: key },

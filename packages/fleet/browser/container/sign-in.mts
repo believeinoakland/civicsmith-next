@@ -97,6 +97,7 @@ export class SignIn {
       window,
       locale: null,
       lead: [],
+      unprotected: false,
       key: null,
       rule: (asked) => this.#overseer.rule(asked),
       answered: (host, status, retryAfter) => this.#overseer.answered(host, status, retryAfter),

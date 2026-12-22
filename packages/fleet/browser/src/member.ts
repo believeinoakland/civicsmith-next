@@ -740,7 +740,11 @@ export class Member {
         const held = await storage.list<{ readonly until: number }>({ prefix });
         await storage.delete([...held].filter(([, { until }]) => until <= now()).map(([name]) => name));
       }
-      for (const [name, { began, away }] of await storage.list<Standing>({ prefix: SIGN_IN })) {
+      for (const [name, one] of await storage.list<Standing>({ prefix: SIGN_IN })) {
+        const { began, away } = one;
+        // The object was itself ended while a page was joined, and that page has not come back yet.
+        if (away === null && !this.#live.has(name.slice(SIGN_IN.length)))
+          await storage.put(name, { ...one, away: now() } satisfies Standing);
         const lapsed = began + limits.signInMs <= now();
         if (!lapsed && (away === null || away + limits.awayMs > now())) continue;
         const live = this.#live.get(name.slice(SIGN_IN.length)) ?? (await this.#resume(name.slice(SIGN_IN.length)));
@@ -749,7 +753,9 @@ export class Member {
     });
     for (const live of this.#live.values())
       if (live.joining !== null && live.joining.began + limits.joinMs <= now()) await this.#part(live);
-    if (machine.running && this.#restAt() <= now()) {
+    // A sign-in that waits for its page is in the container alone, whether or not this object has a line to it.
+    const waits = (await storage.list({ prefix: SIGN_IN, limit: 1 })).size > 0;
+    if (machine.running && !waits && this.#restAt() <= now()) {
       await machine.halt();
       this.#busyUntil = 0;
       await asleep(this.#owner);

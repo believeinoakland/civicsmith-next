@@ -71,7 +71,10 @@ function standIn(serves: Serves) {
     async setInactivityTimeout() {},
     getTcpPort: () => ({
       connect() {
-        const [to, from] = [new TransformStream<Uint8Array, Uint8Array>(), new TransformStream<Uint8Array, Uint8Array>()];
+        const [to, from] = [
+          new TransformStream<Uint8Array, Uint8Array>(),
+          new TransformStream<Uint8Array, Uint8Array>(),
+        ];
         const line = streamLine({ readable: to.readable, writable: from.writable });
         void (async () => {
           const first = await line.next();
@@ -80,7 +83,12 @@ function standIn(serves: Serves) {
           else if (job !== undefined) await serves(job, line, first?.bytes ?? null);
           line.close();
         })();
-        return { readable: from.readable, writable: to.writable, opened: Promise.resolve({}), closed: Promise.resolve() };
+        return {
+          readable: from.readable,
+          writable: to.writable,
+          opened: Promise.resolve({}),
+          closed: Promise.resolve(),
+        };
       },
     }),
   };
@@ -108,7 +116,9 @@ function deployed(state: DurableObjectState, serves: Serves, env: Partial<Env> =
     };
     return {
       idFromName: (name: string) => name,
-      get: (name: string) => ({ fetch: (at: Request | string, init?: RequestInit) => get(name).fetch(new Request(at, init)) }),
+      get: (name: string) => ({
+        fetch: (at: Request | string, init?: RequestInit) => get(name).fetch(new Request(at, init)),
+      }),
     };
   };
   for (const [name, kind] of [
@@ -118,7 +128,11 @@ function deployed(state: DurableObjectState, serves: Serves, env: Partial<Env> =
   ] as const)
     if (!(name in env)) all[name] = bound(kind);
   const binding: BrowserBinding = {
-    fetch: async (request) => worker.fetch(request as never, all as unknown as Env).catch((e: unknown) => { console.error(e); throw e; }),
+    fetch: async (request) =>
+      worker.fetch(request as never, all as unknown as Env).catch((e: unknown) => {
+        console.error(e);
+        throw e;
+      }),
   };
   return { browser: browser(binding), containers, objects };
 }
@@ -171,10 +185,12 @@ async function signedIn(at: Browser, owner = OWNER) {
       const opened: (() => void)[] = [];
       const own = page.addEventListener.bind(page) as (kind: string, listener: () => void) => void;
       const socket = Object.assign(page, {
-        addEventListener: (kind: string, listener: () => void) => (kind === "open" ? void opened.push(listener) : own(kind, listener)),
+        addEventListener: (kind: string, listener: () => void) =>
+          kind === "open" ? void opened.push(listener) : own(kind, listener),
       });
-      void at.joinSignIn(new Request("https://team.example/", { headers: { upgrade: "websocket" } }), began.ticket, LETS).then(
-        (joined) => {
+      void at
+        .joinSignIn(new Request("https://team.example/", { headers: { upgrade: "websocket" } }), began.ticket, LETS)
+        .then((joined) => {
           if (!joined.ok) return door.close();
           const theirs = (joined.response as unknown as { webSocket: WebSocket }).webSocket;
           theirs.accept();
@@ -184,8 +200,7 @@ async function signedIn(at: Browser, owner = OWNER) {
           theirs.addEventListener("close", () => door.close());
           door.addEventListener("close", () => theirs.close());
           for (const listener of opened) listener();
-        },
-      );
+        });
       return socket as unknown as ViewSocket;
     },
     wait: sleep,
@@ -201,7 +216,9 @@ async function signedIn(at: Browser, owner = OWNER) {
 
 export const Cases = casesObject({
   // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
-  "the version is told with no container woken, and a path of another build's is refused with this one's": async (state) => {
+  "the version is told with no container woken, and a path of another build's is refused with this one's": async (
+    state,
+  ) => {
     const { browser: at, containers } = deployed(state, async () => {});
     const version = await at.version();
     assert.ok(version.ok);
@@ -217,9 +234,18 @@ export const Cases = casesObject({
   "an installation that lacks a setting says which, and does all that needs none": async (state) => {
     const none = async () => {};
     const lacks = (setting: string) => ({ ok: false, code: "not-installed", setting });
-    assert.deepEqual(await deployed(state, none, { OUTLETS: undefined } as never).browser.send(PLAIN), lacks("OUTLETS"));
-    assert.deepEqual(await deployed(state, none, { PAGES: undefined } as never).browser.visit(VISIT, LETS), lacks("PAGES"));
-    assert.deepEqual(await deployed(state, none, { MEMBERS: undefined } as never).browser.remembered(OWNER), lacks("MEMBERS"));
+    assert.deepEqual(
+      await deployed(state, none, { OUTLETS: undefined } as never).browser.send(PLAIN),
+      lacks("OUTLETS"),
+    );
+    assert.deepEqual(
+      await deployed(state, none, { PAGES: undefined } as never).browser.visit(VISIT, LETS),
+      lacks("PAGES"),
+    );
+    assert.deepEqual(
+      await deployed(state, none, { MEMBERS: undefined } as never).browser.remembered(OWNER),
+      lacks("MEMBERS"),
+    );
     const { browser: at } = deployed(state, none, { SEALING_KEY: "too short" });
     assert.deepEqual(await at.open({ ...PLACE, owner: OWNER, secret: SECRET }), lacks("SEALING_KEY"));
     assert.deepEqual(await at.changeSecret({ owner: OWNER, from: SECRET, to: SECRET }), lacks("SEALING_KEY"));
@@ -228,29 +254,35 @@ export const Cases = casesObject({
   },
 
   // canon:xy09dq — Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
-  "a container is started from the one image, with the internet open and nothing between; its body passes whole": async (state) => {
-    const body = random(3_000_000);
-    const { browser: at, containers } = deployed(state, async (job, line) => {
-      assert.equal(job.t, "send");
-      await line.send({ t: "answer", answer: { ok: true, status: 200, headers: [], body: true, at: "2026-12-22T00:00:00.000Z" } });
-      let unread = 0;
-      for (let i = 0; i < body.length; i += 65_536) {
-        const piece = body.subarray(i, i + 65_536);
-        await line.send({ t: "part" }, piece);
-        unread += piece.length;
-        while (unread > 1_000_000) {
-          const frame = await line.next();
-          if (frame?.head.t === "ack") unread -= Number(frame.head.bytes);
-          if (frame === null) return;
+  "a container is started from the one image, with the internet open and nothing between; its body passes whole":
+    async (state) => {
+      const body = random(3_000_000);
+      const { browser: at, containers } = deployed(state, async (job, line) => {
+        assert.equal(job.t, "send");
+        await line.send({
+          t: "answer",
+          answer: { ok: true, status: 200, headers: [], body: true, at: "2026-12-22T00:00:00.000Z" },
+        });
+        let unread = 0;
+        for (let i = 0; i < body.length; i += 65_536) {
+          const piece = body.subarray(i, i + 65_536);
+          await line.send({ t: "part" }, piece);
+          unread += piece.length;
+          while (unread > 1_000_000) {
+            const frame = await line.next();
+            if (frame?.head.t === "ack") unread -= Number(frame.head.bytes);
+            if (frame === null) return;
+          }
         }
-      }
-      await line.send({ t: "end" });
-    });
-    const answer = await at.send(PLAIN);
-    assert.ok(answer.ok && answer.body !== null);
-    assert.deepEqual(new Uint8Array(await new Response(answer.body).arrayBuffer()), body);
-    assert.deepEqual(containers.get("outlet")?.starts, [{ image: "an image", instance: "basic", enableInternet: true }]);
-  },
+        await line.send({ t: "end" });
+      });
+      const answer = await at.send(PLAIN);
+      assert.ok(answer.ok && answer.body !== null);
+      assert.deepEqual(new Uint8Array(await new Response(answer.body).arrayBuffer()), body);
+      assert.deepEqual(containers.get("outlet")?.starts, [
+        { image: "an image", instance: "basic", enableInternet: true },
+      ]);
+    },
 
   "a container that does not start, or stops at its work, is told as that": async (state) => {
     const { browser: at, containers } = deployed(state, async () => {});
@@ -265,40 +297,41 @@ export const Cases = casesObject({
   },
 
   // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
-  "what a sign-in set is kept in parts the storage takes, and comes back whole to the next visit, which renews it": async (state) => {
-    const sealed = random(5_000_000);
-    const renewed = random(2_500_000);
-    let came: Uint8Array | null = null;
-    const signs = signsIn(sealed);
-    const { browser: at } = deployed(state, async (job, line, bytes) => {
-      if (job.t !== "visit") return signs(job, line, bytes);
-      came = bytes;
-      await line.send({ t: "rule", n: 1, leaving: { address: ADDRESS } });
-      const ruling = await line.next();
-      assert.deepEqual(ruling?.head.ruling, { go: true, to: null });
-      await line.send({ t: "kept", turn: Number(job.place?.turn) + 1 }, renewed);
-      const observed = { sent: [], redirects: [], servedFrom: ADDRESS, status: 204, headers: [], at: "" };
-      await line.send({ t: "answer", answer: { ok: true, what: "document", observed, body: false } });
-    });
-    const signed = await signedIn(at);
-    assert.ok(signed.ok && signed.result.ok, JSON.stringify(signed));
-    assert.deepEqual(signed.shown.at(-1), "over");
-    const visits = async (): Promise<void> => {
-      const opened = await at.open({ ...PLACE, owner: OWNER, secret: SECRET });
-      assert.ok(opened.ok);
-      const got = await at.visit({ ...VISIT, as: opened.opening }, LETS);
-      assert.ok(got.ok, JSON.stringify(got));
-    };
-    await visits();
-    assert.deepEqual(came, sealed);
-    await visits();
-    assert.deepEqual(came, renewed);
-    const parts = await state.storage.list({ prefix: "sealed:" });
-    assert.equal(parts.size, 3);
-    assert.deepEqual(await at.forgetPlace({ ...PLACE, owner: OWNER }), { ok: true, places: 1 });
-    assert.equal((await state.storage.list({ prefix: "sealed:" })).size, 0);
-    assert.equal(await state.storage.get("member"), undefined);
-  },
+  "what a sign-in set is kept in parts the storage takes, and comes back whole to the next visit, which renews it":
+    async (state) => {
+      const sealed = random(5_000_000);
+      const renewed = random(2_500_000);
+      let came: Uint8Array | null = null;
+      const signs = signsIn(sealed);
+      const { browser: at } = deployed(state, async (job, line, bytes) => {
+        if (job.t !== "visit") return signs(job, line, bytes);
+        came = bytes;
+        await line.send({ t: "rule", n: 1, leaving: { address: ADDRESS } });
+        const ruling = await line.next();
+        assert.deepEqual(ruling?.head.ruling, { go: true, to: null });
+        await line.send({ t: "kept", turn: Number(job.place?.turn) + 1 }, renewed);
+        const observed = { sent: [], redirects: [], servedFrom: ADDRESS, status: 204, headers: [], at: "" };
+        await line.send({ t: "answer", answer: { ok: true, what: "document", observed, body: false } });
+      });
+      const signed = await signedIn(at);
+      assert.ok(signed.ok && signed.result.ok, JSON.stringify(signed));
+      assert.deepEqual(signed.shown.at(-1), "over");
+      const visits = async (): Promise<void> => {
+        const opened = await at.open({ ...PLACE, owner: OWNER, secret: SECRET });
+        assert.ok(opened.ok);
+        const got = await at.visit({ ...VISIT, as: opened.opening }, LETS);
+        assert.ok(got.ok, JSON.stringify(got));
+      };
+      await visits();
+      assert.deepEqual(came, sealed);
+      await visits();
+      assert.deepEqual(came, renewed);
+      const parts = await state.storage.list({ prefix: "sealed:" });
+      assert.equal(parts.size, 3);
+      assert.deepEqual(await at.forgetPlace({ ...PLACE, owner: OWNER }), { ok: true, places: 1 });
+      assert.equal((await state.storage.list({ prefix: "sealed:" })).size, 0);
+      assert.equal(await state.storage.get("member"), undefined);
+    },
 
   "so many members' browsers are awake at once, and the next is told when to ask again": async (state) => {
     const { browser: at, objects } = deployed(state, signsIn(random(10)));

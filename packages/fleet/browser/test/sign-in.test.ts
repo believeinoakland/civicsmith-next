@@ -51,18 +51,27 @@ const city: Answers = (_, response, got) => {
   if (/\.(?:png|ico)$/.test(got.path)) return void response.writeHead(404).end();
   if (got.method === "POST") {
     if (!/password=correct\+horse/.test(got.body)) return page(response, form("That password is wrong."));
-    response.writeHead(302, { location: "/home", "set-cookie": ["session=known1; Max-Age=9999; HttpOnly", "wide=1; Domain=records.test; Max-Age=9999"] });
+    response.writeHead(302, {
+      location: "/home",
+      "set-cookie": ["session=known1; Max-Age=9999; HttpOnly", "wide=1; Domain=records.test; Max-Age=9999"],
+    });
     return void response.end();
   }
   if (got.path === "/login") return page(response, form());
   if (known === undefined) return void response.writeHead(302, { location: `/login?next=${got.path}` }).end();
   if (got.path === "/home")
-    return page(response, `<!DOCTYPE html><title>Home</title><h1>Welcome</h1><script>localStorage.setItem("seen", "yes")</script>`);
+    return page(
+      response,
+      `<!DOCTYPE html><title>Home</title><h1>Welcome</h1><script>localStorage.setItem("seen", "yes")</script>`,
+    );
   if (got.path === "/turn") {
     response.writeHead(200, { "content-type": "text/plain", "set-cookie": `session=${known}x; Max-Age=9999` });
     return void response.end(known);
   }
-  page(response, `<!DOCTYPE html><title>Minutes</title><p>${known}</p><pre></pre><script>document.querySelector("pre").textContent = localStorage.getItem("seen")</script>`);
+  page(
+    response,
+    `<!DOCTYPE html><title>Minutes</title><p>${known}</p><pre></pre><script>document.querySelector("pre").textContent = localStorage.getItem("seen")</script>`,
+  );
 };
 
 let owners = 0;
@@ -89,7 +98,13 @@ test("a member signs in on the source's own page, and the source knows them at t
   assert.deepEqual(remembered, { ...PLACE, way: "page", asksAgain: false, saved: false, presents: PRESENTING });
   assert.ok(since === used && Date.parse(since) > Date.now() - 60_000);
   // The first page alone is told whole; all else could hold a key of the sign-in's.
-  assert.deepEqual(oversight.asked[0], { address: `${AT}/login`, given: "whole", for: "document", by: "asked", kind: "document" });
+  assert.deepEqual(oversight.asked[0], {
+    address: `${AT}/login`,
+    given: "whole",
+    for: "document",
+    by: "asked",
+    kind: "document",
+  });
   for (const { address, given } of oversight.asked.slice(1)) assert.deepEqual([address, given], [`${AT}/`, "origin"]);
   assert.ok(oversight.asked.some(({ by, for: what }) => by === "member" && what === "document"));
   net.got.length = 0;
@@ -109,9 +124,20 @@ test("what is kept is sealed: nothing the site set, the member typed or their se
   assert.ok((await member.over()).ok);
   const opening = await openingOf(browser);
   const secret = await secretOf("old password");
-  const kept = [...held(OWNER)].map(([name, value]) => name + Buffer.from(value instanceof Uint8Array ? value : JSON.stringify(value)).toString("latin1"));
+  const kept = [...held(OWNER)].map(
+    ([name, value]) =>
+      name + Buffer.from(value instanceof Uint8Array ? value : JSON.stringify(value)).toString("latin1"),
+  );
   const open = [...kept, ...member.passed.map((bytes) => Buffer.from(bytes).toString("latin1"))].join("\n");
-  for (const word of ["correct horse", "ann@example.org", "known1", "session", "Welcome", secret.split(".")[1], opening.split(".")[2]])
+  for (const word of [
+    "correct horse",
+    "ann@example.org",
+    "known1",
+    "session",
+    "Welcome",
+    secret.split(".")[1],
+    opening.split(".")[2],
+  ])
     assert.ok(!open.includes(word ?? ""), `${word} is nowhere in the open`);
   assert.ok(open.includes(SITE));
 });
@@ -127,7 +153,14 @@ test("all a page asks and says is given as text in its order, with what is wrong
     { is: "picture", text: "The city's seal", afterFields: 0 },
     { is: "picture", text: "", afterFields: 0 },
   ]);
-  const told = first.fields.map(({ kind, label, filled, saved, error, choices }) => ({ kind, label, filled, saved, error, choices }));
+  const told = first.fields.map(({ kind, label, filled, saved, error, choices }) => ({
+    kind,
+    label,
+    filled,
+    saved,
+    error,
+    choices,
+  }));
   const blank = { filled: false, saved: false, error: null, choices: [] };
   assert.deepEqual(told, [
     { ...blank, kind: "name", label: "Email" },
@@ -155,7 +188,11 @@ test("all a page asks and says is given as text in its order, with what is wrong
 
 test("a page in frames, with choices, a code and a word of its own that appears, is read and worked as one", async () => {
   net.sites.set(SITE, (_, response, { path }) => {
-    if (path === "/part") page(response, `<label>Code <input inputmode="numeric" maxlength="6" aria-describedby="e" aria-invalid="true"></label><p id="e">Six digits</p>`);
+    if (path === "/part")
+      page(
+        response,
+        `<label>Code <input inputmode="numeric" maxlength="6" aria-describedby="e" aria-invalid="true"></label><p id="e">Six digits</p>`,
+      );
     else
       page(
         response,
@@ -165,7 +202,12 @@ test("a page in frames, with choices, a code and a word of its own that appears,
         <button onclick="document.querySelector('output').textContent = 'We sent you a code by ' + document.querySelector('select').value">Send</button><output></output>`,
       );
   });
-  net.sites.set("login.other.test", (_, response) => page(response, `<label>User <input name="user"></label><button onclick="document.querySelector('input').value = 'pressed'">Other</button>`));
+  net.sites.set("login.other.test", (_, response) =>
+    page(
+      response,
+      `<label>User <input name="user"></label><button onclick="document.querySelector('input').value = 'pressed'">Other</button>`,
+    ),
+  );
   const { member } = await begun(browser);
   const shown = await member.page(({ fields }) => fields.length === 5);
   assert.deepEqual(
@@ -240,13 +282,16 @@ test("a link the site mailed is opened where the sign-in is, and only its origin
   await member.page();
   member.act({ act: "open-link", address: "https://mail.records.test/in/one-time-key?k=2" });
   await member.page(({ title }) => title === "By link");
-  assert.deepEqual(oversight.asked.find(({ address }) => address.includes("mail")), {
-    address: "https://mail.records.test/",
-    given: "origin",
-    for: "document",
-    by: "member",
-    kind: "document",
-  });
+  assert.deepEqual(
+    oversight.asked.find(({ address }) => address.includes("mail")),
+    {
+      address: "https://mail.records.test/",
+      given: "origin",
+      for: "document",
+      by: "member",
+      kind: "document",
+    },
+  );
   assert.ok(net.got.some(({ path }) => path === "/in/one-time-key?k=2"));
   member.act({ act: "leave" });
   await member.over();
@@ -254,7 +299,12 @@ test("a link the site mailed is opened where the sign-in is, and only its origin
 
 test("a window the site opens is shown in its place, and the page again once it is closed", async () => {
   net.sites.set(SITE, (_, response, { path }) =>
-    page(response, path === "/login" ? `<title>Main</title><button onclick="window.open('/window')">Sign in with Other</button>` : `<title>Window</title><button onclick="window.close()">Allow</button>`),
+    page(
+      response,
+      path === "/login"
+        ? `<title>Main</title><button onclick="window.open('/window')">Sign in with Other</button>`
+        : `<title>Window</title><button onclick="window.close()">Allow</button>`,
+    ),
   );
   const { member } = await begun(browser);
   member.act({ act: "press", field: fieldOf(await member.page(), "button") });
@@ -283,7 +333,10 @@ test("what this browser can't give, and what it doesn't open, is said, and the s
   press("App");
   assert.deepEqual(await member.see(({ shows }) => shows === "cannot"), { shows: "cannot", why: "other-app" });
   press("Inside");
-  assert.deepEqual(await member.see(({ shows }) => shows === "not-opened"), { shows: "not-opened", why: "private-address" });
+  assert.deepEqual(await member.see(({ shows }) => shows === "not-opened"), {
+    shows: "not-opened",
+    why: "private-address",
+  });
   member.act({ act: "back" });
   await member.page(({ address }) => address === `${AT}/login`);
   member.act({ act: "leave" });
@@ -314,7 +367,8 @@ test("a site that asks in the browser's own box is answered there, and again at 
   assert.match(await signedInAt(), /in the box/);
   net.got.length = 0;
   assert.equal(await signedInAt({}, `${AT}/away`), "sign-in-asked");
-  for (const got of net.got.filter(({ host }) => host !== SITE)) assert.equal(headerIn(got, "authorization"), undefined);
+  for (const got of net.got.filter(({ host }) => host !== SITE))
+    assert.equal(headerIn(got, "authorization"), undefined);
   // The next time, what is saved answers when the member says so.
   const again = await begun(browser);
   assert.deepEqual(await again.member.see(({ shows }) => shows === "box"), { shows: "box", host: SITE, saved: true });
@@ -354,14 +408,20 @@ test("a saved name and password are filled in when the member asks, on the host 
   assert.ok((await signedIn(browser, { save: true })).ok);
   const { member } = await begun(browser);
   const shown = await member.page();
-  assert.deepEqual(shown.fields.map(({ saved }) => saved), [true, true, false, false, false]);
+  assert.deepEqual(
+    shown.fields.map(({ saved }) => saved),
+    [true, true, false, false, false],
+  );
   net.got.length = 0;
   member.act({ act: "fill-saved" });
   const filled = await member.page(({ fields }) => fields.slice(0, 2).every((field) => field.filled));
   assert.ok(net.got.every(({ method }) => method === "GET"));
   member.act({ act: "press", field: fieldOf(filled, "button", "Continue") });
   await member.page(({ title }) => title === "Home");
-  assert.match(net.got.find(({ method }) => method === "POST")?.body ?? "", /ann%40example\.org&password=correct\+horse/);
+  assert.match(
+    net.got.find(({ method }) => method === "POST")?.body ?? "",
+    /ann%40example\.org&password=correct\+horse/,
+  );
   net.sites.set("city-records.test", (_, response) => page(response, form()));
   member.act({ act: "open-link", address: "https://city-records.test/login" });
   const alike = await member.page(({ address }) => address.startsWith("https://city-records.test"));
@@ -369,7 +429,10 @@ test("a saved name and password are filled in when the member asks, on the host 
   member.act({ act: "fill-saved" });
   member.act({ act: "tick", field: fieldOf(alike, "tick"), on: true });
   const still = await member.page(({ fields }) => fields.some(({ kind, filled }) => kind === "tick" && filled));
-  assert.deepEqual(still.fields.slice(0, 2).map((field) => field.filled), [false, false]);
+  assert.deepEqual(
+    still.fields.slice(0, 2).map((field) => field.filled),
+    [false, false],
+  );
   member.act({ act: "leave" });
   await member.over();
   assert.deepEqual(await browser.forgetSaved({ ...PLACE, owner: OWNER }), { ok: true, places: 1 });
@@ -389,8 +452,16 @@ test("a site that asks for the sign-in again is told as that, by its answer or b
     if (path === "/refuses") response.writeHead(401).end("no");
     else if (path === "/leads") response.writeHead(302, { location: "/in?key=1" }).end();
     else if (path === "/script") page(response, `<script>location.href = "/in"</script>`);
-    else if (path === "/late") page(response, `<title>x</title><script>setTimeout(() => { document.body.innerHTML = "<input type=password>" }, 50)</script>`);
-    else page(response, path === "/in" || path.startsWith("/in?") ? form() : `<p>Members' page</p><input type="password">`);
+    else if (path === "/late")
+      page(
+        response,
+        `<title>x</title><script>setTimeout(() => { document.body.innerHTML = "<input type=password>" }, 50)</script>`,
+      );
+    else
+      page(
+        response,
+        path === "/in" || path.startsWith("/in?") ? form() : `<p>Members' page</p><input type="password">`,
+      );
   });
   for (const path of ["/refuses", "/leads"]) assert.equal(await signedInAt({}, AT + path), "sign-in-asked", path);
   for (const path of ["/refuses", "/leads", "/script"])
@@ -406,13 +477,23 @@ test("where a signed-in document was led is told without its query, and no heade
   assert.ok((await signedIn(browser)).ok);
   net.sites.set(SITE, (_, response, { path }) => {
     if (path.startsWith("/a")) return void response.writeHead(302, { location: "/b/key?token=1" }).end();
-    response.writeHead(200, { "content-type": "text/html", link: "</x?token=1>; rel=next", "content-location": "/b?token=1", "x-next": `${AT}/c?token=1`, "x-plain": "1", "set-cookie": "t=token" });
+    response.writeHead(200, {
+      "content-type": "text/html",
+      link: "</x?token=1>; rel=next",
+      "content-location": "/b?token=1",
+      "x-next": `${AT}/c?token=1`,
+      "x-plain": "1",
+      "set-cookie": "t=token",
+    });
     response.end(`<script>fetch("/rows?token=1#x")</script><img src="https://pictures.records.test/i.png?token=1">`);
   });
   const oversight = overseen();
   const loads: unknown[] = [];
   const got = await browser.visit(
-    pageAt(`${AT}/a?asked=1`, { as: await openingOf(browser), take: async ({ bytes: _, ...load }) => void loads.push(load) }),
+    pageAt(`${AT}/a?asked=1`, {
+      as: await openingOf(browser),
+      take: async ({ bytes: _, ...load }) => void loads.push(load),
+    }),
     oversight,
   );
   assert.ok(got.ok);
@@ -428,9 +509,29 @@ test("where a signed-in document was led is told without its query, and no heade
       [`${AT}/b/key`, "no-query"],
     ],
   );
-  assert.ok(oversight.asked.some(({ address, given }) => address === "https://pictures.records.test/" && given === "origin"));
+  assert.ok(
+    oversight.asked.some(({ address, given }) => address === "https://pictures.records.test/" && given === "origin"),
+  );
   const digest = Buffer.from(await crypto.subtle.digest("SHA-256", Buffer.from(`${AT}/rows?token=1`))).toString("hex");
   assert.ok(JSON.stringify(loads).includes(`"address":"${AT}/rows","addressSha256":"${digest}"`));
+});
+
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+test("nothing of a sign-in goes to an address that is not https, whether told, redirected or led to by a page", async () => {
+  assert.ok((await signedIn(browser)).ok);
+  const plain = `http://${SITE}/plain`;
+  net.sites.set(SITE, (_, response, { path }) => {
+    if (path === "/down") response.writeHead(302, { location: plain }).end();
+    else if (path === "/moves") page(response, `<script>location.href = "${plain}"</script>`);
+    else page(response, "plain");
+  });
+  net.got.length = 0;
+  const oversight = overseen();
+  for (const address of [plain, `${AT}/down`])
+    assert.equal(await visited(browser, documentAt(address, { as: await openingOf(browser) }), oversight), "not-https");
+  assert.equal(await visited(browser, pageAt(`${AT}/moves`, { as: await openingOf(browser) }), oversight), "not-https");
+  assert.ok(!net.got.some(({ path }) => path === "/plain"));
+  assert.ok(oversight.asked.every(({ address }) => address.startsWith("https:")));
 });
 
 test("what the site sets at one visit is there at the next, and at two at once", async () => {
@@ -504,14 +605,19 @@ test("an opening is for one place and ends with its time, its closing or the mem
   await tick(OWNER);
   assert.ok(![...held(OWNER).keys()].some((name) => name.startsWith("opening:")));
   const third = await openingOf(browser);
-  const under = visited(browser, documentAt(`${AT}/a`, { as: third }), overseen(() => new Promise(() => {})));
+  const under = visited(
+    browser,
+    documentAt(`${AT}/a`, { as: third }),
+    overseen(() => new Promise(() => {})),
+  );
   await sleep(300);
   await browser.close({ owner: OWNER, opening: null });
   assert.equal(await under, "opening-over");
 });
 
 test("nothing is opened with another secret, or where nothing is remembered", async () => {
-  const asked = async (password: string, place = PLACE) => browser.open({ ...place, owner: OWNER, secret: await secretOf(password) });
+  const asked = async (password: string, place = PLACE) =>
+    browser.open({ ...place, owner: OWNER, secret: await secretOf(password) });
   assert.deepEqual(await asked("old password"), { ok: false, code: "not-remembered" });
   assert.ok((await signedIn(browser)).ok);
   assert.deepEqual(await asked("another password"), { ok: false, code: "secret-other" });
@@ -529,14 +635,20 @@ test("a password changed while the old one is known loses nothing; one forgotten
   assert.deepEqual(await browser.changeSecret({ owner: OWNER, from, to }), { ok: true });
   assert.deepEqual(await browser.open({ ...PLACE, owner: OWNER, secret: from }), { ok: false, code: "secret-other" });
   assert.match(await visited(browser, documentAt(`${AT}/a`, { as: standing })), /known1/);
-  assert.match(await visited(browser, documentAt(`${AT}/a`, { as: await openingOf(browser, "new password") })), /known1/);
+  assert.match(
+    await visited(browser, documentAt(`${AT}/a`, { as: await openingOf(browser, "new password") })),
+    /known1/,
+  );
   const again = await begun(browser, { password: "new password" });
   assert.equal((await again.member.page()).fields[1]?.saved, true);
   again.member.act({ act: "leave" });
   await again.member.over();
   // Set anew by someone who does not know it: nothing opens what was kept, and no sign-in is made beside it.
   const [lost, fresh] = [await secretOf("unknown"), await secretOf("set anew")];
-  assert.deepEqual(await browser.changeSecret({ owner: OWNER, from: lost, to: fresh }), { ok: false, code: "secret-other" });
+  assert.deepEqual(await browser.changeSecret({ owner: OWNER, from: lost, to: fresh }), {
+    ok: false,
+    code: "secret-other",
+  });
   await assert.rejects(begun(browser, { password: "set anew" }), /secret-other/);
   assert.deepEqual(await browser.forgetPlace({ ...PLACE, owner: OWNER }), { ok: true, places: 1 });
   assert.ok((await signedIn(browser, { password: "set anew" })).ok);
@@ -556,7 +668,11 @@ test("a place is forgotten without the member, with all under way in it, and the
   net.sites.set(news.site, city);
   assert.ok((await signedIn(browser, { place: news, page: `https://${news.site}/login` })).ok);
   const opening = await openingOf(browser);
-  const under = visited(browser, documentAt(`${AT}/a`, { as: opening }), overseen(() => new Promise(() => {})));
+  const under = visited(
+    browser,
+    documentAt(`${AT}/a`, { as: opening }),
+    overseen(() => new Promise(() => {})),
+  );
   await sleep(300);
   assert.deepEqual(await browser.forgetPlace({ ...PLACE, owner: OWNER }), { ok: true, places: 1 });
   assert.equal(await under, "opening-over");
@@ -564,7 +680,10 @@ test("a place is forgotten without the member, with all under way in it, and the
   assert.deepEqual(await browser.forgetPlace({ ...PLACE, owner: OWNER }), { ok: true, places: 0 });
   const left = await browser.remembered(OWNER);
   assert.ok(left.ok);
-  assert.deepEqual(left.places.map(({ site, whose }) => ({ site, whose })), [news]);
+  assert.deepEqual(
+    left.places.map(({ site, whose }) => ({ site, whose })),
+    [news],
+  );
   assert.equal([...held(OWNER).keys()].filter((name) => name.startsWith("sealed:")).length, 1);
   assert.deepEqual(await browser.forgetMember(OWNER), { ok: true, places: 1 });
   assert.equal(held(OWNER).size, 0);
@@ -602,7 +721,10 @@ test("no sign-in is begun for a member who was not told all there is to tell, or
       ok: false,
       code: "notices-untold",
     });
-  assert.deepEqual(await browser.beginSignIn({ ...request, page: "http://city.records.test/" }), { ok: false, code: "not-https" });
+  assert.deepEqual(await browser.beginSignIn({ ...request, page: "http://city.records.test/" }), {
+    ok: false,
+    code: "not-https",
+  });
   assert.deepEqual(await browser.beginSignIn({ ...request, site: "City.records.test" as SiteName }), {
     ok: false,
     code: "request-unknown",
@@ -640,7 +762,12 @@ test("another page takes the sign-in up, and the first is shown so and lets it g
 
 test("while no page is joined the site's requests wait, and are ruled on by the next", async () => {
   net.sites.set(SITE, (_, response, { path }) =>
-    page(response, path === "/login" ? `<title>Slow</title><script>setTimeout(() => { location.href = "/later" }, 800)</script>` : "<title>Later</title>"),
+    page(
+      response,
+      path === "/login"
+        ? `<title>Slow</title><script>setTimeout(() => { location.href = "/later" }, 800)</script>`
+        : "<title>Later</title>",
+    ),
   );
   const { member } = await begun(browser);
   await member.page(({ title }) => title === "Slow");
@@ -750,8 +877,12 @@ test("what a site keeps in its pages' databases comes back as it was", async () 
 test("the object that holds a sign-in may be ended under it, and the page comes back to it all the same", async () => {
   const { member } = await begun(browser);
   await member.page();
+  member.reachable = false;
   evict(OWNER);
   member.drop();
+  clock.ahead += browserLimits.idleMs + 1000;
+  await tick(OWNER);
+  member.reachable = true;
   const back = await member.page();
   member.act({ act: "fill", field: fieldOf(back, "name"), text: "ann@example.org" });
   member.act({ act: "fill", field: fieldOf(back, "password"), text: "correct horse" });
@@ -775,7 +906,9 @@ test("a container told to stop seals what is in use before it does", async () =>
   assert.ok((await signedIn(browser)).ok);
   net.sites.set(SITE, (_, response, got) => {
     if (got.path === "/still") return;
-    page(response, `<script>fetch("/still")</script>${headerIn(got, "cookie")}`, { "set-cookie": "session=late; Max-Age=999" });
+    page(response, `<script>fetch("/still")</script>${headerIn(got, "cookie")}`, {
+      "set-cookie": "session=late; Max-Age=999",
+    });
   });
   const under = visited(browser, pageAt(`${AT}/a`, { as: await openingOf(browser) }));
   await until(() => net.got.some(({ path }) => path === "/still"));
@@ -808,8 +941,19 @@ test("a member has so many pages open at once, and the next is told when to ask 
   assert.ok((await signedIn(browser)).ok);
   const opening = await openingOf(browser);
   let let_go: () => void = () => {};
-  const waits = overseen(() => new Promise((resolve) => (let_go = ((before) => () => { before(); resolve({ go: false }); })(let_go))));
-  const under = Array.from({ length: browserLimits.pagesEach }, () => visited(browser, documentAt(`${AT}/a`, { as: opening }), waits));
+  const waits = overseen(
+    () =>
+      new Promise(
+        (resolve) =>
+          (let_go = ((before) => () => {
+            before();
+            resolve({ go: false });
+          })(let_go)),
+      ),
+  );
+  const under = Array.from({ length: browserLimits.pagesEach }, () =>
+    visited(browser, documentAt(`${AT}/a`, { as: opening }), waits),
+  );
   await until(() => waits.asked.length === browserLimits.pagesEach);
   const refused = await browser.visit(documentAt(`${AT}/a`, { as: opening }), overseen());
   assert.ok(!refused.ok && refused.code === "browser-full" && Date.parse(refused.until) > Date.now());

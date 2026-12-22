@@ -77,7 +77,7 @@ const connected = (socket: Socket): Promise<boolean> =>
   });
 
 /** Connects to a host by name, or by an address written as one, with brackets or without. */
-// canon:f79d4s — Fetches are of public hosts over https only
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export async function reach(
   network: Network,
   host: string,

@@ -17,7 +17,7 @@ const WAYS = `["RTCPeerConnection", "webkitRTCPeerConnection", "WebTransport", "
  *
  *  A passkey answers only on the member's own device, so a page finds none here and offers another way; one that asks
  *  all the same is refused as a member's own refusal would have it. */
-// canon:f79d4s — Fetches are of public hosts over https only
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export const HOLD_BACK = `(() => {
   const { String, URL, encodeURIComponent, WebSocket: Socket, DOMException, Promise } = globalThis;
   const { construct, apply } = Reflect;

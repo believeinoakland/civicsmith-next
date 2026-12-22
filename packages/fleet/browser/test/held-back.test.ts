@@ -23,7 +23,7 @@ const GLOBALS = `
 const inPage = (code: string): unknown =>
   runInNewContext(`${GLOBALS}\n${HOLD_BACK}\n${HOLD_BACK}\n${code}`, { URL, console });
 
-// canon:f79d4s — Fetches are of public hosts over https only
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 test("a page's socket goes nowhere, by whatever way its code comes to make one, and its own address is still told", () => {
   const asked = inPage(`
     const first = new WebSocket("wss://live.example.org/x?room=1&a=%20b");

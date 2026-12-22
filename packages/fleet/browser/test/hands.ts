@@ -20,8 +20,8 @@ import {
   type SignInTicket,
   type SiteField,
   type SiteName,
-  signInView,
   type StillOpen,
+  signInView,
   type ViewSocket,
   type Visit,
 } from "../contract.ts";
@@ -63,7 +63,13 @@ export function overseen(rules: (leaving: Leaving) => Ruling | Promise<Ruling> |
   };
 }
 
-const COMMON = { as: null, presenting: PRESENTING, headers: [], mostBytes: 10_000_000, answerWithinMs: 10_000 } as const;
+const COMMON = {
+  as: null,
+  presenting: PRESENTING,
+  headers: [],
+  mostBytes: 10_000_000,
+  answerWithinMs: 10_000,
+} as const;
 export const documentAt = (address: string, more: Partial<Visit> = {}): Visit =>
   ({ ...COMMON, what: "document", address, ...more }) as Visit;
 export const pageAt = (address: string, more: Partial<Extract<Visit, { what: "rendered" }>> = {}) => ({

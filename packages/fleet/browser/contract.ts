@@ -118,11 +118,13 @@ export type Unanswered =
  *  in whatever form numbers can write one. The container resolves each name itself, judges every address it gives,
  *  connects to the very address it judged, and does so again for each connection, so a name that changes its answer
  *  gains nothing. A part refused so is `blocked`; a document is refused whole. */
-// canon:f79d4s — Fetches are of public hosts over https only
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export type PrivateAddress = "private-address";
-/** The address is not `https`. A browser here asks for no other, whether told to, redirected or led by a page, a
- *  sign-in included; nothing is sent, and the main program is not asked. A part refused so is `blocked`. */
-// canon:f79d4s — Fetches are of public hosts over https only
+/** The address is not `https`, in a member's place or a sign-in, where nothing a site knows a member by may cross a
+ *  connection that is not protected; or, in no one's browser, is neither `https` nor `http`. So it is whether the
+ *  address was told, redirected to or led to by a page; nothing is sent, and the main program is not asked. A part
+ *  refused so is `blocked`. */
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export type NotHttps = "not-https";
 /** The host could not be reached, its certificate did not hold, or the connection failed before an answer began. */
 export type Unreachable = "unreachable";
@@ -131,7 +133,7 @@ export type NoAnswer = "no-answer";
 
 // ---- a plain request, with no browser ----
 
-/** One request, as it goes out: its address, `https`, or `http` where the caller asks a timestamp authority; its
+/** One request, as it goes out: its address, `https`, or `http` where a site or a timestamp authority offers no other; its
  *  method; every header it carries; its body, `null` for none; and how long to wait for an answer to begin. */
 export type PlainRequest = {
   readonly address: string;
@@ -212,9 +214,13 @@ export type Oversight = {
 // ---- a visit ----
 
 /** What is visited, and how. `document`: the bytes the source serves at the address. `part`: the same for something the
- *  page at `page` loads, asked for as that page would ask. `rendered`: the page as a visitor's browser shows it. The
- *  address is `https`. `as` is what makes the visit signed in: an opening, which names the member and the place; `null`
- *  for a visit in no one's browser.
+ *  page at `page` loads, asked for as that page would ask. `rendered`: the page as a visitor's browser shows it. `as`
+ *  is what makes the visit signed in: an opening, which names the member and the place; `null` for a visit in no one's
+ *  browser.
+ *
+ *  The address is `https`; or, in no one's browser, `http` where the site offers no other, which the caller finds and
+ *  the browser does not try. An answer to an `http` address, a part's among them, came over a connection that is not
+ *  protected: anyone on the way could have changed it unseen.
  *
  *  `presenting` is what the member's browser presents now; a place presents as `Remembered.presents` says. `headers`
  *  are sent with the first request beside the browser's own, for asking only what has changed or the rest of a body;
