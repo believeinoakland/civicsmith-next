@@ -659,8 +659,8 @@ export interface PageRange {
 
 /** A range's reading: the document's page count, where it began and the pages built, those pages' text and markers,
  *  the open's notes then the range's own, the document's title and page boxes, the images on its pages (null with the
- *  reason when one cannot be walked), and its pages' glyph and word counts. `final` when the document is encrypted:
- *  the reading ends here. */
+ *  reason when one cannot be walked), who made the document's text layer as the whole reading's `text.producer` states
+ *  it, and its pages' glyph and word counts. `final` when the document is encrypted: the reading ends here. */
 export interface PdfRangeReading {
   readonly ok: true;
   readonly pages: number;
@@ -676,6 +676,7 @@ export interface PdfRangeReading {
   readonly pageBoxes: PageBoxes | null;
   readonly images: readonly PdfImage[] | null;
   readonly imagesWhy?: ImagesUnread;
+  readonly producer: Producer;
   readonly textGlyphs: number;
   readonly wordsTotal: number;
   readonly final?: true;

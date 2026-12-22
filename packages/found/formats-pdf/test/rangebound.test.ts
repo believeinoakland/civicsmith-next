@@ -44,6 +44,29 @@ test("every range answer carries the document's metadata and page boxes, the ima
   assert.ok(!("metadata" in r.text) && !("images" in r.text), "in their own members and not inside text");
 });
 
+test("every range says who made the text layer, as the whole reading does, on a range of no pages and an encrypted file too", async () => {
+  const made = (info: string, encrypted = false) =>
+    doc([{ content: T("one") }, { content: T("two") }], {
+      objs: { 91: info, ...(encrypted ? { 90: "<< /Filter /Standard /V 1 /R 2 >>" } : {}) },
+      trailer: `trailer\n<< /Root 1 0 R /Info 91 0 R ${encrypted ? "/Encrypt 90 0 R " : ""}>>\n`,
+    });
+  const cases: [string, Uint8Array, string | null, string | null][] = [
+    ["ocr", made("<< /Producer (Tesseract 5.3) >>"), "tesseract", null],
+    ["another writer", made("<< /Producer (Writer 2) >>"), null, "no-ocr-marker-in-producer-metadata"],
+    ["nothing stated", made("<< >>"), null, "no-producer-metadata"],
+    ["encrypted", made("<< /Producer (Tesseract 5.3) >>", true), null, "encrypted"],
+  ];
+  for (const [name, bytes, marker, why] of cases) {
+    const whole = (await readPdf(bytes)).text.producer;
+    assert.deepEqual([whole.ocr?.marker ?? null, whole.why], [marker, why], name);
+    const open = await openPdfRange(bytes);
+    for (const from of [0, 1, 9]) {
+      assert.deepEqual((await open.range({ from, count: 1 })).producer, whole, `${name}, opened, from ${from}`);
+      assert.deepEqual((await readPdfRange(bytes, { from, count: 1 })).producer, whole, `${name}, from ${from}`);
+    }
+  }
+});
+
 test("the union of a document's ranges equals the whole reading's metadata, page boxes, images and counts, for any partition", async () => {
   const bytes = file();
   const whole = await readPdf(bytes);

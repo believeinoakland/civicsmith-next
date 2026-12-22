@@ -17,7 +17,7 @@ type Container = Exclude<ContainerKind, null>;
 
 /** The kinds that address a place in one kind of document, and the documents each is addressed in. A whole document,
  *  an image, a part outside the body and an envelope item are held by more than one kind of document and are not
- *  judged here, but for a web page, which yields no positions at all. */
+ *  judged here, but for a web page, whose reader places nothing but paragraphs. */
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
 // canon:1p1nf9 — An extent inside a web page is refused by name while no reader produces one
 const HOLDS: { readonly [C in Container]: readonly ExtentKind[] } = {
@@ -26,8 +26,8 @@ const HOLDS: { readonly [C in Container]: readonly ExtentKind[] } = {
   spreadsheet: ["sheet-cell", "sheet-range"],
   presentation: ["slide-shape"],
   "plain-text": ["doc-para"],
-  "web-page": [],
-  image: [],
+  "web-page": ["doc-para"],
+  image: ["pdf-page"],
 };
 const PLACE_KINDS: ReadonlySet<ExtentKind> = new Set(Object.values(HOLDS).flat());
 
@@ -86,7 +86,8 @@ function misfit(extent: Extent, container: ContainerKind): ExtentBounds | null {
     // An image on a page is on a page of a PDF; no other document read here has pages.
     return container === "pdf" ? null : { ok: false, code: "extent_wrong_container", kind: extent.kind, container };
   }
-  if (container === "web-page" || (PLACE_KINDS.has(extent.kind) && !HOLDS[container].includes(extent.kind)))
+  const placed = container === "web-page" || PLACE_KINDS.has(extent.kind);
+  if (placed && !HOLDS[container].includes(extent.kind))
     return { ok: false, code: "extent_wrong_container", kind: extent.kind, container };
   return null;
 }
@@ -97,8 +98,10 @@ function run(extent: { readonly run?: number }, judge: Judge): void {
 }
 
 function page(index: number, facts: DocumentFacts, judge: Judge): ExtentBounds | null {
-  if (facts.pages === null) judge.unchecked("page_count");
-  else if (index >= facts.pages) return outside("page", index, facts.pages);
+  // A standalone image is one page by its kind, so its page is bounded whether or not a count is held.
+  const pages = facts.container === "image" ? 1 : facts.pages;
+  if (pages === null) judge.unchecked("page_count");
+  else if (index >= pages) return outside("page", index, pages);
   return null;
 }
 

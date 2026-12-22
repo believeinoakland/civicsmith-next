@@ -280,9 +280,14 @@ test("a kind that does not address the document's kind is refused, naming both",
     wrong("slide-shape", "plain-text"),
   );
   for (const e of [
-    { kind: "doc-para", para: 0 },
+    { kind: "pdf-page", page: 0 },
+    { kind: "doc-table", table: 0 },
+    { kind: "sheet-cell", sheet: "S", cell: "A1" },
+    { kind: "slide-shape", slide: 1 },
+    { kind: "image", page: 0 },
     { kind: "doc-part", part: "p", element: "e" },
     { kind: "envelope", item: "comment", part: "p", n: 0 },
+    { kind: "envelope", item: "comment", part: "p", n: 0, at: { kind: "doc-para", ref: "¶1", para: 0 } },
   ])
     assert.deepEqual(check(e, { container: "web-page" }), wrong(e.kind, "web-page"));
   assert.deepEqual(check({ kind: "document" }, { container: "web-page" }), INSIDE);
@@ -293,9 +298,39 @@ test("a kind that does not address the document's kind is refused, naming both",
     ["spreadsheet", { kind: "sheet-range", sheet: "S", range: "A1" }],
     ["presentation", { kind: "slide-shape", slide: 1 }],
     ["plain-text", { kind: "doc-para", para: 0 }],
+    ["web-page", { kind: "doc-para", para: 0 }],
+    ["image", { kind: "pdf-page", page: 0 }],
   ];
   for (const [container, e] of holds)
     assert.equal(check(e, { container: container as DocumentFacts["container"] }).ok, true, `${container} ${e.kind}`);
+});
+
+// canon:1p1nf9 — An extent inside a web page is refused by name while no reader produces one
+test("a paragraph of a web page is a place, bounded by the page's paragraphs as any document's are", () => {
+  const web = { container: "web-page" as const, paragraphs: 4 };
+  assert.deepEqual(check({ kind: "doc-para", para: 3 }, web), INSIDE);
+  assert.deepEqual(check({ kind: "doc-para", para: 4 }, web), outside("para", 4, 4));
+  assert.deepEqual(check({ kind: "doc-para", para: 3, run: 1 }, web), unchecked("run_count"));
+  assert.deepEqual(check({ kind: "doc-para", para: 0 }, { container: "web-page" }), unchecked("paragraph_count"));
+});
+
+test("a standalone image is one page, page 0, whether or not a page count is held", () => {
+  const photo = { container: "image" as const };
+  assert.deepEqual(check({ kind: "pdf-page", page: 0 }, photo), INSIDE);
+  assert.deepEqual(check({ kind: "pdf-page", page: 0, run: 2 }, photo), unchecked("run_count"));
+  assert.deepEqual(check({ kind: "pdf-page", page: 0, rect: [0, 0, 1, 1] }, photo), unchecked("page_box"));
+  for (const pages of [null, 0, 3])
+    assert.deepEqual(check({ kind: "pdf-page", page: 1 }, { ...photo, pages }), outside("page", 1, 1), `${pages}`);
+  for (const e of [
+    { kind: "doc-para", para: 0 },
+    { kind: "image", page: 0 },
+  ])
+    assert.deepEqual(check(e, photo), {
+      ok: false,
+      code: "extent_wrong_container",
+      kind: e.kind,
+      container: "image",
+    });
 });
 
 test("an image named by a member of a document that holds no members is refused", () => {
