@@ -5,10 +5,12 @@ import { join } from "node:path";
 import { test } from "node:test";
 import * as contract from "../contract.ts";
 import {
+  AI_LIST_KEYS,
   caseRatifyStatement,
   docketStatement,
   fleetStatement,
   type Namespace,
+  NS_AI_LIST,
   NS_DOCKET,
   NS_FLEET,
   NS_NOTICE,
@@ -71,7 +73,7 @@ const EXPECTED_KEYS = [
   "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMdvnsYToN22fqksnV1gLYWEJJmQA6vMyXnThPJMm7yJ bio-release-recovery",
 ];
 
-// canon:t1np75 — There are three kinds of key: the release key, the recovery key and the ratify key
+// canon:t1np75 — There are four kinds of key: the release key, the recovery key, the ratify key and the list key
 test("the release keys are exactly the release key and the recovery key, two different ed25519 keys, and frozen", () => {
   assert.deepEqual([...RELEASE_KEYS], EXPECTED_KEYS);
   for (const line of RELEASE_KEYS) {
@@ -105,6 +107,30 @@ test("a signature by a key not on the release keys is unknown-key, for a release
     assert.equal((await verifySshsig(sig, m, ns, [KEYGEN.pub])).ok, true, ns);
     assert.deepEqual(await verifySshsig(sig, m, ns, RELEASE_KEYS), { ok: false, code: "unknown-key", key: KEYGEN_KEY });
   }
+});
+
+// ---- the list of AIs ----
+
+// canon:t1np75 — There are four kinds of key: the release key, the recovery key, the ratify key and the list key
+test("no key that signs the list of AIs is a release key, and none is held yet, so no key's list is taken", async () => {
+  const releaseKeys = RELEASE_KEYS.map(normalizeKey);
+  const alsoRelease = (lines: readonly string[]): readonly string[] =>
+    lines.filter((line) => releaseKeys.includes(normalizeKey(line)));
+  assert.deepEqual(alsoRelease(AI_LIST_KEYS), []);
+  assert.equal(alsoRelease(RELEASE_KEYS.map((line) => line.split(" ")[1] ?? "")).length, 2, "control: a bare key too");
+  for (const line of AI_LIST_KEYS) assert.notEqual(normalizeKey(line), null, line);
+
+  assert.deepEqual([...AI_LIST_KEYS], []);
+  assert.ok(Object.isFrozen(AI_LIST_KEYS));
+  assert.throws(() => (AI_LIST_KEYS as string[]).push(KEY.line));
+  const list = enc("the list");
+  const sig = await sign(KEY, NS_AI_LIST, list);
+  assert.deepEqual(await verifySshsig(sig, list, NS_AI_LIST, AI_LIST_KEYS), {
+    ok: false,
+    code: "unknown-key",
+    key: KEY.keyB64,
+  });
+  assert.equal((await verifySshsig(sig, list, NS_AI_LIST, [KEY.line])).ok, true, "control: the key given is held");
 });
 
 // ---- the statement ----

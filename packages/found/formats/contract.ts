@@ -29,7 +29,7 @@ import type {
   SheetRangeExtent,
 } from "@civicsmith/found-passages";
 import type { BoundKey, BoundRef } from "@civicsmith/found-runtime-limits";
-import { readCells as readCellsImpl } from "./src/cells.ts";
+import { readCells as readCellsImpl, readSheets as readSheetsImpl } from "./src/cells.ts";
 import { detectFormat as detectFormatImpl } from "./src/detect.ts";
 import { openDocument as openDocumentImpl } from "./src/open.ts";
 import { formatRows as formatRowsImpl } from "./src/registry.ts";
@@ -140,7 +140,10 @@ export type TypedCell = CellAddress & { readonly kind: CellKind; readonly stored
  * or one sheet of a workbook by its name, in an A1 range (`A1:C10`, a single cell, `$` allowed) or `null` for every
  * cell the sheet holds. */
 // canon:k7fhyb — A format with no identifying bytes is claimed from its declared type alone, and a CSV with none is undetermined
-export type CellsExtent = { readonly whole: "delimited" } | { readonly sheet: string; readonly range: string | null };
+export type CellsExtent = { readonly whole: "delimited" } | SheetExtent;
+
+/** One sheet of a workbook by its name, and a range of it or `null` for every cell it holds. */
+export type SheetExtent = { readonly sheet: string; readonly range: string | null };
 
 /** What a delimited file's reading may be told: the legacy charset its source declared (a header's charset), used for
  * text that is not UTF-8. */
@@ -233,6 +236,15 @@ export const readCells: (
   extent: CellsExtent,
   options?: CellsOptions,
 ) => Promise<CellsRead | CellsRefusal> = readCellsImpl;
+
+/** Reads several ranges of one workbook, and answers for each, in order, what `readCells` answers for it. The workbook
+ * is opened once and each sheet read once, however many ranges name it. The limit on a table's cells is over them all
+ * together: a range that is past it is refused, and those read before it stand. */
+// canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
+export const readSheets: (
+  bytes: Uint8Array,
+  extents: readonly SheetExtent[],
+) => Promise<readonly (CellsRead | CellsRefusal)[]> = readSheetsImpl;
 
 // ---- a workbook's envelope ----
 
