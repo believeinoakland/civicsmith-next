@@ -8,27 +8,17 @@ import {
   formatRows,
   type UnreadCode,
 } from "@civicsmith/found-formats";
-import type {
-  AnswerMismatch,
-  PieceAnswer,
-  ReadingAnswer,
-  ReadingState,
-  StatedWhy,
-  StepFailed,
-} from "../../contract.ts";
+import type { AnswerMismatch, PieceAnswer, ReadingAnswer, ReadingState, StepFailed } from "../../contract.ts";
 import { isElsewhere, openPdfFile, openPictureFile, overLimit, takePages, takePdfWorker } from "./pages.ts";
 import { takeCalibration, takeOcr, takeTranscript } from "./pictures.ts";
-import { finished, landed, noFacts, refusedWhole, settled } from "./settle.ts";
+import { failedWhy, finished, landed, noFacts, refusedWhole, settled } from "./settle.ts";
 import { type At, type Reading, readingOf, stateOf, storedFacts } from "./state.ts";
 
 // ---- the format ----
 
-const gaveUp = (answer: StepFailed): StatedWhy =>
-  answer.ended ? { why: "reader-ended" } : { why: "reader-failed", code: answer.code };
-
 async function takeFormat(reading: Reading, answer: Detection | StepFailed): Promise<Reading> {
   if (!answer.ok) {
-    if ("again" in answer) return answer.again ? reading : refusedWhole(reading, gaveUp(answer));
+    if ("again" in answer) return answer.again ? reading : refusedWhole(reading, failedWhy(answer));
     switch (answer.code) {
       case "source-unreadable":
         return reading;
@@ -55,7 +45,15 @@ async function takeFormat(reading: Reading, answer: Detection | StepFailed): Pro
     ...known,
     // This package reads by windows or by elements only the formats `found/formats` reads.
     document: { format: row.format as DocumentFormat, tier: null },
-    first: { detection: answer, title: null, head: null, structure: null, pageCount: null, notes: [] },
+    first: {
+      detection: answer,
+      title: null,
+      head: null,
+      structure: null,
+      structureRefused: null,
+      pageCount: null,
+      notes: [],
+    },
     at: { at: "piece", cursor: null, through: 0, started: false },
   };
 }
@@ -80,6 +78,12 @@ const unreadCounts: { readonly [C in UnreadCode]: "skipped" | "owed" | null } = 
   "cells-undetermined": "skipped",
 };
 
+/** Whether the answer is another piece than the one asked for: the first where a later one is due or the reverse, which
+ *  the head tells apart; or the piece before it, whose next is the cursor now asked with. */
+const isAnotherPiece = (at: Extract<At, { readonly at: "piece" }>, answer: { readonly ok: boolean } | PieceAnswer) =>
+  "piece" in answer &&
+  (at.started === (answer.head !== null) || (at.cursor !== null && answer.piece.next === at.cursor));
+
 async function takePiece(
   reading: Reading,
   at: Extract<At, { readonly at: "piece" }>,
@@ -90,15 +94,18 @@ async function takePiece(
   if (!answer.ok) {
     if ("again" in answer) {
       if (answer.again) return reading;
-      if (!at.started) return refusedWhole(reading, gaveUp(answer));
+      if (!at.started) return refusedWhole(reading, failedWhy(answer));
       // Only a piece says where the next begins, so what follows this one is unread too.
-      return finished({ ...reading, tally: { ...tally, failed: tally.failed + 1 } });
+      return finished({ ...reading, tally: { ...tally, failed: tally.failed + 1 } }, failedWhy(answer));
     }
     if (answer.code === "source-unreadable") return reading;
     return refusedWhole(reading, { why: "refused", refusal: answer });
   }
   const { head, structure, piece } = answer;
-  const whole = structure !== null && structure.ok ? structure : null;
+  const whole = structure?.ok ? structure : null;
+  const structureRefused = structure !== null && !structure.ok ? structure : null;
+  // The one refusal that may pass on a later try: the piece is asked for again, and its structure with it.
+  if (structureRefused?.code === "source-unreadable") return reading;
   let known = reading;
   if (!at.started) {
     const facts = whole && storedFacts(whole.facts);
@@ -113,6 +120,7 @@ async function takePiece(
         title: head?.title ?? null,
         head,
         structure: whole && facts && { ...whole, facts },
+        structureRefused,
         pageCount: facts?.pages ?? null,
       },
     };
@@ -159,7 +167,7 @@ function taken(reading: Reading, answer: ReadingAnswer): Reading | Promise<Readi
     case "format":
       return at.at === "format" ? takeFormat(reading, answer.answer) : null;
     case "piece":
-      return at.at === "piece" ? takePiece(reading, at, answer.answer) : null;
+      return at.at === "piece" && !isAnotherPiece(at, answer.answer) ? takePiece(reading, at, answer.answer) : null;
     case "pages":
       return at.at === "pages" && !isElsewhere(at, answer.answer) ? takePages(reading, at, answer.answer) : null;
     case "pdf-worker":

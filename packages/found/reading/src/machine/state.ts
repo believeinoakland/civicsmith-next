@@ -6,6 +6,7 @@ import {
   type Detection,
   type DocumentFormat,
   type DocumentHead,
+  type DocumentRefusal,
   type DocumentStructure,
   type DocumentTotals,
   type Unit,
@@ -20,8 +21,8 @@ import { type CapLetter, type Chain, canonicalChain, readChain } from "@civicsmi
 import type {
   CalibrationAnswer,
   Classifiable,
-  Completeness,
   Counters,
+  FinishedReading,
   LadderPage,
   OcrLine,
   PageProducer,
@@ -32,7 +33,6 @@ import type {
   ReadingPurpose,
   ReadingState,
   ReadPart,
-  StatedWhy,
   StateRefused,
   Tier,
 } from "../../contract.ts";
@@ -60,6 +60,8 @@ export interface PageLine {
   readonly pictures: number;
   /** Text is missing from it that nobody can count. */
   readonly gap: boolean;
+  /** It needed the PDF worker and none is installed. */
+  readonly noPdfWorker: boolean;
 }
 
 /** One way pages were read, as a part of the chain without its pages. */
@@ -79,8 +81,10 @@ export interface OpenPicture extends LadderPage {
   readonly standing: boolean;
 }
 
-/** A range of pages in hand: each page as tier 1 read it, with its pictures' rectangles. */
+/** A range of pages in hand: each page as tier 1 read it, with its pictures' rectangles, and what its reader noted,
+ *  save of the first range, whose notes are the document's. */
 export interface Hand {
+  readonly notes: readonly Note[];
   readonly pages: readonly LadderPage[];
   readonly regions: readonly (readonly Rect[])[] | null;
 }
@@ -136,6 +140,7 @@ export interface StoredFirst {
   readonly title: string | null;
   readonly head: DocumentHead | null;
   readonly structure: (Omit<DocumentStructure, "facts"> & { readonly facts: StoredFacts }) | null;
+  readonly structureRefused: DocumentRefusal | null;
   readonly pageCount: number | null;
   readonly notes: readonly Note[];
 }
@@ -149,6 +154,7 @@ export interface StoredPiece {
   readonly lines: readonly OcrLine[];
   readonly chain: StoredChain | null;
   readonly unread: readonly Unread[];
+  readonly notes: readonly Note[];
   readonly counters: Counters;
   readonly progress: { readonly of: "pages" | "bytes"; readonly read: number; readonly total: number };
   readonly first: StoredFirst | null;
@@ -156,18 +162,10 @@ export interface StoredPiece {
 }
 
 /** A finished reading, its chain and facts as stored. */
-export interface StoredFinished {
-  readonly completeness: Completeness;
-  readonly stated: StatedWhy | null;
+export type StoredFinished = Omit<FinishedReading, "chain" | "facts"> & {
   readonly chain: StoredChain | null;
-  readonly tier: Tier | null;
-  readonly provenance: ReadingProvenance;
   readonly facts: StoredFacts | null;
-  readonly counters: Counters;
-  readonly words: { readonly read: number; readonly total: number | null };
-  readonly totals: DocumentTotals | null;
-  readonly owed: readonly { readonly page: number; readonly why: PageUnread }[];
-}
+};
 
 /** What a reading's provenance says of the text a recognizer was given. */
 export type Digested = Pick<ReadingProvenance, "textSha256" | "noDigest" | "chars" | "scope">;
@@ -189,8 +187,8 @@ export interface Reading {
   readonly pageCount: number | null;
   /** The pages asked for, in a reading of some pages alone. */
   readonly asked: number;
-  /** A page given up before the document's pages were counted. */
-  readonly lost: { readonly page: number; readonly unread: PageUnread } | null;
+  /** The first page, given up before any page was read. */
+  readonly lost: { readonly page: number; readonly unread: PageUnread; readonly refusal: string } | null;
   readonly layerMaker: Producer | null;
   /** The pages read so far or standing as held, ascending; and, of a document read whole, the held pages an engine or
    *  a model read, until their place is reached. */
@@ -198,11 +196,14 @@ export interface Reading {
   readonly kept: readonly PageLine[];
   readonly producers: readonly PageProducer[];
   readonly ways: readonly Way[];
+  /** The pictures to be read, in the order they are asked for. */
   readonly pictures: readonly OpenPicture[];
   readonly engine: { readonly name: string; readonly version: string } | null;
   /** The engine's calibration, `null` until it is asked for. */
   readonly calibration: { readonly answer: CalibrationAnswer["calibration"] } | null;
   readonly digested: Digested | null;
+  /** The earlier reading's digest, where it stands if this reading gives a recognizer nothing. */
+  readonly heldDigest: Digested | null;
   /** The counts that belong to no page. */
   readonly tally: Counters & { readonly words: number };
 }
@@ -252,7 +253,8 @@ export function factsFrom(stored: StoredFacts): DocumentFacts {
 /**
  * What a recognizer reads of a piece: the document's own words in its body, by page or by paragraph where its places
  * are those, else as one text with each sheet's apart; and what could not be decoded, an unread picture beside text
- * being no undecoded character. The runs of one page or paragraph are joined again.
+ * being no undecoded character. The runs of one page or paragraph are joined again. The page number of a page that is
+ * otherwise unread is left out: it says nothing of the document, and the page's picture is read apart.
  */
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
 export function classifiableOf(
@@ -261,7 +263,9 @@ export function classifiableOf(
   scope: Classifiable["scope"],
 ): Classifiable {
   const items: { readonly unit: Unit; text: string }[] = [];
+  const unread = new Set(pages.flatMap((page) => (page.unread === null ? [] : [page.page])));
   for (const unit of units) {
+    if (pages.length > 0 && unread.has(unit.seq)) continue;
     if (unitKinds[unit.kind].says !== "document" || unit.place.kind === "doc-part") continue;
     const last = items.at(-1);
     if (last !== undefined && last.unit.seq === unit.seq && unit.kind !== "sheet-rows") last.text += unit.text;
@@ -302,7 +306,7 @@ export function classifiableOf(
 
 // The form of the state. It changes with any change to what a reading keeps or to how a document is cut into pieces,
 // so a state stored under an earlier form is refused, never read as this one.
-const FORM = "reading-state/1";
+const FORM = "reading-state/2";
 
 /** The state as it is stored: the reading in one text, behind a checksum over it and the capture it is of. The checksum
  *  finds a mistake, so that nothing read back need be checked field by field; it is no signature. */
@@ -311,6 +315,59 @@ interface StoredState {
   readonly capture: Sha256Hex;
   readonly check: number;
   readonly reading: string;
+}
+
+/** A list of one shape as rows of values without their names, which a state of thousands of pages would otherwise repeat
+ *  on each. The fields are a record of all of the shape's, so that one added to it cannot be left out here. */
+const table = <T extends object>(fields: { readonly [K in keyof T]-?: true }) => {
+  const names = Object.keys(fields) as (keyof T)[];
+  return {
+    rows: (list: readonly T[]): unknown[][] => list.map((item) => names.map((name) => item[name])),
+    items: (rows: unknown): T[] =>
+      (rows as unknown[][]).map((row) => Object.fromEntries(names.map((name, at) => [name, row[at]])) as T),
+  };
+};
+const lineTable = table<PageLine>({
+  page: true,
+  by: true,
+  ways: true,
+  chars: true,
+  glyphs: true,
+  sha: true,
+  unread: true,
+  units: true,
+  words: true,
+  discarded: true,
+  pictures: true,
+  gap: true,
+  noPdfWorker: true,
+});
+const pictureTable = table<OpenPicture>({
+  page: true,
+  text: true,
+  undetermined: true,
+  regions: true,
+  by: true,
+  ways: true,
+  standing: true,
+});
+
+const packed = (reading: Reading): string =>
+  JSON.stringify({
+    ...reading,
+    pages: lineTable.rows(reading.pages),
+    kept: lineTable.rows(reading.kept),
+    pictures: pictureTable.rows(reading.pictures),
+  });
+
+function unpacked(text: string): Reading {
+  const read = JSON.parse(text) as Reading;
+  return {
+    ...read,
+    pages: lineTable.items(read.pages),
+    kept: lineTable.items(read.kept),
+    pictures: pictureTable.items(read.pictures),
+  };
 }
 
 type Encoder = { readonly TextEncoder: new () => { encode(input: string): Uint8Array } };
@@ -322,7 +379,7 @@ const checkOf = (capture: string, reading: string): number => {
 
 export function stateJson(state: ReadingState): unknown {
   const { capture } = readingOf(state).told;
-  const reading = JSON.stringify(state);
+  const reading = packed(readingOf(state));
   return { form: FORM, capture, check: checkOf(capture, reading), reading } satisfies StoredState;
 }
 
@@ -338,7 +395,7 @@ export function readState(
     if (stored?.form !== FORM || typeof reading !== "string" || typeof of !== "string") return unreadable;
     if (stored.check !== checkOf(of, reading)) return unreadable;
     if (of !== capture) return { ok: false, code: "state-of-another-capture" };
-    return { ok: true, state: stateOf(JSON.parse(reading) as Reading) };
+    return { ok: true, state: stateOf(unpacked(reading)) };
   } catch {
     // A value whose fields throw when they are read is no state.
     return unreadable;
@@ -347,9 +404,12 @@ export function readState(
 
 // ---- small things every part of the machine needs ----
 
+/** The most characters a page's marks take in the state as its reader wrote them. */
+const MARKS_CHARS = 1024;
+
 /** The marks as the state keeps them: one of each reason, its count the sum, where a page has more than a few. */
 export function fewMarks(marks: readonly Marker[]): readonly Marker[] {
-  if (marks.length <= 16) return marks;
+  if (marks.length <= 16 && JSON.stringify(marks).length <= MARKS_CHARS) return marks;
   const byReason = new Map<string, Marker>();
   for (const mark of marks) {
     const same = byReason.get(mark.reason);

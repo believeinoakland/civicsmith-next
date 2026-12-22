@@ -7,7 +7,6 @@ import { glyphs } from "@civicsmith/found-recognisers";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
   CalibrationAnswer,
-  Classifiable,
   LadderPage,
   OcrWorkerAnswer,
   OcrWorkerRefused,
@@ -57,20 +56,54 @@ const OWN_TEXT_MAX = 64;
 const pageNumber = (text: string): string =>
   text.length <= OWN_TEXT_MAX ? text : text.replace(/[\s\u0000\ufffd]+/gu, " ").trim();
 
-/** A picture to be read, as the state keeps it beside those it holds. The rectangles of one document's pictures are
- *  kept up to the ceiling of one reading's; past it they are stated as not listed. */
-export function openPicture(
+/** What is left for the rectangles of a document's pictures in the state: how many, and how many characters they take
+ *  there. */
+interface Room {
+  rects: number;
+  chars: number;
+}
+
+/** The characters a rectangle takes in the state where a document has as many as may be kept; one alone may take more. */
+const RECT_CHARS = 16;
+
+const RECTS_MAX = readBounds.pdf.image_placements.standard;
+
+/** Takes the rectangles' room, or says there is none. */
+function fits(room: Room, regions: readonly Rect[]): boolean {
+  if (regions.length > room.rects) return false;
+  const chars = JSON.stringify(regions).length;
+  if (chars > room.chars) return false;
+  room.rects -= regions.length;
+  room.chars -= chars;
+  return true;
+}
+
+/** The room beside the pictures held. */
+export function roomFor(held: readonly OpenPicture[]): Room {
+  const room = { rects: RECTS_MAX, chars: RECTS_MAX * RECT_CHARS };
+  for (const { regions } of held) if (regions !== null) fits(room, regions);
+  return room;
+}
+
+/** A picture to be read, as the state keeps it. The rectangles of one document's pictures are kept while there is room,
+ *  which they take; past it they are stated as not listed. */
+export const openPicture = (
   page: LadderPage,
   regions: readonly Rect[] | null,
-  held: readonly OpenPicture[],
-): Pick<OpenPicture, "page" | "text" | "undetermined" | "regions"> {
-  const listed = held.reduce((n, picture) => n + (picture.regions?.length ?? 0), regions?.length ?? 0);
-  return {
-    page: page.page,
-    text: pageNumber(page.text),
-    undetermined: fewMarks(page.undetermined),
-    regions: listed <= readBounds.pdf.image_placements.standard ? regions : null,
-  };
+  room: Room,
+): Pick<OpenPicture, "page" | "text" | "undetermined" | "regions"> => ({
+  page: page.page,
+  text: pageNumber(page.text),
+  undetermined: fewMarks(page.undetermined),
+  regions: regions !== null && fits(room, regions) ? regions : null,
+});
+
+/** Pictures in the order the OCR worker is asked for them: those told to be first in their order, then as they are. */
+export function inAskOrder({ told }: Pick<Reading, "told">, pictures: readonly OpenPicture[]): readonly OpenPicture[] {
+  if (told.first.length === 0) return pictures;
+  const ranks = new Map(told.first.map((page, rank) => [page, rank]));
+  const rank = ({ page }: OpenPicture): number => ranks.get(page) ?? told.first.length;
+  return [...pictures].sort((a, b) => rank(a) - rank(b));
 }
 
 // ---- what a page becomes ----
@@ -94,9 +127,11 @@ export async function readPage(given: {
   readonly legibility?: { readonly words: number; readonly read: number } | null;
   readonly discarded?: number;
   readonly gap?: boolean;
+  readonly noPdfWorker?: boolean;
 }): Promise<PageRead> {
-  const { page, producers, unread, refusal = null, regions, legibility = null } = given;
-  const record = await pageRecord({ page, producers, unread, refusal, pictures: regions, legibility });
+  const { page, producers, unread, refusal = null, regions, legibility = null, noPdfWorker = false } = given;
+  const made = await pageRecord({ page, producers, unread, refusal, pictures: regions, legibility });
+  const record: PageRecord = noPdfWorker ? { ...made, noPdfWorker } : made;
   const units = pageUnits([page]);
   const holds = record.glyphs > 0;
   return {
@@ -115,6 +150,7 @@ export async function readPage(given: {
       discarded: given.discarded ?? 0,
       pictures: record.unreadPictures,
       gap: (given.gap ?? false) || (holds && page.undetermined.some(isUndecoded)),
+      noPdfWorker,
     },
   };
 }
@@ -123,13 +159,6 @@ const without = (reading: Reading, pages: ReadonlySet<number>): Reading => ({
   ...reading,
   pictures: reading.pictures.filter((picture) => !pages.has(picture.page)),
 });
-
-const scopeOf = (reading: Reading, pages: readonly number[]): Classifiable["scope"] => {
-  const from = Math.min(...pages);
-  const to = Math.max(...pages) + 1;
-  const count = reading.pageCount ?? reading.pages.length;
-  return from === 0 && to >= count ? null : { of: "pages", from, to };
-};
 
 /** What a picture's reading gave its page. */
 type Given = Pick<ReadPicture, "text" | "producer" | "discarded" | "gap" | "legibility"> & { readonly way: Way };
@@ -179,7 +208,7 @@ async function notRead(
   more: { readonly legibility?: ReadPicture["legibility"]; readonly discarded?: number; readonly gap?: boolean } = {},
 ): Promise<Reading> {
   const left = without({ ...reading, at: { at: "pictures" } }, new Set([picture.page]));
-  if (picture.standing) return landed(left, { units: [], kept: [picture.page], scope: null });
+  if (picture.standing) return landed(left, { units: [], kept: [picture.page] });
   const { page, text, undetermined, regions, by, ways } = picture;
   const read = await readPage({
     page: { page, text, undetermined },
@@ -191,10 +220,7 @@ async function notRead(
     regions,
     ...more,
   });
-  return landed(
-    { ...left, pages: withLines(left.pages, [read.line]) },
-    { units: read.units, pages: [read.record], scope: null },
-  );
+  return landed({ ...left, pages: withLines(left.pages, [read.line]) }, { units: read.units, pages: [read.record] });
 }
 
 // ---- the OCR worker ----
@@ -223,7 +249,9 @@ export async function takeOcr(
     return notRead(reading, picture, answer.ended ? "reader-ended" : "worker-failed", answer.code);
   }
   if (answer.page !== picture.page) return notRead(reading, picture, "worker-failed", "page-not-asked");
-  const { name, version } = answer.engine;
+  // An answer from outside may lack what its type promises.
+  // canon:z4kz1j — Product packages are written in strict TypeScript
+  const { name, version }: OcrWorkerAnswer["engine"] = answer.engine ?? { name: "", version: "" };
   const way: ReadPicture["way"] = {
     by: "ocr",
     engine: name,
@@ -235,7 +263,7 @@ export async function takeOcr(
   };
   // An engine that does not say which it is is not believed, whatever it read.
   // canon:e9kdw0 — A chain, never a token
-  const named = composeChain([{ ...way, pages: [picture.page] }], null);
+  const named = composeChain([{ ...way, cap: answer.cap, pages: [picture.page] }], null);
   if (!named.ok) return notRead(reading, picture, "worker-failed", named.why.code);
   const engine = reading.engine ?? { name, version };
   const told = { ...reading, engine };
@@ -285,7 +313,6 @@ async function landPicture(reading: Reading, picture: OpenPicture, read: ReadPic
     units: got.read.units,
     pages: [got.read.record],
     lines: read.lines,
-    scope: scopeOf(left, [picture.page]),
   });
 }
 
@@ -296,13 +323,13 @@ export async function takeCalibration(
 ): Promise<Reading> {
   if (!answer.ok && answer.again) return reading;
   const calibration = answer.ok ? answer.calibration : null;
-  // One that cannot stand in a chain, naming no id, is none.
-  const stands =
-    calibration !== null &&
-    composeChain(
-      [{ ...read.way, cap: null, measuredBy: calibration.measuredBy, calibration: calibration.id, pages: [read.page] }],
-      null,
-    ).ok;
+  // One that cannot stand in a chain, naming no id or a letter that is none, is none.
+  const live = calibration && {
+    cap: calibration.letter,
+    measuredBy: calibration.measuredBy,
+    calibration: calibration.id,
+  };
+  const stands = live !== null && composeChain([{ ...read.way, ...live, pages: [read.page] }], null).ok;
   return landPicture({ ...reading, calibration: { answer: stands ? calibration : null } }, current(reading), read);
 }
 
@@ -343,17 +370,9 @@ export async function takeTranscript(reading: Reading, answer: TranscriberAnswer
       reads.push(got.read);
     }
   }
-  const pages = reads.map((read) => read.record);
   return landed(next, {
     units: reads.flatMap((read) => read.units),
-    pages,
+    pages: reads.map((read) => read.record),
     kept,
-    scope:
-      pages.length === 0
-        ? null
-        : scopeOf(
-            next,
-            pages.map((page) => page.page),
-          ),
   });
 }

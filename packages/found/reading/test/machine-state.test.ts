@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Sha256Hex } from "@civicsmith/found-formats-container";
-import { answerStep, nextStep, type ReadingAnswer, readState, stateJson } from "../contract.ts";
+import {
+  answerStep,
+  beginReading,
+  nextStep,
+  type ReadingAnswer,
+  type ReadingInput,
+  readState,
+  stateJson,
+} from "../contract.ts";
 import { answered, begun, CAPTURE, detected, failed, ocrAnswer, rangeOf, scan, told } from "./machine-support.ts";
 
 test("stored data that is not this package's state, or was changed, is refused, whatever it is", () => {
@@ -30,6 +38,18 @@ test("stored data that is not this package's state, or was changed, is refused, 
   ];
   for (const value of bad)
     assert.deepEqual(readState(value, CAPTURE), { ok: false, code: "state-unreadable" }, JSON.stringify(typeof value));
+});
+
+// canon:r90enf — A region read below the floor is undetermined, and its text is discarded
+test("a figure that is none is refused as the reading begins, before a stored state could lose it", () => {
+  const refused = (more: Partial<ReadingInput>) => {
+    const begins = beginReading(told(more));
+    return !begins.ok && begins.code === "figure-refused" ? begins.figure : begins.ok;
+  };
+  for (const confidenceFloor of [Number.NaN, Number.POSITIVE_INFINITY, -0.1, 1.1])
+    assert.equal(refused({ confidenceFloor }), "confidence-floor");
+  for (const size of [Number.NaN, Number.POSITIVE_INFINITY, -1, 0.5]) assert.equal(refused({ size }), "size");
+  for (const confidenceFloor of [null, 0, 1]) assert.equal(refused({ confidenceFloor, size: 0 }), true);
 });
 
 test("another capture's state is told apart from one that cannot be read", () => {

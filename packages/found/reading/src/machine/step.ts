@@ -40,14 +40,8 @@ function finishedFrom(stored: StoredFinished): FinishedReading {
   return { ...stored, chain: stored.chain === null ? null : chainFrom(stored.chain), facts };
 }
 
-/** The picture asked for next: those told to be first in their order, then in the order they are held. */
-export const nextPicture = ({ told, pictures }: Reading): OpenPicture | undefined => {
-  for (const page of told.first) {
-    const picture = pictures.find((open) => open.page === page);
-    if (picture !== undefined) return picture;
-  }
-  return pictures[0];
-};
+/** The picture asked for next. */
+export const nextPicture = ({ pictures }: Reading): OpenPicture | undefined => pictures[0];
 
 /** The pictures a model is asked for at once. */
 export const nextPictures = ({ pictures }: Reading): readonly OpenPicture[] => pictures.slice(0, ocr_pages.standard);

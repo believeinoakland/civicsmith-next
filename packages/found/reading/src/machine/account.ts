@@ -36,7 +36,9 @@ const partOf = (way: Way, pages: readonly number[], maker: Producer | null): Rea
   }
 };
 
-/** The document's chain through what is read so far, or `null` where no text is, or where its parts make no chain. */
+/** The document's chain through what is read so far, or `null` where no text is. What an engine, a calibration, a model
+ *  and a conversion say of themselves is checked as each is taken, so parts that make no chain are a defect, and never
+ *  told as text with no chain. */
 // canon:33jd38 — A document that never reached a text surface carries no chain
 export function chainOf(reading: Reading): StoredChain | null {
   const { document, ways, pages, layerMaker, tally, told } = reading;
@@ -59,7 +61,8 @@ export function chainOf(reading: Reading): StoredChain | null {
     }
   }
   const made = composeChain(parts, told.conversion);
-  return made.ok && made.chain !== null ? storedChain(made.chain) : null;
+  if (!made.ok) throw new Error(`a reading's chain is refused: ${made.why.code}`);
+  return made.chain === null ? null : storedChain(made.chain);
 }
 
 const isConversion = (step: Step): boolean => stepKinds[step.step].place === "first";
@@ -74,18 +77,24 @@ export const conversionOf = (reading: Reading): Step | null => {
   return null;
 };
 
-/** The part of a held chain that gave a page's own text, where another part read its picture: the page keeps that text
- *  when its picture is read again. `null` where the chain names no such part. */
+/** The parts of a held chain that gave pages their own text, where another part read their pictures: a page keeps that
+ *  text when its picture is read again. The chain is read once for all the pages asked about. Gives a page's part by
+ *  its place among the chain's steps, `null` where the chain names none. */
 // canon:322252 — Each later merge composes from the per-page statement the earlier merge made
-export function layerPartOf(chain: StoredChain, page: number): StoredChain | null {
+export function layerPartsOf(
+  chain: StoredChain,
+): (page: number) => { readonly at: number; readonly chain: StoredChain } | null {
   const steps = chainFrom(chain);
-  const stamp = (step: Step): string => JSON.stringify(step.extent ?? null);
-  const layer = steps.find((step) => step.step === "layer" && stepCovers(step, page) === true);
-  if (layer === undefined) return null;
-  return chain.filter((_, index) => {
-    const step = steps[index];
-    return step !== undefined && (isConversion(step) || stamp(step) === stamp(layer));
-  });
+  const stamps = steps.map((step) => JSON.stringify(step.extent ?? null));
+  const parts = new Map<number, StoredChain>();
+  return (page) => {
+    const at = steps.findIndex((step) => step.step === "layer" && stepCovers(step, page) === true);
+    if (at < 0) return null;
+    const own = (step: Step, index: number): boolean => isConversion(step) || stamps[index] === stamps[at];
+    const part = parts.get(at) ?? steps.flatMap((step, index) => (own(step, index) ? [chain[index]] : []));
+    parts.set(at, part);
+    return { at, chain: part };
+  };
 }
 
 // ---- pages ----
@@ -137,8 +146,8 @@ export function countersOf({ pages, tally }: Reading): Counters {
   for (const page of pages) {
     written += page.units;
     owed += page.pictures;
-    if (page.unread === null) continue;
-    if (unreadStands[page.unread] === "owed") owed++;
+    if (page.unread === null && !page.noPdfWorker) continue;
+    if (page.noPdfWorker || page.unread === null || unreadStands[page.unread] === "owed") owed++;
     else skipped++;
   }
   return { written, skipped, owed, failed: tally.failed };

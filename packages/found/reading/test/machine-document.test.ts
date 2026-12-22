@@ -13,8 +13,8 @@ import {
 import type { DocumentFacts, Extent } from "@civicsmith/found-passages";
 import { flattenText } from "@civicsmith/found-recognisers";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { PieceAnswer, PieceStep, ReadingInput } from "../contract.ts";
-import { detected, drive, failed, type Readers, told } from "./machine-support.ts";
+import { answerStep, nextStep, type PieceAnswer, type PieceStep, type ReadingInput } from "../contract.ts";
+import { answered, begun, detected, drive, failed, type Readers, told } from "./machine-support.ts";
 
 const unit = (seq: number, text: string, place: Extent, kind: UnitKind = "body"): Unit => ({
   seq,
@@ -124,6 +124,7 @@ test("a document is read a piece at a time, each landed, and finishes with the c
     title: "Minutes",
     head: headOf("docx"),
     structure: structure(),
+    structureRefused: null,
     pageCount: null,
     notes: [],
   });
@@ -271,6 +272,7 @@ test("a structure that cannot be read does not lose the text, and the paragraphs
   const absent = { ok: false, code: "part-malformed", part: "x.xml", detail: null } as const;
   const { pieces, finished } = await drive(told(), documentOf("docx", three, { holds: absent }));
   assert.equal(pieces[0]?.first?.structure, null);
+  assert.deepEqual(pieces[0]?.first?.structureRefused, absent, "why it is not known is said");
   assert.equal(finished.completeness, "whole");
   assert.equal(finished.facts?.container, "word-processing");
   assert.equal(finished.facts?.paragraphs, 4);
@@ -323,6 +325,9 @@ test("a document refused at any piece is refused whole; one whose reader failed 
   const cut = await drive(told(), breaking(1, failed({ ended: true })));
   assert.equal(cut.finished.stated, null);
   assert.equal(cut.finished.completeness, "partial");
+  assert.deepEqual(cut.finished.cut, { why: "reader-ended" });
+  assert.deepEqual((await drive(told(), breaking(1, failed()))).finished.cut, { why: "reader-failed", code: "lost" });
+  assert.equal((await drive(told(), good)).finished.cut, null);
   assert.deepEqual(cut.finished.counters, { written: 2, skipped: 0, owed: 0, failed: 1 });
   assert.deepEqual(cut.finished.words, { read: 3, total: null });
   assert.ok(cut.finished.chain);
@@ -332,6 +337,35 @@ test("a document refused at any piece is refused whole; one whose reader failed 
       "whole",
       "the piece was asked for again",
     );
+});
+
+test("a structure whose source could not be read just then is asked for again with its piece", async () => {
+  const lost = { ok: false, code: "source-unreadable", detail: null } as const;
+  let calls = 0;
+  const { asks, pieces } = await drive(told(), {
+    ...documentOf("docx", three),
+    piece: (step) =>
+      documentOf("docx", three, { holds: calls++ === 0 ? lost : structure() }).piece?.(step) ?? assert.fail(),
+  });
+  assert.deepEqual(asks, ["format", "piece", "piece", "piece", "piece"]);
+  assert.deepEqual(pieces[0]?.first?.structure, structure());
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a piece given twice, or in another's place, is no answer, and is not landed again", async () => {
+  const made = documentOf("docx", three);
+  const pieceAt = (cursor: string | null) =>
+    ({ to: "piece", answer: made.piece?.({ cursor } as PieceStep) ?? assert.fail() }) as const;
+  const mismatch = { ok: false, code: "answer-mismatch" };
+  let state = await answered(begun(told()), { to: "format", answer: detected("docx") });
+  assert.deepEqual(await answerStep(state, pieceAt("1")), mismatch, "a later piece first");
+  for (const n of [0, 1]) {
+    state = await answered(state, pieceAt(n === 0 ? null : "1"));
+    state = await answered(state, { to: "land", n });
+    assert.deepEqual(await answerStep(state, pieceAt(n === 0 ? null : "1")), mismatch, `piece ${n} again`);
+  }
+  assert.deepEqual(await answerStep(state, pieceAt(null)), mismatch, "the first piece, two later");
+  assert.equal(nextStep(await answered(state, pieceAt("2"))).ask, "land");
 });
 
 // canon:xjdx5a — A format the system cannot read is still captured, and the record says its content could not be inspected

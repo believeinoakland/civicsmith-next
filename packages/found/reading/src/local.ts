@@ -89,8 +89,8 @@ export function localReader(source: Source, options: { readonly yieldNow?: () =>
     }
     const first = step.cursor === null;
     const structure = first ? await document.structure() : null;
-    // The last piece ends the need of the document, and its memory.
-    if (read.next === null) open = null;
+    // The last piece ends the need of the document, and its memory; one whose source failed is opened afresh.
+    if (read.next === null || (structure?.ok === false && structure.code === "source-unreadable")) open = null;
     return { to: "piece", answer: { ok: true, head: first ? document.head : null, structure, piece: read } };
   }
 

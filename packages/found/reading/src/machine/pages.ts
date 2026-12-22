@@ -2,7 +2,7 @@
 // where the ladder asks for it, and each range landed before the next.
 
 import type { FormatRow } from "@civicsmith/found-formats";
-import type { NotAPdf, PageBoxes, PdfRangeReading, PdfUnreadable } from "@civicsmith/found-formats-pdf";
+import type { NotAPdf, Note, PageBoxes, PdfRangeReading, PdfUnreadable } from "@civicsmith/found-formats-pdf";
 import type { Rect } from "@civicsmith/found-passages";
 import { glyphs } from "@civicsmith/found-recognisers";
 import { readBounds } from "@civicsmith/found-runtime-limits";
@@ -17,8 +17,8 @@ import type {
 } from "../../contract.ts";
 import { mergePdfWorker, needsPdfWorker, picturePages } from "../rules/tiers.ts";
 import { isUndecoded, mainProducer, placed, producersAt, withLines } from "./account.ts";
-import { isBarePicture, openPicture, type PageRead, pictureMark, readPage } from "./pictures.ts";
-import { landed, noFacts, refusedWhole } from "./settle.ts";
+import { inAskOrder, isBarePicture, openPicture, type PageRead, pictureMark, readPage, roomFor } from "./pictures.ts";
+import { failedWhy, landed, noFacts, refusedWhole } from "./settle.ts";
 import type { Hand, OpenPicture, RangeAt, Reading, StoredFacts, StoredFirst } from "./state.ts";
 
 const RANGE = readBounds.reading.pdf_range_pages.standard;
@@ -55,8 +55,12 @@ function onwards(reading: Reading, from: number, failing: number | null, encrypt
     count: Math.min(inside ? Math.ceil((failing - from) / 2) : RANGE, total - from),
     failing: inside ? failing : null,
   };
-  return { ...reading, at: encrypted ? { at: "pdf-worker", hand: null, ...range } : { at: "pages", ...range } };
+  return { ...reading, at: rangeStep(range, encrypted) };
 }
+
+/** The step that reads a range: only the PDF worker reads an encrypted document. */
+const rangeStep = (range: RangeAt, encrypted: boolean): Reading["at"] =>
+  encrypted ? { at: "pdf-worker", hand: null, ...range } : { at: "pages", ...range };
 
 // ---- pages read ----
 
@@ -77,13 +81,18 @@ interface Settled {
   readonly tier2: { readonly pages: ReadonlySet<number>; readonly build: string | null } | null;
   readonly regions: Hand["regions"];
   readonly unread: (page: LadderPage) => PageUnread | null;
+  /** The code a page's reader or worker refused or failed with. */
+  readonly refusal?: (page: LadderPage) => string | null;
+  /** Whether the pages needed the PDF worker and none is installed. */
+  readonly noPdfWorker?: boolean;
+  readonly notes?: readonly Note[];
 }
 
-/** Lands pages, and goes on at `from`. A page an earlier reading transcribed keeps that reading where it is still a
- *  picture; a picture the OCR worker is to be asked for waits for its turn. */
+/** Lands pages, and goes on at `from`. A page an earlier reading transcribed keeps that reading unless it now shows text
+ *  of its own, more than a page number: one that is still a picture, or that this reading could not read; a picture the OCR worker is to be asked for waits for its turn. */
 async function landPages(
   reading: Reading,
-  { pages, tier2, regions, unread }: Settled,
+  { pages, tier2, regions, unread, refusal, noPdfWorker = false, notes = [] }: Settled,
   next: Reading,
 ): Promise<Reading> {
   const { ocr } = reading.told.workers;
@@ -113,11 +122,13 @@ async function landPages(
   }
   const keptLines = new Map(reading.kept.map((line) => [line.page, line]));
   const lines = [];
+  const room = roomFor(reading.pictures);
   for (const page of pages) {
     const why = unread(page);
     const isPicture = picturePages([page]).length > 0;
     const held = keptLines.get(page.page);
-    if (held !== undefined && (isPicture || isBarePicture(page))) {
+    // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+    if (held !== undefined && (isPicture || glyphs(page.text) === 0)) {
       kept.push(page.page);
       lines.push(held);
       continue;
@@ -132,14 +143,17 @@ async function landPages(
       by,
       ways: at,
       unread: why,
+      refusal: refusal?.(page) ?? null,
       regions: painted,
+      // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
+      noPdfWorker: noPdfWorker && !isPicture && page.undetermined.some(isUndecoded),
     });
     reads.push(read);
     lines.push(read.line);
     if (isPicture && ocr && why === "not-reached") {
       const hasText = read.line.glyphs > 0;
       pictures.push({
-        ...openPicture(page, painted, [...reading.pictures, ...pictures]),
+        ...openPicture(page, painted, room),
         by: hasText ? by : [],
         ways: hasText ? at : [],
         standing: false,
@@ -147,30 +161,29 @@ async function landPages(
     }
   }
   const to = first + pages.length;
-  const total = reading.pageCount ?? to;
   return landed(
     {
       ...next,
       producers,
       ways,
       pages: withLines(reading.pages, lines),
-      pictures: [...reading.pictures, ...pictures],
+      pictures: inAskOrder(reading, [...reading.pictures, ...pictures]),
       kept: reading.kept.filter((line) => line.page >= to),
     },
     {
       units: reads.flatMap((read) => read.units),
       pages: reads.map((read) => read.record),
       kept,
-      scope: first === 0 && to >= total ? null : { of: "pages", from: first, to },
+      notes,
     },
   );
 }
 
-/** Pages nobody read, landed with why. */
+/** Pages nobody read, landed with why and the code their reader or worker gave. */
 const landUnread = (
   reading: Reading,
   range: { readonly from: number; readonly count: number },
-  why: PageUnread,
+  { unread, refusal, notes = [] }: Omit<NonNullable<Reading["lost"]>, "page"> & Pick<Settled, "notes">,
   next: Reading,
 ): Promise<Reading> =>
   landPages(
@@ -179,7 +192,9 @@ const landUnread = (
       pages: Array.from({ length: range.count }, (_, i) => ({ page: range.from + i, text: "", undetermined: [] })),
       tier2: null,
       regions: null,
-      unread: () => why,
+      unread: () => unread,
+      refusal: () => refusal,
+      notes,
     },
     next,
   );
@@ -196,7 +211,7 @@ export function openPictureFile(
     ...reading,
     pageCount: 1,
     facts: { ...noFacts(row.container), pages: 1 },
-    first: { detection, title: null, head: null, structure: null, pageCount: 1, notes: [] },
+    first: { detection, title: null, head: null, structure: null, structureRefused: null, pageCount: 1, notes: [] },
     at: { at: "pictures" },
   };
   const page: LadderPage = { page: 0, text: "", undetermined: [pictureMark(0)] };
@@ -212,7 +227,7 @@ export function openPictureFile(
 export const openPdfFile = (reading: Reading, row: FormatRow, detection: StoredFirst["detection"]): Reading => ({
   ...reading,
   facts: noFacts(row.container),
-  first: { detection, title: null, head: null, structure: null, pageCount: null, notes: [] },
+  first: { detection, title: null, head: null, structure: null, structureRefused: null, pageCount: null, notes: [] },
   at: { at: "pages", from: 0, count: RANGE, failing: null },
 });
 
@@ -232,27 +247,43 @@ function counted(reading: Reading, range: PdfRangeReading): Reading {
   };
 }
 
-const failure = (answer: StepFailed): StatedWhy =>
-  answer.ended ? { why: "reader-ended" } : { why: "reader-failed", code: answer.code };
-
-/** A range that was not read and will not be: asked for again by halves, until one page alone is given up. Where the
- *  document's pages are not even counted, the page after the first is tried once before the document is. */
-function halved(reading: Reading, at: RangeAt, answer: StepFailed): Promise<Reading> | Reading {
+/** A range that was not read and will not be: asked for again by halves, until one page alone is given up. Where nothing
+ *  of the document was read before it, the page after the first is tried once before the document is given up. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+function halved(
+  reading: Reading,
+  at: RangeAt,
+  answer: StepFailed,
+  { encrypted = false, notes = [] }: { readonly encrypted?: boolean; readonly notes?: readonly Note[] } = {},
+): Promise<Reading> | Reading {
   if (at.count > 1)
     return {
       ...reading,
-      at: { at: "pages", from: at.from, count: Math.floor(at.count / 2), failing: at.from + at.count },
+      at: rangeStep({ from: at.from, count: Math.floor(at.count / 2), failing: at.from + at.count }, encrypted),
     };
-  const unread: PageUnread = answer.ended ? "reader-ended" : "page-unreadable";
-  if (reading.pageCount === null)
-    return at.from > 0
-      ? refusedWhole(reading, failure(answer))
+  // The PDF worker is a program apart, which a later try may find well; this program would fail again.
+  const failed: PageUnread = encrypted ? "worker-failed" : "page-unreadable";
+  const unread = answer.ended ? "reader-ended" : failed;
+  if (encrypted ? reading.n === 0 : reading.pageCount === null)
+    return at.from > 0 || reading.pageCount === 1
+      ? refusedWhole(reading, failedWhy(answer))
       : {
           ...reading,
-          lost: { page: at.from, unread },
-          at: { at: "pages", from: at.from + 1, count: 1, failing: null },
+          lost: { page: at.from, unread, refusal: answer.code },
+          at: rangeStep({ from: at.from + 1, count: 1, failing: null }, encrypted),
         };
-  return landUnread(reading, { from: at.from, count: 1 }, unread, onwards(reading, at.from + 1, at.failing, false));
+  return landUnread(
+    reading,
+    { from: at.from, count: 1 },
+    { unread, refusal: answer.code, notes },
+    onwards(reading, at.from + 1, at.failing, encrypted),
+  );
+}
+
+/** The first page, given up before another was read, landed now that one was; the reading goes on after it. */
+function landLost(reading: Reading, lost: NonNullable<Reading["lost"]>, encrypted: boolean): Promise<Reading> {
+  const known = { ...reading, lost: null };
+  return landUnread(known, { from: lost.page, count: 1 }, lost, onwards(known, lost.page + 1, null, encrypted));
 }
 
 /** The answer is a range that begins at another page. */
@@ -285,14 +316,11 @@ export async function takePages(
       why: "refused",
       refusal: { ok: false, code: "over-limit", key: PAGES_MAX.key, limit: PAGES_MAX.standard, size: range.pages },
     });
-  let known = counted(reading, range);
+  const known = counted(reading, range);
+  // The first range's notes are the document's, and go with its facts.
+  const notes = reading.pageCount === null ? [] : range.notes;
   const total = known.pageCount ?? range.pages;
-  if (known.lost !== null) {
-    // The page given up before the pages were counted is landed now, and this range is asked for again after it.
-    const { page, unread } = known.lost;
-    known = { ...known, lost: null };
-    return landUnread(known, { from: page, count: 1 }, unread, onwards(known, page + 1, null, encrypted));
-  }
+  if (known.lost !== null) return landLost(known, known.lost, encrypted);
   if (encrypted) return onwards(known, at.from, null, true);
   // The pages from the first asked for, as far as they follow one another: any other is asked for in its turn.
   const pages: LadderPage[] = [];
@@ -300,11 +328,13 @@ export async function takePages(
     const due = at.from + pages.length;
     if (page === due && due < Math.min(total, at.from + at.count)) pages.push({ page, text, undetermined });
   }
-  if (pages.length === 0) return halved(known, at, { ok: false, code: "no-page-read", again: false, ended: false });
-  const hand: Hand = { pages, regions: regionsOf(range, at.from, pages.length) };
-  if (workers.pdf && needsPdfWorker(pages))
+  if (pages.length === 0)
+    return halved(known, at, { ok: false, code: "no-page-read", again: false, ended: false }, { notes });
+  const hand: Hand = { pages, regions: regionsOf(range, at.from, pages.length), notes };
+  const needed = needsPdfWorker(pages);
+  if (workers.pdf && needed)
     return { ...known, at: { at: "pdf-worker", hand, from: at.from, count: pages.length, failing: at.failing } };
-  return landHand(known, at, hand, null);
+  return landHand(known, at, hand, null, needed);
 }
 
 /** The rectangles of the pictures on each page of a range, or `null` where they could not be listed. */
@@ -315,23 +345,54 @@ function regionsOf(range: PdfRangeReading, from: number, count: number): Hand["r
   return regions;
 }
 
-/** Lands the range in hand, with what the PDF worker gave of it. */
-function landHand(reading: Reading, at: RangeAt, hand: Hand, answer: PdfWorkerAnswer | null): Promise<Reading> {
+/** Pages with what the PDF worker could not decode on those it gave marked: it leaves such characters out of its text and
+ *  counts them. A count it cannot tell is marked as none counted. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const withUndecoded = (
+  pages: readonly LadderPage[],
+  given: PdfWorkerAnswer["pages"],
+  of: (page: number) => boolean,
+): readonly LadderPage[] => {
+  const counts = new Map(given.map(({ page, undetermined }) => [page, undetermined]));
+  return pages.map((page) => {
+    const count = counts.get(page.page);
+    const marked = count === null ? glyphs(page.text) > 0 : count !== undefined && count > 0;
+    if (!marked || !of(page.page)) return page;
+    const mark = { page: page.page, reason: "unmapped-code", font: null, codes: "", count: count ?? 0 } as const;
+    return { ...page, undetermined: [...page.undetermined, mark] };
+  });
+};
+
+/** Lands the range in hand, with what the PDF worker gave of it, or its failure; `noPdfWorker` where the range needed it
+ *  and none is installed. */
+function landHand(
+  reading: Reading,
+  at: RangeAt,
+  hand: Hand,
+  answer: PdfWorkerAnswer | StepFailed | null,
+  noPdfWorker = false,
+): Promise<Reading> {
   const asked = new Set(hand.pages.map((page) => page.page));
-  const merged =
-    answer === null
-      ? null
-      : mergePdfWorker(
-          hand.pages,
-          answer.pages.filter(({ page }) => asked.has(page)),
-        );
+  const given = answer?.ok ? answer.pages.filter(({ page }) => asked.has(page)) : [];
+  const merged = answer?.ok ? mergePdfWorker(hand.pages, given) : null;
+  const won = new Set(merged?.tier2);
+  const refused = new Map(given.map(({ page, unread }) => [page, unread]));
   return landPages(
     reading,
     {
-      pages: merged?.pages ?? hand.pages,
-      tier2: merged && { pages: new Set(merged.tier2), build: answer?.build ?? null },
+      pages: withUndecoded(merged?.pages ?? hand.pages, given, (page) => won.has(page)),
+      tier2: answer?.ok ? { pages: won, build: answer.build } : null,
       regions: hand.regions,
       unread: (page) => unreadOf(page, reading.told.workers.ocr),
+      // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+      refusal: ({ page, undetermined }) =>
+        answer === null || won.has(page) || !undetermined.some(isUndecoded)
+          ? null
+          : answer.ok
+            ? (refused.get(page) ?? null)
+            : answer.code,
+      noPdfWorker,
+      notes: hand.notes,
     },
     onwards(reading, at.from + hand.pages.length, at.failing, false),
   );
@@ -344,19 +405,25 @@ export async function takePdfWorker(
 ): Promise<Reading> {
   if (!answer.ok && answer.again) return reading;
   // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
-  if (at.hand !== null) return landHand(reading, at, at.hand, answer.ok ? answer : null);
+  if (at.hand !== null) return landHand(reading, at, at.hand, answer);
   return takeEncrypted(reading, at, answer);
 }
 
+/** The PDF worker's code for a document that opens only with a password: no smaller range of it would open either. */
+const PASSWORD_REQUIRED = "password-required";
+
 /** An encrypted document's pages, which only the PDF worker reads: what it left unread stays so, since no picture of an
  *  encrypted document is read. */
-function takeEncrypted(reading: Reading, at: RangeAt, answer: PdfWorkerAnswer | StepFailed): Promise<Reading> {
-  const next = onwards(reading, at.from + at.count, null, true);
-  if (!answer.ok) {
-    if (reading.pages.length === 0 && reading.n === 0)
-      return refusedWhole(reading, answer.ended ? { why: "reader-ended" } : { why: "encrypted" });
-    return landUnread(reading, at, answer.ended ? "reader-ended" : "encrypted", next);
-  }
+function takeEncrypted(
+  reading: Reading,
+  at: RangeAt,
+  answer: PdfWorkerAnswer | StepFailed,
+): Promise<Reading> | Reading {
+  if (!answer.ok)
+    return reading.n === 0 && !answer.ended && answer.code === PASSWORD_REQUIRED
+      ? refusedWhole(reading, { why: "encrypted" })
+      : halved(reading, at, answer, { encrypted: true });
+  if (reading.lost !== null) return landLost(reading, reading.lost, true);
   const inRange = (page: number): boolean => page >= at.from && page < at.from + at.count;
   const given = answer.pages.filter(({ page }) => inRange(page));
   const whys = new Map(given.map(({ page, unread }) => [page, unread]));
@@ -365,18 +432,24 @@ function takeEncrypted(reading: Reading, at: RangeAt, answer: PdfWorkerAnswer | 
   return landPages(
     reading,
     {
-      pages: Array.from({ length: at.count }, (_, i): LadderPage => {
-        const page = at.from + i;
-        return read.get(page) ?? { page, text: "", undetermined: [] };
-      }),
+      pages: withUndecoded(
+        Array.from({ length: at.count }, (_, i): LadderPage => {
+          const page = at.from + i;
+          return read.get(page) ?? { page, text: "", undetermined: [] };
+        }),
+        given,
+        () => true,
+      ),
       tier2: { pages: new Set(merged.tier2), build: answer.build },
       regions: null,
       unread: ({ page, text }) => {
         if (glyphs(text) > 0) return null;
+        if (!whys.has(page)) return "worker-failed";
         return whys.get(page) === "page-unreadable" ? "page-unreadable" : "encrypted";
       },
+      refusal: ({ page }) => (whys.has(page) ? (whys.get(page) ?? null) : "page-not-answered"),
     },
-    next,
+    onwards(reading, at.from + at.count, at.failing, true),
   );
 }
 

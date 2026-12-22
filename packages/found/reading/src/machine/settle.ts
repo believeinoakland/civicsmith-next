@@ -1,7 +1,16 @@
 // The two ends of every answer: a piece made of what was read, and the reading finished when nothing is left to ask.
 
 import type { Unit, Unread } from "@civicsmith/found-formats";
-import type { Classifiable, OcrLine, PageRecord, StatedWhy } from "../../contract.ts";
+import type { Note } from "@civicsmith/found-formats-pdf";
+import type {
+  Classifiable,
+  FinishedReading,
+  OcrLine,
+  PageRecord,
+  ReadingProvenance,
+  StatedWhy,
+  StepFailed,
+} from "../../contract.ts";
 import { completenessOf, unreadStands } from "../rules/completeness.ts";
 import { provenanceOf } from "../rules/provenance.ts";
 import { chainOf, countersOf, mainProducer, pagesProgress, recordOf, tierOf, wordsOf } from "./account.ts";
@@ -16,9 +25,10 @@ interface Read {
   readonly kept?: readonly number[];
   readonly lines?: readonly OcrLine[];
   readonly unread?: readonly Unread[];
+  readonly notes?: readonly Note[];
   readonly progress?: StoredPiece["progress"];
-  /** What of the document the text is. */
-  readonly scope: Classifiable["scope"];
+  /** What of a document without pages the text is. */
+  readonly scope?: Classifiable["scope"];
 }
 
 /** Whether a piece holds text that can say what the document is: a page number beside a picture cannot. */
@@ -34,15 +44,32 @@ function leftOut({ pages, pictures }: Reading, { pages: read = [], kept = [] }: 
   return pages.flatMap(({ page }) => (asked.has(page) ? [] : [page]));
 }
 
-const digestOf = async (given: Classifiable | null): Promise<Digested> => {
-  const { textSha256, noDigest, chars, scope } = await provenanceOf(given, { pages: [] });
-  return { textSha256, noDigest, chars, scope };
-};
+/** What of the document the text of these pages is: all of it only where every page of it was read here. */
+// canon:yb20jr — A reading records, per page, which tier and worker produced it, and a hash of the exact text it classified
+function pagesScope(reading: Reading, pages: readonly PageRecord[]): Classifiable["scope"] {
+  const read = pages.filter(({ unread }) => unread === null).map(({ page }) => page);
+  const total = reading.pageCount ?? reading.pages.length;
+  if (read.length >= total && reading.tally.skipped === 0) return null;
+  return { of: "pages", from: Math.min(...read), to: Math.max(...read) + 1 };
+}
+
+export const digestIn = ({ textSha256, noDigest, chars, scope }: ReadingProvenance): Digested => ({
+  textSha256,
+  noDigest,
+  chars,
+  scope,
+});
+
+const digestOf = async (given: Classifiable | null): Promise<Digested> =>
+  digestIn(await provenanceOf(given, { pages: [] }));
 
 /** The reading with this piece waiting to be stored. The state is given as it stands with the piece read. */
 export async function landed(reading: Reading, read: Read): Promise<Reading> {
-  const classify = reading.digested === null && holdsText(read) ? { scope: read.scope } : null;
-  const { units, pages = [], lines = [], unread = [] } = read;
+  const { units, pages = [], lines = [], unread = [], notes = [] } = read;
+  const classify =
+    reading.digested === null && holdsText(read)
+      ? { scope: pages.length > 0 ? pagesScope(reading, pages) : (read.scope ?? null) }
+      : null;
   const kept = [
     ...(read.kept ?? []),
     ...(reading.n === 0 && reading.purpose !== "whole" ? leftOut(reading, read) : []),
@@ -57,6 +84,7 @@ export async function landed(reading: Reading, read: Read): Promise<Reading> {
       lines,
       chain: chainOf(reading),
       unread,
+      notes,
       counters: countersOf(reading),
       progress: read.progress ?? pagesProgress(reading),
       first: reading.first,
@@ -84,6 +112,10 @@ export const noFacts = (container: StoredFacts["container"]): StoredFacts => ({
   pageImages: null,
 });
 
+/** Why a step's reader or worker, which will not succeed, gave nothing. */
+export const failedWhy = ({ ended, code }: StepFailed): NonNullable<FinishedReading["cut"]> =>
+  ended ? { why: "reader-ended" } : { why: "reader-failed", code };
+
 /** The reading refused whole, with why: nothing of it stands. */
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 export async function refusedWhole(reading: Reading, stated: StatedWhy): Promise<Reading> {
@@ -104,12 +136,23 @@ export async function refusedWhole(reading: Reading, stated: StatedWhy): Promise
         words: { read: 0, total: null },
         totals: null,
         owed: [],
+        cut: null,
       },
     },
   };
 }
 
-export async function finished(reading: Reading): Promise<Reading> {
+/** The digest of a reading that gave a recognizer nothing: the earlier reading's where text of that stands. */
+function digestLeft(reading: Reading): Digested | Promise<Digested> {
+  const { document, pages, ways, heldDigest } = reading;
+  const stands = pages.some((page) => page.ways.some((at) => ways[at]?.by === "held"));
+  if (stands) return heldDigest ?? { textSha256: null, noDigest: "text-kept", chars: 0, scope: null };
+  // A document read to its end and found empty had a text, which was empty; a document of pages nobody read had none.
+  return digestOf(document === null ? null : { text: {}, scope: null });
+}
+
+/** The reading at its end, `cut` saying why the rest of a document is unread. */
+export async function finished(reading: Reading, cut: FinishedReading["cut"] = null): Promise<Reading> {
   const { document, pages, facts, totals, tally } = reading;
   const counters = countersOf(reading);
   const producer = document && mainProducer(reading, document.tier);
@@ -117,8 +160,7 @@ export async function finished(reading: Reading): Promise<Reading> {
     producer === null
       ? await provenanceOf(null, { pages: pages.map((line) => recordOf(reading, line)) })
       : await provenanceOf(null, { producer });
-  // A document read to its end and found empty had a text, which was empty; a document of pages nobody read had none.
-  const digested = reading.digested ?? (await digestOf(document === null ? null : { text: {}, scope: null }));
+  const digested = reading.digested ?? (await digestLeft(reading));
   return {
     ...reading,
     at: {
@@ -138,9 +180,12 @@ export async function finished(reading: Reading): Promise<Reading> {
         counters,
         words: wordsOf(reading),
         totals,
-        owed: pages.flatMap(({ page, unread }) =>
-          unread !== null && unreadStands[unread] === "owed" ? [{ page, why: unread }] : [],
-        ),
+        // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
+        owed: pages.flatMap(({ page, unread, noPdfWorker }): FinishedReading["owed"] => {
+          if (noPdfWorker) return [{ page, why: "no-pdf-worker" }];
+          return unread !== null && unreadStands[unread] === "owed" ? [{ page, why: unread }] : [];
+        }),
+        cut,
       },
     },
   };

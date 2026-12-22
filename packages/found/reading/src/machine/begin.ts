@@ -13,9 +13,9 @@ import type {
 } from "../../contract.ts";
 import { composeChain } from "../rules/chain.ts";
 import { picturePages } from "../rules/tiers.ts";
-import { isUndecoded, layerPartOf, placed } from "./account.ts";
-import { isBarePicture, openPicture, pictureMark } from "./pictures.ts";
-import { noFacts } from "./settle.ts";
+import { isUndecoded, layerPartsOf, placed } from "./account.ts";
+import { inAskOrder, isBarePicture, openPicture, pictureMark, roomFor } from "./pictures.ts";
+import { digestIn, noFacts } from "./settle.ts";
 import {
   type OpenPicture,
   type PageLine,
@@ -75,6 +75,7 @@ function linesOf(held: HeldReading): Pick<Reading, "producers" | "ways"> & { rea
       pictures: page.unreadPictures,
       // The words a floor discarded from a page read earlier are in no record of it.
       gap: isTranscribed(page) || page.marks.some(isUndecoded),
+      noPdfWorker: page.noPdfWorker === true,
     };
   });
   return { lines, producers, ways };
@@ -95,9 +96,28 @@ function pictureOf(page: HeldPage, own: string): LadderPage | null {
 const hasOwnText = (page: HeldPage): boolean =>
   page.glyphs > 0 && page.producers.some(({ tier }) => tier === null || tier < 3);
 
+/** The figure told that is none, or `null`. One that JSON cannot hold would be another in a stored state. */
+// canon:r90enf — A region read below the floor is undetermined, and its text is discarded
+function figureRefused({ size, confidenceFloor: floor }: ReadingInput): BeginRefusal | null {
+  if (!Number.isSafeInteger(size) || size < 0) return { ok: false, code: "figure-refused", figure: "size" };
+  return floor === null || (floor >= 0 && floor <= 1)
+    ? null
+    : { ok: false, code: "figure-refused", figure: "confidence-floor" };
+}
+
+/** The held digest, where it stands if this reading gives a recognizer nothing: it was made over text that is all kept.
+ *  A reading of some pages keeps every text it does not replace. */
+// canon:7kjcr1 — Reading provenance
+function digestHeld({ read, held }: ReadingInput["purpose"]): Reading["heldDigest"] {
+  if (held === null || held.provenance === null || held.provenance.textSha256 === null) return null;
+  const kept =
+    read !== "whole" || held.pages.every((page) => page.glyphs === 0 || page.unread !== null || isTranscribed(page));
+  return kept ? digestIn(held.provenance) : null;
+}
+
 export function beginReading(input: ReadingInput): { readonly ok: true; readonly state: ReadingState } | BeginRefusal {
   const { purpose, first, ...told } = input;
-  const refused = conversionRefused(input);
+  const refused = figureRefused(input) ?? conversionRefused(input);
   if (refused !== null) return refused;
   const base: Reading = {
     told: { ...told, first: [...new Set(first ?? [])].filter(isPage) },
@@ -121,6 +141,7 @@ export function beginReading(input: ReadingInput): { readonly ok: true; readonly
     engine: null,
     calibration: null,
     digested: null,
+    heldDigest: digestHeld(purpose),
     tally: { written: 0, skipped: 0, owed: 0, failed: 0, words: 0 },
   };
   if (purpose.read === "whole") {
@@ -145,6 +166,9 @@ function beginPages(
   const chain: StoredChain | null = held.chain === null ? null : storedChain(held.chain);
   const records = new Map(held.pages.map((page) => [page.page, page]));
   const texts = new Map(held.texts.map(({ page, text }) => [page, text]));
+  const layerOf = chain === null ? null : layerPartsOf(chain);
+  const placesOf = new Map<number, number>();
+  const room = roomFor([]);
   let all = ways;
   const pictures: OpenPicture[] = [];
   const pages = [...new Set(asked)];
@@ -159,24 +183,35 @@ function beginPages(
     if (picture === null) return { ok: false, code: "page-not-a-picture", page };
     if (hasOwnText(record) && glyphs(own) === 0) return { ok: false, code: "page-number-not-given", page };
     // The page number stays under the part of the chain that read it, and no longer under the picture's.
-    const layer = chain === null || own === "" ? null : layerPartOf(chain, page);
+    const layer = layerOf === null || own === "" ? null : layerOf(page);
     let of: readonly number[] = [];
     if (layer !== null) {
-      const { list, at } = placed<Way>(all, { by: "held-layer", chain: layer });
+      const known = placesOf.get(layer.at);
+      const { list, at } =
+        known === undefined ? placed<Way>(all, { by: "held-layer", chain: layer.chain }) : { list: all, at: known };
+      placesOf.set(layer.at, at);
       all = list;
       of = [at];
     }
     const by = own === "" ? [] : record.producers.filter(({ tier }) => tier === null || tier < 3);
     pictures.push({
-      ...openPicture(picture, record.pictures, pictures),
+      ...openPicture(picture, record.pictures, room),
       by: by.map((producer) => placed(producers, producer).at),
       ways: of,
       standing: isTranscribed(record) || base.purpose === "transcribe-pages",
     });
   }
-  const at = base.purpose === "ocr-pages" ? "pictures" : "transcriber";
+  const byOcr = base.purpose === "ocr-pages";
   return {
     ok: true,
-    state: stateOf({ ...base, at: { at }, pages: lines, producers, ways: all, pictures, asked: pages.length }),
+    state: stateOf({
+      ...base,
+      at: { at: byOcr ? "pictures" : "transcriber" },
+      pages: lines,
+      producers,
+      ways: all,
+      pictures: byOcr ? inAskOrder(base, pictures) : pictures,
+      asked: pages.length,
+    }),
   };
 }

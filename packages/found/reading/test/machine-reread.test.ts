@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import { chainKindFor, type Step } from "@civicsmith/found-text-chain";
-import { beginReading, type HeldReading, type ReadingPurpose } from "../contract.ts";
+import { chainKindFor, readChain, type Step } from "@civicsmith/found-text-chain";
+import { beginReading, compareProvenance, type HeldReading, nextStep, type ReadingPurpose } from "../contract.ts";
 import {
   drive,
   failed,
@@ -15,6 +15,7 @@ import {
   ocrAnswer,
   ocrRefused,
   pdf,
+  rangeOf,
   scan,
   textOf,
   told,
@@ -194,6 +195,59 @@ test("a page kept from an earlier reading gives way to text of its own that is n
   assert.equal(finished.chain && chainKindFor(finished.chain, at(1)), "layer");
 });
 
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+test("a page kept from an earlier reading keeps its text when this program's reader fails on it", async () => {
+  const before = await earlier();
+  const purpose: ReadingPurpose = { read: "whole", held: heldOf(before) };
+  const ends = await drive(told({ purpose }), {
+    ...pdf(pages),
+    ...ocr,
+    pages: (step) =>
+      step.from <= 1 && step.from + step.count > 1
+        ? failed({ ended: true })
+        : { ok: true, range: rangeOf(pages, step) },
+  });
+  const marked = await drive(told({ purpose }), {
+    ...pdf([pages[0] as MadePage, { text: "", marks: [mark(1, "page-unreadable")] }, ...pages.slice(2)]),
+    ...ocr,
+    "pdf-worker": () => failed(),
+  });
+  for (const { pieces, finished } of [ends, marked]) {
+    assert.deepEqual(pieces.flatMap(({ kept }) => kept).sort(), [1, 2]);
+    assert.deepEqual(finished.counters, { written: 4, skipped: 0, owed: 0, failed: 0 });
+    assert.equal(finished.chain && chainKindFor(finished.chain, at(1)), "ocr");
+  }
+});
+
+// canon:7kjcr1 — Reading provenance
+// canon:yb20jr — A reading records, per page, which tier and worker produced it, and a hash of the exact text it classified
+test("a document read whole again to the same text is compared as the same", async () => {
+  for (const made of [pages, [scan(0), scan(1)], [folio(0, "1"), scan(1)]]) {
+    const readers = { ...pdf(made), ...ocr };
+    const before = await drive(told(), readers);
+    const held = heldOf(before);
+    const after = await drive(told({ purpose: { read: "whole", held } }), readers);
+    assert.deepEqual(compareProvenance(before.finished.provenance, after.finished.provenance), { compared: "agrees" });
+  }
+  const { finished } = await drive(
+    told({
+      purpose: {
+        read: "whole",
+        held: { ...heldOf(await drive(told(), { ...pdf([scan(0)]), ...ocr })), provenance: null },
+      },
+    }),
+    pdf([scan(0)]),
+  );
+  assert.equal(finished.provenance.noDigest, "text-kept", "text stands, and no digest of it is known");
+});
+
+test("a scan more of which is read the second time is told apart, by the page", async () => {
+  const before = await earlier();
+  const after = await drive(told({ purpose: { read: "whole", held: heldOf(before) } }), { ...pdf(pages), ...ocr });
+  const compared = compareProvenance(before.finished.provenance, after.finished.provenance);
+  assert.deepEqual(compared.compared === "differs" && compared.changed.map((of) => of.pages), [[3]]);
+});
+
 // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
 test("a model reads the pages no engine read, in one part with no letter, and what it leaves stands as held", async () => {
   const before = await unscanned();
@@ -250,6 +304,24 @@ test("a model that fails for good, or does not name its version, leaves every pa
   }
 });
 
+// canon:yb20jr — A reading records, per page, which tier and worker produced it, and a hash of the exact text it classified
+test("pages a model read apart are not said to be all of the document", async () => {
+  const before = await drive(told({ workers: { pdf: true, ocr: false } }), pdf([0, 1, 2].map(scan)));
+  const { finished } = await drive(told({ purpose: purposeOf("transcribe-pages", [0, 1], heldOf(before)) }), {
+    transcriber: () => ({ ok: true, model: "vision", version: "3", pages: [{ page: 0, text: "seen" }] }),
+  });
+  assert.deepEqual(finished.provenance.scope, { of: "pages", from: 0, to: 1 });
+  const ends = await drive(told({ purpose: purposeOf("transcribe-pages", [0, 2], heldOf(before)) }), {
+    transcriber: ({ pages: asked }) => ({
+      ok: true,
+      model: "vision",
+      version: "3",
+      pages: asked.map((page) => ({ page, text: "seen" })),
+    }),
+  });
+  assert.deepEqual(ends.finished.provenance.scope, { of: "pages", from: 0, to: 3 });
+});
+
 test("a model is asked for no more pages at once than one step takes, each lot landed", async () => {
   const most = readBounds.reading.ocr_pages.standard;
   const all = Array.from({ length: most + 1 }, (_, i) => i);
@@ -266,6 +338,47 @@ test("a model is asked for no more pages at once than one step takes, each lot l
     pieces.map((piece) => piece.pages.length),
     [most, 1],
   );
+});
+
+// canon:56px7a — No test depends on load, and load on a copy never causes an error
+test("a long document's page numbers and first pages are looked up once, not again for each page", async () => {
+  const count = readBounds.document.pages.standard;
+  const before = await drive(told(), { ...pdf([folio(0, "1"), scan(1)]), ...ocr });
+  const [folioPage, scanPage] = heldOf(before).pages;
+  assert.ok(folioPage && scanPage);
+  const all = Array.from({ length: count }, (_, page) => page);
+  const over = (part: readonly number[]) => ({ kind: "pages", pages: part });
+  const steps = [
+    { step: "layer", tier: 1, container: "pdf", cap: null, extent: over(all) },
+    { step: "pixels", cap: "C", extent: { ...over(all), part: 1 } },
+    { step: "ocr", engine: "tess", version: "5.3", cap: "C", extent: { ...over(all), part: 1 } },
+  ];
+  const chain = readChain(steps);
+  assert.ok(chain.ok, JSON.stringify(chain));
+  const held: HeldReading = {
+    pages: all.map((page) => ({ ...folioPage, page })),
+    chain: chain.chain,
+    texts: all.map((page) => ({ page, text: "1" })),
+    provenance: null,
+  };
+  const half = count / 2;
+  const spent = (asked: readonly number[]): number => {
+    const started = process.cpuUsage();
+    const begins = beginReading(told({ purpose: purposeOf("ocr-pages", asked, held), first: all.slice(0, half) }));
+    assert.ok(begins.ok);
+    for (let i = 0; i < 500; i++) {
+      const step = nextStep(begins.state);
+      assert.ok(step.ask === "ocr-worker" && step.page === half);
+    }
+    const { user, system } = process.cpuUsage(started);
+    return user + system;
+  };
+  // Held to the processor time of asking for one page of the same document, so a busy or a slow machine changes
+  // nothing: read again for each page, the chain alone took about eighty times that.
+  spent([half]);
+  const one = spent([half]);
+  const many = spent(all.slice(half));
+  assert.ok(many < 20 * one, `${many / one} times`);
 });
 
 test("a reading of some pages is refused where nothing could be read of them", async () => {

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import { calibrationsOf, derivationCap, type Step } from "@civicsmith/found-text-chain";
-import { nextStep, stateJson } from "../contract.ts";
+import { type CapLetter, calibrationsOf, derivationCap, type Step } from "@civicsmith/found-text-chain";
+import { nextStep, type OcrWorkerAnswer, stateJson } from "../contract.ts";
 import {
   answered,
   begun,
@@ -245,6 +245,8 @@ test("a live calibration stands in place of the letter the worker states, and on
   ];
   assert.deepEqual(await letters({ calibration: () => failed() }), worker);
   assert.deepEqual(await letters({ calibration: () => ({ ok: true, calibration: { ...live, id: " " } }) }), worker);
+  const unlettered = { ...live, letter: "a" as CapLetter };
+  assert.deepEqual(await letters({ calibration: () => ({ ok: true, calibration: unlettered }) }), worker);
   let calls = 0;
   const later = await drive(told(), {
     ...pdf(scans(1)),
@@ -284,6 +286,9 @@ test("an engine that does not say which it is is not believed, whatever it read"
     assert.deepEqual(finished.owed, [{ page: 0, why: "worker-failed" }]);
     assert.equal(finished.chain, null);
   }
+  const { engine: _, ...nameless } = ocrAnswer(0, "text");
+  const { finished } = await drive(told(), { ...pdf(scans(1)), "ocr-worker": () => nameless as OcrWorkerAnswer });
+  assert.deepEqual(finished.owed, [{ page: 0, why: "worker-failed" }]);
 });
 
 // ---- what the state holds ----
@@ -347,4 +352,48 @@ test("a hostile page's marks and pictures do not grow the state past the reader'
   const second = nextStep(state);
   assert.ok(second.ask === "land");
   assert.equal(second.piece.pages[0]?.pictures, null, "past the ceiling they are stated as not listed");
+});
+
+test("the state of the longest scan holds a few numbers a page, and long rectangles do not grow it past its room", async () => {
+  const count = readBounds.document.pages.standard;
+  const pages = scans(count);
+  const imagesOf = (each: number) =>
+    pages.flatMap((_, page) =>
+      Array.from(
+        { length: each },
+        () =>
+          ({
+            kind: "image",
+            page,
+            rect: [0.123456789012, 0.123456789012, 612.123456789, 792.123456789],
+            mime: null,
+            name: null,
+            inline: false,
+            width: 1,
+            height: 1,
+            filters: [],
+            axisAligned: true,
+          }) as const,
+      ),
+    );
+  const sizeOf = async (each: number): Promise<number> => {
+    const images = imagesOf(each);
+    let state = await answered(begun(told()), { to: "format", answer: detected("pdf") });
+    for (let step = nextStep(state); step.ask === "pages"; step = nextStep(state)) {
+      const { from, count: asked } = step;
+      const range = rangeOf(pages, step, {
+        images: images.slice(from * each, (from + asked) * each),
+      });
+      state = await answered(state, { to: "pages", answer: { ok: true, range } });
+      const land = nextStep(state);
+      assert.ok(land.ask === "land");
+      state = await answered(state, { to: "land", n: land.piece.n });
+    }
+    assert.equal(nextStep(state).ask, "ocr-worker");
+    return JSON.stringify(stateJson(state)).length;
+  };
+  const one = await sizeOf(1);
+  assert.ok(one / count < 260, `${one / count} characters a page`);
+  const many = await sizeOf(13);
+  assert.ok(many - one < readBounds.pdf.image_placements.standard * 16, `${many} characters`);
 });

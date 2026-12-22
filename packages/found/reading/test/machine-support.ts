@@ -15,6 +15,7 @@ import {
   type OcrWorkerAnswer,
   type OcrWorkerRefused,
   type PageRecord,
+  type PdfWorkerAnswer,
   type ReadingAnswer,
   type ReadingInput,
   type ReadingPiece,
@@ -183,6 +184,22 @@ export const pdf = (pages: readonly MadePage[], more: Partial<PdfRangeReading> =
   pages: (step) => ({ ok: true, range: rangeOf(pages, step, more) }),
 });
 
+// ---- the PDF worker ----
+
+type WorkerPage = PdfWorkerAnswer["pages"][number];
+/** The PDF worker's answer: each page asked for read as `worker <page>`, save as `own` says of it, `null` for a page it
+ *  leaves out. */
+export const workerRead = (
+  { from, count }: { readonly from: number; readonly count: number },
+  own: { readonly [page: number]: Partial<WorkerPage> | null } = {},
+): PdfWorkerAnswer => ({
+  ok: true,
+  build: "p1",
+  pages: Array.from({ length: count }, (_, i) => from + i).flatMap((page): WorkerPage[] =>
+    own[page] === null ? [] : [{ page, text: `worker ${page}`, unread: null, undetermined: 0, ...own[page] }],
+  ),
+});
+
 // ---- the OCR worker ----
 
 export const ocrAnswer = (page: number, text: string, more: Partial<OcrWorkerAnswer> = {}): OcrWorkerAnswer => ({
@@ -241,5 +258,6 @@ export function heldOf({ pieces, finished }: Driven, texts: HeldReading["texts"]
     }),
     chain: finished.chain,
     texts,
+    provenance: finished.provenance,
   };
 }

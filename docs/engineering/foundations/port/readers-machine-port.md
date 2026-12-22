@@ -59,3 +59,48 @@ None is open on `found/reading`, which has no canon entry.
 1. **`x48v7a`: is a page read in part "whole"?** A page with text and some undecoded characters, or with lines under the floor, is not counted against completeness, as in the old code and as `Counters` is worded; its marks and `words` say so. One bad bullet glyph would otherwise make most PDFs partial. Recommend keeping it, and saying so in the package's entry.
 2. **`jnzxdh`, `vv43kp`: a page whose layer shows only white space beside a picture** is no picture page by `picturePages`, so the OCR worker is not asked. It is stated owed (`not-reached`), and a member may ask for it. Recommend that `picturePages` take it.
 3. **`x48v7a`: does an unread picture in an office document make it partial?** Built so (owed), as for PDFs. Recommend keeping it.
+
+## Fixes
+
+From the blind verification (`readers-machine-verify.md`): 17 checked, all real. 16 fixed, V13 in part, since the comparison is unit R's; none rejected. 129 tests pass, none skipped (113 before). This section stands over what is said above where they differ (decisions 3 and 5, the test count).
+
+| Finding | Result | Why, or what changed |
+|---|---|---|
+| V1 | fixed | A held page gives way only to text of its own that this reading decoded; one it could not read keeps its text (`ksyp4z`). |
+| V2 | fixed | `encrypted` is said for `password-required` alone; any other final failure is `reader-failed` with its code. On a later page it is `worker-failed`, owed, with the code on the page. |
+| V3 | fixed | Encrypted ranges go by halves like the others. Where page 0 alone fails before anything is read, page 1 is tried once before the document is given up, so a worker that is down costs 8 calls. The old test's assertions still hold. |
+| V4 | fixed | A page the worker did not answer for is `worker-failed` with `page-not-answered`, and owed. |
+| V5 | fixed | Owed as `no-pdf-worker`, said on the page's record (`noPdfWorker`), whether or not the page has other text. It is the pages with undecoded text of a range the worker would have been asked for. The reason is no `PageUnread`, since such a page may hold text; so `completeness.ts` needs no change. One old assertion, that no worker and a failed worker count alike, is replaced: `cacyfj` says otherwise. |
+| V6 | fixed | A page number beside an unread picture is no longer given to a recognizer, kept or not, so both readings give it the same. Where every text is kept, the earlier reading's digest stands (`HeldReading.provenance`); where none is known, `text-kept`. |
+| V7 | fixed | `null` only where every page was read here; else from the first to the last page whose text it is. |
+| V8 | fixed | `ReadingPiece.notes`, for every range after the first. |
+| V9 | fixed | `beginReading` refuses a floor not from 0 to 1, and a size that is no whole number (stored as `null`, it passed every limit). |
+| V10 | fixed | `refusal` is filled for the PDF worker and this program's reader; `FinishedReading.cut` says why the rest of a document is unread. |
+| V11 | fixed | A first piece where a later one is due, the reverse, or a piece whose `next` is the cursor asked with, is `answer-mismatch`. |
+| V12 | fixed | `source-unreadable` leaves the step pending, as elsewhere; any other refusal is in `FirstFacts.structureRefused`. The local reader opens the file afresh. |
+| V13 | fixed in part | `PdfWorkerAnswer` has `undetermined`; the machine marks it on every page whose text is the worker's, and `null` as a mark that counts none. Left for unit R: see below. |
+| V14 | fixed | Pages and pictures are stored as rows without names. Measured, JSON-escaped, 5,000 scanned pages with long rectangles: 1.2 million characters with one picture each, 1.9 with 13. Rectangles are bounded in characters too (16 for each of 65,536), marks to 1,024 a page. A piece's text (up to 2 MiB) is in the state until landed, so one 2 MB value cannot always hold it: the contract now says to store it in parts. |
+| V15 | fixed | The held chain is parsed once; the pictures are put in order once. 2,500 pages asked of 5,000: about 0.1 s, against about 1.7 s for the chain alone. The test compares processor time with one page's. |
+| V16 | fixed | A calibration's letter is checked, the worker's too before a conversion lowers it; an answer with no engine is `worker-failed`. Every part is checked as it is taken, so a chain that still cannot be composed is a defect and throws, as a stored chain that cannot be read does. |
+| V17 | fixed | The keys are written by `canon package-keys`; one `failedWhy`. |
+
+**Contract changes.** No other package's contract or code uses `found/reading` (searched `packages/*/*`), so no notice is needed.
+
+| Item | Change | Finding |
+|---|---|---|
+| `PageRecord` | `noPdfWorker?: true` (optional, so that `rules/provenance.ts` stands) | V5 |
+| `FinishedReading` | `owed[].why` also `no-pdf-worker`; `cut` | V5, V10 |
+| `HeldReading` | `provenance` | V6 |
+| `NoDigest` | `text-kept` | V6 |
+| `ReadingPiece` | `notes` | V8 |
+| `BeginRefusal` | `figure-refused` | V9 |
+| `FirstFacts` | `structureRefused` | V12 |
+| `PdfWorkerAnswer` | `pages[].undetermined` | V13 |
+| Doc comments | `PageUnread`, `unreadStands`, `PageRecord`, `stateJson`, `PieceAnswer`, `AnswerMismatch`, `answerStep`, `Classifiable`, `StatedWhy` | V2-V14 |
+
+**Owed by unit R** (`src/rules/`):
+
+1. `mergePdfWorker`: take `undetermined` in its `answer`, add it to `failedIn(text)` in `tier2Wins`, and read `null` as not fewer (`0aqrrp`, `e9yzxn`). Until then the worker can win a page it decoded worse, though the page is marked. The marking stays in `src/machine/pages.ts`.
+2. `compareProvenance`: where the scopes differ and both readings carry pages, the pages' own digests can say which changed; it answers `undetermined`. Since V7's fix this is met when a page is first unread and then decoded.
+
+**Owed by `intake/acquisition`:** give the held reading's provenance; pass the PDF worker's code through as `code`; store each piece's `notes`.
