@@ -29,6 +29,7 @@ import {
   roundDecimal,
   subDecimals,
 } from "./decimal.ts";
+import { printedUnits } from "./parse.ts";
 
 const UNSIGNED = /^\d+(?:\.\d+)?$/;
 const SIGNED = /^-?\d+(?:\.\d+)?$/;
@@ -109,33 +110,41 @@ export function readFigure(f: Figure): Read {
   return { lo: v, hi: v, value: v, precision: f.precision, approximate, ...unitAndCurrency(f) };
 }
 
-// A rounded figure's half unit: half its last printed place, or for a whole number half the power of ten its trailing
-// zeros show (4200000 from "4.2 million" is 10^5). It can only overstate the unit, which leaves a comparison more often
-// undetermined, never wrongly settled.
+// Half of ten to `e`: 50000 for 10^5, 0.5 for 10^0, 0.005 for 10^-2.
+const halfOfPower = (e: number): Decimal => (e > 0 ? mk(5n * pow10(e - 1), 0) : mk(5n, 1 - e));
+
+// A rounded figure's half unit when the text it was read from is not at hand: half its last place, or for a whole
+// number half the power of ten its trailing zeros show. It can only overstate the printed unit (except at zero, which
+// shows none), which leaves a comparison more often undetermined, never wrongly settled.
 function halfUnit(d: Decimal): Decimal {
-  if (d.s > 0) return mk(5n, d.s + 1);
+  if (d.s > 0) return halfOfPower(-d.s);
   let k = 0;
   let m = d.n < 0n ? -d.n : d.n;
   while (m !== 0n && m % 10n === 0n) {
     m /= 10n;
     k += 1;
   }
-  // Written to no more places than it needs: half of 10^5 is 50000, half of 1 is 0.5.
-  return k > 0 ? mk(5n * pow10(k - 1), 0) : mk(5n, 1);
+  return halfOfPower(k);
 }
 
-/** The interval a valid figure may stand for: a rounded one, or a range's rounded bound, widened by half its unit. */
+/** The interval a valid figure may stand for: a rounded one, or a range's rounded bound, widened by half its printed
+ *  unit ("$20-30 million" by half a million each side), read from the text it was read from when it carries it. */
 // canon:tgmwsy — A figure is kept as read, with an explicit sign, its unit, its currency and its precision
 export function readingOf(f: Figure): Read {
   const r = readFigure(f);
+  const units = printedUnits(f);
+  const half = (i: number, d: Decimal) => {
+    const e = units?.[i];
+    return e === undefined ? halfUnit(d) : halfOfPower(e);
+  };
   if (f.precision === "range") {
     // Each bound read as it was printed: a bound rounded in print stands for half its unit outward.
-    const lo = f.lowPrecision === "rounded" ? subDecimals(r.lo, halfUnit(r.lo)) : r.lo;
-    const hi = f.highPrecision === "rounded" ? addDecimals(r.hi, halfUnit(r.hi)) : r.hi;
+    const lo = f.lowPrecision === "rounded" ? subDecimals(r.lo, half(0, r.lo)) : r.lo;
+    const hi = f.highPrecision === "rounded" ? addDecimals(r.hi, half(1, r.hi)) : r.hi;
     return { ...r, lo, hi };
   }
   if (f.precision !== "rounded" || r.value === undefined) return r;
-  const h = halfUnit(r.value);
+  const h = half(0, r.value);
   return { ...r, lo: subDecimals(r.value, h), hi: addDecimals(r.value, h) };
 }
 

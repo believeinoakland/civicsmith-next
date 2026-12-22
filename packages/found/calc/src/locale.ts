@@ -2,50 +2,70 @@
 // locale's group and decimal marks into the grammar's own convention before the figure is read; a field that states
 // none reads the grammar's convention, and a number another locale would read as a different value is undetermined.
 
-/** A locale's group mark (any space as one space, either apostrophe as `'`) and decimal mark. */
+import { MARKS_TABLE } from "./marks-table.ts";
+
+/** A locale's group mark (any space as one space, either apostrophe as `'`), its decimal mark, and whether it writes
+ *  the groups between the first and the last in two digits (Indian grouping: "12,34,567"). */
 export interface Marks {
   readonly group: string;
   readonly decimal: string;
+  readonly twoDigitGroups: boolean;
 }
 
-const GROUPS: readonly string[] = [",", ".", " ", "'"];
-const DECIMALS: readonly string[] = [".", ","];
 // Every space a number is grouped with, as one space; either apostrophe as one.
 const foldMarks = (s: string) => s.replace(/[\u00a0\u2007\u202f ]/g, " ").replace(/\u2019/g, "'");
 
-/** The marks of a BCP 47 tag, as the runtime's number formatting writes them in Latin digits; `null` for a tag that
- *  is not well formed, that the runtime does not support, or whose marks are none this reading knows. */
+// The pinned table by tag: never the runtime's own locale data, which differs across runtimes and versions.
+const BY_TAG: ReadonlyMap<string, string> = new Map(
+  Object.entries(MARKS_TABLE).flatMap(([marks, tags]) => tags.split(" ").map((t): [string, string] => [t, marks])),
+);
+
+/** The marks of a BCP 47 tag, from the table pinned in the package, found by its language, script and region; `null`
+ *  for a tag that is not well formed, whose language the table does not hold, or whose marks are none this reading
+ *  knows. */
+// canon:2gfktb — The same recipe over the same inputs gives the same result
 export function marksOf(tag: string): Marks | null {
+  let canonical: string[];
   try {
-    const canonical = Intl.getCanonicalLocales(tag);
-    // A tag the runtime does not support would be formatted in its default locale: never read in that.
-    if (canonical.length !== 1 || Intl.NumberFormat.supportedLocalesOf(canonical).length !== 1) return null;
-    const parts = new Intl.NumberFormat(canonical, { numberingSystem: "latn" }).formatToParts(1234567.89);
-    const group = foldMarks(parts.find((p) => p.type === "group")?.value ?? "");
-    const decimal = parts.find((p) => p.type === "decimal")?.value ?? "";
-    if (!GROUPS.includes(group) || !DECIMALS.includes(decimal) || group === decimal) return null;
-    return { group, decimal };
+    canonical = Intl.getCanonicalLocales(tag);
   } catch {
     return null;
   }
+  if (canonical.length !== 1) return null;
+  // Language, then an optional script of four letters and an optional region of two letters or three digits; the
+  // variants and extensions after them do not change the marks a number is read with.
+  const m = /^([a-z]{2,3})(?:-([A-Z][a-z]{3}))?(?:-([A-Z]{2}|\d{3}))?(?:-|$)/.exec(canonical[0] as string);
+  if (!m) return null;
+  const [, language, script, region] = m;
+  const tries = [
+    script && region && `${language}-${script}-${region}`,
+    region && `${language}-${region}`,
+    script && `${language}-${script}`,
+    language,
+  ];
+  const key = tries.map((t) => t && BY_TAG.get(t)).find((k) => k !== undefined);
+  if (!key) return null;
+  return { group: key[0] as string, decimal: key[1] as string, twoDigitGroups: key[2] === "2" };
 }
 
 // A run of digits and the marks that may group or divide them.
 const TOKEN = /\d[\d.,'\u2019\u00a0\u2007\u202f ]*\d|\d/g;
-// One mark between one to three digits and three: "1,234" or "1.234", which one convention reads as a thousand and
-// more, the other as one and a fraction. A point after a lone zero is a decimal in every convention.
-const AMBIGUOUS = /^(?:\d{1,3},\d{3}|[1-9]\d{0,2}\.\d{3})$/;
+// One mark between one to three digits, the first not zero, and three: "1,234" or "1.234", which one convention reads
+// as a thousand and more, the other as one and a fraction. A mark after a lone zero ("0,500", "0.500") is a decimal
+// in every convention, never a group, so it reads one way only.
+const AMBIGUOUS = /^[1-9]\d{0,2}[.,]\d{3}$/;
 
-// Groups of a number's whole part: the first of one to three digits, the last of three, and those between all of
-// three or (as Indian grouping writes them) all of two.
-function grouped(groups: readonly string[]): boolean {
+// Groups of a number's whole part: the first of one to three digits and not starting with zero (a mark after a lone
+// zero is a decimal, never a group), the last of three, and those between all of three or, in a locale that writes
+// Indian grouping, all of two.
+function grouped(groups: readonly string[], m: Marks): boolean {
   if (groups.length < 2 || !groups.every((g) => /^\d+$/.test(g))) return false;
   const first = groups[0] as string;
   const middle = groups.slice(1, -1);
   return (
-    first.length <= 3 &&
+    /^[1-9]\d{0,2}$/.test(first) &&
     (groups.at(-1) as string).length === 3 &&
-    (middle.every((g) => g.length === 3) || middle.every((g) => g.length === 2))
+    (middle.every((g) => g.length === 3) || (m.twoDigitGroups && middle.every((g) => g.length === 2)))
   );
 }
 
@@ -58,7 +78,7 @@ function inLocale(token: string, m: Marks): string | null {
   if (/^\d+$/.test(whole)) digits = whole;
   else {
     const groups = whole.split(m.group);
-    if (!grouped(groups)) return null;
+    if (!grouped(groups, m)) return null;
     digits = groups.join("");
   }
   return fraction === undefined ? digits : `${digits}.${fraction}`;

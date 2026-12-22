@@ -426,7 +426,7 @@ export type EvaluationRefusalCode =
   | RecipeFaultCode
   /** An input of the recipe is not bound. */
   | "input_unbound"
-  /** A bound input is not a table or figure of its kind (a field naming a locale the runtime does not know, say), or a
+  /** A bound input is not a table or figure of its kind (a field naming a locale the package's table of marks does not hold, say), or a
    *  streamed table reads differently on a later pass. */
   | "input_invalid"
   /** A step's operands differ in unit or currency. */
