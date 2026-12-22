@@ -58,6 +58,8 @@ export type TargetCode =
   | "bad-target"
   /** An object the target names is not in the file store. */
   | "file-not-found"
+  /** The file store did not deliver an object it holds; a later call may succeed. */
+  | "file-unreadable"
   /** An object's size or digest, or the whole's digest, is not what the target states. */
   | "digest-mismatch"
   /** The file is over the most the scanner, or the tool named, takes; nothing was read. */
@@ -966,14 +968,16 @@ export interface FileScanner {
    * Has the named tool scan the file. Answers one verdict per engine it reports; a file that could not be read or
    * scanned is one `not-scanned` verdict, and a tool that did not keep its private mode gives no verdict at all.
    */
-  scanWith(request: { readonly target: Target; readonly tool: ToolCall }): Promise<
-    Verdicts | Refused<BindingCode | StoreCode | "private-mode-not-honored"> | ToolRefused
-  >;
+  scanWith(request: {
+    readonly target: Target;
+    readonly tool: ToolCall;
+  }): Promise<Verdicts | Refused<BindingCode | StoreCode | "private-mode-not-honored"> | ToolRefused>;
 
   /** Hands the file to the named sandbox. The scanner keeps nothing of it: the caller keeps the reference. */
-  submitToSandbox(request: { readonly target: Target; readonly tool: ToolCall }): Promise<
-    Submitted | ToolCallRefused | Refused<StoreCode | TargetCode>
-  >;
+  submitToSandbox(request: {
+    readonly target: Target;
+    readonly tool: ToolCall;
+  }): Promise<Submitted | ToolCallRefused | Refused<StoreCode | TargetCode>>;
 
   /**
    * Asks a sandbox for the result of a submission. One still running past `scannerLimits.sandboxMs` after
@@ -986,17 +990,21 @@ export interface FileScanner {
   }): Promise<SandboxResult | ToolCallRefused | Refused<"bad-result-request">>;
 
   /** Has the named tool rebuild the file without its active parts. */
-  rebuild(request: { readonly target: Target; readonly tool: ToolCall }): Promise<
-    Rebuilt | ToolCallRefused | Refused<StoreCode | TargetCode | "rebuild-unsupported">
-  >;
+  rebuild(request: {
+    readonly target: Target;
+    readonly tool: ToolCall;
+  }): Promise<Rebuilt | ToolCallRefused | Refused<StoreCode | TargetCode | "rebuild-unsupported">>;
 
   /** Looks a web address up with the named tool. */
-  checkAddress(request: { readonly address: string; readonly tool: ToolCall }): Promise<
-    AddressChecked | ToolCallRefused | Refused<AddressCode>
-  >;
+  checkAddress(request: {
+    readonly address: string;
+    readonly tool: ToolCall;
+  }): Promise<AddressChecked | ToolCallRefused | Refused<AddressCode>>;
 
   /** Fetches the named web-reputation tool's list; the one in use is replaced only by a whole, checked one. */
-  refreshList(tool: ToolCall): Promise<
+  refreshList(
+    tool: ToolCall,
+  ): Promise<
     | ListRefreshed
     | Refused<BindingCode | StoreCode | "no-local-list">
     | ToolRefused
@@ -1004,9 +1012,10 @@ export interface FileScanner {
   >;
 
   /** Sends the counts, and nothing else, to the named log tool. */
-  forwardCounts(request: { readonly record: CountsRecord; readonly tool: ToolCall }): Promise<
-    { readonly ok: true; readonly sentAt: string } | ToolCallRefused | CountsInvalid
-  >;
+  forwardCounts(request: {
+    readonly record: CountsRecord;
+    readonly tool: ToolCall;
+  }): Promise<{ readonly ok: true; readonly sentAt: string } | ToolCallRefused | CountsInvalid>;
 
   /** Tests the named tool with its own probe, reading no stored file. */
   testTool(tool: ToolCall): Promise<ToolTested | Refused<BindingCode> | ToolRefused>;

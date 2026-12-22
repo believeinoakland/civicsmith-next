@@ -24,6 +24,11 @@ export const Cases = casesObject(
       const names = await (other as unknown as { names(): Promise<string[]> }).names();
       assert.ok(names.includes("the runtime is workerd"));
     },
+    "a case is given a file store that keeps what is put in it": async (_state, env) => {
+      assert.equal(await env.BUCKET.head("a"), null);
+      await env.BUCKET.put("a", "one");
+      assert.equal(await (await env.BUCKET.get("a"))?.text(), "one");
+    },
     "the runtime is workerd": () => {
       assert.equal(navigator.userAgent, "Cloudflare-Workers");
     },
