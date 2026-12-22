@@ -31,6 +31,7 @@ import type {
   FileRange,
   FileUnnamed,
   FormatUnknown,
+  LeftOutNotice,
   ManifestOther,
   ManifestUnmade,
   MarkersEntry,
@@ -282,6 +283,13 @@ export const exportNotices: Op<
   NotAnAdministrator,
   "look"
 > = lookOp("export_notices", (): Outcome<Nothing, never> => ({ ok: true, value: {} }), SESSION);
+
+export const leftOutNotices: Op<
+  Nothing,
+  { readonly notices: readonly LeftOutNotice[]; readonly bound: 200; readonly more: boolean },
+  never,
+  "look"
+> = lookOp("export_left_out", (): Outcome<Nothing, never> => ({ ok: true, value: {} }), SESSION);
 
 type RenderingArgs = { readonly export: string; readonly format: string; readonly after: string | null };
 export const takeRendering: Op<RenderingArgs, RenderingPart, Given | FormatUnknown | PositionUnknown, "authored"> =

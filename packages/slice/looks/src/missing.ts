@@ -1,15 +1,17 @@
 // When the log was opened, and how a subject with no recorded look is read.
 import type { Instant } from "@civicsmith/kernel-grammar";
-import { lastWholePurge, parseActor, sql } from "@civicsmith/kernel-store";
+import { lastWholePurge, parseActor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EarlierTrace, LogOpened, Looks, MissingCause, MissingLook } from "../contract.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { accept, must } from "./outcome.ts";
 import { msOf } from "./shapes.ts";
-import { add, LooksState } from "./state.ts";
-import { OPENING } from "./tables.ts";
+import { add, LooksState, runIn } from "./state.ts";
+import { OPENING, STARTED } from "./tables.ts";
 
 const openedFirst = (state: LooksState): Instant | null => {
-  const [row] = state.rows(sql`SELECT first FROM ${OPENING} LIMIT 1`);
+  const [row] = state.rows(
+    sql`SELECT first FROM (SELECT first, 0 AS n FROM ${OPENING} UNION ALL SELECT first, 1 FROM ${STARTED}) ORDER BY n LIMIT 1`,
+  );
   return row === undefined ? null : (String(row.first) as Instant);
 };
 
@@ -19,9 +21,15 @@ export function openLog(state: LooksState): void {
   if (openedFirst(state) !== null) return;
   const system = must(parseActor(PACKAGE_NAME), "the system's name");
   state.act(system, (tx) => {
-    add(tx, OPENING, { first: state.now() });
+    add(tx, STARTED, { first: state.now() });
     return accept(true);
   });
+}
+
+/** Writes when the log was opened where an export takes it, with the first row that leaves; a private lead or a look on
+ *  one brings nothing to it. */
+export function keepOpening(state: LooksState, tx: Transaction): void {
+  if (runIn(tx, sql`SELECT 1 FROM ${OPENING} LIMIT 1`).length === 0) add(tx, OPENING, { first: openedOf(state).first });
 }
 
 // canon:jxz31e — The date of the first recorded look at a level is the same for every viewer

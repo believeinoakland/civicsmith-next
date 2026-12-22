@@ -15,6 +15,7 @@ import {
   type OwnerReadings,
   type PackageName,
   parseActor,
+  parsePackageName,
   type Row,
   read,
   run,
@@ -24,7 +25,18 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { Exporting, ExportStart, ReadingFault, ReadingsRegistered, SlotClosed, TableStated } from "../contract.ts";
+import type {
+  Exporting,
+  ExportStart,
+  LeftOut,
+  LeftOutCode,
+  LeftOutRegistered,
+  OwnerLeavesOut,
+  ReadingFault,
+  ReadingsRegistered,
+  SlotClosed,
+  TableStated,
+} from "../contract.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { readingOf } from "./said.ts";
 import { SCOPES } from "./shapes.ts";
@@ -40,9 +52,16 @@ const MACHINE = must(parseActor("machine:slice-export"), "the machine's actor");
 /** Runs a statement and answers its rows; in a transaction or outside one. */
 export type Query = (statement: Statement) => readonly Row[];
 
+/** The package each code is of, which has registered what it leaves out wherever it has tables. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+const LEFT_OUT_BY: ReadonlyMap<LeftOutCode, PackageName> = new Map([
+  ["private_leads", must(parsePackageName("@civicsmith/slice-looks"), "the package of leads")],
+]);
+
 export class ExportState {
   readonly start: ExportStart;
   readonly readings = new Map<PackageName, OwnerReadings>();
+  readonly leavesOut: OwnerLeavesOut[] = [];
   isClosed = false;
 
   constructor(start: ExportStart) {
@@ -70,6 +89,11 @@ export class ExportState {
 
   reading(owner: PackageName, table: string): TableReading | null {
     return readingOf(this.readings.get(owner), table);
+  }
+
+  /** What every export leaves out of what members wrote, as its manifest states it. */
+  leftOut(): readonly LeftOut[] {
+    return this.leavesOut.map(({ owner, what }) => ({ owner, what }));
   }
 
   /** Every table a scope declares, as an export states it. */
@@ -114,6 +138,19 @@ export function registerOwnerReadings(
   return accept(true);
 }
 
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export function registerLeftOut(
+  exporting: Exporting,
+  leavesOut: OwnerLeavesOut,
+): Outcome<true, LeftOutRegistered | SlotClosed> {
+  const state = ExportState.of(exporting);
+  if (state.isClosed) return refuse("slot_closed");
+  if (state.leavesOut.some(({ owner, what }) => owner === leavesOut.owner && what === leavesOut.what))
+    return refuse("left_out_registered");
+  state.leavesOut.push(leavesOut);
+  return accept(true);
+}
+
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export function unreadyIn(
   state: ExportState,
@@ -131,6 +168,12 @@ export function unreadyIn(
   for (const { owner, tables } of state.readings.values())
     for (const table of Object.keys(tables))
       if (travelling.get(owner)?.has(table) !== true) faults.push({ owner, table, fault: "undeclared" });
+  for (const { owner, table } of state.leavesOut)
+    if (travelling.get(owner)?.has(table) !== true && !faults.some((one) => one.owner === owner && one.table === table))
+      faults.push({ owner, table, fault: "undeclared" });
+  for (const [what, owner] of LEFT_OUT_BY)
+    if (!state.leavesOut.some((one) => one.owner === owner && one.what === what))
+      for (const table of travelling.get(owner) ?? []) faults.push({ owner, table, fault: "left_out_unregistered" });
   return faults;
 }
 
