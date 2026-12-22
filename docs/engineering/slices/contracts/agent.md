@@ -1,6 +1,6 @@
 # Contract of `fleet/agent`
 
-Written 22 December 2026 (harvest map §6 items 83, 170, 200-202, 256, 309-366; survey F §2.3, §5; `survey/i-openai.md`; `PROVIDERS.md`; `provider-facts.md`). Contract only, type-checked; no test run. `fleet/provider-programs` was read on `origin/claude/s-provider-tokens`, which has not merged; what is used of it (`Ask`, `ProgramId`, `SignInRef`) is the same on `main`.
+Written 22 December 2026 (harvest map §6 items 83, 170, 200-202, 256, 309-366; survey F §2.3, §5; `survey/i-openai.md`; `PROVIDERS.md`; `provider-facts.md`). Contract only, type-checked; no test run. What is used of `fleet/provider-programs` (`Ask`, `ProgramId`, `SignInRef`) is as on `main`. Some programs take no model by name (`modelTaken`): the program's adapter then sends none, and the name that answered may be unknown.
 
 **In short.** The assistant's worker walks one run, step by step. It asks the main program before each step and each call, and does everything it does to the record there. It holds the adapter for each provider, what an AI is told, and the table a run walks. It holds no record and no provider's token.
 
@@ -11,7 +11,7 @@ Written 22 December 2026 (harvest map §6 items 83, 170, 200-202, 256, 309-366; 
 3. **A stretch lasts as long as one bearer at most** (an hour). A longer run goes on in another, begun by the main program. *Against:* a conversation with the AI is lost at that point; the run rebuilds from what it found (`trqgam`), which costs more tokens.
 4. **The account may change between steps and not within one.** *Against:* a step may end past a limit by its last call.
 5. **The table is a pure function** (`nextStep`) that both programs ask. *Against:* builds that differ could disagree; then the main program's answer holds, since the worker takes each step from it.
-6. **What an AI is told stands here and not in `slice/assistant`,** so that the tester and the scorer, which cannot import a slice, test an AI with the very words members' runs use (item 346 (e)). *Against:* a change of words is a build of the worker.
+6. **What an AI is told stands here and not in `slice/assistant`,** so that the tester and the scorer, which cannot import a slice, test an AI with the very words members' runs use (item 346 (e)). The main program sends the words with each step, so the version it records is of the words told, whichever build the worker is of. *Against:* some thousand characters more in each step's order.
 7. **Rules are data** (`RULES`), quoted whole. A test checks that each binding sentence is one. *Against:* stiff prose.
 8. **An adapter is pure:** it writes a request and reads an answer. Sending, paying and trying again are apart. So the tester can use the same one, through the keyholder. *Against:* an answer is read whole, not as it streams. Nothing unchecked may be shown anyway (`gzmswj`).
 9. **A provider's own program has an adapter too.** It takes text and gives text, and ends an answer that tries a tool, so tools are described in the text and the calls read out of the answer. *Against:* less reliable than a provider's own tool calls. An AI must therefore be tested in this form before a part is offered through it (see `slice/ai-accounts` below).
@@ -19,8 +19,10 @@ Written 22 December 2026 (harvest map §6 items 83, 170, 200-202, 256, 309-366; 
 11. **No tool of a provider's own is ever offered,** web search included. What one brings was not fetched by the system (item 170), and may pass text on to others. *Against:* some AIs search better by their own.
 12. **The opening statement goes out in a call of its own,** which asks only whether the AI objects. *Against:* one more small call for each connecting. For it: a reply is told apart from the work.
 13. **An answer cut at its length is never taken as whole;** where a program does not say, that is `length_unknown`, and the main program treats it as cut if it does not read.
-14. **A translation, a transcription and a connection's test are one call** (`askOnce`), with no tool and no run.
-15. **The federated binding is this worker's.** The provider's trust names the one worker that calls. *Against:* each team's deployment sets it here, and recreating the worker breaks it.
+14. **A translation, a transcription and a connection's test are one call** (`askOnce`), with no tool and no run. The asker draws the call's id and keeps it first; the worker keeps the answer for ten minutes, so one lost on the way is asked for again without a second charge. It tries nothing again itself, since each call needs a leave of its own. *Against:* words of a document stay ten minutes in the worker's storage.
+15. **The federated binding is this worker's.** The provider's trust names the one worker that calls. *Against:* each team's deployment sets it here, and recreating the worker breaks it. A store that keeps a key for its owner is bound the same way, and both are listed by `version`.
+16. **What a call took is told whatever became of its run:** `told` counts before it judges, and `toldLater` takes a call by its id with no bearer. *Against:* one method of the door judges only that leave was given for the call; it answers nothing else.
+17. **OpenAI's Responses form is the first adapter built and tried** (item 335); at least one other is built before the neutral shapes are taken as proven.
 
 ## Facts of providers, and where each was read
 
@@ -45,7 +47,7 @@ Written 22 December 2026 (harvest map §6 items 83, 170, 200-202, 256, 309-366; 
 | Composition root, `dist/bundler` | An entrypoint `AssistantDesk` that is `answerDesk(assistantDesk(…), request)`; the worker's bindings | running it |
 | `kernel/ops` | Nothing. An op whose argument shape is `shapes.json` is offered with `whole: false`, as strict mode refuses it | no |
 
-**What blocks the code:** nothing for an API key by the gateway, the built-in AI or a federated account. A program's sign-in waits for `claude/s-provider-tokens` and for the first row.
+**What blocks the code:** nothing for an API key by the gateway, the built-in AI or a federated account. A program's sign-in waits for the first row.
 
 ## What a member would meet
 

@@ -38,16 +38,19 @@ So when a standing question's search finds something new, the assistant reads it
 12. Words of a guide that would loosen its rules are found by code (`cg7pwa`). Which they are is written with the code, and listed for Bob then.
 
 ### Decided by the session, with the tradeoff
-13. **What was asked, found and answered is deleted a day after a run ends.** A litigation hold stops it. *Against:* a member who comes back later asks again. The device has the conversation.
+13. **What was asked, found and answered is deleted a day after a run ends,** or a day after each reading for a standing question. While any litigation hold stands in the team nothing is deleted, since a run belongs to nothing a hold can name (`5qbxm3`). A document expunged is taken out of every run and judged answer at once. *Against:* a member who comes back later asks again, though the device has the conversation; and a long hold keeps every member's questions as long.
 14. **A conversation is a run,** with its conditions, bounds and log. The old code kept no row of one (K1450, a session's detail). `y9db2j` and `n2q6py` are later. *Against:* a trace that a member asked something. So 15.
 15. **A conversation, a draft or a note is seen by its member alone;** a run that looks in order to raise or propose something, by whoever sees what it is over. *Against:* a colleague may start the same search in a conversation unaware.
 16. **Work handed over from a package waits until the member has seen what it would take.** Handing over opens the run; nothing is spent before the member accepts. *Against:* one more press, which the screen can put beside the first.
-17. **An answer a member judges is kept and read by the team,** so that wrong answers can be traced to a cause (`vm8xj2`). They are told first. *Against:* their question is then seen by others. Judging is never asked for.
+17. **An answer a member judges is kept, with its question and without the conversation before it, and read by whoever sees what it was over,** so that wrong answers can be traced to a cause (`vm8xj2`). They are told first. *Against:* their question is then seen by others. Judging is never asked for.
 18. **Ten runs open at once for each member; 20,000 characters asked, 200,000 of conversation given back.** *Against:* chosen, not measured. The first is a protective limit (K1881), to be told to Bob as done.
 19. **A run that shows no sign of life for ten minutes is begun again, three times at most.** *Against:* a slow provider can end a run; what it proposed stays.
-20. **A page of the open web is read only where its address was shown to the run:** by a search, a page, the record or the member. *Against:* the assistant can't guess a site's address. An address it composed could carry the record's contents out, for a page read as for one captured.
+20. **A page of the open web is read only where its address was shown to the run:** by a search, a page, the record or the member. What the run itself sent, or any run wrote, does not count. Until row 7 one shown by the record or the member alone is refused `address_undirected`. *Against:* the assistant can't guess a site's address. An address it composed could carry the record's contents out, for a page read as for one captured.
 21. **Its searches go to the search service in words the AI wrote,** which can tell what the member works on. *Against:* that is what searching is. See the question below.
 22. **A find is set aside for the whole team by one member who sees the question,** with a reason if they wish. *Against:* one member decides for others, on the record. Muting and a project's own setting aside are the item's.
+25. **A conversation given back is told to the AI turn by turn,** each by the run it was said in: a turn over another project, over one kept from AI since, or that read a document this run may not read, is left out, and the member is told how many. *Against:* an answer may miss what the member remembers saying.
+26. **A teammate sees which bound stopped a run and how much it did of what they may see;** what it was allowed, and calls, tokens and bytes, are its member's. The log names the bound to whoever sees its rows (`weerrh`). *Against:* a teammate can't tell how far a run was from its bounds.
+27. **A standing question's readings are bounded each by itself.** *Against:* nothing bounds the year but the account's limits.
 23. **The share of proposals cited says how many can't be told,** where a package gives no reader. *Against:* a figure with a gap, against a wrong one.
 24. **Exploring looks at a question once something new in the record bears on it,** within its account's setting. *Against:* a question with nothing new is never explored again.
 
@@ -62,7 +65,7 @@ Two. Both stand in `FOR-BOB-assistant.md`, and neither holds up the rest: which 
 4. **Fields that take a draft are listed, not those that don't.** A field nobody thought of takes none. *Against:* each new field is added at the root. No mark on ops is needed.
 5. **The door is given as `serve`,** not reached by `call`, so that each use of a tool is judged by the gate and its owner under the bearer. *Against:* arguments are parsed twice.
 6. **`StandingReading` is typed here,** though the package that keeps standing questions will declare the slot. *Against:* it may ask for another shape; then this one follows it.
-7. **Planning is asked for through `kernel/work`,** as `survey/g-action.md` has it, so `AskedFor` has no plan of its own.
+7. **Planning is asked for through `kernel/work`,** as `survey/g-action.md` has it, so `AskedFor` has no plan of its own. What might be done next (`suggest`) is of the part `check`, which `found/ai-gate` has as checks and plans; a note, of `draft`; a step handed over, of `investigate`.
 8. **`fleet/agent` shares no type with `slice/ai-accounts`.** The type tests hold the two sides together.
 
 ## What other packages must change
@@ -71,18 +74,18 @@ Two. Both stand in `FOR-BOB-assistant.md`, and neither holds up the rest: which 
 
 | # | Package | Change | Blocks |
 |---|---|---|---|
-| 1 | `kernel/ops`, `kernel/credentials` | **A third context for a run: the team's record alone.** `RunSubject` and `RunContext` know a question and a project. A member who asks from "Ask" has neither. It sees what a run over a question sees. `4d7cme`'s list gains it (T1) | asking outside a question or project; nothing else |
+| 1 | `kernel/ops`, `kernel/credentials` | **A third context for a run: the team's record alone.** `RunSubject` and `RunContext` know a question and a project. A member who asks from "Ask" has neither. It sees what a run over a question sees. `4d7cme`'s list gains it (T1) | asking outside a question or project; the intake interview, which comes before there is either; and work handed over that concerns neither, such as a document. Each is refused `record_unready` until then |
 | 2 | `kernel/credentials` | **Opening a run with no session, for exploring:** for a member or the team, over a question, held by this package alone. `openRun` takes a member's session only, and exploring is one of two exceptions to it (`fxg4qc`) | `assistant-explore`, `finds` |
 | 3 | nobody yet | **A package that keeps standing questions** (`1y40v2`, `84jpq6`): the question, its schedule and last day, what was told, and the slot filled by `standingReading`. `slice/find`, `slice/following` and `kernel/credentials` each already speak of it as someone else. *Recommend* `slice/standing`, at `slice/following`'s level: a team with no AI has them too, so not here | `assistant-standing`; and standing questions as such |
 | 4 | `slice/ai-accounts` | The adapter by plan (`agent.md`) | plans through a program or the keyholder |
 | 5 | `slice/ai-accounts` | A typed read of what the test gate measured of a run's AI: `Chosen` gives only the limits it passed with. Needed: the figure for false alarms, by AI and part | `measuredFalseAlarms`, `Signal.falseAlarms` |
 | 6 | `found/ai-gate` | Items that test judging pairs under `slice/contradiction`'s instructions, by key, and proposing hypotheses. Until then `measuredAtJudging` and `measuredFalseAlarms` answer `null`, and those packages hold nothing of the assistant's, as they say | what those two may propose |
-| 7 | `intake/fetch` | `Mandate.covers` is asked of an address with no word of what the fetch is for. A page read here may be one the record named, which may not be captured (20 against 7 above). It needs to be told which is asked | `readWebPage` of an address from the record or the member; not one from a search |
+| 7 | `intake/fetch` | `Mandate.covers` is asked of an address with no word of what the fetch is for. A page read here may be one the record named, which may not be captured (20 against 7 above). It needs to be told which is asked | `readWebPage` of an address from the record or the member (`address_undirected` until then); not one from a search |
 | 8 | `intake/fetch` | `directsLogin` by the place of a sign-in, once `s-fetch-browser` merges (`browser.md`); `directRunLogin` takes that then. The member's open page is asked for an opening, which is kept out of every row | logins through our own browser |
 | 9 | each package that receives proposals | A `CitedReader` for `registerCited` | its share in `proposedAndCited` |
 | 10 | `kernel/notice` | Nothing. `slice/steps`' `toldOfFinds` says whom a find is told to | no |
 | 11 | `slice/steps` | Nothing. Exploring makes no step: `handToRun` is a member's | no |
-| 12 | Composition root | Lists the tools, kinds of work and fields; registers what this package fills; binds the worker's entrypoint; gives `RunBearers`, `accountsForWork` and `standingReading` to no other | running it |
+| 12 | Composition root | Names this package among `CaptureStart.forgetters`; gives `suggestionsReader` and `slice/understanding`'s `workServes` as `serves`; lists the tools, kinds of work and fields; registers what this package fills; binds the worker's entrypoint; gives `RunBearers`, `accountsForWork` and `standingReading` to no other | running it |
 
 Asked by others and met here: `slice/looks` (`runSeen`, `placesProposed`, `carryLook`, `endRunLooks`, which bound stopped the run: `RunEnd`), `intake/fetch` (the mandate), `intake/capture` (`runMember`), `intake/acquisition` and `slice/content` (transcriber, translator), `slice/guides` (`guideRules`), `slice/bias` (runs, re-making), `slice/steps` (`handToRun`, `runLeft`), `slice/contradiction` and `slice/understanding` (measured; see 6), `slice/projects` (an objective's run; runs under way shown by `runs`), `slice/ai-accounts` (the connection's test, the waits), `kernel/authority` (`materialForAi` at both of the transcriber's calls), item 346 (e).
 
