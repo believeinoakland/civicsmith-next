@@ -25,15 +25,19 @@ const elapsed = async <T>(fn: () => Promise<T>): Promise<{ value: T; ms: number 
 
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 test("a file of 100,000 unclosed object headers, or as many unclosed trailers, opens in time proportional to its length", async () => {
-  const headers = bytesOf(`%PDF-1.7\n${"1 0 obj <<\n".repeat(100_000)}`);
-  const trailers = bytesOf(`%PDF-1.7\n${"trailer <<\n".repeat(100_000)}`);
-  const a = await elapsed(() => openPdf(headers));
-  const b = await elapsed(() => readPdf(trailers));
-  assert.ok(a.value, "it opens");
-  assert.equal(b.value.ok, true);
-  // Quadratic work took 6 s at 4,000 headers; linear work is well under these at 100,000.
-  assert.ok(a.ms < 3000, `${a.ms} ms for the headers`);
-  assert.ok(b.ms < 3000, `${b.ms} ms for the trailers`);
+  const headers = (n: number) => bytesOf(`%PDF-1.7\n${"1 0 obj <<\n".repeat(n)}`);
+  const trailers = (n: number) => bytesOf(`%PDF-1.7\n${"trailer <<\n".repeat(n)}`);
+  const a1 = await elapsed(() => openPdf(headers(25_000)));
+  const a4 = await elapsed(() => openPdf(headers(100_000)));
+  const b1 = await elapsed(() => readPdf(trailers(25_000)));
+  const b4 = await elapsed(() => readPdf(trailers(100_000)));
+  assert.ok(a4.value, "it opens");
+  assert.equal(b4.value.ok, true);
+  // Four times the input: linear work costs about four times as long, quadratic sixteen. A ratio, not a wall-clock
+  // figure, so a slower machine does not fail it (56px7a); the floor keeps a fast small run from inflating it.
+  const ratio = (big: number, small: number) => big / Math.max(small, 50);
+  assert.ok(ratio(a4.ms, a1.ms) < 9, `headers: ${a1.ms} ms, then ${a4.ms} ms`);
+  assert.ok(ratio(b4.ms, b1.ms) < 9, `trailers: ${b1.ms} ms, then ${b4.ms} ms`);
 });
 
 test("an object stream's /N past the pairs its header holds reads those pairs and costs nothing more", async () => {
