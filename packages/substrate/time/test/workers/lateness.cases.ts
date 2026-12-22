@@ -4,8 +4,7 @@ import assert from "node:assert/strict";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  attest,
+import { attest,
   chooseGoverning,
   declareProgression,
   type Event,
@@ -16,10 +15,8 @@ import {
   lateStage,
   mergeEvents,
   placeInStage,
-  relateEvents,
-} from "../../contract.ts";
-import {
-  datedFact,
+  relateEvents, recordDatedFacts } from "../../contract.ts";
+import { datedFact,
   document,
   entity,
   event,
@@ -28,8 +25,7 @@ import {
   value,
   type World,
   world,
-  wrote,
-} from "./support.ts";
+  wrote, onPage, finding } from "./support.ts";
 
 const ASOF = "2026-12-21T17:30:00Z" as Instant;
 
@@ -285,6 +281,12 @@ export const Cases = casesObject({
       const meeting = await met(w, council, "2026-02-01");
       const doc = document(w);
       await place(w, council, "minutes", doc);
+      // A day drawn for a finding kept to a project is no part of what every caller is told.
+      // canon:m3nb22 — A count is a disclosure
+      const drawn = { passage: onPage(doc, 9), kind: "published", value: "2026-06-10", method: "read", grade: "B" };
+      const secret = { document: doc, requestedBy: finding(w, [doc], true), facts: [drawn] };
+      await wrote(w, recordDatedFacts, secret);
+      assert.equal(cases(w, asked(council))[meeting.id], "undetermined");
       await datedFact(w, doc, "2026-06-10", "published");
       assert.equal(cases(w, asked(council))[meeting.id], "out");
       await datedFact(w, doc, "2026-07-10", "published", "B", 2);

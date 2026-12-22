@@ -25,6 +25,7 @@ import { attestParticipant, holdEventNow, inTransaction, relateEventsNow } from 
 import {
   entityHeld,
   eventIdOf,
+  factSeen,
   givenAttestation,
   hypothesisFence,
   isEventKind,
@@ -170,17 +171,18 @@ export async function proposeToTimeRun(
 
 /** The attestation a passage of a captured document gives, through the document's dated fact, never as testimony: the
  *  fact drawn from that very passage (the passage then not repeated), else the document's one dated fact with the
- *  passage stating the happening; `part_unknown` where the document holds none, or several and none from the passage,
+ *  passage stating the happening; `part_unknown` where the document holds none the call may see, or several and none from the passage,
  *  so the member names the one by holding the event themselves. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 // canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
 function documentAttestation(
   state: TimeState,
+  ctx: CallContext,
   at: CitedPassage,
 ): { readonly datedFact: string; readonly passage: CitedPassage | null } | "part_unknown" {
-  const facts = state.rows(
-    sql`SELECT id, passage FROM ${DATED_FACT} WHERE document = ${at.document} ORDER BY write_order`,
-  );
+  const facts = state
+    .rows(sql`SELECT id, passage FROM ${DATED_FACT} WHERE document = ${at.document} ORDER BY write_order`)
+    .filter((fact) => factSeen(state, ctx, { id: text(fact.id), document: at.document }));
   const cited = canonicalJson(at as unknown as JsonValue);
   const exact = facts.find((fact) => fact.passage === cited);
   if (exact !== undefined) return { datedFact: text(exact.id), passage: null };
@@ -309,7 +311,7 @@ function perform(
     return held.ok ? accept(held.value[0]?.id ?? null) : foreign(held);
   }
   if ("event" in proposal) {
-    const attestation = documentAttestation(state, proposal.event.passage);
+    const attestation = documentAttestation(state, ctx, proposal.event.passage);
     if (attestation === "part_unknown") return refuse("part_unknown");
     const held = holdEventNow(
       state,
@@ -329,7 +331,7 @@ function perform(
   }
   if ("participant" in proposal) {
     const p = proposal.participant;
-    const attestation = documentAttestation(state, p.passage);
+    const attestation = documentAttestation(state, ctx, p.passage);
     if (attestation === "part_unknown") return refuse("part_unknown");
     const given = givenAttestation(state, ctx, attestation);
     if (typeof given === "string") return foreign(refuse(given));
@@ -342,7 +344,7 @@ function perform(
   }
   if ("relation" in proposal) {
     const p = proposal.relation;
-    const attestation = documentAttestation(state, p.passage);
+    const attestation = documentAttestation(state, ctx, p.passage);
     if (attestation === "part_unknown") return refuse("part_unknown");
     const asked = { from: p.from, to: p.to, kind: p.kind, attestation };
     const held = relateEventsNow(state, ctx, asked, attestation.passage === null ? null : unchecked, taking);

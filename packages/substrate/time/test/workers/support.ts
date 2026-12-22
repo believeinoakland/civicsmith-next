@@ -602,8 +602,9 @@ export function document(w: World, restricted = false, cites: readonly string[] 
   return made;
 }
 
-/** A finding held team-wide in meaning, citing the ids given; answers its id. */
-export function finding(w: World, cites: readonly string[]): string {
+/** A finding held in meaning, team-wide or restricted to project A where asked, citing the ids given; answers its
+ *  id. */
+export function finding(w: World, cites: readonly string[], restricted = false): string {
   let made: string | null = null;
   value(
     transact(
@@ -611,7 +612,12 @@ export function finding(w: World, cites: readonly string[]): string {
       { producedBy: { component: pkg("slice-findings"), version: "1.0.0" }, actor: actor("ann") },
       (tx) => {
         const landed = promote(w.findings.hold, tx, w.ctx.ann, {
-          target: { create: "finding" as ObjectTypeName, year: 2026, slug: null },
+          target: {
+            create: "finding" as ObjectTypeName,
+            year: 2026,
+            slug: null,
+            ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
+          },
           writer: { writer: "authored" },
           files: [
             {

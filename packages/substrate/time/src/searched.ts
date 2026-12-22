@@ -30,7 +30,7 @@ import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-st
 import { type CitedPassage, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
 import type { DefinitionBasis, EventId, Recurrence, Stage, TimeField, TimePart, TimeRecordType } from "../contract.ts";
 import { DATED_FACT_KINDS, EVENT_KINDS, EVENT_STATUSES, RELATION_KINDS, ROLES } from "./declare.ts";
-import { attestationSeen, eventView, seenStanding } from "./events.ts";
+import { attestationSeen, eventView, factSeen, seenStanding } from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
 import { boundIn, json, text, uncheckedParts } from "./shapes.ts";
@@ -340,12 +340,12 @@ class Look {
     }
   }
 
-  /** The dated facts of the documents the call may see. */
+  /** The dated facts the call may see. */
   *#facts(after: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
       sql`SELECT *, id AS key FROM ${DATED_FACT} WHERE id > ${from} AND (${documents} IS NULL OR document IN (SELECT value FROM json_each(${documents}))) ORDER BY id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
-      if (!this.#state.sees(this.#ctx, text(row.document))) continue;
+      if (!factSeen(this.#state, this.#ctx, { id: text(row.id), document: text(row.document) })) continue;
       const when = {
         value: text(row.value),
         precision: text(row.precision) as DateTime["precision"],
@@ -429,7 +429,8 @@ class Look {
     for (const row of this.#state.rows(
       sql`SELECT id, passage, author FROM ${DATED_FACT} WHERE document = ${document} ORDER BY id`,
     ))
-      yield recorded("dated_fact", text(row.id), json(row.passage), text(row.author));
+      if (factSeen(this.#state, this.#ctx, { id: text(row.id), document }))
+        yield recorded("dated_fact", text(row.id), json(row.passage), text(row.author));
     for (const row of this.#state.rows(
       sql`SELECT a.form, a.passage, a.author, a.event, r.id AS relation, r.from_event, r.to_event, f.document AS fact_document, f.passage AS fact_passage FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${RELATION} r ON r.attestation = a.id AND r.withdrawn_at IS NULL WHERE f.document = ${document} OR json_extract(a.passage, '$.document') = ${document} ORDER BY a.seq`,
     )) {

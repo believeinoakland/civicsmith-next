@@ -23,8 +23,8 @@ const table = (
   );
 
 /** Every dated fact: its id, the document and the passage (as JSON), its kind, its value with precision and zone, how
- *  it was read, its grade (as JSON), the bound its passage went unchecked at, or `null`, what asked for it (a request, or the proposal
- *  taken up), who drew it and when. */
+ *  it was read, its grade (as JSON), the bound its passage went unchecked at, or
+ *  `null`, who drew it and when. */
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export const DATED_FACT = table(
   "dated_fact",
@@ -33,13 +33,27 @@ export const DATED_FACT = table(
   ["id"],
   "document",
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT NOT NULL, document TEXT NOT NULL, passage TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, precision TEXT NOT NULL, zone TEXT NOT NULL, method TEXT NOT NULL, grade TEXT NOT NULL, unchecked TEXT, requested_by TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, document TEXT NOT NULL, passage TEXT NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL, precision TEXT NOT NULL, zone TEXT NOT NULL, method TEXT NOT NULL, grade TEXT NOT NULL, unchecked TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document, id)`,
   ]),
 );
 
-/** Every event: its id, kind, the event it is within and the attestation that states it (both `null` for none), the event it was absorbed into (`null` while it stands), who held
- *  it and when. Its status and where are statements (`STATED`), its when derived. */
+/** Everything a dated fact was drawn for, once each: a request or a finding of the record, or the proposal whose taking
+ *  up made it; who drew it then, and when. */
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+export const DRAWN_FOR = table(
+  "drawn_for",
+  "exported",
+  "append-only",
+  ["fact", "asked_by"],
+  "document",
+  created((t) => [
+    sql`CREATE TABLE ${t} (fact TEXT NOT NULL, document TEXT NOT NULL, asked_by TEXT NOT NULL, proposal INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Every event: its id, kind, the event it is within and the attestation that states it (both `null` for none), the
+ *  event it was absorbed into (`null` while it stands), who held it and when. Its status and where are statements (`STATED`), its when derived. */
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 export const EVENT = table(
   "event",
@@ -320,6 +334,7 @@ export const SCANNED = table(
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DATED_FACT,
+  DRAWN_FOR,
   EVENT,
   ATTESTATION,
   CHOICE,

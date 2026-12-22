@@ -1,12 +1,12 @@
 // The reads of dated facts and events: a document's dated facts, one event under the call's sight, an entity's events
 // and statements, who was sent, the order of two events, the timeline's two lanes, and time's relationships as the
 // one exploration walks them.
+import { countIn, recordedAtIn } from "@civicsmith/kernel-dimension";
 import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { walk } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  addParticipant,
+import { addParticipant,
   attest,
   datedFactsFor,
   eventDocuments,
@@ -21,8 +21,7 @@ import {
   sequence,
   statementsOf,
   timeline,
-  whoWasSent,
-} from "../../contract.ts";
+  whoWasSent, TIME_PACKAGE } from "../../contract.ts";
 import {
   act,
   datedFact,
@@ -100,6 +99,62 @@ export const Cases = casesObject({
     assert.deepEqual(again, [facts[0]], "a fact already held is answered, not held twice");
     assert.deepEqual(value(await act(w, datedFactsFor, { document: doc })), facts);
   },
+
+  // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+  // canon:m3nb22 — A count is a disclosure
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a date drawn for a finding a member may not see is as one not held to them in every read and act, until something they see draws or cites it":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const drawn = (kind: string) => ({
+        passage: onPage(doc, 1),
+        kind,
+        value: "2026-11-04",
+        method: "read",
+        grade: "A",
+      });
+      const secret = finding(w, [doc], true);
+      const [adopted, signed] = await wrote(w, recordDatedFacts, {
+        document: doc,
+        requestedBy: secret,
+        facts: [drawn("adopted"), drawn("signed")],
+      });
+      assert.ok(adopted !== undefined && signed !== undefined);
+      const kinds = async (ctx = w.ctx.bo) =>
+        value(await act(w, datedFactsFor, { document: doc }, ctx)).map((fact) => fact.kind);
+      const ask = { types: null, terms: null, entities: null, documents: [doc] as never, fields: [], on: null };
+      const found = (ctx = w.ctx.bo) => {
+        const { n, undetermined } = value(countIn(w.reader, ctx, TIME_PACKAGE.name, ask));
+        const extents = [onPage(doc, 1).extent] as never;
+        const at = recordedAtIn(w.reader, ctx, TIME_PACKAGE.name, { document: doc as never, extents, limit: 10 });
+        return [n + undetermined, value(at).items.length];
+      };
+      assert.deepEqual([await kinds(w.ctx.ann), found(w.ctx.ann)], [["adopted", "signed"], [2, 2]]);
+      assert.deepEqual([await kinds(), found()], [[], [0, 0]]);
+      const holding = (fact: string) => ({
+        kind: "adoption",
+        status: "scheduled",
+        attestation: { datedFact: fact, passage: null },
+        where: null,
+        concerns: [],
+        within: null,
+      });
+      refusedWith(await act(w, holdEvent, holding(adopted.id), w.ctx.bo), "part_unknown");
+      refusedWith(await act(w, holdEvent, holding("no-such-fact"), w.ctx.bo), "part_unknown");
+      // Ann's holding an event from it cites it for the whole team.
+      await wrote(w, holdEvent, holding(adopted.id));
+      assert.deepEqual(await kinds(), ["adopted"]);
+      // Bo's own request, a row the record holds and no bundle, draws the other: it is held once, for both.
+      const row = await event(w);
+      const again = { document: doc, requestedBy: row.id, facts: [drawn("signed")] };
+      const answered = value(await act(w, recordDatedFacts, again, w.ctx.bo)).written;
+      assert.deepEqual(answered, [signed]);
+      assert.deepEqual([await kinds(), await kinds(w.ctx.ann)], [
+        ["adopted", "signed"],
+        ["adopted", "signed"],
+      ]);
+    },
 
   // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
   // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone

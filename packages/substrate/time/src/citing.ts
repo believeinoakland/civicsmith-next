@@ -7,7 +7,7 @@ import { heldAndVisible, readPassage } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type { CitationRefused, CitedPassage, UncheckedBound } from "@civicsmith/substrate-entities";
 import type { DocumentNotInUse } from "../contract.ts";
-import { isMember } from "./events.ts";
+import { factSeen, isMember } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, json, passage, text, uncheckedBound } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
@@ -77,7 +77,8 @@ export async function mayCite(
 }
 
 /** Judges what an attestation cites, given from outside or named by the id of one held, which the act then rests on
- *  anew: its dated fact's document, and the passage stating the happening; answers the bound that passage went unchecked at, or `null`.
+ *  anew: its dated fact's document, where it may see the fact, and the passage stating the happening; answers the bound
+ *  that passage went unchecked at, or `null`.
  *  A caller who is no member, whose act is refused, has nothing judged. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export async function mayAttest(state: TimeState, ctx: CallContext, given: unknown): Answer<UncheckedBound | null> {
@@ -85,7 +86,8 @@ export async function mayAttest(state: TimeState, ctx: CallContext, given: unkno
   if (!isMember(ctx) || !isObject(value) || typeof value.datedFact !== "string") return accept(null);
   const documents = state
     .rows(sql`SELECT document FROM ${DATED_FACT} WHERE id = ${value.datedFact}`)
-    .map((row) => text(row.document));
+    .map((row) => text(row.document))
+    .filter((document) => factSeen(state, ctx, { id: String(value.datedFact), document }));
   const judged = await mayCite(state, ctx, [passage(value.passage)], documents);
   return judged.ok ? accept(judged.value[0] ?? null) : judged;
 }

@@ -441,13 +441,14 @@ export type DatedFact = {
 /** The document was not cited or requested by a member: no dated fact is drawn from it. */
 export type DocumentNotRequested = "document_not_requested";
 
-/** Takes a document, the member's request it answers (a bundle the call must see, other than the document, with a
- *  standing edge to it: a finding that cites it, or a member's request for it), and the dates the slice that reads
- *  documents drew from it (each `{ passage, kind, value, method, grade }`: a passage of the document, the kind, the
- *  date with its precision and zone or written plainly in the jurisdiction's zone, how it was read, and the capture
- *  letter or `null`), and holds them as dated facts; one already held is answered, not held twice. Drawn only for a
- *  document a member cites or requests, which is released for use. The scheduler is admitted, since that slice reads
- *  what a member asked for in the background. */
+/** Takes a document, what it was asked for, and the dates the slice that reads documents drew from it (each `{ passage,
+ *  kind, value, method, grade }`: a passage of the document, the kind, the date with its precision and zone or written
+ *  plainly in the jurisdiction's zone, how it was read, and the capture letter or `null`), and holds them as dated
+ *  facts; one already held is answered, not held twice, and keeps each thing it was drawn for. What asked is something
+ *  the call must see: a bundle other than the document with a standing edge to it, as a finding that cites it holds; or
+ *  a row, as a member's request to interpret a part of it is, which the record can only say is held and seen, so that it
+ *  is of this document is the caller's word. Drawn only for a document a member cites or requests, which is released for
+ *  use. The scheduler is admitted, since that slice reads what a member asked for in the background. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
 export const recordDatedFacts: Op<
@@ -457,7 +458,13 @@ export const recordDatedFacts: Op<
   "authored"
 > = recordDatedFactsImpl;
 
-/** Takes a document, and answers its dated facts. */
+/** Takes a document, and answers its dated facts that the call may see. A date is drawn only for what a member cites or
+ *  requests, so one is answered here, and in every read and act of time's, only to a call that sees something it was
+ *  drawn for (a request, a finding, or a proposal a member took up), or an attestation resting on it, by which a member
+ *  cited it for the team; to any other it is as one not held. */
+// canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:m3nb22 — A count is a disclosure
 export const datedFactsFor: Op<
   { readonly document: string },
   readonly DatedFact[],
@@ -1391,7 +1398,8 @@ export type LateStageCase = { readonly item: Id<string>; readonly bears: "out" |
  *  stage belongs to the cases it concerns or answers, or that it attests, being a document. Where it names no event at
  *  all, it belongs to the one item the team sees its instance hold in the stage presupposed, and to none where that is
  *  no case or there are several, those that are no case among them. An event is dated by its when, and a document by the
- *  day it states it was published, or by the whole span of those days where it states several. A case
+ *  day it states it was published, or by the whole span of those days where it states several, a date drawn for a request or a finding not
+ *  open to the whole team being none of them. A case
  *  bears lateness out where everything belonging to it was met after the last day, on every reading of the dates; does
  *  not where anything was met by then; and otherwise cannot be told: where nothing belonging to it
  *  was placed, however long ago, since the team's placing nothing does not say that nothing appeared; where a date is
