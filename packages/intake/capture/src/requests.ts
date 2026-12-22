@@ -259,7 +259,12 @@ export function requestTold(state: CaptureState, ctx: CallContext | null, row: R
       ? { question: textOrNull<Id<string>>(row.question), project: textOrNull<Id<string>>(row.project) }
       : purposeTold(state, ctx, row);
   const stands = stateOf(state, row);
-  const until = stands === "waiting" ? numberOrNull(row.until_ms) : null;
+  // A captured one waits where its parts do; an expired one says what it was still waiting for as its day ended.
+  const partsWait = stands === "captured" && row.work !== null && row.mark === null;
+  const tells = partsWait || stands === "waiting" || stands === "needs_login" || stands === "expired";
+  const browser = tells ? textOrNull(row.browser_said) : null;
+  const waits = stands === "waiting" || (partsWait && browser !== null);
+  const until = waits ? numberOrNull(row.until_ms) : null;
   const document = textOrNull(row.document);
   return {
     request: idOf<"CREQ">(row.request),
@@ -269,7 +274,7 @@ export function requestTold(state: CaptureState, ctx: CallContext | null, row: R
     page: String(row.page) as PageAs,
     purpose,
     state: stands,
-    browser: stands === "waiting" || stands === "needs_login" ? textOrNull(row.browser_said) : null,
+    browser,
     until: until === null || until <= state.now() ? null : instantAt(until, "millisecond"),
     document: document === null || ctx === null ? textOrNull(document) : seenId(state, ctx, document),
     outstanding: outstandingOf(state, row),
@@ -401,7 +406,7 @@ export function endRequest(
   runIn(tx, sql`INSERT INTO ${REQUEST_ENDED} (request) VALUES (${request}) ON CONFLICT DO NOTHING`);
   runIn(
     tx,
-    sql`UPDATE ${REQUEST} SET state = ${ends}, document = coalesce(${document}, document), outcome = coalesce(${outcome === null ? null : written(outcome)}, outcome), refusal = ${refusal === null ? null : written(refusal)}, until_ms = NULL, browser_said = NULL, expires = NULL, ended = CASE WHEN document IS NULL THEN ${ends} ELSE coalesce(ended, ${ends}) END, stood_at = ${state.instant()}, answered = max(answered, ${inCall ? 1 : 0}) WHERE request = ${request}`,
+    sql`UPDATE ${REQUEST} SET state = ${ends}, document = coalesce(${document}, document), outcome = coalesce(${outcome === null ? null : written(outcome)}, outcome), refusal = ${refusal === null ? null : written(refusal)}, until_ms = NULL, browser_said = CASE WHEN ${ends} = 'expired' THEN browser_said END, expires = NULL, ended = CASE WHEN document IS NULL THEN ${ends} ELSE coalesce(ended, ${ends}) END, stood_at = ${state.instant()}, answered = max(answered, ${inCall ? 1 : 0}) WHERE request = ${request}`,
   );
   if (ends !== "captured") {
     runIn(

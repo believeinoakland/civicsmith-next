@@ -32,7 +32,7 @@ import { keyOf } from "./address.ts";
 import { fileFor, hold, keep, loosen, type Piece, readHeld, spare } from "./keep.ts";
 import { pageText } from "./kinds.ts";
 import { browserAgain, type CaptureState, runIn } from "./state.ts";
-import { COMPANION, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
+import { ARRIVAL, COMPANION, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
 import { json, jsonOrNull, written } from "./values.ts";
 
 /** One thing a page loaded as it was rendered. */
@@ -63,6 +63,8 @@ export type PartsWork = {
   readonly plan: unknown;
   /** How many times in a row a host's hold was waited out. */
   readonly waited: number;
+  /** How many times in a row the team's browser stopped at the part it was asked for. */
+  readonly stops?: number;
 };
 
 /** Whether what a page loaded is of an address: by its digest, where the page was signed in to. */
@@ -85,6 +87,8 @@ export type PartServedAs = {
 
 /** How many times in a row a hold on a part's host is waited out before the part is given up. */
 const HOLDS_MAX = 3;
+/** How many times in a row the team's browser may stop at a part before the part is given up. */
+const STOPS_MAX = 3;
 /** How often a page's parts are written down as they come. */
 const WRITTEN_EVERY = 10;
 /** The places of what a page loaded and names nowhere, after every part it names. */
@@ -193,8 +197,15 @@ export async function takeParts(
   };
   const noBrowser = (said: { readonly fault: BrowserFault } | { readonly until: Instant }): PartsEnd =>
     "fault" in said
-      ? { ...stopped(browserAgain(state, said.fault)), browser: "browser_down" }
+      ? { ...stopped(browserAgain(state, said.fault, work.stops ?? 0)), browser: "browser_down" }
       : { ...stopped(Date.parse(said.until)), browser: "browser_full" };
+  /** Counts a stop of the browser at a part, and says whether the part is given up for it. */
+  const stopsAlways = ({ fault }: { readonly fault: BrowserFault }): boolean => {
+    if (fault !== "stopped") return false;
+    const stops = (work.stops ?? 0) + 1;
+    work = { ...work, stops: stops < STOPS_MAX ? stops : 0 };
+    return stops >= STOPS_MAX;
+  };
   const refused = (code: OrderCode): PartsEnd => ({ ...stopped(null), refused: code });
   const failed = (reason: string, status: number | null = null) =>
     settleFetch(plan, { outcome: "failed", status, reason, fetchedAt: state.instant() });
@@ -261,6 +272,9 @@ export async function takeParts(
           failed(part.why);
           break;
         case "browser_down":
+          if (!stopsAlways(part)) return noBrowser(part);
+          failed("browser_stopped");
+          break;
         case "browser_full":
           return noBrowser(part);
         case "sign_in_asked":
@@ -291,8 +305,9 @@ export async function takeParts(
       }
     } else {
       const { observed, through, body } = part.value;
-      const bytes = await wholeOf(body);
-      if (bytes instanceof Uint8Array === false && typeof bytes === "object") return noBrowser(bytes);
+      const read = await wholeOf(body);
+      if (typeof read === "object" && "fault" in read && !stopsAlways(read)) return noBrowser(read);
+      const bytes = typeof read === "object" && "fault" in read ? "browser_stopped" : read;
       if (typeof bytes === "string") failed(bytes, observed.status);
       else {
         const digest = sha256(bytes);
@@ -312,7 +327,7 @@ export async function takeParts(
           const archivedAt = through.route === "archive" ? through.archivedAt : null;
           served.set(step.url, servedAs(work, observed.servedFrom, observed.at, archivedAt, observed.servedBy));
         }
-        work = { ...work, waited: 0 };
+        work = { ...work, waited: 0, stops: 0 };
       }
     }
     since += 1;
@@ -356,10 +371,12 @@ async function wholeOf(
   return whole;
 }
 
-/** What earlier captures hold of a part's address, by which one of them may stand in for a fetch now. */
+/** What earlier captures hold of a part's address, by which one of them may stand in for a fetch now. What came with a
+ *  page that was signed in to stands in for nothing: the source may serve it to that member alone. */
+// canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included
 function knownPart(state: CaptureState, address: string): KnownAsset | null {
   const rows = state.rows(
-    sql`SELECT document, capture, bytes, media_type, served FROM ${PART} WHERE address_key = ${keyOf(address)} AND capture IS NOT NULL AND served IS NOT NULL ORDER BY rowid DESC LIMIT 200`,
+    sql`SELECT document, capture, bytes, media_type, served FROM ${PART} WHERE address_key = ${keyOf(address)} AND capture IS NOT NULL AND served IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${ARRIVAL} a WHERE a.document = ${PART}.document AND a.at = ${PART}.served ->> '$.pageAt' AND a.by_member = ${PART}.served ->> '$.by' AND a.signed_in = 1) ORDER BY rowid DESC LIMIT 200`,
   );
   const [latest] = rows;
   if (latest === undefined) return null;
