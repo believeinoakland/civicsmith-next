@@ -185,6 +185,9 @@
       "path": "packages/fleet/file-scanner/test"
     },
     {
+      "path": "packages/fleet/ai-tester/test"
+    },
+    {
       "path": "packages/slice/basis/test"
     },
     {

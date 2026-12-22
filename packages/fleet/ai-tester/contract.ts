@@ -1,0 +1,263 @@
+// The contract of `fleet/ai-tester`: the container that runs the first test gate against an AI, as the main program uses
+// it. A team starts it against an AI Civicsmith does not list; Civicsmith starts the same program, on its own account,
+// against the AIs it does. It asks `found/ai-gate`'s items of the AI, has the gate score what came back, and seals the
+// results where they were made. Importing this contract brings in none of that. A refusal is a returned code, and nothing
+// here carries a sentence a person reads. No provider is named but in `TEST_ADAPTERS`.
+//
+// Its types stand where `slice/ai-accounts` states a tester (`AiTester`): that package's own values pass here as they
+// are, and this package, a foundation, imports none of them.
+
+import type { AiPart, JsonValue, Measure, PartResult, Run } from "@civicsmith/found-ai-gate";
+import { TEST_ADAPTERS as TEST_ADAPTERSImpl } from "./src/adapters.ts";
+import { aiTester as aiTesterImpl } from "./src/client.ts";
+
+// ---- what is tested ----
+
+/** A way of speaking to an AI, and the version of it this release has. A saved AI names one. */
+export type TestAdapter = { readonly name: string; readonly version: number };
+
+/** The adapters the tester speaks through: OpenAI's Responses form; the chat completions form, which most other hosts
+ *  and self-hosted servers take; and Anthropic's Messages form. An AI's address is what stands before the form's own path,
+ *  as `https://api.example.com/v1`; an address that ends in that path is taken too. */
+// canon:251ejq — One adapter per provider, with plans, prices and models held as data
+export const TEST_ADAPTERS: readonly TestAdapter[] = TEST_ADAPTERSImpl;
+
+/** An amount of money: a plain decimal of zero or more as text, and a currency's three capital letters. */
+export type Money = { readonly amount: string; readonly currency: string };
+
+/** One price: what is metered, for how many units, the amount, and the input tokens above which it is the price, or
+ *  `null` where it holds from the first. `metered` is a word of the list's, `input` and `output` among them; one that
+ *  the tester meters nothing of is passed over. */
+export type PriceLine = {
+  readonly metered: string;
+  readonly units: number;
+  readonly price: Money;
+  readonly aboveInput: number | null;
+};
+
+/** The AI to test: its name; its address; the exact model asked for; the adapter that speaks to it; who hosts it, in the
+ *  words of whoever brought it; and its prices, where they are stated. An AI that costs nothing has prices of zero. */
+export type AiTested = {
+  readonly name: string;
+  readonly address: string;
+  readonly model: string;
+  readonly adapter: string;
+  readonly host: string;
+  readonly prices: { readonly known: true; readonly value: readonly PriceLine[] } | { readonly known: false };
+};
+
+/** What Civicsmith's own run of a listed AI states, and a team's test leaves out. `secret`: that of the set in use, or
+ *  `null` for a set drawn for this run alone. `each`: how many items of every form; fewer than the gate's `FULL_SET` is
+ *  for trying, and is not judged. `answersAs`: the names the AI answers under, empty where any is taken. `settings`:
+ *  fields added to every request, in the adapter's own form, as the list hands them to the assistant. */
+export type OwnRun = {
+  readonly secret: string | null;
+  readonly each: number;
+  readonly answersAs: readonly string[];
+  readonly settings: { readonly [field: string]: JsonValue } | null;
+};
+
+/** A test to run. `test` is the caller's id for it, new for each: 1 to 128 letters, digits, `-` or `_`. `key` is what the
+ *  AI's address asks for, or `null` where it asks for none. `parts` are those to try, at least one; one that reads
+ *  pictures is left out for an AI that takes none. `team` is the team's name, only where the team agreed to be named with
+ *  its results. */
+export type TestAsked = {
+  readonly test: string;
+  readonly ai: AiTested;
+  readonly key: string | null;
+  readonly parts: readonly AiPart[];
+  readonly ceiling: Money;
+  readonly team?: string | null;
+  readonly own?: OwnRun;
+};
+
+// ---- how far it is, and what it spent ----
+
+/** Use added up: calls that were or may have been charged; the tokens known, and how many calls stated none; the money
+ *  known by the prices stated, and how many calls it is not known for. A sum with any such call is not the whole. */
+// canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+export type UseTotals = {
+  readonly calls: number;
+  readonly tokens: number;
+  readonly callsWithoutTokens: number;
+  readonly money: readonly Money[];
+  readonly callsWithoutMoney: number;
+};
+
+/** Why a test ended before everything was asked. */
+export type EndedEarly =
+  /** The next call might have taken the spending past the ceiling. */
+  | "ceiling"
+  /** The provider would not take the key, or not for this model. */
+  | "key_refused"
+  /** The provider says that the account has no credit left. */
+  | "credit_spent"
+  /** The address knows no such model, or is not the adapter's form of address. */
+  | "model_unknown"
+  /** The provider did not answer, or was too busy to, however long it was tried. */
+  | "provider_unreachable"
+  /** The test ran for as long as one may, a day. */
+  | "out_of_time"
+  /** The platform was about to stop the container. */
+  | "interrupted";
+
+/** Why a test came to nothing. */
+export type TestFailed =
+  | EndedEarly
+  /** The address took no request in the form the adapter speaks. */
+  | "form_refused"
+  /** `stop` ended it. */
+  | "stopped"
+  /** The container was lost with the test in it. The key was in that container alone, so it cannot go on. */
+  | "tester_lost";
+
+// ---- what it found ----
+
+/** The first thing said to the provider's AI under a key: how the key was entered and what this test uses it for; and
+ *  what the AI answered, or `null` where it answered nothing. It is a disclosure, and no answer is an approval. */
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+export type Disclosure = { readonly said: string; readonly replied: string | null };
+
+/** Everything the sealed results hold, and all of it: nothing is sealed that is not here. `challenge` is the one Civicsmith's
+ *  service gave for this test, `null` where it gave none. `gate`, `each` and `secret` draw the set again, answers and all,
+ *  so that every score can be made anew from `runs`; `secret` is `null` where the caller gave it, and `set` then says
+ *  whose it is. `ai.at` is the host its address names, and no more of the address. `answeredAs` are the names of the
+ *  models that answered. `leftOut` are the parts asked for whose form of request the provider would not take. It never
+ *  holds the key, where that is long enough to be one (12 characters), nor anything of the team's but the name it agreed to give. */
+// canon:jg6v82 — Test an AI that isn't listed
+export type TestResults = {
+  readonly format: "civicsmith-ai-test/1";
+  readonly challenge: string | null;
+  readonly gate: string;
+  readonly each: number;
+  readonly set: string;
+  readonly secret: string | null;
+  readonly ai: {
+    readonly name: string;
+    readonly host: string;
+    readonly at: string;
+    readonly model: string;
+    readonly adapter: TestAdapter;
+  };
+  readonly team: string | null;
+  readonly image: string | null;
+  readonly started: string;
+  readonly ended: string;
+  readonly endedEarly: EndedEarly | null;
+  readonly leftOut: readonly AiPart[];
+  readonly answeredAs: readonly string[];
+  readonly disclosure: Disclosure | null;
+  readonly spent: UseTotals;
+  readonly measure: Measure;
+  readonly parts: { readonly [P in AiPart]: PartResult };
+  readonly runs: readonly Run[];
+};
+
+/** Why results are not sealed. The team has its result all the same; it cannot be sent. */
+export type Unsealed =
+  /** The tester was installed with no key to seal to, or with one that is not a key. */
+  | "no_results_key"
+  /** Civicsmith's service gave no challenge before the test, so it would count no result of it. */
+  | "no_challenge"
+  /** The caller gave the set's secret: the run is Civicsmith's own and is sent to nobody. */
+  | "own_set"
+  /** The results are longer than the service takes. */
+  | "too_long";
+
+/** What a test found: each part's result by the gate's marks in force, `not_tested` for one not tried; what was measured,
+ *  from which new marks judge again; the UTC day it ended; why it ended early, or `null`; what was spent; and the sealed
+ *  results, or why there are none, with exactly what they hold. `holds` is there unsealed too, and is `null` only where
+ *  it is longer than an answer can carry.
+ *
+ *  `sealed` is `JSON.stringify(holds)` encrypted as a JWE in its compact form (RFC 7516; `ECDH-ES` over X25519,
+ *  `A256GCM`, `zip` `DEF`), so any JOSE library opens it who has the private key, and nobody else does. One changed after
+ *  it was sealed does not open. */
+// canon:jg6v82 — Test an AI that isn't listed
+// canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+export type TestFound = {
+  readonly parts: { readonly [P in AiPart]: PartResult };
+  readonly measure: Measure;
+  readonly day: string;
+  readonly endedEarly: EndedEarly | null;
+  readonly spent: UseTotals;
+  readonly sealed: string | null;
+  readonly unsealed: Unsealed | null;
+  readonly holds: TestResults | null;
+};
+
+/** How far a test is: the parts whose askings have all ended, and what is spent so far; what it found, where at least
+ *  one asking ran to its end; or why it came to nothing, with what was spent. `unreachable`: the tester gave no answer
+ *  this time, which says nothing of the test. */
+export type TestState =
+  | { readonly state: "running"; readonly partsDone: readonly AiPart[]; readonly spent: UseTotals }
+  | { readonly state: "found"; readonly found: TestFound }
+  | { readonly state: "failed"; readonly because: TestFailed; readonly spent: UseTotals }
+  | { readonly state: "unreachable" };
+
+// ---- the client ----
+
+/** The tester could not be started or reached. Nothing was asked of the AI. */
+export type TesterUnavailable = "tester_unavailable";
+/** The tester's release speaks through no adapter of that name. */
+export type AdapterUnknown = "adapter_unknown";
+/** The address is not `https` with a host by name, or has a sign-in in it. */
+export type AddressRefused = "address_refused";
+/** The prices are not stated for what is sent and what is written, or not in the ceiling's currency, so no ceiling could
+ *  be kept to. */
+export type PricesUnstated = "prices_unstated";
+/** The request is not in the form `TestAsked` states. */
+export type TestMalformed = "test_malformed";
+
+/** Whether a test was started. */
+export type Started =
+  | { readonly ok: true; readonly value: true }
+  | {
+      readonly ok: false;
+      readonly code: TesterUnavailable | AdapterUnknown | AddressRefused | PricesUnstated | TestMalformed;
+    };
+
+/** What a running tester says of itself: the build of its worker, `null` where it was installed with none stated; whether
+ *  it was installed with its container; whether it can seal results, and reach Civicsmith's service. `null` in place of
+ *  all where it did not answer. The image's own build is in each result it makes. */
+// canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
+export type TesterVersion = {
+  readonly build: string | null;
+  readonly container: boolean;
+  readonly seals: "ready" | "no_results_key" | "results_key_malformed";
+  readonly service: boolean;
+};
+
+/** The tester as the main program calls it. No call throws. */
+export type AiTester = {
+  /** Starts a test in a container of its own, which holds the key for that run alone and in memory, reaches the AI's host
+   *  and Civicsmith's service and nothing else, and is destroyed when the test ends. A test already started under the id
+   *  is left as it is and answers as started.
+   *
+   *  No call is made that could take the spending past the ceiling: each is weighed first at the most it could cost, by
+   *  the prices stated, with every byte sent taken for a token and the AI writing all it may. A call whose cost is never
+   *  learned counts at that most. It rests on the prices being the provider's, and on the provider keeping to the most
+   *  the AI is told to write. An AI that is busy is waited for and asked again. */
+  // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
+  readonly start: (test: TestAsked) => Promise<Started>;
+  /** Answers how far a test is, or `null` where the tester knows no test of that id. What a test found is kept for 30
+   *  days after it ended. */
+  readonly read: (test: string) => Promise<TestState | null>;
+  /** Ends a test and its container, and answers whether the tester was reached: where it was not, the test goes on, to its
+   *  ceiling at most. One that ended already keeps what it found. */
+  readonly stop: (test: string) => Promise<boolean>;
+  /** Asks the tester which build answers and what it was installed with. */
+  readonly version: () => Promise<TesterVersion | null>;
+};
+
+/** The main program's service binding to the tester, as the platform gives it. */
+// canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
+export type TesterBinding = {
+  readonly fetch: (
+    url: string,
+    init: { readonly method: string; readonly body?: string },
+  ) => Promise<{ readonly headers: { get(name: string): string | null }; json(): Promise<unknown> }>;
+};
+
+/** Takes the binding, or `null` where this copy has no tester, which every call then says; and returns the tester. */
+export const aiTester: (binding: TesterBinding | null) => AiTester = aiTesterImpl;
