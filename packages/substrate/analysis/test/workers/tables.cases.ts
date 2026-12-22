@@ -17,7 +17,7 @@ import {
   wrote,
 } from "./support.ts";
 
-const CSV = "name,amount,paid\r\nAcme,\"1,200.50\",2025-01-03\r\nBolt,,2025-02-30\r\nCove,1.234,2025-03-01\r\n";
+const CSV = 'name,amount,paid\r\nAcme,"1,200.50",2025-01-03\r\nBolt,,2025-02-30\r\nCove,1.234,2025-03-01\r\n';
 const COLUMNS = [column("name"), column("amount", "number"), column("paid", "date")];
 
 const vintage = (key: string, from: string | null, to: string | null) => ({
@@ -49,13 +49,10 @@ export const Cases = casesObject({
         { row: 3, cells: ["Bolt", null, "2025-02-30"] },
         { row: 4, cells: ["Cove", "1.234", "2025-03-01"] },
       ]);
-      assert.deepEqual([held.by, held.extent, held.focus, held.vintage, held.supersededBy], [
-        "ann",
-        { whole: "file" },
-        null,
-        null,
-        null,
-      ]);
+      assert.deepEqual(
+        [held.by, held.extent, held.focus, held.vintage, held.supersededBy],
+        ["ann", { whole: "file" }, null, null, null],
+      );
     },
 
   // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
@@ -109,7 +106,10 @@ export const Cases = casesObject({
       );
       refusedWith(await act(w, declareTable, roles({}, { role: "amount", unit: "percent" })), "schema_refused");
       refusedWith(await act(w, declareTable, roles({ role: "crosswalk_from" }, {})), "schema_refused");
-      refusedWith(await act(w, declareTable, { ...base, capture: capture(w, "a,b,c,d\r\n1,2,3,4\r\n") }), "schema_refused");
+      refusedWith(
+        await act(w, declareTable, { ...base, capture: capture(w, "a,b,c,d\r\n1,2,3,4\r\n") }),
+        "schema_refused",
+      );
       refusedWith(await act(w, declareTable, { ...base, vintage: { key: "x", valid: "always" } }), "date_malformed");
       refusedWith(await act(w, declareTable, { ...base, focus: PROJECT_A }, w.ctx.bo), "focus_refused");
       refusedWith(
@@ -117,10 +117,7 @@ export const Cases = casesObject({
         "port_refused",
       );
       refusedWith(await act(w, declareTable, { ...base, capture: capture(w, "name amount paid\r\n") }), "port_refused");
-      refusedWith(
-        await act(w, declareTable, { ...base, extent: { sheet: "Sheet1", range: null } }),
-        "port_refused",
-      );
+      refusedWith(await act(w, declareTable, { ...base, extent: { sheet: "Sheet1", range: null } }), "port_refused");
       const untested = await world(s, { hypothesisTest: false });
       refusedWith(
         await act(untested, declareTable, { ...base, capture: capture(untested, CSV) }),
@@ -200,7 +197,8 @@ export const Cases = casesObject({
   // canon:b1yzkc — Asked for the table valid on a date, the answer is that vintage or undetermined, never the latest by default
   "the table valid on a date is the vintage that settles it, or undetermined with why, never the latest": async (s) => {
     const w = await world(s);
-    const declared = async (csv: string, v: unknown): Promise<Table> => value(await table(w, csv, COLUMNS, { vintage: v })).written;
+    const declared = async (csv: string, v: unknown): Promise<Table> =>
+      value(await table(w, csv, COLUMNS, { vintage: v })).written;
     const y24 = await declared(CSV, vintage("roster", "2024-01-01", "2024-12-31"));
     const y25 = await declared(CSV.replace("Acme", "Acne"), vintage("roster", "2025-01-01", "2025-12-31"));
     assert.deepEqual(await looked(w, tableValidOn, { vintage: "roster", at: "2024-06-01" }), { table: y24.key });
@@ -209,12 +207,14 @@ export const Cases = casesObject({
     assert.deepEqual(none, { undetermined: "none_settles", tables: [y24.key, y25.key].sort() });
     await declared(CSV.replace("Bolt", "Boat"), vintage("roster", "2025-06-01", "2026-12-31"));
     assert.equal(
-      (await looked(w, tableValidOn, { vintage: "roster", at: "2025-07-01" }) as { undetermined?: string }).undetermined,
+      ((await looked(w, tableValidOn, { vintage: "roster", at: "2025-07-01" })) as { undetermined?: string })
+        .undetermined,
       "several_settle",
     );
     await declared(CSV.replace("Cove", "Cave"), vintage("roster", "2027-01-01", null));
     assert.equal(
-      (await looked(w, tableValidOn, { vintage: "roster", at: "2028-01-01" }) as { undetermined?: string }).undetermined,
+      ((await looked(w, tableValidOn, { vintage: "roster", at: "2028-01-01" })) as { undetermined?: string })
+        .undetermined,
       "vintage_open",
     );
     refusedWith(await act(w, tableValidOn, { vintage: "roster", at: "June" }), "date_malformed");
@@ -231,7 +231,10 @@ export const Cases = casesObject({
 
   "the hypothesis test fills once, before analysis serves its first call": async (s) => {
     const w = await world(s);
-    refusedWith(registerHypothesisTest(w.analysis, () => false), "slot_closed");
+    refusedWith(
+      registerHypothesisTest(w.analysis, () => false),
+      "slot_closed",
+    );
     let fresh: ReturnType<typeof registerHypothesisTest> | null = null;
     await world(s, {
       hypothesisTest: false,

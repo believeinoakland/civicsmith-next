@@ -1,0 +1,172 @@
+// What the assistant proposes in analysis: held apart until a member whose suggestions are on takes it up, performing
+// the act it proposes as the member's own.
+import assert from "node:assert/strict";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  acceptAnalysisProposal,
+  addWorkbook,
+  proposeToAnalysis,
+  readCalculation,
+  readTable,
+  readWorkbook,
+  switchSuggestions,
+} from "../../contract.ts";
+import {
+  act,
+  capture,
+  column,
+  looked,
+  refusedWith,
+  requestId,
+  spreadsheet,
+  table,
+  value,
+  world,
+  wrote,
+  YEAR,
+} from "./support.ts";
+
+const CSV = "office,closed\r\nClerk,yes\r\nPorts,no\r\n";
+const COLUMNS = [column("office"), column("closed")];
+
+export const Cases = casesObject({
+  // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+  // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
+  "a proposal is refused for a member whose suggestions are off, and held apart for one who switched them on": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const types = { types: { table: t.key, columns: [column("office"), column("closed", "boolean")] } };
+    refusedWith(await act(w, proposeToAnalysis, { request: requestId(1), proposal: types }), "suggestions_off");
+    assert.deepEqual(await wrote(w, switchSuggestions, { on: true }), { on: true });
+    assert.deepEqual(await looked(w, proposeToAnalysis, { request: requestId(1), proposal: types }), { held: true });
+    assert.deepEqual(await looked(w, proposeToAnalysis, { request: requestId(2), proposal: types }, w.ctx.assistant), {
+      held: true,
+    });
+    refusedWith(
+      await act(w, proposeToAnalysis, {
+        request: requestId(3),
+        proposal: { types: { table: sha256("x"), columns: [] } },
+      }),
+      "table_unknown",
+    );
+    refusedWith(
+      await act(w, proposeToAnalysis, {
+        request: requestId(3),
+        proposal: { structure: { capture: sha256("x"), extent: { whole: "file" }, header: ["a"] } },
+      }),
+      "capture_unknown",
+    );
+    refusedWith(
+      await act(w, proposeToAnalysis, {
+        request: requestId(3),
+        proposal: { lint: { calculation: "CALC-2026-9999", kind: "error_value", sheet: "S", cell: "A1", words: "w" } },
+      }),
+      "workbook_unknown",
+    );
+    refusedWith(
+      await act(w, proposeToAnalysis, { request: requestId(3), proposal: { figure: "42" } }),
+      "arguments_malformed",
+    );
+    refusedWith(await act(w, switchSuggestions, { on: true }, w.ctx.sessionless), "not_a_member");
+  },
+
+  // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
+  // canon:mm1ddk — The assistant produces no figure from its own knowledge
+  "taking a proposal up performs its act as the member's own: a calculation, a table, or a note against lint": async (
+    s,
+  ) => {
+    const w = await world(s);
+    await wrote(w, switchSuggestions, { on: true });
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const recipe = {
+      recipe: {
+        question: "How many requests?",
+        kind: "count",
+        terms: { counts: "requests", population: null, definition: null, measuresOn: null },
+        period: YEAR,
+        inputs: [{ name: "requests", ref: { table: t.key } }],
+        recipe: {
+          method: "bio-calc/1",
+          inputs: [{ name: "requests", kind: "table" }],
+          steps: [{ as: "n", op: "count", from: "requests" }],
+          output: "n",
+        },
+      },
+    };
+    await looked(w, proposeToAnalysis, { request: requestId(1), proposal: recipe }, w.ctx.assistant);
+    refusedWith(
+      await act(
+        w,
+        acceptAnalysisProposal,
+        { request: requestId(1), taken: { uptake: "as_proposed" } },
+        w.ctx.assistant,
+      ),
+      "assistant_fenced",
+    );
+    const made = (await wrote(w, acceptAnalysisProposal, { request: requestId(1), taken: { uptake: "as_proposed" } }))
+      .made;
+    const calc = await looked(w, readCalculation, { calculation: made as string });
+    assert.deepEqual([calc.by, calc.results.value], ["ann", { figure: { value: "2", sign: "+", precision: "exact" } }]);
+    refusedWith(
+      await act(w, acceptAnalysisProposal, { request: requestId(1), taken: { uptake: "as_proposed" } }),
+      "proposal_unknown",
+    );
+    const types = { types: { table: t.key, columns: [column("office"), column("closed", "boolean")] } };
+    await looked(w, proposeToAnalysis, { request: requestId(2), proposal: types }, w.ctx.assistant);
+    const edited = { types: { table: t.key, columns: [column("office"), column("closed", "integer")] } };
+    const key = (
+      await wrote(w, acceptAnalysisProposal, { request: requestId(2), taken: { uptake: "edited", content: edited } })
+    ).made as string;
+    const typed = await looked(w, readTable, { table: key, after: null, limit: 1 });
+    assert.deepEqual([typed.table.columns[1]?.type, typed.table.undetermined.count], ["integer", 2]);
+    const structure = { structure: { capture: t.capture, extent: { whole: "file" }, header: ["office", "closed"] } };
+    await looked(w, proposeToAnalysis, { request: requestId(3), proposal: structure }, w.ctx.assistant);
+    const plain = (await wrote(w, acceptAnalysisProposal, { request: requestId(3), taken: { uptake: "as_proposed" } }))
+      .made;
+    assert.equal(plain, t.key);
+    const book = (
+      await wrote(w, addWorkbook, {
+        capture: capture(w, spreadsheet([{ name: "M", rows: [[{ text: "#N/A" }]] }])),
+        question: "q",
+        period: YEAR,
+        focus: null,
+      })
+    ).calculation;
+    const lint = {
+      lint: { calculation: book, kind: "error_value", sheet: "M", cell: "A1", words: "the lookup found no row" },
+    };
+    await looked(w, proposeToAnalysis, { request: requestId(4), proposal: lint }, w.ctx.assistant);
+    assert.equal(
+      (await wrote(w, acceptAnalysisProposal, { request: requestId(4), taken: { uptake: "as_proposed" } })).made,
+      null,
+    );
+    assert.deepEqual(
+      (await looked(w, readWorkbook, { calculation: book })).lint[0]?.notes.map((one) => [one.note, one.by]),
+      [["the lookup found no row", "ann"]],
+    );
+    await looked(w, proposeToAnalysis, { request: requestId(5), proposal: types }, w.ctx.assistant);
+    await wrote(w, switchSuggestions, { on: false });
+    refusedWith(
+      await act(w, acceptAnalysisProposal, { request: requestId(5), taken: { uptake: "as_proposed" } }),
+      "proposal_unknown",
+    );
+    refusedWith(
+      await act(w, acceptAnalysisProposal, { request: "nine", taken: { uptake: "as_proposed" } }),
+      "arguments_malformed",
+    );
+    refusedWith(
+      await act(
+        w,
+        acceptAnalysisProposal,
+        { request: requestId(5), taken: { uptake: "as_proposed" } },
+        w.ctx.sessionless,
+      ),
+      "not_a_member",
+    );
+  },
+});

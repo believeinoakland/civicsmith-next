@@ -1,0 +1,329 @@
+// Workbooks: held from a capture as a calculation, bound to their sources, recomputed by the worker's engine or
+// recorded not recomputed here, linted, noted and checked; none of it a gate.
+import assert from "node:assert/strict";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import type { ForeignCode } from "@civicsmith/kernel-ops";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  acceptCalculation,
+  addWorkbook,
+  bindWorkbookInput,
+  type EngineCell,
+  exportCalculation,
+  noteLint,
+  readCalculation,
+  readWorkbook,
+  recomputeWorkbook,
+  recordMethodNote,
+  recordSecondCheck,
+  type SheetEngine,
+  unbindWorkbookInput,
+} from "../../contract.ts";
+import {
+  act,
+  capture,
+  captured,
+  column,
+  looked,
+  PROJECT_A,
+  page,
+  refusedWith,
+  spreadsheet,
+  table,
+  value,
+  type World,
+  world,
+  wrote,
+  YEAR,
+} from "./support.ts";
+
+/** A small model: two inputs, their total, a rate written into a formula, an error left in a cell, and a constant
+ *  below a total's range. */
+const BOOK = () =>
+  spreadsheet([
+    {
+      name: "Model",
+      rows: [
+        [{ number: "100" }, { formula: "SUM(A1:A2)", cached: { number: "300" } }],
+        [{ number: "200" }, { formula: "A1*1.05", cached: { number: "105" } }],
+        [{ number: "7" }, { text: "#DIV/0!" }],
+        [null, { formula: "NOW()", cached: { number: "46000" } }],
+      ],
+    },
+  ]);
+
+/** A fake worker answering each formula cell from the map given, by address, or that it cannot compute it. */
+function worker(values: Readonly<Record<string, string | null>>, refuse: string | null = null): SheetEngine {
+  return {
+    identity: { name: "test-engine", version: "1.0", agreement: null },
+    recompute: async () => {
+      if (refuse !== null) return { ok: false, code: refuse as ForeignCode };
+      const cells: EngineCell[] = Object.entries(values).map(([cell, v]) => ({
+        sheet: "Model",
+        cell,
+        value: v,
+        cannotCompute: v === null ? ("function_unsupported" as ForeignCode) : null,
+      }));
+      return { ok: true, value: cells };
+    },
+  };
+}
+
+/** Holds the model as a workbook, as Ann; answers the calculation. */
+const added = async (w: World, bytes = BOOK(), restricted = false) =>
+  (
+    await wrote(w, addWorkbook, {
+      capture: capture(w, bytes, restricted),
+      question: "What does the model total?",
+      period: YEAR,
+      focus: null,
+    })
+  ).calculation;
+
+export const Cases = casesObject({
+  // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
+  // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
+  // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+  "a workbook is held as a calculation keyed by its capture, linted, its formulas' results undetermined": async (s) => {
+    const w = await world(s);
+    const id = await added(w);
+    const calc = await looked(w, readCalculation, { calculation: id });
+    assert.deepEqual(
+      [calc.engine, calc.kind, calc.recipe, calc.results.value],
+      ["workbook", null, null, { undetermined: { undetermined: true, why: "input_undetermined" } }],
+    );
+    const book = await looked(w, readWorkbook, { calculation: id });
+    assert.equal(book.capture, calc.workbook);
+    assert.deepEqual(book.lint.map((one) => [one.kind, one.cell]).sort(), [
+      ["constant_in_formula", "B2"],
+      ["error_value", "B3"],
+      ["range_short", "B1"],
+    ]);
+    assert.deepEqual(
+      book.grade.inputs.map((one) => [one.name, one.why]),
+      [
+        ["unbound", "testimony"],
+        ["formulas", "engine_unmeasured"],
+      ],
+    );
+    assert.deepEqual(book.grade.grade, { scale: "capture", letter: null });
+    refusedWith(await act(w, exportCalculation, { calculation: id }), "export_refused");
+    const accepted = await wrote(w, acceptCalculation, { calculation: id });
+    assert.equal(accepted.calculation, id);
+  },
+
+  // canon:88xr2y — A live cloud spreadsheet is never an engine
+  "holding a workbook refuses what is not a member's act, a capture unseen or not a workbook, and malformed parts":
+    async (s) => {
+      const w = await world(s);
+      const base = { capture: capture(w, BOOK()), question: "q", period: YEAR, focus: null };
+      refusedWith(await act(w, addWorkbook, base, w.ctx.sessionless), "not_a_member");
+      refusedWith(await act(w, addWorkbook, { ...base, question: " " }), "text_malformed");
+      refusedWith(await act(w, addWorkbook, { ...base, period: { value: "soon" } }), "date_malformed");
+      refusedWith(await act(w, addWorkbook, { ...base, capture: sha256("none") }), "capture_unknown");
+      refusedWith(await act(w, addWorkbook, { ...base, capture: "https://docs.example/sheet" }), "arguments_malformed");
+      refusedWith(await act(w, addWorkbook, { ...base, capture: capture(w, "a,b\r\n1,2\r\n") }), "port_refused");
+      refusedWith(await act(w, addWorkbook, { ...base, focus: PROJECT_A }, w.ctx.bo), "focus_refused");
+    },
+
+  // canon:w8nq59 — A binding ties a rectangle of input cells to a source, and a range holding formulas cannot be bound
+  // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
+  "inputs are bound to a table's range or a figure, compared cell for cell, and withdrawn kept": async (s) => {
+    const w = await world(s);
+    const id = await added(w);
+    const t = value(
+      await table(w, "line,amount\r\nfees,100.00\r\nfines,250\r\n", [column("line"), column("amount", "number")]),
+    ).written;
+    const bound = await wrote(w, bindWorkbookInput, {
+      calculation: id,
+      sheet: "Model",
+      range: "A1:A2",
+      source: { table: t.key, range: "B2:B3" },
+    });
+    assert.deepEqual([bound.sheet, bound.range, bound.withdrawn], ["Model", "A1:A2", null]);
+    const figured = await wrote(w, bindWorkbookInput, {
+      calculation: id,
+      sheet: "Model",
+      range: "A3",
+      source: { figure: { value: "7", sign: "+", precision: "exact" }, cites: page(captured(w)) },
+    });
+    const book = await looked(w, readWorkbook, { calculation: id });
+    assert.deepEqual(book.comparisons, [
+      { binding: bound.id, agree: 1, differ: 1, differing: [{ cell: "A2", held: "200", source: "250" }] },
+      { binding: figured.id, agree: 1, differ: 0, differing: [] },
+    ]);
+    assert.deepEqual(
+      book.grade.inputs.map((one) => [one.name, one.why]),
+      [
+        [bound.id, "derivation_cap"],
+        [figured.id, "derivation_cap"],
+        ["unbound", "testimony"],
+        ["formulas", "engine_unmeasured"],
+      ],
+    );
+    const bind = (over: Record<string, unknown>, ctx = w.ctx.ann) =>
+      act(
+        w,
+        bindWorkbookInput,
+        { calculation: id, sheet: "Model", range: "C1", source: { table: t.key, range: "B2" }, ...over },
+        ctx,
+      );
+    refusedWith(await bind({ range: "B1" }), "range_refused");
+    refusedWith(await bind({ range: "A2:A3" }), "range_refused");
+    refusedWith(await bind({ sheet: "Other" }), "range_refused");
+    refusedWith(await bind({ source: { table: t.key, range: "Z9" } }), "range_refused");
+    refusedWith(await bind({ source: { table: sha256("none"), range: "B2" } }), "table_unknown");
+    refusedWith(
+      await bind(
+        { source: { figure: { value: "1", sign: "+", precision: "exact" }, cites: page(captured(w, true)) } },
+        w.ctx.bo,
+      ),
+      "passage_unknown",
+    );
+    refusedWith(await bind({}, w.ctx.sessionless), "not_a_member");
+    refusedWith(await bind({ calculation: "CALC-2026-9999" }), "workbook_unknown");
+    refusedWith(await bind({ source: "the ledger" }), "arguments_malformed");
+    w.fakes.hypotheses.add("HYP-2026-0001");
+    refusedWith(await bind({ source: { table: "HYP-2026-0001", range: "B2" } }), "hypothesis_cited");
+    const withdrawn = await wrote(w, unbindWorkbookInput, { calculation: id, binding: bound.id, reason: "wrong rows" });
+    assert.equal(withdrawn.withdrawn?.reason, "wrong rows");
+    refusedWith(
+      await act(w, unbindWorkbookInput, { calculation: id, binding: bound.id, reason: "again" }),
+      "binding_withdrawn",
+    );
+    refusedWith(
+      await act(w, unbindWorkbookInput, { calculation: id, binding: figured.id, reason: " " }),
+      "text_malformed",
+    );
+    const after = await looked(w, readWorkbook, { calculation: id });
+    assert.deepEqual([after.bindings.length, after.comparisons.map((one) => one.binding)], [2, [figured.id]]);
+    const untested = await world(s, { hypothesisTest: false });
+    refusedWith(
+      await act(untested, bindWorkbookInput, {
+        calculation: id,
+        sheet: "Model",
+        range: "C1",
+        source: { table: t.key, range: "B2" },
+      }),
+      "hypotheses_unreadable",
+    );
+  },
+
+  // canon:9gak8a — Without the spreadsheet worker, the instance answers that the workbook is not recomputed here, and why
+  // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
+  // canon:3xh66w — A workbook is recomputed only by a member's act, never on a read
+  "with no worker, or one that refuses, a recompute is recorded not recomputed here, with why": async (s) => {
+    const w = await world(s);
+    const id = await added(w);
+    const none = await wrote(w, recomputeWorkbook, { calculation: id });
+    assert.deepEqual(
+      [none.outcome, none.why, none.engine],
+      ["not_recomputed_here", { why: "no_worker", code: null }, null],
+    );
+    const refusing = await world(s, { sheets: worker({}, "workbook_unsupported") });
+    const other = await added(refusing);
+    const refused = await wrote(refusing, recomputeWorkbook, { calculation: other });
+    assert.deepEqual(refused.why, { why: "worker_refused", code: "workbook_unsupported" });
+    assert.equal((await looked(w, readWorkbook, { calculation: id })).recomputes.length, 1);
+    refusedWith(await act(w, recomputeWorkbook, { calculation: id }, w.ctx.sessionless), "not_a_member");
+    refusedWith(await act(w, recomputeWorkbook, { calculation: "CALC-2026-9999" }), "workbook_unknown");
+    const withWorker = await world(s, { sheets: worker({}) });
+    const gone = await added(withWorker);
+    withWorker.fakes.captures.clear();
+    refusedWith(await act(withWorker, recomputeWorkbook, { calculation: gone }), "port_refused");
+  },
+
+  // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
+  // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
+  // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
+  // canon:7maxag — Agreement is agreement between two engines, never called accuracy
+  "the worker's engine recomputes each formula, compared with its cached value, a volatile cell never compared": async (
+    s,
+  ) => {
+    const agreeing = await world(s, { sheets: worker({ B1: "300.0000000001", B2: "105", B4: "1" }) });
+    const one = await wrote(agreeing, recomputeWorkbook, { calculation: await added(agreeing) });
+    assert.deepEqual(
+      [one.outcome, one.counts],
+      ["agrees", { agree: 2, differ: 0, cannotCompute: 0, volatile: 1, staleCache: 0 }],
+    );
+    assert.equal(one.engine?.name, "test-engine");
+    const partial = await world(s, { sheets: worker({ B1: "300", B2: null }) });
+    const two = await wrote(partial, recomputeWorkbook, { calculation: await added(partial) });
+    assert.deepEqual(
+      [two.outcome, two.cannotCompute],
+      ["partial", [{ sheet: "Model", cell: "B2", cause: "function_unsupported" }]],
+    );
+    const differing = await world(s, { sheets: worker({ B1: "301", B2: "105" }) });
+    assert.equal(
+      (await wrote(differing, recomputeWorkbook, { calculation: await added(differing) })).outcome,
+      "differs",
+    );
+  },
+
+  // canon:zwwx4j — A method note states purpose, sources, steps and limitations, each required, and every note is kept
+  // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
+  // canon:2r71bh — Nothing about a workbook is a gate
+  "notes against lint, method notes and second checks are kept, and the author does not check their own": async (s) => {
+    const w = await world(s);
+    const id = await added(w);
+    const noted = await wrote(w, noteLint, {
+      calculation: id,
+      kind: "error_value",
+      sheet: "Model",
+      cell: "B3",
+      note: "left on purpose",
+    });
+    assert.deepEqual(
+      noted.notes.map((one) => one.note),
+      ["left on purpose"],
+    );
+    refusedWith(
+      await act(w, noteLint, { calculation: id, kind: "error_value", sheet: "Model", cell: "A1", note: "n" }),
+      "finding_unknown",
+    );
+    refusedWith(
+      await act(w, noteLint, { calculation: id, kind: "typo", sheet: "Model", cell: "B3", note: "n" }),
+      "vocabulary_unknown",
+    );
+    refusedWith(
+      await act(w, noteLint, { calculation: id, kind: "error_value", sheet: "Model", cell: "B3", note: "" }),
+      "text_malformed",
+    );
+    const parts = { purpose: "p", sources: "s", steps: "t", limitations: "l" };
+    await wrote(w, recordMethodNote, { calculation: id, ...parts });
+    await wrote(w, recordMethodNote, { calculation: id, ...parts, purpose: "p2" });
+    refusedWith(await act(w, recordMethodNote, { calculation: id, ...parts, steps: " " }), "text_malformed");
+    refusedWith(
+      await act(w, recordSecondCheck, { calculation: id, outcome: "agrees", note: null }),
+      "own_check_refused",
+    );
+    refusedWith(
+      await act(w, recordSecondCheck, { calculation: id, outcome: "fine", note: null }, w.ctx.ada),
+      "vocabulary_unknown",
+    );
+    await wrote(w, recordSecondCheck, { calculation: id, outcome: "disagrees", note: "row 2" }, w.ctx.ada);
+    const book = await looked(w, readWorkbook, { calculation: id });
+    assert.deepEqual(
+      [book.methodNotes.map((one) => one.purpose), book.checks.map((one) => [one.outcome, one.by])],
+      [["p", "p2"], [["disagrees", "ada"]]],
+    );
+    refusedWith(await act(w, recordMethodNote, { calculation: id, ...parts }, w.ctx.sessionless), "not_a_member");
+  },
+
+  // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
+  "a workbook whose capture or a bound source a caller may not see is withheld whole": async (s) => {
+    const w = await world(s);
+    const hidden = await added(w, BOOK(), true);
+    refusedWith(await act(w, readWorkbook, { calculation: hidden }, w.ctx.bo), "workbook_unknown");
+    const open = await added(w);
+    await wrote(w, bindWorkbookInput, {
+      calculation: open,
+      sheet: "Model",
+      range: "A3",
+      source: { figure: { value: "7", sign: "+", precision: "exact" }, cites: page(captured(w, true)) },
+    });
+    refusedWith(await act(w, readWorkbook, { calculation: open }, w.ctx.bo), "workbook_unknown");
+    refusedWith(await act(w, readCalculation, { calculation: open }, w.ctx.bo), "calculation_unknown");
+    assert.equal((await looked(w, readWorkbook, { calculation: open })).bindings.length, 1);
+  },
+});

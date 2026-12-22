@@ -5,8 +5,8 @@
 // over them, its capture reader and spreadsheet worker fakes the cases change, its slots filled; and the test
 // jurisdiction Port Ellery.
 import assert from "node:assert/strict";
-import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdictions";
 import { type WriteTable, writeSpreadsheet } from "@civicsmith/found-formats";
+import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdictions";
 import { bindDimensionPackage, createDimensions, dimensionsReader, type Grade } from "@civicsmith/kernel-dimension";
 import {
   declareIdKind,
@@ -110,13 +110,15 @@ import {
 import {
   bindingReader,
   commitmentsReader,
+  declareObligation,
+  linkUse,
   liveDeadlines,
   OBLIGATIONS_PACKAGE,
   OBLIGATIONS_WORK_KINDS,
   type Obligations,
+  registerHypothesisTest as registerObligationsHypothesisTest,
   registerOccurrenceEvidence,
   registerProceedingReader,
-  registerHypothesisTest as registerObligationsHypothesisTest,
   startObligations,
 } from "@civicsmith/substrate-obligations";
 import {
@@ -129,7 +131,12 @@ import {
   registerRosterSource,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
-import { POLICIES_PACKAGE, type Policies, registerTextOriginCheck, startPolicies } from "@civicsmith/substrate-policies";
+import {
+  POLICIES_PACKAGE,
+  type Policies,
+  registerTextOriginCheck,
+  startPolicies,
+} from "@civicsmith/substrate-policies";
 import {
   type Event,
   holdEvent,
@@ -727,19 +734,19 @@ export async function table(
   ctx: CallContext = w.ctx.ann,
 ) {
   return act(
-      w,
-      declareTable,
-      {
-        capture: capture(w, csv),
-        extent: { whole: "file" },
-        columns,
-        header: columns.map((one) => one.name),
-        vintage: null,
-        focus: null,
-        ...over,
-      },
-      ctx,
-    );
+    w,
+    declareTable,
+    {
+      capture: capture(w, csv),
+      extent: { whole: "file" },
+      columns,
+      header: columns.map((one) => one.name),
+      vintage: null,
+      focus: null,
+      ...over,
+    },
+    ctx,
+  );
 }
 
 /** Registers an entity of the kind given and answers its id. */
@@ -775,7 +782,14 @@ export async function payment(
   restricted = false,
   over: Record<string, unknown> = {},
 ): Promise<MoneyFactId> {
-  const side = (entity: string) => ({ stated: true, entity, fund: null, account: null, asWritten: null, identifier: null });
+  const side = (entity: string) => ({
+    stated: true,
+    entity,
+    fund: null,
+    account: null,
+    asWritten: null,
+    identifier: null,
+  });
   return (
     await wrote(w, recordFact, {
       figure,
@@ -838,3 +852,56 @@ export async function targetPolicy(
 /** A request id in the form `kernel/work` makes. */
 export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as WorkRequestId;
 
+/** An office holding a power under an ordinance in force, and events of the kinds given, each a use of the power a
+ *  member linked; answers the office and the events. */
+export async function heldUses(
+  w: World,
+  kinds: readonly string[],
+): Promise<{ readonly clerk: EntityId; readonly events: readonly Event[]; readonly power: string }> {
+  const clerk = await entity(w);
+  const doc = captured(w);
+  const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
+  const n = await wrote(w, declareNorm, {
+    citation: "P.E.B.L. § 12",
+    kind: "ordinance",
+    issuer: { name: "Port Ellery Selectboard" },
+    held: { state: "text", text: [page(doc)] },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: { start: stated("2020-01-01"), end: stated("2099-12-31") },
+    basis: null,
+    supersedes: null,
+    reason: "The selectboard governs the town under it.",
+    inquiry: null,
+    restrictedTo: null,
+    detail: null,
+  });
+  const power = await wrote(w, declareObligation, {
+    fields: {
+      modality: "power",
+      obligor: clerk,
+      obligee: null,
+      actingFor: null,
+      performance: { act: "waive a fee", moneyFacts: [], reaches: [] },
+      source: { kind: "norm", norm: n.id, path: null },
+      commitsTo: null,
+      trigger: { kind: "date", date: day("2026-02-02") },
+      due: { basis: "rule", rule: RULE, office: null },
+      exceptions: [],
+      enforcer: null,
+      observers: [],
+      matter: null,
+      reported: [],
+      delegation: null,
+      reviews: null,
+      focus: null,
+    },
+    clause: "§ 12(1): may waive a fee",
+  });
+  const events: Event[] = [];
+  for (const [i, kind] of kinds.entries()) {
+    const one = await event(w, kind, `2026-02-${String(10 + i).padStart(2, "0")}`, [clerk]);
+    await wrote(w, linkUse, { obligation: power.obligation, event: one.id, linked: true, reason: "it cites § 12" });
+    events.push(one);
+  }
+  return { clerk, events, power: power.obligation };
+}

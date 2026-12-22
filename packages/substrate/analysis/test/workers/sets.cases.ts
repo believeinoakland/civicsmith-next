@@ -2,8 +2,6 @@
 // calculations.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { declareNorm } from "@civicsmith/substrate-norms";
-import { declareObligation, linkUse } from "@civicsmith/substrate-obligations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   createCalculation,
@@ -18,13 +16,11 @@ import {
   act,
   captured,
   day,
-  entity,
-  event,
+  heldUses,
   looked,
   PROJECT_A,
-  page,
-  RULE,
   refusedWith,
+  value,
   type World,
   world,
   wrote,
@@ -79,7 +75,11 @@ export const Cases = casesObject({
       refusedWith(await act(w, freezeSet, { query: "q", ids, focus: PROJECT_A }, w.ctx.bo), "focus_refused");
       refusedWith(await act(w, freezeSet, { query: "q", ids, focus: null }, w.ctx.sessionless), "not_a_member");
       refusedWith(
-        await act(w, freezeSet, { query: "q", ids: Array.from({ length: 100_001 }, (_, i) => `DOC-${i}`), focus: null }),
+        await act(w, freezeSet, {
+          query: "q",
+          ids: Array.from({ length: 100_001 }, (_, i) => `DOC-${i}`),
+          focus: null,
+        }),
         "ids_over",
       );
       w.fakes.hypotheses.add(ids[1] as string);
@@ -115,20 +115,32 @@ export const Cases = casesObject({
       const one = await drawn(w, set.key, 3);
       const again = await drawn(w, set.key, 3);
       assert.deepEqual(again, one);
-      assert.deepEqual([one.n, one.frameSize, one.sample.length, one.method, one.question], [
-        3,
-        6,
-        3,
-        "bio-draw/1",
-        "Was the request answered?",
-      ]);
+      assert.deepEqual(
+        [one.n, one.frameSize, one.sample.length, one.method, one.question],
+        [3, 6, 3, "bio-draw/1", "Was the request answered?"],
+      );
       const other = await drawn(w, set.key, 3, "another seed");
       assert.notEqual(other.key, one.key);
-      refusedWith(await act(w, recordDraw, { set: set.key, n: 7, seed: "s", question: null, focus: null }), "draw_refused");
-      refusedWith(await act(w, recordDraw, { set: set.key, n: 2, seed: "", question: null, focus: null }), "draw_refused");
-      refusedWith(await act(w, recordDraw, { set: sha256("x"), n: 2, seed: "s", question: null, focus: null }), "set_unknown");
-      refusedWith(await act(w, recordDraw, { set: set.key, n: 2, seed: "s", question: " ", focus: null }), "text_malformed");
-      refusedWith(await act(w, recordDraw, { set: set.key, n: 1.5, seed: "s", question: null, focus: null }), "arguments_malformed");
+      refusedWith(
+        await act(w, recordDraw, { set: set.key, n: 7, seed: "s", question: null, focus: null }),
+        "draw_refused",
+      );
+      refusedWith(
+        await act(w, recordDraw, { set: set.key, n: 2, seed: "", question: null, focus: null }),
+        "draw_refused",
+      );
+      refusedWith(
+        await act(w, recordDraw, { set: sha256("x"), n: 2, seed: "s", question: null, focus: null }),
+        "set_unknown",
+      );
+      refusedWith(
+        await act(w, recordDraw, { set: set.key, n: 2, seed: "s", question: " ", focus: null }),
+        "text_malformed",
+      );
+      refusedWith(
+        await act(w, recordDraw, { set: set.key, n: 1.5, seed: "s", question: null, focus: null }),
+        "arguments_malformed",
+      );
       refusedWith(
         await act(w, recordDraw, { set: set.key, n: 2, seed: "s", question: null, focus: PROJECT_A }, w.ctx.bo),
         "focus_refused",
@@ -143,11 +155,14 @@ export const Cases = casesObject({
   // canon:ybe348 — A spot-check visit needs no photo
   "a visit is a member's own testimony about a drawn item, with or without a photo": async (s) => {
     const w = await world(s);
-    const set = await frozen(w, Array.from({ length: 4 }, () => captured(w)));
+    const set = await frozen(
+      w,
+      Array.from({ length: 4 }, () => captured(w)),
+    );
     const d = await drawn(w, set.key, 2);
     const item = d.sample[0] as string;
-    const made = (await visit(w, d.key, item, "yes")) as { ok: true; value: { written: { finding: string; exhibits: [] } } };
-    assert.deepEqual([made.ok, made.value.written.finding, made.value.written.exhibits], [true, "yes", []]);
+    const made = value(await visit(w, d.key, item, "yes")).written;
+    assert.deepEqual([made.finding, made.exhibits, made.by], ["yes", [], "ann"]);
     const notDrawn = set.ids.find((id) => !d.sample.includes(id)) as string;
     refusedWith(await visit(w, d.key, notDrawn, "yes"), "item_not_drawn");
     refusedWith(await visit(w, d.key, item, "yes", w.ctx.ann, "bo"), "testimony_refused");
@@ -156,7 +171,10 @@ export const Cases = casesObject({
     refusedWith(await visit(w, d.key, item, "yes", w.ctx.sessionless), "not_a_member");
     const base = { draw: d.key, item, testimony: captured(w, false, "ann"), finding: "no", exhibits: [] };
     refusedWith(await act(w, recordVisit, { ...base, observedAt: { value: "soon" } }), "date_malformed");
-    refusedWith(await act(w, recordVisit, { ...base, testimony: captured(w, true, "bo") }, w.ctx.bo), "document_unknown");
+    refusedWith(
+      await act(w, recordVisit, { ...base, testimony: captured(w, true, "bo") }, w.ctx.bo),
+      "document_unknown",
+    );
     refusedWith(
       await act(
         w,
@@ -176,7 +194,10 @@ export const Cases = casesObject({
   // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
   "the estimate over visits gives the judged share, its exact interval and what was counted apart": async (s) => {
     const w = await world(s);
-    const set = await frozen(w, Array.from({ length: 20 }, () => captured(w)));
+    const set = await frozen(
+      w,
+      Array.from({ length: 20 }, () => captured(w)),
+    );
     const d = await drawn(w, set.key, 5);
     refusedWith(await act(w, spotCheck, { draw: d.key, confidence: null }), "none_judged");
     const [a, b, c, e] = d.sample as [string, string, string, string, string];
@@ -200,11 +221,14 @@ export const Cases = casesObject({
     const narrow = (await looked(w, spotCheck, { draw: d.key, confidence: "0.5" })).estimate.interval;
     assert.equal(narrow.high - narrow.low <= est.interval.high - est.interval.low, true);
     refusedWith(await act(w, spotCheck, { draw: d.key, confidence: "1.5" }), "arguments_malformed");
-    await act(
-      w,
-      recordVisit,
-      { draw: d.key, item: a, testimony: captured(w, true, "ann"), finding: "yes", exhibits: [], observedAt: null },
-    );
+    await act(w, recordVisit, {
+      draw: d.key,
+      item: a,
+      testimony: captured(w, true, "ann"),
+      finding: "yes",
+      exhibits: [],
+      observedAt: null,
+    });
     refusedWith(await act(w, spotCheck, { draw: d.key, confidence: null }, w.ctx.bo), "set_unknown");
   },
 
@@ -214,49 +238,8 @@ export const Cases = casesObject({
   "a member freezes the held uses of powers into a table, one row per act, each graded by its governing attestation":
     async (s) => {
       const w = await world(s);
-      const clerk = await entity(w);
-      const doc = captured(w);
-      const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
-      const n = await wrote(w, declareNorm, {
-        citation: "P.E.B.L. § 12",
-        kind: "ordinance",
-        issuer: { name: "Port Ellery Selectboard" },
-        held: { state: "text", text: [page(doc)] },
-        copy: { declared: "official", saysOfItself: [], currentThrough: null },
-        period: { start: stated("2020-01-01"), end: stated("2099-12-31") },
-        basis: null,
-        supersedes: null,
-        reason: "The selectboard governs the town under it.",
-        inquiry: null,
-        restrictedTo: null,
-        detail: null,
-      });
-      const power = await wrote(w, declareObligation, {
-        fields: {
-          modality: "power",
-          obligor: clerk,
-          obligee: null,
-          actingFor: null,
-          performance: { act: "waive a fee", moneyFacts: [], reaches: [] },
-          source: { kind: "norm", norm: n.id, path: null },
-          commitsTo: null,
-          trigger: { kind: "date", date: day("2026-02-02") },
-          due: { basis: "rule", rule: RULE, office: null },
-          exceptions: [],
-          enforcer: null,
-          observers: [],
-          matter: null,
-          reported: [],
-          delegation: null,
-          reviews: null,
-          focus: null,
-        },
-        clause: "§ 12(1): may waive a fee",
-      });
-      const waiver = await event(w, "waiver", "2026-02-10", [clerk]);
-      const discretion = await event(w, "discretion", "2026-01-10", [clerk]);
-      for (const one of [waiver, discretion])
-        await wrote(w, linkUse, { obligation: power.obligation, event: one.id, linked: true, reason: "it cites § 12" });
+      const { clerk, events } = await heldUses(w, ["waiver", "discretion"]);
+      const [waiver, discretion] = events;
       const uses = await wrote(w, freezeUses, { office: clerk, from: null, to: null, focus: null });
       assert.deepEqual(uses.table.header, [
         "event",
@@ -276,11 +259,23 @@ export const Cases = casesObject({
       ]);
       assert.deepEqual(uses.grade, { scale: "testimony", letter: "D", author: "ann" });
       const d = await wrote(w, recordDraw, { set: uses.table.key, n: 1, seed: "s", question: null, focus: null });
-      assert.equal([waiver.id, discretion.id].includes(d.sample[0] as never), true);
-      refusedWith(await act(w, freezeUses, { office: "ENT-2026-nothing", from: null, to: null, focus: null }), "entity_unknown");
+      assert.equal([waiver?.id, discretion?.id].includes(d.sample[0] as never), true);
+      refusedWith(
+        await act(w, freezeUses, { office: "ENT-2026-nothing", from: null, to: null, focus: null }),
+        "entity_unknown",
+      );
       refusedWith(await act(w, freezeUses, { office: null, from: "Feb", to: null, focus: null }), "date_malformed");
-      refusedWith(await act(w, freezeUses, { office: null, from: null, to: null, focus: PROJECT_A }, w.ctx.bo), "focus_refused");
-      refusedWith(await act(w, freezeUses, { office: null, from: null, to: null, focus: null }, w.ctx.sessionless), "not_a_member");
-      refusedWith(await act(w, freezeUses, { office: null, from: null, to: null, focus: null }, w.ctx.scheduler), "class_refused");
+      refusedWith(
+        await act(w, freezeUses, { office: null, from: null, to: null, focus: PROJECT_A }, w.ctx.bo),
+        "focus_refused",
+      );
+      refusedWith(
+        await act(w, freezeUses, { office: null, from: null, to: null, focus: null }, w.ctx.sessionless),
+        "not_a_member",
+      );
+      refusedWith(
+        await act(w, freezeUses, { office: null, from: null, to: null, focus: null }, w.ctx.scheduler),
+        "class_refused",
+      );
     },
 });

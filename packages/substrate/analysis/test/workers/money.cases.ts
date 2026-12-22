@@ -85,8 +85,14 @@ export const Cases = casesObject({
       "reason_missing",
     );
     refusedWith(await act(w, writeMoneyFromTable, { binding: binding.key, rows: null, reason: " " }), "text_malformed");
-    refusedWith(await act(w, writeMoneyFromTable, { binding: binding.key, rows: [99], reason: null }), "arguments_malformed");
-    refusedWith(await act(w, writeMoneyFromTable, { binding: sha256("none"), rows: [2], reason: null }), "binding_unknown");
+    refusedWith(
+      await act(w, writeMoneyFromTable, { binding: binding.key, rows: [99], reason: null }),
+      "arguments_malformed",
+    );
+    refusedWith(
+      await act(w, writeMoneyFromTable, { binding: sha256("none"), rows: [2], reason: null }),
+      "binding_unknown",
+    );
     refusedWith(
       await act(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null }, w.ctx.sessionless),
       "not_a_member",
@@ -97,12 +103,10 @@ export const Cases = casesObject({
       reason: "the whole year's ledger",
     });
     const before = await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 });
-    assert.deepEqual([before.done, before.outcomes.items, before.reason, before.rows], [
-      false,
-      [],
-      "the whole year's ledger",
-      null,
-    ]);
+    assert.deepEqual(
+      [before.done, before.outcomes.items, before.reason, before.rows],
+      [false, [], "the whole year's ledger", null],
+    );
     await fireOnce(w);
     const after = await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 });
     assert.equal(after.done, true);

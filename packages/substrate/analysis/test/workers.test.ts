@@ -5,3 +5,7 @@ workersSuite(new URL("./workers/tables.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/calculations.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/money.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/sets.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/patterns.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/workbooks.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/proposals.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/slots.cases.ts", import.meta.url));

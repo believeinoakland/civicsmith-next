@@ -593,7 +593,7 @@ export const Cases = casesObject({
       await supplier(w, town, "V-999");
       await supplier(w, vendor, "V-100");
       const valid = { valid: { from: "2000-01-01", to: "2099-12-31", precision: "day" } };
-      value(await act(w, addIdentifier, { entity: sewer, space: "fund", value: "2310", valid, basis: null }));
+      value(await act(w, addIdentifier, { entity: sewer, space: "vendor", value: "V-2310", valid, basis: null }));
       const row = (n: string, fund: string) => ({
         row: n,
         fields: {
@@ -607,7 +607,7 @@ export const Cases = casesObject({
           payer: "V-999",
           payerSpace: "vendor",
           payerFund: fund,
-          payerFundSpace: "fund",
+          payerFundSpace: "vendor",
           payee: "V-100",
           payeeSpace: "vendor",
         },
@@ -615,9 +615,10 @@ export const Cases = casesObject({
       const [kept, refused] = await wrote(w, writeFactsFromTable, {
         table,
         binding,
-        rows: [row("2", "2310"), row("3", "9999")],
+        rows: [row("2", "V-2310"), row("3", "V-9999")],
       });
       assert.deepEqual(refused, { row: "3", refused: "binding_refused", detail: "payerFund" });
+      assert.deepEqual(kept !== undefined && Object.keys(kept), ["row", "written"], JSON.stringify(kept));
       const fact = kept !== undefined && "written" in kept ? kept.written : "";
       const read = await looked(w, readFact, { fact });
       assert.deepEqual(read.fact.payer.stated ? [read.fact.payer.entity, read.fact.payer.fund] : [], [town, sewer]);
