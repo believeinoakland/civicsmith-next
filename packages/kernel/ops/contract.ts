@@ -29,7 +29,8 @@ import { shapes as shapesImpl } from "./src/shapes.ts";
 // ---- caller classes ----
 
 /** A person's own signed-in session, through the interface. The only class an attested act is delivered by, and the
- *  only one a member acts through: no bearer token in a member's name reaches the ops. */
+ *  only one a member acts through: no bearer token in a member's name reaches the ops. What is read for a member who is
+ *  away is read in this class too, as that member would read it, and reaches no op (`CallContext`'s `away`). */
 // canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 export type InterfaceClass = "interface";
@@ -94,13 +95,20 @@ export type CallerRun = { readonly id: RunId; readonly context: RunSubject };
  *  An assistant's context names the assistant's own credential as the caller and carries the sight of the one it acts
  *  for, narrowed to its run, never more; `run` is the run its credential is for, `null` for a credential that has none
  *  and for every other class. `browser` is the member's own browser's identification, `null` for every class but the
- *  interface's; `country` is where a caller with no credential came from, `null` for every class but the stranger's. A
- *  handler acts on the context it was given and no other: under the assistant's class that context says
- *  the gate was passed, so what the handler calls to answer is part of the call already judged. */
+ *  interface's; `country` is where a caller with no credential came from, `null` for every class but the stranger's.
+ *  `away` says that nobody made the call: the system looks again for the member named, who asked it to, as their
+ *  standing question does. Such a context carries that member's own sight, as it stands, and only reads: it reaches no
+ *  op and is offered none, `kernel/record` writes nothing under it, and `kernel/work` takes no request. Any other
+ *  package that keeps, changes or destroys something for a call must itself refuse one that is `away`, since nothing
+ *  here can; it has no session, which whatever takes a member's own act must ask for. What it may ask of a package is a
+ *  read the package offers as an item of its contract.
+ *  A handler acts on the context it was given and no other: under the assistant's class that context says the gate was
+ *  passed, so what the handler calls to answer is part of the call already judged. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 // canon:86wenk — An AI credential sees no more than the one it acts for
 // canon:ca16ch — The credential that delivers an act decides when the record changes
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
 export type CallContext = Branded<
   {
     readonly caller: Actor;
@@ -111,6 +119,7 @@ export type CallContext = Branded<
     readonly run: CallerRun | null;
     readonly browser: BrowserIdentification | null;
     readonly country: CallerCountry | null;
+    readonly away: boolean;
   },
   "CallContext"
 >;
@@ -143,8 +152,8 @@ export type CallerCountry = Branded<string, "CallerCountry">;
 export const parseCountry: (label: unknown) => CallerCountry | null = parseCountryImpl;
 
 /** The signed-in session that delivered a call, as its credential's owner names it; `null` for a caller that acts
- *  through no session (the scheduler, a stranger, the operator's bearer token, an AI credential). Carried so that the
- *  record can state which session delivered an attested act. */
+ *  through no session (the scheduler, a stranger, the operator's bearer token, an AI credential, a member away).
+ *  Carried so that the record can state which session delivered an attested act. */
 export type SessionId = Branded<string, "SessionId">;
 
 /** A refusal code another package's contract declares, carried where ops cannot name that contract's codes: an op's
@@ -156,20 +165,25 @@ export type ForeignCode = Branded<string, "ForeignCode">;
  *  carries (itself for a session, its principal for an assistant's credential), or `null` when it carries no member's
  *  sight, as the operator's bearer token and an AI credential minted for the team do; the session it was delivered
  *  through, or `null` when it came through none; and, for an AI credential, the run it is for. An AI credential whose
- *  run is absent or `null` has none, and a run named for any other class is ignored. */
+ *  run is absent or `null` has none, and a run named for any other class is ignored. `away` names a member for whom
+ *  nobody signed in, whose context only reads (`CallContext`): one that names a session too, or another class than the
+ *  interface's, is a defect, and admission throws. */
 // canon:4d7cme — A run names its context, a question or a project
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
 export type ResolvedCaller = {
   readonly caller: Actor;
   readonly class: CallerClass;
   readonly actsFor: Actor | null;
   readonly session: SessionId | null;
   readonly run?: CallerRun | null;
+  readonly away?: boolean;
 };
 
 /** Takes a credential as presented, from outside (absent when `undefined`), and returns the caller it names, or one of
  *  its owner's refusal codes `R`. A credential is resolved to its own class: a member's credential never resolves to
  *  the assistant's class, nor the assistant's to a member. No credential resolves to the stranger's class, and a
- *  member's own credential resolves only as a signed-in session: no bearer token in a member's name resolves. */
+ *  member's own credential resolves only as a signed-in session: no bearer token in a member's name resolves. What
+ *  resolves to a member away is no credential of theirs, and nothing a request could carry. */
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 export type ClassResolver<R extends string> = (presented: unknown) => Promise<Outcome<ResolvedCaller, R>>;
 
@@ -258,10 +272,11 @@ export const admitCaller: <R extends string, P extends string>(
   presented: unknown,
 ) => Promise<Outcome<CallContext, AdmissionUnready | R | P>> = admitCallerImpl;
 
-/** Takes a package's hold and a credential that package holds, as presented, and returns the call's context by the
- *  same resolver and producer as `admitCaller`, or refuses with ops' code or theirs, carried as foreign codes since a
+/** Takes a package's hold and a credential that package holds, as presented, and returns the call's context by the same
+ *  resolver and producer as `admitCaller`, or refuses with ops' code or theirs, carried as foreign codes since a
  *  package does not import their owners. The scheduler makes its context here from its own credential, calling on its
- *  own alarm. A context is made nowhere else. */
+ *  own alarm; and the package that asks a member's question again while they are away makes the member's here, each
+ *  time it asks. A context is made nowhere else. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 export const admitPackageCaller: (
   pkg: PackageOps,
@@ -520,8 +535,8 @@ export type OutsideBound = {
 };
 
 /** Why an item is refused, beyond its code: `heldFor`, the code for which a document the caller may see is held out of
- *  use, as `kernel/record` answers it; and `outside`, the bound a cited passage lies outside. They are of the one
- *  document `items` names; an op whose refusal names several states neither. */
+ *  use, or cannot be cited now, as `kernel/record` answers it; and `outside`, the bound a cited passage lies outside.
+ *  They are of the one document `items` names; an op whose refusal names several states neither. */
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type RefusedWhy = { readonly heldFor?: string; readonly outside?: OutsideBound };
 
@@ -604,8 +619,10 @@ export type OpUnprovided = "op_unprovided";
 /** The caller is the assistant and the op is authored. */
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 export type AssistantFenced = "assistant_fenced";
-/** The op is attested and the caller is not a person's own signed-in session. */
+/** The op is attested and the caller is not a person's own signed-in session; or the call was made for a member who is
+ *  away, which reaches no op. */
 // canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
+// canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 export type SessionRequired = "session_required";
 /** The op does not admit the caller's class; the detail names the class. */
 export type ClassRefused = "class_refused";

@@ -9,21 +9,24 @@ import * as contract from "../contract.ts";
 const { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } = contract;
 const { tables } = AI_ACCOUNTS_PACKAGE;
 
+const TRAVEL = ["own_ai", "own_ai_test", "own_ai_test_text", "team_check", "team_check_answer", "team_setting"];
+
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-test("only the team's own settings, its own AIs and their tests travel, to administrators, and each has a reading", () => {
+test("only the team's own settings, the checks it wrote, its own AIs and their tests travel, to administrators, and each has a reading", () => {
   const travelling = tables.filter((table) => table.exportClass !== "never");
-  assert.deepEqual(travelling.map((table) => String(table.name)).sort(), ["own_ai", "own_ai_test", "team_setting"]);
+  assert.deepEqual(travelling.map((table) => String(table.name)).sort(), TRAVEL);
   assert.ok(travelling.every((table) => table.exportClass === "administrators_only"));
   assert.equal(AI_ACCOUNTS_READINGS.owner, AI_ACCOUNTS_PACKAGE.name);
-  assert.deepEqual(Object.keys(AI_ACCOUNTS_READINGS.tables).sort(), ["own_ai", "own_ai_test", "team_setting"]);
+  assert.deepEqual(Object.keys(AI_ACCOUNTS_READINGS.tables).sort(), TRAVEL);
 });
 
-test("a purge clears a project's settings and their history with the project, and nothing else", () => {
+test("a purge clears a project's settings, their history and what was lent to it with the project, and nothing else", () => {
   const cleared = tables.filter((table) => table.purge === "clear");
   assert.deepEqual(
     cleared.map((table) => [String(table.name), String(table.bundleColumn)]),
     [
       ["project_setting", "owner"],
+      ["loan", "project"],
       ["project_change", "owner"],
     ],
   );
@@ -34,7 +37,7 @@ test("every op is a member's own session's to call, and no assistant's", () => {
     (item): item is Op<unknown, JsonValue, string, "look"> =>
       typeof item === "object" && item !== null && "description" in item,
   );
-  assert.equal(ops.length, 42);
+  assert.equal(ops.length, 50);
   for (const op of ops) assert.deepEqual(describeOp(op).classes, ["interface"]);
 });
 

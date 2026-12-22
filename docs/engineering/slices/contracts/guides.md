@@ -10,7 +10,7 @@ In plain words, for Bob (`RULES.md` 4). Each is the contract's proposal.
 2. **Teammates can read your guide before you adopt it for the team.** It is marked as yours. The canon says you may use it at once, not whether others see it.
 3. **A guide is never edited.** A change is a new guide written from the old one, which you adopt again.
 4. **One reading guide is in force for each kind of document.** Yours, if you ask for your own; otherwise the team's, the one adopted last; otherwise Civicsmith's. Yours means any guide you wrote and have not retired, so adopting it for the team never costs you its use. Adopting yours puts a teammate's out of force for the team. The act says whose it displaces, and theirs stays among the team's guides.
-5. **Any contributing member may take a guide out of the team's, with a reason.** It becomes its author's own again, its author keeps using it, and its author can adopt it again. *Provisional until Bob answers question 2.* The canon allows this for a team's rule (`vg80ra`) and says nothing for a guide.
+5. **Any contributing member may take a guide out of the team's, with a reason.** It becomes its author's own again, its author keeps using it, and its author can adopt it again (`xq44j7`; harvest map §6 item 348 (e)). Who last did so, when and why is shown beside the guide, adopted again or not (`GuideShown`).
 6. **Only its author may retire a guide that is not the team's**, with a reason, for good. For another team's copy, only the member who brought it may. The author first takes a guide out of the team's, then retires it.
 7. **Once an author has left the team**, a guide of theirs that is not the team's can be adopted or retired by nobody. This holds if they left before adopting it, and also if a member later takes it out of the team's: that withdrawal is then final. A member writes a new guide from it. A copy whose bringer has left can still be adopted, but not retired.
 8. **You cannot review a guide you wrote.** (`t27grc` speaks of another member's review.) The member who brought another team's copy did not write it, so they may review it, before and after it is adopted.
@@ -23,12 +23,17 @@ In plain words, for Bob (`RULES.md` 4). Each is the contract's proposal.
 15. **Only a guide of the team's can be shared, with a reason**, and Civicsmith sends nothing: the member gives the file on. The reason stays with the team. The file names no member.
 16. **A shared guide for a kind this team's Civicsmith does not know is refused.** The file names the team it says it came from, which nothing proves.
 17. **A draft from a run over a project is seen only by those in the project**, until one of them takes it up. Then the whole team can read it.
-18. **The assistant is not shown members' reviews**, nor a guide that is another member's own.
+18. **The assistant is not shown members' reviews**, nor why a guide was taken out of the team's, nor a guide that is another member's own.
 19. **A guide in your own words for a kind of document** (contracts, letters) works by hand. The assistant does not find it by itself, because nothing recognizes such a document.
 20. **Only a reading guide can be offered for Civicsmith's library.** A procedure guide can go to another team, not to the library: Civicsmith's own are in the profiles.
 21. **Civicsmith's guides cannot be adopted, withdrawn, retired or shared.** A member writes their own from one. Anyone who may contribute can review one.
 22. **At most 20 kinds of document are asked about at once.**
 23. **The assistant always works from its member's own guide where there is one**, and cannot ask to leave it out.
+24. **Any contributing member may expunge what they can read**: a guide's text, a review, the reason for an act, or a proposal, their own or another's, on one of the four grounds (`9vk4q9`, `etn4a5`). It is the authority that release has (`etn4a5`), as for a document (`FOR-BOB-intake.md`). *Against:* one member can remove another's words for good; the act names them.
+25. **An expunged guide is retired for good, for everyone.** It is still listed, with who wrote it and when, only where no purpose or kind is asked for. The team's guide adopted before it is in force again.
+26. **A lawful demand must be of a kind an active profile lists** (`9vk4q9`); any other is refused (`demand_kind_unlisted`). A kind on which profiles differ counts as listed by each. A team with no profile can use the other three grounds.
+27. **While a litigation hold stands, or cannot be told, confidential words stay** (`5qbxm3`): a hold on the project for a proposal from a run over one, any hold in the team for the rest.
+28. **Expunging one text leaves its twin.** A guide taken up from a proposal, and that proposal, are expunged by two acts. The first answers where the same words still stand (`remains`), even to a member who does not see the proposal's project; one who does must expunge it. A file already given to another team is beyond reach.
 
 ## Choices, with tradeoffs
 
@@ -49,6 +54,9 @@ In plain words, for Bob (`RULES.md` 4). Each is the contract's proposal.
 - **A profile's guide is named by profile, kind and digest.** A team's guide written from one records it, and a run can log it. *Cost:* the digest shows that the text has changed, but does not bring the old text back.
 - **Reviews are shown in the order written** (`28aawv`): beside a guide, the latest 20, in that order.
 - **A blank source is `route_unsourced` alone**, so each fault has one code.
+- **Expunged words read as `null`, never as a guide not found.** `Guide.body`, `GuideReview.words` and `GuideAct.reason` are `null` once expunged, and the act that expunged a guide's text stands in its history (`text_expunged`), so an id named elsewhere still says what became of it. The ground is the tombstone's. *Cost:* every reader of a guide must allow for no text.
+- **Reviews and acts are numbered** (`n`), so that an expunging can name one.
+- **A kind with no guide says why** (`vh1bas`): `missing`, it follows a procedure and no active profile holds a guide yet; `none_needed`, every profile that holds the kind says it follows none; `not_given`, no active profile holds the kind. Where profiles differ on whether it follows one, `undetermined` gives each one's word in `says`, and chooses none. *Cost:* a guide only one of them gives is withheld there.
 
 ## Canon coverage
 
@@ -60,6 +68,7 @@ In plain words, for Bob (`RULES.md` 4). Each is the contract's proposal.
 | `gaj5pq` | `CIVICSMITH_GUIDES`, `guidesInForce`, `shareGuide` |
 | `wfft93` | the package; no import of the assistant |
 | `0g18m6`, `vh1bas` | `procedureGuides`, `ProcedureItem`, `ProfileGuides` |
+| `9vk4q9`, `etn4a5`, `5qbxm3`, `5sa174` | `expungeGuideWords`, `GuideWordsItem`, `DemandKindUnlisted`, `WordsExpunged` |
 | `26aehp`, `d4my3b` | `GUIDE_TARGET`, the dry runs, `checkGuide` |
 | `bdshj6` | `GuideOrigin`, `takeInGuide`: integrity only; the signature is question 4 |
 
@@ -71,7 +80,7 @@ One thing is not covered: a signature on a shared guide (question 4). The librar
 - **`slice/action`**: gives the reader of the kinds of action a member can start (`ActionKindReader`: the product's three and the profiles'). It reads routes through `procedureGuides` and states the outcome words `after` uses (`23vax9`).
 - **`slice/filings`**: offers a procedure guide only after the member has chosen the act (`0c0fxw`). It does not hold procedure guides itself.
 - **`kernel/authority`** and **`kernel/instance`**: nothing new; `contributeReader`, `teamReader`.
-- **`found/jurisdictions`**: data owed. No real profile carries a procedure guide yet (survey G, C6). Its strings have no length limit; none is applied to them here.
+- **`found/jurisdictions`**: gives the kinds of lawful demand an expunging may name (`lawful_demands`) and the procedure guides; the first profile has one for every kind that follows a procedure. Its strings have no length limit; none is applied to them here.
 - **`app/plane`**: binds `GUIDE_WORK_KINDS`, gives the readers and fills the slot.
 - **`edge/words`**: the eight document kinds, the codes, the fields of `GuidePlace` and the label `legal_information_not_legal_advice`.
 - **No merged contract changes.**
@@ -83,7 +92,7 @@ One thing is not covered: a signature on a shared guide (question 4). The librar
 
 ## Questions
 
-*Settled on 22 December 2026 (harvest map §6 item 315; `FOR-BOB-level0-sorted.md`): 1, 3 and 4 to 8 as recommended, and folded; the contract did not change. Question 2 is Bob's, and limit 5 stays as it is until he answers. The edge tells a guide's author that teammates can read it (`mwn2ab`).*
+*Settled on 22 December 2026 (harvest map §6 item 315; `FOR-BOB-level0-sorted.md`): 1, 3 and 4 to 8 as recommended, and folded; the contract did not change. Question 2 was Bob's: he answered as recommended the same day (item 348 (e)). The edge tells a guide's author that teammates can read it (`mwn2ab`).*
 
 For Bob (each changes what members see or can do; the contract follows the recommendation meanwhile):
 

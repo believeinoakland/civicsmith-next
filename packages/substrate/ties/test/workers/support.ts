@@ -35,6 +35,7 @@ import {
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
+  type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
 import {
@@ -76,6 +77,7 @@ import {
   projectStore,
   purge,
   registerHoldCheck,
+  type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, registerRoute, type WorkHold, type WorkRequest } from "@civicsmith/kernel-work";
@@ -185,9 +187,10 @@ export const PROJECT_B = id("PRJ-2026-0002");
 
 /** The callers the test resolver knows, by what is presented. */
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
-  ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null },
-  bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: null },
-  ada: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: null },
+  ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
+  bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: "s-2" as SessionId },
+  ada: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
+  sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
   operator: { caller: actor("operator"), class: "operator", actsFor: null, session: null },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
@@ -200,7 +203,9 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
 };
 const EVERY: Sight = { projects: "all", skeleton: [], administers: true };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "assistant" | "operator" | "scheduler", CallContext>>;
+export type Contexts = Readonly<
+  Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "operator" | "scheduler", CallContext>
+>;
 
 /** The capturing package's documents: bundles of one type, team-wide in the corpus scope, which ties' own hold, in the
  *  meaning scope, reads with their edges. */
@@ -453,6 +458,7 @@ export async function world(
     ann: value(await admitCaller(ops, "ann")),
     bo: value(await admitCaller(ops, "bo")),
     ada: value(await admitCaller(ops, "ada")),
+    sessionless: value(await admitCaller(ops, "sessionless")),
     assistant: value(await admitCaller(ops, "assistant")),
     operator: value(await admitCaller(ops, "operator")),
     scheduler: value(await admitCaller(ops, "scheduler")),
@@ -635,3 +641,27 @@ export const ref = (document: string, text: string, page = 0, key: string | null
   key,
   name: null,
 });
+
+/** Ties' own tables, held through a second handle on the world's storage. */
+export const heldApart = (state: DurableObjectState): PackageStore =>
+  value(
+    bindPackage(
+      value(
+        openStore(state.storage, value(parseStoreName("harbor-team")), testClock(), {
+          fill: (bytes) => crypto.getRandomValues(bytes),
+        }),
+      ),
+      TIES_PACKAGE,
+    ),
+  );
+
+/** Writes to Ties' own tables, as only what an earlier release left there, or two acts in one instant, could. */
+export function writing(state: DurableObjectState, write: (tx: Transaction) => void): void {
+  const by = { producedBy: { component: TIES_PACKAGE.name, version: "test" }, actor: actor("ann") };
+  value(
+    transact(heldApart(state), by, (tx) => {
+      write(tx);
+      return { ok: true as const, value: null };
+    }),
+  );
+}

@@ -14,6 +14,7 @@ import type {
   GuideReview,
   GuideShown,
   GuideStanding,
+  GuideWithdrawal,
   LibraryGuide,
   MachineBeginning,
   Page,
@@ -23,9 +24,9 @@ import { withheld } from "./judge.ts";
 import { PAGE_TEXT, REVIEWS_SHOWN } from "./limits.ts";
 import { json, textOrNull } from "./shapes.ts";
 import type { GuidesState } from "./state.ts";
-import { GUIDE, REVIEW, STANDING } from "./tables.ts";
+import { ACT, ACT_REASON, GUIDE, GUIDE_TEXT, REVIEW, REVIEW_WORDS, STANDING } from "./tables.ts";
 
-/** A guide the team holds: its row, joined to where it stands. */
+/** A guide the team holds: its row, joined to its text (`body`, `NULL` once expunged) and to where it stands. */
 export type Held = { readonly held: Row };
 /** A guide of either source. */
 export type Found = Held | { readonly library: LibraryGuide };
@@ -38,7 +39,7 @@ const heldRows = (state: GuidesState, ids: readonly string[]): ReadonlyMap<strin
   new Map(
     state
       .rows(
-        sql`SELECT g.*, s.purpose, s.kind, s.author, s.state, s.by AS placed_by, s.at AS placed_at, s.placed, s.written FROM ${GUIDE} AS g JOIN ${STANDING} AS s ON s.guide = g.id WHERE g.id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`,
+        sql`SELECT g.*, x.body, s.purpose, s.kind, s.author, s.state, s.by AS placed_by, s.at AS placed_at, s.placed, s.written FROM ${GUIDE} AS g JOIN ${STANDING} AS s ON s.guide = g.id LEFT JOIN ${GUIDE_TEXT} AS x ON x.guide = g.id WHERE g.id IN (SELECT value FROM json_each(${JSON.stringify(ids)}))`,
       )
       .map((row) => [String(row.id), row]),
   );
@@ -64,9 +65,9 @@ export function find(state: GuidesState, id: string): Found | null {
 /** Whom a read answers: whose own guides are the caller's, `null` for no one's; and whether it is the assistant. */
 export type Viewer = { readonly own: Actor | null; readonly assistant: boolean };
 
-/** The viewer of a call: a member as themselves; the assistant as the member its run is for, which its run's owner says,
- *  so that no argument can name another. That a call's own run is not answered is a defect: read as a run for the team,
- *  it would give the assistant another guide than its member's, and nothing would say so. */
+/** The viewer of a call: a member as themselves; the assistant as the member its run is for, which its run's owner
+ *  says, so that no argument can name another. That a call's own run is not answered is a defect: read as a run for the
+ *  team, it would give the assistant another guide than its member's, and nothing would say so. */
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
 export async function viewerOf(state: GuidesState, ctx: CallContext): Promise<Viewer> {
   if (ctx.class !== "assistant") return { own: ctx.caller, assistant: false };
@@ -87,8 +88,9 @@ export const told = (viewer: Viewer, found: Found): boolean =>
 
 // ---- a guide as it is answered ----
 
-export const bodyOf = (found: Found): GuideBody =>
-  "library" in found ? found.library.body : json<GuideBody>(found.held.body);
+/** What a guide says, or `null` once that is expunged. */
+export const bodyOf = (found: Found): GuideBody | null =>
+  "library" in found ? found.library.body : found.held.body === null ? null : json<GuideBody>(found.held.body);
 
 export const idOf = (found: Found): Guide["id"] =>
   "library" in found ? found.library.id : (String(found.held.id) as GuideId);
@@ -156,28 +158,46 @@ export function guideOf(state: GuidesState, viewer: Viewer, found: Found): Guide
   };
 }
 
+/** A review from its row joined to its words, which are `NULL` once expunged. */
 export const reviewOf = (row: Row): GuideReview => ({
+  n: Number(row.n),
   by: String(row.by) as Actor,
-  words: String(row.words),
+  words: textOrNull(row.words),
   at: String(row.at) as Instant,
 });
+
+/** The reviews of a guide numbered above `after`, each with its words, at most `most` of them in order. */
+export const reviewRows = (guide: string, after: number, most: number) =>
+  sql`SELECT r.guide, r.n, r.by, r.at, w.words FROM ${REVIEW} AS r LEFT JOIN ${REVIEW_WORDS} AS w ON w.guide = r.guide AND w.n = r.n WHERE r.guide = ${guide} AND r.n > ${after} ORDER BY r.n LIMIT ${most}`;
 
 /** How many reviews a guide has, and the latest of them in the order they were written. */
 // canon:28aawv — The append-only surfaces
 function reviewsOf(state: GuidesState, id: string): NonNullable<GuideShown["reviews"]> {
   const [last] = state.rows(sql`SELECT COALESCE(MAX(n), 0) AS n FROM ${REVIEW} WHERE guide = ${id}`);
   const count = Number(last?.n);
-  const rows = state.rows(sql`SELECT * FROM ${REVIEW} WHERE guide = ${id} AND n > ${count - REVIEWS_SHOWN} ORDER BY n`);
+  const rows = state.rows(reviewRows(id, count - REVIEWS_SHOWN, REVIEWS_SHOWN));
   return { count, latest: rows.map(reviewOf) };
 }
 
-/** A guide as it is shown to the call, with its reviews beside it for a member alone. */
+/** The last act that took a guide out of the team's, or `null` for none. */
+// canon:xq44j7 — Any contributing member may take a reading guide out of the team's, with a reason, and its author may adopt it again
+function withdrawalOf(state: GuidesState, id: string): GuideWithdrawal | null {
+  const [row] = state.rows(
+    sql`SELECT a.by, a.at, r.reason FROM ${ACT} AS a LEFT JOIN ${ACT_REASON} AS r ON r.guide = a.guide AND r.n = a.n WHERE a.guide = ${id} AND a.did = 'withdrawn' ORDER BY a.n DESC LIMIT 1`,
+  );
+  return row === undefined
+    ? null
+    : { by: String(row.by) as Actor, at: String(row.at) as Instant, reason: textOrNull(row.reason) };
+}
+
+/** A guide as it is shown to the call, with what members said of it beside it for a member alone. */
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
 export function shownOf(state: GuidesState, viewer: Viewer, found: Found): GuideShown {
   const guide = guideOf(state, viewer, found);
   return {
     guide,
-    withheldFromAssistant: withheld(guide.body, state.rules),
+    withheldFromAssistant: guide.body === null ? null : withheld(guide.body, state.rules),
+    withdrawn: viewer.assistant ? null : withdrawalOf(state, guide.id),
     reviews: viewer.assistant ? null : reviewsOf(state, guide.id),
   };
 }
@@ -198,19 +218,22 @@ export function giveShown(state: GuidesState, viewer: Viewer, found: Found): Giv
 
 // ---- pages ----
 
-/** What a page takes of each thing it lists: its position, how many characters it holds, and how it is answered. */
-export type Listed<T> = { readonly position: string; readonly size: number; readonly item: () => T };
+/** What a page takes of each thing it lists: its position, and how it is answered. */
+export type Listed<T> = { readonly position: string; readonly item: () => T };
 
-/** The first page of what is listed: at most `limit`, and fewer where they hold more text than a page may. */
-export function pageOf<T>(listed: Iterable<Listed<T>>, limit: number): Page<T> {
+/** The first page of what is listed: at most `limit`, and fewer where they hold more text than a page may. Each is
+ *  measured as it is answered, so that what stands beside a guide counts too. */
+export function pageOf<T extends JsonValue>(listed: Iterable<Listed<T>>, limit: number): Page<T> {
   const items: T[] = [];
   let next: string | null = null;
   let held = 0;
   for (const one of listed) {
-    if (next !== null && (items.length === limit || held + one.size > PAGE_TEXT)) return { items, next };
-    items.push(one.item());
+    if (items.length === limit) return { items, next };
+    const item = one.item();
+    held += JSON.stringify(item).length;
+    if (next !== null && held > PAGE_TEXT) return { items, next };
+    items.push(item);
     next = one.position;
-    held += one.size;
   }
   return { items, next: null };
 }
@@ -233,7 +256,3 @@ export function* inOrder(
     from = Number(last.place);
   }
 }
-
-/** A guide's length as it is held, by which a page is kept within its size. */
-export const sizeOf = (found: Found): number =>
-  "library" in found ? JSON.stringify(found.library.body).length : String(found.held.body).length;

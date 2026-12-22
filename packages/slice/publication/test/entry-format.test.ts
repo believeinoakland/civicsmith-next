@@ -1,7 +1,7 @@
 // The docket entry's text: every kind written and read back, and every way a text from outside is not one.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import {
   DOCKET_ENTRY_MAX,
   DOCKET_FORMAT,
@@ -54,6 +54,15 @@ const BODIES: { readonly [K in EntryBody["kind"]]: readonly Extract<EntryBody, {
     },
   ],
   withdrawal: [{ kind: "withdrawal", ...listed, reason: "We were wrong" }],
+  deletion: [
+    { kind: "deletion", ...listed, ground: { is: "unlawful_to_hold" }, reason: "It showed a child" },
+    {
+      kind: "deletion",
+      ...listed,
+      ground: { is: "court_order", order: { case: "CASE-2026-0b1b2c3d4e5f6a7b" as Id<"CASE">, entry: 2 } },
+      reason: "A judge ordered it",
+    },
+  ],
   standing_granted: [{ kind: "standing_granted", ...listed, holder: "Bo Chen", reason: "It is about his berth" }],
   standing_withdrawn: [{ kind: "standing_withdrawn", ...listed, grant: 1, reason: "The berth is gone" }],
   take_back: [{ kind: "take_back", ...listed, entry: 1, reason: "It was a slip" }],
@@ -73,6 +82,13 @@ const BODIES: { readonly [K in EntryBody["kind"]]: readonly Extract<EntryBody, {
         ],
       },
       says: "A judge ordered it",
+    },
+    {
+      kind: "court_order",
+      ...listed,
+      captured: copy,
+      order: { effect: "delete", parts: [{ part: "edition" }] },
+      says: "A judge ordered it deleted",
     },
     {
       kind: "court_order",
@@ -150,6 +166,10 @@ test("a text that is not an entry is refused at the first field that is not as i
   body({ from: { who: "other", name: "Dee" } }, "body.from.who", { ...response, kind: "statement" } as EntryBody);
   body({ newer: 1 }, "body.newer", BODIES.new_edition[0]);
   body({ whatChanged: [] }, "body.whatChanged", BODIES.new_edition[0]);
+  body({ ground: { is: "confidential" } }, "body.ground.is", BODIES.deletion[0]);
+  body({ ground: { is: "court_order" } }, "body.ground.order", BODIES.deletion[0]);
+  body({ reason: " " }, "body.reason", BODIES.deletion[0]);
+  at(entry(BODIES.deletion[0] as EntryBody, { edition: { through: 2 } }), "edition");
   body({ outcome: "won" }, "body.outcome", BODIES.outcome[0]);
   body({ order: { effect: "seal", parts: [] } }, "body.order.parts", order);
   body({ order: { effect: "seal", parts: [{ part: "file", edition: 1 }] } }, "body.order.parts[0].path", order);

@@ -12,6 +12,7 @@ import {
 } from "@civicsmith/kernel-grammar";
 import type {
   BindingUnusable,
+  CourtOrder,
   DigestMismatch,
   FileAbsent,
   FileHeld,
@@ -21,13 +22,17 @@ import type {
   FilesStand,
   FilesUnavailable,
   FileUpload,
+  GroundIncomplete,
+  PackageName,
   PartMalformed,
   RangeMalformed,
   StoreName,
+  UnlawfulToHold,
   UploadLost,
   UploadMalformed,
 } from "../contract.ts";
-import { parseStoreName } from "./names.ts";
+import { groundComplete } from "./expunge.ts";
+import { packageFolder, parsePackageName, parseStoreName } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 
 // ---- the bucket as the runtime gives it, typed by shape alone ----
@@ -78,18 +83,27 @@ const uploadRefusal = (error: unknown): Refused<UploadLost | FilesUnavailable> =
 
 // ---- the store ----
 
-const KINDS: ReadonlySet<unknown> = new Set<FileKind>(["captured", "published", "derived"]);
+const KINDS: ReadonlySet<unknown> = new Set<FileKind>(["captured", "published", "derived", "imported"]);
+
+// Throws unless the derived files, and those alone, are named with the package that keeps them.
+function assertKept(kind: FileKind, keeper: PackageName | null): void {
+  if (!KINDS.has(kind)) throw new TypeError("a file's kind is unknown");
+  if (kind === "derived" ? !parsePackageName(keeper).ok : keeper !== null)
+    throw new TypeError("a derived file, and no other, is kept by a package");
+}
 
 class FilesState {
   readonly #brand = true;
   readonly bucket: Bucket;
   readonly name: StoreName;
   readonly kind: FileKind;
+  readonly keeper: PackageName | null;
 
-  constructor(bucket: Bucket, name: StoreName, kind: FileKind) {
+  constructor(bucket: Bucket, name: StoreName, kind: FileKind, keeper: PackageName | null) {
     this.bucket = bucket;
     this.name = name;
     this.kind = kind;
+    this.keeper = keeper;
     Object.freeze(this);
   }
 
@@ -102,26 +116,34 @@ class FilesState {
 // The bucket a file store reads and writes, and the key a digest has in it.
 function opened(files: FileStore, digest: Sha256Hex): { readonly bucket: Bucket; readonly key: string } {
   const state = FilesState.of(files);
-  return { bucket: state.bucket, key: fileKey(state.name, state.kind, digest) };
+  return { bucket: state.bucket, key: fileKey(state.name, state.kind, digest, state.keeper) };
 }
 
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
 // canon:ye16js — No instance shares another's file stores
-export function fileKey(name: StoreName, kind: FileKind, digest: Sha256Hex): string {
+export function fileKey(name: StoreName, kind: FileKind, digest: Sha256Hex, keeper: PackageName | null = null): string {
   if (!parseStoreName(name).ok) throw new TypeError("a file's key names no store");
-  if (!KINDS.has(kind)) throw new TypeError("a file's kind is unknown");
+  assertKept(kind, keeper);
   if (!parseSha256(digest).ok) throw new TypeError("a file's key names no digest");
-  return `${name}/${kind}/${digest}`;
+  return keeper === null ? `${name}/${kind}/${digest}` : `${name}/${kind}/${packageFolder(keeper)}/${digest}`;
 }
 
-export function openFiles(binding: unknown, name: StoreName, kind: FileKind): Outcome<FileStore, BindingUnusable> {
-  if (!parseStoreName(name).ok || !KINDS.has(kind)) throw new TypeError("a file store has a team's name and a kind");
+export function openFiles(
+  binding: unknown,
+  name: StoreName,
+  kind: FileKind,
+  keeper: PackageName | null = null,
+): Outcome<FileStore, BindingUnusable> {
+  if (!parseStoreName(name).ok) throw new TypeError("a file store has a team's name");
+  assertKept(kind, keeper);
   const bucket = asBucket(binding);
   if (bucket === null) return refuse("binding_unusable");
-  return accept(new FilesState(bucket, name, kind) as unknown as FileStore);
+  return accept(new FilesState(bucket, name, kind, keeper) as unknown as FileStore);
 }
 
 export const fileKindOf = (files: FileStore): FileKind => FilesState.of(files).kind;
+
+export const fileKeeperOf = (files: FileStore): PackageName | null => FilesState.of(files).keeper;
 
 // ---- putting ----
 
@@ -302,13 +324,8 @@ export async function readFile(
 
 // ---- removing ----
 
-// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-export async function deleteFile(
-  files: FileStore,
-  digest: Sha256Hex,
-): Promise<Outcome<boolean, FilesStand | FilesUnavailable>> {
+async function removed(files: FileStore, digest: Sha256Hex): Promise<Outcome<boolean, FilesUnavailable>> {
   const { bucket, key } = opened(files, digest);
-  if (FilesState.of(files).kind === "published") return refuse("files_stand");
   try {
     const held = (await bucket.head(key)) !== null;
     if (held) await bucket.delete(key);
@@ -316,4 +333,21 @@ export async function deleteFile(
   } catch {
     return refuse("files_unavailable");
   }
+}
+
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+export const deleteFile = async (
+  files: FileStore,
+  digest: Sha256Hex,
+): Promise<Outcome<boolean, FilesStand | FilesUnavailable>> =>
+  FilesState.of(files).kind === "published" ? refuse("files_stand") : removed(files, digest);
+
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export async function deletePublishedFile(
+  files: FileStore,
+  digest: Sha256Hex,
+  ground: UnlawfulToHold | CourtOrder,
+): Promise<Outcome<boolean, GroundIncomplete | FilesUnavailable>> {
+  if (FilesState.of(files).kind !== "published") throw new TypeError("only a published file is deleted for a ground");
+  return groundComplete(ground) ? removed(files, digest) : refuse("ground_incomplete");
 }

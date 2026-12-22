@@ -2,10 +2,10 @@
 // trust begins an export, takes every declared table page by page, the markers of removed rows and the files the rows
 // name, has its manifest made, checks the copy against it, takes again what the check finds torn, and completes it,
 // which seals the manifest checked. Sender and receiver check a copy by the same pure functions, trusting nothing it
-// says of itself. What never travels is named, never left out in silence, and nothing is told of its rows. Every export
-// is logged as it begins, before a row leaves, where administrators read it. An export can also be rendered in open
-// standards for events, people and money. Its own tables live in the head. Rebuilding the published record needs none
-// of this: anyone does it from what was published.
+// says of itself. What never travels is named, never left out in silence, and nothing is told of its rows but to the
+// member who wrote them. Every export is logged as it begins, before a row leaves, where administrators read it. An
+// export can also be rendered in open standards for events, people and money. Its own tables live in the head.
+// Rebuilding the published record needs none of this: anyone does it from what was published.
 
 import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
@@ -21,6 +21,8 @@ import type {
   FileStore,
   FilesUnavailable,
   HeadScope,
+  HistoryEntry,
+  IdFloor,
   NeverExported,
   OwnerReadings,
   PackageDeclaration,
@@ -28,15 +30,18 @@ import type {
   PackageStore,
   PublishedFiles,
   Row,
+  RowNames,
   RowsWithheld,
   Scope,
   TableName,
+  TableReading,
   TableUnknown,
 } from "@civicsmith/kernel-store";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { Money } from "@civicsmith/substrate-money";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
+import { fromBase64 as fromBase64Impl, toBase64 as toBase64Impl } from "./src/base64.ts";
 import {
   EXPORT_DAYS as EXPORT_DAYSImpl,
   EXPORT_FORM as EXPORT_FORMImpl,
@@ -61,6 +66,7 @@ import {
   exportLog as exportLogImpl,
   exportNotices as exportNoticesImpl,
   exportProgress as exportProgressImpl,
+  leftOutNotices as leftOutNoticesImpl,
   makeManifest as makeManifestImpl,
   manifestPart as manifestPartImpl,
   takeFile as takeFileImpl,
@@ -70,13 +76,22 @@ import {
 } from "./src/declare.ts";
 import { readMarkers as readMarkersImpl, readPage as readPageImpl } from "./src/page.ts";
 import { RENDERING_FORMATS as RENDERING_FORMATSImpl } from "./src/render.ts";
+import { namesOf as namesOfImpl } from "./src/said.ts";
 import { startExport as startExportImpl } from "./src/start.ts";
 import {
   readingsUnready as readingsUnreadyImpl,
+  registerLeftOut as registerLeftOutImpl,
   registerOwnerReadings as registerOwnerReadingsImpl,
 } from "./src/state.ts";
 import { EXPORT_READINGS as EXPORT_READINGSImpl } from "./src/tables.ts";
-import { verifyExport as verifyExportImpl } from "./src/verify.ts";
+import {
+  countEntries as countEntriesImpl,
+  isWholeHistory as isWholeHistoryImpl,
+  readManifest as readManifestImpl,
+  readManifestPart as readManifestPartImpl,
+  rowsInOrder as rowsInOrderImpl,
+  verifyExport as verifyExportImpl,
+} from "./src/verify.ts";
 
 // ---- binding ----
 
@@ -138,9 +153,40 @@ export const registerOwnerReadings: (
   readings: OwnerReadings,
 ) => Outcome<true, ReadingsRegistered | SlotClosed> = registerOwnerReadingsImpl;
 
-/** Why a table's reading is not ready: its rows travel and no reading states it; or a reading is stated under that name
- *  and the owner declares no table of that name whose rows travel. */
-export type ReadingFault = "unstated" | "undeclared";
+// ---- what is left out of what members wrote ----
+
+/** What an export leaves out of what members wrote, by a code: leads their authors have shared with no project. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export type LeftOutCode = "private_leads";
+
+/** What a package leaves out of every export though it is some member's own, as its owner's contract offers it: the
+ *  owner; the code; the table, one of the owner's whose rows travel and are only added to, which settle what an export
+ *  carries and what it leaves out; and the count of a member's left out, which takes the member and instants and returns, for each in
+ *  their order, how much of theirs that table would have left out then. The export asks it for the caller alone. */
+export type OwnerLeavesOut = {
+  readonly owner: PackageName;
+  readonly what: LeftOutCode;
+  readonly table: string;
+  readonly of: (member: Actor, at: readonly Instant[]) => readonly number[];
+};
+
+/** That owner's entry for that code is already registered. */
+export type LeftOutRegistered = "left_out_registered";
+
+/** Takes the handle and what a package leaves out, and registers it. The composition root registers one for every
+ *  package whose contract offers one. No export begins while the package a `LeftOutCode` is of has tables here and has
+ *  not registered it (`readingsUnready`), so that nothing is left out unsaid. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export const registerLeftOut: (
+  exporting: Exporting,
+  leavesOut: OwnerLeavesOut,
+) => Outcome<true, LeftOutRegistered | SlotClosed> = registerLeftOutImpl;
+
+/** Why a table's reading is not ready: its rows travel and no reading states it; or a reading is stated under that
+ *  name, or something left out is settled by it (`OwnerLeavesOut`), and the owner declares no table of that name whose
+ *  rows travel; or its owner leaves out something members wrote and has not registered it (`registerLeftOut`), said of
+ *  each of its tables whose rows travel. */
+export type ReadingFault = "unstated" | "undeclared" | "left_out_unregistered";
 
 /** Takes the handle and returns every table whose reading is not ready, those of a package with no readings registered
  *  included. While any is, no export begins and none is completed, since a file its rows name would be left out in
@@ -213,12 +259,18 @@ export const FILES_LISTED: 1000 = FILES_LISTEDImpl;
 /** The bytes of a file one call hands over, save its last: 4 MiB. */
 export const FILE_RANGE_BYTES: 4_194_304 = FILE_RANGE_BYTESImpl;
 
-/** A declared table as an export states it. Its rows are carried, marked with their class; or it can be rebuilt, and
+/** A declared table as an export states it. Its rows are carried, marked with their class, in the shape the step of its
+ *  migrations left them in; or it can be rebuilt, and
  *  carries only what it is rebuilt from; or its rows never leave, and nothing more is said of it, neither whether it
  *  holds any nor whether one was removed. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export type TableStated = { readonly scope: Scope; readonly owner: PackageName; readonly table: TableName } & (
-  | { readonly carried: "rows"; readonly class: Exported | AdministratorsOnly; readonly key: readonly string[] }
+  | {
+      readonly carried: "rows";
+      readonly class: Exported | AdministratorsOnly;
+      readonly step: number;
+      readonly key: readonly string[];
+    }
   | {
       readonly carried: "rule";
       readonly class: Exported | AdministratorsOnly;
@@ -460,14 +512,26 @@ export type ExportCounts = {
   readonly filesAbsent: number;
 };
 
+/** What an export says it leaves out of what members wrote: by whose rule, and what. It is said of every export, so it
+ *  tells neither whether the team held any nor how much. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export type LeftOut = { readonly owner: PackageName; readonly what: LeftOutCode };
+
+/** The same as a manifest states it: a copy a later release took may state a code that is no `LeftOutCode` here. */
+// canon:k0cnxx — A team can leave
+export type LeftOutStated = { readonly owner: PackageName; readonly what: string };
+
 /** An export's manifest: its form and id, the producing team (`null` where none is recorded), the component that made
- *  it, when the export began and the manifest was made, every table declared when it was made, its counts, and its
- *  parts, each by its number of entries and its fingerprint. The parts list every page and file; the manifest
- *  fingerprints the parts, so its own fingerprint stands for the whole. */
+ *  it, when the export began and the manifest was made, every table declared when it was made, what it leaves out of
+ *  what members wrote (`leftOut`, which only a manifest made before exports said it lacks), the numbers from which a copy put back issues sequential ids, so that it issues none a second
+ *  time (`exportIdFloors`), its counts, and its parts, each by its number of entries and its fingerprint. The parts
+ *  list every page and file; the manifest fingerprints the parts, so its own fingerprint stands for the whole. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
 // canon:m86wyg — A write names the version of the component that produced it
+// canon:bj5zn3 — An id is unique within one instance and never reissued
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 export type ExportManifest = {
   readonly form: typeof EXPORT_FORM;
   readonly export: ExportId;
@@ -476,6 +540,8 @@ export type ExportManifest = {
   readonly began: Instant;
   readonly made: Instant;
   readonly tables: readonly TableStated[];
+  readonly leftOut?: readonly LeftOutStated[];
+  readonly ids: readonly IdFloor[];
   readonly counts: ExportCounts;
   readonly parts: readonly { readonly entries: number; readonly fingerprint: Sha256Hex }[];
 };
@@ -580,6 +646,34 @@ export const exportNotices: Op<
   "look"
 > = exportNoticesImpl;
 
+// ---- what a member is told ----
+
+/** One export that left out something of the caller's, as they are told: its id, when it began and when it ends; and
+ *  what it left out of theirs, with how much, and when what it carries was settled: the instant the last page of the
+ *  table that settles it was read. That is `null` until the table is taken to its end, and again while it is to be taken
+ *  again: what is counted then is what would be left out now, or was when the export ended, and what the caller shares
+ *  meanwhile still leaves. What they share at the very instant it is settled may be counted and leave all the same.
+ *  Neither the operator's reason nor anything of another member's is told. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export type LeftOutNotice = {
+  readonly export: ExportId;
+  readonly began: Instant;
+  readonly ends: Instant;
+  readonly leftOut: readonly (LeftOut & { readonly count: number; readonly settled: Instant | null })[];
+};
+
+/** Takes nothing, and answers the caller the exports that left out something they wrote, newest first, each from the
+ *  moment it begins, at most `NOTICES_MAX`; and whether there are more of those. A member nothing was left out of is
+ *  answered with none, whether or not an export was taken. Exports taken from an earlier copy of the record, before it
+ *  was put back here, are not among them. Admits a member's own session, whether or not they administer. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export const leftOutNotices: Op<
+  Record<never, never>,
+  { readonly notices: readonly LeftOutNotice[]; readonly bound: typeof NOTICES_MAX; readonly more: boolean },
+  never,
+  "look"
+> = leftOutNoticesImpl;
+
 // ---- checking a copy ----
 //
 // Pure: no store, no call and no clock, so that the program that takes an export, a receiving copy and a stranger's
@@ -621,6 +715,13 @@ export const readMarkers: (
   entry: MarkersEntry,
   body: string,
 ) => Outcome<readonly ExportedTombstone[], PageMalformed | PageAltered | PageMisplaced> = readMarkersImpl;
+
+/** Takes bytes, and returns them as the base64 a page and a file's range are written in: padded, on one line. */
+export const toBase64: (bytes: Uint8Array) => string = toBase64Impl;
+
+/** Takes a text, and returns the bytes it spells exactly as `toBase64` writes them, or `null` where it is no such
+ *  text. */
+export const fromBase64: (text: string) => Uint8Array | null = fromBase64Impl;
 
 /** The copy does not hold it. */
 export type CopyLacks = "copy_lacks";
@@ -796,6 +897,54 @@ export type CheckGiven = {
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
 export const verifyExport: (given: CheckGiven) => Promise<Outcome<ExportVerdict, CopyUnreadable>> = verifyExportImpl;
 
+// ---- the parts of a check ----
+//
+// What `verifyExport` judges by, for a receiver that takes a copy in piece by piece and cannot hold what a whole check
+// keeps in memory. Pure, as it is.
+
+/** Takes a value from outside, and returns it as a manifest with the fingerprint derived from it, or refuses it; one of
+ *  a form not read here is refused with its fingerprint. */
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const readManifest: (
+  value: unknown,
+) => Outcome<
+  { readonly manifest: ExportManifest; readonly fingerprint: Sha256Hex },
+  ManifestMalformed | FormUnknown,
+  { readonly fingerprint?: Sha256Hex }
+> = readManifestImpl;
+
+/** Takes a manifest, a part's number and its body, and returns the entries it lists, or refuses a body that is not the
+ *  one the manifest fingerprints. */
+export const readManifestPart: (
+  manifest: ExportManifest,
+  part: number,
+  body: unknown,
+) => Outcome<readonly ManifestEntry[], PartFault> = readManifestPartImpl;
+
+/** Takes entries, and returns how much they list. */
+export const countEntries: (entries: Iterable<ManifestEntry>) => Omit<ExportCounts, "tables"> = countEntriesImpl;
+
+/** Takes the key a table states, a page's rows and what the page before it answered as `last` (`null` for the first),
+ *  and returns how many of the rows are `row_misplaced`, and the mark of the last row for the page after. */
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+export const rowsInOrder: (
+  key: readonly string[],
+  rows: readonly Row[],
+  after: string | null,
+) => { readonly misplaced: number; readonly last: string | null } = rowsInOrderImpl;
+
+/** Takes a table's reading, a row and its scope, and returns what the row says, or `null` where its owner cannot read
+ *  it. Never throws. */
+export const namesOf: (reading: TableReading, row: Row, scope: Scope) => RowNames | null = namesOfImpl;
+
+/** Takes the entries of one item's history and those it is said to stand at, and returns whether they are whole: not
+ *  `history_broken`. */
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const isWholeHistory: (
+  entries: readonly Pick<HistoryEntry, "entry" | "place" | "base">[],
+  standsAt: readonly string[],
+) => boolean = isWholeHistoryImpl;
+
 // ---- renderings in open standards ----
 
 /** A format an export is rendered in: events, as FollowTheMoney or an object-centric event log; people and
@@ -844,7 +993,8 @@ export type RenderingPart = {
  *  no member's declared tie; and none withdrawn. Every item carries the id of the record it comes from, and its
  *  citation: the passage, row or fact it rests on, or that it rests on a member's testimony, with the attestation's id
  *  and never the member. A field the record does not hold is left out, never filled, and a period or date not stated is
- *  so. A code stands as its code.
+ *  so. An event put off, whose new day is not known, is given no day in the standard's own fields; the day it held
+ *  stands beside them, with that it was put off. A code stands as its code.
  *
  *  No home address or phone number is rendered: a person's address, contact and locality are never read for it; a place
  *  or a party held only in a document's words is left out, and so is every parcel, since any of them may be a home, and

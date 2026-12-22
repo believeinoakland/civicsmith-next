@@ -13,16 +13,20 @@ import {
 } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
+import { noteUnnamed } from "./account.ts";
 import * as acts from "./acts.ts";
 import { aiAttention, markAttentionSeen } from "./attention.ts";
 import { costOf, count, credential, end, trouble } from "./calls.ts";
+import { answerCheck, removeCheck, requireCheck, writeCheck } from "./checks.ts";
 import { choose, estimate, others, wantsSuggestions } from "./choose.ts";
 import * as connecting from "./connect.ts";
 import { type Declared, OPS } from "./declare.ts";
 import { chooseToExplore, chooseToTest } from "./explore.ts";
+import { endLoan, lendAccount } from "./loans.ts";
 import * as looks from "./looks.ts";
 import { accept, must } from "./outcome.ts";
 import * as own from "./own-ai.ts";
+import { rankAccounts } from "./ranking.ts";
 import { keptNow } from "./settings.ts";
 import { AiState } from "./state.ts";
 import { listConsumer, upkeepConsumer } from "./upkeep.ts";
@@ -64,13 +68,20 @@ export function startAiAccounts(
     provide(OPS.answerExploring, acts.answerExploring),
     provide(OPS.setAccountAis, acts.setAccountAis),
     provide(OPS.openAccount, acts.openAccount),
+    provide(OPS.lendAccount, lendAccount),
+    provide(OPS.endLoan, endLoan),
     provide(OPS.clearStop, acts.clearStop),
     provide(OPS.orderAccounts, acts.orderAccounts),
+    provide(OPS.rankAccounts, rankAccounts),
     provide(OPS.addTeamAccount, acts.addTeamAccount),
     provide(OPS.allowAis, acts.allowAis),
     provide(OPS.preferAi, acts.preferAi),
-    provide(OPS.requireCheck, acts.requireCheck),
+    provide(OPS.requireCheck, requireCheck),
+    provide(OPS.writeCheck, writeCheck),
+    provide(OPS.removeCheck, removeCheck),
+    provide(OPS.answerCheck, answerCheck),
     provide(OPS.setLimits, acts.setLimits),
+    provide(OPS.payPastFree, acts.payPastFree),
     provide(OPS.keepFromAi, acts.keepFromAi),
     provide(OPS.agreeToRecipient, acts.agreeToRecipient),
     provide(OPS.markAttentionSeen, markAttentionSeen),
@@ -91,6 +102,7 @@ export function startAiAccounts(
     provide(OPS.aiAttention, aiAttention),
     provide(OPS.estimateTest, own.estimateTest),
     provide(OPS.aiTests, own.aiTests),
+    provide(OPS.aiTestHolds, own.aiTestHolds),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;
@@ -101,6 +113,7 @@ export function startAiAccounts(
   }
   for (const consumer of [listConsumer(state), upkeepConsumer(state)])
     must(registerConsumer(start.scheduler, consumer), `the consumer ${consumer.name}`);
+  noteUnnamed(state);
   const held: object = state;
   return accept(held as C.AiAccountsRoot);
 }
@@ -135,7 +148,7 @@ export function accountsForWork(root: C.AiAccountsRoot): C.AccountsForWork {
     estimate: (ctx, steps) => estimate(state, ctx, steps),
     credential: (ctx, hold) => credential(state, ctx, hold),
     count: (made) => count(state, made),
-    trouble: (hold, what) => trouble(state, hold, what),
+    trouble: (hold, connecting, what) => trouble(state, hold, connecting, what),
     end: (hold) => end(state, hold),
     costOf: (act) => costOf(state, act),
   } satisfies C.AccountsForWork);

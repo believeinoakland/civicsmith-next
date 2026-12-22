@@ -1,6 +1,6 @@
 // State changes: a transition legal for the bundle's machine at its stamp, with its reason, written into the
 // document's front matter through the one write path.
-import { type Id, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
+import { frontMatterCarries, type Id, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type {
@@ -50,13 +50,13 @@ export function changeState(
   { readonly citedBy?: readonly Id<string>[]; readonly findings?: readonly Finding[]; readonly live?: VersionKey }
 > {
   const hold = Hold.of(given);
-  const reach = writeReach(hold, tx);
+  const reach = writeReach(hold, tx, ctx);
   const live = liveOf(hold, reach, ctx, change.bundle);
   if (live === null) return refuse("bundle_unknown");
   const type = hold.pkg.types.get(live.row.type);
   if (type === undefined) return refuse("type_not_owned");
   if (change.base !== live.row.version) return refuse("base_stale", { live: live.row.version });
-  if (!isOneSentence(change.reason)) return refuse("reason_missing");
+  if (!isOneSentence(change.reason) || !frontMatterCarries(change.reason)) return refuse("reason_missing");
   const machine = type.schema(live.row.stamp)?.machine;
   const from = live.view.state;
   const transition = machine?.transitions.find((edge) => edge.from === from && edge.to === change.to);

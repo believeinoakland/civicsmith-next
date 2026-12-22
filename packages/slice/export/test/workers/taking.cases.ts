@@ -91,6 +91,7 @@ export const Cases = casesObject({
         table: "audit",
         carried: "rows",
         class: "administrators_only",
+        step: 1,
         key: ["id"],
       });
       assert.deepEqual(probe.get("cache"), {
@@ -354,7 +355,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = await world(s, env);
-    const { exportLog: _, exportNotices: __, ...rest } = contract;
+    const { exportLog: _, exportNotices: __, leftOutNotices: ___, ...rest } = contract;
     const taking = Object.values(rest).filter(
       (one): one is typeof beginExport => typeof one === "object" && one !== null && "description" in one,
     );

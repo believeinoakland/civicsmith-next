@@ -95,9 +95,9 @@ export const entry = (n: number, base: string | null, more: Loose = {}): Loose =
 
 export const draft = (): Draft => ({
   tables: [
-    { ...place, table: "told", carried: "rows", class: "exported", key: ["id"] },
-    { ...place, table: "files", carried: "rows", class: "exported", key: ["id"] },
-    { ...place, table: "audit", carried: "rows", class: "administrators_only", key: ["id"] },
+    { ...place, table: "told", carried: "rows", class: "exported", step: 1, key: ["id"] },
+    { ...place, table: "files", carried: "rows", class: "exported", step: 1, key: ["id"] },
+    { ...place, table: "audit", carried: "rows", class: "administrators_only", step: 1, key: ["id"] },
     { ...place, table: "secret", carried: "none", class: "never" },
     { ...place, table: "cache", carried: "rule", class: "exported", derivedFrom: ["told"] },
   ],
@@ -173,6 +173,8 @@ export function written(from: Draft): Written {
     began: "2026-12-22T09:30:00.000Z",
     made: "2026-12-22T10:30:00.000Z",
     tables: from.tables,
+    leftOut: [{ owner: OWNER, what: "private_leads" }],
+    ids: [{ prefix: "DOC", year: 2026, from: 101 }],
     counts: {
       tables: from.tables.length,
       pages: listed.length,

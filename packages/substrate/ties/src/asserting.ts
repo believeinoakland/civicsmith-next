@@ -25,7 +25,7 @@ import type { AssertArgs, AssertedArgs, ConnectionsOfArgs, WithdrawArgs } from "
 import { derivationCut } from "./derive.ts";
 import { accept, refuse } from "./outcome.ts";
 import { memberText, PROSE_MAX } from "./shapes.ts";
-import { runIn, type TiesState } from "./state.ts";
+import { isMember, runIn, type TiesState } from "./state.ts";
 import { CONNECTION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -59,7 +59,7 @@ export async function assertRun(
   | HypothesesUnreadable
 > {
   if (args.nature !== "referential" && args.nature !== "temporal") return refuse("arguments_malformed");
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   const test = state.hypothesis;
   if (test === null) return refuse("hypotheses_unreadable");
   const memo = new Map<string, boolean>();
@@ -80,9 +80,9 @@ export async function assertRun(
       tx,
       sql`SELECT * FROM ${CONNECTION} WHERE kind = ${kind} AND pair_key = ${pairKey} AND author = ${ctx.caller} AND withdrawn_at IS NULL`,
     );
-    if (held !== undefined) return accept(connectionOf(state, held));
+    if (held !== undefined) return accept(connectionOf(state, ctx, held));
     const at = state.now();
-    const id = writeConnection(tx, {
+    const id = writeConnection(state, tx, {
       kind,
       from: args.from,
       to: args.to,
@@ -95,7 +95,7 @@ export async function assertRun(
     });
     const [row] = runIn(tx, sql`SELECT * FROM ${CONNECTION} WHERE id = ${id}`);
     if (row === undefined) throw new TypeError("ties: a connection written was not read back");
-    return accept(connectionOf(state, row));
+    return accept(connectionOf(state, ctx, row));
   });
 }
 
@@ -115,7 +115,7 @@ export async function withdrawRun(
   { readonly connection: RelationshipId },
   ArgumentsMalformed | NotAMember | ConnectionUnknown | NotTheAuthor | TextMalformed
 > {
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   const held = standingConnection(state, ctx, args.connection, kinds);
   if (held === null) return refuse("connection_unknown");
   const author = held.assertedBy.by === "member" ? held.assertedBy.member : null;

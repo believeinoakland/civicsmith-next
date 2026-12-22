@@ -179,6 +179,8 @@ export type BoundNames = {
     | "reference_hops"
     | "cmap_ranges"
     | "image_placements"
+    /** The links one range of a PDF gathers before it ends. */
+    | "range_links"
     | "info_string";
   readonly image:
     | "pixels"
@@ -234,7 +236,8 @@ export type BoundNames = {
   readonly acquisition: "odf_digest_bytes" | "large_fetch_bytes";
   readonly case: "copy_now_bytes";
   readonly monitoring: "docket_read_bytes";
-  readonly following: "portal_parse_bytes";
+  /** `sitemap_entries`: the most entries one sitemap, or one index of sitemaps, is read with. */
+  readonly following: "portal_parse_bytes" | "sitemap_entries";
   readonly office: /** A DOCX, PPTX, ODT or ODP file's own size. */
     | "bytes"
     | "entries"

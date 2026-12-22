@@ -30,7 +30,9 @@ import type {
   PackageStore,
   Transaction,
 } from "@civicsmith/kernel-store";
+import { isCutBack as isCutBackImpl } from "./src/address.ts";
 import { captureUnstated as captureUnstatedImpl } from "./src/checks.ts";
+import { cutReceiptAddress as cutReceiptAddressImpl } from "./src/cut.ts";
 import { determineAuthority as determineAuthorityImpl } from "./src/determine.ts";
 import { registerActReader as registerActReaderImpl } from "./src/direction.ts";
 import { expungeDocument as expungeDocumentImpl } from "./src/expunge.ts";
@@ -48,6 +50,7 @@ import {
   registerBytes as registerBytesImpl,
   registeredHomes as registeredHomesImpl,
 } from "./src/register.ts";
+import { removalHolders as removalHoldersImpl, removedElsewhere as removedElsewhereImpl } from "./src/removals.ts";
 import { startProvenance as startProvenanceImpl } from "./src/start.ts";
 import { PROVENANCE_PACKAGE as PROVENANCE_PACKAGEImpl } from "./src/tables.ts";
 import { weightOf as weightOfImpl } from "./src/weight.ts";
@@ -407,13 +410,16 @@ export type ContentAuthority = Determined | Undetermined;
  *  whether it was fetched; how the fetch was made (`null` when it was not fetched); where received material came from
  *  (`null` when it was not received); the chain of hops the system built; the instant of receipt, which proves the
  *  bytes existed then; the actor that captured it and its class; the kind of evidence; and the content authority
- *  assigned at capture. A file cut from a container has its container's `fetched`, `fetch` and `source`, and a page's
+ *  assigned at capture. `addressCut` says that the address the capture came at was cut back since (`cutReceiptAddress`):
+ *  its locators and `retrievedFrom` then state the shorter one, which says where it came from and names no one document.
+ *  A file cut from a container has its container's `fetched`, `fetch` and `source`, and a page's
  *  part its page's fetch. A record made in person has neither `fetch` nor `source`, and nor has a redacted copy. Every
  *  item that answers a receipt answers it as the call may see it: what directed its fetch is withheld as
  *  `registerActReader` says. */
 // canon:pspvfz — Provenance
 // canon:hpw9ba — The capturing member is never recorded as the source
 // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type Receipt = {
   readonly capture: Sha256Hex;
   readonly document: Id<string>;
@@ -427,6 +433,7 @@ export type Receipt = {
   readonly class: CallerClass;
   readonly evidence: EvidenceClass;
   readonly authority: ContentAuthority;
+  readonly addressCut: boolean;
 };
 
 /** The document given for the unpacked capture's container is no home of the container, or has no receipt of it the
@@ -520,7 +527,9 @@ export const receiptsOf: (provenance: Provenance, ctx: CallContext, capture: Sha
 
 /** Takes provenance's handle, the call's context, a source address, a position to read after (0 for the start) and a
  *  limit, and returns the receipts of captures of the document at that address, whatever address each was actually
- *  fetched from, that the context may see, oldest first, with the position to read the next page after. */
+ *  fetched from, that the context may see, oldest first, with the position to read the next page after. A receipt whose
+ *  address was cut back is at no address, the shorter one included: two that share it are no versions of each other. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const receiptsAt: (
   provenance: Provenance,
   ctx: CallContext,
@@ -528,6 +537,59 @@ export const receiptsAt: (
   after: number,
   limit: number,
 ) => { readonly receipts: readonly Receipt[]; readonly next: number } = receiptsAtImpl;
+
+// ---- an address cut back ----
+
+/** The act is not a member's own: the context's class is not the interface's. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export type CutUnauthored = "cut_unauthored";
+
+/** An address to cut back: the arrivals that came at it, each by its document and the instant of its receipt, the
+ *  shorter address they are kept under from now on, and what the litigation hold's check answered of the whole store
+ *  (`kernel/store`'s `askHold`), since one act may reach several documents. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export type ReceiptCut = {
+  readonly arrivals: readonly { readonly document: Id<string>; readonly at: Instant }[];
+  readonly kept: string;
+  readonly hold: HoldAnswer;
+};
+
+/** Takes an address and a shorter one, and answers whether the shorter is that address cut back: of the same host, its
+ *  path where the address' own begins, with nothing after its path, however either is spelled and over whichever scheme,
+ *  one given without its scheme included; or the very address itself. Of a text that is no web address it is where that
+ *  text begins, short of any `?` or `#`. Every place that cuts one address back holds to this one rule. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const isCutBack: (address: string, kept: string) => boolean = isCutBackImpl;
+
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the context of
+ *  the member's own call and a cut, and puts the shorter address in the place of the longer in each receipt given, and
+ *  in each receipt of a file cut from it that was built from this arrival's receipt, at any depth, one cut back by itself
+ *  before included, unless what that one was left is shorter still: in the locators of its hops, where a file's inner
+ *  path still follows it, where an address that names no host stands whole as an origin's name, and as the address actually fetched, whatever that was, since where the longer
+ *  led may hold the same words. All else a receipt states stays, its number too; or refuses, writing nothing. Every
+ *  other receipt keeps its address, another arrival of the same document or of the same bytes included: which arrivals
+ *  a mark reaches is the caller's to say. One given that has no receipt, or whose receipt states no address, is passed
+ *  over, and a second cut may cut further. A file whose container is gone is given itself. The address a page's part
+ *  came at is its own arrival's, never its page's. Where the shorter address is the receipt's own already, only what it
+ *  was fetched from is cut, and it stays at its address.
+ *
+ *  The longer address is destroyed as an expunging on the confidential ground destroys, so while a hold stands, or it
+ *  cannot be told whether one does, it is refused; and it is made through the store's `expunge`, so a tombstone of that
+ *  ground names each receipt by its number, beside the row that took its place. A shorter address that is not the
+ *  receipt's own cut back (`isCutBack`) is a defect and throws, so nothing lengthens one already cut; and so is an answer
+ *  asked of one bundle when a receipt of another is given.
+ *  Internal: it applies no sight, and answers nothing of what it reached. It works only when the caller's transaction is
+ *  open in provenance's scope: passing any other is a defect and throws. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+// canon:p832q6 — No transaction spans two scopes
+export const cutReceiptAddress: (
+  provenance: Provenance,
+  tx: Transaction,
+  ctx: CallContext,
+  cut: ReceiptCut,
+) => Outcome<true, CutUnauthored | HoldInPlace | HoldUnknown> = cutReceiptAddressImpl;
 
 // ---- what a publication must state ----
 
@@ -770,21 +832,30 @@ export type DocumentExpunging = {
   readonly hold: HoldAnswer;
 };
 
+/** The number of one removal of one capture's bytes from a document while other documents were still their homes. It is
+ *  given once, and tells how many there were, so it is never answered to a member. */
+// canon:m3nb22 — A count is a disclosure
+export type RemovalNumber = Branded<number, "RemovalNumber">;
+
 /** What an expunging answers: the digests of the captures and the parts its rows named that no row left names, whose
  *  bytes the caller then removes from the store of captured files (`kernel/store`'s `deleteFile`), so that bytes
  *  another document is a home of stay, which an answer to the member says only as far as they may see that one; and the
  *  documents cut from it, directly or through a container inside it, whose receipts still state its hops and its giver,
  *  each to be expunged itself where those may not be held either. Only those the caller may see are named: one it may
- *  not see is not mentioned, so an empty list says that the caller sees none. */
+ *  not see is not mentioned, so an empty list says that the caller sees none. `removals` has one number for each capture
+ *  of the document that other documents are homes of still, whoever may see those (`removalHolders`): it is for the
+ *  calling package alone. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type DocumentExpunged = {
   readonly expunged: "document";
   readonly bytes: readonly Sha256Hex[];
   readonly cutFrom: readonly Id<string>[];
+  readonly removals: readonly RemovalNumber[];
 };
 
-/** The expunging is not a member's own act: the context's class is not the interface's. */
+/** The expunging is not a member's own act, in their own session. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungingUnauthored = "expunging_unauthored";
 /** The document is still in the live record: its register row is what keeps its bytes from a second home of its sight,
@@ -805,7 +876,9 @@ export type DocumentUnheld = "document_unheld";
  *  keeps the holds tells those owed word of it (`kernel/store`'s `expunge`): neither this nor the caller's op does. A
  *  file cut from the document as a container is a document of its own: its receipts, which state the container's hops
  *  and giver, go only when it is expunged itself, and the answer names it. A redacted copy of the document stays, and
- *  states the original's digest. Another document of the same bytes stays with its own rows. A number a removed row
+ *  states the original's digest. Another document of the same bytes stays with its own rows, and beside each that is a
+ *  home of them it is kept that they were removed elsewhere, on what ground and when, and never from which document
+ *  (`removedElsewhere`); on the confidential ground, also which projects that document was limited to. A number a removed row
  *  held is given to no later one, so a reader of the pages and the feed misses nothing. It works only when the caller's
  *  transaction is open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a
  *  defect and throws. */
@@ -823,6 +896,39 @@ export const expungeDocument: (
   DocumentExpunged,
   ExpungingUnauthored | DocumentUnheld | DocumentLive | GroundIncomplete | HoldInPlace | HoldUnknown
 > = expungeDocumentImpl;
+
+/** That bytes a document is a home of were removed from another home: the capture, the ground alone, without the order
+ *  or the demand it named, and the day, by UTC, as `YYYY-MM-DD`. Nothing else of the removal or of the other home is
+ *  told: not which it was, that it was limited, who brought it in or who removed it. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export type RemovedElsewhere = {
+  readonly capture: Sha256Hex;
+  readonly ground: ExpungeGround["ground"];
+  readonly on: string;
+};
+
+/** Takes provenance's handle, the call's context and a document, and returns the removals from other homes of the bytes
+ *  that document was a home of then and is still, the first first, as the context may be told of them: none of a
+ *  document it may not see; on the confidential ground, only one from a document that was open to the team, or limited
+ *  to projects of which the context sees one, and none of the latter to a call from which some project's material is
+ *  kept away; on the other three grounds, each. Bytes homed after a removal are not told of it. A document that holds
+ *  the bytes otherwise, as an archive holds its files, is not a home of them, and nothing is said of it here. Which of
+ *  those who see the document may act on it, and so are told, is the caller's to say. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+export const removedElsewhere: (
+  provenance: Provenance,
+  ctx: CallContext,
+  document: Id<string>,
+) => readonly RemovedElsewhere[] = removedElsewhereImpl;
+
+/** Takes provenance's handle and the number of a removal, and returns the documents that were homes of its bytes then
+ *  and are still; none once each was purged or expunged, when nothing of the removal is kept here any more, so that
+ *  what a caller keeps beside it can go too. Internal: it applies no sight. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const removalHolders: (provenance: Provenance, removal: RemovalNumber) => readonly Id<string>[] =
+  removalHoldersImpl;
 
 // ---- weight ----
 

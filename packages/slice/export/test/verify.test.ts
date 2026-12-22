@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { type ExportCopy, FINDINGS_MAX, verifyExport } from "../contract.ts";
+import { type ExportCopy, FINDINGS_MAX, readManifest, verifyExport } from "../contract.ts";
 import {
   check,
   codes,
@@ -68,6 +68,30 @@ test("a manifest missing, not one, of another form, or not the one fingerprinted
     from.manifest = (manifest) => ({ ...manifest, note: "trust me" });
   });
   assert.deepEqual(codes(await check(extra)), ["manifest_malformed"]);
+  // canon:bj5zn3 — An id is unique within one instance and never reissued
+  for (const ids of [undefined, [{ prefix: "DOC", year: 2026, from: 0 }], [{ prefix: "DOC", year: 2026 }]]) {
+    const unnumbered = changed((from) => {
+      from.manifest = ({ ids: _, ...manifest }) => (ids === undefined ? manifest : { ...manifest, ids });
+    });
+    assert.deepEqual(codes(await check(unnumbered)), ["manifest_malformed"]);
+  }
+  // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+  const leaving = (leftOut: unknown) =>
+    changed((from) => {
+      from.manifest = ({ leftOut: _, ...manifest }) =>
+        leftOut === undefined ? manifest : { ...manifest, leftOut: leftOut as never };
+    });
+  const owner = "@civicsmith/slice-probe";
+  for (const leftOut of [null, ["private_leads"], [{ owner }], [{ owner, what: "Two words" }]])
+    assert.deepEqual(codes(await check(leaving(leftOut))), ["manifest_malformed"]);
+  // canon:k0cnxx — A team can leave
+  for (const leftOut of [undefined, [{ owner, what: "nothing_much" }]]) {
+    const other = leaving(leftOut);
+    assert.equal((await check(other)).verdict, "verified", "a copy of an earlier release, and of a later one, is read");
+    const given = await other.copy.manifest();
+    const read = readManifest(given.ok ? given.value : null);
+    assert.deepEqual(read.ok && read.value.manifest.leftOut, leftOut);
+  }
   const later = changed((from) => {
     from.manifest = () => ({ form: 2, whatever: true });
   });
@@ -419,6 +443,7 @@ test("a marker accounts for the history and the text of the row it stands for, a
     by: "ann",
     at: "2026-12-22T09:30:00.000Z",
     exportClass: "exported",
+    project: null,
     ...more,
   });
   const torn = (markers: object[]) =>

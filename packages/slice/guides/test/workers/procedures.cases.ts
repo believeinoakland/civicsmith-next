@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import { get, notYetReread } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { adoptGuide, type Given, type ProfileGuide, procedureGuides, withdrawGuide } from "../../contract.ts";
+import {
+  adoptGuide,
+  expungeGuideWords,
+  type Given,
+  type ProfileGuide,
+  procedureGuides,
+  withdrawGuide,
+} from "../../contract.ts";
 import {
   act,
   ask,
@@ -54,7 +61,7 @@ export const Cases = casesObject({
               items: ITEMS,
               status: "researched",
               withheldFromAssistant: null,
-              bases: [{ profile: ELLERY, basis: "TEST" }],
+              bases: [{ profile: ELLERY, basis: "TEST", confirmBy: null }],
             },
           },
         },
@@ -62,15 +69,69 @@ export const Cases = casesObject({
       });
     },
 
-  "a kind no guide is for is answered as not given, with an empty page": async (state) => {
-    const w = await world(state);
-    for (const action of ["records_request", "no_such_kind", ""]) {
-      const answered = await look(w, "ann", procedureGuides, { action, own: true, after: null, limit: 1 });
-      assert.deepEqual([answered.profiles, answered.team], [{ state: "not_given" }, { items: [], next: null }]);
-    }
-    w.now.profiles = [];
-    assert.deepEqual((await guides(w, "ann")).profiles, { state: "not_given" });
-  },
+  // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+  "a kind that follows a procedure and has no guide is missing one, apart from a kind that needs none or no profile holds":
+    async (state) => {
+      const w = await world(state);
+      const kinds = (get(ELLERY) as unknown as { action_kinds: readonly { kind: string }[] }).action_kinds;
+      const none = kinds.find(({ kind }) => kind !== COMPLAINT && kind !== "records_request")?.kind;
+      w.now.profiles = [
+        profile("test-none", (copy) => {
+          copy.action_kinds.find((one: any) => one.kind === none).procedure = "none";
+        }),
+      ];
+      for (const [action, expected] of [
+        ["records_request", "missing"],
+        [String(none), "none_needed"],
+        ["no_such_kind", "not_given"],
+        ["", "not_given"],
+      ] as const)
+        for (const who of ["ann", "annRun"] as const) {
+          const answered = await look(w, who, procedureGuides, { action, own: true, after: null, limit: 1 });
+          assert.deepEqual(
+            [answered.profiles, answered.team],
+            [{ state: expected }, { items: [], next: null }],
+            action,
+          );
+        }
+      w.now.profiles = [];
+      assert.deepEqual((await guides(w, "ann")).profiles, { state: "not_given" });
+    },
+
+  // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+  // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+  "profiles that differ on whether a kind follows a procedure are answered with what each says, and none is chosen":
+    async (state) => {
+      const w = await world(state);
+      const says = (id: string, change: (copy: { [section: string]: any }) => void = () => {}) =>
+        profile(id, (copy) => {
+          copy.action_kinds.find((one: any) => one.kind === COMPLAINT).procedure = "none";
+          copy.procedure_guides = [];
+          change(copy);
+        });
+      w.now.profiles = [ELLERY, says("test-none")];
+      const said = [
+        { profile: ELLERY, procedure: "followed", basis: "TEST" },
+        { profile: "test-none", procedure: "none", basis: "TEST" },
+      ];
+      assert.deepEqual((await guides(w, "ann")).profiles, { state: "undetermined", guides: [], says: said });
+      const other = profile("test-other", (copy) => copy.procedure_guides[0].items.reverse());
+      w.now.profiles = [ELLERY, says("test-none"), other];
+      const { profiles } = await guides(w, "ann");
+      if (profiles.state !== "undetermined") assert.fail(profiles.state);
+      assert.deepEqual(
+        profiles.guides.map((guide) => given(guide).ref.profile),
+        [ELLERY, "test-other"],
+      );
+      assert.deepEqual(
+        profiles.says.map((one) => [one.profile, one.procedure]),
+        [
+          [ELLERY, "followed"],
+          ["test-none", "none"],
+          ["test-other", "followed"],
+        ],
+      );
+    },
 
   // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
   "profiles that agree give one guide with each one's basis; where they disagree each one's is shown and none chosen":
@@ -78,14 +139,15 @@ export const Cases = casesObject({
       const w = await world(state);
       const same = profile("test-same", (copy) => {
         copy.procedure_guides[0].basis = notYetReread;
+        copy.procedure_guides[0].confirm_by = "2027-03-01";
       });
       w.now.profiles = [ELLERY, same];
       const agreed = (await guides(w, "ann")).profiles;
       if (agreed.state !== "held") assert.fail(agreed.state);
       const one = given(agreed.guide);
       assert.deepEqual(one.bases, [
-        { profile: ELLERY, basis: "TEST" },
-        { profile: "test-same", basis: notYetReread },
+        { profile: ELLERY, basis: "TEST", confirmBy: null },
+        { profile: "test-same", basis: notYetReread, confirmBy: "2027-03-01" },
       ]);
       const other = profile("test-other", (copy) => copy.procedure_guides[0].items.reverse());
       const ruled = profile("test-ruled", (copy) => {
@@ -94,6 +156,7 @@ export const Cases = casesObject({
       w.now.profiles = [other, ELLERY, same, ruled];
       const { profiles } = await guides(w, "ann");
       if (profiles.state !== "undetermined") assert.fail(profiles.state);
+      assert.deepEqual(profiles.says, [], "that it follows a procedure is agreed");
       const all = profiles.guides.map((guide: Given<ProfileGuide>) => given(guide));
       assert.deepEqual(
         all.map((guide) => [guide.ref.profile, guide.status, guide.bases.map((basis) => basis.profile)]),
@@ -102,6 +165,11 @@ export const Cases = casesObject({
           [ELLERY, "researched", [ELLERY, "test-same"]],
           ["test-ruled", "ruled", ["test-ruled"]],
         ],
+      );
+      assert.deepEqual(
+        all[1]?.bases.map((basis) => basis.confirmBy),
+        [null, "2027-03-01"],
+        "each keeps its own date",
       );
       assert.deepEqual(all[0]?.items, [...ITEMS].reverse());
       assert.equal(all[1]?.ref.digest, one.ref.digest);
@@ -222,5 +290,16 @@ export const Cases = casesObject({
     // Another member's own guide is no position of the caller's, and the assistant is not told that it is there.
     for (const who of ["bo", "boRun", "teamRun"] as const) await bad(who, after);
     assert.equal((await guides(w, "ann", { own: true, after })).team.items.length, 1);
+    // One made for another kind stays so once the guides' texts, and their kinds with them, are expunged.
+    const { items } = (await look(w, "ann", procedureGuides, { action: records, own: true, after: null, limit: 2 }))
+      .team;
+    for (const one of items)
+      await act(w, "ann", expungeGuideWords, {
+        item: { guide: given(one).guide.id },
+        ground: { ground: "unlawful_to_hold" },
+      });
+    await bad("ann", elsewhere);
+    const still = await look(w, "ann", procedureGuides, { action: records, own: true, after: elsewhere, limit });
+    assert.deepEqual(still.team, { items: [], next: null }, "and still goes on for its own");
   },
 });

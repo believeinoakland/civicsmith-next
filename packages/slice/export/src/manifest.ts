@@ -9,7 +9,7 @@ import {
   sha256,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { append, type Scope, sql } from "@civicsmith/kernel-store";
+import { append, exportIdFloors, type Scope, sql } from "@civicsmith/kernel-store";
 import type {
   ExportCounts,
   ExportEnded,
@@ -18,6 +18,7 @@ import type {
   ExportIncomplete,
   ExportManifest,
   ExportUnknown,
+  LeftOut,
   ManifestEntry,
   ManifestOther,
   ManifestUnmade,
@@ -50,7 +51,7 @@ import { SCOPES } from "./shapes.ts";
 import { type ExportState, PRODUCED_BY, type Query, unreadyIn } from "./state.ts";
 import { COMPLETIONS, FILES, MANIFEST_PARTS, PAGES, PARTS, RENDERED, RUNS } from "./tables.ts";
 import { dropPages, settle } from "./take.ts";
-import { countsOf } from "./verify.ts";
+import { countEntries } from "./verify.ts";
 
 type Carried = TableStated & { readonly carried: "rows" };
 const carriedOf = (tables: readonly TableStated[]): readonly Carried[] =>
@@ -209,10 +210,16 @@ function madeOf(query: Query, run: Run): Made | null {
   return { manifest: JSON.parse(String(row.manifest)) as ExportManifest, fingerprint: row.fingerprint as Sha256Hex };
 }
 
-/** The manifest that stands, where it states the tables declared now. */
-function standing(query: Query, run: Run, tables: readonly TableStated[]): Made | null {
+/** The manifest that stands, where it states the tables declared, and what is left out, as they are now. */
+function standing(query: Query, run: Run, tables: readonly TableStated[], leftOut: readonly LeftOut[]): Made | null {
   const made = madeOf(query, run);
-  return made !== null && canonicalJson(made.manifest.tables) === canonicalJson(tables) ? made : null;
+  if (made === null) return null;
+  const { tables: stated, leftOut: said } = made.manifest;
+  const isStated =
+    canonicalJson(stated) === canonicalJson(tables) &&
+    said !== undefined &&
+    canonicalJson(said) === canonicalJson(leftOut);
+  return isStated ? made : null;
 }
 
 /** Judges whether everything stands to be made into a manifest or sealed, and answers every table declared now. */
@@ -241,7 +248,7 @@ export function makeManifestRun(
     if (run.completed !== null) return accept(must(sealedOf(query, run), "a sealed manifest"));
     const tables = ready(state, query, run);
     if (!tables.ok) return tables;
-    const stands = standing(query, run, tables.value);
+    const stands = standing(query, run, tables.value, state.leftOut());
     return accept(stands ?? make(state, query, run, tables.value));
   });
 }
@@ -262,7 +269,7 @@ function make(state: ExportState, query: Query, run: Run, tables: readonly Table
     const body = canonicalJson(batch as readonly JsonValue[]);
     query(sql`INSERT INTO ${MANIFEST_PARTS} (export, part, body) VALUES (${run.export}, ${parts.length}, ${body})`);
     parts.push({ entries: batch.length, fingerprint: sha256(body) });
-    const counted = countsOf(0, batch);
+    const counted = countEntries(batch);
     for (const name of Object.keys(partial) as (keyof typeof partial)[]) partial[name] += counted[name];
     batch = [];
   };
@@ -279,6 +286,9 @@ function make(state: ExportState, query: Query, run: Run, tables: readonly Table
     began: run.began,
     made: state.now(),
     tables,
+    // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+    leftOut: state.leftOut(),
+    ids: exportIdFloors(state.start.exporter),
     counts: { tables: tables.length, ...partial },
     parts,
   };
@@ -309,7 +319,7 @@ export function completeExportRun(
     }
     const tables = ready(state, query, run);
     if (!tables.ok) return tables;
-    const made = standing(query, run, tables.value);
+    const made = standing(query, run, tables.value, state.leftOut());
     if (made === null) return refuse("manifest_unmade");
     if (made.fingerprint !== args.fingerprint) return refuse("manifest_other");
     const completed = state.now();

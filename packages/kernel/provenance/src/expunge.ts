@@ -22,16 +22,18 @@ import type {
 } from "../contract.ts";
 import { documentProject, Kernel, runIn, seenBy, visible } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
+import { couldSee, keepRemovals } from "./removals.ts";
 import { listingOf, projectOf, text } from "./rows.ts";
-import { DETERMINATIONS, DIRECTIONS, GIVERS, PARTS, RAISED, RECEIPTS, REGISTER } from "./tables.ts";
+import { DETERMINATIONS, DIRECTIONS, GIVERS, PARTS, RAISED, RECEIPTS, REGISTER, REMOVALS } from "./tables.ts";
 
 /** Every table that holds rows of a document, each keyed by it in its `document` column. */
-const OF_A_DOCUMENT = [REGISTER, PARTS, RECEIPTS, GIVERS, DIRECTIONS, DETERMINATIONS, RAISED] as const;
+const OF_A_DOCUMENT = [REGISTER, PARTS, RECEIPTS, GIVERS, DIRECTIONS, DETERMINATIONS, RAISED, REMOVALS] as const;
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:p832q6 — No transaction spans two scopes
 export function expungeDocument(
   provenance: Provenance,
@@ -44,12 +46,13 @@ export function expungeDocument(
 > {
   const kernel = Kernel.of(provenance);
   const own = joinTransaction(tx, kernel.store);
-  if (ctx.class !== "interface") return refuse("expunging_unauthored");
+  if (ctx.class !== "interface" || ctx.session === null) return refuse("expunging_unauthored");
   if (!seesRows(kernel, own, ctx, document)) return refuse("document_unheld");
   // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
   if (documentProject(kernel, ctx, document) !== null) return refuse("document_live");
   const { captures, parts } = digestsNamed(own, document);
   const first = firstHomed(own, document);
+  const seenBefore = couldSee(kernel, own, ctx, document, ground);
   for (const table of OF_A_DOCUMENT) {
     if (runIn(own, sql`SELECT 1 AS held FROM ${table} WHERE document = ${document} LIMIT 1`).length === 0) continue;
     const removed = expunge(own, table, { document }, ground, ctx.caller, hold);
@@ -63,7 +66,15 @@ export function expungeDocument(
   const still = stillNamed(own, named);
   const bytes = named.filter((digest) => !still.has(digest)).sort();
   const cutFrom = documentsCut(kernel, own, ctx, document, first);
-  return accept(Object.freeze({ expunged: "document", bytes: Object.freeze(bytes), cutFrom: Object.freeze(cutFrom) }));
+  const removals = keepRemovals(kernel, own, captures, ground, seenBefore);
+  return accept(
+    Object.freeze({
+      expunged: "document",
+      bytes: Object.freeze(bytes),
+      cutFrom: Object.freeze(cutFrom),
+      removals: Object.freeze(removals),
+    }),
+  );
 }
 
 // Whether the caller may see a row that carries its document's sight. Made per call.

@@ -51,6 +51,7 @@ import { inTransaction } from "./event-acts.ts";
 import { limitOk, PAGE_MAX } from "./event-reads.ts";
 import { entityHeld, eventIdOf, eventView, hypothesisFence, isMember, seenStanding, standing } from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
+import type { OpenToTeam } from "./open-to-team.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import {
   boundIn,
@@ -377,8 +378,9 @@ function basisUndetermined(state: TimeState, ctx: CallContext, basis: Definition
 type Read = { readonly reading: StageReading; readonly derivation: OverdueDerivation | null };
 
 /** Reads every stage of an instance against the definition: present, not yet due, overdue (on the local day, from the
- *  item's own date), missing while a later stage is present, skipped with or without its exception document, owed
- *  nothing because the event it follows was canceled, or undetermined with why. */
+ *  item's own date), missing while a later stage is present, skipped with its exception document whatever is present, or
+ *  without one while a later stage is, owed nothing because the event it follows was canceled, or undetermined with
+ *  why. */
 // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
 // canon:xfekpe — A later stage present and an earlier one absent is a finding
@@ -448,19 +450,18 @@ function readStages(
     }
     if (anchors.some((item) => item.canceled))
       return read({ state: "owes_nothing", due: null, why: null, level: null });
-    if (later(def.stages, stage.key).some((key) => (placed.get(key) ?? []).length > 0)) {
-      if (discharges.some((row) => row.stage === stage.key))
-        return read({
-          state: "skipped_with_exception",
-          due: null,
-          why: null,
-          level: null,
-          ...uncheckedAt(exceptionBound(stage.key)),
-        });
+    if (discharges.some((row) => row.stage === stage.key))
+      return read({
+        state: "skipped_with_exception",
+        due: null,
+        why: null,
+        level: null,
+        ...uncheckedAt(exceptionBound(stage.key)),
+      });
+    if (later(def.stages, stage.key).some((key) => (placed.get(key) ?? []).length > 0))
       return stage.required === "unless_exception"
         ? read({ state: "skipped_without_exception", due: null, why: null, level: "meaning" })
         : read({ state: "missing", due: null, why: null, level: "meaning" });
-    }
     if (stage.timing === null || anchors.length === 0)
       return read({ state: "not_yet_due", due: null, why: null, level: null });
     // A meeting put off did not happen on the day it still holds, so nothing is counted from that day.
@@ -537,6 +538,33 @@ export function instanceOf(
       r.derivation === null ? [] : [{ stage: r.reading.stage, derivation: r.derivation }],
     ),
   };
+}
+
+/** The stages of an instance that no call can read overdue, given time as the whole team may see it: whoever sees more
+ *  sees at least what holds the stage, or one after it, or the exception document recorded for it. */
+// canon:m3nb22 — A count is a disclosure
+export function settledStages(
+  open: OpenToTeam,
+  ctx: CallContext,
+  def: Definition,
+  entity: EntityId,
+): readonly string[] {
+  const held = new Set(
+    open
+      .rows(
+        sql`SELECT stage, item FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
+      )
+      .filter(({ item }) => (eventIdOf(item) === null ? open.sees(ctx, text(item)) : seenStanding(open, ctx, item)))
+      .map((row) => text(row.stage)),
+  );
+  const excused = new Set(
+    open
+      .rows(sql`SELECT stage FROM ${DISCHARGE} WHERE progression = ${def.key} AND entity = ${entity}`)
+      .map((row) => text(row.stage)),
+  );
+  return def.stages
+    .map(({ key }) => key)
+    .filter((key) => excused.has(key) || held.has(key) || later(def.stages, key).some((one) => held.has(one)));
 }
 
 /** Whether the entity is of a kind the definition follows; a definition that names no kind follows any. */
@@ -710,7 +738,9 @@ export async function readInstanceRun(
   return accept(instanceOf(state, ctx, def, entity).instance);
 }
 
-/** A page of the instances the entities given are followed in, by entity and then progression. */
+/** A page of the instances the entities given are followed in, by entity and then progression. One in which nothing the
+ *  call may see is placed is as one no item was ever placed in. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export async function instancesForRun(
   state: TimeState,
   ctx: CallContext,
@@ -722,16 +752,20 @@ export async function instancesForRun(
   const after = args.value.after;
   if (after !== null && !/^[^|]+\|[a-z0-9-]+$/.test(after)) return refuse("position_malformed");
   const over = canonicalJson([...new Set(args.value.over)]);
-  const pairs = state
-    .rows(
-      sql`SELECT DISTINCT entity, progression FROM ${PLACEMENT} WHERE entity IN (SELECT value FROM json_each(${over})) ORDER BY entity, progression`,
-    )
-    .map((row) => ({
-      entity: text(row.entity) as EntityId,
-      progression: text(row.progression),
-      key: `${text(row.entity)}|${text(row.progression)}`,
-    }))
-    .filter((pair) => after === null || pair.key > after);
+  // A position is compared as the pair it names, as the rows are ordered: as one text, an entity would come after one
+  // whose id goes on from its own.
+  const [fromEntity, fromProgression] = after === null ? [null, null] : after.split("|");
+  const followedIn = new Map<string, { entity: EntityId; progression: string; key: string }>();
+  for (const row of state.rows(
+    sql`SELECT entity, progression, item FROM ${PLACEMENT} WHERE entity IN (SELECT value FROM json_each(${over})) AND (${after} IS NULL OR (entity, progression) > (${fromEntity}, ${fromProgression})) ORDER BY entity, progression`,
+  )) {
+    const key = `${text(row.entity)}|${text(row.progression)}`;
+    if (followedIn.has(key)) continue;
+    if (eventIdOf(row.item) === null ? !state.sees(ctx, text(row.item)) : seenStanding(state, ctx, row.item) === null)
+      continue;
+    followedIn.set(key, { entity: text(row.entity) as EntityId, progression: text(row.progression), key });
+  }
+  const pairs = [...followedIn.values()];
   const page = pairs.slice(0, args.value.limit);
   const last = page[page.length - 1];
   return accept({

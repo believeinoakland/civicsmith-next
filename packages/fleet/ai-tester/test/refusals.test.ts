@@ -50,7 +50,7 @@ for (const [says, form, status, error, because] of ENDS)
     assert.deepEqual(pauses, []);
   });
 
-test("a redirect is not followed, so the key goes to the address given alone", async () => {
+test("a redirect is not followed, so what is asked goes to the address given alone", async () => {
   const moved = new Map([["location", "https://elsewhere.example/"]]);
   const { over, reached } = trying(() => new Response(null, { status: 307, headers: Object.fromEntries(moved) }));
   const state = await over();
@@ -116,9 +116,16 @@ test("a call broken off, or an answer that cannot be read, may have been charged
       throw new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } });
     },
   ];
-  const { found } = trying((heard, call) => broken[call]?.() ?? plain(heard, call));
-  const { spent } = await found();
-  assert.deepEqual([spent.calls, spent.callsWithoutMoney, spent.callsWithoutTokens], [9, 4, 4]);
+  const counted = async (withKey: boolean) => {
+    const { tester, found } = world(provider("openai-chat", (heard, call) => broken[call]?.() ?? plain(heard, call)));
+    await tester.start({ ...asked("openai-chat"), withKey, own: small() });
+    const { spent } = await found();
+    return [spent.calls, spent.callsWithoutMoney, spent.callsWithoutTokens];
+  };
+  // The one never sent is not counted.
+  assert.deepEqual(await counted(false), [8, 4, 4]);
+  // The keyholder can't tell that one from an answer lost, so under a key it is counted too, beside the first statement.
+  assert.deepEqual(await counted(true), [10, 5, 5]);
 });
 
 test("a text too long for the AI is its own failure, once room to write is given up for it", async () => {
@@ -310,14 +317,7 @@ test("an answer past what any item asks for is cut, so that no AI can keep its r
   );
 });
 
-test("a key too short to be a secret, as a server that asks for none is given, changes nothing in an answer", async () => {
-  const ai = provider("openai-chat", () => ({ text: "none of them" }));
-  const { tester, found } = world(ai);
-  await tester.start({ ...asked(ai.form), key: "none", own: small() });
-  assert.equal((await found()).holds?.runs[0]?.replies[0]?.text, "none of them");
-});
-
-test("a provider's words about a refusal, which may repeat the key, are nowhere", async () => {
+test("a provider's words about a refusal are nowhere", async () => {
   const { over, stored } = trying(() => refusal(401, { message: `Incorrect API key provided: ${KEY}` }));
   assert.equal(JSON.stringify([await over(), [...stored]]).includes(KEY), false);
 });

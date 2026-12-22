@@ -12,7 +12,7 @@ test("every table is exported, where each guide stands as its rule alone, and ea
   const derived = tables.filter(({ derivedFrom }) => derivedFrom.length > 0);
   assert.deepEqual(
     derived.map(({ name, derivedFrom }) => [String(name), derivedFrom.map(String)]),
-    [["standing", ["guide", "act"]]],
+    [["standing", ["guide", "guide_text", "act"]]],
   );
   const travelling = tables.filter((table) => !derived.includes(table)).map(({ name }) => String(name));
   assert.equal(contract.GUIDES_READINGS.owner, contract.GUIDES_PACKAGE.name);
@@ -23,7 +23,16 @@ test("every table is exported, where each guide stands as its rule alone, and ea
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 test("what a guide says, each act on it and each review are only added to", () => {
   const only = tables.filter(({ mode }) => mode === "append-only").map(({ name }) => String(name));
-  assert.deepEqual(only.sort(), ["act", "guide", "review"]);
+  assert.deepEqual(only.sort(), [
+    "act",
+    "act_reason",
+    "aside_reason",
+    "guide",
+    "guide_text",
+    "proposal_text",
+    "review",
+    "review_words",
+  ]);
 });
 
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
@@ -38,6 +47,7 @@ test("each act is a member's alone, has a dry run and publishes its weight, and 
   assert.deepEqual(Object.fromEntries(acts.map(({ name, weight }) => [name, [weight?.rung, weight?.effectOutside]])), {
     accept_guide_proposal: ["reversible", false],
     adopt_guide: ["reversible", false],
+    expunge_guide_words: ["irreversible", false],
     retire_guide: ["terminal", false],
     review_guide: [null, false],
     set_aside_guide_proposal: ["reasoned", false],

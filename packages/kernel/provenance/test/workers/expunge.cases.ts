@@ -94,7 +94,12 @@ export const Cases = casesObject({
           }),
         ),
       );
-      assert.deepEqual(done, { expunged: "document", bytes: [secret, digest("own part")].sort(), cutFrom: [] });
+      assert.deepEqual(done, {
+        expunged: "document",
+        bytes: [secret, digest("own part")].sort(),
+        cutFrom: [],
+        removals: [],
+      });
       assert.ok(!rowsHeld(w).includes("Dana Ortiz") && !rowsHeld(w).includes(secret));
       assert.deepEqual(homesOf(w.provenance, w.ctx.ann, secret), { home: "unregistered" });
       assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, secret), []);
@@ -124,7 +129,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const bytes = digest("minutes");
     const held = capture(w, bytes, direct(), { restrictedTo: [ANNS] });
-    for (const ctx of [w.ctx.assistant, w.ctx.scheduler, w.ctx.operator]) {
+    for (const ctx of [w.ctx.assistant, w.ctx.scheduler, w.ctx.operator, w.ctx.away]) {
       refusedWith(await expunging(w, held.document, ctx), "expunging_unauthored", ctx.class);
     }
     refusedWith(await expunging(w, held.document), "document_live");

@@ -116,6 +116,10 @@ function rich(of: Id<"CASE">): Partial<CaseDocument> {
   };
 }
 
+/** What an edition states of the findings of the one before it. */
+const findingsBefore = (before: CaseDocument["previous"]) =>
+  before !== null && "findings" in before ? before.findings : assert.fail("it states none");
+
 const decode = (given: Uint8Array): string => new TextDecoder().decode(given);
 
 /** Everything a reader can be given, but the six reads made for the packages that judge by the record. */
@@ -200,7 +204,7 @@ export const Cases = casesObject({
     assert.deepEqual(facts(w, one).chain[0]?.claim, withholding);
     assert.equal(facts(w, one).title, "The harbor lease");
     assert.deepEqual(facts(w, one, 2).chain[0]?.claim, withholding);
-    assert.deepEqual(facts(w, one, 2).previous?.findings[0]?.claim, {
+    assert.deepEqual(findingsBefore(facts(w, one, 2).previous)[0]?.claim, {
       ...withholding,
       at: "previous.findings[0].claim",
     });
@@ -245,10 +249,10 @@ export const Cases = casesObject({
     refused(await clearing(w, caseOf(newCase(w), rich(one))), "material_under_order", { file: finding1, order: by });
     // The case can still be revised, saying that the claim is withheld.
     const next = nextEdition(w.publication, one);
-    assert.deepEqual(next.previous?.findings[0]?.claim, { withheldBy: by });
+    assert.deepEqual(findingsBefore(next.previous)[0]?.claim, { withheldBy: by });
     assert.deepEqual(next.withheld.map((its) => its.at).sort(), ["chain[0].claim", "previous.findings[0].claim"]);
     w.clock.advance(1_000);
-    const { claim: _, ...rest } = next.previous?.findings[0] ?? assert.fail("no finding");
+    const { claim: _, ...rest } = findingsBefore(next.previous)[0] ?? assert.fail("no finding");
     const { statements, ...others } = rich(one);
     const stated = revised(w, one, { ...others, chain: [plain] }, [{ key: "lease", edition: 2 }]);
     const said3 = { ...stated.statements, says: statements?.says ?? [] };
@@ -494,7 +498,9 @@ export const Cases = casesObject({
               question: "How far over the asking rent was it?",
               terms: { counts: "Rent over the asking rent", population: null, definition: null, measuresOn: null },
               period: { value: "2024", precision: "edtf", zone: "America/Los_Angeles" },
+              kind: null,
               recipe,
+              methodNote: null,
               settings: { calendar: null, identifiers: [] },
               moneyFacts: null,
               inputs,
@@ -697,7 +703,7 @@ export const Cases = casesObject({
     assert.deepEqual(paths(1), ["findings[0].role", "findings[0].strength.capture"]);
     assert.deepEqual(paths(2), ["previous.findings[0].role", "previous.findings[0].strength.capture"]);
     // The next edition states only the second, whose own role is not withheld.
-    assert.equal(nextEdition(w.publication, of).previous?.findings[0]?.role, "relied_on");
+    assert.equal(findingsBefore(nextEdition(w.publication, of).previous)[0]?.role, "relied_on");
 
     // Part of an order may be ended, and the rest stands.
     refused(await clearingEntry(w, entryOf(w, of, unseal(by.entry, [role, { part: "edition" }]))), "order_unmatched", {

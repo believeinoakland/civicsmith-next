@@ -53,7 +53,7 @@ export function keyValueOf(json: JsonValue): SqlValue {
 const said = (value: unknown): boolean => typeof value === "string" && value.trim() !== "";
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-function groundComplete(ground: ExpungeGround): boolean {
+export function groundComplete(ground: ExpungeGround): boolean {
   switch (ground.ground) {
     case "unlawful_to_hold":
     case "confidential":
@@ -85,7 +85,33 @@ function groundOnly(ground: ExpungeGround): ExpungeGround {
 const keyColumns = (table: TableDecl): readonly string[] =>
   table.bundleColumn === null ? table.key : [...table.key, table.bundleColumn];
 
-// The published scope holds past editions, which no expunging reaches; a later edition states the correction.
+/** Writes a tombstone in a scope, left in the project given. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function writeTombstone(
+  state: StoreState,
+  scope: Scope,
+  project: string | null,
+  { owner, table, key, ground, by, at, hold }: Tombstone,
+): void {
+  state.exec(
+    `INSERT INTO ${tombstonesOf(scope)} (project, owner, table_name, key_json, ground_json, by_actor, at, hold_over, hold_stands) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    project,
+    owner,
+    table,
+    canonicalJson(Object.fromEntries(Object.entries(key).map(([column, value]) => [column, keyValueJson(value)]))),
+    canonicalJson(ground),
+    by,
+    at,
+    hold.over.form === "bundle" ? hold.over.bundle : null,
+    hold.stands === null ? null : Number(hold.stands),
+  );
+}
+
+/** The grounds on which a published edition may be deleted; on any other it stands, and a later one states the
+ *  correction. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+const DELETES_EDITIONS: readonly ExpungeGround["ground"][] = ["court_order", "unlawful_to_hold"];
+
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -105,7 +131,8 @@ export function expunge(
 > {
   const { root, handle } = Tx.of(tx);
   if (!isActor(by)) throw new TypeError("an expunging is a named member's act");
-  if (!handle.owner.tables.includes(table) || handle.scope === "published") return refuse("table_unreachable");
+  const stands = handle.scope === "published" && !DELETES_EDITIONS.includes(ground.ground);
+  if (!handle.owner.tables.includes(table) || stands) return refuse("table_unreachable");
   const state = handle.store;
   const answer = Answer.of(hold, state);
   const physical = handle.physical(table);
@@ -145,18 +172,7 @@ export function expunge(
     hold: answer.found(),
   };
   withPermit(state, physical, "delete", () => state.exec(`DELETE FROM ${physical} WHERE ${where}`, ...values));
-  state.exec(
-    `INSERT INTO ${tombstonesOf(handle.scope)} (project, owner, table_name, key_json, ground_json, by_actor, at, hold_over, hold_stands) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    handle.project,
-    tombstone.owner,
-    tombstone.table,
-    canonicalJson(Object.fromEntries(columns.map((column) => [column, keyValueJson(kept[column] ?? null)]))),
-    canonicalJson(tombstone.ground),
-    by,
-    tombstone.at,
-    answer.over.form === "bundle" ? answer.over.bundle : null,
-    answer.stands === null ? null : Number(answer.stands),
-  );
+  writeTombstone(state, handle.scope, handle.project, tombstone);
   for (const index of indexes) root.remake.add(index);
   root.wrote = true;
   return accept(tombstone);
@@ -231,20 +247,25 @@ const holdOf = (row: Record<string, unknown>): HoldFound => ({
 
 /** Reads a page of a scope's tombstones: those named, or `every` one; and whether more come after it. A position that
  *  is not a whole number of zero or more reads from the start; a limit that is not a positive whole number reads
- *  nothing. */
+ *  nothing. The project each was left in is answered beside it, in the same order. */
 export function readTombstones(
   state: StoreState,
   scope: Scope,
   whose: Whose | "every",
   after: number,
   limit: number,
-): { readonly tombstones: readonly Tombstone[]; readonly next: number; readonly more: boolean } {
+): {
+  readonly tombstones: readonly Tombstone[];
+  readonly projects: readonly (Id<string> | null)[];
+  readonly next: number;
+  readonly more: boolean;
+} {
   const from = Number.isSafeInteger(after) && after > 0 ? after : 0;
-  if (!Number.isSafeInteger(limit) || limit <= 0) return { tombstones: [], next: from, more: false };
+  if (!Number.isSafeInteger(limit) || limit <= 0) return { tombstones: [], projects: [], next: from, more: false };
   const most = Math.min(limit, PAGE_LIMIT);
   const only = whose === "every" ? { text: "", bound: [] } : conditionOf(whose);
   const found = state.exec(
-    `SELECT position, owner, table_name, key_json, ground_json, by_actor, at, hold_over, hold_stands FROM ${tombstonesOf(scope)} WHERE position > ?${only.text} ORDER BY position LIMIT ?`,
+    `SELECT position, project, owner, table_name, key_json, ground_json, by_actor, at, hold_over, hold_stands FROM ${tombstonesOf(scope)} WHERE position > ?${only.text} ORDER BY position LIMIT ?`,
     from,
     ...only.bound,
     most + 1,
@@ -267,5 +288,11 @@ export function readTombstones(
     }),
   );
   const last = rows.at(-1);
-  return { tombstones: read, next: last === undefined ? from : Number(last.position), more: found.length > most };
+  const projects = rows.map((row) => row.project as Id<string> | null);
+  return {
+    tombstones: read,
+    projects,
+    next: last === undefined ? from : Number(last.position),
+    more: found.length > most,
+  };
 }

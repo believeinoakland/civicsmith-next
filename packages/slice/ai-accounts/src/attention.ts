@@ -9,7 +9,8 @@ import { type Account, accountsBeyondTeam, liveAccounts, ownersList, servedBy } 
 import { askedToday } from "./acts.ts";
 import { type Catalog, catalogNow, hasEnded } from "./catalog.ts";
 import { DAY_MS, type Days, daysFor, instantOf } from "./days.ts";
-import { isReached, limitKey, standingsOf } from "./limits.ts";
+import { freeLeft, freeOf, isReached, limitKey, loanStandingsOf, standingsOf } from "./limits.ts";
+import { objectionsTo } from "./openings.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, keyOf, ownerOf, ownersNow, TEAM } from "./owners.ts";
 import { setting } from "./settings.ts";
@@ -43,18 +44,34 @@ function* ofAccount(state: AiState, catalog: Catalog, days: Days, held: Account)
     yield { about: "exploring", account, question: asked.question, day: asked.day, estimate: asked.estimate };
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
   for (const limit of standingsOf(state, catalog, held, days)) {
-    if (!limit.measurable) yield { about: "limit_unmeasurable", account, limit };
-    else if (!isReached(limit)) continue;
-    else if (limit.does === "stop") yield { about: "limit", account, limit };
-    else
-      yield {
-        about: "alert",
-        item: itemOf(["alert", account, limitKey(limit), mostText(limit), limit.begins]),
-        account,
-        limit,
-      };
+    if (!limit.measurable) {
+      yield { about: "limit_unmeasurable", account, limit };
+      continue;
+    }
+    // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+    for (const used of limit.byMember ?? [{ ...limit, member: null }]) {
+      if (!isReached(limit, used)) continue;
+      const { member } = used;
+      if (limit.does === "stop") yield { about: "limit", account, limit, member };
+      else
+        yield {
+          about: "alert",
+          item: itemOf(["alert", account, limitKey(limit), mostText(limit), limit.begins, member]),
+          account,
+          limit,
+          member,
+        };
+    }
   }
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  for (const loan of loanStandingsOf(state, catalog, held, days))
+    if (loan.measurable && isReached(loan.limit, loan)) yield { about: "loan_limit", account, loan };
+  // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+  const free = freeOf(state, catalog, held);
+  if (free !== null && freeLeft(state, catalog, held)?.isReached === true)
+    yield { about: "free_amount_used", account, free };
   if (held.connection === "refused") yield { about: "reconnect", account, since: held.refusedAt ?? held.connected };
+  if (held.health?.state === "no_credit") yield { about: "no_credit", account, since: held.health.since };
   const warning = catalog.plan(held.plan)?.trainsOnContent ?? null;
   // One never turned on asks for its warning when it is; one that was serves nothing until the warning is accepted.
   // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
@@ -103,8 +120,11 @@ function* ofList(state: AiState, catalog: Catalog, accounts: readonly Account[])
   }
 }
 
-/** What an owner's list and removed accounts leave to tell. */
+/** What an owner's list, removed accounts and AIs' objections leave to tell. */
 function* ofOwner(state: AiState, owner: C.AccountOwner): Generator<C.AiAttention> {
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  for (const { account, generation, opening } of objectionsTo(state, owner))
+    yield { about: "objection", item: itemOf(["objection", account, generation, opening.for]), account, opening };
   // Neither which account left, why nor when is said, and its name here is a digest.
   // canon:m8v6tg — A refusal never names a project the caller cannot see
   for (const left of ownersList(state, owner).left)

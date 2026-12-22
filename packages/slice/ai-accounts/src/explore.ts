@@ -9,7 +9,7 @@ import { accountToSet } from "./access.ts";
 import { type Account, liveAccount, servedBy } from "./account.ts";
 import { askedToday } from "./acts.ts";
 import { hasEnded } from "./catalog.ts";
-import { barred, benchOf, hold, isRoom, isTold, judge, ready, type Work, wakeFor } from "./choose.ts";
+import { barred, benchOf, hold, isRoom, isTold, judge, ready, roomFor, type Work, wakeFor } from "./choose.ts";
 import { estimateFor } from "./estimates.ts";
 import { planReasons, reasonsOn } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -26,7 +26,7 @@ type ExploreCode = C.ChooseCode | C.AccountAbsent | C.NotAnswered | C.NotThisAcc
 const askerFor = (held: Account): Actor | null => (held.owner.kind === "member" ? held.owner.member : null);
 
 /** Whether an account may explore a question at all, whatever its owner set. */
-// canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 function mayExplore({ owner }: Account, asker: Actor | null, project: ProjectId | null): boolean {
   if (owner.kind === "team") return true;
   return owner.kind === "member" ? asker === owner.member : project === owner.project;
@@ -95,11 +95,13 @@ export async function chooseToExplore(
 }
 
 // canon:7gsw18 — Connect an AI
+// canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+// canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
 export async function chooseToTest(
   state: AiState,
   ctx: CallContext,
   account: C.AiAccountId,
-): Promise<Outcome<C.Chosen, C.AccountCode | C.NotConnected | C.AccountStopped | C.NoAiOffered, C.ChooseDetail>> {
+): ReturnType<C.AccountsForWork["chooseToTest"]> {
   const waited = await ready(state, ctx, { project: null, member: null });
   const may = await accountToSet(state, ctx, account);
   if (!may.ok) return refuse(may.code, {});
@@ -130,7 +132,9 @@ export async function chooseToTest(
         why: reasonsOn(bench.catalog, one, work.part, bench.terms, held.plan),
       })),
     });
-  return accept(hold(bench, ctx, work, { ok: true, held, view, room: { ...TEST_ROOM, money: null } }, null));
+  const room = roomFor(bench, held, view, work);
+  if ("code" in room) return refuse(room.code, { ...detail, ...room.detail });
+  return accept(hold(bench, ctx, work, { ok: true, held, view, room }, null));
 }
 
 /** The room of a connection's test: one short question and its answer. */

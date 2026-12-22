@@ -3,14 +3,13 @@
 
 import type { JsonValue } from "@civicsmith/found-ai-gate";
 import { type Fields, isFields } from "../../src/wire.ts";
-import { type Adapter, base64, bearer, count, list, parsed, shapeOf, text, uncached } from "./adapter.ts";
+import { type Adapter, base64, count, list, parsed, shapeOf, text, uncached } from "./adapter.ts";
 
 /** Reasoning not kept with the provider can be sent back only where it came encrypted. */
 const isSendable = (item: Fields): boolean => item.type !== "reasoning" || typeof item.encrypted_content === "string";
 
 export const openaiResponses: Adapter = {
-  path: "/responses",
-  headers: bearer,
+  headers: {},
   said(messages) {
     const content = messages.flatMap((message): JsonValue[] => {
       if (message.kind === "words") return [{ type: "input_text", text: message.text }];

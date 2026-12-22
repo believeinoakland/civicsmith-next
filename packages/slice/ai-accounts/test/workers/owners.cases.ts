@@ -31,7 +31,7 @@ const TEAM = { kind: "team" } as const;
 const OWN: OwnerGiven = { kind: "own" };
 
 export const Cases = casesObject({
-  // canon:avjdqm — An account at its limit refuses, unless its owner declared an ordered list of accounts
+  // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
   "an owner's list holds every account of theirs once, and others' only while their owners open them": async (
     state,
   ) => {
@@ -39,13 +39,10 @@ export const Cases = casesObject({
     const ann = await w.member("ann");
     const mine = await w.account(ann, OWN);
     const team = await w.account(w.fay, TEAM);
-    const order = (accounts: AiAccountId[]) => w.act(ann, orderAccounts, { owner: OWN, accounts, carriesOn: false });
+    const order = (accounts: AiAccountId[]) => w.act(ann, orderAccounts, { owner: OWN, accounts });
     for (const accounts of [[], [mine.account, mine.account], [mine.account, team.account], [mine.account, from("x")]])
       refusedWith(await order(accounts as AiAccountId[]), "list_mismatched");
-    refusedWith(
-      await w.act(ann, orderAccounts, { owner: TEAM, accounts: [team.account], carriesOn: true }),
-      "not_an_administrator",
-    );
+    refusedWith(await w.act(ann, orderAccounts, { owner: TEAM, accounts: [team.account] }), "not_an_administrator");
     await w.done(w.fay, openAccount, { account: team.account, to: { projects: false, members: true } });
     const page = await w.look(ann, myAi, { project: null });
     assert.deepEqual(
@@ -78,7 +75,7 @@ export const Cases = casesObject({
       w.pass(MINUTE);
       await sight("discoverable");
       value(await open());
-      const add = () => w.act(bob, orderAccounts, { owner: OWN, accounts: [harbor.account], carriesOn: false });
+      const add = () => w.act(bob, orderAccounts, { owner: OWN, accounts: [harbor.account] });
       value(await add());
       await w.done(bob, agreeToRecipient, NORTH);
       value(await w.choose(bob, w.asked("bob")));
@@ -107,6 +104,37 @@ export const Cases = casesObject({
       refusedWith(await w.choose(bob, w.asked("bob")), "no_account");
     },
 
+  // canon:m8v6tg — A refusal never names a project the caller cannot see
+  "who paid for an act so far is not named once that is a project hidden from the member, and is to one who joined it":
+    async (state) => {
+      const w = await world(state);
+      const [ann, bob] = [await w.member("ann"), await w.member("bob")];
+      const project = await w.project(ann, "The Harbor");
+      await w.join(project, ann, "bob", bob);
+      const yard = await w.project(ann, "The Yard");
+      const { account } = await w.account(ann, { kind: "project", project: yard });
+      await w.done(ann, openAccount, { account, to: { projects: true, members: false } });
+      await w.done(ann, orderAccounts, { owner: { kind: "project", project }, accounts: [account] });
+      for (const session of [ann, bob]) await w.account(session, OWN);
+      const people = [
+        [ann, "ann", { kind: "project", project: yard }],
+        [bob, "bob", null],
+      ] as const;
+      for (const [session, who] of people) {
+        const { payer } = await w.used(session, who, {}, { project, act: `act of ${who}` });
+        assert.deepEqual(payer, { kind: "project", project: yard });
+      }
+      w.pass(MINUTE);
+      await w.done(ann, setProjectSight, { project: yard, sight: "hidden", reason: null });
+      for (const [session, who, named] of people) {
+        const act = `act of ${who}`;
+        const refusal = refusedWith(await w.choose(session, w.asked(who, { project, act })), "payer_not_agreed");
+        assert.deepEqual(refusal.payer ?? null, named, who);
+        assert.deepEqual(w.seam.costOf(act)[0]?.payer, named, who);
+        if (named === null) assert.ok(!JSON.stringify([refusal, w.seam.costOf(act)]).includes(yard));
+      }
+    },
+
   // canon:qqzcdd — The team's administrator sets which listed AIs members may use; a project only narrows; a member adds accounts, not entries
   "a project allows only what the team does, and what the team takes away is gone from it": async (state) => {
     const w = await world(state);
@@ -128,31 +156,6 @@ export const Cases = casesObject({
       { why: "not_allowed", by: "project" },
     ]);
   },
-
-  // canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
-  "all seven checks are the team's until an administrator unticks one, which a project or a member may then require":
-    async (state) => {
-      const w = await world(state);
-      const ann = await w.member("ann");
-      const project = await w.project(ann, "The Harbor");
-      const it: OwnerGiven = { kind: "project", project };
-      const checks = async () => (await w.look(ann, myAi, { project })).checks;
-      assert.deepEqual(
-        (await checks()).map(({ by }) => by),
-        Array(7).fill(["team"]),
-      );
-      const check = "no_training" as const;
-      for (const who of [it, OWN])
-        refusedWith(await w.act(ann, requireCheck, { for: who, check, required: false }), "check_locked");
-      refusedWith(await w.act(ann, requireCheck, { for: TEAM, check, required: false }), "not_an_administrator");
-      await w.done(w.fay, requireCheck, { for: TEAM, check, required: false });
-      assert.deepEqual((await checks())[0], { check, required: false, by: [] });
-      await w.done(ann, requireCheck, { for: it, check, required: true });
-      const now = await w.done(ann, requireCheck, { for: OWN, check, required: true });
-      assert.deepEqual(now[0], { check, required: true, by: ["member"] });
-      assert.deepEqual((await checks())[0], { check, required: true, by: ["project", "member"] });
-      assert.deepEqual((await w.look(ann, ownersAi, { of: it })).checks[0]?.by, ["project"]);
-    },
 
   // canon:1z1391 — Every member sees who kept the team's material away from AI, when, and why
   "keeping away needs a reason, and every member sees who did it, when and why": async (state) => {
@@ -232,15 +235,21 @@ export const Cases = casesObject({
     const ann = await w.member("ann");
     await w.account(w.fay, TEAM);
     await w.done(w.fay, switchRetests, { on: false });
-    await w.done(w.fay, requireCheck, { for: TEAM, check: "no_training", required: false });
+    await w.done(w.fay, requireCheck, {
+      for: TEAM,
+      check: "no_training",
+      required: true,
+      acceptsExceptions: true,
+    });
     await w.account(ann, OWN);
     const { changes } = await w.look(w.fay, aiChanges, { of: TEAM, after: null, limit: 50 });
     assert.deepEqual(changes.map(({ by, what, set }) => [by, what, set]).slice(0, 3), [
-      ["fay", "check_required", { check: "no_training", required: false }],
+      ["fay", "check_required", { check: "no_training", required: true, acceptsExceptions: true }],
       ["fay", "retests_switched", { on: false }],
       ["fay", "switched", { on: true }],
     ]);
-    assert.equal(changes.length, 4);
+    // Connected, then its key entered, then switched on.
+    assert.equal(changes.length, 5);
     refusedWith(await w.act(ann, aiChanges, { of: TEAM, after: null, limit: 5 }), "not_an_administrator");
     refusedWith(await w.act(ann, aiChanges, { of: OWN, after: null, limit: 0 }), "arguments_malformed");
   },

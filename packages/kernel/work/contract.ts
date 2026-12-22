@@ -107,7 +107,7 @@ export const proposedShape: (proposal: ArgumentShape) => RecordShape = proposedS
 
 /** What is asked of a receiving package's read of its open proposals: those answering one request, or, for `null`,
  *  every one, a proposal of no request included; the proposal to read after (`null` for the start); and the most to
- *  answer. */
+ *  answer. A package whose proposals belong to a project asks for the project beside these. */
 export type OpenProposalsAsked = {
   readonly request: string | null;
   readonly after: string | null;
@@ -228,7 +228,8 @@ export type WorkRequest = {
   readonly subject: Id<string> | null;
 };
 
-/** The call's class is not the interface's: only a member starts a run. */
+/** The call is no member's act: its class is not the interface's, or it was made for a member who is away. Only a
+ *  member's act starts a run. */
 export type RunNotMembers = "run_not_members";
 /** No assistant's route is registered. */
 export type AssistantAbsent = "assistant_absent";
@@ -282,8 +283,11 @@ export type RouteAbsent = "route_absent";
 /** Takes a package's hold, the call's context, one of its kinds, what is asked and the bundle it concerns (or
  *  `null`), and hands the request, with the call's context, to the member's route, whether or not the assistant's is
  *  registered, returning the request's id; or refuses with work's code or the route's own. The asking
- *  package is not told who will do the work, and receives the result only through its receiving op. */
+ *  package is not told who will do the work, and receives the result only through its receiving op. A context made for a
+ *  member who is away only reads, and a request is kept: asking under one is a defect of the asking package, and throws,
+ *  reaching no route. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
 export const askForWork: <Q extends JsonValue, P extends JsonValue>(
   hold: WorkHold,
   ctx: CallContext,
@@ -309,7 +313,11 @@ export type Uptake<P extends JsonValue> = AsProposed | Edited<P> | OwnWords<P>;
  *  It is one shape, not one op: each package that receives a kind of proposal offers its own authored accepting op that
  *  takes these arguments, asks `judgeUptake` for its kind, writes in its own scope and records the uptake. A proposal is
  *  decided once, by being taken up or set aside (`SettingAside`), and only by a member who may see everything it names:
- *  any other is refused as one not held. */
+ *  any other is refused as one not held. One that a hidden project took up stays open to everybody who may not learn of
+ *  it, where the receiving package's contract says so, since closing it would tell of the project: it is then decided
+ *  once more, by those outside. An op of a project's scope takes the project beside these, since the proposal's id does
+ *  not tell it. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type Acceptance<P extends JsonValue> = { readonly proposal: WorkProposalId; readonly taken: Uptake<P> };
 
@@ -340,7 +348,8 @@ export const judgeUptake: <Q extends JsonValue, P extends JsonValue>(
  *  the assistant. It writes nothing the proposal proposes, asks no `judgeUptake`, since the member vouches for nothing,
  *  and refuses what the accepting op refuses: a proposal not held, already taken up or set aside, or naming what the
  *  caller may not see, all alike. A proposal set aside is no longer open and is never taken up; it is kept and still
- *  counts among what was proposed. What is proposed again is a new proposal. */
+ *  counts among what was proposed. What is proposed again is a new proposal. An op of a project's scope takes the
+ *  project beside these, as the accepting act does. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export type SettingAside = { readonly proposal: WorkProposalId; readonly reason: string | null };

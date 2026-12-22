@@ -4,8 +4,11 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DocumentId, Page } from "@civicsmith/substrate-entities";
 import type {
+  DatedFact,
+  DatedFactId,
   DueAsk,
   Event,
+  EventId,
   EventKind,
   EventsConcerning,
   EventWindow,
@@ -21,8 +24,16 @@ import type {
   Time,
   TimelineSource,
 } from "../contract.ts";
+import { datedFactOfRun } from "./dated-facts.ts";
 import { dueDateRun } from "./due.ts";
-import { eventDocumentsRun, eventOfRun, eventsConcerningRun, eventsListedRun, PAGE_MAX } from "./event-reads.ts";
+import {
+  eventDocumentsRun,
+  eventIdsConcerningRun,
+  eventOfRun,
+  eventsConcerningRun,
+  eventsListedRun,
+  PAGE_MAX,
+} from "./event-reads.ts";
 import { lateStageOf } from "./lateness.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overdueRaisedRun } from "./scan.ts";
@@ -104,6 +115,10 @@ export function eventOf(
   return eventOfRun(TimeState.of(time).serve(), ctx, id);
 }
 
+export function datedFactOf(time: Time, ctx: CallContext, id: DatedFactId): DatedFact | null {
+  return datedFactOfRun(TimeState.of(time).serve(), ctx, id);
+}
+
 export function eventDocuments(
   time: Time,
   ctx: CallContext,
@@ -141,6 +156,15 @@ export function eventsConcerning(
   return eventsConcerningRun(TimeState.of(time).serve(), ctx, entity, kinds, limit, window);
 }
 
+export function eventIdsConcerning(
+  time: Time,
+  ctx: CallContext,
+  entity: unknown,
+  kind: EventKind,
+): Outcome<readonly EventId[], "entity_unknown" | "vocabulary_unknown"> {
+  return eventIdsConcerningRun(TimeState.of(time).serve(), ctx, entity, kind);
+}
+
 export function eventKinds(time: Time): KindNames {
   return TimeState.of(time).names();
 }
@@ -154,6 +178,6 @@ export function overdueRaised(
   ctx: CallContext,
   after: OverduePosition | null,
   limit: number,
-): { readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null } {
+): Outcome<{ readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null }, "position_malformed"> {
   return overdueRaisedRun(TimeState.of(time).serve(), ctx, after, limit);
 }

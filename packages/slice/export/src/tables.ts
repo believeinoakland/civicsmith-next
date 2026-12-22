@@ -64,6 +64,14 @@ export const TALLY = table("tally", { purge: "exempt", exportClass: "never" }, [
   sql`CREATE TABLE ${t} (export TEXT PRIMARY KEY, rows INTEGER NOT NULL, markers INTEGER NOT NULL, files INTEGER NOT NULL, last_at TEXT)`,
 ]);
 
+/** What each export taken here leaves out of what members wrote, by its owner and code, and when what it carries of
+ *  that was settled: the instant the last page of the table that settles it was last read, `null` before. It does not
+ *  travel, so a copy put back tells its members of no export it was not itself taken in. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export const LEFT_OUT = table("left_out", { purge: "exempt", exportClass: "never" }, [], (t) => [
+  sql`CREATE TABLE ${t} (export TEXT NOT NULL, owner TEXT NOT NULL, what TEXT NOT NULL, settled TEXT, PRIMARY KEY (export, owner, what))`,
+]);
+
 /** Each export that can still be asked of, with when it ends, and the manifest that stands and its fingerprint, or
  *  `null` for both. */
 export const RUNS = table("run", WORKING, [], (t) => [
@@ -121,6 +129,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   COMPLETIONS,
   RENDERINGS,
   TALLY,
+  LEFT_OUT,
   RUNS,
   READ_TO,
   PARTS,

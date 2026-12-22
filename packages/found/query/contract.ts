@@ -401,7 +401,7 @@ export type SearchPage<Item, Cursor extends string> = {
  *  is followed by the rest. In a field's, one look's records are ordered, those with no value there last whichever way
  *  it runs, and what lies past the bound is on no page, which each page says. Refuses a position not made by this read
  *  in the order asked. */
-// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export const searchPage: <Item, Cursor extends string>(
   source: SearchSource<Item>,

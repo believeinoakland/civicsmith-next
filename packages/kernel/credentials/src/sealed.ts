@@ -14,7 +14,7 @@ import type {
   SessionId,
 } from "../contract.ts";
 import { live } from "./ai.ts";
-import { type Credentials, exec } from "./credentials.ts";
+import { type Credentials, exec, notAway } from "./credentials.ts";
 import { aiCredentialOf, CREDENTIALS } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { Seal } from "./seal.ts";
@@ -186,7 +186,7 @@ const sessionOpen = (cr: Credentials, session: SessionId): boolean =>
 /** Whether the call may use the member's own secret now: it is that member's session, or an AI credential minted for
  *  them delivers it, and neither, nor the credential's run, has ended since the call was admitted. The scheduler acts
  *  for no one, so the purpose that names it answers for that use. Not for use inside a transaction. */
-// canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 // canon:szpcqh — A member is never deleted
 function callersOwn(cr: Credentials, ctx: CallContext, member: Actor): boolean {
   if (ctx.class === "interface") return ctx.caller === member && ctx.session !== null && sessionOpen(cr, ctx.session);
@@ -253,6 +253,7 @@ export async function keepSecret(
 > {
   const hold = holdParts(secrets);
   const { cr, seal } = hold.sealed;
+  notAway(ctx);
   const { purpose, member, subject, secret } = given;
   if (hold.purposes.get(purpose.name) !== purpose) return refuse("secret_purpose_not_owned");
   // Whose the secret is must be said: a member left out would otherwise be kept as the team's.
@@ -352,6 +353,7 @@ export async function openSecret(
 > {
   const hold = holdParts(secrets);
   const { seal } = hold.sealed;
+  notAway(ctx);
   const row = openable(hold, ctx, secret);
   if (!row.ok) return row;
   if (seal === null) return refuse("seal_key_missing");
@@ -385,6 +387,7 @@ export async function replaceSecret(
 > {
   const hold = holdParts(secrets);
   const { cr, seal } = hold.sealed;
+  notAway(ctx);
   const { id, nonce: openedUnder } = openedParts(opened);
   const judged = () => {
     const row = openable(hold, ctx, id);
@@ -416,6 +419,7 @@ export function destroySecret(
   secret: SealedSecretId,
 ): Outcome<SealedSecret, C.SecretAbsent> {
   const hold = holdParts(secrets);
+  notAway(ctx);
   const row = rowOf(hold, secret);
   if (row === null) return refuse("secret_absent");
   if (row.destroyed_at === null) destroyRow(hold.sealed.cr, ctx.caller, secret);

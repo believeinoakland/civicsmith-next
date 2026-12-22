@@ -13,10 +13,31 @@ import {
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
-import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { CitedPassage, EntityId, Reference, UncheckedBound } from "@civicsmith/substrate-entities";
-import type { AssertedBy, Connection, ConnectionKind, MembershipJudgment, Nature, SystemRuleKey } from "../contract.ts";
-import { boundIn, heldBound, uncheckedAt } from "./shapes.ts";
+import { type Actor, allocateId, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  type CitedPassage,
+  type DocumentId,
+  type EntityId,
+  mentionAt,
+  mentionsOf,
+  type Reference,
+  type Resolution,
+  type UncheckedBound,
+} from "@civicsmith/substrate-entities";
+import type {
+  AssertedBy,
+  Connection,
+  ConnectionFrom,
+  ConnectionKind,
+  EndMentions,
+  MembershipJudgment,
+  Mention,
+  Nature,
+  SystemRuleKey,
+} from "../contract.ts";
+import { CONNECTION_ID } from "./declare.ts";
+import { must } from "./outcome.ts";
+import { boundIn, heldBound, keyOf, uncheckedAt } from "./shapes.ts";
 import { jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { CHOICE, CONNECTION, FILE_JUDGMENT } from "./tables.ts";
 
@@ -71,11 +92,10 @@ export type Held = {
 
 const json = (value: unknown): string | null => (value === null || value === undefined ? null : JSON.stringify(value));
 
-/** Writes a connection in the transaction and returns its id: the id given (a derived connection's), or the next
- *  `tie-` number. */
-export function writeConnection(tx: Transaction, held: Held): RelationshipId {
-  const [last] = runIn(tx, sql`SELECT coalesce(max(seq), 0) AS n FROM ${CONNECTION}`);
-  const id = held.id ?? `tie-${Number(last?.n ?? 0) + 1}`;
+/** Writes a connection in the transaction and returns its id: the id given (a derived connection's), or one
+ *  newly drawn. */
+export function writeConnection(state: TiesState, tx: Transaction, held: Held): RelationshipId {
+  const id = held.id ?? must(allocateId(tx, CONNECTION_ID, state.year(), null), "a connection's id");
   const by = held.assertedBy;
   runIn(
     tx,
@@ -93,28 +113,35 @@ function assertedByOf(row: Row): AssertedBy {
   return { by: "source" };
 }
 
-/** A mention a member chose: the reference, its grade, and the bound its passage went unchecked at. */
-type Chosen = { readonly reference: Reference; readonly grade: Grade; readonly unchecked: UncheckedBound | null };
+/** A member's choice of mention on one end: the reference, and, while it stands, the grade it holds now and the bound
+ *  its passage went unchecked at when chosen; `null` for both once it lapsed. */
+type Chosen = {
+  readonly reference: Reference;
+  readonly standing: { readonly grade: Grade; readonly unchecked: UncheckedBound | null } | null;
+};
+type Choices = { readonly from: Chosen | null; readonly to: Chosen | null };
 
-/** A member's standing choice of mention on each end of a derived connection's pair, if any. */
-function choicesOf(
-  state: TiesState,
-  pairKey: string,
-): {
-  readonly from: Chosen | null;
-  readonly to: Chosen | null;
-} {
+/** A member's latest choice of mention on each end of a derived connection, if any, judged against what the readings of
+ *  that end's document give now: where the reference chosen is no longer given there, or no longer resolves to the
+ *  entity, the choice has lapsed, and no other mention is taken in its place. Its grade is the one the mention holds
+ *  now, which may have risen since it was chosen. */
+// canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
+// canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
+// canon:r5ex3z — Grade is improvable
+function choicesOf(state: TiesState, ctx: CallContext, connection: Row): Choices {
   const out: { from: Chosen | null; to: Chosen | null } = { from: null, to: null };
+  if (connection.pair_key === null || connection.through === null) return out;
   for (const row of state.rows(
-    sql`SELECT side, reference, grade, unchecked FROM ${CHOICE} WHERE pair_key = ${pairKey} AND superseded_at IS NULL ORDER BY seq`,
+    sql`SELECT side, reference, unchecked FROM ${CHOICE} WHERE pair_key = ${text(connection.pair_key)} AND superseded_at IS NULL ORDER BY seq`,
   )) {
-    const chosen = {
-      reference: JSON.parse(text(row.reference)) as Reference,
-      grade: JSON.parse(text(row.grade)) as Grade,
-      unchecked: boundIn(row),
+    const side = row.side === "from" ? "from" : "to";
+    const document = text(side === "from" ? connection.from_id : connection.to_id) as DocumentId;
+    const reference = JSON.parse(text(row.reference)) as Reference;
+    const now = mentionAt(state.entities, ctx, document, text(connection.through) as EntityId, reference);
+    out[side] = {
+      reference,
+      standing: now === null || now.stale !== undefined ? null : { grade: now.grade, unchecked: boundIn(row) },
     };
-    if (row.side === "from") out.from = chosen;
-    else out.to = chosen;
   }
   return out;
 }
@@ -137,12 +164,13 @@ function judgmentOf(state: TiesState, connection: string): MembershipJudgment | 
 
 /** A held connection as the contract presents it. On a derived connection a member's standing choice of mention on an
  *  end answers in place of the machine's, and that end's grade is the chosen mention's; the connection's own letter is
- *  then the weaker of the two ends. It is unchecked where any passage it cites or shows as a reference is,
- *  at the first such passage's bound. */
+ *  then the weaker of the two ends. A choice that lapsed answers nothing, and the machine's mention counts again. It is
+ *  unchecked where any passage it cites or shows as a reference is, at the first such passage's bound. */
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
+// canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
 // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
-export function connectionOf(state: TiesState, row: Row): Connection {
+export function connectionOf(state: TiesState, ctx: CallContext, row: Row): Connection {
   const kind = text(row.kind) as ConnectionKind;
   let grade = JSON.parse(text(row.grade)) as Grade;
   let ends = jsonOrNull<EndGrades>(row.ends);
@@ -151,18 +179,19 @@ export function connectionOf(state: TiesState, row: Row): Connection {
     to: jsonOrNull<Reference>(row.ref_to),
   };
   let unchecked = boundIn(row);
-  if (kind === "mentioned_together" && ends !== null && row.pair_key !== null) {
-    const chosen = choicesOf(state, text(row.pair_key));
-    if (chosen.from !== null || chosen.to !== null) {
-      const from = chosen.from?.grade ?? ends.from;
-      const to = chosen.to?.grade ?? ends.to;
+  if (kind === "mentioned_together" && ends !== null) {
+    const chosen = choicesOf(state, ctx, row);
+    const [onFrom, onTo] = [chosen.from?.standing ?? null, chosen.to?.standing ?? null];
+    if (onFrom !== null || onTo !== null) {
+      const from = onFrom?.grade ?? ends.from;
+      const to = onTo?.grade ?? ends.to;
       const weaker = weakerGrade(from, to);
       ends = { from, to, weaker };
       grade = weaker;
-      unchecked ??= chosen.from?.unchecked ?? chosen.to?.unchecked ?? null;
+      unchecked ??= onFrom?.unchecked ?? onTo?.unchecked ?? null;
       references = {
-        from: chosen.from?.reference ?? references.from,
-        to: chosen.to?.reference ?? references.to,
+        from: onFrom === null ? references.from : (chosen.from?.reference ?? null),
+        to: onTo === null ? references.to : (chosen.to?.reference ?? null),
       };
     }
   }
@@ -209,7 +238,7 @@ export function standingConnection(
 ): Connection | null {
   const [row] = state.rows(sql`SELECT * FROM ${CONNECTION} WHERE id = ${id} AND withdrawn_at IS NULL`);
   if (row === undefined || !kinds.includes(text(row.kind) as ConnectionKind)) return null;
-  const connection = connectionOf(state, row);
+  const connection = connectionOf(state, ctx, row);
   return seen(state, ctx, connection, new Map()) ? connection : null;
 }
 
@@ -227,12 +256,112 @@ export function heldWith(
     .rows(
       sql`SELECT * FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND (from_id = ${node} OR to_id = ${node} OR through = ${node}) AND kind IN (SELECT value FROM json_each(${kindList})) ORDER BY id`,
     )
-    .map((row) => connectionOf(state, row))
+    .map((row) => connectionOf(state, ctx, row))
     .filter((connection) => seen(state, ctx, connection, memo));
 }
 
+/** The most other mentions one end is answered with. */
+const OTHERS_MAX = 100;
+
+/** A mention as an end states it: its place is told only where its passage names a part of the document. */
+// canon:6vkgsg — Where the mention cannot be placed or the machine would choose among several, the portion's connection grade is undetermined
+function mentionOf(
+  reference: Reference,
+  grade: Grade,
+  { unchecked, stale }: Pick<Resolution, "unchecked" | "stale">,
+): Mention {
+  const { extent } = reference.passage;
+  return {
+    reference,
+    place: extent.kind === "document" ? null : extent,
+    grade,
+    ...uncheckedAt(unchecked ?? null),
+    ...(stale === undefined ? {} : { stale }),
+  };
+}
+
+/** The mentions at one end of a derived connection: the machine's as derived, a member's choice while it stands, and
+ *  what else the document's readings give of the entity now. */
+// canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
+// canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
+function endMentions(
+  state: TiesState,
+  ctx: CallContext,
+  row: Row,
+  end: "from" | "to",
+  document: DocumentId,
+  entity: EntityId,
+): EndMentions | null {
+  const derived = jsonOrNull<Reference>(end === "from" ? row.ref_from : row.ref_to);
+  const ends = jsonOrNull<EndGrades>(row.ends);
+  if (derived === null || ends === null) return null;
+  const now = (reference: Reference) => mentionAt(state.entities, ctx, document, entity, reference) ?? {};
+  const machine = mentionOf(derived, ends[end], now(derived));
+  const choice = choicesOf(state, ctx, row)[end];
+  const standing = choice?.standing ?? null;
+  const onPoint =
+    choice === null || standing === null
+      ? machine
+      : mentionOf(
+          choice.reference,
+          standing.grade,
+          standing.unchecked === null ? {} : { unchecked: standing.unchecked },
+        );
+  // One past the most answered, and the one on point, which is not another.
+  const held = mentionsOf(state.entities, ctx, document, entity, OTHERS_MAX + 2, "now");
+  const key = keyOf(onPoint.reference);
+  const others = held.ok ? held.value.mentions.filter((one) => keyOf(one.reference) !== key) : [];
+  return {
+    onPoint,
+    by: standing === null ? "machine" : "member",
+    machine,
+    lapsed: choice !== null && standing === null ? choice.reference : null,
+    others: others.slice(0, OTHERS_MAX).map((one) => mentionOf(one.reference, one.grade, one)),
+    more: others.length > OTHERS_MAX,
+  };
+}
+
+/** The link the source made that the id names, where the document given is one of its ends and the call sees both, or
+ *  `null`: read from the one document that makes it. */
+// canon:bkqshe — A link the source itself made is recorded as asserted by the source
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+function linkNamed(state: TiesState, ctx: CallContext, id: string, end: string): Connection | null {
+  const kind = state.linksTo;
+  if (kind === null || !id.startsWith(LINK)) return null;
+  const out = linkId(end, "");
+  const into = linkId("", end).slice(LINK.length);
+  const [from, to] = id.startsWith(out)
+    ? [end, id.slice(out.length)]
+    : id.endsWith(into)
+      ? [id.slice(LINK.length, -into.length), end]
+      : ["", ""];
+  if (from === to || !state.sees(ctx, from) || !state.sees(ctx, to)) return null;
+  const source = readBundle(state.record, ctx, from as Id<string>);
+  const made =
+    source.ok && source.value.edges.some((e) => e.kind === kind && e.status !== "severed" && e.target === to);
+  return made ? link(from, to, source.value.promotedAt) : null;
+}
+
+/** One connection by its id, as the call may see it, from the end given, or `null`: one ties holds, or a link the source
+ *  made. */
+export function connectionFromEnd(state: TiesState, ctx: CallContext, id: string, end: string): ConnectionFrom | null {
+  const linked = linkNamed(state, ctx, id, end);
+  if (linked !== null) return { connection: linked, end: linked.from === end ? "from" : "to", mentions: null };
+  const [row] = state.rows(sql`SELECT * FROM ${CONNECTION} WHERE id = ${id} AND withdrawn_at IS NULL`);
+  if (row === undefined) return null;
+  const connection = connectionOf(state, ctx, row);
+  if ((connection.from !== end && connection.to !== end) || !seen(state, ctx, connection, new Map())) return null;
+  const side = connection.from === end ? "from" : "to";
+  const mentions =
+    connection.through === null ? null : endMentions(state, ctx, row, side, end as DocumentId, connection.through);
+  return { connection, end: side, mentions };
+}
+
+/** What the id of every link a source made begins with. */
+const LINK = "links_to:";
+
 /** The id of a source's link from one document to another: there is one connection per ordered pair. */
-export const linkId = (from: string, to: string): RelationshipId => `links_to:${from}>${to}` as RelationshipId;
+export const linkId = (from: string, to: string): RelationshipId => `${LINK}${from}>${to}` as RelationshipId;
 
 /** A link the source itself made, read from the record's `links_to` edge, as a connection at A asserted by the
  *  source. */

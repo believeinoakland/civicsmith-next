@@ -100,6 +100,7 @@ import {
   holdEvent,
   recordDatedFacts,
   registerHypothesisTest,
+  setStatus,
   startTime,
   TIME_PACKAGE,
   TIME_WORK_KIND,
@@ -381,6 +382,8 @@ export type World = {
 };
 
 export type Options = {
+  /** Fills the bytes the store draws ids from, in place of chance. */
+  readonly draws?: (bytes: Uint8Array) => void;
   /** Runs before the layers register and the core opens. */
   readonly before?: (norms: Norms, start: NormsStart) => void;
   /** Leaves the core unopened, its layers unregistered. */
@@ -406,7 +409,8 @@ const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
 export async function world(state: DurableObjectState, options: Options = {}): Promise<World> {
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
-  const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, randomness));
+  const ids = { fill: options.draws ?? randomness.fill };
+  const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, ids));
   value(registerHoldCheck(store, async () => false));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
@@ -878,6 +882,16 @@ export async function event(
     where: null,
     concerns,
     within: null,
+  } as never);
+  return value(held).written;
+}
+
+/** States by testimony that the event has the status, dated only where told; answers the event. */
+export async function stated(w: World, id: string, status: string, date: string | null = null): Promise<Event> {
+  const held = await call(w.caller, w.ctx.ann, setStatus, {
+    event: id,
+    status,
+    attestation: { testimony: { basis: "The notice says so.", date } },
   } as never);
   return value(held).written;
 }

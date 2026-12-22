@@ -26,6 +26,7 @@ import {
 } from "./leads.ts";
 import { openLog } from "./missing.ts";
 import { accept } from "./outcome.ts";
+import { carryEarlierShared } from "./shared.ts";
 import { LooksState } from "./state.ts";
 
 type Run<A, T extends JsonValue, C extends string> = (
@@ -43,6 +44,7 @@ export function startLooks(
 ): Outcome<Looks, OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch> {
   const state = new LooksState(start);
   openLog(state);
+  carryEarlierShared(state);
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored">(
     op: Op<A, T, C, N>,
     run: Run<A, T, C>,

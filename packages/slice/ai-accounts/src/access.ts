@@ -7,7 +7,7 @@ import type * as C from "../contract.ts";
 import { type Account, heldAccount, liveAccount, wholeOf } from "./account.ts";
 import { type Catalog, catalogNow } from "./catalog.ts";
 import { type Days, daysFor } from "./days.ts";
-import { standingsOf } from "./limits.ts";
+import { freeOf, loanStandingsOf, standingsOf } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, maySet } from "./owners.ts";
 import { putChange } from "./settings.ts";
@@ -43,7 +43,11 @@ export async function accountToSet(
 
 /** An account as its owners see it, as it stands now. */
 export const shown = (state: AiState, catalog: Catalog, days: Days, held: Account): C.AiAccount =>
-  wholeOf(state, catalog, held, standingsOf(state, catalog, held, days));
+  wholeOf(state, catalog, held, {
+    limits: standingsOf(state, catalog, held, days),
+    free: freeOf(state, catalog, held),
+    lentTo: loanStandingsOf(state, catalog, held, days),
+  });
 
 /** The account of the id as its owners see it, read again after what was just written. */
 export async function answered(state: AiState, ctx: CallContext, id: C.AiAccountId): Promise<C.AiAccount> {

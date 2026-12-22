@@ -919,7 +919,8 @@ export type RecordedTold = {
 /** What was read at a match, by its kind. `people`: the entity, the name of its that was met, and whether a reference
  *  the document's reading carries gave it or the words of its text did; a name two entities hold gives a match for
  *  each, and nothing is resolved. `money`: the figure as `found/calc` reads it, or why it is none. `date`: the calendar
- *  date, `null` where the words do not name a whole one. `period`: how long, counted from nothing here. `requirement`:
+ *  date, `null` where the words do not name a whole one. `period`: how long, counted from nothing here, the amount `null` where no
+ *  one number is said, as in "30 to 60 days". `requirement`:
  *  the sentence is all of it, and no force is given to it. `event`: the item as the document's reader read it. `term`:
  *  nothing more. `column`: a column of a table that holds amounts or dates, by its header, as one match for the whole
  *  column, whose rows are read by a calculation and not here. */
@@ -935,7 +936,7 @@ export type FoundAs =
   | { readonly as: "money"; readonly figure: AsData<Figure>; readonly fault: null }
   | { readonly as: "money"; readonly figure: null; readonly fault: FigureFault }
   | { readonly as: "date"; readonly date: string | null }
-  | { readonly as: "period"; readonly amount: number; readonly unit: string }
+  | { readonly as: "period"; readonly amount: number | null; readonly unit: string }
   | { readonly as: "requirement" }
   | { readonly as: "event"; readonly item: Named }
   | { readonly as: "term" }

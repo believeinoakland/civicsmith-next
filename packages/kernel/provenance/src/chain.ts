@@ -15,8 +15,9 @@ import type {
 } from "../contract.ts";
 
 /** The chain of the container an unpacked capture was cut from: its hops, whether and how it was fetched, where it
- *  came from when received, how many containers it lies inside itself, with the document of each, its own first, and
- *  the document of the page whose fetch it states, if any. */
+ *  came from when received, how many containers it lies inside itself, with the document of each, its own first, the
+ *  document of the page whose fetch it states, if any, whether the address it came at was cut back, and the number of
+ *  the receipt all this was read from. */
 export type ContainerChain = {
   readonly hops: readonly Hop[];
   readonly fetched: boolean;
@@ -25,6 +26,8 @@ export type ContainerChain = {
   readonly depth: number;
   readonly documents: readonly Id<string>[];
   readonly page: Id<string> | null;
+  readonly addressCut: boolean;
+  readonly receipt: number;
 };
 
 /** How the page a part was served with was fetched: from its source or from an archive. */
@@ -65,7 +68,7 @@ const servedBinding = (address: string): Hop["binding"] => (/^https:\/\//i.test(
 
 // The host an address names, lower-cased, as the origin a second hop reaches; an address that names none is named
 // whole. A backslash ends the host, as it does where a web address is parsed to be fetched.
-function hostOf(address: string): string {
+export function hostOf(address: string): string {
   const host = /^[a-z][a-z0-9+.-]*:\/\/(\[[^\]]*\]|[^\\/?#:]+)/i.exec(address)?.[1];
   return host === undefined ? address : host.toLowerCase();
 }
@@ -252,7 +255,8 @@ export function buildChain(
         source: container.source,
         hops: [entry, ...container.hops],
         authority: undetermined([], system, at),
-        address: locator.locator === "address" ? locator.address : null,
+        // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+        address: locator.locator === "address" && !container.addressCut ? locator.address : null,
         depth: container.depth + 1,
         cutFrom: container.documents,
       };
@@ -386,7 +390,9 @@ function carriesLogin(address: string): boolean {
 const soundAddress = (address: string): boolean => named(address) && !/\p{Cc}/u.test(address) && !carriesLogin(address);
 
 // Whether the call is the member's own act: theirs, through their own signed-in session.
-const ownAct = (ctx: CallContext, member: Actor): boolean => ctx.class === "interface" && ctx.caller === member;
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
+const ownAct = (ctx: CallContext, member: Actor): boolean =>
+  ctx.class === "interface" && ctx.session !== null && ctx.caller === member;
 
 // Whether a name could be a member's: not a package's, nor that of a caller that is no member.
 const couldBeMember = (ctx: CallContext, name: Actor): boolean =>
@@ -430,7 +436,7 @@ export function observationSound(observed: Observation, ctx: CallContext): boole
     case "archive":
       return soundAddress(observed.archive);
     case "own_browser":
-      return ctx.class === "interface";
+      return ctx.class === "interface" && ctx.session !== null;
     case "imported":
       return named(observed.publisher);
     case "unpacked":

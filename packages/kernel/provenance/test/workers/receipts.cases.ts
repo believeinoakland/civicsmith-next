@@ -106,6 +106,7 @@ export const Cases = casesObject({
         class: "interface",
         evidence: "document",
         authority: { status: "determined", issuer: "clerk.example.gov", by: SYSTEM, at: AT },
+        addressCut: false,
       });
       assert.deepEqual(receiptsOf(w.provenance, w.ctx.bo, bytes), [receipt]);
       assert.deepEqual(undeterminedRaised(w.provenance, null, 10), { raised: [], next: null });
@@ -379,7 +380,7 @@ export const Cases = casesObject({
       assert.deepEqual([chain?.fetched, chain?.signedInAs, chain?.stated], [false, "member", 2]);
       const cut = capture(w, digest("cut"), unpackedFrom(w, bytes, "a.pdf")).receipt;
       assert.deepEqual([cut.fetched, cut.source, cut.hops.length], [false, source, 3]);
-      for (const ctx of [w.ctx.scheduler, w.ctx.operator]) {
+      for (const ctx of [w.ctx.scheduler, w.ctx.operator, w.ctx.away]) {
         refusedWith(receive(w, bytes, held.document, observed, ctx), "observation_malformed", ctx.class);
       }
       refusedWith(receive(w, bytes, held.document, observed, w.ctx.assistant), "assistant_capture");

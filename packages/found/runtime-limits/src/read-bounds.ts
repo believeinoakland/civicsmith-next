@@ -95,13 +95,14 @@ const table: ReadBoundsTable = {
     // The structure of a file, each figure at or beyond what ordinary programs write: the links a cross-reference
     // chain is followed through, how deep Form XObjects are entered, the hops a named destination and a reference are
     // followed through, the arithmetic ranges one code map keeps once `bfrange_codes` is spent, and the image
-    // placements one reading lists, each held as an answer.
+    // placements one reading lists and the links one range gathers, each held as an answer.
     xref_links: same(64, "pdf", "xref_links"),
     form_depth: same(8, "pdf", "form_depth"),
     destination_hops: same(8, "pdf", "destination_hops"),
     reference_hops: same(64, "pdf", "reference_hops"),
     cmap_ranges: same(64, "pdf", "cmap_ranges"),
     image_placements: same(65_536, "pdf", "image_placements"),
+    range_links: same(65_536, "pdf", "range_links"),
     // The most bytes of an information string (a title, a producer, a creator), and characters of an XMP title: a
     // reading by ranges states them again with every range.
     info_string: same(8192, "pdf", "info_string"),
@@ -191,7 +192,11 @@ const table: ReadBoundsTable = {
   },
   case: { copy_now_bytes: same(2 * mib, "case", "copy_now_bytes") },
   monitoring: { docket_read_bytes: same(8 * mib, "monitoring", "docket_read_bytes") },
-  following: { portal_parse_bytes: same(4 * mib, "following", "portal_parse_bytes") },
+  following: {
+    portal_parse_bytes: same(4 * mib, "following", "portal_parse_bytes"),
+    // What sitemaps.org's own schema (`sitemap.xsd`, 26 March 2008) allows one file.
+    sitemap_entries: same(50_000, "following", "sitemap_entries"),
+  },
   office: {
     // The old reader's whole-read ceiling inline; the published limit of a document.
     bytes: heavy(24 * mib, mb100, "office", "bytes"),

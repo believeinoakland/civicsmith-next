@@ -22,6 +22,7 @@ import {
 import {
   CASE_FORMAT,
   type CalculationInput,
+  type CaseDay,
   type CaseDocument,
   type CaseLeg,
   type CaseLegFacts,
@@ -40,7 +41,9 @@ import {
   lensFingerprint,
   type Material,
   type RecipeCalculation,
+  type RegisterExtract,
   type Sentence,
+  type UnnamedSource,
   type WorkbookCalculation,
   writeCalculationInput,
   writeCaseDocument,
@@ -130,6 +133,42 @@ export const said = (text: string, over: Partial<Sentence> = {}): Sentence => ({
   text,
   cites: [{ to: "finding", finding: "lease" }],
   as: "fact",
+  ...over,
+});
+/** Material in the order of its digests, as a case with an unnamed source lists it. */
+export const inOrder = (materials: readonly Material[]): readonly Material[] =>
+  [...materials].sort((one, other) => (one.sha256 < other.sha256 ? -1 : 1));
+/** What says that an edition was deleted, as the next one states it. */
+export const DELETED = { entry: 4, on: "2026-09-04", ground: "court_order" } as const;
+/** A day by itself, as a case may state one. */
+export const day = (written: string): CaseDay => written as CaseDay;
+/** A letter from a source the case does not name, which came in on March 9, 2024. */
+export const unnamed = (
+  sha: Sha256Hex,
+  over: Partial<Extract<Material, { readonly source: UnnamedSource }>> = {},
+): Extract<Material, { readonly source: UnnamedSource }> => ({
+  is: "member_document",
+  sha256: sha,
+  document: "INFO-2026-7h3k9m2x5q8d4w6r" as Id<string>,
+  title: "A letter about the lease",
+  text: null,
+  custody: [
+    { who: { withheld: true, reason: "They fear for their job" }, did: "handed it over", day: day("2024-03-09") },
+  ],
+  travels: { as: "cleaned_copy", copy: digest("the cleaned letter"), nothingToClean: false },
+  author: { withheld: true, reason: "They fear for their job" },
+  source: {
+    withheld: true,
+    reason: "They fear for their job",
+    receipts: [{ fingerprint: digest("a receipt"), day: day("2024-03-09") }],
+  },
+  origin: null,
+  archivedCopy: null,
+  attestations: [
+    { by: "project", day: day("2024-03-09") },
+    { by: "timestamp", authority: "An authority", day: day("2024-03-10"), token: digest("a token") },
+  ],
+  earlierTimestamp: "left_out",
   ...over,
 });
 export const MINUTES_ID = "INFO-2026-0001-port-minutes";
@@ -334,7 +373,9 @@ export const calculation = (over: Partial<RecipeCalculation> = {}): RecipeCalcul
     question: "What share of the rent was waived?",
     terms,
     period,
+    kind: "share",
     recipe: SHARE,
+    methodNote: null,
     settings: { calendar: null, identifiers: [] },
     moneyFacts: null,
     inputs: [input()],
@@ -359,7 +400,9 @@ export const workbook = (
   question: "What was paid for dredging?",
   terms,
   period,
+  kind: null,
   recipe: null,
+  methodNote: null,
   inputs: [input(), input({ name: "rate", is: "figure" })],
   method: "bio-calc/1",
   recomputed: "agrees",
@@ -367,6 +410,7 @@ export const workbook = (
   workbook: {
     copy: SHEET,
     original: SUPPLIED_SHEET,
+    nothingToClean: false,
     bindings: [
       { sheet: "Paid", range: "B2:B5", input: "rents", inputRange: "C2:C5", agreed: true },
       { sheet: "Paid", range: "D1", input: "rate", inputRange: null, agreed: true },
@@ -381,6 +425,7 @@ export const workbook = (
         agreement: { cells: "99.8%", workbooks: "97%", measuredOn: "2026-07-01" },
       },
     },
+    checks: [],
     ...book,
   },
   ...over,
@@ -401,6 +446,45 @@ export const graded = (capture: "A" | "B" | "C", connection: "A" | "B" | "C" | "
   testimony: { state: "unrated", letter: null },
 });
 
+export const REGISTER = digest("the kept rows of a register");
+export const REGISTER_ID = "INFO-2026-0007-kept-rows";
+/** A row of a register as a leg cites it: the whole of its range. */
+export const rowPassage = (quoted: string, range = "A7:D7") =>
+  passage(REGISTER, quoted, { extent: extent({ kind: "sheet-range", ref: `rows!${range}`, sheet: "rows", range }) });
+export const ROW = "PORT PIER LLC | $2,500.00 | 2026-03-04";
+/** The extract of a row of campaign filings, whose third cell was emptied as the file arrived. */
+export const extract = (over: Partial<RegisterExtract> = {}): RegisterExtract => ({
+  address: rowPassage(ROW).address,
+  register: { name: "Contributions", source: "Federal Election Commission", address: "https://fec.example.gov/data" },
+  cells: [
+    { heading: "contributor", written: "PORT PIER LLC" },
+    { heading: "amount", written: "$2,500.00" },
+    { heading: "street", written: null },
+    { heading: "received", written: "2026-03-04" },
+  ],
+  leftOut: ["telephone"],
+  file: {
+    origin: {
+      came: "served",
+      address: "https://fec.example.gov/bulk.zip",
+      at: instant("2026-08-03T06:07:08Z"),
+      changed: "Sun, 02 Aug 2026",
+    },
+    inside: "itcont.txt",
+    bytes: 5_000_000,
+    sha256: digest("the register's file"),
+    of: "file_in_archive",
+  },
+  line: 88_123,
+  standing: { standing: "gone", since: instant("2026-08-20T06:07:08Z") },
+  laterVersion: true,
+  useLimit: { law: "11 CFR 104.15", words: "No name copied from these filings may be used to solicit." },
+  ...over,
+});
+/** The file those rows are kept in, which travels as extracts of them. */
+export const register = (...rows: readonly RegisterExtract[]): Material =>
+  document(REGISTER, REGISTER_ID, { travels: { as: "register_extract", rows } });
+
 const MEMO = digest("the memo");
 const PHOTO = digest("the photo");
 const OWN = digest("an account");
@@ -410,24 +494,26 @@ const CODE = digest("a code that is sold");
 /** A case that uses every form the format has. It is read back, and need not pass its checks. */
 export function everyForm(): CaseDocument {
   const memo = document(MEMO, "INFO-2026-0003-inside-memo", {
+    is: "member_document",
+    travels: { as: "cleaned_copy", copy: MEMO, nothingToClean: true },
+    earlierTimestamp: "left_out",
     source: {
       withheld: true,
       reason: "They fear for their job",
-      receipts: [{ fingerprint: digest("a receipt"), day: "2024-04-09" }],
+      receipts: [{ fingerprint: digest("a receipt"), day: day("2024-04-09") }],
     },
     author: { withheld: true, reason: "They fear for their job" },
     origin: null,
     archivedCopy: null,
     custody: [
-      { who: { withheld: true, reason: "They fear for their job" }, did: "handed it over", day: "2024-04-09" },
-      { who: { member: { level: "team" } }, did: "took it in", day: "2024-04-10" },
+      { who: { withheld: true, reason: "They fear for their job" }, did: "handed it over", day: day("2024-04-09") },
+      { who: { member: { level: "team" } }, did: "took it in", day: day("2024-04-10") },
       { who: "unrecorded", did: "kept it", day: null },
     ],
     attestations: [
-      { by: "member", day: "2024-04-10", credit: { level: "cover", name: "Heron" }, signed: null },
-      { by: "timestamp", authority: "A timestamp authority", day: "2024-04-11", token: digest("token") },
-      { by: "archive", locator: "https://archive.example/1", day: "2024-04-12" },
-      { by: "project", day: "2024-04-13" },
+      { by: "member", day: day("2024-04-10"), credit: { level: "cover", name: "Heron" }, signed: null },
+      { by: "timestamp", authority: "A timestamp authority", day: day("2024-04-11"), token: digest("token") },
+      { by: "project", day: day("2024-04-13") },
       { by: "team" },
     ],
   });
@@ -436,10 +522,11 @@ export function everyForm(): CaseDocument {
     travels: { as: "photo_copy", copy: digest("photo copy"), pixels: digest("pixels"), covered: true },
     author: { undetermined: true, asOf: instant(), basis: "No name is on it" },
     source: { named: "Bo Chen", basis: "already_public", citation: "https://example.org/bo" },
+    attestations: [{ by: "archive", locator: "https://archive.example/1", at: day("2024-04-12") }],
   });
   const supplied = document(SUPPLIED, "INFO-2026-0005-supplied-letter", {
     is: "member_document",
-    travels: { as: "cleaned_copy", copy: digest("cleaned copy") },
+    travels: { as: "cleaned_copy", copy: digest("cleaned copy"), nothingToClean: false },
     source: { named: "Bo Chen", basis: "consent" },
     archivedCopy: "https://archive.example/2",
   });
@@ -563,6 +650,7 @@ export function everyForm(): CaseDocument {
         ...leg,
         target: target({ kind: "calculation", calculation: workbook().calculation }),
       },
+      contentLeg(REGISTER, REGISTER_ID, ROW, { passages: [rowPassage(ROW)] }),
     ],
     againstOffice: {
       office: "The office of the port clerk",
@@ -660,7 +748,7 @@ export function everyForm(): CaseDocument {
     exclusions: [{ what: "A letter", why: "Its writer asked us to" }],
     bar: { capture: null, connection: "D", declaredAt: instant(), reason: "It is a small matter" },
     chain: [lease, dredging],
-    materials: [...caseOf().materials, memo, photo, supplied, account, code],
+    materials: [...caseOf().materials, memo, photo, supplied, account, code, register(extract())],
     calculations: [
       calculation({
         terms: {
@@ -670,6 +758,7 @@ export function everyForm(): CaseDocument {
           measuresOn: { ...due, value: "2024-12-31", precision: "day" },
         },
         period: { ...due, value: "2023-07-01/2024-06-30", precision: "edtf" },
+        methodNote: "Waived rent over all rent owed",
         moneyFacts: { withdrawn: 2, transfers: true },
         settings: {
           calendar: {
@@ -729,8 +818,20 @@ export function everyForm(): CaseDocument {
       }),
       workbook(),
       workbook(
-        { calculation: "CALC-2026-0004-by-sheet" as Id<"CALC">, recomputed: "differs", disclosed: "One cell is off" },
         {
+          calculation: "CALC-2026-0004-by-sheet" as Id<"CALC">,
+          kind: "budget_against_actuals",
+          methodNote: {
+            purpose: "To set what was paid against the budget",
+            sources: "The port's ledger",
+            steps: "Summed by month",
+            limitations: "March is missing",
+          },
+          recomputed: "differs",
+          disclosed: "One cell is off",
+        },
+        {
+          checks: [{ outcome: "could_not_check", at: instant() }],
           copy: digest("another cleaned workbook"),
           bindings: [{ sheet: "Sheet1", range: "A1", input: "rate", inputRange: null, agreed: false }],
           recompute: { at: instant(), outcome: "not_recomputed_here", why: "no_worker" },

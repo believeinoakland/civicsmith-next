@@ -7,6 +7,18 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../fleet/ai-tester"
+    },
+    {
+      "path": "../../fleet/keyholder"
+    },
+    {
+      "path": "../../fleet/provider-programs"
+    },
+    {
+      "path": "../../found/ai-gate"
+    },
+    {
       "path": "../../found/calc"
     },
     {

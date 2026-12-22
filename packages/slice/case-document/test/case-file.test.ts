@@ -246,7 +246,8 @@ test("what each document, attestation and calculation of a case needs is what th
   const [, , memo, photo, supplied] = doc.materials;
   assert.ok(memo && photo && supplied);
   const more = [
-    at({ is: "original", material: memo.sha256 }, memo.sha256),
+    // It held nothing to clean, so its own file stands as its copy.
+    at({ is: "copy", material: memo.sha256 }, memo.sha256),
     at({ is: "attestation", material: memo.sha256, sha256: digest("token") }, digest("token")),
     at({ is: "copy", material: photo.sha256 }, digest("photo copy")),
     at({ is: "copy", material: supplied.sha256 }, digest("cleaned copy")),
@@ -467,7 +468,7 @@ test("the original of what travels as a copy, or its text, is found under whatev
       document(original, "INFO-2026-0009-letter", {
         is: "member_document",
         text,
-        travels: { as: "cleaned_copy", copy },
+        travels: { as: "cleaned_copy", copy, nothingToClean: false },
       }),
     ],
     calculations: [calculation({ inputs: [input({ name: "a", sha256: original })] })],
@@ -495,11 +496,25 @@ test("the original of what travels as a copy, or its text, is found under whatev
   const same = {
     ...plain,
     materials: plain.materials.map((one) =>
-      one.sha256 === original ? { ...one, travels: { as: "cleaned_copy", copy: original } } : one,
+      one.sha256 === original
+        ? { ...one, travels: { as: "cleaned_copy", copy: original, nothingToClean: false } }
+        : one,
     ),
   } as CaseDocument;
   const inPlace = at({ is: "copy", material: original }, original);
   assert.deepEqual(faults(same, filesOf(same, inPlace)), [{ code: "original_listed", path: inPlace.path }]);
+  // But one that held nothing to clean is its own copy, at the copy's path alone.
+  const clean = {
+    ...plain,
+    materials: plain.materials.map((one) =>
+      one.sha256 === original ? { ...one, travels: { as: "cleaned_copy", copy: original, nothingToClean: true } } : one,
+    ),
+  } as CaseDocument;
+  assert.deepEqual(faults(clean, filesOf(clean, inPlace)), []);
+  const asOriginal = at({ is: "original", material: original }, original);
+  assert.deepEqual(faults(clean, filesOf(clean, inPlace, asOriginal)), [
+    { code: "original_listed", path: asOriginal.path },
+  ]);
   // Two documents may have one text, and the one carried whole carries it as its own.
   const shared = {
     ...plain,

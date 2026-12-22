@@ -4,6 +4,7 @@
 import {
   canonicalJson,
   type FrontMatterFields,
+  frontMatterCarries,
   type Id,
   type Outcome,
   writeDocument,
@@ -66,8 +67,19 @@ function filesOf(project: string | null, content: SetContent, before: readonly s
  *  history. */
 const SENTENCE_MAX = 500;
 function sentence(reason: string): string {
-  const line = reason.replace(/\s+/g, " ").trim();
-  return line.length <= SENTENCE_MAX ? line : `${line.slice(0, SENTENCE_MAX - 2).trimEnd()}…`;
+  const line = inFrontMatter(reason.trim());
+  if (line.length <= SENTENCE_MAX) return line;
+  // The cut leaves no half of a surrogate pair behind.
+  const kept = line.slice(0, SENTENCE_MAX - 2).replace(/\p{Cs}$/u, "");
+  return `${kept.trimEnd()}…`;
+}
+
+/** A member's words as the bundle's front matter carries them: one line, its apostrophes curled where no spelling
+ *  carries it with both straight marks. The set's own words and history keep them as written. */
+// canon:0c3kz4 — Front matter
+function inFrontMatter(words: string): string {
+  const line = words.replace(/\s+/g, " ");
+  return frontMatterCarries(line) ? line : line.replaceAll("'", "\u2019");
 }
 
 /** Writes a set's bundle: a new one, or the live one revised, at the state given, the one entered with its reason.
@@ -114,7 +126,7 @@ export function writeBundle(
   const history = Array.isArray(before.state_history) ? before.state_history : [];
   const fields = {
     ...before,
-    title: content.title.replace(/\s+/g, " "),
+    title: inFrontMatter(content.title),
     references: documents.map((target) => ({
       kind: String(state.cites),
       target,

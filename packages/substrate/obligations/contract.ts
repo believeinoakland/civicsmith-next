@@ -103,6 +103,7 @@ import {
   liveDeadlines as liveDeadlinesImpl,
   obligationKinds as obligationKindsImpl,
   obligationOf as obligationOfImpl,
+  occurrenceAt as occurrenceAtImpl,
   overdueNoticed as overdueNoticedImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerOccurrenceEvidence as registerOccurrenceEvidenceImpl,
@@ -283,11 +284,12 @@ export type TriggerAsk = {
 };
 
 /** One item of a trigger source that sets an occurrence running: its id (the source's own), its date (`null` when
- *  placed nowhere) and its label. */
+ *  placed nowhere), its label and, where the source states one, the grade of how that date was established. */
 export type TriggerItem = {
   readonly ref: Id<string>;
   readonly when: AsJson<DateTime> | null;
   readonly label: string | null;
+  readonly grade?: Grade;
 };
 
 /** A source of triggers: takes the call's context and what is asked, and answers its items in the window, or the one
@@ -938,8 +940,9 @@ export type Occurrences = {
 };
 
 /** Takes an obligation, the instant it is read as of (required: nothing reads "now" for itself) and the window's
- *  inclusive local days (each `null` for the default: from a year before its adoption, to the instant's day), and
- *  answers its occurrences, derived on the read. An event trigger's occurrence is started only by an event the call
+ *  inclusive local days (each `null` for the default: from a year before its adoption, to the instant's day; for a
+ *  recurrence no more than two years before the window's end, or one where two hold over 500 instances), and answers
+ *  its occurrences, derived on the read. An event trigger's occurrence is started only by an event the call
  *  sees naming the trigger's entity, through a participant or a concern it may see. */
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
@@ -952,6 +955,59 @@ export const occurrencesOf: Op<
 
 /** The occurrence named is not one the obligation derives. */
 export type OccurrenceUnknown = "occurrence_unknown";
+/** The occurrence named was not found, and it cannot be said to be none of the obligation's, since what starts them could
+ *  not all be read; `occurrenceAt`'s detail says what (`unread`). */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type OccurrenceUnread = "occurrence_unread";
+
+/** What one side of an occurrence rests on: the grade held of how it was established, its letter `null` where that is not
+ *  held here; and the passages that state it, whose own capture is graded by the package that keeps captures and bounds
+ *  this no less. A letter `null` with no passage is undetermined. */
+// canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
+// canon:nvqmnn — Each step of derivation can only weaken a grade
+export type OccurrenceGround = { readonly grade: Grade; readonly passages: readonly CitedPassage[] };
+
+/** One occurrence read by its key, for whatever cites it: the obligation and the version read; the instant; the
+ *  occurrence; what its trigger's date rests on; what its obligation's source rests on; and what could not be read
+ *  while it was derived.
+ *
+ *  `trigger` is, for an event, the grade of the attestation that governs its day, with the passage of the dated fact it
+ *  cites (none for a source's row or a member's testimony); for a registered source's item, the grade that source
+ *  states; and `null` for a date or a recurrence the obligation itself states, which rests on the obligation's source
+ *  and on nothing beside it.
+ *
+ *  `source` is, for a norm or an order, the passage of the portion named, or those its held text is in, its letter being
+ *  those passages' own; for a contract's clause its passage, read once and so C; for a recommendation or practice the
+ *  passages cited; and for a dependency, which no text states, the testimony of the member who wrote the version. */
+// canon:sxt8qr — What a leg may rest on, and nothing else
+export type OccurrenceRead = {
+  readonly obligation: ObligationId;
+  readonly version: number;
+  readonly asOf: Instant;
+  readonly occurrence: Occurrence;
+  readonly trigger: OccurrenceGround | null;
+  readonly source: OccurrenceGround;
+  readonly unread: readonly SourceUnread[];
+};
+
+/** Takes the handle, the call's context, an obligation's id, an occurrence's key and the instant it is read as of, and
+ *  answers that one occurrence as `occurrencesOf` derives it, whatever window it lies in and whatever the call's class,
+ *  with what a finding citing it is graded by; or refuses. One whose trigger the obligation's current version no longer
+ *  gives, or whose trigger the call may not see, is unknown; so is one of a recurrence over two years after that
+ *  instant. Read by the package that keeps questions, for a leg resting on an occurrence. */
+// canon:4ahvgz — Every read of occurrences names the date it is read as of
+// canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+export const occurrenceAt: (
+  obligations: Obligations,
+  ctx: CallContext,
+  ask: { readonly obligation: string; readonly occurrence: string; readonly asOf: string },
+) => Promise<
+  Outcome<
+    OccurrenceRead,
+    DateMalformed | ObligationUnknown | OccurrenceUnknown | OccurrenceUnread,
+    { readonly unread?: readonly SourceUnread[] }
+  >
+> = occurrenceAtImpl;
 /** The exception named is not one the obligation's current version holds. */
 export type ExceptionUnknown = "exception_unknown";
 /** Money facts are matched to an occurrence of an obligation whose performance cites none. */
@@ -959,7 +1015,9 @@ export type NotAPayObligation = "not_a_pay_obligation";
 
 /** Takes an obligation, an occurrence's key, one of an event, a held exception of the current version (by its index)
  *  or the money facts that pay it, and a reason, and records the caller's match with the current version; a later
- *  match governs, the earlier kept. Only a member matches; the machine proposes no match. */
+ *  match governs, the earlier kept. The occurrence is found as `occurrenceAt` finds it at the present, and refused as
+ *  it refuses it: one not found while something went unread is `occurrence_unread`, and what went unread is
+ *  `occurrenceAt`'s to say. Only a member matches; the machine proposes no match. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 // canon:y4pe10 — From a clause to a question
 export const matchOccurrence: Op<
@@ -977,6 +1035,7 @@ export const matchOccurrence: Op<
   | NotAMember
   | ObligationUnknown
   | OccurrenceUnknown
+  | OccurrenceUnread
   | EventUnknown
   | ExceptionUnknown
   | FactUnknown
@@ -986,18 +1045,20 @@ export const matchOccurrence: Op<
   "authored"
 > = matchOccurrenceImpl;
 
-/** Takes an obligation (or `null` for every one the call may see), an occurrence's key (or `null`), a calendar day
- *  (or `null` for every one), a position and a limit (at most 500), and answers a page of transitions recorded on or
- *  before that day, in the order recorded. A transition is answered only to a call that may see all it rests on: the
- *  obligation, the occurrence's trigger (for an event, the event, the attestation that governed the when recorded,
- *  and its naming the trigger's entity), the governing
- *  match's event or money facts, the measured evidence that counted, the events and norms its source's in-force answer
- *  names, and the clauses a contract's period beside it cites; the consumer derives with every project in sight, and
- *  what rests on confidential material or a project's own thinking is withheld, never a public document because a
- *  hidden project captured it. The same holds for `stateKnownOn`, `overdueNoticed`, `liveDeadlines` and an
- *  occurrence's `transitions`. */
+/** Takes an obligation (or `null` for every one the call may see), an occurrence's key (or `null`), a calendar day (or
+ *  `null` for every one), a position and a limit (at most 500), and answers a page of transitions recorded on or before
+ *  that day, in the order recorded. A position is what the last transition answered says of itself, and one naming none
+ *  the call may see is refused as one never made. A transition is answered only to a call that may see all it rests on:
+ *  the obligation, the occurrence's trigger (for an event, the event, the attestation that governed the when recorded,
+ *  and its naming the trigger's entity), the governing match's event or money facts, the measured evidence that
+ *  counted, the events and norms its source's in-force answer names, and the clauses a contract's period beside it
+ *  cites; the consumer derives with every project in sight, and what rests on confidential material or a project's own
+ *  thinking is withheld, never a public document because a hidden project captured it. The same holds for
+ *  `stateKnownOn`, `overdueNoticed`, `liveDeadlines` and an occurrence's `transitions`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
+// canon:m3nb22 — A count is a disclosure
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const transitionsOf: Op<
   {
     readonly obligation: string | null;
@@ -1025,8 +1086,10 @@ export const stateKnownOn: (
   day: string,
 ) => Outcome<Transition | null, DateMalformed | ObligationUnknown | OccurrenceUnknown> = stateKnownOnImpl;
 
-/** A position in the feed of overdue occurrences. Made only by `overdueNoticed`. */
-export type OverduePosition = Branded<number, "OverduePosition">;
+/** A position in the feed of overdue occurrences: what the last change read says of itself, telling nothing of how many
+ *  were recorded before it. Made only by `overdueNoticed`. */
+// canon:m3nb22 — A count is a disclosure
+export type OverduePosition = Branded<string, "OverduePosition">;
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers the
  *  transitions to overdue of adopted obligations recorded after it that the call may see, each once, with the

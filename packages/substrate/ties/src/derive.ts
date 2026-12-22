@@ -9,25 +9,20 @@ import {
   type RelationshipId,
   weakerGrade,
 } from "@civicsmith/kernel-dimension";
-import { canonicalJson, type Instant, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import {
-  type CallContext,
-  type CallerClass,
-  call,
-  type ForeignCode,
-  type OffendingItems,
-} from "@civicsmith/kernel-ops";
+import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, CallerClass, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerRun, DUE_GRACE_MILLISECONDS } from "@civicsmith/kernel-scheduler";
 import { type Actor, append, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import {
   type CitationRefused,
   type ConcernedDocument,
+  type DocumentId,
   type EntityId,
   entityOf,
-  type Resolution,
+  mentionAt,
+  type Reference,
   type ResolutionFeedPosition,
   resolutionsChangedAfter,
-  resolutionsFor,
   strongestByDocument,
 } from "@civicsmith/substrate-entities";
 import type {
@@ -47,7 +42,7 @@ import type { ChooseArgs, DeriveArgs } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule, isPairBound } from "./rules.ts";
 import { asJson, heldBound, isObject } from "./shapes.ts";
-import { jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
+import { isMember, jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { AWAITING_USE, CHOICE, CONNECTION, DERIVATION, DERIVATION_MADE, FEED } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -166,7 +161,7 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
       if (best === null || gradeRank(pair.ends.weaker) > gradeRank(best.pair.ends.weaker))
         best = { connection: id, pair };
       runIn(tx, sql`DELETE FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND pair_key = ${pairKey}`);
-      writeConnection(tx, {
+      writeConnection(state, tx, {
         id,
         kind: "mentioned_together",
         from: pair.first.document,
@@ -413,8 +408,9 @@ export function rederivePair(
   };
 }
 
-/** Records a member's choice of the mention on one end of a derived connection: a reference to the entity held in that
- *  end's document. The choice on that end supersedes any earlier one; the connection's own pair is never rewritten. */
+/** Records a member's choice of the mention on one end of a derived connection: a reference to the entity that the
+ *  readings of that end's document give now. The choice on that end supersedes any earlier one; the connection's own
+ *  pair is never rewritten. */
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
 // canon:9rb81p — A connection keeps the reference that determined it on each side
 export async function chooseRun(
@@ -423,25 +419,15 @@ export async function chooseRun(
   args: ChooseArgs,
 ): Answer<Connection, ArgumentsMalformed | CitationRefused | NotAMember | ConnectionUnknown | MentionUnknown> {
   if ((args.end !== "from" && args.end !== "to") || !isObject(args.reference)) return refuse("arguments_malformed");
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   const held = standingConnection(state, ctx, args.connection, ["mentioned_together"]);
   if (held === null || held.through === null) return refuse("connection_unknown");
-  const document = args.end === "from" ? held.from : held.to;
+  const document = (args.end === "from" ? held.from : held.to) as DocumentId;
   const given = asJson(args.reference);
-  const read = await call(state.ops, ctx, resolutionsFor, { document });
-  if (!read.ok || given === undefined) return refuse("mention_unknown");
-  const wanted = canonicalJson(given);
-  const matches = read.value.filter(
-    (item): item is Resolution =>
-      !("unresolved" in item) &&
-      item.entity === held.through &&
-      canonicalJson(item.reference as unknown as JsonValue) === wanted,
-  );
-  const chosen = matches.reduce<Resolution | null>(
-    (best, item) => (best === null || gradeRank(item.grade) > gradeRank(best.grade) ? item : best),
-    null,
-  );
-  if (chosen === null) return refuse("mention_unknown");
+  if (given === undefined) return refuse("mention_unknown");
+  const chosen = mentionAt(state.entities, ctx, document, held.through, given as unknown as Reference);
+  // canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
+  if (chosen === null || chosen.stale !== undefined) return refuse("mention_unknown");
   const judged = await mayCite(state, ctx, [chosen.reference.passage]);
   if (!judged.ok) {
     const { ok: _, code, ...why } = judged;
@@ -462,6 +448,6 @@ export async function chooseRun(
     );
     const [current] = runIn(tx, sql`SELECT * FROM ${CONNECTION} WHERE id = ${held.id}`);
     if (current === undefined) throw new TypeError("ties: a connection chosen on was not read back");
-    return accept(connectionOf(state, current));
+    return accept(connectionOf(state, ctx, current));
   });
 }

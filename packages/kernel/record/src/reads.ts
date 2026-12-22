@@ -177,6 +177,17 @@ export function bundleHistory(
   });
 }
 
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function wholeRestriction(given: RecordHold, bundle: Id<string>): readonly Id<string>[] | null {
+  const hold = Hold.of(given);
+  hold.kernel.serve();
+  for (const reach of readReaches(hold)) {
+    const restriction = restrictionOf(reach, bundle);
+    if (restriction !== null) return restriction;
+  }
+  return null;
+}
+
 /** Where a bundle's versions are held, live or deleted, or were until an expunging removed a deleted one's, where the
  *  hold is or in a team-wide scope, in the sight's projects; or `null`. A project-scoped hold not opened on a project
  *  reaches nothing. */

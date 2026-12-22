@@ -8,7 +8,6 @@ import { accept, refuse } from "./outcome.ts";
 import { keyOf, TEAM } from "./owners.ts";
 import { type AiState, json, type Put, textOrNull } from "./state.ts";
 import { CHANGE, MEMBER_SETTING, PROJECT_CHANGE, PROJECT_SETTING, TEAM_SETTING } from "./tables.ts";
-import { CHECKS } from "./words.ts";
 
 /** Each setting's name and what it holds; one never set has no row. */
 type Settings = {
@@ -18,12 +17,13 @@ type Settings = {
   readonly retests: boolean;
   readonly kept_away: { readonly on: boolean; readonly reason: string | null };
   readonly prefers: C.AiId | null;
+  readonly ranking: readonly C.AiAccountId[] | null;
   readonly suggestions: boolean;
-} & { readonly [K in C.PrivacyCheck]: boolean };
+};
 
 export type Held<T> = { readonly value: T; readonly by: Actor; readonly at: Instant };
 
-const placeOf = (owner: C.AccountOwner): { readonly table: TableDeclaration; readonly owner: string } =>
+export const placeOf = (owner: C.AccountOwner): { readonly table: TableDeclaration; readonly owner: string } =>
   owner.kind === "team"
     ? { table: TEAM_SETTING, owner: "team" }
     : owner.kind === "project"
@@ -132,19 +132,4 @@ export function keptNow(state: AiState): { readonly team: boolean; readonly proj
   } catch {
     return null;
   }
-}
-
-// ---- checks ----
-
-/** The checks in force for some work: the team's bind everyone, a project's what is done in it, a member's their own.
- *  All are the team's until an administrator says otherwise. */
-// canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
-export function checksFor(state: AiState, project: ProjectId | null, member: Actor | null): readonly C.CheckStanding[] {
-  return CHECKS.map((check) => {
-    const by: ("team" | "project" | "member")[] = [];
-    if (setting(state, TEAM, check)?.value !== false) by.push("team");
-    if (project !== null && setting(state, { kind: "project", project }, check)?.value === true) by.push("project");
-    if (member !== null && setting(state, { kind: "member", member }, check)?.value === true) by.push("member");
-    return { check, required: by.length > 0, by };
-  });
 }

@@ -34,6 +34,7 @@ import {
   secretsIn,
   unzipCopy,
   xlsx,
+  type ZipEntry,
 } from "./clean-support.ts";
 
 const clean = (bytes: Uint8Array, more: Partial<I.CleanOptions> = {}) =>
@@ -716,6 +717,197 @@ test("Excel's comment authors and their leading author run, its shared-workbook 
   assert.ok(!comments.includes("COMMENTERSECRET") && comments.includes("Check the total"));
   const wb = latin(part(r.bytes, "xl/workbook.xml").data);
   assert.ok(wb.includes('userName=""') && !wb.includes("absPath"));
+});
+
+// Each program's own marks of who touched the file and when, as its format's published schema writes them.
+const DATED = "2019-03-04T09:41:27.123";
+const SHEET = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+const P188 = 'xmlns:p188="http://schemas.microsoft.com/office/powerpoint/2018/8/main"';
+const TASKS = (kind: string) => ({
+  name: `${kind}/documenttasks/documenttasks1.xml`,
+  data: `<t:Tasks xmlns:t="http://schemas.microsoft.com/office/tasks/2019/documenttasks"><t:Task id="{1}"><t:History><t:Event id="{2}" time="${DATED}Z"><t:Attribution userId="S::AUTHORSECRET" userName="AUTHORSECRET" userProvider="AD"/><t:Assign userId="S::EDITORSECRET" userName="EDITORSECRET" userProvider="AD"/></t:Event></t:History></t:Task></t:Tasks>`,
+});
+const pptx = (extra: readonly ZipEntry[]): Uint8Array =>
+  makeZip([
+    {
+      name: "[Content_Types].xml",
+      data: '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/><Override PartName="/ppt/revisionInfo.xml" ContentType="application/vnd.ms-powerpoint.revisioninfo+xml"/></Types>',
+    },
+    {
+      name: "_rels/.rels",
+      data: '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>',
+    },
+    {
+      name: "ppt/presentation.xml",
+      data: '<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>',
+    },
+    ...extra,
+  ]);
+const text = (b: Uint8Array, name: string): string => latin(part(b, name).data);
+
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("a workbook's threaded comments, revisions, tasks and pivot caches tell neither when nor who, a date the format requires fixed and the words kept", async () => {
+  const r = await copy(
+    xlsx({
+      extra: [
+        {
+          name: "xl/threadedComments/threadedComment1.xml",
+          data: `<ThreadedComments xmlns="http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments"><threadedComment ref="A1" dT="${DATED}" personId="{P}" id="{C}"><text>Is this right?</text></threadedComment></ThreadedComments>`,
+        },
+        {
+          name: "xl/revisions/revisionHeaders.xml",
+          data: `<headers ${SHEET} guid="{H}"><header guid="{H}" dateTime="${DATED}" maxSheetId="2" userName="EDITORSECRET"/></headers>`,
+        },
+        {
+          name: "xl/revisions/userNames.xml",
+          data: `<users ${SHEET} count="1"><userInfo guid="{H}" name="EDITORSECRET" id="-1" dateTime="2019-03-04T09:41:27"/></users>`,
+        },
+        {
+          name: "xl/revisions/revisionLog1.xml",
+          data: `<revisions ${SHEET}><rcmt sheetId="1" cell="A1" guid="{R}" author="COMMENTERSECRET" newLength="9"/></revisions>`,
+        },
+        {
+          name: "xl/pivotCache/pivotCacheDefinition1.xml",
+          data: `<pivotCacheDefinition ${SHEET} refreshedBy="EDITORSECRET" refreshedDate="43528.40378" refreshedDateIso="${DATED}" recordCount="3"/>`,
+        },
+        TASKS("xl"),
+      ],
+    }),
+  );
+  for (const p of partsOf(r.bytes)) assert.deepEqual(secretsIn(p.data), [], p.name);
+  assert.ok(text(r.bytes, "xl/threadedComments/threadedComment1.xml").includes("Is this right?"));
+  assert.ok(!text(r.bytes, "xl/threadedComments/threadedComment1.xml").includes("dT="));
+  for (const [name, attr] of [
+    ["xl/revisions/revisionHeaders.xml", "dateTime"],
+    ["xl/revisions/userNames.xml", "dateTime"],
+    ["xl/documenttasks/documenttasks1.xml", "time"],
+  ] as const)
+    assert.ok(text(r.bytes, name).includes(` ${attr}="1980-01-01T00:00:00"`), name);
+  const cache = text(r.bytes, "xl/pivotCache/pivotCacheDefinition1.xml");
+  assert.ok(!cache.includes("refreshed") && cache.includes('recordCount="3"'));
+  const again = await clean(r.bytes);
+  assert.ok(again.ok && again.clean, "a copy holds nothing more to clean");
+});
+
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("a deck's comments, replies and task history tell no time, and its logs of who edited it are gone with what names them", async () => {
+  const r = await copy(
+    pptx([
+      {
+        name: "ppt/_rels/presentation.xml.rels",
+        data: '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.microsoft.com/office/2015/10/relationships/revisionInfo" Target="revisionInfo.xml"/><Relationship Id="rId2" Type="http://schemas.microsoft.com/office/2016/11/relationships/changesInfo" Target="changesInfos/changesInfo1.xml"/></Relationships>',
+      },
+      {
+        name: "ppt/comments/modernComment_100_0.xml",
+        data: `<p188:cmLst ${P188}><p188:cm id="{1}" authorId="{A}" created="${DATED}"><p188:replyLst><p188:reply id="{2}" authorId="{A}" created='${DATED}'/></p188:replyLst><p188:txBody>Is the total right?</p188:txBody><p188:extLst><p228:taskDetails xmlns:p228="http://schemas.microsoft.com/office/powerpoint/2022/08/main"><p228:history><p228:event time="${DATED}Z" id="{3}"/></p228:history></p228:taskDetails></p188:extLst></p188:cm></p188:cmLst>`,
+      },
+      {
+        name: "ppt/revisionInfo.xml",
+        data: `<p1510:revInfo xmlns:p1510="http://schemas.microsoft.com/office/powerpoint/2015/10/main"><p1510:revLst><p1510:client id="{4}" v="2" dt="${DATED}"/></p1510:revLst></p1510:revInfo>`,
+      },
+      {
+        name: "ppt/changesInfos/changesInfo1.xml",
+        data: `<pc:chgInfo xmlns:pc="http://schemas.microsoft.com/office/powerpoint/2013/main/command"><pc:docChgLst><pc:chgData name="EDITORSECRET" userId="1" providerId="AD" dt="${DATED}"/></pc:docChgLst></pc:chgInfo>`,
+      },
+    ]),
+  );
+  for (const p of partsOf(r.bytes)) assert.deepEqual(secretsIn(p.data), [], p.name);
+  const comment = text(r.bytes, "ppt/comments/modernComment_100_0.xml");
+  assert.ok(comment.includes("Is the total right?"));
+  assert.equal(comment.split("1980-01-01T00:00:00").length - 1, 3);
+  assert.deepEqual(
+    partsOf(r.bytes).map((p) => p.name),
+    [
+      "[Content_Types].xml",
+      "_rels/.rels",
+      "ppt/presentation.xml",
+      "ppt/_rels/presentation.xml.rels",
+      "ppt/comments/modernComment_100_0.xml",
+    ],
+  );
+  assert.ok(!has(r.bytes, "revisionInfo"));
+  assert.ok(!text(r.bytes, "[Content_Types].xml").includes("revisionInfo"));
+  assert.ok(!text(r.bytes, "ppt/_rels/presentation.xml.rels").includes("<Relationship "));
+});
+
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("a Word document's changes tell no time in universal time either, nor do its tasks; a required date that is no date is emptied", async () => {
+  const tasks = TASKS("word");
+  const r = await copy(
+    docx({
+      extra: [
+        {
+          name: "word/footnotes.xml",
+          data: `<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w16du="http://schemas.microsoft.com/office/word/2023/wordml/word16du"><w:ins w:id="1" w:author="CHANGERSECRET" w16du:dateUtc="${DATED}Z">added</w:ins></w:footnotes>`,
+        },
+        tasks,
+        { name: "word/documenttasks/documenttasks2.xml", data: tasks.data.replace(`${DATED}Z`, "2019-03-04") },
+      ],
+    }),
+  );
+  for (const p of partsOf(r.bytes)) assert.deepEqual(secretsIn(p.data), [], p.name);
+  const notes = text(r.bytes, "word/footnotes.xml");
+  assert.ok(notes.includes(">added<") && !notes.includes("dateUtc="));
+  assert.ok(text(r.bytes, "word/documenttasks/documenttasks1.xml").includes(' time="1980-01-01T00:00:00"'));
+  assert.ok(text(r.bytes, "word/documenttasks/documenttasks2.xml").includes(' time=""'));
+});
+
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("who reacted to a comment and when, who wrote a classic one, and an older task history's times are gone from a copy", async () => {
+  const w16cex = "http://schemas.microsoft.com/office/word/2018/wordml/cex";
+  const word = await copy(
+    docx({
+      extra: [
+        {
+          name: "word/commentsExtensible.xml",
+          data: `<w16cex:commentsExtensible xmlns:w16cex="${w16cex}" xmlns:w16="http://schemas.microsoft.com/office/word/2018/wordml"><w16cex:commentExtensible w16cex:durableId="1" w16cex:dateUtc="${DATED}Z"><w16cex:extLst><w16:ext w16:uri="{U}"><cr:reactions xmlns:cr="http://schemas.microsoft.com/office/comments/2020/reactions"><cr:reaction reactionType="1"><cr:reactionInfo dateUtc="${DATED}Z"><cr:user userId="S::COMMENTERSECRET" userProvider="AD" userName="COMMENTERSECRET"/></cr:reactionInfo></cr:reaction></cr:reactions></w16:ext></w16cex:extLst></w16cex:commentExtensible></w16cex:commentsExtensible>`,
+        },
+      ],
+    }),
+  );
+  const reaction = text(word.bytes, "word/commentsExtensible.xml");
+  assert.deepEqual(secretsIn(part(word.bytes, "word/commentsExtensible.xml").data), []);
+  assert.ok(reaction.includes('<cr:reaction reactionType="1"><cr:reactionInfo><cr:user userId=""'), reaction);
+  assert.ok(!reaction.includes("dateUtc") && reaction.includes('userName=""'));
+
+  const deck = await copy(
+    pptx([
+      {
+        name: "ppt/commentAuthors.xml",
+        data: `<p:cmAuthorLst xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cmAuthor id="1" name="COMMENTERSECRET" initials="CS" lastIdx="1" clrIdx="0"><p:extLst><p:ext uri="{U}"><p15:presenceInfo xmlns:p15="http://schemas.microsoft.com/office/powerpoint/2012/main" userId="S::COMMENTERSECRET" providerId="AD"/></p:ext></p:extLst></p:cmAuthor></p:cmAuthorLst>`,
+      },
+      {
+        name: "ppt/comments/modernComment_100_0.xml",
+        data: `<p188:cmLst ${P188}><p188:cm id="{1}" authorId="{A}" created="${DATED}"><p188:txBody>Is it right?</p188:txBody><p188:extLst><p223:reactions xmlns:p223="http://schemas.microsoft.com/office/powerpoint/2022/03/main"><p223:rxn type="like"><p223:instance time="${DATED}" authorId="{A}"/></p223:rxn></p223:reactions><p1912:taskHistoryDetails xmlns:p1912="http://schemas.microsoft.com/office/powerpoint/2019/12/main" id="{T}"><p1912:history><p1912:event time="${DATED}" id="{E}"/></p1912:history></p1912:taskHistoryDetails></p188:extLst></p188:cm></p188:cmLst>`,
+      },
+    ]),
+  );
+  for (const p of partsOf(deck.bytes)) assert.deepEqual(secretsIn(p.data), [], p.name);
+  assert.ok(text(deck.bytes, "ppt/commentAuthors.xml").includes(' userId="" providerId=""'));
+  const comment = text(deck.bytes, "ppt/comments/modernComment_100_0.xml");
+  assert.ok(!comment.includes(DATED) && comment.includes("Is it right?"));
+  assert.equal(comment.split("1980-01-01T00:00:00").length - 1, 3);
+});
+
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("an ODF comment's date in words, and its initials under LibreOffice's older name, are emptied", async () => {
+  const dated = makeZip(
+    partsOf(odf("odt")).map((p) => ({
+      name: p.name,
+      method: p.method,
+      data:
+        p.name === "content.xml"
+          ? latin(p.data).replace(
+              "<meta:creator-initials>",
+              '<meta:date-string>4 March 2019, 09:41</meta:date-string><loext:sender-initials xmlns:loext="urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0">QZ</loext:sender-initials>$&',
+            )
+          : p.data,
+    })),
+  );
+  const content = text((await copy(dated)).bytes, "content.xml");
+  assert.ok(content.includes("<meta:date-string></meta:date-string>") && !content.includes("09:41"));
+  assert.ok(content.includes("></loext:sender-initials>") && !content.includes("QZ"));
+  assert.ok(content.includes("Check this figure"));
 });
 
 test("an ODF copy: meta.xml's named fields removed and the part kept, annotations' and changes' creator and date emptied, their text kept", async () => {

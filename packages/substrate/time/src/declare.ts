@@ -50,11 +50,29 @@ export const PARTICIPANT_ID: IdKind<"PAR"> = must(
   "the participant id kind",
 );
 
+/** The id kinds of an attestation, a relation between events and a recurrence. Each may rest on a document some calls
+ *  may not see, so none carries a count. An id in the earlier form, `att-`, `rel-` or `rec-` and a number, is read as
+ *  it is held and never made. */
+// canon:dcw5xt — An id carries no count and is never issued again
+export const ATTESTATION_ID: IdKind<"ATT"> = must(
+  declareIdKind("ATT", "opaque", null, false),
+  "the attestation id kind",
+);
+// canon:dcw5xt — An id carries no count and is never issued again
+export const RELATION_ID: IdKind<"EVR"> = must(declareIdKind("EVR", "opaque", null, false), "the relation id kind");
+// canon:dcw5xt — An id carries no count and is never issued again
+export const RECURRENCE_ID: IdKind<"RCR"> = must(declareIdKind("RCR", "opaque", null, false), "the recurrence id kind");
+
+/** The id kind of what the overdue scan raised, by which a position in its feed tells nothing of what was raised
+ *  before. */
+// canon:m3nb22 — A count is a disclosure
+export const RAISED_ID: IdKind<"OVD"> = must(declareIdKind("OVD", "opaque", null, false), "the raised id kind");
+
 export const TIME_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
   tables: TABLES,
-  idKinds: Object.freeze([EVENT_ID, PARTICIPANT_ID]),
+  idKinds: Object.freeze([EVENT_ID, PARTICIPANT_ID, ATTESTATION_ID, RELATION_ID, RECURRENCE_ID, RAISED_ID]),
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),
     named("@civicsmith/kernel-store"),
@@ -506,11 +524,16 @@ export const withdrawRecurrence: typeof C.withdrawRecurrence = authoredOp(
 );
 
 export const parseExpectedMeetings = parser<Args<typeof C.expectedMeetings>>({
+  sight: "text",
   body: "text",
   from: "text",
   to: "text",
 });
-export const expectedMeetings: typeof C.expectedMeetings = lookOp("expected_meetings", parseExpectedMeetings);
+export const expectedMeetings: typeof C.expectedMeetings = lookOp("expected_meetings", parseExpectedMeetings, [
+  "interface",
+  "assistant",
+  "scheduler",
+]);
 
 // ---- what the assistant proposes ----
 

@@ -7,15 +7,18 @@ import {
   beginFile,
   completeFile,
   deleteFile,
+  deletePublishedFile,
   FILE_PART_MIN,
   type FileStore,
   type FileUpload,
+  fileKeeperOf,
   fileKey,
   fileKindOf,
   fileSize,
   hasFile,
   openFiles,
   parseFileUpload,
+  parsePackageName,
   parseStoreName,
   putFile,
   putFilePart,
@@ -27,6 +30,10 @@ const text = (words: string): { readonly bytes: Uint8Array; readonly digest: Sha
   const bytes = new TextEncoder().encode(words);
   return { bytes, digest: sha256(bytes) };
 };
+
+/** Two packages that each keep files they derived. */
+const CAPTURE = value(parsePackageName("@civicsmith/intake-capture"));
+const CONTENT = value(parsePackageName("@civicsmith/slice-content"));
 
 const captured = (bucket: unknown) => value(openFiles(bucket, STORE_NAME, "captured"));
 
@@ -113,19 +120,22 @@ export const Cases = casesObject({
 
   // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
   // canon:ye16js — No instance shares another's file stores
-  "captured, published and derived files, and two teams' files, stay apart in one bucket, each under the key every program makes":
+  "captured, published, derived and imported files, and two teams' files, stay apart in one bucket, each under the key every program makes":
     async (_state, env) => {
       const files = captured(env.FILES);
       const published = value(openFiles(env.FILES, STORE_NAME, "published"));
-      const derived = value(openFiles(env.FILES, STORE_NAME, "derived"));
+      const derived = value(openFiles(env.FILES, STORE_NAME, "derived", CAPTURE));
+      const imported = value(openFiles(env.FILES, STORE_NAME, "imported"));
       const another = value(openFiles(env.FILES, value(parseStoreName("another-team")), "captured"));
-      assert.deepEqual([files, published, derived].map(fileKindOf), ["captured", "published", "derived"]);
-      const { bytes, digest } = text("held by one of four");
+      const own = [files, published, derived, imported];
+      assert.deepEqual(own.map(fileKindOf), ["captured", "published", "derived", "imported"]);
+      assert.deepEqual(own.map(fileKeeperOf), [null, null, CAPTURE, null]);
+      const { bytes, digest } = text("held by one of five");
       value(await putFile(files, digest, bytes));
-      const others = [published, derived, another];
-      assert.deepEqual(await Promise.all(others.map((one) => hasFile(one, digest))), [false, false, false]);
+      const others = [published, derived, imported, another];
+      assert.deepEqual(await Promise.all(others.map((one) => hasFile(one, digest))), [false, false, false, false]);
       assert.equal(value(await putFile(derived, digest, bytes)), "stored", "a derived file is no capture's copy");
-      assert.notEqual(fileKey(STORE_NAME, "derived", digest), fileKey(STORE_NAME, "captured", digest));
+      assert.notEqual(fileKey(STORE_NAME, "derived", digest, CAPTURE), fileKey(STORE_NAME, "captured", digest));
       assert.equal((await env.FILES.head(fileKey(STORE_NAME, "captured", digest)))?.size, bytes.byteLength);
       const upload = await begun(files, inParts(1).digest);
       refusedWith(await putFilePart(published, upload, inParts(1).parts[0]), "upload_lost");
@@ -133,13 +143,14 @@ export const Cases = casesObject({
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-  "a captured or a derived file is removed, once; a published one stands": async (_state, env) => {
+  "a captured, a derived or an imported file is removed, once; a published one stands": async (_state, env) => {
     const files = captured(env.FILES);
     const published = value(openFiles(env.FILES, STORE_NAME, "published"));
     const { bytes, digest } = text("unlawful to hold");
-    const derived = value(openFiles(env.FILES, STORE_NAME, "derived"));
-    for (const store of [files, derived, published]) value(await putFile(store, digest, bytes));
-    for (const store of [files, derived]) {
+    const derived = value(openFiles(env.FILES, STORE_NAME, "derived", CAPTURE));
+    const imported = value(openFiles(env.FILES, STORE_NAME, "imported"));
+    for (const store of [files, derived, imported, published]) value(await putFile(store, digest, bytes));
+    for (const store of [files, derived, imported]) {
       assert.equal(value(await deleteFile(store, digest)), true);
       assert.equal(value(await deleteFile(store, digest)), false);
       assert.equal(await hasFile(store, digest), false);
@@ -147,6 +158,41 @@ export const Cases = casesObject({
     refusedWith(await deleteFile(published, digest), "files_stand");
     assert.equal(await hasFile(published, digest), true);
   },
+
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  "a published file is removed on the grounds an edition is deleted for, a court order named, and no other store's is":
+    async (_state, env) => {
+      const published = value(openFiles(env.FILES, STORE_NAME, "published"));
+      const files = captured(env.FILES);
+      const { bytes, digest } = text("carried by an edition a court orders deleted");
+      for (const store of [files, published]) value(await putFile(store, digest, bytes));
+      refusedWith(
+        await deletePublishedFile(published, digest, { ground: "court_order", order: " " }),
+        "ground_incomplete",
+      );
+      assert.equal(await hasFile(published, digest), true);
+      const order = { ground: "court_order", order: "Order 7" } as const;
+      assert.equal(value(await deletePublishedFile(published, digest, order)), true);
+      assert.equal(value(await deletePublishedFile(published, digest, { ground: "unlawful_to_hold" })), false);
+      assert.equal(await hasFile(published, digest), false);
+      await assert.rejects(deletePublishedFile(files, digest, order), TypeError);
+      assert.equal(await hasFile(files, digest), true);
+    },
+
+  // canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
+  "a file two packages each derived stays for one when the other removes it; derived files opened for no package throw":
+    async (_state, env) => {
+      const [own, others] = [CAPTURE, CONTENT].map((keeper) =>
+        value(openFiles(env.FILES, STORE_NAME, "derived", keeper)),
+      ) as [FileStore, FileStore];
+      const { bytes, digest } = text("a copy two packages made alike");
+      for (const files of [own, others]) assert.equal(value(await putFile(files, digest, bytes)), "stored");
+      assert.equal(value(await deleteFile(own, digest)), true);
+      assert.deepEqual([await hasFile(own, digest), await hasFile(others, digest)], [false, true]);
+      const open = openFiles as (...given: unknown[]) => unknown;
+      assert.throws(() => open(env.FILES, STORE_NAME, "derived"), TypeError);
+      assert.throws(() => open(env.FILES, STORE_NAME, "captured", CAPTURE), TypeError);
+    },
 
   "a file put in parts, kept by its owner between them, is held whole only once completed": async (_state, env) => {
     const { bytes, parts, digest } = inParts(2);

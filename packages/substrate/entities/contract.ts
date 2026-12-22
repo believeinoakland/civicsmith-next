@@ -53,6 +53,8 @@ import {
   entitiesListed as entitiesListedImpl,
   entityKinds as entityKindsImpl,
   entityOf as entityOfImpl,
+  mentionAt as mentionAtImpl,
+  mentionsOf as mentionsOfImpl,
   reachedFrom as reachedFromImpl,
   resolutionsChangedAfter as resolutionsChangedAfterImpl,
   strongestByDocument as strongestByDocumentImpl,
@@ -72,14 +74,16 @@ export type AsJson<T> = T extends string | number | boolean | null
 
 // ---- ids ----
 
-/** An entity's id kind: prefix `ENT`, sequential, the old record's form, so every id already written stays valid. */
+/** An entity's id kind: prefix `ENT`, sequential, the old record's form, so every id already written stays valid. Every
+ *  entity is answered to every caller, so a counter tells nothing hidden. */
 // canon:dsh6w2 — An entity has an identity, references that resolve to it, and a grade on each resolution
 export const ENTITY_ID: IdKind<"ENT"> = ENTITY_IDImpl;
 
 /** An entity's id. The whole id is the identity. */
 export type EntityId = Id<"ENT">;
 
-/** A declared relation's id kind: prefix `REL`, sequential, the old record's form. */
+/** A declared relation's id kind: prefix `REL`, sequential, the old record's form. Every relation is answered to every
+ *  caller, only its citation withheld, so a counter tells nothing hidden. */
 export const RELATION_ID: IdKind<"REL"> = RELATION_IDImpl;
 
 /** A declared relation's id. */
@@ -255,8 +259,8 @@ export type SchemeIdentifier = {
   readonly basis: CitedPassage | null;
 } & Unchecked;
 
-/** An entity as the registry holds it: its id, kind and label, its standing aliases, and its standing scheme
- *  identifiers. */
+/** An entity as the registry holds it: its id, kind and label, its standing aliases, its standing scheme identifiers,
+ *  and when it was registered. */
 // canon:mzcg54 — Subject registry
 // canon:31pfem — The subject registry and the entity registry are one construct
 export type Entity = {
@@ -265,6 +269,7 @@ export type Entity = {
   readonly label: string;
   readonly aliases: readonly string[];
   readonly identifiers: readonly SchemeIdentifier[];
+  readonly registered: Instant;
 };
 
 /** An argument is missing or not of its type. */
@@ -693,6 +698,34 @@ export const strongestByDocument: (
   { readonly documents: readonly ConcernedDocument[]; readonly more: boolean },
   ArgumentsMalformed | EntityUnknown
 > = strongestByDocumentImpl;
+
+/** Takes the handle, the call's context, a document, an entity and a limit (1 to 500), and answers the references read
+ *  in that document that resolve to the entity, each once, with its strongest resolution: strongest first, then as
+ *  `strongestByDocument` breaks a tie, so the first is the one it answers; at most `limit`, with whether more are
+ *  held. One a later reading no longer gives is among them, and says so (`Stale`), unless only those the readings give
+ *  now are asked for (`given: "now"`), which `limit` and `more` then count alone. None where the call may not see the
+ *  document. */
+// canon:zgzxbd — A connection points at the specific mention in each document that established it
+export const mentionsOf: (
+  entities: Entities,
+  ctx: CallContext,
+  document: DocumentId,
+  entity: EntityId,
+  limit: number,
+  given?: "now",
+) => Outcome<{ readonly mentions: readonly Resolution[]; readonly more: boolean }, ArgumentsMalformed | EntityUnknown> =
+  mentionsOfImpl;
+
+/** Takes the handle, the call's context, a document, an entity and a reference as a resolution holds it, and answers
+ *  that reference's strongest resolution to the entity as it stands now, or `null` where none is held or the call may
+ *  not see the document. */
+export const mentionAt: (
+  entities: Entities,
+  ctx: CallContext,
+  document: DocumentId,
+  entity: EntityId,
+  reference: Reference,
+) => Resolution | null = mentionAtImpl;
 
 /** A position in the feed of entities whose resolutions changed. Made only by `resolutionsChangedAfter`. */
 export type ResolutionFeedPosition = Branded<number, "ResolutionFeedPosition">;

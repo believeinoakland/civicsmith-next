@@ -6,14 +6,16 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { accountToSet, shown } from "./access.ts";
 import { type Account, lineOf, openedTo, orderOf, ownersList, removedAccounts } from "./account.ts";
-import { checksOf, chosenNow } from "./acts.ts";
+import { chosenNow } from "./acts.ts";
 import { catalogNow } from "./catalog.ts";
+import { checksFor, checksOf, teamChecks } from "./checks.ts";
 import { barred, benchOf, decide, ready, type Work } from "./choose.ts";
 import { type Days, daysApart, daysFor } from "./days.ts";
 import { allowedAt, reasonsAnywhere, termsFor } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, maySet, ownersNow, placeIn, sameOwner, TEAM } from "./owners.ts";
-import { changesOf, checksFor, keptAway, setting } from "./settings.ts";
+import { myBudgets, sequenceFor } from "./ranking.ts";
+import { changesOf, keptAway, setting } from "./settings.ts";
 import { byName } from "./shapes.ts";
 import type { AiState } from "./state.ts";
 import { AI_CALL, TOLD } from "./tables.ts";
@@ -63,6 +65,7 @@ export async function aiCatalog(state: AiState, ctx: CallContext, { project }: {
       })),
     ],
     plans: catalog.plans,
+    teamChecks: teamChecks(state),
     entries: catalog.views.map((view) => ({
       ai: view.entry,
       notOffered: byName(PARTS, (part) => reasonsAnywhere(catalog, view, part, terms)),
@@ -95,9 +98,13 @@ export async function myAi(state: AiState, ctx: CallContext, { project }: { read
       : { served: false, code: decided.code };
   });
   const order = orderOf(state, own);
+  const paying = sequenceFor(state, { member, project });
   return accept({
     serving,
     prefers: setting(state, own, "prefers")?.value ?? null,
+    paying: paying.map((held) => lineOf(catalog, held)),
+    ranking: setting(state, own, "ranking")?.value ?? null,
+    budgets: myBudgets(state, catalog, bench.days, member, paying),
     order,
     accounts: inOrder(state, own).map((held) => shown(state, catalog, bench.days, held)),
     removed: removedAccounts(state, own),
@@ -141,6 +148,11 @@ export async function ownersAi(
     order: orderOf(state, of),
     accounts: ownersList(state, of).accounts.map(seenBy),
     removed: maySetIt ? removedAccounts(state, of) : null,
+    federated: maySetIt
+      ? state.given.reach.federated
+          .filter((one) => sameOwner(one.owner, of))
+          .map(({ name, provider }) => ({ name, provider }))
+      : null,
     allowed: allowedAt(state, project),
     checks: checksOf(state, of),
     keptAway: keptAway(state, of),

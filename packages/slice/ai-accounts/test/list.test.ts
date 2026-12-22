@@ -1,8 +1,29 @@
 // What the one reader of the list takes, refuses, passes over and leaves out.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { providers } from "@civicsmith/fleet-keyholder";
+import type { PartResult } from "@civicsmith/found-ai-gate";
 import { readAiList } from "../contract.ts";
-import { ai, FREE, KEYS, LARGE, listOf, plan, SMALL, withAi, withPlan } from "./workers/lists.ts";
+import {
+  ai,
+  BUILT_IN,
+  byProgram,
+  dollars,
+  EXCEPTED,
+  FREE,
+  HELD,
+  KEYS,
+  LARGE,
+  listOf,
+  MET,
+  PASS,
+  plan,
+  SEAT,
+  SMALL,
+  stated,
+  withAi,
+  withPlan,
+} from "./workers/lists.ts";
 
 type Json = { [key: string]: unknown };
 /** A list as text, once `change` has done what it will to it. */
@@ -12,6 +33,8 @@ function text(change: (list: Json) => void = () => undefined): string {
   return JSON.stringify(list);
 }
 const first = (list: Json, of: "plans" | "ais"): Json => (list[of] as Json[])[0] as Json;
+const checks = (list: Json): Json => ((first(list, "ais").plans as Json[])[0] as Json).checks as Json;
+const ask = (list: Json): Json => (first(list, "ais").parts as Json).ask as Json;
 const faultAt = (given: string) => {
   const read = readAiList(given);
   return read.ok ? "read" : [read.code, read.at];
@@ -28,21 +51,80 @@ test("a list that is missing something, or says what cannot be, is refused at th
   const cases: [(list: Json) => void, string][] = [
     [(list) => delete list.issued, "issued"],
     [(list) => delete first(list, "plans").money, "plans[0].money"],
-    [(list) => delete (first(list, "ais").checks as Json).no_training, "ais[0].checks.no_training"],
-    [(list) => delete ((first(list, "ais").checks as Json).no_training as Json).read, "ais[0].checks.no_training.read"],
+    [(list) => delete (checks(list) as Json).no_training, "ais[0].plans[0].checks.no_training"],
+    [(list) => delete (checks(list).no_training as Json).read, "ais[0].plans[0].checks.no_training.read"],
+    [(list) => ((checks(list).no_training as Json).page = null), "ais[0].plans[0].checks.no_training.page"],
+    [(list) => ((checks(list).no_training as Json).quote = null), "ais[0].plans[0].checks.no_training.quote"],
     [
-      (list) => (((first(list, "ais").checks as Json).no_training as Json).page = null),
-      "ais[0].checks.no_training.page",
+      (list) => ((checks(list).no_training as Json).value = { ...MET, exceptions: ["But for abuse."] }),
+      "ais[0].plans[0].checks.no_training.value.exceptions",
     ],
+    [
+      (list) => ((checks(list).no_training as Json).value = { ...EXCEPTED, exceptions: [] }),
+      "ais[0].plans[0].checks.no_training.value.exceptions",
+    ],
+    [(list) => (ask(list).tested = null), "ais[0].parts.ask.tested"],
+    [
+      (list) => (ask(list).figures = { restraint: { met: 3, of: 2, low: 0, high: 1 } }),
+      "ais[0].parts.ask.figures.restraint",
+    ],
+    [
+      (list) => (ask(list).figures = { restraint: { met: 1, of: 2, low: 0.5, high: 0.4 } }),
+      "ais[0].parts.ask.figures.restraint.high",
+    ],
+    [(list) => delete ask(list).matters, "ais[0].parts.ask.matters"],
     [(list) => (first(list, "ais").model = "north-large-latest"), "ais[0].model"],
     [(list) => (((first(list, "ais").plans as Json[])[0] as Json).plan = "nobody's"), `ais.${LARGE}.plans`],
     [(list) => (first(list, "plans").provider = "nobody"), `plans.${KEYS}.provider`],
     [(list) => (first(list, "ais").host = "nobody"), `ais.${LARGE}.host`],
     [(list) => (((list.ais as Json[])[1] as Json).ai = LARGE), "ais"],
     [(list) => (list.number = 1.5), "number"],
-    [(list) => (first(list, "plans").signInEnds = "returned"), "plans[0].signInEnds"],
+    [(list) => (first(list, "plans").signIn = byProgram("code-pasted")), "plans[0].signIn"],
   ];
   for (const [change, at] of cases) assert.deepEqual(faultAt(text(change)), ["list_malformed", at], at);
+});
+
+// canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+test("whether a model's name is an exact version is what its provider says, and its own form only where that is not known", () => {
+  const model = (name: string, moves: object) =>
+    faultAt(text((list) => Object.assign(first(list, "ais"), { model: name, moves })));
+  const refused = ["list_malformed", "ais[0].model"];
+  assert.equal(model("north-6.2-sol", { known: false }), "read");
+  assert.equal(model("north-6.2-stable", stated(false)), "read");
+  assert.deepEqual(model("north-6.2-sol", stated(true)), refused);
+  assert.deepEqual(model("north-6.2-stable", { known: false }), refused);
+});
+
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+test("a plan's sign-in is by a program or by the keyholder and never both, and one this release lacks is left out", () => {
+  const signIn = (id: typeof SEAT, change: object) => readAiList(JSON.stringify(withPlan(id, change as never)));
+  for (const [id, change] of [
+    [SEAT, { ways: ["program", "keyholder"] }],
+    [SEAT, { signIn: null }],
+    [SEAT, { ways: ["key"] }],
+    [SEAT, { ways: ["keyholder"] }],
+    [PASS, { ways: ["program"] }],
+    // Its token comes to the keyholder by a sign-in alone.
+    [PASS, { signIn: { by: "keyholder", provider: providers.find((row) => !row.ways.includes("entered"))?.id } }],
+  ] as const) {
+    const read = signIn(id, change);
+    assert.deepEqual([read.ok, !read.ok && read.code], [false, "list_malformed"], JSON.stringify(change));
+  }
+  for (const [id, change] of [
+    [SEAT, { signIn: { by: "program", program: "a-later-one" } }],
+    [PASS, { signIn: { by: "keyholder", provider: "a-later-one" } }],
+    [PASS, { signIn: { by: "telepathy" } }],
+  ] as const) {
+    const read = signIn(id, change);
+    assert.ok(read.ok);
+    assert.deepEqual(
+      read.value.unread.map((entry) => entry.id),
+      [id],
+    );
+  }
+  const read = signIn(PASS, { ways: ["keyholder_token"], signIn: { by: "keyholder", provider: HELD } });
+  assert.ok(read.ok);
+  assert.deepEqual(read.value.unread, []);
 });
 
 test("text that is no JSON, another format's list and something else entirely are told apart", () => {
@@ -50,6 +132,22 @@ test("text that is no JSON, another format's list and something else entirely ar
   assert.deepEqual(faultAt("[1]"), ["list_malformed", "format"]);
   assert.deepEqual(faultAt(text((list) => (list.format = "civicsmith-ai-list/2"))), ["list_format_unknown", undefined]);
   assert.deepEqual(faultAt(text((list) => (list.format = "another/1"))), ["list_malformed", "format"]);
+});
+
+// canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+test("the built-in AI's plan states what it does for nothing each day and how its money is known, and no other plan does", () => {
+  const at = (id: typeof KEYS, change: object) => {
+    const read = readAiList(JSON.stringify(withPlan(id, change as never)));
+    return read.ok ? null : [read.code, read.at];
+  };
+  const { plans } = listOf();
+  const place = (id: typeof KEYS) => `plans[${plans.findIndex((held) => held.plan === id)}]`;
+  const no = (where: string) => ["list_malformed", where];
+  assert.deepEqual(at(BUILT_IN, { freeEachDay: null }), no(`${place(BUILT_IN)}.freeEachDay`));
+  assert.deepEqual(at(BUILT_IN, { freeEachDay: { known: false } }), no(`${place(BUILT_IN)}.freeEachDay`));
+  assert.deepEqual(at(BUILT_IN, { money: "none" }), no(`${place(BUILT_IN)}.money`));
+  assert.deepEqual(at(KEYS, { freeEachDay: stated(dollars("1")) }), no(`${place(KEYS)}.freeEachDay`));
+  assert.equal(at(BUILT_IN, { freeEachDay: stated(dollars("0.11")) }), null);
 });
 
 test("prices in two currencies for one AI on one plan are refused, for no sum could be made of them", () => {
@@ -72,7 +170,7 @@ test("what a later list adds is passed over, and a trigger not known reads as an
       list.motto = "new";
       const one = first(list, "ais");
       one.colour = "blue";
-      (one.checks as Json).a_new_check = { known: false };
+      checks(list).a_new_check = { known: false };
       (one.parts as Json).a_new_part = "anything";
       one.standing = { standing: "watch", from: "2026-12-01T00:00:00Z", because: "a_new_trigger" };
     }),
@@ -82,6 +180,30 @@ test("what a later list adds is passed over, and a trigger not known reads as an
   assert.deepEqual(
     read.value.ais[0],
     ai({ ai: LARGE, standing: { standing: "watch", from: "2026-12-01T00:00:00Z" as never, because: "other" } }),
+  );
+});
+
+// canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+test("of a part's result, what a later gate adds is passed over where the part does not serve; a limit nobody here could name leaves the AI out", () => {
+  const with_ = (change: Json) => readAiList(text((list) => Object.assign(ask(list), change)));
+  const charm = { met: 1, of: 2, low: 0, high: 1 };
+  const of = (change: Json): Partial<PartResult> => {
+    const read = with_(change);
+    assert.ok(read.ok);
+    assert.deepEqual(read.value.unread, []);
+    return read.value.ais[0]?.parts.ask ?? {};
+  };
+  assert.deepEqual(of({ figures: { charm } }).figures, {});
+  assert.deepEqual(of({ verdict: "not_suitable", below: ["charm", "grounding"] }).below, ["grounding"]);
+  const unrated = of({ verdict: "not_rated", because: "a_later_reason" });
+  assert.deepEqual([unrated.verdict, unrated.because], ["not_rated", null]);
+  assert.equal(of({ verdict: "not_rated", because: "no_mark" }).because, "no_mark");
+  const read = with_({ verdict: "passes_with_limits", limits: ["charm"] });
+  assert.ok(read.ok);
+  assert.deepEqual(
+    read.value.unread.map(({ id, at }) => [id, at]),
+    [[LARGE, "ais[0].parts.ask.limits[0]"]],
   );
 });
 
@@ -101,7 +223,7 @@ test("a plan or an AI holding another word this release does not know is left ou
       .filter((id) => id !== SMALL),
   );
   assert.deepEqual(read.value.unread, [
-    { of: "plan", id: "telepathy", name: "The plan telepathy", at: "plans[4].ways[0]" },
+    { of: "plan", id: "telepathy", name: "The plan telepathy", at: "plans[5].ways[0]" },
     { of: "ai", id: SMALL, name: `The AI ${SMALL}`, at: "ais[1].standing.standing" },
   ]);
 });

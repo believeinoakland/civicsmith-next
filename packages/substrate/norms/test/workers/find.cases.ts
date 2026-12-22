@@ -46,6 +46,7 @@ import {
   portion,
   refusedWith,
   released,
+  stated,
   UNSTATED,
   value,
   type World,
@@ -225,6 +226,21 @@ export const Cases = casesObject({
         label,
       );
     }
+  },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a norm that starts at a meeting put off is found with no day it starts on": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const meeting = await event(w, "2020-03-01");
+    const period = { start: { stated: true, event: meeting.id }, end: on("2030-12-31", page(doc, 1)) };
+    await norm(w, { citation: "Notice 1", period }, doc);
+    const starting = () => found(w, { fields: [{ field: "starts", is: "=", value: "2020-03-01" } as never] });
+    assert.deepEqual(starting(), ["Notice 1"]);
+    await stated(w, meeting.id, "postponed");
+    assert.deepEqual(starting(), ["Notice 1 ? starts"]);
+    const [item] = value(find(w)).items;
+    assert.equal(item?.shown.find((one) => one.part === "starts")?.value ?? null, null);
   },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -478,8 +494,9 @@ export const Cases = casesObject({
         { citation: "Notice b", period: period(doc, "2020-01-01", null) },
         { citation: "HSO 4/21", kind: "policy", period: period(doc, "2021-01-01", null) },
       ];
+      const idOf = new Map<unknown, string>();
       for (const over of made) {
-        await norm(w, over, doc);
+        idOf.set(over.citation, (await norm(w, over, doc)).id);
         w.clock.advance(1000);
       }
       const paged = (order: FindAsk["order"], limit: number) => {
@@ -493,15 +510,17 @@ export const Cases = casesObject({
         return out;
       };
       const [c, a, b, h] = ["Notice c", "Notice A", "Notice b", "HSO 4/21"];
+      const tied = (...citations: string[]) =>
+        citations.sort((one, other) => ((idOf.get(one) ?? "") < (idOf.get(other) ?? "") ? -1 : 1));
       const orders: [FindAsk["order"], unknown[]][] = [
         [null, [c, a, b, h]],
         [{ field: "citation", descending: false }, [h, a, b, c]],
         [{ field: "citation", descending: true }, [c, b, a, h]],
-        [{ field: "starts", descending: false }, [b, c, h, a]],
-        [{ field: "starts", descending: true }, [c, h, b, a]],
+        [{ field: "starts", descending: false }, [b, ...tied(c, h), a]],
+        [{ field: "starts", descending: true }, [...tied(c, h), b, a]],
         [{ field: "declared", descending: true }, [h, b, a, c]],
-        [{ field: "instrument", descending: true }, [h, c, a, b]],
-        [{ field: "kind", descending: true }, [h, c, a, b]],
+        [{ field: "instrument", descending: true }, [h, ...tied(c, a, b)]],
+        [{ field: "kind", descending: true }, [h, ...tied(c, a, b)]],
       ];
       for (const [order, citations] of orders)
         for (const limit of [1, 2, 3, 10])
@@ -519,8 +538,40 @@ export const Cases = casesObject({
         }
     },
 
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a position in the order of declaring that names a norm the caller may not see is refused as one never made": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [doc, secret] = [captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
+    const hidden = await norm(w, { kind: "policy", citation: "HSO 1/21", restrictedTo: [PROJECT_A] }, secret);
+    const open = await norm(w, { citation: "Notice 1" }, doc);
+    const { next } = value(find(w, { limit: 1 }));
+    assert.notEqual(next, null);
+    assert.deepEqual(
+      value(find(w, { after: next })).items.map((one) => one.record),
+      [open.id],
+    );
+    refusedWith(find(w, { after: next }, w.ctx.bo), "position_malformed");
+    const never = JSON.stringify(["", "STD-2026-9999"]) as unknown as FindAsk["after"];
+    refusedWith(find(w, { after: never }), "position_malformed");
+    // In a field's order no position is looked up: one naming the hidden norm is read as one naming none.
+    const order = { field: "citation", descending: false } as const;
+    const { next: under } = value(find(w, { order, limit: 1 }));
+    assert.match(String(under), new RegExp(hidden.id));
+    const absent = String(under).replace(hidden.id, "STD-2026-aaaaaaaaaaaaaaaa") as unknown as FindAsk["after"];
+    const [atHidden, atAbsent] = [under, absent].map((after) => value(find(w, { order, after }, w.ctx.bo)));
+    assert.deepEqual(
+      atHidden?.items.map((one) => one.record),
+      [open.id],
+    );
+    assert.deepEqual(atHidden, atAbsent);
+  },
+
   // canon:13fwm1 — The tally is bounded and publishes its bound
-  "one look reads no more than its bound, says so, and in id order goes on from where it stopped": async (s) => {
+  "one look reads no more than its bound, says so, and in the order of declaring goes on from where it stopped": async (
+    s,
+  ) => {
     const w = await world(s);
     const doc = captured(w);
     for (let n = 0; n < FIND_SCAN_MAX; n += 1) await norm(w, { citation: `Notice ${n}` }, doc);

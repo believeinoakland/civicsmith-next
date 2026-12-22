@@ -68,12 +68,17 @@ export class LooksState {
     return instantAt(this.#clock.now(), "millisecond");
   }
 
-  /** A new look's id, drawn at random, so that it tells nothing of the others. */
-  // canon:dcw5xt — An id carries no count and is never issued again
-  drawLookId(): string {
+  /** A new mark, drawn at random, so that it tells nothing of the others. */
+  draw(): string {
     const bytes = new Uint8Array(16);
     this.#randomness.fill(bytes);
-    return `look-${[...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+    return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  /** A new look's id. */
+  // canon:dcw5xt — An id carries no count and is never issued again
+  drawLookId(): string {
+    return `look-${this.draw()}`;
   }
 
   /** Rows a read statement answers; a statement the store refuses is a defect here. */

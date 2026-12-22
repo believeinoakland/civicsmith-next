@@ -1,11 +1,13 @@
 // The core's state, which its handle is: what it was given at startup, the layers' registrations, the names
 // `kernel/dimension` gave the relationship kinds, and the commitments slot. It holds nothing read from storage, so
 // nothing outlives a request; registration closes at `openNorms`, the slot at the first call served.
+import type { DateTime } from "@civicsmith/found-civil-time";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import type { AsJson } from "@civicsmith/substrate-entities";
 import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
@@ -114,6 +116,14 @@ export class NormsState {
     return eventOf(this.given.time, ctx, event).ok;
   }
 
+  /** The event's when as the call may read it: `null` where it is not answered to the call, where nothing states one,
+   *  and while the event is put off, since the day it then holds is the one it did not happen on. */
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  whenOf(ctx: CallContext, event: unknown): AsJson<DateTime> | null {
+    const read = eventOf(this.given.time, ctx, event);
+    return read.ok && !read.value.putOff ? read.value.when : null;
+  }
+
   /** The norm's row where the core holds it and the call may see its bundle; `null` otherwise, for an unseen restricted
    *  norm exactly as for an id no norm has. */
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -122,6 +132,19 @@ export class NormsState {
     const [row] = this.rowsIn(tx, sql`SELECT * FROM ${NORM} WHERE id = ${id}`);
     if (row === undefined) return null;
     return this.sees(ctx, id) ? row : null;
+  }
+
+  /** Where in the order of declaring a page after the norm goes on from, or `null` where the call sees no such norm. An
+   *  id is drawn at random and orders nothing; the place itself counts hidden norms too, so it is never answered. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  placeAfter(ctx: CallContext, id: unknown): number | null {
+    const row = this.normRow(ctx, id);
+    return row === null ? null : Number(row.write_order);
+  }
+
+  /** The norms after a place in the order they were declared, at most so many, whether or not the call sees them. */
+  declaredAfter(place: number, limit: number): readonly Row[] {
+    return this.rows(sql`SELECT * FROM ${NORM} WHERE write_order > ${place} ORDER BY write_order LIMIT ${limit}`);
   }
 }
 

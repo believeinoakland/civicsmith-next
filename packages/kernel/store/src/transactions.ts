@@ -7,6 +7,7 @@ import type {
   ColumnUnexposed,
   KeyHeld,
   NotAppendOnly,
+  PackageName,
   PackageStore,
   Row,
   RowMalformed,
@@ -62,6 +63,14 @@ const detailOf = (refused: RunDetail): RunDetail =>
 // Thrown inside a transaction to undo the work when it returns a refusal.
 class WorkRefused extends Error {}
 
+/** Throws where writes are attributed to no version of a component, or to no named actor: that is a defect. */
+// canon:m86wyg — A write names the version of the component that produced it
+export function mustAttribute({ producedBy, actor }: Attribution): void {
+  if (typeof producedBy.version !== "string" || producedBy.version.trim() === "" || !isActor(actor)) {
+    throw new TypeError("a transaction is attributed to a component's version and a named actor");
+  }
+}
+
 // Every write in the transaction is attributed: once it commits having written, one row in the scope's commits names
 // the component and version that produced it and the actor whose act it was. One that wrote ids alone wrote in the head,
 // so its row is there, and its own scope has nothing of it.
@@ -74,10 +83,7 @@ export function transact<T, C extends string>(
 ): Outcome<T, C> {
   const handle = Handle.of(store);
   const state = handle.store;
-  const { producedBy, actor } = attribution;
-  if (typeof producedBy.version !== "string" || producedBy.version.trim() === "" || !isActor(actor)) {
-    throw new TypeError("a transaction is attributed to a component's version and a named actor");
-  }
+  mustAttribute(attribution);
   if (state.open !== null) throw new Error("a transaction is already open on this storage object");
   const root = new RootTransaction(state, attribution, handle);
   state.open = root;
@@ -87,8 +93,9 @@ export function transact<T, C extends string>(
       outcome = work(new Tx(root, handle) as unknown as Transaction);
       if (!outcome.ok) throw new WorkRefused();
       for (const index of root.remake) makeAgain(state, index);
-      if (root.wrote) recordCommit(state, root, root.handle.scope, root.handle.project);
-      else if (root.minted) recordCommit(state, root, "head", null);
+      const owner = handle.owner.name;
+      if (root.wrote) recordCommit(state, attribution, owner, handle.scope, handle.project);
+      else if (root.minted) recordCommit(state, attribution, owner, "head", null);
       return outcome;
     });
   } catch (error) {
@@ -100,13 +107,19 @@ export function transact<T, C extends string>(
   }
 }
 
+/** Keeps in a scope that a commit wrote there: which package's, and whom and what it is attributed to. */
 // canon:m86wyg — A write names the version of the component that produced it
-function recordCommit(state: StoreState, root: RootTransaction, scope: Scope, project: string | null): void {
-  const { producedBy, actor } = root.attribution;
+export function recordCommit(
+  state: StoreState,
+  { producedBy, actor }: Attribution,
+  owner: PackageName,
+  scope: Scope,
+  project: string | null,
+): void {
   state.exec(
     `INSERT INTO ${commitsOf(scope)} (project, owner, component, version, actor, at) VALUES (?, ?, ?, ?, ?, ?)`,
     project,
-    root.handle.owner.name,
+    owner,
     producedBy.component,
     producedBy.version,
     actor,

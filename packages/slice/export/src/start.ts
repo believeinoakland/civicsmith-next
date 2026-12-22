@@ -10,7 +10,7 @@ import {
   type OpNotOwned,
   provideOp,
 } from "@civicsmith/kernel-ops";
-import type { Scope } from "@civicsmith/kernel-store";
+import { fileKindOf, type Scope } from "@civicsmith/kernel-store";
 import type { Exporting, ExportStart } from "../contract.ts";
 import {
   beginExport,
@@ -19,6 +19,7 @@ import {
   exportLog,
   exportNotices,
   exportProgress,
+  leftOutNotices,
   makeManifest,
   manifestPart,
   parserOf,
@@ -28,7 +29,7 @@ import {
   takeRendering,
 } from "./declare.ts";
 import { exportFilesRun, takeFileRun } from "./files.ts";
-import { beginExportRun, exportLogRun, exportNoticesRun } from "./log.ts";
+import { beginExportRun, exportLogRun, exportNoticesRun, leftOutNoticesRun } from "./log.ts";
 import { completeExportRun, exportProgressRun, makeManifestRun, manifestPartRun } from "./manifest.ts";
 import { accept } from "./outcome.ts";
 import { takeRenderingRun } from "./render.ts";
@@ -39,6 +40,8 @@ import { takeMarkersRun, takePageRun } from "./take.ts";
 type Provided = Outcome<true, OpNotOwned | OpNameTaken | DryRunMismatch | "standing_check_mismatch">;
 
 export function startExport(start: ExportStart): Outcome<Exporting, OpNotOwned | OpNameTaken | DryRunMismatch> {
+  if (fileKindOf(start.captured) !== "captured" || fileKindOf(start.published) !== "published")
+    throw new TypeError("export: a file store was given in another's place");
   const state = new ExportState(start);
   // Serving any call closes registration, so that every page of an export is read by the same readings.
   const provide = <A, T extends JsonValue, C extends string, N extends AuthoredNature | LookNature>(
@@ -68,6 +71,7 @@ export function startExport(start: ExportStart): Outcome<Exporting, OpNotOwned |
     provide(manifestPart, (_ctx, args) => manifestPartRun(state, args)),
     provide(exportLog, (ctx, args) => exportLogRun(state, ctx, args)),
     provide(exportNotices, (ctx) => exportNoticesRun(state, ctx)),
+    provide(leftOutNotices, (ctx) => leftOutNoticesRun(state, ctx)),
     provide(takeRendering, (ctx, args) => takeRenderingRun(state, ctx, args)),
   ];
   for (const provided of provisions) {

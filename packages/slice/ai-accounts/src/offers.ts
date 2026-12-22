@@ -1,17 +1,22 @@
 // Whether an AI is offered for a piece of work, with every reason it is not.
+import type { AiPart } from "@civicsmith/found-ai-gate";
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type AiView, type Catalog, hasEnded } from "./catalog.ts";
+import { answersNow, checksFor } from "./checks.ts";
 import { TEAM } from "./owners.ts";
-import { checksFor, setting } from "./settings.ts";
+import { setting } from "./settings.ts";
 import type { AiState } from "./state.ts";
+import { CHECKS } from "./words.ts";
 
 /** What binds the AIs of some work: what the team and the project allow, and the checks required. */
 export type Terms = {
   readonly team: readonly C.AiId[] | null;
   readonly project: readonly C.AiId[] | null;
-  readonly required: readonly C.PrivacyCheck[];
+  readonly required: readonly C.CheckStanding[];
+  /** What is recorded of an AI against a check the team wrote, or `null`. */
+  readonly answered: (check: C.CheckId, ai: C.AiId) => C.CheckAnswer | null;
 };
 
 /** The AIs allowed at a level, or `null` where nothing is narrowed. A project's holds none the team does not allow. */
@@ -26,26 +31,43 @@ export function allowedAt(state: AiState, project: ProjectId | null): readonly C
 export const termsFor = (state: AiState, project: ProjectId | null, member: Actor | null): Terms => ({
   team: allowedAt(state, null),
   project: project === null ? null : allowedAt(state, project),
-  required: checksFor(state, project, member)
-    .filter((standing) => standing.required)
-    .map((standing) => standing.check),
+  required: checksFor(state, project, member).filter((standing) => standing.required),
+  answered: answersNow(state),
 });
 
-/** Why an AI is not offered for a part under those terms, whatever plan reaches it. */
-// canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
+/** Why the AIs allowed leave one out. */
 // canon:sg0ytt — A personal subscription is used for the team's work only if its AI is on the team's allowed list
-function reasons(view: AiView, part: C.AiPart, terms: Terms): readonly C.NotOffered[] {
+function notAllowed({ ai }: AiView, { team, project }: Terms): readonly C.NotOffered[] {
+  if (team !== null && !team.includes(ai)) return [{ why: "not_allowed", by: "team" }];
+  return project !== null && !project.includes(ai) ? [{ why: "not_allowed", by: "project" }] : [];
+}
+
+/** The checks required that an AI does not meet where a plan reaches it, or that nobody has answered for it there. */
+// canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
+// canon:ahzmz7 — For each suggested check, Civicsmith shows what the provider says, and the team judges whether that is enough
+// canon:r3nr7d — A team can write privacy checks of its own, and its administrators say which AIs meet them
+function unmet(view: AiView, plan: C.AiPlanId, { required, answered }: Terms): readonly C.NotOffered[] {
+  const suggested = view.checks(plan);
+  return required.flatMap(({ check, acceptsExceptions }): readonly C.NotOffered[] => {
+    const stated = isSuggested(check) ? suggested[check] : null;
+    const answer = stated === null ? answered(check, view.ai) : stated.known ? stated.value : null;
+    if (answer === null) return [{ why: "check_unanswered", check }];
+    if (answer.met === "no") return [{ why: "check_not_met", check }];
+    return answer.met === "with_exceptions" && acceptsExceptions !== true
+      ? [{ why: "check_has_exceptions", check }]
+      : [];
+  });
+}
+const isSuggested = (check: C.CheckId): check is C.PrivacyCheck => (CHECKS as readonly string[]).includes(check);
+
+/** Why an AI is not offered for a part, whatever plan reaches it and whoever's work it is. */
+// canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
+function unfit(view: AiView, part: AiPart): readonly C.NotOffered[] {
   const why: C.NotOffered[] = [];
-  if (terms.team !== null && !terms.team.includes(view.ai)) why.push({ why: "not_allowed", by: "team" });
-  else if (terms.project !== null && !terms.project.includes(view.ai)) why.push({ why: "not_allowed", by: "project" });
-  for (const check of terms.required) {
-    const answer = view.entry.checks[check];
-    if (!answer.known) why.push({ why: "check_unanswered", check });
-    else if (!answer.value) why.push({ why: "check_not_met", check });
-  }
-  const { verdict } = view.part(part);
+  const { verdict, because } = view.part(part);
   if (verdict === "not_tested") why.push({ why: "part_not_tested", part });
   if (verdict === "not_suitable") why.push({ why: "part_not_passed", part });
+  if (verdict === "not_rated") why.push({ why: "part_not_rated", part, because });
   // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
   if (view.standing === "lapsed" || view.standing === "retired") why.push({ why: view.standing });
   if (!view.isServable) why.push({ why: "needs_newer_release" });
@@ -66,17 +88,22 @@ export function planReasons(catalog: Catalog, view: AiView, plan: C.AiPlanId): r
 export const reasonsOn = (
   catalog: Catalog,
   view: AiView,
-  part: C.AiPart,
+  part: AiPart,
   terms: Terms,
   plan: C.AiPlanId,
-): readonly C.NotOffered[] => [...reasons(view, part, terms), ...planReasons(catalog, view, plan)];
+): readonly C.NotOffered[] => [
+  ...notAllowed(view, terms),
+  ...unmet(view, plan, terms),
+  ...unfit(view, part),
+  ...planReasons(catalog, view, plan),
+];
 
 /** Why an AI is not offered at all: what keeps a plan from serving it counts only where every plan is so kept. */
-export function reasonsAnywhere(catalog: Catalog, view: AiView, part: C.AiPart, terms: Terms): readonly C.NotOffered[] {
-  const byPlan = view.plans.map((plan) => planReasons(catalog, view, plan));
+export function reasonsAnywhere(catalog: Catalog, view: AiView, part: AiPart, terms: Terms): readonly C.NotOffered[] {
+  const byPlan = view.plans.map((plan) => [...unmet(view, plan, terms), ...planReasons(catalog, view, plan)]);
   const kept = byPlan.some((why) => why.length === 0) ? [] : byPlan.flat();
   const seen = new Set<string>();
-  return [...reasons(view, part, terms), ...kept].filter((why) => {
+  return [...notAllowed(view, terms), ...kept, ...unfit(view, part)].filter((why) => {
     const key = JSON.stringify(why);
     return !seen.has(key) && seen.add(key);
   });

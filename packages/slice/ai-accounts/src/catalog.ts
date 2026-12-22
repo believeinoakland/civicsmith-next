@@ -1,5 +1,12 @@
 // The AIs there are: the list held and the team's own, read afresh for each call as one catalog; taking a list; and
 // giving the team the built-in AI's account.
+import {
+  type AiPart,
+  type Measure,
+  type PartResult,
+  type PassMarks,
+  partResultsApart,
+} from "@civicsmith/found-ai-gate";
 import { NS_AI_LIST, verifySshsig } from "@civicsmith/found-signatures";
 import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
@@ -7,12 +14,15 @@ import type * as C from "../contract.ts";
 import { accountsOnPlan, putAccount } from "./account.ts";
 import { DAY_MS } from "./days.ts";
 import { readAiList } from "./list.ts";
+import { endLoansBy } from "./loans.ts";
 import { mark, putMark, setMark } from "./marks.ts";
 import { TEAM } from "./owners.ts";
 import { utf8 } from "./platform.ts";
 import { putChange, setting } from "./settings.ts";
+import { byName } from "./shapes.ts";
 import { type AiState, json, jsonOrNull, MACHINE, textOrNull } from "./state.ts";
 import { GONE_MODEL, LIST_HELD, OWN_AI } from "./tables.ts";
+import { CHECKS } from "./words.ts";
 
 /** How long a list may go unfetched before it is said to be old. */
 // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
@@ -39,11 +49,15 @@ export type AiView = {
   readonly standing: C.ListedStanding["standing"];
   readonly plans: readonly C.AiPlanId[];
   readonly prices: (plan: C.AiPlanId) => readonly C.PriceLine[] | null;
-  readonly part: (part: C.AiPart) => C.PartResult;
-  readonly typical: (part: C.AiPart) => C.TypicalUse | null;
+  /** What is answered of the seven checks where the plan reaches the AI. */
+  readonly checks: (plan: C.AiPlanId) => C.OwnAi["checks"];
+  readonly part: (part: AiPart) => PartResult;
+  readonly typical: (part: AiPart) => C.TypicalUse | null;
 };
 
-const NOT_TESTED: C.PartResult = Object.freeze({ verdict: "not_tested", limits: [], tested: null });
+const UNANSWERED: C.OwnAi["checks"] = byName(CHECKS, () => ({ known: false }));
+/** What each part of a team's own AI comes to with no test. */
+const UNTESTED = partResultsApart({}, { version: "", gate: {}, matters: {} });
 
 const pricesIn = (fact: C.Fact<readonly C.PriceLine[]>): readonly C.PriceLine[] | null =>
   fact.known && fact.value.length > 0 ? fact.value : null;
@@ -66,6 +80,7 @@ function listedView(state: AiState, entry: C.ListedAi): AiView {
       const held = entry.plans.find((one) => one.plan === plan);
       return held === undefined ? null : pricesIn(held.prices);
     },
+    checks: (plan) => entry.plans.find((one) => one.plan === plan)?.checks ?? UNANSWERED,
     part: (part) => entry.parts[part],
     typical: (part) => entry.typical[part],
   };
@@ -85,13 +100,30 @@ function ownView(state: AiState, entry: C.OwnAi): AiView {
     standing: "listed",
     plans: [entry.plan],
     prices: () => pricesIn(entry.prices),
-    part: (part) => entry.result?.parts[part] ?? NOT_TESTED,
+    checks: () => entry.checks,
+    part: (part) => (entry.result?.parts ?? UNTESTED)[part],
     typical: () => null,
   };
 }
 
 /** What an administrator stated of an AI, as its row keeps it. */
 export type OwnStated = Omit<C.OwnAi, "ai" | "plan" | "recipient" | "result">;
+
+/** What tests measured of a team's own AI: the newest of them and its day, and of each part the newest that could rate
+ *  it, by whatever marks, or else the newest there is. */
+export type OwnMeasured = {
+  readonly test: C.AiTestId;
+  readonly day: C.Day;
+  readonly tried: { readonly [P in AiPart]?: { readonly measure: Measure; readonly day: C.Day } };
+};
+
+/** Judges what was measured by the marks in force, so that new marks need no new test. */
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+export const partsOf = (tried: OwnMeasured["tried"], marks: PassMarks): NonNullable<C.OwnAi["result"]>["parts"] =>
+  partResultsApart(
+    Object.fromEntries(Object.entries(tried).map(([part, test]) => [part, { ...test, matters: null }])),
+    marks,
+  );
 
 /** The plan of a team's own AI: paid by use, by the prices stated where any are. */
 // canon:jg6v82 — Test an AI that isn't listed
@@ -101,9 +133,10 @@ const ownPlan = (own: C.OwnAi, saved: Instant): C.ListedPlan => ({
   name: { und: own.name },
   kind: "pay_per_use",
   ways: ["key", "key_at_gateway", "reference", "built_in"],
-  signInEnds: null,
+  signIn: null,
   guide: [],
   money: pricesIn(own.prices) === null ? "none" : "priced",
+  freeEachDay: null,
   trainsOnContent: null,
   terms: [],
   standing: { standing: "listed", from: saved, because: null },
@@ -133,12 +166,16 @@ export class Catalog {
     this.fetched = held === null ? null : textOrNull<Instant>(held.fetched_at);
     this.newerUnread = held !== null && Number(held.newer_unread) === 1;
     this.own = state.rows(sql`SELECT * FROM ${OWN_AI} WHERE removed_at IS NULL ORDER BY saved_at, ai`).map((row) => {
+      const measured = jsonOrNull<OwnMeasured>(row.result);
       const ai: C.OwnAi = {
         ...json<OwnStated>(row.own),
         ai: row.ai as C.AiId,
         plan: row.plan as C.AiPlanId,
         recipient: json(row.recipient),
-        result: jsonOrNull(row.result),
+        result:
+          measured === null
+            ? null
+            : { test: measured.test, day: measured.day, parts: partsOf(measured.tried, state.given.marks) },
       };
       return { ai, plan: ownPlan(ai, row.saved_at as Instant) };
     });
@@ -245,6 +282,7 @@ export async function takeList(state: AiState, given: C.SignedList, source: "fet
         ON CONFLICT (one) DO UPDATE SET number = excluded.number, text = excluded.text, taken_at = excluded.taken_at, fetched_at = excluded.fetched_at, newer_unread = 0, warned = excluded.warned`,
     );
     put(sql`DELETE FROM ${GONE_MODEL}`);
+    endLoansBy(state, put, next.plans, MACHINE);
   });
   giveBuiltIn(state);
 }
@@ -261,8 +299,8 @@ function namesAll(next: C.AiList, held: C.AiList): boolean {
   });
 }
 
-/** Judges the list the release ships with, once: at the first call after a start that rests on the list, and never again
- *  until a release ships another or accepts another key. */
+/** Judges the list the release ships with, once: at the first call after a start that rests on the list, and never
+ *  again until a release ships another or accepts another key. */
 export async function judgeShipped(state: AiState): Promise<void> {
   const digest = state.shippedDigest;
   if (mark(state, "shipped_judged") === digest) return;

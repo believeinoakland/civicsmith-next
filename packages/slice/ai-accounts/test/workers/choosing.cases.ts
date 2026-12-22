@@ -9,6 +9,7 @@ import {
   addTeamAccount,
   agreeToRecipient,
   aiAttention,
+  aiCatalog,
   allowAis,
   keepFromAi,
   type OwnerGiven,
@@ -24,7 +25,27 @@ import {
   switchSuggestions,
   type UseAsked,
 } from "../../contract.ts";
-import { FREE, from, KEYS, LARGE, listOf, NORTH, PARTS, SMALL, SOUTH, SOUTHERN, withAi, withPlan } from "./lists.ts";
+import { result, UNTESTED } from "./gate.ts";
+import {
+  each,
+  FREE,
+  from,
+  KEYS,
+  LARGE,
+  listOf,
+  NORTH,
+  PARTS,
+  PRICES,
+  reached,
+  SEAT,
+  SMALL,
+  SOUTH,
+  SOUTHERN,
+  stated,
+  UNMET,
+  withAi,
+  withPlan,
+} from "./lists.ts";
 import { actor, at, DAY, HOUR, MINUTE, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
@@ -56,21 +77,21 @@ async function levels(state: DurableObjectState) {
   return { w, ann, project, team, own, projects };
 }
 
-/** An owner's two accounts, the first on the free plan, in that order, going on along the list or not. */
-async function two(w: World, session: string, owner: OwnerGiven, carriesOn: boolean) {
+/** An owner's two accounts, in that order. */
+async function two(w: World, session: string, owner: OwnerGiven) {
   const first = await w.account(session, owner, { name: "First" });
   const second = await w.account(session, owner, { name: "Second" });
-  await w.done(session, orderAccounts, { owner, accounts: [first.account, second.account], carriesOn });
+  await w.done(session, orderAccounts, { owner, accounts: [first.account, second.account] });
   return { first, second };
 }
 
 /** Uses up an account's limit of one call a day. */
-async function atLimit(w: World, session: string, account: AiAccountId, who: string) {
+async function atLimit(w: World, session: string, account: AiAccountId, who: string, ask: Partial<UseAsked> = {}) {
   await w.done(session, setLimits, {
     account,
     limits: [{ covers: "all", counts: "everyone", per: "day", amount: { in: "calls", most: 1 }, does: "stop" }],
   });
-  await w.used(session, who);
+  await w.used(session, who, {}, ask);
 }
 
 export const Cases = casesObject({
@@ -138,57 +159,84 @@ export const Cases = casesObject({
     refusedWith(await standing("bob", null), "member_not_served");
   },
 
-  // canon:avjdqm — An account at its limit refuses, unless its owner declared an ordered list of accounts
-  "an account at its limit refuses, and work goes on to the next only where its owner said so": async (state) => {
-    const w = await world(state);
-    const { first, second } = await two(w, w.fay, OWN, false);
-    await atLimit(w, w.fay, first.account, "fay");
-    const refusal = refusedWith(await w.choose(w.fay, w.asked("fay")), "limit_reached");
-    assert.deepEqual(refusal.limit, { covers: "all", counts: "everyone", per: "day" });
-    await w.done(w.fay, orderAccounts, { owner: OWN, accounts: [first.account, second.account], carriesOn: true });
-    const chosen = value(await w.choose(w.fay, w.asked("fay")));
-    assert.equal(chosen.account, second.account);
-    assert.deepEqual(chosen.movedFrom, { account: first.account, why: "limit" });
-    w.seam.end(chosen.hold);
-    await atLimit(w, w.fay, second.account, "fay");
-    assert.equal(refusedWith(await w.choose(w.fay, w.asked("fay")), "limit_reached").account, first.account);
-  },
-
-  // canon:avjdqm — An account at its limit refuses, unless its owner declared an ordered list of accounts
-  "each account met along a list is judged as the first was, and one that is off or pays for no such use ends the search":
+  // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+  "work goes on past an account at its limit to the owner's next, is shown, and with none left the first says why":
     async (state) => {
       const w = await world(state);
-      const { first, second } = await two(w, w.fay, OWN, true);
-      const third = await w.account(w.fay, OWN, { name: "Third" });
+      const { first, second } = await two(w, w.fay, OWN);
       await atLimit(w, w.fay, first.account, "fay");
-      await w.done(w.fay, setAccountUses, { account: second.account, uses: { ...USES, ask: false } });
-      assert.equal(refusedWith(await w.choose(w.fay, w.asked("fay")), "use_switched_off").account, second.account);
-      await w.done(w.fay, switchAccount, { account: second.account, on: false });
-      refusedWith(await w.choose(w.fay, w.asked("fay")), "account_off");
-      await w.done(w.fay, removeAccount, { account: second.account });
-      assert.equal(value(await w.choose(w.fay, w.asked("fay"))).account, third.account);
-      await w.done(w.fay, switchAccount, { account: first.account, on: false });
-      refusedWith(await w.choose(w.fay, w.asked("fay")), "account_off");
+      const chosen = value(await w.choose(w.fay, w.asked("fay")));
+      assert.equal(chosen.account, second.account);
+      assert.deepEqual(chosen.movedFrom, { account: first.account, why: "limit" });
+      w.seam.end(chosen.hold);
+      await atLimit(w, w.fay, second.account, "fay");
+      const refusal = refusedWith(await w.choose(w.fay, w.asked("fay")), "limit_reached");
+      assert.deepEqual(
+        [refusal.account, refusal.limit],
+        [first.account, { covers: "all", counts: "everyone", per: "day" }],
+      );
     },
 
-  // canon:avjdqm — An account at its limit refuses, unless its owner declared an ordered list of accounts
-  "an account none of whose AIs is offered is passed only along a declared list": async (state) => {
+  // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+  "a use switched off on the account that would pay is refused, whosever turn it is, and moves on to no other": async (
+    state,
+  ) => {
+    const { w, ann, project, own, projects } = await levels(state);
+    await w.done(ann, setAccountUses, { account: projects.account, uses: { ...USES, ask: false } });
+    const agreed = [{ kind: "member", member: actor("ann") }] as const;
+    const refusal = refusedWith(await w.choose(ann, w.asked("ann", { project, agreed })), "use_switched_off");
+    assert.deepEqual([refusal.account, refusal.payer], [projects.account, { kind: "project", project }]);
+    await w.done(ann, setAccountUses, { account: projects.account, uses: { ...USES, ask: true } });
+    await atLimit(w, ann, projects.account, "ann", { project });
+    await w.done(ann, setAccountUses, { account: own.account, uses: { ...USES, ask: false } });
+    const next = refusedWith(await w.choose(ann, w.asked("ann", { project, agreed })), "use_switched_off");
+    assert.deepEqual([next.account, next.payer], [own.account, { kind: "member", member: "ann" }]);
+  },
+
+  // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+  "past the first, an account that is off is not available, and is passed; the first refuses": async (state) => {
     const w = await world(state);
-    const { first, second } = await two(w, w.fay, OWN, false);
+    const { first, second } = await two(w, w.fay, OWN);
+    const third = await w.account(w.fay, OWN, { name: "Third" });
+    await atLimit(w, w.fay, first.account, "fay");
+    await w.done(w.fay, switchAccount, { account: second.account, on: false });
+    assert.equal(value(await w.choose(w.fay, w.asked("fay"))).account, third.account);
+    await w.done(w.fay, switchAccount, { account: first.account, on: false });
+    refusedWith(await w.choose(w.fay, w.asked("fay")), "account_off");
+  },
+
+  // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
+  "an account none of whose AIs is offered is passed, and with none left says why": async (state) => {
+    const w = await world(state);
+    const { first, second } = await two(w, w.fay, OWN);
     await w.done(w.fay, setAccountAis, { account: first.account, ais: [LARGE] });
     await w.done(w.fay, allowAis, { for: { kind: "team" }, ais: [SMALL] });
-    const refusal = refusedWith(await w.choose(w.fay, w.asked("fay")), "no_ai_offered");
-    assert.deepEqual(refusal.notOffered, [{ ai: LARGE, why: [{ why: "not_allowed", by: "team" }] }]);
-    await w.done(w.fay, orderAccounts, { owner: OWN, accounts: [first.account, second.account], carriesOn: true });
     const chosen = value(await w.choose(w.fay, w.asked("fay")));
     assert.deepEqual(
       [chosen.account, chosen.ai, chosen.movedFrom],
       [second.account, SMALL, { account: first.account, why: "no_ai_offered" }],
     );
+    await w.done(w.fay, removeAccount, { account: second.account });
+    const refusal = refusedWith(await w.choose(w.fay, w.asked("fay")), "no_ai_offered");
+    assert.deepEqual(refusal.notOffered, [{ ai: LARGE, why: [{ why: "not_allowed", by: "team" }] }]);
+  },
+
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  "room that steps under way hold on the next account is waited for, and not passed": async (state) => {
+    const w = await world(state);
+    const { first, second } = await two(w, w.fay, OWN);
+    await w.account(w.fay, OWN, { name: "Third" });
+    await atLimit(w, w.fay, first.account, "fay");
+    await w.done(w.fay, setLimits, {
+      account: second.account,
+      limits: [{ covers: "all", counts: "everyone", per: "day", amount: { in: "calls", most: 1 }, does: "stop" }],
+    });
+    value(await w.choose(w.fay, w.asked("fay")));
+    assert.equal(refusedWith(await w.choose(w.fay, w.asked("fay")), "room_taken").account, second.account);
   },
 
   // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
-  "another owner's account pays along a list only once the member agreed, told what the move adds": async (state) => {
+  "another owner's account pays next only once the member agreed, told what the move adds": async (state) => {
     const w = await world(state, {
       list: withAi(LARGE, {
         typical: {
@@ -204,9 +252,7 @@ export const Cases = casesObject({
     });
     const ann = await w.member("ann");
     const team = await w.account(w.fay, TEAM);
-    await w.done(w.fay, openAccount, { account: team.account, to: { projects: false, members: true } });
     const own = await w.account(ann, OWN);
-    await w.done(ann, orderAccounts, { owner: OWN, accounts: [own.account, team.account], carriesOn: true });
     const act = "one act";
     const step = value(await w.choose(ann, w.asked("ann", { act })));
     assert.equal(step.account, own.account);
@@ -260,7 +306,7 @@ export const Cases = casesObject({
       const { hold } = value(await w.choose(ann, ask()));
       refusedWith(await w.choose(ann, { ...ask(), instead: own.account }), "pick_not_open");
       assert.deepEqual(await w.seam.others(await w.admit(ann), ask()), []);
-      value(w.seam.trouble(hold, { what: "down" }));
+      value(w.trouble(hold, { what: "down" }));
       assert.equal(refusedWith(await w.choose(ann, ask()), "provider_down").account, projects.account);
       const others = await w.seam.others(await w.admit(ann), ask());
       assert.deepEqual(
@@ -288,12 +334,12 @@ export const Cases = casesObject({
     state,
   ) => {
     const w = await world(state);
-    const { first, second } = await two(w, w.fay, OWN, true);
+    const { first, second } = await two(w, w.fay, OWN);
     const third = await w.account(w.fay, OWN, { name: "Third" });
     await atLimit(w, w.fay, first.account, "fay");
     const { hold, account } = value(await w.choose(w.fay, w.asked("fay")));
     assert.equal(account, second.account);
-    value(w.seam.trouble(hold, { what: "down" }));
+    value(w.trouble(hold, { what: "down" }));
     const chosen = value(await w.choose(w.fay, w.asked("fay", { instead: third.account })));
     assert.deepEqual([chosen.account, chosen.movedFrom], [third.account, { account: first.account, why: "limit" }]);
   },
@@ -315,16 +361,16 @@ export const Cases = casesObject({
     await w.account(w.fay, OWN);
     const choose = () => w.choose(w.fay, w.asked("fay"));
     const { hold } = value(await choose());
-    value(w.seam.trouble(hold, { what: "limit", until: null }));
+    value(w.trouble(hold, { what: "limit", until: null }));
     assert.equal(refusedWith(await choose(), "limit_reached").until, null);
     w.pass(HOUR);
     const later = value(await choose()).hold;
     const until = from<never>("2026-12-22T19:10:00.000Z");
-    value(w.seam.trouble(later, { what: "limit", until }));
+    value(w.trouble(later, { what: "limit", until }));
     assert.equal(refusedWith(await choose(), "limit_reached").until, until);
     value(w.seam.count(w.made(later)));
     value(await choose());
-    refusedWith(w.seam.trouble(from("hold-none"), { what: "down" }), "hold_absent");
+    refusedWith(w.trouble(from("hold-none"), { what: "down" }), "hold_absent");
   },
 
   // canon:50n2r8 — Keep-away binds every account
@@ -476,63 +522,99 @@ export const Cases = casesObject({
   // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
   "an AI serves a part only with every required check met and its test passed, and the limits it passed with are told":
     async (state) => {
-      const parts = (one: object) =>
-        Object.fromEntries(PARTS.map((part) => [part, { verdict: "passes", limits: [], tested: null, ...one }]));
       const list = withAi(LARGE, {
         parts: {
-          ...parts({}),
-          draft: { verdict: "not_suitable", limits: [], tested: null },
-          check: { verdict: "not_tested", limits: [], tested: null },
-          ask: { verdict: "passes_with_limits", limits: ["short_documents"], tested: null },
-        } as never,
-        checks: { ...listOf().ais[0]?.checks, developer_origin: { known: false } } as never,
+          ...each(PARTS, result("passes")),
+          draft: result("not_suitable", { below: ["grounding"] }),
+          check: UNTESTED,
+          interview: result("not_rated", { because: "unfinished" }),
+          ask: result("passes_with_limits", { limits: ["long_text"] }),
+        },
+        plans: [reached(KEYS, stated(PRICES), { developer_origin: { known: false } })],
       });
       const w = await world(state, { list });
       const { account } = await w.account(w.fay, OWN);
       await w.done(w.fay, setAccountAis, { account, ais: [LARGE] });
-      const why = async (part: "ask" | "draft" | "check") =>
+      const requires = (whose: OwnerGiven, required: boolean) =>
+        w.done(w.fay, requireCheck, { for: whose, check: "developer_origin", required, acceptsExceptions: false });
+      await requires(TEAM, true);
+      const why = async (part: "ask" | "draft" | "check" | "interview") =>
         refusedWith(await w.choose(w.fay, w.asked("fay", { part })), "no_ai_offered").notOffered;
       const origin = { why: "check_unanswered", check: "developer_origin" };
       assert.deepEqual(await why("ask"), [{ ai: LARGE, why: [origin] }]);
       assert.deepEqual(await why("draft"), [{ ai: LARGE, why: [origin, { why: "part_not_passed", part: "draft" }] }]);
       assert.deepEqual(await why("check"), [{ ai: LARGE, why: [origin, { why: "part_not_tested", part: "check" }] }]);
-      await w.done(w.fay, requireCheck, { for: TEAM, check: "developer_origin", required: false });
-      assert.deepEqual(value(await w.choose(w.fay, w.asked("fay"))).partLimits, ["short_documents"]);
+      assert.deepEqual(await why("interview"), [
+        { ai: LARGE, why: [origin, { why: "part_not_rated", part: "interview", because: "unfinished" }] },
+      ]);
+      await requires(TEAM, false);
+      assert.deepEqual(value(await w.choose(w.fay, w.asked("fay"))).partLimits, ["long_text"]);
       // A member's own stricter check binds their work, and no other's.
-      await w.done(w.fay, requireCheck, { for: OWN, check: "developer_origin", required: true });
+      await requires(OWN, true);
       assert.deepEqual(await why("ask"), [{ ai: LARGE, why: [origin] }]);
     },
 
-  // canon:x28xse — The team's administrators set which privacy checks are required, and the checks in force bind every account
+  // canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
   // canon:sg0ytt — A personal subscription is used for the team's work only if its AI is on the team's allowed list
   "a project's narrower AIs and stricter checks bind the work done in it, a member's own account included": async (
     state,
   ) => {
     const w = await world(state, {
       list: withAi(LARGE, {
-        checks: {
-          ...listOf().ais[0]?.checks,
-          no_training: { ...listOf().ais[0]?.checks.no_training, value: false },
-        } as never,
+        plans: [reached(KEYS, stated(PRICES), { no_training: stated(UNMET) })],
       }),
     });
     const ann = await w.member("ann");
     const project = await w.project(ann, "The Harbor");
     const owner = { kind: "project", project } as const;
-    await w.done(w.fay, requireCheck, { for: TEAM, check: "no_training", required: false });
     await w.account(ann, OWN);
     const ai = async (where: typeof project | null) => {
       const chosen = await w.choose(ann, w.asked("ann", { project: where }));
       return chosen.ok ? chosen.value.ai : chosen.code;
     };
     assert.deepEqual([await ai(project), await ai(null)], [LARGE, LARGE]);
-    await w.done(ann, requireCheck, { for: owner, check: "no_training", required: true });
+    await w.done(ann, requireCheck, {
+      for: owner,
+      check: "no_training",
+      required: true,
+      acceptsExceptions: true,
+    });
     assert.deepEqual([await ai(project), await ai(null)], [SMALL, LARGE]);
     await w.done(ann, allowAis, { for: owner, ais: [LARGE] });
     assert.equal(await ai(project), "no_ai_offered");
     await w.done(w.fay, allowAis, { for: { kind: "team" }, ais: [SMALL] });
     assert.deepEqual([await ai(project), await ai(null)], ["no_ai_offered", SMALL]);
   },
+
+  // canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
+  "one AI is judged by what its provider answers for the plan that reaches it, so one account may serve it and another not":
+    async (state) => {
+      const unread = { no_human_reading: { known: false } } as const;
+      const list = withAi(LARGE, {
+        plans: [reached(KEYS, stated(PRICES), unread), reached(SEAT)],
+      });
+      const w = await world(state, { list });
+      const { account } = await w.account(w.fay, OWN);
+      await w.done(w.fay, setAccountAis, { account, ais: [LARGE] });
+      const check = "no_human_reading";
+      await w.done(w.fay, requireCheck, { for: TEAM, check, required: true, acceptsExceptions: true });
+      const why = { why: "check_unanswered", check };
+      assert.deepEqual(refusedWith(await w.choose(w.fay, w.asked("fay")), "no_ai_offered").notOffered, [
+        { ai: LARGE, why: [why] },
+      ]);
+      const large = async () => {
+        const { entries } = await w.look(w.fay, aiCatalog, { project: null });
+        return entries.find((entry) => entry.ai.ai === LARGE)?.notOffered.ask;
+      };
+      // The other plan answers it, so the AI is offered to whoever has an account there.
+      assert.deepEqual(await large(), []);
+      w.published.list = await w.key.sign({
+        ...withAi(LARGE, { plans: [reached(KEYS, stated(PRICES), unread)] }, list),
+        number: 2,
+      });
+      await w.fire();
+      assert.deepEqual(await large(), [why]);
+    },
 
   // canon:4fw3dv — Once a team account's owner allows it, a member may add that account to any project they have joined
   "a joined member adds the team's opened account to a project, and it pays there before their own": async (state) => {

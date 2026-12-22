@@ -87,6 +87,19 @@ export const Cases = casesObject({
       { proposal, taken: { uptake: "edited" } },
     ]);
     await malformed(w, C.setAsideGuideProposal, [{ proposal }, { proposal, reason: " " }]);
+    const ground = { ground: "confidential" };
+    await malformed(w, C.expungeGuideWords, [
+      { item: { guide } },
+      { item: {}, ground },
+      { item: { guide, review: 0 }, ground },
+      { item: { guide, act: 1.5 }, ground },
+      { item: { guide, act: 1, review: 1 }, ground },
+      { item: { guide, proposal }, ground },
+      { item: { guide }, ground: { ground: "embarrassing" } },
+      { item: { guide }, ground: { ground: "confidential", order: "RG26-1" } },
+      { item: { guide }, ground: { ground: "court_order" } },
+      { item: { guide }, ground: { ground: "lawful_demand", demand: "letter 4" } },
+    ]);
     await malformed(w, C.readGuide, [{ guide: null }]);
     const minutes = { by: "recognized", key: "meeting_minutes" };
     await malformed(w, C.guidesInForce, [

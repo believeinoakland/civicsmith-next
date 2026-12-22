@@ -1,12 +1,15 @@
 // The one reader of the list of AIs. It walks the text once, keeping the place it is at, and stops at the first fault.
 // A word this release does not know leaves out the one plan or AI that holds it; anything else wrong refuses the list.
+import { providers as keyholderRows, type ProviderId } from "@civicsmith/fleet-keyholder";
+import { type ProgramId, programCatalog } from "@civicsmith/fleet-provider-programs";
+import type { NotRated, PartResult } from "@civicsmith/found-ai-gate";
 import { isCalendarDate } from "@civicsmith/found-civil-time";
 import { type JsonValue, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type * as C from "../contract.ts";
 import { METERED, money } from "./money.ts";
 import { accept, refuse } from "./outcome.ts";
 import { byName, isObject, type Loose, plainJson } from "./shapes.ts";
-import { ADDRESS_MAX, CHECKS, ID_MAX, PARTS, page, WAYS } from "./words.ts";
+import { ABILITIES, ADDRESS_MAX, CHECKS, checkAnswer, ID_MAX, PARTS, page, WAYS } from "./words.ts";
 
 const FORMAT = "civicsmith-ai-list/1";
 /** The longest text of the list's own words, and the most entries one of its lists holds. */
@@ -109,6 +112,22 @@ const flagAt = ({ value, at }: Spot): boolean => {
   return value;
 };
 
+/** An answer to a check. */
+// canon:ahzmz7 — For each suggested check, Civicsmith shows what the provider says, and the team judges whether that is enough
+const answerAt = (spot: Spot): C.CheckAnswer => {
+  wordAt(field(spot, "met"), ["yes", "with_exceptions", "no"]);
+  const read = checkAnswer({ met: field(spot, "met").value, exceptions: field(spot, "exceptions").value });
+  if (read === undefined) throw new Fault(field(spot, "exceptions").at);
+  return read;
+};
+/** What is stated of a check: a provider's answer comes with the provider's words. */
+// canon:ahzmz7 — For each suggested check, Civicsmith shows what the provider says, and the team judges whether that is enough
+const checkAt = (spot: Spot): C.Fact<C.CheckAnswer> => {
+  const read = factAt(spot, answerAt);
+  if (read.known && read.by === "provider" && read.quote === null) throw new Fault(field(spot, "quote").at);
+  return read;
+};
+
 const spanAt = (spot: Spot): C.Span => {
   const low = wholeAt(field(spot, "low"), 0);
   return { low, high: wholeAt(field(spot, "high"), low) };
@@ -142,25 +161,68 @@ const termAt = (spot: Spot): C.PlanTerm => ({
   takesEffect: nullOr(field(spot, "takesEffect"), dayAt),
 });
 
+/** What a plan is signed in to by: a program or a provider of the keyholder's that this release has, any other being
+ *  news. */
+const signInAt = (spot: Spot): C.PlanSignIn =>
+  wordAt(field(spot, "by"), ["program", "keyholder"]) === "program"
+    ? {
+        by: "program",
+        program: wordAt<ProgramId>(
+          field(spot, "program"),
+          programCatalog.map((row) => row.program),
+        ),
+      }
+    : {
+        by: "keyholder",
+        provider: wordAt<ProviderId>(
+          field(spot, "provider"),
+          keyholderRows.map((row) => row.id),
+        ),
+      };
+
+/** Whether a plan's sign-in is the one its ways need: a program for `program`, a provider whose token comes so to the
+ *  keyholder for each of the keyholder's ways, and none where no way is a sign-in. */
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+function isSignInFor(ways: readonly C.ConnectWay[], signIn: C.PlanSignIn | null): boolean {
+  const [byProgram, bySignIn, byToken] = (["program", "keyholder", "keyholder_token"] as const).map((way) =>
+    ways.includes(way),
+  );
+  if (signIn === null) return !byProgram && !bySignIn && !byToken;
+  if (signIn.by === "program") return byProgram === true && !bySignIn && !byToken;
+  const takes = keyholderRows.find((row) => row.id === signIn.provider)?.ways ?? [];
+  return (
+    !byProgram &&
+    (bySignIn || byToken) === true &&
+    (!bySignIn || takes.includes("sign-in")) &&
+    (!byToken || takes.includes("entered"))
+  );
+}
+
 function planAt(spot: Spot): C.ListedPlan {
   const ways = itemsAt(field(spot, "ways")).map((way) => wordAt(way, WAYS));
-  const ends = nullOr(field(spot, "signInEnds"), (held) =>
-    wordAt<C.SignInEnd>(held, ["code_pasted", "returned", "code_shown"]),
-  );
+  const signIn = nullOr(field(spot, "signIn"), signInAt);
   if (ways.length === 0) throw new Fault(field(spot, "ways").at);
-  if (ways.includes("sign_in") !== (ends !== null)) throw new Fault(field(spot, "signInEnds").at);
+  if (!isSignInFor(ways, signIn)) throw new Fault(field(spot, "signIn").at);
+  const kind = wordAt(field(spot, "kind"), ["pay_per_use", "subscription", "built_in"]);
+  const money = wordAt(field(spot, "money"), ["reported", "priced", "none"]);
+  const freeEachDay = nullOr(field(spot, "freeEachDay"), (held) => factAt(held, moneyAt));
+  // Without both, nothing could tell when the team begins to be charged.
+  // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+  if (kind === "built_in" && money === "none") throw new Fault(field(spot, "money").at);
+  if ((kind === "built_in") !== (freeEachDay?.known === true)) throw new Fault(field(spot, "freeEachDay").at);
   return {
     plan: idAt(field(spot, "plan")),
     provider: idAt(field(spot, "provider")),
     name: wordsAt(field(spot, "name")),
-    kind: wordAt(field(spot, "kind"), ["pay_per_use", "subscription", "built_in"]),
+    kind,
     ways,
-    signInEnds: ends,
+    signIn,
     guide: itemsAt(field(spot, "guide")).map((step) => ({
       words: wordsAt(field(step, "words")),
       page: nullOr(field(step, "page"), pageAt),
     })),
-    money: wordAt(field(spot, "money"), ["reported", "priced", "none"]),
+    money,
+    freeEachDay,
     trainsOnContent: nullOr(field(spot, "trainsOnContent"), (held) => ({
       version: textAt(field(held, "version"), ID_MAX),
       warning: wordsAt(field(held, "warning")),
@@ -182,15 +244,62 @@ const pricesAt = (spot: Spot): readonly C.PriceLine[] => {
   return lines;
 };
 
+/** Figures by ability, those of an ability this release does not know passed over. */
+const figuresAt = (spot: Spot): PartResult["figures"] =>
+  Object.fromEntries(
+    ABILITIES.filter((ability) => Object.hasOwn(objectAt(spot), ability)).map((ability) => {
+      const held = field(spot, ability);
+      const of = wholeAt(field(held, "of"), 0);
+      const met = wholeAt(field(held, "met"), 0);
+      const low = shareAt(field(held, "low"), 0);
+      if (met > of) throw new Fault(held.at);
+      return [ability, { met, of, low, high: shareAt(field(held, "high"), low) }];
+    }),
+  );
+const shareAt = ({ value, at }: Spot, least: number): number => {
+  if (typeof value !== "number" || !(value >= least && value <= 1)) throw new Fault(at);
+  return value;
+};
+
+const NOT_RATED: { readonly [N in NotRated]: true } = {
+  no_mark: true,
+  partial: true,
+  short_set: true,
+  unfinished: true,
+  other_model: true,
+  other_items: true,
+  after_investigating: true,
+};
+
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
-const partAt = (spot: Spot): C.PartResult => ({
-  verdict: wordAt(field(spot, "verdict"), ["passes", "passes_with_limits", "not_suitable", "not_tested"]),
-  limits: itemsAt(field(spot, "limits")).map((limit) => textAt(limit, ID_MAX)),
-  tested: nullOr(field(spot, "tested"), (held) => ({
+const partAt = (spot: Spot): PartResult => {
+  const verdict = wordAt(field(spot, "verdict"), [
+    "passes",
+    "passes_with_limits",
+    "not_suitable",
+    "not_rated",
+    "not_tested",
+  ]);
+  const tested = nullOr(field(spot, "tested"), (held) => ({
     version: textAt(field(held, "version"), ID_MAX),
+    marks: textAt(field(held, "marks"), ID_MAX),
     day: dayAt(field(held, "day")),
-  })),
-});
+  }));
+  if ((verdict === "not_tested") !== (tested === null)) throw new Fault(field(spot, "tested").at);
+  return {
+    verdict,
+    // A limit nobody here could name would leave a member untold of it.
+    limits: itemsAt(field(spot, "limits")).map((limit) => wordAt(limit, ABILITIES)),
+    below: itemsAt(field(spot, "below")).flatMap((held) => ABILITIES.find((one) => one === textAt(held)) ?? []),
+    because: nullOr(
+      field(spot, "because"),
+      (held) => (Object.keys(NOT_RATED) as NotRated[]).find((one) => one === textAt(held)) ?? null,
+    ),
+    figures: figuresAt(field(spot, "figures")),
+    matters: figuresAt(field(spot, "matters")),
+    tested,
+  };
+};
 
 const typicalAt = (spot: Spot): C.TypicalUse => ({
   calls: spanAt(field(spot, "calls")),
@@ -203,18 +312,20 @@ const typicalAt = (spot: Spot): C.TypicalUse => ({
   over: wholeAt(field(spot, "over"), 0),
 });
 
-/** A name that moves from one version to the next, and so names no exact one. */
+/** A name that by itself moves from one version to the next, taken so where its provider is not known to say. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 const MOVING = /(^|[-_:@./])(latest|default|stable)$/i;
 
 function aiAt(spot: Spot): C.ListedAi {
   const model = textAt(field(spot, "model"), ID_MAX);
-  if (MOVING.test(model)) throw new Fault(field(spot, "model").at);
+  const moves = factAt(field(spot, "moves"), flagAt);
+  if (moves.known ? moves.value : MOVING.test(model)) throw new Fault(field(spot, "model").at);
   const settings = plainJson(field(field(spot, "adapter"), "settings").value);
   if (settings === undefined) throw new Fault(`${spot.at}.adapter.settings`);
   const plans = itemsAt(field(spot, "plans")).map((held) => ({
     plan: idAt<C.AiPlanId>(field(held, "plan")),
     prices: factAt(field(held, "prices"), pricesAt),
+    checks: byName(CHECKS, (check) => checkAt(field(field(held, "checks"), check))),
   }));
   if (plans.length === 0) throw new Fault(field(spot, "plans").at);
   return {
@@ -227,6 +338,7 @@ function aiAt(spot: Spot): C.ListedAi {
       place: factAt(field(field(spot, "developer"), "place"), textAt),
     },
     model,
+    moves,
     answersAs: itemsAt(field(spot, "answersAs")).map((name) => textAt(name, ID_MAX)),
     plans,
     endsOn: factAt(field(spot, "endsOn"), dayAt),
@@ -235,7 +347,6 @@ function aiAt(spot: Spot): C.ListedAi {
       atLeast: wholeAt(field(field(spot, "adapter"), "atLeast"), 0),
       settings,
     },
-    checks: byName(CHECKS, (check) => factAt(field(field(spot, "checks"), check), flagAt)),
     parts: byName(PARTS, (part) => partAt(field(field(spot, "parts"), part))),
     typical: byName(PARTS, (part) => nullOr(field(field(spot, "typical"), part), typicalAt)),
     standing: standingAt(field(spot, "standing")),

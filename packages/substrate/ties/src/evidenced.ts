@@ -45,7 +45,7 @@ import type { AttachArgs, FileMembershipsArgs, JudgeFileArgs, JudgeSharedArgs } 
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule } from "./rules.ts";
 import { documentId, heldBound, isObject, keyOf, memberText, PROSE_MAX, passage } from "./shapes.ts";
-import { runIn, type TiesState, text } from "./state.ts";
+import { isMember, runIn, type TiesState, text } from "./state.ts";
 import { CONNECTION, FILE_JUDGMENT, SHARED } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -56,10 +56,10 @@ const MEMBERSHIPS_MAX = 500;
 const VALUE_MAX = 200;
 
 /** A held connection read back by id in the transaction that wrote it. */
-function readBack(state: TiesState, tx: Parameters<typeof runIn>[0], id: string): Connection {
+function readBack(state: TiesState, ctx: CallContext, tx: Parameters<typeof runIn>[0], id: string): Connection {
   const [row] = runIn(tx, sql`SELECT * FROM ${CONNECTION} WHERE id = ${id}`);
   if (row === undefined) throw new TypeError("ties: a connection written was not read back");
-  return connectionOf(state, row);
+  return connectionOf(state, ctx, row);
 }
 
 /** One end of a shared-identifier pair from outside, or `null`. */
@@ -168,7 +168,7 @@ export async function judgeSharedRun(
       );
       const id =
         held === undefined
-          ? writeConnection(tx, {
+          ? writeConnection(state, tx, {
               kind: "shared_identifier",
               from: first.document,
               to: second.document,
@@ -180,7 +180,7 @@ export async function judgeSharedRun(
               at: state.now(),
             })
           : text(held.id);
-      connection = readBack(state, tx, id);
+      connection = readBack(state, ctx, tx, id);
     }
     runIn(
       tx,
@@ -204,7 +204,7 @@ export async function attachRun(
 ): Answer<Connection, ArgumentsMalformed | CitationRefused | NotAMember | RelationUnknown | PassageUnknown> {
   const cited = passage(args.passage);
   if (cited === null) return refuse("arguments_malformed");
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   // Read before the relation is, so that one withdrawn while a passage is read is found withdrawn.
   const judged = state.sees(ctx, cited.document) ? await mayCite(state, ctx, [cited]) : null;
   if (judged !== null && !judged.ok) return judged;
@@ -218,8 +218,8 @@ export async function attachRun(
       tx,
       sql`SELECT id FROM ${CONNECTION} WHERE kind = 'step_source' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
     );
-    if (held !== undefined) return accept(readBack(state, tx, text(held.id)));
-    const id = writeConnection(tx, {
+    if (held !== undefined) return accept(readBack(state, ctx, tx, text(held.id)));
+    const id = writeConnection(state, tx, {
       kind: "step_source",
       from: relation.from,
       to: relation.to,
@@ -232,7 +232,7 @@ export async function attachRun(
       recordedBy: ctx.caller,
       at: state.now(),
     });
-    return accept(readBack(state, tx, id));
+    return accept(readBack(state, ctx, tx, id));
   });
 }
 
@@ -243,7 +243,7 @@ export function stepSourcesFor(state: TiesState, ctx: CallContext, relation: str
     .rows(
       sql`SELECT * FROM ${CONNECTION} WHERE kind = 'step_source' AND relation = ${relation} AND withdrawn_at IS NULL ORDER BY seq`,
     )
-    .map((row) => connectionOf(state, row))
+    .map((row) => connectionOf(state, ctx, row))
     .filter((connection) => seen(state, ctx, connection, memo));
 }
 
@@ -266,7 +266,7 @@ export async function markStaleRun(
     ),
   );
   const ids = new Set(
-    rows.filter((row) => seen(state, ctx, connectionOf(state, row), memo)).map((row) => text(row.id)),
+    rows.filter((row) => seen(state, ctx, connectionOf(state, ctx, row), memo)).map((row) => text(row.id)),
   );
   return transact(state.store, state.attribution(ctx), (tx) => {
     for (const id of ids) runIn(tx, sql`UPDATE ${CONNECTION} SET stale = ${state.now()} WHERE id = ${id}`);
@@ -342,10 +342,10 @@ export async function recordFilesRun(
           tx,
           sql`UPDATE ${CONNECTION} SET cites = ${JSON.stringify([held.basis])}, unchecked = ${heldBound(unchecked)}, recorded_by = ${ctx.caller}, rule_version = ${rule.version}, made_at = ${at}, stale = NULL WHERE id = ${text(standing.id)}`,
         );
-        out.push(readBack(state, tx, text(standing.id)));
+        out.push(readBack(state, ctx, tx, text(standing.id)));
         continue;
       }
-      const id = writeConnection(tx, {
+      const id = writeConnection(state, tx, {
         kind: "file_member",
         from: held.item,
         to: held.file,
@@ -358,7 +358,7 @@ export async function recordFilesRun(
         recordedBy: ctx.caller,
         at,
       });
-      out.push(readBack(state, tx, id));
+      out.push(readBack(state, ctx, tx, id));
     }
     return accept(out);
   });
@@ -371,7 +371,7 @@ export async function judgeFileRun(
   ctx: CallContext,
   args: JudgeFileArgs,
 ): Answer<MembershipJudgment, ArgumentsMalformed | NotAMember | ConnectionUnknown | VerdictUnknown | TextMalformed> {
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   const held = standingConnection(state, ctx, args.connection, ["file_member"]);
   if (held === null) return refuse("connection_unknown");
   if (args.verdict !== "confirmed" && args.verdict !== "rejected") return refuse("verdict_unknown");

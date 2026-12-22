@@ -12,6 +12,7 @@ import {
   type ProjectId,
   projectStanding,
 } from "@civicsmith/kernel-authority";
+import { type ForTeam, runOf } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
@@ -75,6 +76,19 @@ export function placeOf(
   return refuse(state.given.hidden(project)?.hidden === false ? "not_a_participant" : "project_absent");
 }
 
+/** The member a call acts for, by a session of theirs or by an open run of an AI credential of theirs; `null` where it
+ *  acts for none. The scheduler's calls act for none either. */
+// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
+export async function actsFor(state: AiState, ctx: CallContext): Promise<Actor | null> {
+  if (isSession(ctx)) return ctx.caller;
+  if (ctx.class !== "assistant" || ctx.run === null) return null;
+  // An assistant's context names its credential, and not whose it is.
+  const run = await call(state.given.ops, ctx, runOf, { run: ctx.run.id });
+  if (!run.ok || run.value.closed !== null) return null;
+  const { principal } = run.value;
+  return principal === ("team" satisfies ForTeam) ? null : principal;
+}
+
 /** Whether the caller may set what an owner owns: the team's is an administrator's, a project's any one owner's, and a
  *  member's own theirs. */
 // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
@@ -94,6 +108,11 @@ export async function maySet(
     : refuse<NotAnOwner>("not_an_owner");
 }
 
+/** The code that refuses a caller who is not an administrator in their own session, or `null`. */
+// canon:y830vm — An administrator's powers beyond membership, and nothing else
+export const notAdministrator = (ctx: CallContext): NotASession | NotAnAdministrator | null =>
+  !isSession(ctx) ? "not_a_session" : ctx.sight.administers ? null : "not_an_administrator";
+
 /** Who the owners are now; none where it cannot be read. */
 export function ownersNow(state: AiState, owner: AccountOwner): readonly Actor[] {
   if (owner.kind === "member") return [owner.member];
@@ -103,3 +122,13 @@ export function ownersNow(state: AiState, owner: AccountOwner): readonly Actor[]
 
 /** Whether a project is, or must be taken to be, hidden. */
 export const isHidden = (state: AiState, project: ProjectId): boolean => state.given.hidden(project)?.hidden !== false;
+
+/** An owner as a member may be told of one, or `null` where it is a project hidden from them; for no member's work, any
+ *  hidden one. */
+// canon:m8v6tg — A refusal never names a project the caller cannot see
+export const namedTo = (state: AiState, member: Actor | null, owner: AccountOwner): AccountOwner | null =>
+  owner.kind !== "project" ||
+  !isHidden(state, owner.project) ||
+  (member !== null && state.given.joined(owner.project, member) === true)
+    ? owner
+    : null;
