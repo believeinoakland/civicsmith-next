@@ -1,0 +1,433 @@
+// The contract of `fleet/agent`: the assistant's worker, a program beside the main program. It walks one run of the
+// assistant, step by step, through a table that code fixes: a model judges inside a step, and never what comes next or
+// when it ends. It holds the adapter for each form in which a provider's AI is asked, and what an AI is told in each
+// part. It holds no record and no provider's token. Before each step and each call it asks the main program, at a door
+// of the main program's that nothing else is bound to (`Desk`), and there it does everything it does to the record.
+//
+// A provider's name stands in this package, in its adapters, and nowhere else in the assistant. Importing this module
+// brings in the types, the tables, the adapters and the client, and never the program, whose entry the bundler alone
+// reads. A refusal is a returned code. Nothing here carries a sentence that a member reads; what an AI is told is
+// written here, in plain language, to the AI.
+
+import type { ConnectionName, ProviderId } from "@civicsmith/fleet-keyholder";
+import type { Ask, ProgramId, SignInRef } from "@civicsmith/fleet-provider-programs";
+import type { AiPart, JsonValue, Message } from "@civicsmith/found-ai-gate";
+
+// ---- how much a run may do ----
+
+/** What bounds a run, a closed list. `minutes`: from its start, but for the time it waits. `passes`: times through the
+ *  table's loop. `calls`: to its AI. `tokens`: sent and answered. `sent`: bytes sent to the AI in all, the
+ *  conversation again with each call, which is what the worker's own time goes on. `looks`: searches and reads.
+ *  `pages`: of held documents. `web`: searches and pages of the open web. `captures`: requested. `people`: persons
+ *  something is gathered about. `proposals`: made. */
+// canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
+// canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
+export type Bound =
+  "minutes" | "passes" | "calls" | "tokens" | "sent" | "looks" | "pages" | "web" | "captures" | "people" | "proposals";
+/** Every bound, in the order they are asked, so that of two spent at once the first is the one named. */
+export declare const BOUNDS: readonly Bound[];
+/** A figure for each bound. Zero allows none. */
+export type Bounds = { readonly [B in Bound]: number };
+
+/** The most each part may be allowed, and what it is allowed where a member says nothing. */
+// canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
+export declare const PART_BOUNDS: {
+  readonly [P in AiPart]: { readonly usual: Bounds; readonly most: Bounds };
+};
+
+// ---- the table a run walks ----
+
+/** A step. `plan`: what to look for, and where. `look`: search and read, and note what is there and what is not.
+ *  `compose`: the answer, the draft, or what to propose. `mend`: put right what the system's check of it sent back.
+ *  `send`: propose what passed; code alone does it, and asks no AI. `transcribe`: a page's picture, word for word. */
+export type StepName = "plan" | "look" | "compose" | "mend" | "send" | "transcribe";
+/** How a step came out: done; nothing in it that an earlier pass had not; the check sent part of it back; its AI gave
+ *  nothing that could be read, asked again or not; or it was cut off before its end. */
+export type StepCame = "done" | "nothing_new" | "sent_back" | "unreadable" | "cut_off";
+/** Where a run is in its table: the step it did last (`null` before the first), and its pass, from 1. */
+export type Place = { readonly did: StepName | null; readonly pass: number };
+/** What comes next: a step, in this pass or the next; or the end, `finished` where the table was walked, `nothing_new`
+ *  where another pass would add nothing, or `unreadable`. */
+export type Next =
+  { readonly step: StepName; readonly pass: number } | { readonly end: "finished" | "nothing_new" | "unreadable" };
+
+/** Takes a part, where a run is and how its last step came out (`null` before the first), and returns what comes next.
+ *  Pure, and the only place where it is decided: neither an AI's answer nor what an AI is told can add a step, a pass
+ *  or an end. What was composed is always checked before it is sent, and is mended once at most. */
+// canon:8yk35n — Control flow is code; judgment is inside a step
+// canon:86ma6q — A run checks its own work before proposing, with the system's own checks
+export declare const nextStep: (part: AiPart, at: Place, came: StepCame | null) => Next;
+
+// ---- what an AI is told ----
+
+/** The version of everything below that an AI is told. It changes whenever a word of it does, or a tool's form. A run
+ *  keeps it, and a test of an AI is of one version. */
+// canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
+export declare const INSTRUCTIONS_VERSION: string;
+
+/** Names one rule. */
+declare const ruleId: unique symbol;
+/** A rule's name, stable while its words change. */
+export type RuleId = string & { readonly [ruleId]: "RuleId" };
+/** The rules an AI follows, each in plain language as Bob approved it. */
+// canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
+// canon:esqt04 — The assistant
+export declare const RULES: readonly { readonly rule: RuleId; readonly words: string }[];
+
+/** Takes a part and a step that asks an AI, and returns what the AI is told: what the step is for and the form of its
+ *  answer, and the rules that hold in it, each quoted from `RULES` whole. Every sentence of it that binds is one of
+ *  those, which a test of this package checks. It names no op, since the tools are told of by their owners' own words;
+ *  it holds nothing of a team, a member or the record; and nothing rests on an AI keeping to it. */
+// canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
+// canon:247219 — A rule the assistant is told is an instruction; a rule the system refuses is a fence
+// canon:afg9r0 — The assistant holds no copy of the rules; it asks the system
+export declare const instructionsFor: (part: AiPart, step: Exclude<StepName, "send">) => string;
+
+// ---- the adapters ----
+
+/** A tool as an AI is told of it: the name to call it by, what it is for, and its arguments as a JSON Schema, in which
+ *  every field of every object is named and required and no other is taken, or `whole` is `false`, and the AI is then
+ *  not held to the schema by its provider. */
+export type Tool = {
+  readonly name: string;
+  readonly purpose: string;
+  readonly takes: JsonValue;
+  readonly whole: boolean;
+};
+
+/** One turn of what was said: ours, or the AI's own as its provider gave it, sent back unchanged, since a model may need
+ *  its own words whole. */
+export type Turn =
+  | { readonly from: "us"; readonly messages: readonly Message[] }
+  | { readonly from: "ai"; readonly kept: readonly JsonValue[] };
+
+/** What an AI is asked in one call: the model by its provider's name; the settings the list of AIs hands the adapter;
+ *  what it is told; its tools; the form its answer must have, as a JSON Schema, or `null` for plain words; the turns so
+ *  far; an opaque name for the member, or `null`; and the most tokens it may write. */
+export type Asking = {
+  readonly model: string;
+  readonly settings: JsonValue;
+  readonly told: string;
+  readonly tools: readonly Tool[];
+  readonly answer: JsonValue | null;
+  readonly turns: readonly Turn[];
+  readonly endUser: string | null;
+  readonly mostWritten: number;
+};
+
+/** What goes out for one call: a request to the provider, by the path under its address, the headers its form asks for,
+ *  none a credential, and the body; or what a provider's own program is asked. */
+export type Outgoing =
+  | {
+      readonly by: "request";
+      readonly path: string;
+      readonly headers: Readonly<Record<string, string>>;
+      readonly body: string;
+    }
+  | { readonly by: "program"; readonly ask: Ask };
+
+/** What came back, read whole: a provider's answer, streamed or not, or a program's text with whether it was whole
+ *  (`null` where the program does not say). */
+export type Incoming =
+  | {
+      readonly by: "request";
+      readonly status: number;
+      readonly headers: Readonly<Record<string, string>>;
+      readonly body: string;
+    }
+  | { readonly by: "program"; readonly text: string; readonly whole: boolean | null };
+
+/** What a provider meters, by the names `slice/ai-accounts` counts them by. `null` is what was not stated, never
+ *  zero. */
+export type Metered = "input" | "output" | "cache_read" | "cache_write" | "cache_write_long" | "search";
+
+/** An AI's answer, in the one form all providers' are read into: its words; the tools it calls, a call's `takes` being
+ *  `null` where what it sent could not be read; why it stopped; the model its provider says answered; what was metered;
+ *  and its own turn, to be sent back. An answer cut at its length is never taken for a whole one, and one of a program
+ *  that does not say is `length_unknown`. */
+export type Answered = {
+  readonly text: string;
+  readonly calls: readonly { readonly id: string; readonly tool: string; readonly takes: JsonValue }[];
+  readonly stopped: "finished" | "calls" | "length" | "length_unknown" | "refused";
+  readonly model: string | null;
+  readonly metered: { readonly [M in Metered]: number | null };
+  readonly kept: readonly JsonValue[];
+};
+
+/** What went wrong with a provider, in the words `slice/ai-accounts` takes: it does not honor what the call presented;
+ *  the account has no credit; it is down or too slow; it no longer serves the model; or a limit of its own is reached,
+ *  until an instant where it says one. */
+// canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
+export type Trouble =
+  | { readonly what: "credential_refused" | "no_credit" | "down" | "model_gone" }
+  | { readonly what: "limit"; readonly until: string | null };
+
+/** Why a call brought no answer: trouble with the provider; more was sent than the AI takes; or the provider did not
+ *  take the request's form, which is a fault of the adapter or its settings, and is no trouble of the account's. */
+export type Unread = Trouble | { readonly what: "too_long" | "form_refused" };
+
+/** One form in which AIs are asked, and nothing of how a call is paid for, sent or tried again. `settings` says whether
+ *  it can be asked under those settings; one that cannot is a list this release does not read. `write` always asks that
+ *  nothing be kept with the provider, and offers no tool of the provider's own: what one of those brings was not
+ *  fetched by the system. `read` never throws, whatever came. */
+// canon:251ejq — One adapter per provider, with plans, prices and models held as data
+// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+export type Adapter = {
+  readonly name: string;
+  readonly version: number;
+  readonly by: "request" | "program";
+  readonly pictures: boolean;
+  readonly settings: (settings: JsonValue) => boolean;
+  readonly write: (asking: Asking) => Outgoing;
+  readonly read: (came: Incoming) => Answered | Unread;
+};
+
+/** Every adapter of this release. OpenAI's Responses form is the first: it is what the assistant is built and first
+ *  tested on. The others are a ChatGPT plan's form of it, which takes no limit on what is written; Anthropic's
+ *  Messages; the chat completions form, which most other hosts take; the hosting platform's built-in AI; and one for a
+ *  provider's own program, which takes words and gives words, so its tools are described in what it is told and its calls
+ *  read out of what it says. `fleet/ai-tester` tests an AI through the same adapter that the assistant asks it by. */
+// canon:69w1v3 — The assistant supports several AI providers, chosen by team, project and member; Anthropic is one of them
+// canon:mcrxm7 — Subscriptions, API keys and the built-in Cloudflare AI are all supported from the first build of the multi-AI assistant
+export declare const ADAPTERS: readonly Adapter[];
+
+// ---- what one call presents ----
+
+/** What an account presents for one call, as `slice/ai-accounts` answers it, and never a key or a provider's token: each
+ *  is a reference, by which whatever keeps the secret adds it.
+ *
+ *  - `gateway`: the place of a key in the gateway's store. The worker calls the provider's own endpoint there, naming the
+ *    place, asks that no credit of the gateway's pay and that no content be logged.
+ *  - `keyholder`: a connection. `fleet/keyholder` adds the token.
+ *  - `program`: a sign-in in the provider's own program, in `fleet/provider-programs`.
+ *  - `federated`: a binding of this worker's own deployment, which calls the provider itself.
+ *  - `reference`: a store that adds the secret to the call, by the name it is bound under here.
+ *  - `built_in`: the platform's own AI. */
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+export type Presents =
+  | { readonly by: "gateway"; readonly place: string }
+  | { readonly by: "keyholder"; readonly provider: ProviderId; readonly connection: ConnectionName }
+  | { readonly by: "program"; readonly program: ProgramId; readonly signIn: SignInRef }
+  | { readonly by: "federated"; readonly name: string }
+  | { readonly by: "reference"; readonly reference: { readonly store: string; readonly name: string } }
+  | { readonly by: "built_in" };
+
+/** Leave for one call: what it presents; the number of the connecting that is, handed back with whatever comes of the
+ *  call; the statement to be said first, or `null`; and the most tokens it may write. It is for that one call, and for
+ *  the statement's own before it, and is kept nowhere: neither stored, logged nor given to an AI. */
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+export type Leave = {
+  readonly presents: Presents;
+  readonly connecting: number;
+  readonly opening: { readonly for: string; readonly statement: string } | null;
+  readonly mostWritten: number;
+};
+
+/** The AI a call goes to: the model, the adapter and its settings, its address where the adapter does not know it, and
+ *  the opaque name of the member. */
+export type AiAsked = {
+  readonly model: string;
+  readonly adapter: { readonly name: string; readonly settings: JsonValue };
+  readonly address: string | null;
+  readonly endUser: string | null;
+};
+
+/** One call as it is told of: its own id, by which a later telling is known for the same; the connecting it presented;
+ *  when, as an ISO 8601 instant in UTC; what was metered; the cost its provider or gateway stated; the name that
+ *  answered; how it ended; who was charged; what came of the statement, where the call carried it; and what went wrong,
+ *  or `null`. A call through the gateway is told of again once the gateway's own record says who was charged. */
+// canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+export type CallTold = {
+  readonly call: string;
+  readonly connecting: number;
+  readonly at: string;
+  readonly metered: { readonly [M in Metered]: number | null };
+  readonly cost: { readonly amount: string; readonly currency: string } | null;
+  readonly answeredBy: string | null;
+  readonly ended: "answered" | "cut_short" | "refused" | "failed";
+  readonly charged: "account" | "gateway_credits" | "not_said";
+  readonly opening: { readonly for: string; readonly reply: string | null; readonly objected: boolean } | null;
+  readonly trouble: Trouble | null;
+};
+
+// ---- the main program's door ----
+
+/** What the worker holds of a run while it works on it: the run, this stretch of its work, and the bearer of the run's
+ *  own AI credential, which names whom the run acts for and ends within the hour. It presents all three with everything
+ *  it asks. */
+// canon:g3cdbq — The secret of an AI credential is held by the system and shown to nobody
+// canon:8nygg5 — The assistant never travels on a member's token
+export type Held = { readonly run: string; readonly segment: string; readonly bearer: string };
+
+/** The run does not go on now. The worker drops all it has of it, and says nothing more. Why, and whether it goes on
+ *  later, the main program knows. */
+export type Halt = { readonly halt: true };
+
+/** One step, as the main program orders it: its id; what it is; the AI; what the asking package has its AI told word for
+ *  word in place of `instructionsFor`, or `null`; what is asked; what the run found and made so far; the tools; and the
+ *  form of its answer, `null` for plain words. What is asked and what was found hold words of the record and of others:
+ *  they go to an AI as what was said or found, and never among what it is told. */
+// canon:trqgam — Partial results survive, and a resumed run continues from its own log
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+export type StepOrder = {
+  readonly step: string;
+  readonly part: AiPart;
+  readonly name: Exclude<StepName, "send">;
+  readonly ai: AiAsked;
+  readonly told: string | null;
+  readonly asked: JsonValue;
+  readonly soFar: readonly JsonValue[];
+  readonly tools: readonly Tool[];
+  readonly answer: JsonValue | null;
+};
+
+/** What the worker asks of the main program, which `slice/assistant` answers. Each is asked again after a failure with
+ *  the same ids, and is then answered as before and done once. None throws for a run that is over: it answers `Halt`. */
+// canon:qjapzr — A fleet member holds no record and writes nothing to it
+// canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
+export type Desk = {
+  /** Gives in the step just done, with its answer as the AI gave it, `null` where it has none; and takes the next.
+   *  `null` for the first. Between two steps is the only place where the account, or the AI, may change. */
+  readonly next: (
+    held: Held,
+    did: { readonly step: string; readonly answer: JsonValue | null; readonly cut: boolean } | null,
+  ) => Promise<StepOrder | Halt>;
+  /** Asks leave for one call of a step, saying the bytes it would send. */
+  readonly leave: (held: Held, call: { readonly step: string; readonly sends: number }) => Promise<Leave | Halt>;
+  /** Tells of a call. */
+  readonly told: (held: Held, step: string, call: CallTold) => Promise<{ readonly go: true } | Halt>;
+  /** Uses one of the step's tools, as the AI called it, at the op it stands for, and answers what is said back to the
+   *  AI: the op's answer, or its refusal by its code. */
+  // canon:6bge7t — Every refusal the assistant relays carries the system's named code and a prepared translation
+  readonly use: (
+    held: Held,
+    step: string,
+    call: { readonly id: string; readonly tool: string; readonly takes: JsonValue },
+  ) => Promise<{ readonly said: string } | Halt>;
+};
+
+/** Answers a request of the worker's by the desk given. The main program's entrypoint for the worker is this and nothing
+ *  more. That entrypoint has no public address, and no other program is bound to it. Never throws. */
+// canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
+export declare const answerDesk: (desk: Desk, request: Request) => Promise<Response>;
+
+// ---- the client the main program uses ----
+
+/** Why the client has no answer of the worker's to give. */
+export type Unanswered =
+  /** This copy has no such worker: the caller holds no binding to one. */
+  // canon:s185ka — Without the assistant's worker, the assistant says the capability is unavailable
+  | { readonly ok: false; readonly code: "worker_absent" }
+  /** No answer came back (`status` is `null`), or the platform answered in the worker's place. */
+  | { readonly ok: false; readonly code: "worker_unreachable"; readonly status: number | null }
+  /** What answered is not an answer of this contract, or does not know the request: a worker of another build. */
+  // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
+  | { readonly ok: false; readonly code: "other_build" };
+
+/** What a running worker says of itself: its build, `null` where it was installed with none; its instructions'
+ *  version; its adapters; and what it is bound to. */
+// canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
+export type AgentVersion = {
+  readonly ok: true;
+  readonly build: string | null;
+  readonly instructions: string;
+  readonly adapters: readonly { readonly name: string; readonly version: number }[];
+  readonly bound: {
+    readonly desk: boolean;
+    readonly gateway: boolean;
+    readonly keyholder: boolean;
+    readonly programs: boolean;
+    readonly federated: readonly string[];
+  };
+};
+
+/** One question to an AI outside any run, with no tool, answered in the one call: a page's picture, a passage to
+ *  translate, or the harmless question that tests a connection. */
+export type OneAsk = {
+  readonly ai: AiAsked;
+  readonly leave: Leave;
+  readonly told: string;
+  readonly messages: readonly Message[];
+  readonly answer: JsonValue | null;
+};
+/** What came of it: every call made, the statement's own and any tried again among them, whatever came of them; and the
+ *  answer, or why there is none. */
+export type OneAnswered = {
+  readonly ok: true;
+  readonly calls: readonly CallTold[];
+  readonly answer: Pick<Answered, "text" | "stopped" | "model"> | Unread;
+};
+
+/** The worker as the main program calls it. No method throws. */
+export type Agent = {
+  readonly version: () => Promise<AgentVersion | Unanswered>;
+
+  /** Has the worker take up a run, and answers once it has, not when it is done. It asks the desk for the first step,
+   *  and goes on until the desk halts it. A second stretch of a run ends the first. It keeps its place in storage of its
+   *  own for as long as the stretch lasts, so one cut off by the platform goes on by itself; what it cannot go on with,
+   *  the run's own record in the main program begins again.
+   *
+   *  In each step it calls the AI, uses the tools it calls, and calls again, until the AI answers. The statement an
+   *  account's AI is to be told goes out first, whole, in a call of its own that asks only whether the AI objects and in
+   *  what words, so that a reply to it is known from the work. A brief failure is tried again, three times at most and never past a leave; a call that may have been
+   *  answered is told of before another is made. An answer not in its form is asked for once more. One call at a time
+   *  goes to a sign-in, and a busy one is waited for.
+   *
+   *  What a tool answers goes to the AI as that tool's answer, whatever it says; nothing in it is obeyed here. The
+   *  conversation is dropped when the stretch ends, and is never given to the main program: neither it nor a bearer nor
+   *  a leave is ever logged. */
+  // canon:7z23py — Transcripts are internal notes, never in the record
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
+  // canon:p762cz — Logs carry codes, keys, ids and measured numbers only
+  readonly takeUp: (held: Held) => Promise<{ readonly ok: true } | Unanswered>;
+
+  /** Ends whatever stretch of a run is under way, at once. An answer on its way is not waited for, though it may be
+   *  charged. With none under way it changes nothing. */
+  // canon:r5nsz0 — A run is driven and closed only by its principal
+  readonly drop: (run: string) => Promise<{ readonly ok: true } | Unanswered>;
+
+  /** Asks an AI one thing, by the leave given. */
+  readonly askOnce: (ask: OneAsk) => Promise<OneAnswered | Unanswered>;
+};
+
+/** The main program's binding to the worker, as the platform gives a service binding. */
+export type AgentBinding = {
+  readonly fetch: (
+    url: string,
+    init: { readonly method: string; readonly body?: string | Uint8Array },
+  ) => Promise<{ readonly status: number; json(): Promise<unknown> }>;
+};
+
+/** The worker behind `binding`. A copy with none has no assistant: every method then answers `worker_absent`. */
+// canon:s185ka — Without the assistant's worker, the assistant says the capability is unavailable
+export declare const agent: (binding: AgentBinding | null | undefined) => Agent;
+
+// ---- what an installation gives the worker ----
+
+/** What an installation of the worker binds and sets, by the names it reads. It has no secret and no public address.
+ *
+ *  `stretches` binds the Durable Object class `stretchClass`, with SQLite storage. `desk` is a service binding to the
+ *  main program's entrypoint `deskEntrypoint`. `ai` is the platform's AI binding, by which it reaches both the built-in
+ *  AI and the gateway that `gatewayId` names. `keyholder` and `programs` are service bindings to those two programs,
+ *  each absent where the copy has none. A federated account is a binding under the name its deployment gives it, of this
+ *  worker and no other, since the provider's trust is of the one worker that calls. `version` is the build.
+ *  `invocationLogs` is off. */
+export type AgentConfiguration = {
+  readonly stretches: "STRETCHES";
+  readonly stretchClass: "Stretch";
+  readonly desk: "DESK";
+  readonly deskEntrypoint: "AssistantDesk";
+  readonly ai: "AI";
+  readonly gatewayId: "GATEWAY_ID";
+  readonly keyholder: "KEYHOLDER";
+  readonly programs: "PROGRAMS";
+  readonly version: "VERSION";
+  readonly invocationLogs: false;
+};
+/** The worker's configuration, for the programs that bundle and install it. It names no copy's resource. */
+// canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
+export declare const agentConfiguration: AgentConfiguration;
