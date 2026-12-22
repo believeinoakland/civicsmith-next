@@ -15,7 +15,9 @@ import {
 import { type Instant, parseInstant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { AttestFailure, IncomingAnswer, OutgoingRequest, PublicAddress, TimestampAddress } from "../contract.ts";
 import { dropBody, whole } from "./body.ts";
-import { ask, headerOf } from "./exchange.ts";
+import { ask } from "./exchange.ts";
+import { headerOf } from "./headers.ts";
+import { copyAt, filedAs, stampInstant } from "./memento.ts";
 import type { FetchState } from "./state.ts";
 
 /** How long a service may take to begin its answer; an archive copies the page before it answers. */
@@ -120,6 +122,21 @@ export async function askTimestamp(state: FetchState, digest: Sha256Hex): Promis
   return { given: null, failures, until };
 }
 
+/** How far from the asking a copy's own instant may be: an archive asked twice in a short while names the copy it made
+ *  the first time. */
+const SAVED_WITHIN_MS = 60 * 60_000;
+
+/** The copy an archive's answer names, where it is one of that address and of that time; `null` for any other, which
+ *  shows nothing of the capture. */
+// canon:yevgcz — Co-attestation
+function copyNamed(headers: IncomingAnswer["headers"], address: PublicAddress, at: Instant): string | null {
+  const named = archiveLocatorFrom({ headers: { get: (name) => headerOf(headers, name) }, url: "" });
+  const copy = named === null ? null : copyAt(named.replace(/^http:/, "https:"));
+  const made = copy === null ? null : stampInstant(copy.stamp);
+  if (copy === null || made === null || filedAs(copy.original) !== filedAs(address)) return null;
+  return Math.abs(Date.parse(made) - Date.parse(at)) <= SAVED_WITHIN_MS ? named : null;
+}
+
 /** Asks a public archive to copy an address, naming nobody. */
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 export async function askArchiveSave(state: FetchState, address: PublicAddress): Promise<Asking<Copied>> {
@@ -143,7 +160,7 @@ export async function askArchiveSave(state: FetchState, address: PublicAddress):
   if ("unreachedAt" in got) return fell("not_reached", got.unreachedAt);
   await dropBody(got.body);
   if (got.status >= 400) return fell("refused", got.at);
-  const copy = archiveLocatorFrom({ headers: { get: (name) => headerOf(got.headers, name) }, url: "" });
+  const copy = copyNamed(got.headers, address, got.at);
   return copy === null
     ? fell("no_copy_named", got.at)
     : { given: { service, at: got.at, copy }, failures: [], until: null };

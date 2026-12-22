@@ -246,6 +246,34 @@ export const Cases = casesObject({
       assert.equal(other.through.route, "archive");
     },
 
+  // canon:rfv6pz — Capture a page as a visitor saw it, from a web archive, or from a Drive link
+  "the parts an archived page names over http are asked of its archive, and none of the team's own hosts": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const held = "https://web.archive.org/web/20050102030405id_";
+    const original = "http://records.example.gov/old";
+    const memento = (of: string) => ({
+      "memento-datetime": "Sun, 02 Jan 2005 03:04:05 GMT",
+      link: `<${of}>; rel="original"`,
+    });
+    const order = named(`${held}/${original}`);
+    const html =
+      '<link rel="stylesheet" href="/a.css"><img src="http://team.example.org/b.png"><img src="http://10.0.0.1/c">';
+    w.net.on(order.address, { headers: memento(original), body: html });
+    const page = value(await fetchAddress(w.fetching, await w.as("ann"), order, bounds()));
+    assert.ok(page.answer === "served");
+    const style = "http://records.example.gov/a.css";
+    w.net.on(`${held}/${style}`, { headers: memento(style), body: "body{}" });
+    const plan = planned(html, original);
+    const answer = value(await part(w, page.visit, plan, order));
+    assert.ok(answer.through.route === "archive");
+    assert.deepEqual([answer.through.original, answer.observed.servedFrom], [style, `${held}/${style}`]);
+    failedOne(plan);
+    refusedWith(await part(w, page.visit, plan, order), "no_part_left");
+    assert.deepEqual(w.net.asked(), [order.address, `${held}/${style}`]);
+  },
+
   "a visit is known for thirty days": async (state) => {
     const w = await world(state);
     const visit = await visited(w);

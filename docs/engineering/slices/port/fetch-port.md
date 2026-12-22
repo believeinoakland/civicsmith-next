@@ -56,3 +56,54 @@ Beside the limits in `fetch.md`: a login's statement of charge holds 2,000 chara
 ## Left for other packages
 - **`intake/capture`:** call `armAttestations` after its commit; give `fetchPart` its plan and `openVisit` the page's visit; keep the visit beside an unfinished page.
 - **The composition root:** a network that follows no redirect, adds no browser header and undoes compression; `forgetDocument`, `FETCH_READINGS`, the signing key (PKCS #8, base64 or PEM).
+
+## Fixes (after the blind verification, `fetch-verify.md`)
+**21 fixed, none rejected.** Each has a test written for it; these were not run against the code before the fixes.
+
+| Finding | Fixed how |
+|---|---|
+| V1 | `admit` looks at the host's hold again after the gap. The admission booked stays spent. The older case of a success during a hold now has both requests out before either is answered |
+| V2 | A page is kept from WebRTC by code run in every document before its own. See "The browser, tried" below: more than WebRTC got out |
+| V3 | An empty `User-Agent` goes out, and the page's code reads a single space, since the browser takes an empty text as no word |
+| V4 | The copy named must be of the address, and its own instant within an hour of the asking; else `no_copy_named` |
+| V5 | Only the archive's own answers are read as copies, in a fetch and in a render |
+| V6, V7 | `cutAddress` compares addresses in their one form, reads folder rows by the address in them, and finds an address within an archive's address of its copy |
+| V8 | An answer is kept only while the row that wanted it and a receipt at its document are still there; a member's asking then answers `capture_unseen` |
+| V9 | The count compared with the limit is of the rows answered. A row that could not be read leaves `whole` false, since it was listed and not read |
+| V10 | A host's bare address gets its slash before its folder is taken |
+| V11 | The digest told is that of the row of the very copy served, or `null` |
+| V12 | Nothing is handed over after the answer; what is under way is waited for, and its fault thrown. A body slow to come is also waited for (at most five seconds) before the answer |
+| V13 | The act is asked of every redirect but to Drive's hosts, `drive.usercontent.google.com`, `*.googleusercontent.com` and `accounts.google.com` (the sign-in page, which is then refused by name as `drive_shell`). The list is in `drive.ts` |
+| V14 | Validators and media type are read past the login's filter. The account's name counts where it stands by itself; a password and a key also as an address would spell them |
+| V15 | A chain's addresses are shown once it has ended |
+| V16 | A login's whole entry is kept in fetch's own table, and an order is judged from it, so the sealed secrets are not listed in a transaction |
+| V17 | Every asking of an attestation takes the claim. A member who meets another's is answered `paced`, and it is owed until that one ends |
+| V18 | `.` and `..` segments, however spelled, are resolved in `readPublicAddress` |
+| V19 | The index is asked for an exact match, and the rows of an address ending in `*` are held to it. That the archive honors `matchType=exact` there was not tried live |
+| V20 | `fetchPart` judges an archived page's `http` parts by their `https` form, as question 1 above recommended; that question is closed |
+| V21 | A 416 to a request for the rest is followed by one for the whole, which begins at 0. *Cost:* one more admission |
+
+### The browser, tried
+`render.ts` was run against Chrome 159 with a page and a cross-site frame that try each way out, on made-up public names led to this machine. Beyond V2 and V3, these got out under the code before and are now stopped:
+- **WebSockets**: `Network.setBlockedURLs` did not hold for a page's first scripts. A page's socket is now made to a name no host can have, and its real address is still told as `blocked`.
+- **WebTransport, `WebSocketStream`, shared workers, `fetchLater`**: taken away. So is the service worker's registration, which never ran anything.
+- **Pages fetched ahead** (speculation rules) in the markup, by script, in a shadow tree the page's code makes, or in a header. The header's list is known only as a request of kind `Other` that accepts anything, so any such request is stopped.
+- **Connections opened ahead** (`preconnect`): none was seen once the page has a browser context of its own.
+- **Requests no page is named as making**: held at the browser itself (`Fetch.enable` with no target) and stopped.
+- **A cross-site frame** ran none of our code until its target was sent `Page.enable`.
+
+**What is left:** a list of pages to fetch ahead inside a shadow tree written in the markup was not tried. Workers do not run, as before, because Chrome does not hold a worker's requests: a page that builds itself in one is shown without that. Cloudflare's own browser was not tried; if it refuses any of these commands no page is rendered (`source_failed`, `no_answer`).
+
+### Contract changes
+Only the words of promises changed; no type did. Of the packages' contracts, `slice/network` alone imports from this one (`AttestFailure`, `Fetching`, `HostHeld`).
+
+| Item | Change | Reason |
+|---|---|---|
+| `PublicAddress` | the `.` and `..` segments of its path are resolved | V18 |
+| `FetchBounds.from` | a source with no such rest is asked for the whole | V21 |
+| `fetchAddress` | Drive's own addresses include those Google serves a file or a sign-in from | V13 |
+| `judgeOrder` | a login destroyed when its member left shows only at the fetch, once they are back | V16 |
+| `fetchPart` | an archived page's `http` part is judged as its `https` address | V20 |
+| `renderPage` | an empty identification where the member's browser has none; the page is kept from what the browser would send unheld; no load after the answer | V2, V3, V12 |
+| `AttestFailure` `no_copy_named` | no copy of the address made within an hour of the asking | V4 |
+| `AttestationPaced` | also where another call or the consumer is asking for the same | V17 |

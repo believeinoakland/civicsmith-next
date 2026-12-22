@@ -68,12 +68,15 @@ export const BROWSER = table(
   created((t) => [sql`CREATE TABLE ${t} (member TEXT PRIMARY KEY, identification TEXT, read_at TEXT NOT NULL)`]),
 );
 
-/** What is kept of each login beside the sealed secret's own entry, which holds its host, its giver and its dates. */
+/** Each login's entry: its host, the member whose own it is (`null` for the team's), its kind, its charge, who gave it
+ *  and when, and when it was withdrawn. The secret itself is `kernel/credentials`' to keep, sealed. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export const LOGIN = table(
   "login",
   { key: ["login"], exportClass: "never", purge: "exempt" },
-  created((t) => [sql`CREATE TABLE ${t} (login TEXT PRIMARY KEY, kind TEXT NOT NULL, charge TEXT)`]),
+  created((t) => [
+    sql`CREATE TABLE ${t} (login TEXT PRIMARY KEY, host TEXT NOT NULL, member TEXT, kind TEXT NOT NULL, charge TEXT, given_by TEXT NOT NULL, given TEXT NOT NULL, withdrawn TEXT)`,
+  ]),
 );
 
 /** Each fetch a member began in their own browser and has not handed over, by its ticket's digest. */
@@ -191,8 +194,8 @@ export const SAVING = table(
   ]),
 );
 
-/** What is wanted of each capture and how it stands: `owed`, `held`, `left` once the last try failed, or `ended` by the
- *  team's setting. `because` is `always` for a timestamp, `asked` where a member asked for the save, `setting` where
+/** What is wanted of each capture and how it stands: `owed`, `held`, `left` once the last try failed or while only a
+ *  member's own act asks for it, or `ended` by the team's setting. `because` is `always` for a timestamp, `asked` where a member asked for the save, `setting` where
  *  the setting alone did. `since` orders what waits, and `due` says when it may next be asked for. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 export const WANTED = table(

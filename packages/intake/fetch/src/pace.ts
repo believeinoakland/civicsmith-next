@@ -159,7 +159,9 @@ export type Held = Extract<HostAnswer, { readonly admitted: false }> & { readonl
 
 export const heldRefusal = ({ host, why, until }: Held) => refuse("host_held" satisfies HostHeld, { host, why, until });
 
-/** Books one admission of the host and waits its gap; or answers at once that the host is held. */
+/** Books one admission of the host and waits its gap; or answers that the host is held: at once, or after the gap where
+ *  it refused another request in the meantime. */
+// canon:9y77tq — During a cool-off the instance sends that host nothing, whatever appetite is configured
 // canon:q547cn — A refused or cooling host is answered to the caller at once, with how long to wait
 // canon:jk6t0d — A governor that cannot be reached never blocks a fetch
 export async function admit(state: FetchState, host: string, spender: Spender = "documents"): Promise<Held | null> {
@@ -171,7 +173,8 @@ export async function admit(state: FetchState, host: string, spender: Spender = 
   }
   if (!answer.admitted) return { ...answer, host };
   await sleep(answer.waitMs);
-  return null;
+  // Another request may have been refused meanwhile.
+  return cooling(state, host);
 }
 
 /** Whether the host is cooling off now, for a request that rides an admission already given. */

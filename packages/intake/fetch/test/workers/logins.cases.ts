@@ -39,6 +39,7 @@ import {
 } from "./support.ts";
 
 const HOST = "records.example.gov";
+const STYLE = "https://www.records.example.gov/style.css";
 const PASSWORD = "pass: wörd 🗝";
 const BASIC = `Basic ${btoa(String.fromCharCode(...new TextEncoder().encode(`ann@example.org:${PASSWORD}`)))}`;
 
@@ -126,6 +127,32 @@ export const Cases = casesObject({
     assert.ok(rows.every((row) => !row.includes("ann@example.org") && !row.includes("wörd")));
   },
 
+  "neither the validators nor the media type of a signed-in answer hold a part of the login, nor does any header its name":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      const login = await w.done(
+        ann,
+        supplySourceLogin,
+        given({ login: { kind: "password", name: "ann@example.org", password: "p4ss/1" } }),
+      );
+      w.net.on(PAGE, {
+        headers: {
+          etag: '"p4ss/1"',
+          "last-modified": "p4ss%2F1",
+          "content-type": "text/p4ss/1",
+          "x-user": "Ann@example.org",
+          "x-next": "u=ann%40example.org",
+          "x-other": "joann@example.organization",
+        },
+        body: "minutes",
+      });
+      const answer = value(await fetched(w, ann, signedIn(login)));
+      assert.ok(answer.answer === "served");
+      assert.deepEqual(answer.validators, { etag: null, lastModified: null });
+      assert.equal(answer.observed.mediaType, null);
+      assert.deepEqual(answer.observed.headers, [{ name: "x-other", value: "joann@example.organization" }]);
+    },
+
   "a key is presented in the header its source reads it from": async (state) => {
     const { w, ann } = await begun(state);
     w.net.on(PAGE, behind("x-api-key", "k-1"));
@@ -210,6 +237,9 @@ export const Cases = casesObject({
     assert.deepEqual(value(await w.ask(ann, sourceLogins, {})), [own, gone]);
     refusedWith(await w.ask(ann, withdrawSourceLogin, { login: "none" as SourceLoginId }), "login_absent");
     value(await w.ask(fay, deactivateMember, { member: actor("ann"), reason: null }));
+    // One who has come back finds it gone when it is opened, and one who has not may have nothing fetched for them.
+    refusedWith(await fetched(w, ann, signedIn(own)), "login_absent");
+    w.here.gone.add("ann");
     assert.equal(judgeOrder(w.fetching, ann, signedIn(own)).ok, false);
   },
 
@@ -335,6 +365,37 @@ export const Cases = casesObject({
       w.net.sent.slice(-2).map(({ headers }) => headerIn(headers, "authorization")),
       [BASIC, undefined],
     );
+  },
+
+  "a hop made before the login was first sent is told without its query as every other is": async (state) => {
+    const { w, ann } = await begun(state);
+    const login = await w.done(ann, supplySourceLogin, given());
+    const page = value(await fetched(w, ann, signedIn(login)));
+    assert.ok(page.answer === "served");
+    const part = "https://files.example.org/a.css";
+    w.net.on(part, { status: 302, headers: { location: `https://${HOST}/a.css?session=KEY` } });
+    w.net.on(`https://${HOST}/a.css?session=KEY`, { body: "body{}" });
+    const made = beginCapture({ html: `<link rel="stylesheet" href="${part}">`, base: PAGE });
+    if (!made.ok) assert.fail(made.code);
+    const got = value(
+      await fetchPart(w.fetching, ann, signedIn(login), page.visit, made.plan, { mostBytes: 99, answerWithinMs: 9 }),
+    );
+    assert.equal(got.made.signedInAs, "member");
+    assert.deepEqual(got.observed.redirects, [{ from: part, to: `https://${HOST}/a.css`, status: 302 }]);
+    assert.equal(got.observed.servedFrom, `https://${HOST}/a.css`);
+  },
+
+  "an order signed in is judged inside a transaction, though another member's login waits to be destroyed": async (
+    state,
+  ) => {
+    const { w, fay, ann, bo } = await begun(state);
+    const own = await w.done(ann, supplySourceLogin, given());
+    await w.done(bo, supplySourceLogin, given());
+    value(await w.ask(fay, deactivateMember, { member: actor("bo"), reason: null }));
+    w.inTx(() => value(judgeOrder(w.fetching, ann, signedIn(own))));
+    w.inTx(() => refusedWith(judgeOrder(w.fetching, ann, signedIn(own, named(STYLE))), "login_other_host"));
+    value(await w.ask(ann, withdrawSourceLogin, { login: own.id }));
+    w.inTx(() => refusedWith(judgeOrder(w.fetching, ann, signedIn(own)), "login_absent"));
   },
 
   "a login that opens under no key set is unreadable, and nothing is sent": async (state) => {

@@ -24,6 +24,7 @@ import {
   acceptDatetime,
   type Copy,
   copyAt,
+  filedAs,
   gateOf,
   httpsForm,
   type IndexRow,
@@ -52,6 +53,7 @@ const INDEX_WAIT_MS = 30_000;
 /** How many copies are tried, newest first, before the archive counts as holding none. */
 const COPIES_MOST = 4;
 
+type Memento = ReturnType<typeof mementoOf>;
 type AskedOf = { readonly of: "address" | "folder"; readonly address: string };
 
 const rowKey = ({ of, address }: AskedOf): string => (of === "address" ? keyOf(address) : `${keyOf(address)}*`);
@@ -137,17 +139,27 @@ async function readStretch(
     return failed("source_error", got.answer.status);
   }
   const bytes = await whole(got.answer.body, INDEX_BYTES);
-  const rows = bytes === null ? null : readIndex(textOf(bytes));
-  if (rows === null) return failed("source_error", got.answer.status);
-  const inside = asked.of === "address" ? rows : rows.filter((row) => sibling(asked.address, row.original));
+  const index = bytes === null ? null : readIndex(textOf(bytes));
+  if (index === null) return failed("source_error", got.answer.status);
+  const { rows, answered } = index;
+  const inside = rows.filter(({ original }) =>
+    asked.of === "address" ? isOf(asked.address, original) : sibling(asked.address, original),
+  );
+  // A row that says nothing is one the archive listed and nobody read.
+  const all = rows.length === answered;
   const oldest = rows.reduce((least, row) => (row.stamp < least ? row.stamp : least), gap.until);
-  if (rows.length < most) keepReading(state, rowKey(asked), gap, inside, true);
+  if (answered < most) keepReading(state, rowKey(asked), gap, inside, all);
   // The newest rows came: what lies before the oldest of them is a stretch still unread.
   else if (asked.of === "address" && oldest < gap.until)
-    keepReading(state, rowKey(asked), { since: oldest, until: gap.until }, inside, true);
+    keepReading(state, rowKey(asked), { since: oldest, until: gap.until }, inside, all);
   else keepReading(state, rowKey(asked), gap, inside, false);
   return null;
 }
+
+/** Whether a row is of the address asked about. The index reads an address that ends in `*` as the beginning of others,
+ *  so of such a one each row is judged; of any other the archive says what it files as one. */
+const isOf = (address: string, original: string): boolean =>
+  !address.endsWith("*") || filedAs(address) === filedAs(original);
 
 type IndexHeld = { readonly rows: readonly Row[]; readonly whole: boolean; readonly problem: Unasked | null };
 
@@ -225,8 +237,12 @@ const indexed = (address: string): string => copyAt(address)?.original ?? addres
 export const archiveRows = (fetching: Fetching, ctx: CallContext, order: Order, upTo: Instant): RowsAnswer =>
   askedRows(fetching, ctx, order, upTo, (address) => ({ of: "address", address: indexed(address) }));
 
-/** The folder an address lies in: all of it up to the last slash of its path. */
-const folderOf = (address: string): string => address.replace(/[?#].*$/s, "").replace(/([^/:])\/[^/]*$/, "$1/");
+/** The folder an address lies in: all of it up to the last slash of its path, which a host's bare address leaves out. */
+const folderOf = (address: string): string =>
+  address
+    .replace(/[?#].*$/s, "")
+    .replace(/^(https?:\/\/[^/]+)$/i, "$1/")
+    .replace(/([^/:])\/[^/]*$/, "$1/");
 
 /** Whether an address lies in the folder itself, and in none under it. */
 function sibling(folder: string, address: string): boolean {
@@ -286,10 +302,20 @@ type CopyAsked = Pick<FetchBounds, "mostBytes" | "answerWithinMs"> & {
   readonly judged: Judged;
   /** Whether it is a page's part, of which the act is not asked. */
   readonly part?: boolean;
-  readonly digest?: string | null;
+  /** What the archive's index says of the copies it holds, whichever of them it leads to. */
+  readonly index?: readonly IndexRow[];
   /** Told when a body its reader was still taking ended early. */
   readonly told?: (end: BodyEnd) => void;
 };
+
+/** The digest the index states of the very copy served: the archive may lead from one copy to another, and what it
+ *  claims of the first says nothing of the second. */
+// canon:wy1a64 — An archive's own digest is its claim, never a check; the record is keyed on the team's own SHA-256
+function digestOf(index: readonly IndexRow[], { original, archivedAt }: NonNullable<Memento>): string | null {
+  const [stamp, filed] = [stampOf(archivedAt), filedAs(original)];
+  const row = index.find((one) => one.stamp === stamp && filedAs(one.original) === filed);
+  return row?.digest || null;
+}
 
 /** Fetches one copy as the archive took it in. Answers `nothing_held` for an answer that is no copy the fetch may
  *  bring: none there, one of a refusal or a redirect, one with no bytes, or one of an address the act does not cover. */
@@ -329,7 +355,7 @@ export async function fetchCopy(
     original: withoutLogins(memento.original),
     archivedAt: memento.archivedAt,
     status: answer.status,
-    claimedDigest: asked.digest ?? null,
+    claimedDigest: digestOf(asked.index ?? [], memento),
   };
   return { through, observed, reached, body };
 }
@@ -350,9 +376,10 @@ export async function newestCopy(
   // One asking brings the newest rows, which are all this looks for.
   const index = { of: "address", address: of } as const;
   const { rows, problem } = await indexUpTo(state, judged.identification, index, stampOf(now), 1);
-  const found = rows.map(indexRow).filter(usable).slice(0, COPIES_MOST);
-  for (const { stamp, original, digest } of found) {
-    const copy = await fetchCopy(state, { ...asked, address: rawCopy({ stamp, original }), digest });
+  const listed = rows.map(indexRow);
+  const found = listed.filter(usable).slice(0, COPIES_MOST);
+  for (const { stamp, original } of found) {
+    const copy = await fetchCopy(state, { ...asked, address: rawCopy({ stamp, original }), index: listed });
     if (copy !== "nothing_held") return copy;
   }
   if (problem === null) return "nothing_held";

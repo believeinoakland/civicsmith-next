@@ -235,8 +235,9 @@ export const startFetch: (
 /** An address that may be fetched, judged by its text: https, with no user name or password, and a host's name of two
  *  labels or more that is no number and does not end in a name kept for private or special use: `localhost`, `local`,
  *  `internal`, `intranet`, `private`, `lan`, `home`, `home.arpa`, `corp`, `test`, `invalid` or `onion`. Its scheme and
- *  host are lower case, a dot that ends the host is dropped, so that one host has one name everywhere here, its
- *  fragment is dropped, and the rest is as given. What the name resolves to is not judged. Made by
+ *  host are lower case, a dot that ends the host is dropped, so that one host has one name everywhere here, the `.` and
+ *  `..` segments of its path are resolved, as every reader of an address resolves them, so that what an act is asked of
+ *  is what is fetched, its fragment is dropped, and the rest is as given. What the name resolves to is not judged. Made by
  *  `readPublicAddress`. */
 // canon:f79d4s — Fetches are of public hosts over https only
 export type PublicAddress = Branded<string, "PublicAddress">;
@@ -730,7 +731,8 @@ export type Explained = { readonly tried: readonly Tried[]; readonly next: reado
  *  archive once the fallback is due. `mostBytes` bounds the whole document, what was taken up before `from` included,
  *  and `answerWithinMs` the wait for an answer to begin.
  *  `unlessChanged` gives the validators of the copy held. `from` takes up a body broken off at that offset: the source
- *  is asked for the rest only on its strong entity tag, and where it sends the whole again the body begins at 0. */
+ *  is asked for the rest only on its strong entity tag, and where it sends the whole again, or has no such rest and is
+ *  asked for the whole, the body begins at 0. */
 export type FetchBounds = {
   readonly routes: "publisher" | "any";
   readonly mostBytes: number;
@@ -755,7 +757,8 @@ export type FetchBounds = {
  *  other public route, and a route it does not cover is not tried. Of an archive's copy it is asked of the address the
  *  copy finally served says it is of, since an archive repeats old redirects; for that judgment alone an `http` address
  *  is read as its https one, and a copy the act does not cover counts as none held. It is not asked of Drive's file,
- *  nor of the archive's or Drive's own addresses; each is still public and none of the team's own hosts.
+ *  nor of the archive's or Drive's own addresses, those Google serves a file or a sign-in from among them; each is still
+ *  public and none of the team's own hosts.
  *
  *  Where no route brought bytes, the refusal answered is the publisher's own. What came of each route asked is
  *  recorded, as `Attempt` says, before it is answered, and a body that breaks off is recorded as a failure when it
@@ -781,7 +784,7 @@ export const fetchAddress: (
  *  call, answering `true` or the refusal, so that a fetch asked for later can be refused as it is asked for. It asks
  *  the act that directs it of the order's own address alone. It sends nothing, books no admission, keeps no browser
  *  and records nothing, so it may be called inside a transaction; and it opens no login, so `login_unreadable` shows
- *  only at the fetch. It promises nothing of the fetch itself, which is judged again when it is made. */
+ *  only at the fetch, as does a login that was destroyed when its member left, though they have come back. It promises nothing of the fetch itself, which is judged again when it is made. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:f5meeh — Fetching is governed by policy, never by the caller
 export const judgeOrder: (
@@ -845,7 +848,8 @@ export type PartServed = {
  *  is held for all. The page's login goes only with a part on the login's host. No other route is tried for a part.
  *
  *  The parts of a page an archive served are asked of that archive alone, as it held them nearest the page's own
- *  instant, and never of the publisher, whose parts of today are not that page's; `through` gives each one's own
+ *  instant, and never of the publisher, whose parts of today are not that page's; a part it copied over `http` is
+ *  judged as its `https` address would be, since the archive answers over `https`; `through` gives each one's own
  *  instant, and one the archive does not hold is `source_refused`, `not_found`. */
 // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
@@ -907,10 +911,11 @@ export type RenderEmpty = "render_empty";
 
 /** Takes fetch's handle, the call's context, the order and visit of a page already served, and what takes each load as
  *  it completes, and answers the page as a visitor's browser shows it, or refuses. The browser presents the member's
- *  identification in place of its own, and none of its engine's other hints. Every request the page makes is held until
- *  its address is known to be public and none of the team's own, and is blocked otherwise; the page's login goes only
- *  to its own host. The visit's admission covers the page and what it loads, and a host that is held is asked nothing.
- *  Loads are handed over one at a time and never kept here. The document's bound is `found/runtime-limits`' for a
+ *  identification in place of its own, an empty one where that member's browser presents none, and none of its engine's
+ *  other hints. Every request the page makes is held until its address is known to be public and none of the team's
+ *  own, and is blocked otherwise, and what the browser would send without holding it (a socket, a call to another
+ *  browser, a page fetched ahead) the page is kept from; the page's login goes only to its own host. The visit's admission covers the page and what it loads, and a host that is held is asked nothing.
+ *  Loads are handed over one at a time, none after the answer, and never kept here. The document's bound is `found/runtime-limits`' for a
  *  rendered page.
  *
  *  A page that moves itself to another address, by its code or its markup, is held to all that a redirect is: the act
@@ -1267,7 +1272,7 @@ export type AttestFailure =
   | "other_bytes"
   /** The timestamp it gave answers another request: it echoes another nonce than the one sent, or none. */
   | "other_request"
-  /** The archive named no copy. */
+  /** The archive named no copy of the address made within an hour of the asking. */
   | "no_copy_named";
 
 /** Whether an attestation was asked for as the capture came in, or later by a member's act, when it shows only that the
@@ -1310,7 +1315,8 @@ export type AttestationFailed = {
   readonly asked: Asked;
   readonly at: Instant;
 };
-/** Every service that could be asked is held by the team's own pace, the first of them until the instant given. None
+/** Every service that could be asked is held by the team's own pace, the first of them until the instant given; or
+ *  another call or the consumer is asking for the same attestation, and is done by then at the latest. None
  *  was asked: it is no attempt and counts as no failure, and what was wanted is owed, for the consumer to ask for
  *  then. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source

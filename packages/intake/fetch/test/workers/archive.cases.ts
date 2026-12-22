@@ -101,6 +101,16 @@ async function failing(state: DurableObjectState, rows: readonly Row[] = []): Pr
 
 const fall = async (w: World) => fetchAddress(w.fetching, await w.as("ann"), named(), bounds({ routes: "any" }));
 
+/** What a copy of 2025 is told with, that the archive led to from its row of 2026. */
+async function ledAway(state: DurableObjectState, others: readonly Row[]) {
+  const w = await failing(state, [...others, { stamp: "20260301000000", digest: "ANOTHER" }]);
+  w.net.on(raw("20260301000000"), { status: 302, headers: { location: raw("20250101000000") } });
+  w.net.on(raw("20250101000000"), copy("20250101000000", PAGE));
+  const answer = value(await fall(w));
+  assert.ok(answer.answer === "served" && answer.through.route === "archive");
+  return [answer.through.archivedAt, answer.through.claimedDigest];
+}
+
 const outcomes = (answer: Awaited<ReturnType<typeof fall>>) =>
   answer.ok ? "served" : answer.tried.map(({ route, outcome }) => `${route} ${outcome}`);
 
@@ -158,6 +168,42 @@ export const Cases = casesObject({
     assert.deepEqual(outcomes(await fall(w)), ["publisher source_failed"]);
     refusedWith(await fetchAddress(w.fetching, await w.as("ann"), named(), bounds()), "source_failed");
     assert.deepEqual(new Set(w.net.asked()), new Set([PAGE]));
+  },
+
+  // canon:wy1a64 — An archive's own digest is its claim, never a check; the record is keyed on the team's own SHA-256
+  "a copy the archive leads to in place of the one asked for is not given the other's digest": async (state) => {
+    assert.deepEqual(await ledAway(state, []), ["2025-01-01T00:00:00Z", null]);
+  },
+
+  "a copy the archive leads to is told with the digest its own row states": async (state) => {
+    const own = { stamp: "20250101000000", digest: "ITS-OWN", status: "404" };
+    assert.deepEqual(await ledAway(state, [own]), ["2025-01-01T00:00:00Z", "ITS-OWN"]);
+  },
+
+  "an address that ends in a star is answered by its own rows, and never by those it begins": async (state) => {
+    const star = "https://records.example.gov/x*";
+    const w = await world(state);
+    w.net.on(star, { status: 500 });
+    w.net.on(
+      INDEX,
+      indexed([
+        { stamp: "20200101000000", original: "https://records.example.gov/xylophone" },
+        { stamp: "20190101000000", original: "http://records.example.gov:80/x%2A" },
+      ]),
+    );
+    w.net.on(raw("20200101000000", "https://records.example.gov/xylophone"), copy("20200101000000", "x", {}));
+    w.net.on(
+      raw("20190101000000", "http://records.example.gov:80/x%2A"),
+      copy("20190101000000", "http://records.example.gov:80/x%2A"),
+    );
+    const ctx = await w.as("ann");
+    for (let n = 0; n < 2; n++) await fetchAddress(w.fetching, ctx, named(star), bounds());
+    const answer = value(await fetchAddress(w.fetching, ctx, named(star), bounds({ routes: "any" })));
+    assert.ok(answer.answer === "served" && answer.through.route === "archive");
+    assert.equal(answer.through.archivedAt, "2019-01-01T00:00:00Z");
+    const query = new URL(String(w.net.asked().find((asked) => INDEX.test(asked)))).searchParams;
+    assert.equal(query.get("matchType"), "exact");
+    assert.equal(value(await archiveRows(w.fetching, ctx, named(star), at(START))).rows.length, 1);
   },
 
   // canon:cevn43 — An archive index row is used only when it records a successful response with a non-empty body
@@ -406,6 +452,17 @@ export const Cases = casesObject({
     assert.equal(w.net.sent.length, asked);
   },
 
+  "a row that cannot be read is no reason to take a history cut short for a whole one": async (state) => {
+    const w = await world(state);
+    const day = (n: number) => new Date(Date.UTC(2010, 0, 1) + n * DAY).toISOString().slice(0, 10).replace(/-/g, "");
+    const rows = Array.from({ length: 1500 }, (_, n) => ({ stamp: `${day(n)}${n === 1200 ? "990000" : "000000"}` }));
+    w.net.on(INDEX, indexed(rows));
+    const answer = value(await archiveRows(w.fetching, await w.as("ann"), named(), at(START)));
+    assert.equal(answer.rows.length, 1499);
+    assert.equal(w.net.sent.length, 2);
+    assert.equal(answer.whole, false, "a row was listed that nobody read");
+  },
+
   "an order that may not be made asks no archive": async (state) => {
     const w = await world(state);
     refusedWith(await archiveRows(w.fetching, await w.as("scheduler"), named(), at(START)), "fetch_not_callers");
@@ -447,6 +504,28 @@ export const Cases = casesObject({
     assert.equal(w.net.sent.length, 1);
     // An address' own rows are another question.
     assert.deepEqual(value(await archiveRows(w.fetching, ctx, named(), at(START))).rows.length, 5);
+  },
+
+  "the folder of a host's bare address is its first one, however the address is spelled": async (state) => {
+    const w = await world(state);
+    const [bare, slash] = ["https://records.example.gov", "https://records.example.gov/"];
+    w.net.on(
+      INDEX,
+      indexed([
+        { stamp: "20200101000000", original: `${slash}a` },
+        { stamp: "20200102000000", original: slash },
+      ]),
+    );
+    for (const address of [bare, slash, `${bare}?q=1`]) {
+      const answer = value(await archiveFolder(w.fetching, await w.as("ann"), named(address), at(START)));
+      assert.ok(
+        answer.rows.some(({ original }) => original === `${slash}a`),
+        address,
+      );
+      assert.equal(answer.whole, true);
+    }
+    assert.equal(new URL(String(w.net.sent[0]?.address)).searchParams.get("url"), "records.example.gov/");
+    assert.equal(w.net.sent.length, 1);
   },
 
   // canon:2x4bv8 — Why the evidence is shared and the thinking is not

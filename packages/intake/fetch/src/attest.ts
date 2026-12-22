@@ -290,8 +290,16 @@ export function timestampToken(
 
 type Brought = TimestampHeld | ArchiveCopyHeld | AttestationFailed | AttestationPaced;
 
-/** Whose asking it is: the consumer's, for what is owed, or a member's now. */
-type For = { readonly asked: Asked; readonly actor: Actor | null; readonly document: string };
+/** What became of an asking whose document was expunged before its answer came. */
+type Gone = { readonly outcome: "gone" };
+
+/** Whose asking it is: the consumer's, for what is owed, or a member's now. `ctx` is the call's. */
+type For = {
+  readonly asked: Asked;
+  readonly actor: Actor | null;
+  readonly document: string;
+  readonly ctx: CallContext;
+};
 
 type GivenRow = {
   readonly states: Instant | null;
@@ -299,17 +307,27 @@ type GivenRow = {
   readonly copy: string | null;
 };
 
+/** Whether a capture is still what it was when it was asked for: wanted by the same row, and received at the same
+ *  document. An expunging meanwhile took both, and nothing of the capture is written back. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+const stillThere = (state: FetchState, capture: Sha256Hex, wanted: Row, { ctx, document }: For): boolean =>
+  wantedRow(state, capture, String(wanted.kind) as Kind)?.document === wanted.document &&
+  receiptsOf(state.provenance, ctx, capture).some((receipt) => receipt.document === document);
+
 /** Keeps every asking a call made and, where one brought what was wanted, that it is held. Answers the last. */
 // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 function keepAskings(
   state: FetchState,
   capture: Sha256Hex,
-  kind: Kind,
-  { asked, actor, document }: For,
+  wanted: Row,
+  whose: For,
   got: Asking<{ readonly service: string; readonly at: Instant } & GivenRow>,
-): Brought {
+): Brought | Gone {
   const { given, failures, until } = got;
+  const { asked, actor, document } = whose;
+  const kind = String(wanted.kind) as Kind;
+  if (!stillThere(state, capture, wanted, whose)) return { outcome: "gone" };
   if (given === null && failures.length === 0) return { kind, outcome: "paced", until: until ?? state.instant() };
   const last = state.write(actor, (tx) => {
     const add = (service: string, at: Instant, why: AttestFailure | null, held: GivenRow | null): Row | undefined =>
@@ -329,17 +347,38 @@ function keepAskings(
   return attemptOf(last);
 }
 
-const timestampOver = async (state: FetchState, capture: Sha256Hex, whose: For): Promise<Brought> => {
-  const got = await askTimestamp(state, capture);
-  const given = got.given === null ? null : { ...got.given, copy: null };
-  return keepAskings(state, capture, "timestamp", whose, { ...got, given });
-};
-
-const copyOf = async (state: FetchState, capture: Sha256Hex, address: PublicAddress, whose: For): Promise<Brought> => {
-  const got = await askArchiveSave(state, address);
-  const given = got.given === null ? null : { ...got.given, states: null, token: null };
-  return keepAskings(state, capture, "archive_save", whose, { ...got, given });
-};
+/** Asks for one attestation of a capture, for the row that says it is wanted, and keeps what came. Where another run or
+ *  call is asking for the same it asks nothing, and answers when that one's claim ends. `unless` says, once the claim is
+ *  taken, that there is nothing left to ask for. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+async function attest(
+  state: FetchState,
+  capture: Sha256Hex,
+  kind: Kind,
+  address: PublicAddress | null,
+  whose: For,
+  unless: (wanted: Row) => boolean = () => false,
+): Promise<Brought | Gone> {
+  const claim = acquireClaim(state.store, `attest:${kind}:${capture}`, whose.ctx.caller, CLAIM_MS);
+  if (!claim.ok) {
+    if (claim.code !== "claim_held") throw new TypeError(`fetch: an asking could not be claimed (${claim.code})`);
+    return { kind, outcome: "paced", until: claim.until ?? state.instant() };
+  }
+  try {
+    const wanted = wantedRow(state, capture, kind);
+    if (wanted === null || unless(wanted)) return { outcome: "gone" };
+    if (kind === "timestamp" || address === null) {
+      const got = await askTimestamp(state, capture);
+      const given = got.given === null ? null : { ...got.given, copy: null };
+      return keepAskings(state, capture, wanted, whose, { ...got, given });
+    }
+    const got = await askArchiveSave(state, address);
+    const given = got.given === null ? null : { ...got.given, states: null, token: null };
+    return keepAskings(state, capture, wanted, whose, { ...got, given });
+  } finally {
+    releaseClaim(state.store, claim.value);
+  }
+}
 
 /** Signs the receipts of a capture's archive copies that no key has signed yet, as far as one is set. */
 // canon:9s2frx — The team signs its own receipt for an archive-sourced capture
@@ -378,13 +417,20 @@ function seen(
   return capture.ok && receipts.length > 0 ? accept({ capture: capture.value, receipts }) : refuse("capture_unseen");
 }
 
+/** Keeps that a member asks for a timestamp, which every asking needs a row to be for. */
+const stampAskedFor = (state: FetchState, capture: Sha256Hex, document: string, by: Actor): void =>
+  state.put(
+    sql`INSERT INTO ${WANTED} (capture, kind, document, because, asked, state, since, due, tries, ended) VALUES (${capture}, 'timestamp', ${document}, 'always', 'later', 'left', ${state.now()}, 0, 0, NULL) ON CONFLICT DO NOTHING`,
+    by,
+  );
+
 /** What was wanted and not asked is owed, for the consumer to ask for then. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 async function oweWhenPaced(
   state: FetchState,
   capture: Sha256Hex,
   document: string,
-  brought: Brought,
+  brought: Brought | Gone,
   actor: Actor | null,
 ): Promise<void> {
   if (brought.outcome !== "paced") return;
@@ -406,7 +452,10 @@ export async function requestTimestampRun(
   const { capture, receipts } = found.value;
   const document = homeOf(receipts);
   keepBrowserOf(state, ctx);
-  const brought = await timestampOver(state, capture, { asked: "later", actor: ctx.caller, document });
+  stampAskedFor(state, capture, document, ctx.caller);
+  const whose: For = { asked: "later", actor: ctx.caller, document, ctx };
+  const brought = await attest(state, capture, "timestamp", null, whose);
+  if (brought.outcome === "gone") return refuse("capture_unseen");
   await oweWhenPaced(state, capture, document, brought, ctx.caller);
   return accept(brought as TimestampHeld | AttestationFailed | AttestationPaced);
 }
@@ -432,7 +481,9 @@ export async function requestArchiveSaveRun(
   const document = homeOf(receipts);
   keepBrowserOf(state, ctx);
   saveAskedFor(state, capture, document, ctx.caller);
-  const brought = await copyOf(state, capture, address, { asked: "later", actor: ctx.caller, document });
+  const whose: For = { asked: "later", actor: ctx.caller, document, ctx };
+  const brought = await attest(state, capture, "archive_save", address, whose);
+  if (brought.outcome === "gone") return refuse("capture_unseen");
   await oweWhenPaced(state, capture, document, brought, ctx.caller);
   return accept(brought as ArchiveCopyHeld | AttestationFailed | AttestationPaced);
 }
@@ -453,19 +504,23 @@ export async function retryAttestations(
     const receipts = receiptsOf(state.provenance, ctx, one);
     if (receipts.length === 0) continue;
     const document = homeOf(receipts);
-    const whose: For = { asked: "later", actor: ctx.caller, document };
-    const held = attemptsOf(state, one);
-    if (!holds(held, "timestamp"))
-      await oweWhenPaced(state, one, document, await timestampOver(state, one, whose), ctx.caller);
+    const whose: For = { asked: "later", actor: ctx.caller, document, ctx };
+    // Another call may have brought it since this one began.
+    const held = ({ kind }: Row): boolean => holds(attemptsOf(state, one), String(kind) as Kind);
+    if (!holds(attemptsOf(state, one), "timestamp")) {
+      stampAskedFor(state, one, document, ctx.caller);
+      const brought = await attest(state, one, "timestamp", null, whose, held);
+      await oweWhenPaced(state, one, document, brought, ctx.caller);
+    }
     // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
     const wanted = wantedRow(state, one, "archive_save");
     const chosen = wanted?.because === "asked" || (wanted?.because === "setting" && archiveSavingNow(state).on);
     const address = latestSavable(receipts);
-    if (chosen && address !== null && !holds(held, "archive_save")) {
-      const brought = await copyOf(state, one, address, whose);
+    if (chosen && address !== null && !holds(attemptsOf(state, one), "archive_save")) {
+      const brought = await attest(state, one, "archive_save", address, whose, held);
       if (brought.outcome === "paced")
         state.put(
-          sql`UPDATE ${WANTED} SET state = 'owed', ended = NULL, due = ${Date.parse(brought.until)} WHERE capture = ${one} AND kind = 'archive_save'`,
+          sql`UPDATE ${WANTED} SET state = 'owed', ended = NULL, due = ${Date.parse(brought.until)} WHERE capture = ${one} AND kind = 'archive_save' AND state <> 'held'`,
           ctx.caller,
         );
     }
@@ -512,8 +567,7 @@ function nextDue(state: FetchState, now: Instant): Instant | null {
     : (new Date(Number(row.due)).toISOString() as Instant);
 }
 
-/** Asks for one attestation owed. A claim keeps another run from asking for it meanwhile. */
-// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+/** Asks for one attestation owed, and says when it is next to be asked for. */
 async function work(state: FetchState, ctx: CallContext, row: Row): Promise<boolean> {
   const capture = String(row.capture) as Sha256Hex;
   const kind = String(row.kind) as Kind;
@@ -540,33 +594,20 @@ async function work(state: FetchState, ctx: CallContext, row: Row): Promise<bool
     to("ended", state.instant());
     return true;
   }
-  const claim = acquireClaim(state.store, `attest:${kind}:${capture}`, ctx.caller, CLAIM_MS);
-  if (!claim.ok) {
-    if (claim.code !== "claim_held") throw new TypeError(`fetch: an asking could not be claimed (${claim.code})`);
-    later(Math.max(state.now() + REST_MS, Date.parse(claim.until ?? state.instant())), 0);
+  const whose: For = { asked: String(row.asked) as Asked, actor: null, document: String(row.document), ctx };
+  const brought = await attest(state, capture, kind, address, whose, (wanted) => wanted.state !== "owed");
+  if (brought.outcome === "held" || brought.outcome === "gone") return true;
+  if (brought.outcome === "paced") {
+    later(Math.max(state.now() + REST_MS, Date.parse(brought.until)), 0);
     return false;
   }
-  try {
-    const whose: For = { asked: String(row.asked) as Asked, actor: null, document: String(row.document) };
-    const brought =
-      kind === "timestamp" || address === null
-        ? await timestampOver(state, capture, whose)
-        : await copyOf(state, capture, address, whose);
-    if (brought.outcome === "held") return true;
-    if (brought.outcome === "paced") {
-      later(Math.max(state.now() + REST_MS, Date.parse(brought.until)), 0);
-      return false;
-    }
-    const rest = RETRIES[Number(row.tries)];
-    if (rest === undefined) {
-      to("left");
-      return true;
-    }
-    later(state.now() + rest, 1);
-    return false;
-  } finally {
-    releaseClaim(state.store, claim.value);
+  const rest = RETRIES[Number(row.tries)];
+  if (rest === undefined) {
+    to("left");
+    return true;
   }
+  later(state.now() + rest, 1);
+  return false;
 }
 
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves

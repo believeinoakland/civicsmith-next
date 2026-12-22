@@ -20,7 +20,7 @@ import { fetchCopy } from "./archive.ts";
 import { dropBody } from "./body.ts";
 import { keepBrowserOf } from "./browsers.ts";
 import { bodyOf, reach, refusalOf } from "./exchange.ts";
-import { ARCHIVE, rawCopy, stampOf } from "./memento.ts";
+import { ARCHIVE, httpsForm, rawCopy, stampOf } from "./memento.ts";
 import { type Judged, madeOf, type Ready, readied } from "./order.ts";
 import { accept, refuse } from "./outcome.ts";
 import { admit, cooling, heldRefusal } from "./pace.ts";
@@ -112,9 +112,13 @@ export async function fetchPart(
   const under = await visiting(state, ctx, order, visit);
   if (!under.ok) return under;
   const { ready, copied } = under.value;
-  const step = nextFetch(plan, { fence: fenceOf(fetching), at: state.instant() });
+  const fence = fenceOf(fetching);
+  // An archive answers over https for an address it copied over http, so for its page only the host is judged.
+  // canon:rfv6pz — Capture a page as a visitor saw it, from a web archive, or from a Drive link
+  const reads = copied === null ? (url: string) => url : httpsForm;
+  const step = nextFetch(plan, { fence: (url) => fence(reads(url)), at: state.instant() });
   if (step === null) return refuse("no_part_left");
-  const address = readPublicAddress(step.url);
+  const address = readPublicAddress(reads(step.url));
   if (!address.ok) return address;
   const held = cooling(state, copied === null ? hostOf(address.value) : ARCHIVE.name);
   if (held !== null) return heldRefusal(held);
@@ -124,8 +128,8 @@ export async function fetchPart(
   if (copied !== null) {
     const copy = await fetchCopy(state, {
       ...bounds,
-      address: rawCopy({ stamp: stampOf(copied.archivedAt), original: address.value }),
-      of: address.value,
+      address: rawCopy({ stamp: stampOf(copied.archivedAt), original: step.url }),
+      of: step.url,
       judged: ready,
       part: true,
       pacing: "visit",

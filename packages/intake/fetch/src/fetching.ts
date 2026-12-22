@@ -26,8 +26,9 @@ import { type Came, cameOf, keyOf, reachabilityOf, recordAttempt } from "./attem
 import type { Arriving, BodyEnd } from "./body.ts";
 import { dropBody } from "./body.ts";
 import { keepBrowserOf } from "./browsers.ts";
-import { readDriveAddress } from "./drive.ts";
-import { bodyOf, failed, headerOf, mediaTypeOf, type Reached, reach, refusalOf, validatorsOf } from "./exchange.ts";
+import { readDriveAddress, servesDrive } from "./drive.ts";
+import { bodyOf, failed, mediaTypeOf, type Reached, reach, refusalOf } from "./exchange.ts";
+import { headerOf } from "./headers.ts";
 import { copyAt, rawCopy } from "./memento.ts";
 import { covers, madeOf, type Ready, readied } from "./order.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -86,7 +87,7 @@ const servedCopy = (ready: Ready, { through, observed, reached, body }: CopyServ
     observed,
     made: madeOf(ready, observed.servedFrom, null),
     body,
-    validators: validatorsOf(reached.answer.headers),
+    validators: reached.validators,
   },
   copied: through,
 });
@@ -114,10 +115,16 @@ async function askPublisher(
     headers,
     answerWithinMs: bounds.answerWithinMs,
     pacing: { spends: "documents" },
-    leads: (led) => through.route === "drive" || covers(ready, led, "by_redirect"),
+    leads: (led) => (through.route === "drive" && servesDrive(led)) || covers(ready, led, "by_redirect"),
   });
   if ("ok" in reached) return reached;
   const { answer, observed, signedIn } = reached;
+  if (resumes && answer.status === 416) {
+    // It has no more of the document than was taken up, or another document: neither is a refusal of it.
+    // canon:jdn93k — A refusal by a source is recorded as a refusal
+    await dropBody(answer.body);
+    return askPublisher(state, ready, { ...bounds, from: null, unlessChanged: null }, told, asked);
+  }
   const made = madeOf(ready, observed.servedFrom, signedIn ? ready.presented : null);
   if (answer.status === 304 && headers.length > 0 && !resumes) {
     await dropBody(answer.body);
@@ -145,7 +152,7 @@ async function askPublisher(
     await body.stop();
     return judged;
   }
-  return { served: { through, observed, made, body, validators: validatorsOf(answer.headers) }, copied: null };
+  return { served: { through, observed, made, body, validators: reached.validators }, copied: null };
 }
 
 type DriveFormat = FromDrive["format"];

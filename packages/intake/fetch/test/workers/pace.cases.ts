@@ -159,10 +159,13 @@ export const Cases = casesObject({
   "a success ends the run of refusals and shortens nothing in force": async (state) => {
     const w = await begun(state);
     const ctx = await w.as("ann");
-    // Two are let out together: the first to come back is refused, the second served.
+    // Two are out together, neither answered yet: the first to come back is refused, the second served.
     const answers = [429, 200];
     w.net.on(/records/, () => ({ status: answers.shift() ?? 429, body: "x" }));
+    w.net.waits = new Promise((settle) => setTimeout(settle, 20 * SECOND));
     await Promise.all([page(1), page(2)].map((address) => fetchAddress(w.fetching, ctx, named(address), bounds())));
+    assert.equal(w.net.sent.length, 2);
+    w.net.waits = null;
     const held = askHost(w.fetching, web(PAGE));
     assert.ok(!held.admitted && held.why === "cooling_off");
     w.clock.advance(Date.parse(held.until) - w.clock.now());
@@ -170,6 +173,26 @@ export const Cases = casesObject({
     refusedWith(await fetchAddress(w.fetching, ctx, named(), bounds()), "source_refused", {
       until: at(began + MINUTE),
     });
+  },
+
+  // canon:9y77tq — During a cool-off the instance sends that host nothing, whatever appetite is configured
+  // canon:h5w9ba — Cool-off
+  "a request waiting its gap is not sent once another has been refused meanwhile": async (state) => {
+    const w = await begun(state);
+    answering(w, 429, { "retry-after": "3600" });
+    const answers = await Promise.all([0, 1, 2].map((n) => fetched(w, page(n))));
+    assert.deepEqual(answers, ["source_refused", "host_held", "host_held"]);
+    assert.equal(w.net.sent.length, 1);
+  },
+
+  // canon:gmxz18 — A refusal starts a cool-off that lengthens with each consecutive refusal, up to a cap
+  "a host's own word that its refusal is an archived one excuses it nothing": async (state) => {
+    const w = await begun(state);
+    answering(w, 429, { "retry-after": "3600", "memento-datetime": "Thu, 02 Jan 2020 03:04:05 GMT" });
+    refusedWith(await fetchAddress(w.fetching, await w.as("ann"), named(), bounds()), "source_refused", {
+      until: at(START + HOUR),
+    });
+    assert.equal(await fetched(w), "host_held");
   },
 
   // canon:spy7an — Any other outcome is not a capacity signal and changes nothing in the governor

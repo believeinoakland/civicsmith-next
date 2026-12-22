@@ -19,7 +19,9 @@ import type {
 } from "../contract.ts";
 import { heldOwn, hostOf, readPublicAddress, shownAddress, withoutLogins } from "./address.ts";
 import { Arriving, type BodyEnd, dropBody } from "./body.ts";
+import { headerOf } from "./headers.ts";
 import { type Presented, repeats } from "./logins.ts";
+import { replayed } from "./memento.ts";
 import { refuse } from "./outcome.ts";
 import { admit, cooling, heard, heldRefusal, type Spender } from "./pace.ts";
 import { parseAddress } from "./platform.ts";
@@ -27,9 +29,6 @@ import type { FetchState } from "./state.ts";
 
 /** The most redirects one fetch follows. */
 export const REDIRECTS_MOST = 10;
-
-export const headerOf = (headers: readonly Header[], name: string): string | null =>
-  headers.find((header) => header.name.toLowerCase() === name)?.value ?? null;
 
 /** An answer: when its request went out, and until when its host is then left alone, where it refused. */
 export type Asked = { readonly answer: IncomingAnswer; readonly at: Instant; readonly until: Instant | null };
@@ -39,10 +38,6 @@ export type Unasked = Extract<FetchRefusal, { readonly code: "host_held" | "sour
 
 export const failed = (reason: FailureReason, status: number | null = null) =>
   refuse("source_failed" as const, { reason, status });
-
-/** Whether an answer is an archive's copy of what a source once said, its status the source's and no word of the
- *  archive's own. */
-const replayed = (answer: IncomingAnswer): boolean => headerOf(answer.headers, "memento-datetime") !== null;
 
 /** How a request is let out: on an admission of its own, spent by whom, or on the visit a page was admitted for. */
 export type Pacing = { readonly spends: Spender } | "visit";
@@ -68,7 +63,12 @@ export async function ask(
   }
   if ("unanswered" in answer)
     return answer.unanswered === "requests_spent" ? refuse("requests_spent") : failed(answer.unanswered);
-  const until = heard(state, host, replayed(answer) ? 200 : answer.status, headerOf(answer.headers, "retry-after"));
+  const until = heard(
+    state,
+    host,
+    replayed(host, answer.headers) ? 200 : answer.status,
+    headerOf(answer.headers, "retry-after"),
+  );
   return { answer, at, until };
 }
 
@@ -92,6 +92,7 @@ export type Request = {
 export type Reached = Asked & {
   readonly address: PublicAddress;
   readonly observed: Observed;
+  readonly validators: Validators;
   /** Whether the login went with any request on the way to it. */
   readonly signedIn: boolean;
 };
@@ -127,17 +128,15 @@ export const isAddress = (value: PublicAddress | Astray): value is PublicAddress
 /** Headers whose value is an address: a signed-in answer's may hold the session's own key. */
 const ADDRESSED: readonly string[] = ["location", "content-location", "refresh", "link"];
 
+const withoutRepeats = (headers: readonly Header[], login: Presented | null): readonly Header[] =>
+  headers.filter(({ value }) => !repeats(login, value));
+
 /** The headers of an answer that may be told: none that sets a cookie, repeats a login or, signed in, gives an
  *  address. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 const toldHeaders = (headers: readonly Header[], login: Presented | null): readonly Header[] =>
-  headers
-    .filter(
-      ({ name, value }) =>
-        !/^set-cookie2?$/i.test(name) &&
-        !repeats(login, value) &&
-        (login === null || !ADDRESSED.includes(name.toLowerCase())),
-    )
+  withoutRepeats(headers, login)
+    .filter(({ name }) => !/^set-cookie2?$/i.test(name) && (login === null || !ADDRESSED.includes(name.toLowerCase())))
     .map(({ name, value }) => ({ name, value: withoutLogins(value) }));
 
 const wholeNumber = (text: string | null): number | null =>
@@ -153,7 +152,7 @@ export function statedSize({ status, headers }: IncomingAnswer): number | null {
 export const mediaTypeOf = (headers: readonly Header[]): string | null =>
   headerOf(headers, "content-type")?.split(";")[0]?.trim().toLowerCase() || null;
 
-export const validatorsOf = (headers: readonly Header[]): Validators => ({
+const validatorsOf = (headers: readonly Header[]): Validators => ({
   etag: headerOf(headers, "etag"),
   lastModified: headerOf(headers, "last-modified"),
 });
@@ -166,7 +165,7 @@ export async function reach(state: FetchState, request: Request): Promise<Reache
   const { login, identification } = request;
   const plain: readonly Header[] = [{ name: "accept", value: "*/*" }, ...request.headers];
   const presenting: readonly Header[] = identification === null ? [] : [{ name: "user-agent", value: identification }];
-  const redirects: Redirect[] = [];
+  const hops: { readonly from: string; readonly to: string; readonly status: number }[] = [];
   let address = request.address;
   let signedIn = false;
   const shown = (hop: string, led: boolean) => shownAddress(hop, led && signedIn) as PublicAddress;
@@ -189,30 +188,30 @@ export async function reach(state: FetchState, request: Request): Promise<Reache
     const { answer } = asked;
     const target = redirectOf(answer, address);
     if (target === null) {
-      const servedFrom = shown(address, redirects.length > 0);
+      const headers = withoutRepeats(answer.headers, signedIn ? login : null);
+      // Shown as the whole chain was made: a login first sent on a later request covers the hops before it.
+      const redirects = hops.map(
+        ({ from, to, status }, i): Redirect => ({ from: shown(from, i > 0), to: shown(to, true), status }),
+      );
       const observed: Observed = {
         requested: shown(request.address, false),
         sent,
         presented: identification !== null,
         redirects,
-        servedFrom,
+        servedFrom: shown(address, hops.length > 0),
         servedBy: hostOf(address),
         status: answer.status,
         headers: toldHeaders(answer.headers, signedIn ? login : null),
-        mediaType: mediaTypeOf(answer.headers),
+        mediaType: mediaTypeOf(headers),
         statedBytes: statedSize(answer),
         at: asked.at,
       };
-      return { ...asked, address, observed, signedIn };
+      return { ...asked, address, observed, validators: validatorsOf(headers), signedIn };
     }
     await dropBody(answer.body);
-    const next = redirects.length >= REDIRECTS_MOST ? "too_many" : ledTo(state, target, request.leads);
+    const next = hops.length >= REDIRECTS_MOST ? "too_many" : ledTo(state, target, request.leads);
     if (!isAddress(next)) return astray(target, next, signedIn);
-    redirects.push({
-      from: shown(address, redirects.length > 0),
-      to: shown(next, true),
-      status: answer.status,
-    });
+    hops.push({ from: address, to: next, status: answer.status });
     address = next;
   }
 }

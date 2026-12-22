@@ -228,6 +228,29 @@ export const Cases = casesObject({
     refusedWith(await get(w), "source_failed", { reason: "source_error" });
   },
 
+  // canon:jdn93k — A refusal by a source is recorded as a refusal
+  "a body that broke off after its last byte is asked for whole, and nothing is held against its source": async (
+    state,
+  ) => {
+    const w = await world(state);
+    w.net.on(PAGE, ({ headers }) =>
+      headerIn(headers, "range") === undefined
+        ? { body: "0123456789" }
+        : { status: 416, headers: { "content-range": "bytes */10" }, body: "no such part" },
+    );
+    const again = await served(w, named(), {
+      from: { offset: 10, etag: '"v1"' },
+      unlessChanged: { etag: '"v1"', lastModified: null },
+    });
+    assert.deepEqual([again.body.begins, await read(again.body)], [0, "0123456789"]);
+    assert.equal(headerIn(w.net.sent[1]?.headers ?? [], "if-none-match"), undefined);
+    assert.deepEqual(attempts(w), [[PAGE, "publisher", "served", null, null]]);
+    assert.equal(reachabilityOf(w.fetching, web(PAGE))?.failures, 0);
+    // Asked for no part, it is a refusal like another.
+    w.net.on(PAGE, { status: 416 });
+    refusedWith(await get(w), "source_refused", { reason: "other", status: 416 });
+  },
+
   // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
   // canon:jdn93k — A refusal by a source is recorded as a refusal
   "each refusal of a source's is read from its status alone, with the steps that could still bring the document":
@@ -413,6 +436,29 @@ export const Cases = casesObject({
     assert.equal(answer.observed.requested, EXPORT);
     assert.deepEqual(attempts(w), [[DRIVE, "drive", "served", null, "https://doc-0k.googleusercontent.com/export/x"]]);
     assert.equal(reachabilityOf(w.fetching, web(DRIVE))?.failures, 0);
+  },
+
+  // canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
+  "a Drive link is led to no host but Drive's own that the act does not cover": async (state) => {
+    const w = await world(state);
+    keepBrowser(w.fetching, await w.as("ann"));
+    stand(w, "sweep", "SWP-1", "ann", DRIVE);
+    const ctx = await w.as("scheduler");
+    for (const [led, code] of [
+      ["https://drive.usercontent.google.com/download?id=1", "served"],
+      ["https://accounts.google.com/ServiceLogin", "drive_shell"],
+      ["https://elsewhere.example.com/x", "redirect_refused"],
+      ["https://googleusercontent.com.example.com/x", "redirect_refused"],
+      ["https://sites.google.com/x", "redirect_refused"],
+    ] as const) {
+      w.net.on(EXPORT, { status: 302, headers: { location: led } });
+      w.net.on(led, code === "drive_shell" ? { body: "<html>Sign in" } : { body: "PK" });
+      const answer = await fetchAddress(w.fetching, ctx, under("sweep", "SWP-1", DRIVE), bounds());
+      if (code === "served") assert.equal(value(answer).answer, code);
+      else refusedWith(answer, code, code === "redirect_refused" ? { target: led, why: "address_not_covered" } : {});
+      assert.equal(w.net.asked().includes(led), code !== "redirect_refused", led);
+      w.clock.advance(MINUTE);
+    }
   },
 
   // canon:dy96k0 — A Drive shell, the page and not the export, is refused by name

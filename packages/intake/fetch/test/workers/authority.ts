@@ -63,9 +63,11 @@ export const authoritiesAnswer = (net: Internet, wrong?: Wrong): void =>
 
 /** Has the public archive save what it is asked to, and name its copy. */
 export const archiveSaves = (net: Internet): void =>
-  net.on(SAVE, ({ address }) => ({
+  net.on(SAVE, ({ address, at }) => ({
     status: 302,
-    headers: { location: `/web/20261222093000/${address.replace(SAVE, "")}` },
+    headers: {
+      location: `/web/${new Date(at).toISOString().slice(0, 19).replace(/[-:T]/g, "")}/${address.replace(SAVE, "")}`,
+    },
   }));
 
 /** The addresses a public archive was asked to save. */

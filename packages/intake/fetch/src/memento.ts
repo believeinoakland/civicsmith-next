@@ -1,8 +1,10 @@
 // The web archive asked, and the web's own standard for past copies (Memento), which its copies are read by. Pure: the
 // addresses to ask, and what an answer says.
+
+import { normalizeAddress } from "@civicsmith/found-html-capture";
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { Header, PublicAddress } from "../contract.ts";
-import { headerOf } from "./exchange.ts";
+import { headerOf } from "./headers.ts";
 import { parseAddress } from "./platform.ts";
 
 /** An archive's timestamp: fourteen digits, UTC, to the second. */
@@ -77,6 +79,12 @@ export const acceptDatetime = (ms: number): Header => ({
   value: new Date(ms).toUTCString(),
 });
 
+/** Whether an answer is the archive's copy of what a source once said, its status the source's and no word of the
+ *  archive's own. Any other host's header of that name is its own word, and excuses it nothing. */
+// canon:gmxz18 — A refusal starts a cool-off that lengthens with each consecutive refusal, up to a cap
+export const replayed = (host: string, headers: readonly Header[]): boolean =>
+  host === ARCHIVE.name && headerOf(headers, "memento-datetime") !== null;
+
 /** What an archive's answer says it is a copy of, and when it was made; `null` for an answer that is no copy. */
 // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
 export function mementoOf(
@@ -93,6 +101,21 @@ export function httpsForm(original: string): string {
   const url = parseAddress(original);
   if (url === null || url.protocol !== "http:") return original;
   return `https://${url.hostname}${url.port === "" ? "" : `:${url.port}`}${url.pathname}${url.search}`;
+}
+
+/** An address in the form its index files copies under, or near it: one spelled with or without `www.`, its own port
+ *  or a slash at its end, in capitals or in small letters, over http or https, with its query in another order, is one
+ *  address to the archive. */
+export function filedAs(address: string): string {
+  const key = normalizeAddress(httpsForm(address));
+  let plain = key;
+  try {
+    plain = decodeURIComponent(key.replace(/\+/g, " "));
+  } catch {}
+  return plain
+    .toLowerCase()
+    .replace(/^https?:\/\/(?:www\d*\.)?([^/:?]*)(?::(?:80|443)(?=[/?]|$))?/, "$1")
+    .replace(/\/?\??$/, "");
 }
 
 // ---- the archive's index ----
@@ -124,7 +147,7 @@ export function indexAddress(
     ...(from === null ? {} : { from }),
     to: until,
     limit: String(asked.of === "address" ? -most : most),
-    ...(asked.of === "address" ? {} : { matchType: "prefix", collapse: "urlkey" }),
+    ...(asked.of === "address" ? { matchType: "exact" } : { matchType: "prefix", collapse: "urlkey" }),
   };
   const query = Object.entries(given).map(([name, value]) => `${name}=${encodeURIComponent(value)}`);
   return `https://${ARCHIVE.name}/cdx/search/cdx?${query.join("&")}` as PublicAddress;
@@ -133,9 +156,9 @@ export function indexAddress(
 const stated = (value: unknown): string | null =>
   typeof value === "string" && value !== "" && value !== "-" && value !== "unk" ? value : null;
 
-/** The rows an index answered, by the header its first row is; `null` for an answer that is no index. A row without
- *  its instant or its address says nothing and is left out. */
-export function readIndex(text: string): readonly IndexRow[] | null {
+/** The rows an index answered, by the header its first row is, and how many it answered in all; `null` for an answer
+ *  that is no index. A row without its instant or its address says nothing and is left out of the rows. */
+export function readIndex(text: string): { readonly rows: readonly IndexRow[]; readonly answered: number } | null {
   let table: unknown;
   try {
     table = JSON.parse(text.trim() === "" ? "[]" : text);
@@ -144,9 +167,9 @@ export function readIndex(text: string): readonly IndexRow[] | null {
   }
   if (!Array.isArray(table)) return null;
   const [header, ...rows] = table as readonly unknown[];
-  if (header === undefined) return [];
+  if (header === undefined) return { rows: [], answered: 0 };
   if (!Array.isArray(header) || !header.includes("timestamp") || !header.includes("original")) return null;
-  return rows.flatMap((row): readonly IndexRow[] => {
+  const read = rows.flatMap((row): readonly IndexRow[] => {
     if (!Array.isArray(row)) return [];
     const field = (name: (typeof FIELDS)[number]) => stated(row[header.indexOf(name)]);
     const [stamp, original, media, status] = [
@@ -168,6 +191,7 @@ export function readIndex(text: string): readonly IndexRow[] | null {
       },
     ];
   });
+  return { rows: read, answered: rows.length };
 }
 
 /** The digest the archive states of a body that held nothing. */

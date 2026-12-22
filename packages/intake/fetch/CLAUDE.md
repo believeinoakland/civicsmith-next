@@ -29,7 +29,7 @@ It keeps no evidence and hashes no body: `intake/capture` does. `reachabilityOf`
 
 ## Where things are
 
-`exchange.ts` lets out every request, through the pace (`pace.ts`), and reads what a source's answer means; `order.ts` judges whose fetch it is. `fetching.ts` tries a document's routes, `archive.ts` and `memento.ts` the web archive's, `visits.ts` a page's parts, `render.ts` and `browser-session.ts` its rendering. `attest.ts` keeps what is owed and brought, `asking.ts` asks the services, `signing.ts` signs. The one archive asked is named in `memento.ts` (`ARCHIVE`), Drive's hosts in `drive.ts`.
+`exchange.ts` lets out every request, through the pace (`pace.ts`), and reads what a source's answer means; `order.ts` judges whose fetch it is. `fetching.ts` tries a document's routes, `archive.ts` and `memento.ts` the web archive's, `visits.ts` a page's parts, `render.ts` and `browser-session.ts` its rendering, `held-back.ts` what a rendered page is kept from that the browser does not hold. `attest.ts` keeps what is owed and brought, `asking.ts` asks the services, `signing.ts` signs. The one archive asked is named in `memento.ts` (`ARCHIVE`), Drive's hosts in `drive.ts`.
 
 ## Dependencies
 

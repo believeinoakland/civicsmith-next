@@ -10,7 +10,7 @@ const read = (given: unknown): string => {
 };
 
 // canon:f79d4s — Fetches are of public hosts over https only
-test("a public address keeps its text but for the case of its scheme and host, a dot that ends the host and its fragment", () => {
+test("a public address keeps its text but for the case of its scheme and host, a dot that ends the host, a path that goes back and its fragment", () => {
   for (const [given, expected] of [
     ["https://Records.Example.GOV/Minutes?b=2&a=1#page=4", "https://records.example.gov/Minutes?b=2&a=1"],
     ["HTTPS://records.example.gov./x", "https://records.example.gov/x"],
@@ -19,6 +19,9 @@ test("a public address keeps its text but for the case of its scheme and host, a
     ["https://records.example.gov:8443/x", "https://records.example.gov:8443/x"],
     ["https://records.example.gov", "https://records.example.gov"],
     ["https://records.example.gov?q=a@b", "https://records.example.gov?q=a@b"],
+    ["https://records.example.gov/a/./b/../c?p=/../d", "https://records.example.gov/a/c?p=/../d"],
+    ["https://records.example.gov/a/%2e%2E", "https://records.example.gov/"],
+    ["https://records.example.gov/a..b/...?q=a b", "https://records.example.gov/a..b/...?q=a b"],
     ["https://españa.example/actas", "https://xn--espaa-rta.example/actas"],
   ])
     assert.equal(read(given), expected, given);

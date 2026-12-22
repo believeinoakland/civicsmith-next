@@ -114,6 +114,20 @@ export const Cases = casesObject({
     await refused(w, "scheduler", under("sweep", "SWP-1"), "address_not_covered");
   },
 
+  // canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
+  "an act is asked of the address as it is fetched, wherever its path goes back": async (state) => {
+    const w = await begun(state);
+    keepBrowser(w.fetching, await w.as("ann"));
+    stand(w, "sweep", "SWP-1", "ann", "https://records.example.gov/minutes/");
+    for (const back of ["..", "%2e%2E", ".%2e"])
+      await refused(
+        w,
+        "scheduler",
+        under("sweep", "SWP-1", `https://records.example.gov/minutes/${back}/private/x`),
+        "address_not_covered",
+      );
+  },
+
   // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
   // canon:4ser98 — Unattended fetching can be paused, and the due slate exported to run by hand
   "a pause stops what the scheduler fetches, but for what finishes a member's own request, and no member's own call":

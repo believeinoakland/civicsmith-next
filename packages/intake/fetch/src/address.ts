@@ -35,8 +35,13 @@ function publicHost(host: string): boolean {
   return !RESERVED.some((kept) => host === kept || host.endsWith(`.${kept}`));
 }
 
+/** Whether a path goes back or stays by a segment of one dot or two, however the dots are spelled. */
+const goesBack = (path: string): boolean => /\/(?:\.|%2e){1,2}(?=\/|$)/i.test(path);
+
 // The parts are the parser's, the rest the text's own: where the text could be read two ways (a backslash or a
-// character the parser drops), it is no address, so what is judged is what is fetched.
+// character the parser drops), it is no address, and a path that goes back is the parser's too, so what is judged is
+// what is fetched.
+// canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
 // canon:f79d4s — Fetches are of public hosts over https only
 export function readPublicAddress(value: unknown): Outcome<PublicAddress, AddressCode> {
   if (typeof value !== "string") return refuse("address_malformed");
@@ -50,7 +55,8 @@ export function readPublicAddress(value: unknown): Outcome<PublicAddress, Addres
   const host = undotted(url.hostname);
   if (!publicHost(host)) return refuse("address_not_public");
   const port = url.port === "" ? "" : `:${url.port}`;
-  return accept(`https://${host}${port}${written[2]}` as PublicAddress);
+  const [path = "", query = ""] = (written[2] ?? "").split(/(?=\?)(.*)/s);
+  return accept(`https://${host}${port}${goesBack(path) ? url.pathname : path}${query}` as PublicAddress);
 }
 
 /** The name of the host an address is on. */

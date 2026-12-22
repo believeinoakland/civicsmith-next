@@ -7,7 +7,7 @@ import {
   type SealedSecret,
   sealedSecrets,
 } from "@civicsmith/kernel-credentials";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type {
@@ -62,6 +62,26 @@ function entryOf(state: FetchState, kept: SealedSecret): Entry | null {
   };
 }
 
+/** A login's entry as this package keeps it, or `null`. It is read where a transaction may be open, in which the sealed
+ *  secrets are not to be listed. A login destroyed because its member left is not told apart here: a fetch finds it so
+ *  when it opens it. */
+function entryKept(state: FetchState, login: SourceLoginId): Entry | null {
+  const row = state.row(sql`SELECT * FROM ${LOGIN} WHERE login = ${String(login)}`);
+  if (row === null) return null;
+  const member = row.member === null ? null : (String(row.member) as Actor);
+  return {
+    id: login,
+    host: String(row.host),
+    whose: member === null ? "team" : "own",
+    kind: String(row.kind) as LoginKind,
+    charge: row.charge === null ? null : String(row.charge),
+    givenBy: String(row.given_by) as Actor,
+    given: String(row.given) as Instant,
+    withdrawn: row.withdrawn === null ? null : (String(row.withdrawn) as Instant),
+    member,
+  };
+}
+
 const shown = ({ member: _member, ...entry }: Entry): SourceLogin => entry;
 
 function entries(state: FetchState): readonly Entry[] {
@@ -71,8 +91,8 @@ function entries(state: FetchState): readonly Entry[] {
 /** The login a member may use, withdrawn or not, or `null`: their own, or the team's while they hold contribute. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export function loginOf(state: FetchState, login: SourceLoginId, member: Actor, contributes: boolean): Entry | null {
-  const found = entries(state).find((entry) => entry.id === login);
-  if (found === undefined) return null;
+  const found = entryKept(state, login);
+  if (found === null) return null;
   return (found.member === null ? contributes : found.member === member) ? found : null;
 }
 
@@ -85,7 +105,12 @@ export type Presented = {
   readonly whose: "own" | "team";
   readonly header: Header;
   readonly secrets: readonly string[];
+  /** The account's name, `null` for a key, which has none. */
+  readonly name: string | null;
 };
+
+/** A text as it is, and as an address would hold it. */
+const spellings = (text: string): readonly string[] => [...new Set([text, encodeURIComponent(text)])];
 
 type Sealed =
   | { readonly kind: "password"; readonly name: string; readonly password: string }
@@ -107,19 +132,39 @@ export async function openLogin(
   const held = JSON.parse(opened.value.reveal()) as Sealed;
   const { host, whose } = login;
   if (held.kind === "key")
-    return accept({ host, whose, header: { name: held.header, value: held.key }, secrets: [held.key] });
+    return accept({
+      host,
+      whose,
+      header: { name: held.header, value: held.key },
+      secrets: spellings(held.key),
+      name: null,
+    });
   const pair = base64Of(utf8(`${held.name}:${held.password}`));
   return accept({
     host,
     whose,
     header: { name: "authorization", value: `Basic ${pair}` },
-    secrets: [pair, held.password],
+    secrets: [pair, ...spellings(held.password)],
+    name: held.name,
   });
 }
 
-/** Whether a header's value repeats any part of a login. */
+/** Whether a text stands in another by itself, whatever its case, and not as a part of a longer word. */
+function standsIn(value: string, text: string): boolean {
+  const [whole, part] = [value.toLowerCase(), text.toLowerCase()];
+  for (let at = whole.indexOf(part); at >= 0; at = whole.indexOf(part, at + 1))
+    if (!/[\p{L}\p{N}]$/u.test(whole.slice(0, at)) && !/^[\p{L}\p{N}]/u.test(whole.slice(at + part.length)))
+      return true;
+  return false;
+}
+
+/** Whether a header's value repeats any part of a login. An account's name may be a word as short as any, so it counts
+ *  only where it stands by itself. */
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
 export const repeats = (login: Presented | null, value: string): boolean =>
-  login?.secrets.some((secret) => value.includes(secret)) ?? false;
+  login !== null &&
+  (login.secrets.some((secret) => value.includes(secret)) ||
+    (login.name !== null && spellings(login.name).some((name) => standsIn(value, name))));
 
 // ---- the acts ----
 
@@ -174,8 +219,9 @@ export async function supplyLogin(
     if (kept.code === "secret_malformed") return refuse("login_malformed");
     throw new TypeError(`fetch: a login was refused its keeping (${kept.code})`);
   }
+  const { id, member, keptBy, kept: since } = kept.value;
   state.put(
-    sql`INSERT INTO ${LOGIN} (login, kind, charge) VALUES (${kept.value.id}, ${secret.kind}, ${charge})`,
+    sql`INSERT INTO ${LOGIN} (login, host, member, kind, charge, given_by, given, withdrawn) VALUES (${id}, ${host}, ${member}, ${secret.kind}, ${charge}, ${keptBy}, ${since}, NULL)`,
     ctx.caller,
   );
   keepBrowserOf(state, ctx);
@@ -202,6 +248,8 @@ export function withdrawLogin(
   if (held.withdrawn !== null) return accept(shown(held));
   const destroyed = destroySecret(state.secrets, ctx, login);
   if (!destroyed.ok) return refuse("login_absent");
+  const withdrawn = destroyed.value.destroyed;
+  state.put(sql`UPDATE ${LOGIN} SET withdrawn = ${withdrawn} WHERE login = ${login}`, ctx.caller);
   keepBrowserOf(state, ctx);
-  return accept(shown({ ...held, withdrawn: destroyed.value.destroyed }));
+  return accept(shown({ ...held, withdrawn }));
 }

@@ -10,15 +10,19 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type ArchiveSaveChoice,
   type Attestations,
+  archiveFolder,
+  archiveRows,
   archiveSaving,
   armAttestations,
   attemptsAfter,
   attestationsOf,
+  beginOwnBrowserFetch,
   cutAddress,
   FETCH_PACKAGE,
   fetchAddress,
   forgetDocument,
   type NoArchiveSave,
+  OWN_BROWSER_COSTS,
   parseStatementKind,
   reachabilityOf,
   requestArchiveSave,
@@ -341,6 +345,82 @@ export const Cases = casesObject({
     assert.equal(standing(later, ann, other).coAttested, true);
   },
 
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "a member's own asking made while the consumer asks for the same asks nothing, and is owed until that one ends":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      const { capture } = w.capture(ann, "minutes", direct(ann));
+      let answer = () => {};
+      w.net.waits = new Promise((settle) => {
+        answer = settle;
+      });
+      const wake = await armAttestations(w.fetching);
+      assert.ok(wake !== null);
+      const first = w.fire();
+      while (w.net.sent.length === 0) await new Promise((settle) => setImmediate(settle));
+      const [asking] = w.net.sent.map(({ address }) => (TSA.test(address) ? "timestamp" : "archive_save"));
+      assert.equal(asking, "timestamp");
+      const stamp = await w.done(ann, requestTimestamp, { capture });
+      assert.deepEqual([stamp.outcome, stamp.kind], ["paced", "timestamp"]);
+      value(await retryAttestationsWhile(w, ann, capture, answer));
+      await first;
+      assert.deepEqual([stampsAsked(w.net), saved(w.net).length], [1, 1]);
+      const held = standing(w, ann, capture);
+      assert.deepEqual([held.owed, held.coAttested, held.attempts.length], [[], true, 2]);
+      // And the consumer leaves to a member's asking what that one is asking for.
+      const other = w.capture(ann, "other", direct(ann, `${PAGE}/2`)).capture;
+      w.net.waits = new Promise((settle) => {
+        answer = settle;
+      });
+      const before = w.net.sent.length;
+      const saving = save(w, "ann", other);
+      while (w.net.sent.length === before) await new Promise((settle) => setImmediate(settle));
+      const run = w.fire();
+      while (w.net.sent.length === before + 1) await new Promise((settle) => setImmediate(settle));
+      answer();
+      await Promise.all([saving, run]);
+      assert.equal(saved(w.net).length, 2);
+      assert.equal(standing(w, ann, other).coAttested, true);
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "an answer that comes after its document has gone is not kept": async (state) => {
+    const { w, ann } = await begun(state);
+    const inFlight = async (asking: () => Promise<unknown>) => {
+      let answer = () => {};
+      w.net.waits = new Promise((settle) => {
+        answer = settle;
+      });
+      const before = w.net.sent.length;
+      const going = asking();
+      while (w.net.sent.length === before) await new Promise((settle) => setImmediate(settle));
+      return async () => {
+        answer();
+        w.net.waits = null;
+        return going;
+      };
+    };
+    const kept = () => value(read(w.start.store, sql`SELECT document FROM ${table("attestation")}`)).length;
+    const wanted = () => value(read(w.start.store, sql`SELECT document FROM ${table("wanted")}`)).length;
+    const one = w.capture(ann, "one", UPLOAD);
+    const run = await inFlight(() => w.fire());
+    w.inTx((tx) => forgetDocument(w.fetching, tx, one.document));
+    await run();
+    assert.deepEqual([kept(), wanted()], [0, 0]);
+    const two = w.capture(ann, "two", UPLOAD, null);
+    for (const [answers, code] of [
+      [(sent: Sent) => stamped(sent, sent.at), "capture_unseen"],
+      [{ status: 503 }, "capture_unseen"],
+    ] as const) {
+      w.clock.advance(HOUR);
+      w.net.on(TSA, answers);
+      const asked = await inFlight(() => w.ask(ann, requestTimestamp, { capture: two.capture }));
+      w.inTx((tx) => forgetDocument(w.fetching, tx, two.document));
+      refusedWith((await asked()) as object, code);
+      assert.deepEqual([kept(), wanted()], [0, 0]);
+    }
+  },
+
   "a capture whose document is gone from the record is asked nothing over": async (state) => {
     const { w, ann } = await begun(state);
     const { document } = w.capture(ann, "minutes", direct(ann));
@@ -463,6 +543,10 @@ export const Cases = casesObject({
     const { capture } = w.capture(ann, "minutes", direct(ann));
     for (const [answers, why] of [
       [{ status: 200, body: "queued" }, "no_copy_named"],
+      // One of another address, or of another time, shows nothing of the capture.
+      [{ status: 302, headers: { location: "/web/20261222093000/https://other.example.com/" } }, "no_copy_named"],
+      [{ status: 302, headers: { location: `/web/20010101000000/${PAGE}` } }, "no_copy_named"],
+      [{ status: 302, headers: { location: `/web/2026/${PAGE}` } }, "no_copy_named"],
       [{ status: 520 }, "refused"],
       ["unreachable", "not_reached"],
     ] as const) {
@@ -471,6 +555,14 @@ export const Cases = casesObject({
       assert.ok(brought.outcome === "failed" && brought.why === why, why);
       w.clock.advance(MINUTE);
     }
+    assert.equal(standing(w, ann, capture).coAttested, false);
+    // The archive's own spelling of the address is the address.
+    w.net.on(/\/save\//, ({ at: sent }) => ({
+      headers: {
+        "content-location": `/web/${new Date(sent - 20 * MINUTE).toISOString().slice(0, 19).replace(/[-:T]/g, "")}/http://records.example.gov:80/minutes/2026-03`,
+      },
+    }));
+    assert.equal(value(await save(w, "ann", capture)).written.outcome, "held");
   },
 
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
@@ -634,21 +726,56 @@ export const Cases = casesObject({
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "an address cut back is kept nowhere here as it was": async (state) => {
     const { w, ann } = await begun(state, { signingKey: SIGNING_KEY });
-    const paid = "https://paid.example.org/results?name=jane+doe";
+    const paid = "https://paid.example.org/results?name=jane+doe&b=1";
+    const respelled = "https://paid.example.org/results?b=1&name=jane+doe";
     w.net.on(paid, { body: "x" });
-    w.net.on(/cdx/, { body: "[]" });
+    const listed = [
+      "http://www.paid.example.org:80/results?b=1&name=jane%20doe",
+      paid,
+      "https://paid.example.org/other",
+    ];
+    w.net.on(/cdx/, {
+      body: JSON.stringify([
+        ["timestamp", "original", "mimetype", "statuscode", "digest"],
+        ...listed.map((original, n) => [`2020010100000${n}`, original, "text/html", "200", `D${n}`]),
+      ]),
+    });
+    const folder = async (who: "ann" | "bo") =>
+      value(await archiveFolder(w.fetching, await w.as(who), named("https://paid.example.org/x"), at(START))).rows.map(
+        ({ original }) => original,
+      );
+    assert.deepEqual(new Set(await folder("ann")), new Set(listed));
+    value(await archiveRows(w.fetching, ann, named(paid), at(START)));
+    // Another address leads there, and a member began it in their own browser.
+    w.net.on(PAGE, { status: 302, headers: { location: paid } });
+    value(await fetchAddress(w.fetching, ann, named(), bounds()));
+    value(await w.ask(ann, beginOwnBrowserFetch, { address: web(paid), costsShown: OWN_BROWSER_COSTS }));
+    const near = "https://paid.example.org/results?b=1&name=jane+doe2";
+    w.net.on(near, { body: "x" });
+    w.clock.advance(MINUTE);
+    value(await fetchAddress(w.fetching, ann, named(near), bounds()));
     value(await fetchAddress(w.fetching, ann, named(paid), bounds()));
     const { capture } = w.capture(ann, "result", direct(ann, paid));
     await atWake(w);
     assert.equal(standing(w, ann, capture).coAttested, true);
-    w.inTx((tx) => cutAddress(w.fetching, tx, web(paid), web("https://paid.example.org/results")));
+    w.inTx((tx) => cutAddress(w.fetching, tx, web(respelled), web("https://paid.example.org/results")));
     const rows = JSON.stringify(
       FETCH_PACKAGE.tables.map((declared) =>
         value(read(w.start.store, sql`SELECT * FROM ${declared}`)).map((row) => ({ ...row, token: null })),
       ),
     );
-    assert.ok(!rows.includes("jane"), rows);
-    assert.equal(attemptsAfter(w.fetching, null, 9).attempts[0]?.address, "https://paid.example.org/results");
+    // What only begins as it does is another address, and stays.
+    assert.ok(rows.includes(near));
+    assert.ok(!rows.replaceAll(near, "").includes("jane"), rows);
+    assert.deepEqual(
+      attemptsAfter(w.fetching, null, 9).attempts.map(({ address, movedTo }) => [address, movedTo]),
+      [
+        [PAGE, null],
+        [near, null],
+        ["https://paid.example.org/results", null],
+      ],
+    );
+    assert.deepEqual(await folder("bo"), ["https://paid.example.org/other"]);
     assert.equal(reachabilityOf(w.fetching, web(paid)), null);
     assert.deepEqual(
       standing(w, ann, capture).attempts.map(({ kind }) => kind),
@@ -656,6 +783,15 @@ export const Cases = casesObject({
     );
   },
 });
+
+/** Asks again for what is not held while a run is asking for it, whose answers then come. */
+async function retryAttestationsWhile(w: World, ctx: CallContext, capture: Sha256Hex, answer: () => void) {
+  const claimed = await w.ask(ctx, requestTimestamp, { capture });
+  assert.equal(value(claimed).written.outcome, "paced");
+  answer();
+  w.net.waits = null;
+  return retryAttestations(w.fetching, ctx, capture);
+}
 
 const table = (name: string) => {
   const found = FETCH_PACKAGE.tables.find((declared) => String(declared.name) === name);

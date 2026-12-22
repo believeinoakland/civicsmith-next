@@ -33,8 +33,10 @@ import {
   NoSession,
   textIn,
 } from "./browser-session.ts";
-import { failed, headerOf, isAddress, ledTo, REDIRECTS_MOST, refusalOf } from "./exchange.ts";
-import { ARCHIVE, copyAt, httpsForm, rawCopy, stampOf } from "./memento.ts";
+import { failed, isAddress, ledTo, REDIRECTS_MOST, refusalOf } from "./exchange.ts";
+import { headerOf } from "./headers.ts";
+import { HOLD_BACK, socketAddress } from "./held-back.ts";
+import { ARCHIVE, copyAt, httpsForm, rawCopy, replayed, stampOf } from "./memento.ts";
 import { covers, madeOf } from "./order.ts";
 import { accept, refuse } from "./outcome.ts";
 import { cooling, type Held, heard, heldRefusal } from "./pace.ts";
@@ -129,6 +131,8 @@ class HandingOver {
   #count = 0;
   #bytes = 0;
   #handing: Promise<void> = Promise.resolve();
+  /** Whether nothing more is handed over: the page is refused, or its answer given. */
+  #dropped = false;
   #fault: { readonly why: unknown } | null = null;
 
   constructor(session: BrowserSession, take: Take) {
@@ -137,6 +141,7 @@ class HandingOver {
   }
 
   offer(load: Load): void {
+    if (this.#dropped) return;
     this.#queue.push(load);
     this.#pump();
   }
@@ -146,6 +151,20 @@ class HandingOver {
     const end = now() + withinMs;
     while ((this.#queue.length > 0 || this.#reading > 0) && now() < end && this.#fault === null) await sleep(POLL_MS);
     for (const load of this.#queue.splice(0)) this.#hand(load, null);
+    await this.#settled();
+  }
+
+  /** Hands nothing more over, and waits for what is under way, so that none of it outlasts the answer. */
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  async drop(): Promise<void> {
+    this.#dropped = true;
+    this.#queue.length = 0;
+    await this.#settled();
+  }
+
+  /** Waits for the reads under way, each of which the browser is given so long for, and for what they are handed to. */
+  async #settled(): Promise<void> {
+    while (this.#reading > 0) await sleep(POLL_MS);
     await this.#handing;
     if (this.#fault !== null) throw this.#fault.why;
   }
@@ -181,7 +200,7 @@ class HandingOver {
 
   #hand({ address, kind, outcome, status }: Load, bytes: Uint8Array | null): void {
     this.#handing = this.#handing.then(async () => {
-      if (this.#fault !== null) return;
+      if (this.#fault !== null || this.#dropped) return;
       try {
         await this.#take({ address, kind, outcome, status, bytes });
       } catch (why) {
@@ -193,13 +212,26 @@ class HandingOver {
 
 // ---- the page ----
 
+const HOLDS_ALL = { patterns: [{ urlPattern: "*", requestStage: "Request" }] };
+
 type Astray = Extract<FetchRefusal, { readonly code: "redirect_refused" }>;
 
 /** What the browser is told of a request it holds: to let it go, to another address and with other headers; or not. */
 type Ruling = { readonly go: { readonly url?: string; readonly host: string } } | { readonly stop: Held | null };
 
 const MAIN = "Document";
+/** What the browser is told to present for a member whose own browser presents nothing: it takes an empty text as no
+ *  word on the matter, and presents itself. */
+const NO_NAME = " ";
 const isData = (address: string): boolean => /^(?:data|blob|about):/i.test(address);
+
+/** Whether a request is for a list of pages to fetch ahead, which a page may name in a header: the browser then fetches
+ *  them by itself, held by nothing. It gives such a list no kind, and asks for it as for anything at all. */
+const listsAhead = (params: Fields): boolean =>
+  textIn(params, "resourceType") === "Other" &&
+  Object.entries(fieldsOf(fieldsOf(params.request).headers)).some(
+    ([name, value]) => name.toLowerCase() === "accept" && value === "*/*",
+  );
 
 class Page {
   readonly #state: FetchState;
@@ -209,6 +241,8 @@ class Page {
   readonly #scripts = new Set<string>();
   readonly #handing: HandingOver;
   readonly #stopped = new Set<string>();
+  /** What was let go, by the browser's name for the request, or its address where it has none. */
+  readonly #let = new Set<string>();
   #target: string | null = null;
   #frame: string | null = null;
   #moves = 0;
@@ -240,9 +274,12 @@ class Page {
   async #guard(target: string, withinMs: () => number): Promise<void> {
     const send = (method: string, params: Fields = {}) => this.#session.send(method, params, target, withinMs());
     await send("Network.enable");
-    await send("Emulation.setUserAgentOverride", { userAgent: this.#under.ready.identification ?? "" });
-    await send("Fetch.enable", { patterns: [{ urlPattern: "*", requestStage: "Request" }] });
-    // A socket is no request the browser holds, so none is opened.
+    await send("Emulation.setUserAgentOverride", { userAgent: this.#under.ready.identification ?? NO_NAME });
+    await send("Fetch.enable", HOLDS_ALL);
+    // Only a target told to report on its page runs the code in it, and a frame's page may be there already.
+    await send("Page.enable");
+    await send("Page.addScriptToEvaluateOnNewDocument", { source: HOLD_BACK, runImmediately: true });
+    // A socket is no request the browser holds, and the first page shown may open one before this is in force.
     await send("Network.setBlockedURLs", { urls: ["ws://*", "wss://*"] });
     await send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
   }
@@ -257,7 +294,16 @@ class Page {
   }> {
     const session = this.#session;
     const version = await session.send("Browser.getVersion", {}, null, withinMs()).catch((): Fields => ({}));
-    const made = await session.send("Target.createTarget", { url: "about:blank" }, null, withinMs());
+    // What no page is named as asking for, such as a worker's own code, is held at the browser itself.
+    await session.send("Fetch.enable", HOLDS_ALL, null, withinMs());
+    // In a context of its own the browser opens no connection ahead for a page.
+    const { browserContextId } = await session.send(
+      "Target.createBrowserContext",
+      { disposeOnDetach: true },
+      null,
+      withinMs(),
+    );
+    const made = await session.send("Target.createTarget", { url: "about:blank", browserContextId }, null, withinMs());
     const attached = await session.send(
       "Target.attachToTarget",
       { targetId: made.targetId, flatten: true },
@@ -332,6 +378,12 @@ class Page {
     return { html: textIn(read, "html"), size: Number(read.size ?? 0), address: textIn(read, "address") ?? "" };
   }
 
+  /** Tells of no more loads, and waits for the telling under way. */
+  drop(): Promise<void> {
+    this.#over = true;
+    return this.#handing.drop();
+  }
+
   /** Hands over what is still open, and waits for the rest. */
   async handOver(): Promise<void> {
     this.#over = true;
@@ -362,7 +414,8 @@ class Page {
   #heard({ method, params, target }: BrowserEvent): void {
     switch (method) {
       case "Fetch.requestPaused":
-        this.#paused(params, target);
+        if (target === null) this.#pausedAgain(params);
+        else this.#paused(params, target);
         return;
       case "Target.attachedToTarget": {
         const child = textIn(params, "sessionId");
@@ -390,11 +443,15 @@ class Page {
       case "Network.webSocketCreated": {
         const [id, address] = [textIn(params, "requestId"), textIn(params, "url")];
         if (id !== null && address !== null && !this.#over)
-          this.#handing.offer({ ...this.#load(id, address, target, "websocket"), outcome: "blocked" });
+          this.#handing.offer({
+            ...this.#load(id, socketAddress(address), target, "websocket"),
+            outcome: "blocked",
+          });
         return;
       }
       case "Page.loadEventFired":
-        this.#loaded = true;
+        // A frame tells of its own.
+        if (target === this.#target) this.#loaded = true;
         return;
       case "Page.javascriptDialogOpening":
         // A dialog holds the page until it is answered.
@@ -450,8 +507,8 @@ class Page {
     );
     const main = textIn(params, "type") === MAIN && textIn(params, "frameId") === this.#frame;
     // An archive's copy of a refusal says nothing of what the archive itself will bear.
-    const copy = headerOf(headers, "memento-datetime") !== null;
     const asked = this.#under.copied === null ? hostOf(textIn(response, "url") ?? "") : ARCHIVE.name;
+    const copy = replayed(asked, headers);
     const until =
       !copy && (main || status >= 400) ? heard(this.#state, asked, status, headerOf(headers, "retry-after")) : null;
     if (main) this.status = { status, headers, until };
@@ -471,7 +528,13 @@ class Page {
     const request = fieldsOf(params.request);
     const address = textIn(request, "url") ?? "";
     const main = textIn(params, "resourceType") === MAIN && textIn(params, "frameId") === this.#frame;
-    const ruling = isData(address) ? null : main ? this.#move(address) : this.#part(address);
+    const ruling = isData(address)
+      ? null
+      : main
+        ? this.#move(address)
+        : listsAhead(params)
+          ? { stop: null }
+          : this.#part(address);
     const command =
       ruling === null
         ? this.#session.send("Fetch.continueRequest", { requestId }, target, COMMAND_MS)
@@ -488,10 +551,29 @@ class Page {
             )
           : this.#session.send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" }, target, COMMAND_MS);
     void command.catch(() => {});
-    if (ruling === null || "go" in ruling) return;
     const network = textIn(params, "networkId");
+    if (ruling === null || "go" in ruling) {
+      this.#let.add(network ?? ruling?.go.url ?? address);
+      return;
+    }
     if (network !== null) this.#stopped.add(network);
     if (main && ruling.stop !== null) this.held = ruling.stop;
+  }
+
+  /** Rules on a request at the browser itself, where each comes that its page was let make, and with them those no page
+   *  is named as making, which were judged by nobody and are stopped. */
+  // canon:f79d4s — Fetches are of public hosts over https only
+  #pausedAgain(params: Fields): void {
+    const requestId = textIn(params, "requestId");
+    const address = textIn(fieldsOf(params.request), "url") ?? "";
+    const network = textIn(params, "networkId");
+    // An address judged for a page's request is spent by it: the browser may ask for the same by itself, as itself.
+    const known = isData(address) || (network === null ? this.#let.delete(address) : this.#let.has(network));
+    void (
+      known
+        ? this.#session.send("Fetch.continueRequest", { requestId }, null, COMMAND_MS)
+        : this.#session.send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" }, null, COMMAND_MS)
+    ).catch(() => {});
   }
 
   /** The headers a request goes out with: the member's browser identification for the engine's own, none of the hints
@@ -508,7 +590,8 @@ class Page {
       );
     return [
       ...kept,
-      ...(identification === null ? [] : [{ name: "User-Agent", value: identification }]),
+      // Left out, the browser would put its own back.
+      { name: "User-Agent", value: identification ?? "" },
       ...(login === null ? [] : [login]),
     ];
   }
@@ -599,11 +682,23 @@ function servedFrom({ ready, copied }: Visiting, landed: string, at: string): Pu
 }
 
 async function renderIn(state: FetchState, session: BrowserSession, under: Visiting, take: Take): Promise<Answer> {
+  const page = new Page(state, session, under, take);
+  let answer: Answer;
+  try {
+    answer = await shown(state, page, under);
+  } catch (why) {
+    await page.drop();
+    throw why;
+  }
+  await page.drop();
+  return answer;
+}
+
+async function shown(state: FetchState, page: Page, under: Visiting): Promise<Answer> {
   const began = state.now();
   const at = state.instant();
   const { ready, copied } = under;
   const left = () => Math.max(1, began + REACH_MS - state.now());
-  const page = new Page(state, session, under, take);
   let named: string | null = null;
   try {
     named = state.locale();

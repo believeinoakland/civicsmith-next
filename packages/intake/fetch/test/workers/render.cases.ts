@@ -143,6 +143,9 @@ export const Cases = casesObject({
       "Network.enable",
       "Emulation.setUserAgentOverride",
       "Network.setBlockedURLs",
+      "Page.addScriptToEvaluateOnNewDocument",
+      "Target.createBrowserContext",
+      "browser Fetch.enable",
     ]) {
       const { w, log } = await begun(state, { [PAGE]: {} }, { refuses: [refuses] });
       refusedWith((await render(w)).answer, "source_failed", { reason: "no_answer" });
@@ -159,6 +162,44 @@ export const Cases = casesObject({
       log.sent.map(({ url }) => url),
       [PAGE],
     );
+  },
+
+  // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+  "for a member whose browser presents nothing, an empty name goes out and never the engine's own": async (state) => {
+    const { w, log } = await begun(state, { [PAGE]: { requests: [{ url: "https://data.example.org/rows" }] } });
+    const ctx = await w.as("ann", null);
+    const page = value(await fetchAddress(w.fetching, ctx, named(), bounds()));
+    assert.ok(page.answer === "served");
+    value(await renderPage(w.fetching, ctx, named(), page.visit, async () => {}));
+    assert.equal(log.sent.length, 2);
+    for (const { headers } of log.sent) assert.deepEqual(headers, { accept: "*/*", "user-agent": "" });
+    // An empty text is no word to the browser, whose pages would then be told the engine's own name.
+    assert.deepEqual(log.settings["page Emulation.setUserAgentOverride"], { userAgent: " " });
+  },
+
+  // canon:f79d4s — Fetches are of public hosts over https only
+  "what a page would reach without a request the browser holds for it is kept from it": async (state) => {
+    const { w, log } = await begun(state, {
+      [PAGE]: {
+        calls: ["stun:127.0.0.1:3478"],
+        frame: [],
+        sockets: ["wss://live.example.org/x?room=1"],
+        strays: ["https://records.example.gov/worker.js", "https://10.0.0.1/x"],
+        requests: [{ url: "https://records.example.gov/ahead.json", type: "Other" }],
+      },
+    });
+    const { answer, loads } = await render(w);
+    value(answer);
+    assert.deepEqual(log.reached, []);
+    assert.deepEqual(
+      log.sent.map(({ url }) => url),
+      [PAGE],
+    );
+    assert.deepEqual(
+      loads.filter(({ outcome }) => outcome === "blocked").map(({ address }) => address),
+      ["wss://live.example.org/x?room=1", "https://records.example.gov/ahead.json"],
+    );
+    assert.deepEqual(log.settings.target, { url: "about:blank", browserContextId: "C" });
   },
 
   // canon:f79d4s — Fetches are of public hosts over https only
@@ -216,7 +257,7 @@ export const Cases = casesObject({
     for (const [page, ended, still] of [
       [{ requests: [{ url: "https://records.example.gov/slow", lastsMs: 3000 }] }, "settled", 0],
       [{ requests: [{ url: "https://records.example.gov/live", end: "open" }] }, "settled_with_open_requests", 1],
-      [{ hangs: true }, "timed_out", 0],
+      [{ hangs: true, frame: [] }, "timed_out", 0],
       [
         {
           requests: Array.from({ length: 200 }, (_, n) => ({
@@ -268,6 +309,54 @@ export const Cases = casesObject({
     const { w } = await begun(state, { [PAGE]: { movesTo: { url: moved, afterMs: 100 } }, [moved]: {} });
     stand(w, "request", "REQ-1", "ann", "https://records.example.gov/");
     assert.equal(value((await render(w, under("request", "REQ-1"))).answer).servedFrom, moved);
+  },
+
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+  "a render refused hands nothing over once it has answered, and hides no fault of what takes the loads": async (
+    state,
+  ) => {
+    const page = {
+      requests: Array.from({ length: 8 }, (_, n) => ({ url: `https://records.example.gov/${n}`, body: "x" })),
+      movesTo: { url: "https://team.example.org/x", afterMs: 100 },
+    };
+    const wait = (ms: number) => new Promise((settle) => setTimeout(settle, ms));
+    for (const fails of [false, true]) {
+      const { w } = await begun(state, { [PAGE]: page });
+      const visit = await visited(w);
+      let [open, begun_] = [0, 0];
+      const rendering = renderPage(w.fetching, await w.as("ann"), named(), visit, async () => {
+        begun_++;
+        open++;
+        await wait(3000);
+        open--;
+        if (fails) throw new Error("the store is full");
+      });
+      if (fails) await assert.rejects(rendering, /the store is full/);
+      else refusedWith(await rendering, "redirect_refused", { why: "own_host" });
+      assert.deepEqual([open, begun_], [0, 1]);
+      await wait(30_000);
+      assert.equal(begun_, 1);
+    }
+  },
+
+  "a body the browser is slow to give is handed over without it, and before the answer": async (state) => {
+    const { w } = await begun(
+      state,
+      { [PAGE]: { requests: [{ url: "https://records.example.gov/a", body: "x" }] } },
+      { refuses: [], silent: ["Network.getResponseBody"] },
+    );
+    const { answer, loads } = await render(w);
+    value(answer);
+    assert.deepEqual(told(loads).at(-1), ["https://records.example.gov/a", "fetch", "completed", 200, null]);
+  },
+
+  // canon:9y77tq — During a cool-off the instance sends that host nothing, whatever appetite is configured
+  "a host's own word that its refusal is an archived one excuses it nothing": async (state) => {
+    const headers = { "memento-datetime": "Thu, 02 Jan 2020 03:04:05 GMT", "retry-after": "3600" };
+    const { w } = await begun(state, { [PAGE]: { status: 429, headers } });
+    refusedWith((await render(w)).answer, "source_refused", { reason: "too_many" });
+    const pace = askHost(w.fetching, web(PAGE));
+    assert.ok(!pace.admitted && pace.why === "cooling_off");
   },
 
   "a page that never stops moving is given up": async (state) => {

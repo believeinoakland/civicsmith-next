@@ -5,6 +5,16 @@ import { parseAddress } from "./platform.ts";
 
 const HOSTS: readonly string[] = ["docs.google.com", "drive.google.com", "sheets.google.com", "slides.google.com"];
 
+/** Where Drive hands a file over from, and where it asks for a sign-in in its place. */
+const SERVING = /^(?:drive\.usercontent\.google\.com|accounts\.google\.com|(?:.+\.)?googleusercontent\.com)$/;
+
+/** Whether an address is one of Drive's own, of which the act that directs a fetch is not asked. */
+// canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
+export function servesDrive(address: PublicAddress): boolean {
+  const host = hostOf(address);
+  return HOSTS.includes(host) || SERVING.test(host);
+}
+
 // canon:s8x8sk — A Google Drive link keeps the link as the address, and the capture is the OpenDocument export with its hop recorded
 const KINDS = {
   document: { shape: "document", format: "odt" },
