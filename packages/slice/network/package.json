@@ -16,7 +16,8 @@
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
-    "@civicsmith/slice-publication": "workspace:*"
+    "@civicsmith/slice-publication": "workspace:*",
+    "@civicsmith/slice-seal-format": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22",

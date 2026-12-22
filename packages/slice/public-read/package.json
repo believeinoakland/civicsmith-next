@@ -11,14 +11,18 @@
   },
   "dependencies": {
     "@civicsmith/found-signatures": "workspace:*",
+    "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-notice": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",
+    "@civicsmith/slice-network": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*",
+    "@civicsmith/slice-seal-format": "workspace:*",
     "@civicsmith/tool-case-checker": "workspace:*"
   },
   "devDependencies": {
