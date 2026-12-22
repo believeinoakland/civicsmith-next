@@ -610,8 +610,9 @@ export type FindingNotGiven = "finding_not_given";
  *     steps above, is not itself credited so, shares no origin with it, not even an uncertain one, with both lists of
  *     origins complete, and, where that other leg is testimony, is another member's.
  *  6. On each axis, supporting legs in no ground are one set and each ground is one set, read at its weakest counted leg;
- *     the answer is the weaker of the first and the strongest ground. A set with an undetermined leg is undetermined. An
- *     undetermined ground beside a graded one could only be stronger, and leaves the answer graded.
+ *     the answer is the weaker of the first and the strongest ground. A set with an undetermined leg is undetermined, and
+ *     so is an answer whose first set is, or whose grounds are none graded and one undetermined. An undetermined ground
+ *     beside a graded one could only be stronger, and leaves the answer graded. A set that is unrated is left out.
  *
  *  Any leg may be missing a fact and none is guessed. The same facts give the same answer. Never throws. */
 // canon:1agfmv — Across legs all needed, strength is the weakest; across independent grounds, the strongest ground
