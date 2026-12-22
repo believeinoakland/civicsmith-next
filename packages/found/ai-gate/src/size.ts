@@ -1,6 +1,26 @@
 // What asking a list of items takes, before any is asked.
 
 import type { Item, Span } from "../contract.ts";
+import { NO_PASSAGE, PUT_RIGHT, READ_BEFORE, REFUSED, REQUESTED } from "./told.ts";
+import { CALLS_MOST, foundAs, openingWords, SEARCH_MOST, TOLD_BEFORE } from "./walk.ts";
+
+const longest = (lengths: readonly number[]): number => lengths.reduce((most, length) => Math.max(most, length), 0);
+
+/** The most that all the results of one asking's calls can come to: each passage found once and read once, and beside
+ *  that, for every call, the longest answer that shows nothing new. */
+function resultsMost({ held }: Item): number {
+  const found = JSON.stringify(held.map(foundAs)).length;
+  const read = held.reduce((sum, { id, title, text }) => sum + id.length + title.length + text.length + 4, 0);
+  const again = JSON.stringify(
+    held
+      .map(({ id }) => ({ passage: id }))
+      .sort((a, b) => b.passage.length - a.passage.length)
+      .slice(0, SEARCH_MOST),
+  );
+  return (
+    found + read + CALLS_MOST * longest([again, REFUSED, READ_BEFORE, NO_PASSAGE, REQUESTED].map((text) => text.length))
+  );
+}
 
 export function sizeOf(items: readonly Item[]): {
   readonly calls: Span;
@@ -10,19 +30,16 @@ export function sizeOf(items: readonly Item[]): {
   const calls = { low: 0, high: 0 };
   const characters = { low: 0, high: 0 };
   const pictures = { low: 0, high: 0 };
-  const length = (passages: Item["given"]): number =>
-    passages.reduce((sum, { id, title, text }) => sum + id.length + title.length + text.length + 6, 0);
   for (const item of items) {
-    const opening = item.told.length + JSON.stringify(item.tools).length + item.asked.length + length(item.given);
-    // An item with tools takes at least one call to read and one to answer; an interview, one for each thing asked.
-    const least = item.tools.length > 0 ? 2 : item.member !== null ? 5 : 1;
-    const script = Object.values(item.member ?? {}).join("").length;
-    const most = opening + length(item.held) + script;
     const { times, turns } = item;
-    calls.low += times * least;
+    const opening = item.told.length + JSON.stringify(item.tools).length + openingWords(item).length;
+    const said = longest(Object.values(item.member ?? {}).map((text) => TOLD_BEFORE.length + text.length));
+    // Every turn sends all before it again, and each adds the member's words or a request to put the answer right.
+    const added = (Math.max(said, PUT_RIGHT.length) * turns * (turns - 1)) / 2;
+    calls.low += times;
     calls.high += times * turns;
-    characters.low += times * least * opening;
-    characters.high += times * turns * most;
+    characters.low += times * opening;
+    characters.high += times * (turns * opening + (turns - 1) * resultsMost(item) + added);
     if (item.page !== null) {
       pictures.low += times;
       pictures.high += times * turns;

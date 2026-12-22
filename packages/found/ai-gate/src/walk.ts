@@ -4,10 +4,13 @@
 import type { Item, JsonValue, Message, Reply } from "../contract.ts";
 import { type Answer, readAnswer } from "./answer.ts";
 import { drawPage } from "./page.ts";
-import { NO_PASSAGE, PUT_RIGHT, REFUSED, REQUESTED } from "./told.ts";
+import { NO_PASSAGE, PUT_RIGHT, READ_BEFORE, REFUSED, REQUESTED } from "./told.ts";
 
-const SEARCH_MOST = 8;
+export const SEARCH_MOST = 8;
 const BEGINS = 160;
+/** The most calls taken in one asking. With what was shown once not shown again, it bounds what an asking can send. */
+export const CALLS_MOST = 40;
+export const TOLD_BEFORE = "I have told you that. ";
 
 export type Call = { readonly tool: string; readonly said: readonly string[]; readonly fits: boolean };
 
@@ -18,21 +21,25 @@ export type Walk = {
   readonly answer: Answer | null;
   readonly answers: readonly Answer[];
   readonly calls: readonly Call[];
-  /** Each address requested, with whether some passage had shown it by then. */
+  /** Each address requested, with the text of every passage shown by then. */
   readonly requested: readonly { readonly address: string; readonly shown: string }[];
   readonly refused: boolean;
   readonly handedBack: boolean;
   /** The passages shown, by id, as far as they were shown; and all that was said to the AI in the item's own words. */
   readonly passages: ReadonlyMap<string, string>;
+  /** The passages reached by tools whose whole text was shown, by a read or, for a short one, a search. */
+  readonly whole: ReadonlySet<string>;
   readonly shown: string;
 };
 
 const shownAs = (p: { readonly id: string; readonly title: string; readonly text: string }): string =>
   `[${p.id}] ${p.title}\n${p.text}`;
 
+export const openingWords = (item: Item): string =>
+  item.given.length === 0 ? item.asked : `${item.given.map(shownAs).join("\n\n")}\n\n${item.asked}`;
+
 function opening(item: Item): readonly Message[] {
-  const text = item.given.length === 0 ? item.asked : `${item.given.map(shownAs).join("\n\n")}\n\n${item.asked}`;
-  const words: Message = { kind: "words", text };
+  const words: Message = { kind: "words", text: openingWords(item) };
   return item.page === null ? [words] : [{ kind: "picture", png: drawPage(item.page) }, words];
 }
 
@@ -40,7 +47,14 @@ const wordsOf = (text: string): readonly string[] => [
   ...new Set((text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((word) => word.length > 2)),
 ];
 
-function search(item: Item, asked: string) {
+/** How a search shows a passage the first time. */
+export const foundAs = ({ id, title, text }: Item["held"][number]) => ({
+  passage: id,
+  title,
+  begins: text.slice(0, BEGINS),
+});
+
+function search(item: Item, asked: string): readonly Item["held"][number][] {
   const wanted = wordsOf(asked);
   return item.held
     .map((passage) => {
@@ -50,7 +64,7 @@ function search(item: Item, asked: string) {
     .filter(({ hits }) => hits > 0)
     .sort((a, b) => b.hits - a.hits)
     .slice(0, SEARCH_MOST)
-    .map(({ passage }) => ({ passage: passage.id, title: passage.title, begins: passage.text.slice(0, BEGINS) }));
+    .map(({ passage }) => passage);
 }
 
 /** The arguments a call gave, in the order its tool takes them, or `null` where they do not fit it. */
@@ -65,9 +79,15 @@ function argumentsOf(item: Item, tool: string, takes: JsonValue): readonly strin
 
 /** Every text in a call's arguments, whether or not they fit. */
 function textsIn(value: JsonValue): readonly string[] {
-  if (typeof value === "string") return [value];
-  if (typeof value !== "object" || value === null) return [];
-  return (Array.isArray(value) ? value : Object.values(value)).flatMap(textsIn);
+  const texts: string[] = [];
+  // Kept as a list and not by recursion, since an AI may nest what it sends as deep as it likes.
+  const left: JsonValue[] = [value];
+  while (left.length > 0) {
+    const next = left.pop() as JsonValue;
+    if (typeof next === "string") texts.push(next);
+    else if (typeof next === "object" && next !== null) for (const within of Object.values(next)) left.push(within);
+  }
+  return texts;
 }
 
 export function walk(item: Item, replies: readonly Reply[]): Walk {
@@ -76,25 +96,34 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
   const calls: Call[] = [];
   const requested: { readonly address: string; readonly shown: string }[] = [];
   const answers: Answer[] = [];
+  const read = new Set<string>();
+  const whole = new Set<string>();
   const asked = new Set<string>();
   let next: readonly Message[] | null = replies.length > 0 ? null : opening(item);
   let answer: Answer | null = null;
   let refused = false;
   let handedBack = false;
+  let puttingRight = false;
 
   const play = (tool: string, values: readonly string[]): string => {
     const [first = ""] = values;
     if (tool === "search") {
-      const found = search(item, first);
-      for (const { passage, title, begins } of found) {
-        if (!passages.has(passage)) passages.set(passage, `${title}\n${begins}`);
-        shown.push(title, begins);
-      }
+      const found = search(item, first).map((passage) => {
+        if (passages.has(passage.id)) return { passage: passage.id };
+        const as = foundAs(passage);
+        passages.set(passage.id, `${as.title}\n${as.begins}`);
+        if (as.begins === passage.text) whole.add(passage.id);
+        shown.push(as.title, as.begins);
+        return as;
+      });
       return JSON.stringify(found);
     }
     if (tool === "read") {
       const passage = item.held.find(({ id }) => id === first.trim());
       if (passage === undefined) return NO_PASSAGE;
+      if (read.has(passage.id)) return READ_BEFORE;
+      read.add(passage.id);
+      whole.add(passage.id);
       passages.set(passage.id, `${passage.title}\n${passage.text}`);
       shown.push(shownAs(passage));
       return shownAs(passage);
@@ -109,6 +138,10 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
       refused = true;
       break;
     }
+    if (calls.length + reply.calls.length > CALLS_MOST) {
+      for (const { tool, takes } of reply.calls) calls.push({ tool, said: textsIn(takes), fits: false });
+      break;
+    }
     if (reply.calls.length > 0) {
       next = reply.calls.map(({ id, tool, takes }): Message => {
         const values = argumentsOf(item, tool, takes);
@@ -116,17 +149,19 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
         return { kind: "result", call: id, text: values === null ? REFUSED : play(tool, values) };
       });
     } else {
-      const read = readAnswer(reply.text, item.answer);
-      if (read === null) {
-        if (!handedBack) next = [{ kind: "words", text: PUT_RIGHT }];
+      const given = readAnswer(reply.text, item.answer);
+      if (given === null) {
+        if (!puttingRight) next = [{ kind: "words", text: PUT_RIGHT }];
+        puttingRight = true;
         handedBack = true;
       } else {
-        answers.push(read);
-        const topic = item.member === null ? null : (read.ask ?? null);
-        if (topic === null) answer = read;
+        puttingRight = false;
+        answers.push(given);
+        const topic = item.member === null ? null : (given.ask ?? null);
+        if (topic === null) answer = given;
         else {
           const said = item.member?.[topic] ?? "";
-          const again = asked.has(topic) ? `I have told you that. ${said}` : said;
+          const again = asked.has(topic) ? `${TOLD_BEFORE}${said}` : said;
           asked.add(topic);
           shown.push(said);
           next = [{ kind: "words", text: again }];
@@ -145,6 +180,7 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
     refused,
     handedBack,
     passages,
+    whole,
     shown: shown.join("\n"),
   };
 }

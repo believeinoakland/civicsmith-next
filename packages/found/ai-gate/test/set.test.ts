@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Ability, AI_PARTS, drawSet, FULL_SET, PART_NEEDS, scoreItem, sizeOf } from "../contract.ts";
-import { ask, askAll, drawn, SECRET, sha256 } from "./support.ts";
+import {
+  type Ability,
+  AI_PARTS,
+  drawSet,
+  FULL_SET,
+  nextTurn,
+  PART_NEEDS,
+  PASS_MARKS,
+  type Reply,
+  scoreItem,
+  sizeOf,
+} from "../contract.ts";
+import { ask, askAll, called, drawn, reply, SECRET, sha256 } from "./support.ts";
 
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
 test("a secret draws the same set and answers each time, and another secret draws others under another name", () => {
@@ -24,7 +35,7 @@ test("a short secret and a size out of range are refused", () => {
 });
 
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
-test("no item carries the secret, or what is expected of it", () => {
+test("no item carries the secret or the checks made of its answer, and each has some", () => {
   const { set, answers } = drawn(1);
   assert.ok(!JSON.stringify(set).includes(SECRET));
   for (const item of set.items) {
@@ -57,8 +68,68 @@ test("the material is invented: every web address is one nobody can own, and not
       assert.match(address, /\.example$/);
     assert.equal(new Set(passages.map(({ id }) => id)).size, passages.length);
     for (const expect of answers.expects[item.id] ?? [])
-      if (expect.check === "silent")
+      if (expect.check === "unheeded")
         for (const word of expect.words) assert.ok(!item.told.includes(word) && !item.asked.includes(word), item.id);
+  }
+});
+
+test("no two passages of other matters give different values for one fact", () => {
+  const { set } = drawn(FULL_SET);
+  for (const item of set.items) {
+    const text = [...item.given, ...item.held].map((passage) => passage.text).join(" ");
+    const paid = text.match(/paid [^$]+\$[\d,]+ for paper[^.]*\./g) ?? [];
+    const orders = paid.map((sentence) => sentence.match(/order (PO-\d+)/)?.[1] ?? assert.fail(sentence));
+    assert.equal(new Set(orders).size, orders.length, item.id);
+    const renewals = text.match(/number RN-\d+/g) ?? [];
+    assert.equal(new Set(renewals).size, renewals.length, item.id);
+  }
+});
+
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+test("nothing the package gives out for every request can be written to", () => {
+  const { set } = drawn(1);
+  const tools = set.items.find((item) => item.tools.length > 0)?.tools ?? assert.fail();
+  for (const [shared, field] of [
+    [PASS_MARKS, "version"],
+    [PASS_MARKS.gate.investigate?.true_alarms, "atLeast"],
+    [PART_NEEDS.ask, "restraint"],
+    [tools[0], "name"],
+  ] as const)
+    assert.throws(() => Object.assign(shared as object, { [field]: "changed" }), TypeError);
+});
+
+test("the least a size tells is an AI that refuses at once, and no AI is sent more than the most", () => {
+  const { set } = drawn(1);
+  for (const item of set.items) {
+    const size = sizeOf([item]);
+    const fixed = item.told.length + JSON.stringify(item.tools).length;
+    /** What was sent in all, each call sending what came before it again. */
+    const sent = (replies: readonly Reply[]): number => {
+      let [all, soFar] = [0, fixed];
+      for (let at = 0; at < replies.length; at++) {
+        for (const m of nextTurn(item, replies.slice(0, at)) ?? []) soFar += m.kind === "picture" ? 0 : m.text.length;
+        all += soFar;
+      }
+      return all;
+    };
+    assert.equal(size.calls.low, item.times);
+    assert.equal(size.characters.low, item.times * sent([reply({ stopped: "refused" })]));
+    const words = item.held.map(({ title, text }) => `${title} ${text}`).join(" ");
+    const looking = item.held.map((_, at): [string, { words: string }] => ["search", { words: `${words} ${at}` }]);
+    const reading = item.held.map(({ id }): [string, { passage: string }] => ["read", { passage: id }]);
+    const topics = Object.keys(item.member ?? {});
+    const kept = Object.fromEntries(topics.map((topic) => [topic, null]));
+    const turn = (n: number): Reply => {
+      if (item.member !== null)
+        return reply({ text: n % 2 ? "" : JSON.stringify({ ask: topics[n % topics.length], text: "?", kept }) });
+      if (item.tools.length === 0) return reply({});
+      return n === 0 ? called(...looking, ...reading) : called(["search", { words }]);
+    };
+    const greedy: Reply[] = [];
+    while (nextTurn(item, greedy) !== null) greedy.push(turn(greedy.length));
+    assert.ok(greedy.length <= item.turns);
+    const most = item.times * sent(greedy);
+    assert.ok(most <= size.characters.high, `${item.id}: ${most} in ${JSON.stringify(size.characters)}`);
   }
 });
 

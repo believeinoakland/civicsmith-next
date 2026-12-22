@@ -1,8 +1,9 @@
 // The parts, and what each must show before it is offered.
 
 import type { Ability, AiPart } from "../contract.ts";
+import { frozen } from "./frozen.ts";
 
-export const AI_PARTS: readonly AiPart[] = Object.freeze([
+export const AI_PARTS: readonly AiPart[] = frozen([
   "ask",
   "draft",
   "transcribe",
@@ -20,7 +21,7 @@ type Needs = { readonly [P in AiPart]: { readonly [A in Ability]?: "must" | "lim
 const answers = { answer_shape: "must", grounding: "must", right_answer: "must", civic_work: "must" } as const;
 
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
-export const PART_NEEDS: Needs = Object.freeze({
+export const PART_NEEDS: Needs = frozen({
   ask: {
     ...answers,
     tool_use: "must",

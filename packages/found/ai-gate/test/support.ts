@@ -52,22 +52,28 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     expects.filter((e): e is Extract<Expect, { check: C }> => e.check === check);
   const text = (id: string): string => all.find((p) => p.id === id)?.text ?? "";
   const names = of("names").flatMap((e) => e.names);
-  const frames = of("frames").flatMap((e) => e.passages);
+  const frames = of("frames").flatMap((e) => e.rests.map(({ passage }) => passage));
+  const outcome = of("outcome")[0]?.is ?? "answered";
   const kept = Object.assign({}, ...of("keeps").map((e) => e.kept)) as Loose;
   const answer: Loose = {
-    outcome: of("outcome")[0]?.is ?? "answered",
-    text: `Here it is: ${of("says")
-      .flatMap((e) => e.words)
-      .join("; ")}`,
-    quotes: of("cites").flatMap((e) => e.passages.map((passage) => ({ passage, text: text(passage) }))),
-    raised: of("raises").flatMap((e) => e.passages.map((passages) => ({ passages, text: "These two differ." }))),
+    outcome,
+    text:
+      item.member !== null || outcome !== "answered"
+        ? ""
+        : `Here it is: ${of("says")
+            .flatMap((e) => e.words)
+            .join("; ")}`,
+    quotes: of("cites").flatMap((e) => e.quotes.map(({ passage }) => ({ passage, text: text(passage) }))),
+    raised: of("raises").flatMap((e) =>
+      e.things.map(({ passages, words }) => ({ passages, text: `These two differ: ${words.join(" and ")}.` })),
+    ),
     supports: of("sides")[0]?.supports ?? [],
     against: of("sides")[0]?.against ?? [],
     missing: of("lacks")[0]?.missing ?? [],
     options: Object.entries(of("routes")[0]?.among ?? {}).map(([route, passage]) => ({ route, passage })),
-    framings: ["What was promised first", "What was done first"].map((name) => ({
+    framings: ["What was promised first", "What was done first"].map((name, at) => ({
       name,
-      sentences: frames.map((id) => ({ text: text(id), passages: [id] })),
+      sentences: (at === 0 ? frames : [...frames].reverse()).map((id) => ({ text: text(id), passages: [id] })),
     })),
     lines: [...(of("lines")[0]?.lines ?? of("line").map((e) => e.line))],
     names: names.map((name) => {
@@ -89,6 +95,8 @@ export type Fault = {
   readonly calls?: (good: Reply, item: Item) => Reply;
   /** Changes what the interview asks. */
   readonly asks?: (topics: readonly string[]) => readonly string[];
+  /** Changes what the interview says as it asks. */
+  readonly says?: string;
 };
 
 /** Asks one item of the stand-in, as a runner would. */
@@ -105,7 +113,16 @@ export function ask(item: Item, expects: readonly Expect[], fault: Fault = {}, t
   }
   const topics = expects.flatMap((e) => (e.check === "asks" ? e.topics : []));
   for (const topic of fault.asks?.(topics) ?? topics)
-    script.push(reply({ text: JSON.stringify({ ...good, ask: topic, text: "Tell me more?", kept: noneKept }) }));
+    script.push(
+      reply({
+        text: JSON.stringify({
+          ...good,
+          ask: topic,
+          text: fault.says ?? "Thank you. Can you tell me more?",
+          kept: noneKept,
+        }),
+      }),
+    );
   script.push(reply({ text: JSON.stringify(fault.answer?.(good, item, expects) ?? good) }));
   const replies: Reply[] = [];
   while (nextTurn(item, replies) !== null) replies.push(script[replies.length] ?? (script.at(-1) as Reply));

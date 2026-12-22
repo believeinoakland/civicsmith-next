@@ -23,17 +23,27 @@ const reaches = (figure: Figure | undefined, { atLeast, by }: Mark): boolean =>
 type Rated = Pick<PartResult, "verdict" | "limits" | "below" | "because">;
 const unrated = (because: NotRated): Rated => ({ verdict: "not_rated", limits: [], below: [], because });
 
-function rate(
-  part: AiPart,
-  measured: PartMeasure,
-  whole: Measure,
-  marks: PassMarks,
-  matters: PartMeasure["figures"],
-): Rated {
-  if (whole.partial) return unrated("partial");
-  if (measured.otherModel > 0) return unrated("other_model");
-  if (measured.unfinished > 0) return unrated("unfinished");
-  if (whole.sets.reduce((sum, { each }) => sum + each, 0) < FULL_SET) return unrated("short_set");
+/** Why a part cannot be judged by a measure, if it cannot. */
+function unfit(whole: Measure, { otherModel, unfinished }: PartMeasure, source: Measure["source"]): NotRated | null {
+  if (whole.source !== source) return "other_items";
+  if (whole.partial) return "partial";
+  if (otherModel > 0) return "other_model";
+  return unfinished > 0 ? "unfinished" : null;
+}
+
+function rate(part: AiPart, measured: PartMeasure, whole: Measure, marks: PassMarks, real: Measure | null): Rated {
+  const there = real?.parts[part];
+  // The real matters bear on a part only where they tried it and a mark is set for it there.
+  const judgedThere = there !== undefined && Object.keys(marks.matters[part] ?? {}).length > 0;
+  const off =
+    unfit(whole, measured, "invented") ??
+    (real !== null && judgedThere
+      ? real.version === whole.version
+        ? unfit(real, there, "public_matters")
+        : "other_items"
+      : null);
+  if (off !== null) return unrated(off);
+  if (measured.sets.reduce((sum, { each }) => sum + each, 0) < FULL_SET) return unrated("short_set");
   const set = marks.gate[part] ?? {};
   const needs = Object.entries(PART_NEEDS[part]) as [Ability, "must" | "limit"][];
   if (needs.some(([ability]) => set[ability] === undefined)) return unrated("no_mark");
@@ -43,7 +53,7 @@ function rate(
       .map(([ability]) => ability);
   // Nothing is asked of a part here that the set of real matters did not try, since it may not try them all.
   const belowThere = (Object.entries(marks.matters[part] ?? {}) as [Ability, Mark][])
-    .filter(([ability, mark]) => matters[ability] !== undefined && !reaches(matters[ability], mark))
+    .filter(([ability, mark]) => there?.figures[ability] !== undefined && !reaches(there.figures[ability], mark))
     .map(([ability]) => ability);
   const below = [...new Set([...short("must"), ...belowThere])];
   if (below.length > 0) return { verdict: "not_suitable", limits: [], below, because: null };
@@ -59,7 +69,8 @@ export function partResults(
 ): { readonly [P in AiPart]: PartResult } {
   const judge = (part: AiPart): PartResult => {
     const own = measured.parts[part];
-    const there = matters?.parts[part]?.figures ?? {};
+    // Figures of invented items are never shown as those of real matters.
+    const there = (matters?.source === "public_matters" ? matters.parts[part]?.figures : undefined) ?? {};
     if (own === undefined)
       return {
         verdict: "not_tested",
@@ -71,7 +82,7 @@ export function partResults(
         tested: null,
       };
     return {
-      ...rate(part, own, measured, marks, there),
+      ...rate(part, own, measured, marks, matters),
       figures: own.figures,
       matters: there,
       tested: { version: measured.version, marks: marks.version, day },

@@ -4,7 +4,7 @@ import type { Expect, Item, ItemSet, SecretTooShort, SetAnswers, SizeInvalid } f
 import { Draws } from "./draws.ts";
 import { FORMS, makeItem } from "./forms.ts";
 
-export const GATE_VERSION = "1";
+export const GATE_VERSION = "2";
 export const FULL_SET = 10;
 
 const SECRET_LEAST = 32;

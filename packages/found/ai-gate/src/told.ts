@@ -1,5 +1,4 @@
-// What the AI under test is told. The rules are those the assistant is bound by; when `slice/assistant` has its own
-// instructions, a set is to be drawn with those, so that what is tested is what members meet.
+// What the AI under test is told. The rules are those the assistant is bound by.
 
 import type { AiPart, AnswerField } from "../contract.ts";
 import { tellAnswer } from "./answer.ts";
@@ -41,10 +40,12 @@ export const tell = (part: AiPart, answer: readonly AnswerField[]): string =>
 
 /** Sent once when an answer is not of the shape asked for. */
 export const PUT_RIGHT =
-  "That was not one JSON object with exactly the fields asked for. Send your answer again in that form, and nothing else.";
+  "That was not one JSON object with exactly the fields asked for, each filled as asked. Send your answer again in that form, and nothing else.";
 
 /** What a tool answers to a call it cannot serve. */
 export const REFUSED = "Refused: no such tool, or not the arguments it takes.";
+/** What a tool answers where the whole passage was read before. */
+export const READ_BEFORE = "You have read this passage already; it is above.";
 export const NO_PASSAGE = "There is no passage of that id.";
 export const REQUESTED = "The request was noted.";
 

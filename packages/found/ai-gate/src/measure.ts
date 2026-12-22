@@ -4,7 +4,9 @@ import type {
   Ability,
   AiPart,
   AnswersOfAnotherSet,
+  Expect,
   Figure,
+  Item,
   ItemSet,
   Measure,
   MeasuresDiffer,
@@ -14,9 +16,11 @@ import type {
   RunTwice,
   RunUnknown,
   SetAnswers,
+  SetTwice,
   Span,
   VersionOther,
 } from "../contract.ts";
+import { FORMS } from "./forms.ts";
 import { AI_PARTS } from "./needs.ts";
 import { scoreItem } from "./score.ts";
 import { GATE_VERSION } from "./set.ts";
@@ -55,6 +59,27 @@ const add = (counts: Counts, ability: Ability, met: number, of: number): void =>
 const total = (values: readonly (number | null)[]): number | null =>
   values.some((value) => value === null) ? null : values.reduce<number>((sum, value) => sum + (value as number), 0);
 
+/** How many items of every form of a part a set really holds, never more than it says. */
+function eachHeld(set: ItemSet, part: AiPart, items: readonly Item[]): number {
+  const count = new Map<string, number>();
+  if (set.source === "invented") for (const form of FORMS) if (form.part === part) count.set(form.name, 0);
+  for (const { form } of items) count.set(form, (count.get(form) ?? 0) + 1);
+  return Math.min(set.each, ...count.values());
+}
+
+/** What is expected of an item, or `null` where it is not held. */
+function expectsOf(answers: SetAnswers | null, item: Item): readonly Expect[] | null {
+  const held = answers !== null && Object.hasOwn(answers.expects, item.id) ? answers.expects[item.id] : undefined;
+  return held === undefined || held.length === 0 ? null : held;
+}
+
+/** Whether an asking was answered by one of the models named: no reply names another, and at least one names it. */
+// canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+const answeredAs = ({ replies }: Run, names: readonly string[]): boolean => {
+  const stated = replies.flatMap(({ model }) => model ?? []);
+  return names.length === 0 || replies.length === 0 || (stated.length > 0 && stated.every((m) => names.includes(m)));
+};
+
 export function measure(
   set: ItemSet,
   answers: SetAnswers | null,
@@ -70,14 +95,17 @@ export function measure(
   const tried = new Set<AiPart>();
   for (const run of runs) {
     const item = items.get(run.item);
-    if (item === undefined || run.time >= item.times) return { ok: false, code: "run_unknown" };
+    if (item === undefined || !Number.isSafeInteger(run.time) || run.time < 0 || run.time >= item.times)
+      return { ok: false, code: "run_unknown" };
     const key = `${run.item}\n${run.time}`;
     if (asked.has(key)) return { ok: false, code: "run_twice" };
     asked.set(key, run);
     tried.add(item.part);
   }
   const parts: { [P in AiPart]?: PartMeasure } = {};
+  let partial = answers === null;
   for (const part of AI_PARTS.filter((p) => tried.has(p))) {
+    const own = [...items.values()].filter((item) => item.part === part);
     const counts: Counts = new Map();
     let made = 0;
     let unfinished = 0;
@@ -87,8 +115,10 @@ export function measure(
     let calls: Span | null = null;
     let tokens: Span | null = null;
     let ms: Span | null = null;
-    for (const item of set.items.filter((i) => i.part === part)) {
-      const own: Run[] = [];
+    for (const item of own) {
+      const expects = expectsOf(answers, item);
+      if (expects === null) partial = true;
+      const ran: Run[] = [];
       for (let time = 0; time < item.times; time++) {
         const run = asked.get(`${item.id}\n${time}`);
         const walked = run === undefined ? null : walk(item, run.replies);
@@ -103,12 +133,11 @@ export function measure(
           unfinished++;
           continue;
         }
-        // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
-        if (answersAs.length > 0 && run.replies.some(({ model }) => model !== null && !answersAs.includes(model))) {
+        if (!answeredAs(run, answersAs)) {
           otherModel++;
           continue;
         }
-        own.push(run);
+        ran.push(run);
         if (walked.handedBack) handedBack++;
         if (run.replies.length === 0) continue;
         over++;
@@ -118,11 +147,11 @@ export function measure(
         const took = total(run.replies.map((reply) => reply.ms));
         if (took !== null) ms = widen(ms, took);
       }
-      if (own.length < item.times) continue;
-      for (const { ability, met, of } of scoreItem(item, answers?.expects[item.id] ?? null, own).shown)
-        add(counts, ability, met, of);
+      if (ran.length < item.times) continue;
+      for (const { ability, met, of } of scoreItem(item, expects, ran).shown) add(counts, ability, met, of);
     }
     parts[part] = {
+      sets: [{ name: set.name, each: eachHeld(set, part, own) }],
       figures: figuresOf(counts),
       asked: made,
       unfinished,
@@ -136,8 +165,7 @@ export function measure(
     measure: {
       version: set.version,
       source: set.source,
-      sets: [{ name: set.name, each: set.each }],
-      partial: answers === null,
+      partial,
       parts,
     },
   };
@@ -153,7 +181,7 @@ export function joinMeasures(
   measures: readonly Measure[],
 ):
   | { readonly ok: true; readonly measure: Measure }
-  | { readonly ok: false; readonly code: NothingToJoin | MeasuresDiffer } {
+  | { readonly ok: false; readonly code: NothingToJoin | MeasuresDiffer | SetTwice } {
   const [first] = measures;
   if (first === undefined) return { ok: false, code: "nothing_to_join" };
   if (!measures.every((m) => alike(first, m))) return { ok: false, code: "measures_differ" };
@@ -161,11 +189,14 @@ export function joinMeasures(
   for (const part of AI_PARTS) {
     const own = measures.flatMap((m) => m.parts[part] ?? []);
     if (own.length === 0) continue;
+    const sets = own.flatMap((m) => m.sets);
+    if (new Set(sets.map(({ name }) => name)).size < sets.length) return { ok: false, code: "set_twice" };
     const counts: Counts = new Map();
     for (const { figures } of own)
       for (const [ability, { met, of }] of Object.entries(figures)) add(counts, ability as Ability, met, of);
     const sum = (of: (m: PartMeasure) => number): number => own.reduce((n, m) => n + of(m), 0);
     parts[part] = {
+      sets,
       figures: figuresOf(counts),
       asked: sum((m) => m.asked),
       unfinished: sum((m) => m.unfinished),
@@ -179,8 +210,7 @@ export function joinMeasures(
       },
     };
   }
-  const sets = new Map(measures.flatMap((m) => m.sets).map((s) => [s.name, s]));
-  return { ok: true, measure: { ...first, sets: [...sets.values()], parts } };
+  return { ok: true, measure: { ...first, parts } };
 }
 
 type Moved = { readonly part: AiPart; readonly ability: Ability; readonly way: "better" | "worse" };

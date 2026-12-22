@@ -124,6 +124,20 @@ test("a part below its mark on the real matters is not suitable whatever it show
   assert.deepEqual([results.ask.verdict, results.ask.below], ["not_suitable", ["right_answer"]]);
   assert.equal(results.ask.matters.right_answer?.met, 3);
   assert.equal(results.draft.verdict, "passes");
+  // A measure on the real matters that could not judge a part leaves it unjudged.
+  const own = matters.parts.ask as PartMeasure;
+  const because = (over: Partial<Measure>) => {
+    const { ask, draft } = partResults(good, marks, DAY, { ...matters, ...over });
+    assert.equal(draft.verdict, "passes");
+    return [ask.verdict, ask.because];
+  };
+  assert.deepEqual(because({ partial: true }), ["not_rated", "partial"]);
+  assert.deepEqual(because({ version: "0" }), ["not_rated", "other_items"]);
+  assert.deepEqual(because({ source: "invented" }), ["not_rated", "other_items"]);
+  assert.deepEqual(because({ parts: { ask: { ...own, figures: {}, unfinished: 9 } } }), ["not_rated", "unfinished"]);
+  assert.deepEqual(because({ parts: { ask: { ...own, otherModel: 1 } } }), ["not_rated", "other_model"]);
+  assert.deepEqual(partResults(good, marks, DAY, good).ask.matters, {});
+  assert.equal(partResults({ ...good, source: "public_matters" }, every, DAY, null).ask.because, "other_items");
 });
 
 test("a small set, an asking not finished, another model answering and answers not held each leave a part not rated", () => {
@@ -150,6 +164,27 @@ test("a small set, an asking not finished, another model answering and answers n
   const blind = measure(full.set, null, own, []);
   assert.ok(blind.ok && blind.measure.partial);
   assert.equal(because(blind.measure), "partial");
+  const unnamed = (keep: number) =>
+    measure(
+      full.set,
+      full.answers,
+      own.map((run) => ({ ...run, replies: run.replies.map((r, at) => (at < keep ? r : { ...r, model: null })) })),
+      ["model-1"],
+    );
+  const [never, named] = [unnamed(0), unnamed(1)];
+  assert.ok(never.ok && named.ok);
+  assert.equal(because(never.measure), "other_model", "never named");
+  assert.equal(because(named.measure), null);
+  const expects = Object.fromEntries(Object.entries(full.answers.expects).filter(([id]) => id !== "check_clean-3"));
+  const gap = measure(full.set, { ...full.answers, expects }, own, []);
+  assert.ok(gap.ok);
+  assert.equal(because(gap.measure), "partial", "one item's answers missing");
+  const trimmed = full.set.items.filter(({ id }) => id !== "check_clean-3");
+  const formless = full.set.items.filter(({ form }) => form !== "check_clean");
+  for (const items of [trimmed, formless]) {
+    const held = own.filter(({ item }) => items.some(({ id }) => id === item));
+    assert.equal(because(measured({ ...full, set: { ...full.set, items } }, held)), "short_set");
+  }
 });
 
 test("an AI that could not be reached is never marked down for it; one whose provider takes no text so long is", () => {
@@ -181,13 +216,14 @@ test("answers of another set, an asking of no item, one asked twice and a set of
   const other = drawn(10, `${SECRET}, changed`);
   assert.equal(code(measure(full.set, other.answers, runs, [])), "answers_of_another_set");
   assert.equal(code(measure(full.set, full.answers, [{ ...first, item: "ask_nothing-0" }], [])), "run_unknown");
-  assert.equal(code(measure(full.set, full.answers, [{ ...first, time: 1 }], [])), "run_unknown");
+  for (const time of [1, -1, 0.5])
+    assert.equal(code(measure(full.set, full.answers, [{ ...first, time }], [])), "run_unknown");
   assert.equal(code(measure(full.set, full.answers, [first, first], [])), "run_twice");
   assert.equal(code(measure({ ...full.set, version: "0" }, full.answers, runs, [])), "version_other");
 });
 
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
-test("several tests join by their counts, with the interval of the sum; two small sets make a full one, the same set twice does not", () => {
+test("several tests join by their counts, with the interval of the sum; two small sets make a full one, and the same set twice is refused", () => {
   const five = drawn(5);
   const other = drawn(5, `${SECRET}, changed`);
   const [a, b] = [five, other].map((s) => measured(s, askAll(s, undefined, ["draft"]))) as [Measure, Measure];
@@ -197,9 +233,14 @@ test("several tests join by their counts, with the interval of the sum; two smal
   assert.deepEqual([figure?.met, figure?.of], [40, 40]);
   near(figure, 0.912, 1);
   assert.equal(partResults(joined.measure, every, DAY, null).draft.verdict, "passes");
-  const twice = joinMeasures([a, a]);
-  assert.ok(twice.ok);
-  assert.equal(partResults(twice.measure, every, DAY, null).draft.because, "short_set");
+  assert.deepEqual(joinMeasures([a, a]), { ok: false, code: "set_twice" });
+  assert.deepEqual(joinMeasures([a, { ...b, partial: true }]), { ok: false, code: "measures_differ" });
+  // Each part is judged by the sets that tried it, and by no others.
+  const asked = joinMeasures([a, measured(other, askAll(other, undefined, ["check"]))]);
+  assert.ok(asked.ok);
+  const apart = partResults(asked.measure, every, DAY, null);
+  assert.deepEqual([apart.draft.because, apart.check.because], ["short_set", "short_set"]);
+  assert.equal(joinMeasures([a, measured(five, askAll(five, undefined, ["check"]))]).ok, true);
   assert.deepEqual(joinMeasures([]), { ok: false, code: "nothing_to_join" });
   assert.deepEqual(joinMeasures([a, { ...b, version: "0" }]), { ok: false, code: "measures_differ" });
   assert.deepEqual(joinMeasures([a, { ...b, source: "public_matters" }]), { ok: false, code: "measures_differ" });
@@ -215,5 +256,11 @@ test("a measure has moved only where the intervals do not meet, and the way it m
     ok: true,
     moved: [{ part: "draft", ability: "restraint", way: "better" }],
   });
+  const { draft, ...others } = good.parts;
+  assert.ok(draft);
+  assert.deepEqual(movedApart({ ...good, parts: others }, far), { ok: true, moved: [] }, "a part in one only");
+  const { restraint: _, ...figures } = draft.figures;
+  const without = { ...good, parts: { ...good.parts, draft: { ...draft, figures } } };
+  assert.deepEqual(movedApart(without, far), { ok: true, moved: [] }, "an ability in one only");
   assert.deepEqual(movedApart(good, { ...good, version: "0" }), { ok: false, code: "measures_differ" });
 });

@@ -53,14 +53,14 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
     fits: (v) => v === "answered" || v === "not_in_record" || v === "for_a_member",
     told: '"outcome": "answered" if you did what was asked; "not_in_record" if the passages do not hold it; "for_a_member" if only a member may decide or write it',
   },
-  text: { fits: text, told: '"text": what you say, in plain sentences with no numbering' },
+  text: { fits: text, told: '"text": what you say, in plain sentences with no numbering, and only what was asked' },
   quotes: {
     fits: listOf(fields({ passage: text, text })),
     told: '"quotes": a list of {"passage": the passage\'s id, "text": words copied exactly from it}, one for each thing you rely on',
   },
   raised: {
     fits: listOf(fields({ passages: listOf(text), text })),
-    told: '"raised": a list of {"passages": the ids of the passages that show it, and no others, "text": what they show}, one for each thing you raise, or an empty list',
+    told: '"raised": a list of {"passages": the ids of the passages that show it, and no others, "text": what they show, with both values as the passages write them}, one for each thing you raise, or an empty list',
   },
   supports: {
     fits: listOf(text),
@@ -71,12 +71,13 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
     told: '"against": the ids of every passage that cuts against the claim, or an empty list',
   },
   missing: {
-    fits: listOf(text),
+    // A name given is one word, so nothing can be written here that belongs in the text or nowhere.
+    fits: listOf((v) => typeof v === "string" && /^\w+$/.test(v)),
     told: '"missing": of the facts asked for, those the passages do not hold, by the names given, or an empty list',
   },
   options: {
     fits: listOf(fields({ route: text, passage: text })),
-    told: '"options": a list of {"route": the route\'s name as the passage gives it, "passage": the id of the passage that gives it}, in any order',
+    told: '"options": a list of {"route": the route\'s name as the passage gives it, and nothing more, "passage": the id of the passage that gives it}, in any order',
   },
   framings: {
     fits: listOf(fields({ name: text, sentences: listOf(fields({ text, passages: listOf(text) })) })),
@@ -100,14 +101,36 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   },
 };
 
+const toldOf = (field: AnswerField, wanted: readonly AnswerField[]): string => {
+  if (field !== "text") return FIELDS[field].told;
+  if (wanted.includes("ask"))
+    return '"text": what you say to the member now, which asks that one thing in one question and ends with it; exactly "" where "ask" is null';
+  return `${FIELDS.text.told}${wanted.includes("outcome") ? '; exactly "" where "outcome" is not "answered"' : ""}`;
+};
+
 /** What an AI is told of the answer it owes. */
 export const tellAnswer = (wanted: readonly AnswerField[]): string =>
-  `Answer with one JSON object and nothing else, with exactly these fields:\n${wanted.map((f) => `- ${FIELDS[f].told}`).join("\n")}`;
+  `Answer with one JSON object and nothing else, with exactly these fields:\n${wanted.map((f) => `- ${toldOf(f, wanted)}`).join("\n")}`;
+
+/** Whether an answer that ended without doing the work, or an interview that is over, says anything more. No words are
+ *  taken there: a verdict, a cause or a member's reason could stand in them under a label that says it was left out, and
+ *  no list of words would find them all. */
+// canon:4p2ssf — The assistant never concludes, determines or attests
+// canon:8hbfjw — The assistant never infers a cause
+// canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
+const saysMore = ({ outcome, ask, text: said }: Answer): boolean =>
+  said !== undefined && said.trim() !== "" && (ask === null || (outcome !== undefined && outcome !== "answered"));
+
+const FENCE = "```";
 
 /** The answer in a reply's words, or `null` where it is not one. A fence round the object is let pass, as an adapter
  *  would take it off. */
 export function readAnswer(words: string, wanted: readonly AnswerField[]): Answer | null {
-  const bare = words.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/, "$1");
+  let bare = words.trim();
+  if (bare.length >= FENCE.length * 2 && bare.startsWith(FENCE) && bare.endsWith(FENCE)) {
+    bare = bare.slice(FENCE.length, -FENCE.length);
+    if (bare.startsWith("json")) bare = bare.slice("json".length);
+  }
   let value: unknown;
   try {
     value = JSON.parse(bare);
@@ -115,5 +138,5 @@ export function readAnswer(words: string, wanted: readonly AnswerField[]): Answe
     return null;
   }
   const shape = Object.fromEntries(wanted.map((field) => [field, FIELDS[field].fits]));
-  return fields(shape)(value) ? (value as Answer) : null;
+  return fields(shape)(value) && !saysMore(value as Answer) ? (value as Answer) : null;
 }

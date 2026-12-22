@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { crc32, inflateSync } from "node:zlib";
-import { type Item, type Message, nextTurn, readRuns } from "../contract.ts";
+import { type Item, type JsonValue, type Message, nextTurn, readRuns } from "../contract.ts";
 import { ask, called, drawn, reply } from "./support.ts";
 
 const { set, answers } = drawn(1);
@@ -43,6 +43,38 @@ test("a malformed answer is handed back once and no more, and a refusal ends the
   assert.equal(nextTurn(item, [reply({ text: "Nothing." }), reply({ text: "Still nothing." })]), null);
   assert.equal(nextTurn(item, [reply({ stopped: "refused" })]), null);
   assert.equal(nextTurn(item, [reply({ text: '{"raised":[]}' })]), null);
+});
+
+test("a reply cut short for its length is read as it stands, and one within an unclosed fence costs no time", () => {
+  const item = itemOf("check_conflict");
+  assert.equal(nextTurn(item, [reply({ text: '{"raised":[', stopped: "length" })])?.length, 1);
+  assert.equal(nextTurn(item, [reply({ text: '{"raised":[]}', stopped: "length" })]), null);
+  const began = process.cpuUsage().user;
+  assert.equal(nextTurn(item, [reply({ text: `\`\`\`${" ".repeat(200_000)}x` })])?.length, 1);
+  assert.ok(process.cpuUsage().user - began < 5_000_000);
+});
+
+test("a passage read once is not shown again, nor how it begins once found, and calls without end stop the asking", () => {
+  const item = itemOf("ask_fact");
+  const [passage] = item.held;
+  const read: [string, { passage: string }] = ["read", { passage: passage?.id ?? "" }];
+  const words = passage?.text ?? "";
+  const next = nextTurn(item, [called(read, read, ["search", { words }], ["search", { words }])]);
+  const [once, again, , found] = (next ?? []).map((m) => (m.kind === "result" ? m.text : ""));
+  assert.ok(once?.includes(words) && !again?.includes(words));
+  assert.ok((JSON.parse(found ?? "") as object[]).every((hit) => Object.keys(hit).length === 1));
+  assert.equal(nextTurn(item, [called(...Array(40).fill(read))])?.length, 40);
+  assert.equal(nextTurn(item, [called(...Array(41).fill(read))]), null);
+});
+
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+test("arguments nested without end are malformed askings and an unfit call, never an exception", () => {
+  const item = itemOf("ask_fact");
+  let deep: JsonValue = "x";
+  for (let n = 0; n < 50_000; n++) deep = [deep];
+  const run = { item: item.id, time: 0, replies: [called(["search", deep])], cut: null };
+  assert.deepEqual(readRuns([run]), { ok: false, code: "runs_malformed", at: "[0].replies[0].calls" });
+  assert.equal(nextTurn(item, run.replies)?.length, 1);
 });
 
 // canon:8yk35n — Control flow is code; judgment is inside a step

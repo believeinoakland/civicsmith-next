@@ -11,12 +11,13 @@ const orNull =
   (test: (value: unknown) => boolean) =>
   (value: unknown): boolean =>
     value === null || test(value);
-const isJson = (value: unknown): value is JsonValue =>
-  value === null ||
-  isText(value) ||
-  typeof value === "boolean" ||
-  Number.isFinite(value) ||
-  (Array.isArray(value) ? value.every(isJson) : isFields(value) && Object.values(value).every(isJson));
+/** How deep a call's arguments may be nested. The tools take plain texts, so what is deeper is no asking of these items. */
+const DEEPEST = 32;
+const isJson = (value: unknown, depth = 0): value is JsonValue => {
+  if (value === null || isText(value) || typeof value === "boolean" || Number.isFinite(value)) return true;
+  if (depth >= DEEPEST || typeof value !== "object") return false;
+  return (Array.isArray(value) ? value : Object.values(value)).every((within) => isJson(within, depth + 1));
+};
 
 const REPLY: { readonly [name in keyof Reply]: (value: unknown) => boolean } = {
   text: isText,

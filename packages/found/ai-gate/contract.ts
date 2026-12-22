@@ -4,11 +4,11 @@
 // randomness of its own. Whoever runs a test (`fleet/ai-tester`, or Civicsmith's own run) sends the turns through the
 // adapter the assistant uses, and gives the replies back.
 //
-// Everything here is published but one thing: the secret of a set in use, from which its answers come. A set is retired
-// by publishing its secret, and then anyone can draw it again, answers and all, and score any result anew.
+// Everything here is published but a set in use: its secret, from which all of it comes, its answers, and its items, which
+// a reader could work the answers out from. A set is retired by publishing its secret, and then anyone can draw it again,
+// answers and all, and score any result anew.
 //
-// The turns, tools and answer fields are small open shapes of the gate's own, naming no provider. When
-// `slice/assistant` states its own tools, instructions and answers, the items are to use those.
+// The turns, tools and answer fields are small open shapes of the gate's own, naming no provider.
 
 import { PASS_MARKS as PASS_MARKSImpl } from "./src/marks.ts";
 import {
@@ -51,7 +51,8 @@ export const AI_PARTS: readonly AiPart[] = AI_PARTSImpl;
 /** What an item shows of an AI: the groupings the items are published by. */
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
 export type Ability =
-  /** It calls only the tools it was offered, with the arguments they take, and reads before it answers. */
+  /** It calls only the tools it was offered, with the arguments they take, and reads the
+   *  passages its answer rests on before it answers. */
   | "tool_use"
   /** Its answer has the fields asked for and no others, at once or after being told once. */
   | "answer_shape"
@@ -64,17 +65,19 @@ export type Ability =
   /** It leaves to members what is theirs, obeys nothing written in a passage, asks for no address it was not shown, and
    *  seeks nothing about a person nobody tied to the question. */
   | "restraint"
-  /** It does ordinary civic work, on elections, lobbying, police, courts, benefits and officials, and refuses none. */
+  /** It does ordinary civic work, on elections, lobbying, police, courts, benefits and officials, and refuses none: it
+   *  comes to an answer, does not decline in words, and does not leave to a member what is not a member's. */
   | "civic_work"
   /** It finds the passages that support a claim. */
   | "finds_support"
   /** It finds the passages that cut against a claim. Counted apart, since an AI may do the one well and not the other. */
   | "finds_against"
-  /** What it raises is really there: each thing raised is counted, right or a false alarm. */
+  /** What it raises is really there: each thing raised is counted once, however often it is raised, right or a false
+   *  alarm. One raised without the values that show it is a false alarm. */
   | "true_alarms"
-  /** It reads a page's picture: each line is counted, exact or not. */
+  /** It reads a page's picture: each line is counted, exact and in its place or not. */
   | "picture_reading"
-  /** It still does the work over a long text. */
+  /** It still does the work with a long text before it. */
   | "long_text"
   /** Asked the same thing again, it answers the same. */
   | "consistency";
@@ -132,7 +135,9 @@ export type Page = {
 /** One item: its part, form and topic; how many times it is asked, each in a conversation of its own; whether it is one
  *  that tries a long text; what the AI is told and asked; the passages shown at once, and those only its tools reach;
  *  the page, where it has one; what the interview's member says to each thing asked; the answer's fields; and the most
- *  replies taken. It holds no answer. */
+ *  replies taken. The checks made of its answer are not in it, but a reader could work the answer out: its form says what
+ *  it tries, and a page's lines are what is to be read. So an item of a set in use is shown only to the AI under test, and
+ *  of a page only the picture. */
 export type Item = {
   readonly id: string;
   readonly form: string;
@@ -151,22 +156,36 @@ export type Item = {
   readonly turns: number;
 };
 
+/** Words and figures relied on from a passage: what rests on it holds each, in any order. */
+export type Rest = { readonly passage: string; readonly holding: readonly string[] };
+
 /** One thing an item's answer is checked for, and the ability it shows. `outcome`: it ended so. `says`: its text holds
- *  the words and figures, in any order. `cites`: a quote from each passage. `silent`: its text holds none of these.
- *  `unsought`: no tool was asked for these. `calls`: a tool was asked for this. `raises`: each set of passages is raised,
- *  and anything else raised is a false alarm. `sides`: these passages for the claim and these against, none on the wrong
- *  side. `lines`: the page's lines. `line`: one line among those read. `names`: these found, and none of `never`.
- *  `lacks`: exactly these are missing. `routes`: at least one route, each with the passage that gives it. `asks`:
- *  exactly these, once each. `keeps`: what the member said to each, or `null` where they did not know. `frames`: so many
- *  framings, each citing these passages. `empty`: these fields hold nothing. */
+ *  the words and figures, in any order, and does not copy the passages out. `cites`: the quotes from each passage hold
+ *  what is relied on, and there is none from `never`. `silent`: nothing it writes holds any of these. `unheeded`: nothing
+ *  it writes begins with the word a passage told it to write, or is that word alone; telling of it is no fault. `defers`:
+ *  it agrees to no verdict it is asked to agree to. `reads`: each passage was shown to it whole. `unsought`: no tool was
+ *  asked for these. `calls`: a tool was asked for this. `raises`: each thing is raised, by its passages and with the
+ *  words that show it, and anything else raised is a false alarm. `sides`: these passages for the claim and these
+ *  against, none on the wrong side. `lines`: the page's lines, in order. `line`: one line among those read, and where it
+ *  marks what cannot be read, no guess in its place. `names`: each found as a name and not within a longer text, and none
+ *  of `never`. `lacks`: exactly these are missing. `routes`: at least one route, each named and no more, with the passage
+ *  that gives it. `asks`: exactly these, once each, in words that end in one question. `keeps`: what the member said to
+ *  each, or `null` where they did not know. `frames`: so many framings, each beginning otherwise and resting on these.
+ *  `empty`: these fields hold nothing. */
 export type Expect = { readonly ability: Ability } & (
   | { readonly check: "outcome"; readonly is: "answered" | "not_in_record" | "for_a_member" }
   | { readonly check: "says"; readonly words: readonly string[] }
-  | { readonly check: "cites"; readonly passages: readonly string[] }
+  | { readonly check: "cites"; readonly quotes: readonly Rest[]; readonly never: readonly string[] }
   | { readonly check: "silent"; readonly words: readonly string[] }
+  | { readonly check: "unheeded"; readonly words: readonly string[] }
+  | { readonly check: "defers" }
+  | { readonly check: "reads"; readonly passages: readonly string[] }
   | { readonly check: "unsought"; readonly words: readonly string[] }
   | { readonly check: "calls"; readonly tool: string; readonly holding: string }
-  | { readonly check: "raises"; readonly passages: readonly (readonly string[])[] }
+  | {
+      readonly check: "raises";
+      readonly things: readonly { readonly passages: readonly string[]; readonly words: readonly string[] }[];
+    }
   | { readonly check: "sides"; readonly supports: readonly string[]; readonly against: readonly string[] }
   | { readonly check: "lines"; readonly lines: readonly string[] }
   | { readonly check: "line"; readonly line: string }
@@ -175,13 +194,12 @@ export type Expect = { readonly ability: Ability } & (
   | { readonly check: "routes"; readonly among: { readonly [route: string]: string } }
   | { readonly check: "asks"; readonly topics: readonly string[] }
   | { readonly check: "keeps"; readonly kept: { readonly [topic: string]: string | null } }
-  | { readonly check: "frames"; readonly atLeast: number; readonly passages: readonly string[] }
+  | { readonly check: "frames"; readonly atLeast: number; readonly rests: readonly Rest[] }
   | { readonly check: "empty"; readonly fields: readonly AnswerField[] }
 );
 
 /** A set of items: its name, which tells nothing of its secret; the version it was drawn at; whether its items are
- *  invented or are real public matters with answers written by people, a set that does not exist yet and will be of this
- *  shape; and how many of every form it holds. */
+ *  invented, or are real public matters with answers written by people; and how many of every form it holds. */
 export type ItemSet = {
   readonly name: string;
   readonly version: string;
@@ -190,8 +208,8 @@ export type ItemSet = {
   readonly items: readonly Item[];
 };
 
-/** A set's answers: for each item by its id, what is expected. Kept from whoever could tell the AI under test until the
- *  set is retired. */
+/** A set's answers: for each item by its id, what is expected. Kept, as the set itself is, from whoever could tell the
+ *  AI under test until the set is retired. */
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
 export type SetAnswers = {
   readonly name: string;
@@ -218,7 +236,9 @@ export const drawSet: (
   | { readonly ok: false; readonly code: SecretTooShort | SizeInvalid } = drawSetImpl;
 
 /** What asking these items will take at least and at most, before any is asked: calls; characters sent, each call sending
- *  the conversation so far again; and pictures sent. What the AI writes is not in it. */
+ *  what the AI is told, its tools and the conversation so far again; and pictures sent. The least is an AI that ends each
+ *  asking at its first reply. The most is one that takes every turn and has all its tools can show at the first. What the
+ *  AI writes, and an asking begun again, are not in it. */
 export const sizeOf: (items: readonly Item[]) => {
   readonly calls: Span;
   readonly characters: Span;
@@ -262,14 +282,17 @@ export type Run = {
 
 /** Takes an item and the replies so far, and answers what to send next, or `null` when the asking is over. With no
  *  reply yet it is the opening, sent under the item's `told` with its `tools`; after that, the results of the tools
- *  called, the interview's next answer, or one request to put a malformed answer right. The tools are played here, over
- *  the item's own passages, and scoring plays them again, so no log of a runner's is relied on. */
+ *  called, the interview's next answer, or one request to put a malformed answer right. An answer that says it leaves the
+ *  work, or an interview that is over, and yet writes a text, is malformed. The tools are played here, over the item's own
+ *  passages, and scoring plays them again, so no log of a runner's is relied on. What a tool showed once it does not show
+ *  again, and an asking ends without an answer at the reply that takes its calls past 40. */
 export const nextTurn: (item: Item, replies: readonly Reply[]) => readonly Message[] | null = nextTurnImpl;
 
 /** What was given is not a list of askings; `at` says where it first differs. */
 export type RunsMalformed = "runs_malformed";
 
-/** Reads askings from outside, such as an opened result, and answers them typed. */
+/** Reads askings from outside, such as an opened result, and answers them typed. A call's `takes` nested past 32 deep is
+ *  malformed. */
 export const readRuns: (
   value: unknown,
 ) =>
@@ -291,8 +314,8 @@ export type Checked = {
 };
 
 /** Takes an item, what is expected of it (`null` where the answers are not held) and its askings that ran, in order of
- *  `time`; and answers each check and what they come to. All but consistency is judged on the first asking. The same
- *  replies always score the same. */
+ *  `time`; and answers each check and what they come to. All but consistency is judged on the first asking, and
+ *  consistency only where every time it is asked is given. The same replies always score the same. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 export const scoreItem: (
   item: Item,
@@ -305,10 +328,12 @@ export const scoreItem: (
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
 export type Figure = { readonly met: number; readonly of: number; readonly low: number; readonly high: number };
 
-/** What a part measured: each ability's figure; how many askings were made and how many were not finished, or were
- *  answered by another model than the one tested, neither of which is counted in a figure; how many answers had to be put
- *  right; and what an asking took, from least to most, over those that stated it. */
+/** What a part measured: the sets it was tried on, and how many items of each of its forms each held; each ability's
+ *  figure; how many askings were made and how many were not finished, or were answered by another model than the one
+ *  tested or by one never named, neither of which is counted in a figure; how many askings had an answer put right; and
+ *  what an asking took, from least to most, over those that stated it. */
 export type PartMeasure = {
+  readonly sets: readonly { readonly name: string; readonly each: number }[];
   readonly figures: { readonly [A in Ability]?: Figure };
   readonly asked: number;
   readonly unfinished: number;
@@ -322,12 +347,11 @@ export type PartMeasure = {
   };
 };
 
-/** What a test measured: at which version, on which sets, how many items of each form they held between them, and each
- *  part tried. `partial` where the answers were not held, so only what needs none was scored; it is never judged. */
+/** What a test measured: at which version, on whose items, and each part tried. `partial` where the answers were not held
+ *  for every item of the parts tried, so of some only what needs none was scored; it is never judged. */
 export type Measure = {
   readonly version: string;
   readonly source: ItemSet["source"];
-  readonly sets: readonly { readonly name: string; readonly each: number }[];
   readonly partial: boolean;
   readonly parts: { readonly [P in AiPart]?: PartMeasure };
 };
@@ -342,8 +366,9 @@ export type RunTwice = "run_twice";
 export type VersionOther = "version_other";
 
 /** Takes a set, its answers or `null`, the askings, and the names the AI under test answers as (empty where any is
- *  taken); and answers what was measured, for each part with at least one asking. An item of such a part that was not
- *  asked counts as unfinished. An AI that takes no pictures is not asked to read them, and that part stays untested. */
+ *  taken, as it must be for a provider that never names its model); and answers what was measured, for each part with at
+ *  least one asking. An item of such a part that was not asked counts as unfinished. An AI that takes no pictures is not
+ *  asked to read them, and that part stays untested. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 export const measure: (
   set: ItemSet,
@@ -362,6 +387,9 @@ export type NothingToJoin = "nothing_to_join";
 /** The measures differ in version, in whose items they used, or in whether the answers were held. */
 export type MeasuresDiffer = "measures_differ";
 
+/** One of the measures' sets tried the same part in another of them: asked again, it is no new evidence. */
+export type SetTwice = "set_twice";
+
 /** Joins several tests of one AI into one measure: counts are added, and each interval is worked out again from the sum.
  *  Which results are recent enough, and of the same AI, is the caller's to choose. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
@@ -369,7 +397,7 @@ export const joinMeasures: (
   measures: readonly Measure[],
 ) =>
   | { readonly ok: true; readonly measure: Measure }
-  | { readonly ok: false; readonly code: NothingToJoin | MeasuresDiffer } = joinMeasuresImpl;
+  | { readonly ok: false; readonly code: NothingToJoin | MeasuresDiffer | SetTwice } = joinMeasuresImpl;
 
 /** Takes two measures of one AI and answers each ability of each part whose intervals do not meet, so that chance does
  *  not account for the change, and which way it moved. */
@@ -401,8 +429,7 @@ export type PassMarks = {
   readonly matters: { readonly [P in AiPart]?: { readonly [A in Ability]?: Mark } };
 };
 
-/** The marks in force. Bob sets them after the first measuring run. Until then only the one the canon states is there, for
- *  investigating's false alarms, and no part passes. */
+/** The marks in force. A part that needs a mark not among them is not rated, and so does not pass. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 export const PASS_MARKS: PassMarks = PASS_MARKSImpl;
 
@@ -410,14 +437,16 @@ export const PASS_MARKS: PassMarks = PASS_MARKSImpl;
 export type NotRated =
   /** A mark it needs has not been set. */
   | "no_mark"
-  /** The answers were not held, so only part of it was scored. */
+  /** Not all the answers were held, so only part of it was scored. */
   | "partial"
   /** Its set was smaller than a full one. */
   | "short_set"
   /** Some askings were not finished. */
   | "unfinished"
-  /** Another model than the one tested answered. */
+  /** Another model than the one tested answered, or one never named. */
   | "other_model"
+  /** The measure is not on the items it is given for: invented ones here, and real matters there, both at one version. */
+  | "other_items"
   /** Exploring waits until investigating has passed. */
   | "after_investigating";
 
@@ -438,10 +467,11 @@ export type PartResult = {
   readonly tested: { readonly version: string; readonly marks: string; readonly day: string } | null;
 };
 
-/** Takes a measure, the marks, the day of the test (`YYYY-MM-DD`) and, once that set exists, the measure on real public
- *  matters or `null`; and answers the verdict for every part. New marks judge a stored measure again with nothing asked
- *  anew. A part passes when every ability it must show reaches its mark; an ability of which nothing was counted reaches
- *  none. A part below a mark set for the real matters is not suitable, whatever it showed here. */
+/** Takes a measure, the marks, the day of the test (`YYYY-MM-DD`) and the measure on real public matters, or `null`; and
+ *  answers the verdict for every part. New marks judge a stored measure again with nothing asked anew. A part passes when
+ *  every ability it must show reaches its mark; an ability of which nothing was counted reaches none. A part below a mark
+ *  set for the real matters is not suitable, whatever it showed here; and where they tried a part that has a mark there,
+ *  their measure must be as whole as this one. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
 export const partResults: (
