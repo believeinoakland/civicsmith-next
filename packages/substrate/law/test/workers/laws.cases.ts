@@ -1,11 +1,13 @@
-// Listing laws: a page of the laws the viewer may see, by kind and issuer, in id order.
+// Listing laws: a page of the laws the viewer may see, by kind and issuer, in the order they were declared.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { laws } from "../../contract.ts";
 import { act, entity, norm, refusedWith, value, world } from "./support.ts";
 
 export const Cases = casesObject({
-  "a page of laws of every kind, in id order, each with its kind, citation and issuer; no other kind": async (s) => {
+  "a page of laws of every kind, in the order declared, each with its kind, citation and issuer; no other kind": async (
+    s,
+  ) => {
     const w = await world(s);
     const board = await entity(w);
     const bylaw = await norm(w);

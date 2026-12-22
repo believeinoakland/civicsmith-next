@@ -119,9 +119,11 @@ import {
 
 // ---- ids ----
 
-/** A norm's id kind: prefix `STD`, sequential, the old record's form, so every id already written stays valid. One
- *  sequence per year serves every kind, a restricted policy's included: a gap can tell a caller one was made, a stated
- *  limit. */
+/** A norm's id kind: prefix `STD`, opaque, so that no id, and no gap between two, tells a caller that a policy it may
+ *  not see was declared. The old record's form, a sequence and a slug, is still read and never written. An id orders
+ *  nothing: norms are listed in the order they were declared. */
+// canon:dcw5xt — An id carries no count and is never issued again
+// canon:a7ncz0 — The id grammar
 // canon:2g8cqe — A norm is a record object of its own type, with history, audit and export
 export const NORM_ID: IdKind<"STD"> = NORM_IDImpl;
 
@@ -443,10 +445,11 @@ export const registerLayer: (
  *
  *  A norm resting on anything the call may not see (a passage, an event, or a text kept inside the team) is left out
  *  whole and never counted, though `readNorm` answers it with that withheld. One look reads at most `FIND_SCAN_MAX`
- *  norms the call may see, in id order. What is recorded at a passage is answered from the norm's own passages and
- *  those of its portions and standing facts, each as the norm, a fact whose detail names anything the call may not see
- *  being left out too, with who recorded that passage first; a portion whose holder was not kept is not answered.
- *  A position is read only under the order it was made under. */
+ *  norms the call may see, in the order they were declared. What is recorded at a passage is answered from the norm's
+ *  own passages and those of its portions and standing facts, each as the norm, a fact whose detail names anything the
+ *  call may not see being left out too, with who recorded that passage first; a portion whose holder was not kept is
+ *  not answered. A position is read only under the order it was made under; one of a norm the call may not see is
+ *  refused as one never made. */
 // canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
 // canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
@@ -1709,7 +1712,8 @@ export const portionOf: (
 ) => Outcome<HeldPortion, NormUnknown | PortionUnknown> = portionOfImpl;
 
 /** Takes the handle, the call's context and a layer's kinds, and answers the norms of those kinds the context may
- *  see, after a position, at most 500, for a layer's own listings. */
+ *  see, in the order they were declared, after a position, at most 500, for a layer's own listings. A position is the
+ *  id of a norm the context may see; any other is `position_malformed`, a hidden norm's as one never issued. */
 export const normsOfKinds: (
   norms: Norms,
   ctx: CallContext,
@@ -1718,7 +1722,7 @@ export const normsOfKinds: (
 
 /** Takes filters (a kind, an instrument's key, a portion's path, a citation's text, each or `null`), a date at which
  *  only the norms in force are kept (or `null`), a position and a limit (at most 200), and answers a page of norms the
- *  viewer may see, in id order. */
+ *  viewer may see, in the order they were declared. A position is as `normsOfKinds` states it. */
 export const normsIn: Op<
   {
     readonly kind: string | null;

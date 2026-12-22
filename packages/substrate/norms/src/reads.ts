@@ -15,7 +15,7 @@ import { forceSeen, normFrom, portionFrom, portionRow, portionSeen, withNewer } 
 import { accept, refuse } from "./outcome.ts";
 import { calendarDate, text } from "./shapes.ts";
 import { NormsState } from "./state.ts";
-import { FORCE, NORM, PORTION } from "./tables.ts";
+import { FORCE, PORTION } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -72,20 +72,19 @@ export function portionOf(
 /** The most norms one page of a layer's listing holds. */
 const KINDS_PAGE_MAX = 500;
 
-/** Reads norms in id order after a position, keeping those the call may see and the filter admits, until the page and
- *  one past it are found. */
+/** Reads norms in the order they were declared after a place, keeping those the call may see and the filter admits,
+ *  until the page and one past it are found. */
 function pageOf(
   state: NormsState,
   ctx: CallContext,
-  read: (after: string) => readonly Row[],
-  after: string | null,
+  after: number,
   limit: number,
   keep: (row: Row) => boolean,
 ): { readonly items: readonly C.Norm[]; readonly next: string | null } {
   const kept: Row[] = [];
-  let cursor = after ?? "";
+  let cursor = after;
   for (;;) {
-    const batch = read(cursor);
+    const batch = state.declaredAfter(cursor, limit + 1);
     for (const row of batch) {
       if (state.normRow(ctx, row.id) === null || !keep(row)) continue;
       kept.push(row);
@@ -93,14 +92,14 @@ function pageOf(
     }
     const last = batch.at(-1);
     if (kept.length > limit || last === undefined) break;
-    cursor = text(last.id);
+    cursor = Number(last.write_order);
   }
   const page = kept.slice(0, limit);
   const items = page.map((row) => normFrom(state, ctx, row));
   return { items, next: kept.length > limit ? (items.at(-1)?.id ?? null) : null };
 }
 
-/** The norms of the layer's kinds the call may see, in id order. */
+/** The norms of the layer's kinds the call may see, in the order they were declared. */
 export function normsOfKinds(
   norms: C.Norms,
   ctx: CallContext,
@@ -111,20 +110,11 @@ export function normsOfKinds(
 > {
   const state = NormsState.of(norms).serve();
   if (!ask.kinds.every((kind) => state.kinds.has(kind))) return refuse("kind_unregistered");
-  if (ask.after !== null && state.rows(sql`SELECT id FROM ${NORM} WHERE id = ${ask.after}`).length === 0)
-    return refuse("position_malformed");
+  const after = ask.after === null ? 0 : state.placeAfter(ctx, ask.after);
+  if (after === null) return refuse("position_malformed");
   const limit = Math.min(Math.max(1, Math.trunc(ask.limit)), KINDS_PAGE_MAX);
   const kinds = new Set<string>(ask.kinds);
-  return accept(
-    pageOf(
-      state,
-      ctx,
-      (after) => state.rows(sql`SELECT * FROM ${NORM} WHERE id > ${after} ORDER BY id LIMIT ${limit + 1}`),
-      ask.after,
-      limit,
-      (row) => kinds.has(text(row.kind)),
-    ),
-  );
+  return accept(pageOf(state, ctx, after, limit, (row) => kinds.has(text(row.kind))));
 }
 
 /** The most norms one page of `normsIn` holds. */
@@ -141,7 +131,7 @@ export async function normsInRun(
 > {
   const args = parseNormsIn(given);
   if (!args.ok) return args;
-  const { kind, instrument, citation, at, after, limit } = args.value;
+  const { kind, instrument, citation, at, limit } = args.value;
   if (limit < 1 || limit > NORMS_PAGE_MAX) return refuse("arguments_malformed");
   let path: PortionPath | null = null;
   if (args.value.path !== null) {
@@ -151,8 +141,8 @@ export async function normsInRun(
   }
   if (kind !== null && !state.kinds.has(kind as C.NormKind)) return refuse("kind_unregistered");
   if (at !== null && !calendarDate(at)) return refuse("date_malformed");
-  if (after !== null && state.rows(sql`SELECT id FROM ${NORM} WHERE id = ${after}`).length === 0)
-    return refuse("position_malformed");
+  const after = args.value.after === null ? 0 : state.placeAfter(ctx, args.value.after);
+  if (after === null) return refuse("position_malformed");
   const needle = citation?.toLowerCase() ?? null;
   const keep = (row: Row) => {
     if (kind !== null && row.kind !== kind) return false;
@@ -163,16 +153,7 @@ export async function normsInRun(
     const answer = inForceOf(state, ctx, { norm: text(row.id) as C.NormId, path: null, date: at });
     return answer.ok && answer.value.answer === "in_force" && answer.value.version === row.id;
   };
-  return accept(
-    pageOf(
-      state,
-      ctx,
-      (from) => state.rows(sql`SELECT * FROM ${NORM} WHERE id > ${from} ORDER BY id LIMIT ${limit + 1}`),
-      after,
-      limit,
-      keep,
-    ),
-  );
+  return accept(pageOf(state, ctx, after, limit, keep));
 }
 
 /** An instrument's versions the call may see, oldest declared first. */

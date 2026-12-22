@@ -108,7 +108,7 @@ export const Cases = casesObject({
     assert.deepEqual(value(normOf(w.norms, w.ctx.bo, n.id)).held, { state: "text", text: [] });
   },
 
-  "normsOfKinds pages a layer's kinds in id order": async (s) => {
+  "normsOfKinds pages a layer's kinds in the order they were declared": async (s) => {
     const w = await world(s);
     const doc = captured(w);
     const a = await norm(w, { kind: "policy", citation: "HSO 4/21" }, doc);
@@ -182,6 +182,49 @@ export const Cases = casesObject({
       refusedWith(await list({ at: "2015-6-1" }), "date_malformed");
       refusedWith(await list({ after: "STD-2026-9999" }), "position_malformed");
       refusedWith(await list({ limit: 201 }), "arguments_malformed");
+    },
+
+  // canon:dcw5xt — An id carries no count and is never issued again
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "the pages of a listing go in the order of declaring, tell nothing of a hidden norm, and refuse its id as a position":
+    async (s) => {
+      const w = await world(s);
+      const [doc, secret] = [captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
+      const open: string[] = [];
+      const hidden: string[] = [];
+      for (let n = 0; n < 6; n += 1) {
+        open.push((await norm(w, { kind: "policy", citation: `HSO ${n}/21` }, doc)).id);
+        const over = { kind: "policy", citation: `HSO ${n}/22`, restrictedTo: [PROJECT_A] };
+        hidden.push((await norm(w, over, secret)).id);
+      }
+      const listings = {
+        normsIn: async (after: string | null, ctx = w.ctx.bo) =>
+          act(
+            w,
+            normsIn,
+            { kind: "policy", instrument: null, path: null, citation: null, at: null, after, limit: 2 },
+            ctx,
+          ),
+        normsOfKinds: async (after: string | null, ctx = w.ctx.bo) =>
+          normsOfKinds(w.norms, ctx, { kinds: ["policy"], after: after as never, limit: 2 }),
+      };
+      for (const [name, list] of Object.entries(listings)) {
+        const paged = async (ctx = w.ctx.bo) => {
+          const [ids, positions]: [string[], string[]] = [[], []];
+          for (let after: string | null = null; ; ) {
+            const read = value(await list(after, ctx));
+            ids.push(...read.items.map((one) => one.id));
+            if (read.next === null) return { ids, positions };
+            after = read.next as string;
+            positions.push(after);
+          }
+        };
+        assert.deepEqual(await paged(), { ids: open, positions: [open[1], open[3]] }, name);
+        const every = open.flatMap((id, n) => [id, hidden[n]]);
+        assert.deepEqual((await paged(w.ctx.ann)).ids, every, name);
+        for (const id of hidden) refusedWith(await list(id), "position_malformed", name);
+        assert.equal((await list(hidden[0] as string, w.ctx.ann)).ok, true, name);
+      }
     },
 
   // canon:3nfd2b — Norms that share an instrument key are its versions

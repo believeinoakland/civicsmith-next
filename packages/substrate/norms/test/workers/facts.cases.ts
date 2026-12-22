@@ -458,7 +458,7 @@ export const Cases = casesObject({
     const tables = TABLES.map((one) => (one === PORTION ? first : one));
     const own = value(bindPackage(store, { ...NORMS_PACKAGE, tables }));
     const passage = page("DOC-2026-0001", 1);
-    const [id, on] = ["NRF-2026-9001", "STD-2026-0001"];
+    const [id, on] = ["NRF-2026-9001", `STD-2026-${"a".repeat(16)}`];
     const attribution = { producedBy: { component: NORMS_PACKAGE.name, version: "0.0.9" }, actor: actor("bo") };
     value(
       transact(own, attribution, (tx) => {
@@ -466,11 +466,15 @@ export const Cases = casesObject({
         return append(tx, first, { id, norm: on, path: "1", passage: JSON.stringify(passage), requires: "[]" });
       }),
     );
-    // The same store under this release, its document and norm made with the ids the row names.
-    const w = await world(s);
+    // The same store under this release, its document and norm made with the ids the row names: the norm's is drawn
+    // of zeros, which draw the letter "a".
+    let zeros = false;
+    const w = await world(s, { draws: (bytes) => (zeros ? bytes.fill(0) : crypto.getRandomValues(bytes)) });
     const doc = captured(w);
     assert.equal(doc, passage.document);
+    zeros = true;
     const n = await norm(w, {}, doc);
+    zeros = false;
     assert.equal(n.id, on);
     const later = { norm: n.id, path: "2", passage: page(doc, 2), requires: [] };
     await wrote(w, holdPortion, later);

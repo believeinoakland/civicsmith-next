@@ -273,7 +273,7 @@ export async function correctProceedingRun(
 }
 
 /** A proceeding as read: its facet, its parties on the date (every party ever held where none is asked), and the
- *  judgments the call may see made in it, in id order. */
+ *  judgments the call may see made in it, in the order they were declared. */
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
 export async function readProceedingRun(
   state: JudgmentsState,

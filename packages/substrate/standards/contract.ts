@@ -232,7 +232,7 @@ export const readStandard: Op<
 > = readStandardImpl;
 
 /** Takes a designation as its issuer writes it (or `null`), an edition (or `null`), a position and a limit (at most
- *  200), and answers a page of the standards held, every edition its own norm. */
+ *  200), and answers a page of the standards held, every edition its own norm, in the order they were declared. */
 export const standardsByDesignation: Op<
   {
     readonly designation: string | null;
