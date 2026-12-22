@@ -70,6 +70,6 @@ Every finding of `capture2-verify.md` was checked against the code and the canon
 - **V7, fixed.** The archive's opening is refused while another holds a limited file of it. The same rule decides a team copy of the archive, `LimitedDocument.mayOpen` and `whoMayOpen`, which then names who holds the file. *Tradeoff:* if that member leaves without handing it back, the archive can't be opened; that is what `zfxwwe` says of the file.
 - **V8, fixed.** The ten re-wrapped comments of `kernel/authority` are as they were.
 
-**Contract changes:** in `intake/capture` alone, in comments, with no type changed: `NotTheReceiver`, `CannotHold`, `BroughtByAnother`, `MayOpen`, `openToTeam`, `handOver`, `limitToProjects`. No other package's contract uses them yet; `intake/file-safety` will read `whoMayOpen`, whose `nobody` now also covers a file the caller may not see.
+**Contract changes:** in `intake/capture` alone, in comments, with no type changed: `NotTheReceiver`, `CannotHold`, `BroughtByAnother`, `MayOpen`, `openToTeam`, `handOver`, `limitToProjects`. Of other contracts only `intake/file-safety`'s uses one, `NotTheReceiver`, and in the same sense (who could open the document now); it will read `whoMayOpen`, whose `nobody` now also covers a file the caller may not see.
 
 **One limit left:** once the original of a redacted copy is removed, only the copy's own arrival says who brought it in, which for an open copy is whoever approved it. The original's giver is not kept, since the original may have been removed as confidential.
