@@ -24,7 +24,7 @@ import { HUB_BOUND, neighboursOf, rederiveOf } from "./neighbours.ts";
 import { arisingRun, matchRun, occurrencesRun } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { linkRun, powersRun, usesRun } from "./powers.ts";
-import { acceptRun, openObligationsProposalsRun, proposeRun } from "./proposals.ts";
+import { acceptRun, openObligationsProposalsRun, proposeRun, setAsideObligationsProposalRun } from "./proposals.ts";
 import { obligationsOfRun, readRun } from "./reads.ts";
 import { ObligationsState } from "./state.ts";
 import { transitionsConsumer, transitionsRun } from "./transitions.ts";
@@ -106,6 +106,7 @@ export function startObligations(
     provide(D.proposeToObligations, proposeRun),
     provide(D.openObligationsProposals, openObligationsProposalsRun),
     provide(D.acceptObligationsProposal, acceptRun),
+    provide(D.setAsideObligationsProposal, setAsideObligationsProposalRun),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;

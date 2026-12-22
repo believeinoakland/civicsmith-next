@@ -42,7 +42,7 @@ import {
 } from "./shapes.ts";
 import { isMember, type KindInfo, type Layer, NormsState, ROLE_HUB_BOUND } from "./state.ts";
 import { OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
-import { type Taking, takeUp } from "./uptake.ts";
+import { type ProposalDecided, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -316,7 +316,7 @@ export async function writeRelationAs(
   ctx: CallContext,
   relation: C.RelationWrite,
   taking: Taking | null = null,
-): Promise<Outcome<C.Relation, RelationCodes | C.CitationRefused | C.ProposalAdopted, RelationDetail>> {
+): Promise<Outcome<C.Relation, RelationCodes | C.CitationRefused | ProposalDecided, RelationDetail>> {
   state.serve();
   return acted(state, ctx, taking, () => relationJudged(state, layer, ctx, relation, taking));
 }

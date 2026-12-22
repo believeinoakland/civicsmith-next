@@ -8,9 +8,11 @@ import {
   judgeUptake,
   newProposalId,
   type OpenProposal,
+  type ProposalSetAside,
   parseAcceptance,
   parseOpenProposalsAsked,
   parseProposed,
+  parseSettingAside,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -26,7 +28,7 @@ import { accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, shaKey, text, textOrNull } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
-import { type Taking, takeUp } from "./uptake.ts";
+import { putAside, type Taking, takeUp } from "./uptake.ts";
 import { judgeLintNote } from "./workbooks.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -173,7 +175,7 @@ export async function openAnalysisProposalsRun(
     position = Number(row.seq);
   }
   const rows = state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) AND (member IS NULL OR member = ${ctx.caller}) ORDER BY seq`,
+    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) AND (member IS NULL OR member = ${ctx.caller}) ORDER BY seq`,
   );
   const items: OpenProposal<AnalysisProposal>[] = [];
   for (const row of rows) {
@@ -205,7 +207,7 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-  if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
+  if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
   if ((row.member !== null && text(row.member) !== ctx.caller) || !suggestionsOn(state, ctx.caller))
     return refuse("proposal_unknown");
   const held = json<AnalysisProposal>(row.proposal);
@@ -306,4 +308,24 @@ function declaration(
     vintage: row.vintage === null ? null : json<JsonValue>(row.vintage),
     focus: row.focus === null ? null : text(row.focus),
   };
+}
+
+/** Sets a proposal aside as the member's own act, writing nothing it proposes: refused as its acceptance is where it is
+ *  not held, already decided, or names what the call may not see. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export async function setAsideAnalysisProposalRun(
+  state: AnalysisState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "proposal_unknown"> {
+  const args = parseSettingAside(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const [row] = state.rows(sql`SELECT member, proposal FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  if (row === undefined) return refuse("proposal_unknown");
+  if ((row.member !== null && text(row.member) !== ctx.caller) || !suggestionsOn(state, ctx.caller))
+    return refuse("proposal_unknown");
+  if (!(await seen(state, ctx, json<AnalysisProposal>(row.proposal)))) return refuse("proposal_unknown");
+  return state.transact(ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

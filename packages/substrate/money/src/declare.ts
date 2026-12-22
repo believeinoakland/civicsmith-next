@@ -28,6 +28,7 @@ import {
   parseAcceptance,
   parseOpenProposalsAsked,
   parseProposed,
+  parseSettingAside,
   type WorkKind,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
@@ -460,6 +461,11 @@ export const openMoneyProposals: typeof C.openMoneyProposals = lookOp("open_mone
 export const acceptMoneyProposal: typeof C.acceptMoneyProposal = authoredOp(
   "accept_money_proposal",
   parseAcceptance<C.MoneyProposal>,
+);
+
+export const setAsideMoneyProposal: typeof C.setAsideMoneyProposal = authoredOp(
+  "set_aside_money_proposal",
+  parseSettingAside,
 );
 
 /** The two kinds of work money asks for, each received by `proposeToMoney`: a fact read from a passage, and a fact's

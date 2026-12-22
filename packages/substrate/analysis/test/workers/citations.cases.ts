@@ -21,7 +21,8 @@ import {
   spotCheck,
   trialEvaluation,
 } from "../../contract.ts";
-import { act,
+import {
+  act,
   capture,
   captured,
   column,
@@ -30,11 +31,13 @@ import { act,
   refusedWith,
   requestId,
   spreadsheet,
+  UNCHECKED,
   value,
   type World,
   world,
   wrote,
-  YEAR, UNCHECKED } from "./support.ts";
+  YEAR,
+} from "./support.ts";
 
 const TERMS = { counts: "requests closed", population: null, definition: null, measuresOn: null };
 const ONE = { value: "1", sign: "+", precision: "exact" };

@@ -13,7 +13,7 @@ import {
 } from "@civicsmith/kernel-ops";
 import { type Edge, registerCheck, registerEdgeKind, registerRowKind } from "@civicsmith/kernel-record";
 import { parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
-import { parseAcceptance, parseProposed } from "@civicsmith/kernel-work";
+import { parseAcceptance, parseProposed, parseSettingAside } from "@civicsmith/kernel-work";
 import type { ConnectionKind, RegistrationRefused, ThemeProposal, Ties, TiesStart } from "../contract.ts";
 import { assertedRun, assertRun, connectionsOfRun, withdrawRun } from "./asserting.ts";
 import { HUB_BOUND, KINDS } from "./connections.ts";
@@ -52,6 +52,7 @@ import {
   proposeForTheme,
   readTheme,
   recordFileMemberships,
+  setAsideThemeProposal,
   systemRules,
   THEME_ID,
   themes,
@@ -73,6 +74,7 @@ import {
   placeRun,
   proposeRun,
   readThemeRun,
+  setAsideRun,
   themesRun,
   withdrawPlacementRun,
 } from "./themes.ts";
@@ -274,6 +276,13 @@ export function startTies(
       ops,
       acceptThemeProposal,
       served(parseAcceptance<ThemeProposal>, (ctx, args) => acceptRun(state, ctx, args)),
+      null,
+      null,
+    ),
+    provideOp(
+      ops,
+      setAsideThemeProposal,
+      served(parseSettingAside, (ctx, args) => setAsideRun(state, ctx, args)),
       null,
       null,
     ),

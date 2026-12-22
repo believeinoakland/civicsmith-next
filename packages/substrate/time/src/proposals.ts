@@ -7,9 +7,11 @@ import {
   judgeUptake,
   newProposalId,
   type OpenProposal,
+  type ProposalSetAside,
   parseAcceptance,
   parseOpenProposalsAsked,
   parseProposed,
+  parseSettingAside,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -45,7 +47,7 @@ import {
 } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { DATED_FACT, PROPOSAL } from "./tables.ts";
-import { type Taking, takeUp } from "./uptake.ts";
+import { putAside, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -204,7 +206,7 @@ export async function openTimeProposalsRun(
     position = Number(row.seq);
   }
   const rows = state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
   );
   const items: (OpenProposal<TimeProposal> & Unchecked)[] = [];
   for (const row of rows) {
@@ -252,8 +254,8 @@ export async function acceptTimeProposalRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const read = () => {
-    const [row] = state.rows(sql`SELECT proposal, uptake FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-    if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
+    const [row] = state.rows(sql`SELECT proposal, uptake, aside_by FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+    if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
     const held = json<TimeProposal>(row.proposal);
     if (!seen(state, ctx, held)) return refuse("proposal_unknown");
     const uptake = judgeUptake(TIME_WORK_KIND, args.value.taken);
@@ -354,4 +356,21 @@ function perform(
     "a proposal's uptake",
   );
   return accept(null);
+}
+
+/** Sets a proposal aside as the member's own act, writing nothing it proposes: refused as its acceptance is where it is
+ *  not held, already decided, or names what the call may not see. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export async function setAsideTimeProposalRun(
+  state: TimeState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<ProposalSetAside, "arguments_malformed" | "not_a_member" | "proposal_unknown"> {
+  const args = parseSettingAside(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  if (row === undefined || !seen(state, ctx, json<TimeProposal>(row.proposal))) return refuse("proposal_unknown");
+  return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

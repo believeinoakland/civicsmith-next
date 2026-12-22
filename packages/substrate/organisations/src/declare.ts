@@ -28,6 +28,7 @@ import {
   parseAcceptance,
   parseOpenProposalsAsked,
   parseProposed,
+  parseSettingAside,
   type WorkKind,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
@@ -595,6 +596,11 @@ export const openOrganisationsProposals: typeof C.openOrganisationsProposals = l
 export const acceptOrganisationsProposal: typeof C.acceptOrganisationsProposal = authoredOp(
   "accept_organisations_proposal",
   parseAcceptance<C.OrganisationsProposal>,
+);
+
+export const setAsideOrganisationsProposal: typeof C.setAsideOrganisationsProposal = authoredOp(
+  "set_aside_organisations_proposal",
+  parseSettingAside,
 );
 
 const workKind = (name: string) =>

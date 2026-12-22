@@ -12,7 +12,7 @@ import { accept, refuse } from "./outcome.ts";
 import { canonical, json } from "./shapes.ts";
 import type { NormsState } from "./state.ts";
 import { PLACE_UNDETERMINED, PROPOSAL } from "./tables.ts";
-import type { Taking } from "./uptake.ts";
+import { decidedBy, type ProposalDecided, type Taking } from "./uptake.ts";
 
 /** What the record judged of each passage, by the passage: the version of its document judged, and the bound at which
  *  whether that version holds it went unchecked, or `null`. */
@@ -130,19 +130,19 @@ export async function acted<T, Codes extends string, D extends object>(
   ctx: CallContext,
   taking: Taking | null,
   judge: () => Ready<T, Codes, D>,
-): Promise<Outcome<T, Codes | C.CitationRefused | C.ProposalAdopted, D>>;
+): Promise<Outcome<T, Codes | C.CitationRefused | ProposalDecided, D>>;
 export async function acted<T, Codes extends string, D extends object>(
   state: NormsState,
   ctx: CallContext,
   taking: Taking | null,
   judge: () => Ready<T, Codes, D>,
-): Promise<Outcome<T, Codes | C.CitationRefused | C.ProposalAdopted, D>> {
-  // A proposal another member took up in the wait is told as such, before what their act changed can refuse this one.
+): Promise<Outcome<T, Codes | C.CitationRefused | ProposalDecided, D>> {
+  // A proposal another member decided in the wait is told as such, before what their act changed can refuse this one.
   // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
-  const judgeNow = (): Ready<T, Codes | C.ProposalAdopted, D> =>
-    taking !== null && takenUp(state, taking.id)
-      ? (refuse("proposal_adopted") as Outcome<never, C.ProposalAdopted, D>)
-      : judge();
+  const judgeNow = (): Ready<T, Codes | ProposalDecided, D> => {
+    const already = taking === null ? null : decided(state, taking.id);
+    return already === null ? judge() : (refuse(already) as Outcome<never, ProposalDecided, D>);
+  };
   const judged: Judged = new Map();
   for (;;) {
     const now = judgeNow();
@@ -163,8 +163,10 @@ export async function acted<T, Codes extends string, D extends object>(
   }
 }
 
-const takenUp = (state: NormsState, id: string): boolean =>
-  state.rows(sql`SELECT id FROM ${PROPOSAL} WHERE id = ${id} AND adopted_as IS NOT NULL`).length > 0;
+function decided(state: NormsState, id: string): ProposalDecided | null {
+  const [row] = state.rows(sql`SELECT adopted_as, aside_by FROM ${PROPOSAL} WHERE id = ${id}`);
+  return row === undefined ? null : decidedBy(row);
+}
 
 /** Holds the passages of a norm, a fact or a proposal whose place could not be told; nothing where there are none. */
 export function holdUndetermined(tx: Transaction, subject: string, passages: C.PlaceUndetermined): void {

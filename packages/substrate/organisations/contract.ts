@@ -56,7 +56,9 @@ import type {
   Acceptance,
   OpenProposal,
   OpenProposalsAsked,
+  ProposalSetAside,
   Proposed,
+  SettingAside,
   WorkHold,
   WorkKind,
   WorkProposalId,
@@ -121,6 +123,7 @@ import {
   samePersonCandidates as samePersonCandidatesImpl,
   sectorsOf as sectorsOfImpl,
   seedOffices as seedOfficesImpl,
+  setAsideOrganisationsProposal as setAsideOrganisationsProposalImpl,
   setSector as setSectorImpl,
   sourceLinksOf as sourceLinksOfImpl,
   staffingAt as staffingAtImpl,
@@ -1691,7 +1694,7 @@ export const openOrganisationsProposals: Op<
   "look"
 > = openOrganisationsProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up, or it names something the caller may not see. */
+/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept, after
@@ -1717,6 +1720,19 @@ export const acceptOrganisationsProposal: Op<
   | HypothesesUnreadable,
   "authored"
 > = acceptOrganisationsProposalImpl;
+
+/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+ *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
+ *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
+ *  aside, or names something the caller may not see. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export const setAsideOrganisationsProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  "authored"
+> = setAsideOrganisationsProposalImpl;
 
 /** The three kinds of work organisations asks for, each received by `proposeToOrganisations`: a proposed person, a
  *  proposed line and a possible identity match. Taking one up never has a member vouch for a legal or authored

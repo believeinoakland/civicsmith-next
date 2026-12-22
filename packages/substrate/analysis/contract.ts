@@ -48,7 +48,9 @@ import type {
   OpenProposal,
   OpenProposalsAsked,
   OwnWordsRequired,
+  ProposalSetAside,
   Proposed,
+  SettingAside,
   WorkHold,
   WorkKind,
   WorkProposalId,
@@ -108,6 +110,7 @@ import {
   recordPatternGate as recordPatternGateImpl,
   recordSecondCheck as recordSecondCheckImpl,
   recordVisit as recordVisitImpl,
+  setAsideAnalysisProposal as setAsideAnalysisProposalImpl,
   spotCheck as spotCheckImpl,
   switchPattern as switchPatternImpl,
   tableValidOn as tableValidOnImpl,
@@ -1699,7 +1702,7 @@ export const openAnalysisProposals: Op<
   "look"
 > = openAnalysisProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up, it names something the caller may not see, the caller's own
+/** No proposal of that id is held, it is already taken up or set aside, it names something the caller may not see, the caller's own
  *  suggestions are off, or another member sent it. */
 export type ProposalUnknown = "proposal_unknown";
 
@@ -1739,3 +1742,16 @@ export const acceptAnalysisProposal: Op<
   | HypothesesUnreadable,
   "authored"
 > = acceptAnalysisProposalImpl;
+
+/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+ *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
+ *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
+ *  aside, or names something the caller may not see, or where the caller could not take it up, their suggestions being off or it being another member's. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export const setAsideAnalysisProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  "authored"
+> = setAsideAnalysisProposalImpl;

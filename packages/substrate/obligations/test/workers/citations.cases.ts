@@ -10,7 +10,8 @@ import {
   readObligation,
   reviseObligation,
 } from "../../contract.ts";
-import { act,
+import {
+  act,
   captured,
   day,
   declared,
@@ -18,14 +19,17 @@ import { act,
   fields,
   looked,
   norm,
+  OUTSIDE,
   page,
   refusedWith,
   requestId,
   STATUS,
+  UNCHECKED,
   value,
   type World,
   world,
-  wrote, OUTSIDE, UNCHECKED } from "./support.ts";
+  wrote,
+} from "./support.ts";
 
 const CLAUSE = "§ 12(1)";
 
@@ -37,7 +41,6 @@ const PLACES: Readonly<Record<string, (document: string) => Record<string, unkno
   "an exception": (d) => ({ exceptions: [{ words: "in a storm", cites: page(d) }] }),
   "a reported status": (d) => ({ reported: [{ status: STATUS, cites: page(d) }] }),
 };
-
 
 async function start(w: World) {
   return { clerk: await entity(w), n: await norm(w) };
@@ -120,9 +123,7 @@ export const Cases = casesObject({
       });
       w.fakes.holds.set(report, null);
       const id = await declared(w, cite);
-      const unsettled = [
-        { passage: page(report), ...UNCHECKED },
-      ];
+      const unsettled = [{ passage: page(report), ...UNCHECKED }];
       const versions = async () =>
         (await looked(w, readObligation, { obligation: id, at: "2026-03-01" })).versions.map(
           (one) => one.passagesUndetermined,

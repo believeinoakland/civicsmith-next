@@ -7,8 +7,7 @@ import { heldAndVisible } from "@civicsmith/kernel-record";
 import { askForWork, parseWorkProposalId } from "@civicsmith/kernel-work";
 import { walk } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  acceptThemeProposal,
+import { acceptThemeProposal,
   connectionKinds,
   declareTheme,
   placeInTheme,
@@ -16,8 +15,7 @@ import {
   readTheme,
   THEME_PLACEMENT_WORK,
   themes,
-  withdrawFromTheme,
-} from "../../contract.ts";
+  withdrawFromTheme, setAsideThemeProposal } from "../../contract.ts";
 import { act, actor, capture, onPage, refusedWith, value, type World, world } from "./support.ts";
 
 const D = (who: string) => ({ scale: "testimony", letter: "D", author: actor(who) });
@@ -421,6 +419,28 @@ export const Cases = casesObject({
       refusedWith(await accept(rejected), "proposal_unknown");
       assert.deepEqual(kept(rejected), ["hunch", "rejected", null]);
 
+      const again = (page: number) =>
+        act(
+          w,
+          proposeForTheme,
+          { request: null, proposal: { theme: theme.id, target: onPage(document, page), note: "maybe" } },
+          w.ctx.assistant,
+        );
+      const aside = (proposal: string, reason: string | null, ctx = w.ctx.ann) =>
+        act(w, setAsideThemeProposal, { proposal, reason }, ctx);
+      const wrong = await proposing(onPage(document, 8));
+      refusedWith(await aside(wrong, null, w.ctx.assistant), "assistant_fenced");
+      refusedWith(await aside(wrong, " "), "arguments_malformed");
+      const set = value(await aside(wrong, null, w.ctx.bo)).written;
+      assert.deepEqual(set, { proposal: wrong, by: "bo", at: set.at, reason: null });
+      assert.deepEqual(kept(wrong), ["hunch", "rejected", null]);
+      refusedWith(await accept(wrong), "proposal_unknown");
+      refusedWith(await aside(wrong, null), "proposal_unknown");
+      // Neither the one rejected nor the one set aside comes back with the next run; a member may still place it.
+      for (const page of [1, 8]) refusedWith(await again(page), "proposal_set_aside");
+      const placed = await act(w, placeInTheme, { theme: theme.id, target: onPage(document, 8), note: null });
+      assert.equal(value(placed).written.standing, "member");
+
       const whole = await proposing(onPage(document, 2));
       value(await accept(whole));
       refusedWith(await accept(whole), "proposal_unknown");
@@ -439,10 +459,11 @@ export const Cases = casesObject({
 
       const secret = await proposing(onPage(capture(w, { hidden: true }), 1));
       refusedWith(await accept(secret, null, w.ctx.bo), "proposal_unknown");
+      refusedWith(await aside(secret, null, w.ctx.bo), "proposal_unknown");
       refusedWith(await accept(secret, to(7), w.ctx.bo), "proposal_unknown");
       value(await accept(secret));
 
       const read = value(await act(w, readTheme, { theme: theme.id, limit: 10 }));
-      assert.deepEqual([read.members.length, read.hunches.length], [4, 0]);
+      assert.deepEqual([read.members.length, read.hunches.length], [5, 0]);
     },
 });

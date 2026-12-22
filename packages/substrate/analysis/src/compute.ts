@@ -19,13 +19,7 @@ import {
   type Undetermined,
 } from "@civicsmith/found-calc";
 import { bounds, type DateTime, localDay } from "@civicsmith/found-civil-time";
-import {
-  canonicalJson,
-  type JsonValue,
-  type Sha256Hex,
-  sha256,
-  startSha256,
-} from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import { binds, inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";

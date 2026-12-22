@@ -22,6 +22,7 @@ import {
   parseAcceptance,
   parseOpenProposalsAsked,
   parseProposed,
+  parseSettingAside,
   type WorkKind,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
@@ -518,6 +519,11 @@ export const openAnalysisProposals: typeof C.openAnalysisProposals = lookOp(
 export const acceptAnalysisProposal: typeof C.acceptAnalysisProposal = authoredOp(
   "accept_analysis_proposal",
   parseAcceptance<C.AnalysisProposal>,
+);
+
+export const setAsideAnalysisProposal: typeof C.setAsideAnalysisProposal = authoredOp(
+  "set_aside_analysis_proposal",
+  parseSettingAside,
 );
 
 /** The three kinds of work analysis asks for, each received by `proposeToAnalysis`. */

@@ -78,7 +78,7 @@ export const modelUses = (forces: readonly string[]): Readonly<Record<string, Mo
     purpose: "List the proposals about norms.",
     args: record("Which proposals.", {
       project: orNull(text("The project they were made for; null for those made for none.")),
-      state: word("Which are listed.", ["open", "adopted", "all"]),
+      state: word("Which are listed.", ["open", "adopted", "set_aside", "all"]),
       after,
       limit: limit(200),
     }),

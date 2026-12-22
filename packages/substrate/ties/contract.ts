@@ -36,7 +36,15 @@ import type {
   PackageDeclaration,
   PackageStore,
 } from "@civicsmith/kernel-store";
-import type { Acceptance, Proposed, WorkHold, WorkKind, WorkProposalId } from "@civicsmith/kernel-work";
+import type {
+  Acceptance,
+  ProposalSetAside,
+  Proposed,
+  SettingAside,
+  WorkHold,
+  WorkKind,
+  WorkProposalId,
+} from "@civicsmith/kernel-work";
 import type {
   AsJson,
   CitationRefused,
@@ -71,6 +79,7 @@ import {
   proposeForTheme as proposeForThemeImpl,
   readTheme as readThemeImpl,
   recordFileMemberships as recordFileMembershipsImpl,
+  setAsideThemeProposal as setAsideThemeProposalImpl,
   systemRules as systemRulesImpl,
   THEME_ID as THEME_IDImpl,
   THEME_PLACEMENT_WORK as THEME_PLACEMENT_WORKImpl,
@@ -755,16 +764,20 @@ export const THEME_PLACEMENT_WORK: WorkKind<ThemeAsk, ThemeProposal> = THEME_PLA
 
 /** Receives a proposal from the work route that did the asking's work, and holds it as a hunch at its target under its
  *  own new id, apart from membership, which a proposal never changes. One placement stands at a target: where one does
- *  already, it is answered as it is and nothing more is held. */
+ *  already, it is answered as it is and nothing more is held. One a member set aside or rejected at that target is not
+ *  proposed in the theme again, or each run would bring it back; a member may still place it. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const proposeForTheme: Op<
   Proposed<ThemeProposal>,
   Placement,
-  ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown,
+  ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | ProposalAside,
   "propose"
 > = proposeForThemeImpl;
 
-/** No proposal of that id stands as a hunch, whether none was held, it was taken up, or it was rejected; or it is of
+/** A member set aside or rejected a proposal of this very target in the theme. */
+export type ProposalAside = "proposal_set_aside";
+
+/** No proposal of that id stands as a hunch, whether none was held, it was taken up, or it was set aside or rejected; or it is of
  *  something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
@@ -779,6 +792,18 @@ export const acceptThemeProposal: Op<
   ArgumentsMalformed | CitationRefused | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode,
   "authored"
 > = acceptThemeProposalImpl;
+
+/** Takes a proposed placement and why, or `null` for no reason given, and sets it aside as the member's own act: the
+ *  hunch no longer stands and is never taken up, and it is kept with who set it aside, when and why. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export const setAsideThemeProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  "authored"
+> = setAsideThemeProposalImpl;
 
 /** Takes a theme, a target and a reason, and withdraws a membership (its placer alone; an administrator may not) or
  *  rejects a hunch (any member), the act kept. */

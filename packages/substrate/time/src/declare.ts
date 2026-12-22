@@ -22,6 +22,7 @@ import {
   parseAcceptance,
   parseOpenProposalsAsked,
   parseProposed,
+  parseSettingAside,
   type WorkKind,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
@@ -534,6 +535,11 @@ export const openTimeProposals: typeof C.openTimeProposals = lookOp("open_time_p
 export const acceptTimeProposal: typeof C.acceptTimeProposal = authoredOp(
   "accept_time_proposal",
   parseAcceptance<C.TimeProposal>,
+);
+
+export const setAsideTimeProposal: typeof C.setAsideTimeProposal = authoredOp(
+  "set_aside_time_proposal",
+  parseSettingAside,
 );
 
 /** The one kind of work time asks for: a proposal in time, received by `proposeToTime`. Taking one up never has a

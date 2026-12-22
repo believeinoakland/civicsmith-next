@@ -47,7 +47,9 @@ import type {
   Acceptance,
   OpenProposal,
   OpenProposalsAsked,
+  ProposalSetAside,
   Proposed,
+  SettingAside,
   WorkHold,
   WorkKind,
   WorkProposalId,
@@ -99,6 +101,7 @@ import {
   relateEvents as relateEventsImpl,
   rulesDue as rulesDueImpl,
   sequence as sequenceImpl,
+  setAsideTimeProposal as setAsideTimeProposalImpl,
   setStatus as setStatusImpl,
   setWhere as setWhereImpl,
   splitEvent as splitEventImpl,
@@ -1710,7 +1713,7 @@ export const openTimeProposals: Op<
   "look"
 > = openTimeProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up, or it names something the caller may not see. */
+/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept. An event,
@@ -1734,6 +1737,19 @@ export const acceptTimeProposal: Op<
   | ForeignCode,
   "authored"
 > = acceptTimeProposalImpl;
+
+/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+ *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
+ *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
+ *  aside, or names something the caller may not see. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export const setAsideTimeProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  "authored"
+> = setAsideTimeProposalImpl;
 
 // ---- the overdue scan's output ----
 

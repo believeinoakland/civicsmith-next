@@ -280,8 +280,8 @@ export const RECURRENCE = table(
   ]),
 );
 
-/** Every proposal received, held apart under its own id until a member takes it up; the request it answers (`null` for
- *  none); who proposed it and whether as machine work; and its uptake. */
+/** Every proposal received, held apart under its own id until a member takes it up or sets it aside; the request it answers (`null` for
+ *  none); who proposed it and whether as machine work; its uptake; and who set it aside, when and why. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
@@ -290,7 +290,7 @@ export const PROPOSAL = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, unchecked TEXT, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, unchecked TEXT, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
   ]),
 );
 

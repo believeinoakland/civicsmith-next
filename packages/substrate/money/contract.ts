@@ -51,7 +51,9 @@ import type {
   OpenProposal,
   OpenProposalsAsked,
   OwnWordsRequired,
+  ProposalSetAside,
   Proposed,
+  SettingAside,
   WorkHold,
   WorkKind,
   WorkProposalId,
@@ -97,6 +99,7 @@ import {
   recordDetectorGate as recordDetectorGateImpl,
   recordFact as recordFactImpl,
   STAGE_FAMILIES as STAGE_FAMILIESImpl,
+  setAsideMoneyProposal as setAsideMoneyProposalImpl,
   setFundType as setFundTypeImpl,
   setsOf as setsOfImpl,
   stateCheckParameter as stateCheckParameterImpl,
@@ -1379,7 +1382,7 @@ export const openMoneyProposals: Op<
   "look"
 > = openMoneyProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up, or it names something the caller may not see. */
+/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept: a fact
@@ -1413,3 +1416,16 @@ export const acceptMoneyProposal: Op<
   | ActStanding,
   "authored"
 > = acceptMoneyProposalImpl;
+
+/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+ *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
+ *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
+ *  aside, or names something the caller may not see. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export const setAsideMoneyProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  "authored"
+> = setAsideMoneyProposalImpl;

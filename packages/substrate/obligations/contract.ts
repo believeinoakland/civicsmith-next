@@ -38,7 +38,9 @@ import type {
   Acceptance,
   OpenProposal,
   OpenProposalsAsked,
+  ProposalSetAside,
   Proposed,
+  SettingAside,
   WorkHold,
   WorkKind,
   WorkProposalId,
@@ -87,6 +89,7 @@ import {
   reviseObligation as reviseObligationImpl,
   SOURCE_KINDS as SOURCE_KINDSImpl,
   setAgainst as setAgainstImpl,
+  setAsideObligationsProposal as setAsideObligationsProposalImpl,
   TRANSITION_CAUSES as TRANSITION_CAUSESImpl,
   transitionsOf as transitionsOfImpl,
   usesOfPower as usesOfPowerImpl,
@@ -1246,7 +1249,7 @@ export const openObligationsProposals: Op<
   "look"
 > = openObligationsProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up, or it names something the caller may not see. */
+/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and adopts the obligation as
@@ -1285,6 +1288,19 @@ export const acceptObligationsProposal: Op<
   | HypothesesUnreadable,
   "authored"
 > = acceptObligationsProposalImpl;
+
+/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+ *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
+ *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
+ *  aside, or names something the caller may not see. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export const setAsideObligationsProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | NotAMember | ProposalUnknown,
+  "authored"
+> = setAsideObligationsProposalImpl;
 
 /** The two kinds of work obligations asks for, each received by `proposeToObligations`: a proposed obligation (a duty or
  *  a prohibition) and a proposed power. Taking one up never has a member vouch for words the adoption does not judge.

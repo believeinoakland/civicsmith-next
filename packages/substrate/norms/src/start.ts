@@ -31,7 +31,13 @@ import {
 import { normFileReferences } from "./file-references.ts";
 import { inForceAtRun, inForceResolver } from "./inforce.ts";
 import { accept, refuse } from "./outcome.ts";
-import { acceptNormsProposalRun, proposalsRun, proposeToNormsRun, readProposalRun } from "./proposals.ts";
+import {
+  acceptNormsProposalRun,
+  proposalsRun,
+  proposeToNormsRun,
+  readProposalRun,
+  setAsideNormsProposalRun,
+} from "./proposals.ts";
 import { normsInRun, readNormRun, versionsOfRun } from "./reads.ts";
 import { relationsOfRun } from "./relations.ts";
 import { NormsState } from "./state.ts";
@@ -99,6 +105,7 @@ export function startNorms(
     provide(D.withdrawFact, withdrawFactRun),
     provide(D.proposeToNorms, proposeToNormsRun),
     provide(D.acceptNormsProposal, acceptNormsProposalRun),
+    provide(D.setAsideNormsProposal, setAsideNormsProposalRun),
     provide(D.readProposal, readProposalRun),
     provide(D.proposals, proposalsRun),
     provide(D.readNorm, readNormRun),

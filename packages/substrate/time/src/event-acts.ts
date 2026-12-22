@@ -81,12 +81,12 @@ async function attested<T, C extends string>(
   return judged.ok ? act(judged.value) : judged;
 }
 
-/** Runs the work, which refuses nothing, as one transaction in time's scope, attributed to the caller. */
-export function inTransaction<T>(
+/** Runs the work as one transaction in time's scope, attributed to the caller. */
+export function inTransaction<T, C extends string = never>(
   state: TimeState,
   ctx: CallContext,
-  work: (tx: Transaction) => Outcome<T, never>,
-): Outcome<T, never> {
+  work: (tx: Transaction) => Outcome<T, C>,
+): Outcome<T, C> {
   return transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, work);
 }
 

@@ -186,7 +186,7 @@ export function setView(state: MoneyState, ctx: CallContext, set: Row, at: Insta
   const latest = latestActs(state, ctx, id, at);
   const focus = textOrNull(set.focus);
   const proposed = state
-    .rows(sql`SELECT * FROM ${PROPOSAL} WHERE money_set = ${id} AND uptake IS NULL ORDER BY seq`)
+    .rows(sql`SELECT * FROM ${PROPOSAL} WHERE money_set = ${id} AND uptake IS NULL AND aside_by IS NULL ORDER BY seq`)
     .filter((row) => at === null || compareInstants(text(row.made_at) as Instant, at) <= 0)
     .filter((row) => seenRow(state, ctx, row.fact) !== null)
     .filter((row) => !decidedSince(latest, row))

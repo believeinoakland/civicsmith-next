@@ -3,8 +3,7 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import {
-  acceptAnalysisProposal,
+import { acceptAnalysisProposal,
   addWorkbook,
   calculationsOf,
   openAnalysisProposals,
@@ -12,8 +11,7 @@ import {
   readCalculation,
   readTable,
   readWorkbook,
-  registerSuggestionsReader,
-} from "../../contract.ts";
+  registerSuggestionsReader, setAsideAnalysisProposal } from "../../contract.ts";
 import {
   act,
   capture,
@@ -287,6 +285,17 @@ export const Cases = casesObject({
         [first],
       );
       refusedWith(await accept(own, { uptake: "as_proposed" }, w.ctx.bo), "proposal_unknown");
+      const aside = (proposal: string, reason: string | null, ctx = w.ctx.ann) =>
+        act(w, setAsideAnalysisProposal, { proposal, reason }, ctx);
+      const wrong = await send(types);
+      for (const unseen of [second, own]) refusedWith(await aside(unseen, null, w.ctx.bo), "proposal_unknown");
+      refusedWith(await aside(wrong, null, w.ctx.assistant), "assistant_fenced");
+      refusedWith(await aside(wrong, null, w.ctx.sessionless), "not_a_member");
+      refusedWith(await aside(wrong, " "), "arguments_malformed");
+      const kept = value(await aside(wrong, null, w.ctx.bo)).written;
+      assert.deepEqual(kept, { proposal: wrong, by: "bo", at: kept.at, reason: null });
+      refusedWith(await aside(wrong, null), "proposal_unknown");
+      refusedWith(await accept(wrong, { uptake: "as_proposed" }), "proposal_unknown");
       value(await accept(first, { uptake: "as_proposed" }, w.ctx.bo));
       assert.deepEqual(
         (await open()).map((one) => one.id),

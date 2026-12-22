@@ -6,7 +6,13 @@ import { parsePortionPath } from "@civicsmith/found-passages";
 import { type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { judgeUptake, newProposalId, parseProposed } from "@civicsmith/kernel-work";
+import {
+  judgeUptake,
+  newProposalId,
+  type ProposalSetAside,
+  parseProposed,
+  parseSettingAside,
+} from "@civicsmith/kernel-work";
 import type { CitedPassage, PositionMalformed } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { acted, holdUndetermined, type Ready, undeterminedOf } from "./cited.ts";
@@ -38,7 +44,7 @@ import {
 } from "./shapes.ts";
 import { fullySees, isMember, type NormsState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
-import type { Taking } from "./uptake.ts";
+import { decidedBy, type ProposalDecided, type Taking } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -253,7 +259,7 @@ function proposalSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
   );
 }
 
-/** A proposal as held, its adoption named only where the viewer may see what it made. */
+/** A proposal as held, with who set it aside where one did, its adoption named only where the viewer may see what it made. */
 function proposalFrom(state: NormsState, ctx: CallContext, row: Row): C.HeldProposal {
   const made = textOrNull(row.adopted_as);
   const madeSeen = made !== null && (state.normRow(ctx, made) !== null || factSeen(state, ctx, made) !== null);
@@ -266,6 +272,15 @@ function proposalFrom(state: NormsState, ctx: CallContext, row: Row): C.HeldProp
     at: text(row.made_at) as C.HeldProposal["at"],
     placeUndetermined: undeterminedOf(state, ctx, text(row.id)),
     adoptedAs: madeSeen ? (made as Id<string>) : null,
+    setAside:
+      row.aside_by === null
+        ? null
+        : {
+            proposal: text(row.id) as C.ProposalId,
+            by: text(row.aside_by) as ProposalSetAside["by"],
+            at: text(row.aside_at) as ProposalSetAside["at"],
+            reason: textOrNull(row.aside_reason),
+          },
   };
 }
 
@@ -331,7 +346,8 @@ export async function acceptNormsProposalRun(
   if (memberText(args.value.reason, REASON_MAX) === null) return refuse("text_malformed");
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || !proposalSeen(state, ctx, row)) return refuse("proposal_unknown");
-  if (row.adopted_as !== null) return refuse("proposal_adopted");
+  const already = decidedBy(row);
+  if (already !== null) return refuse(already);
   const uptake = judgeUptake(NORMS_WORK_KIND, args.value.taken);
   if (!uptake.ok) return refuse(uptake.code);
   const content =
@@ -425,6 +441,32 @@ export async function acceptNormsProposalRun(
   return accept({ made: made.value as Id<string> });
 }
 
+/** Sets a proposal aside as the member's own act, writing nothing it proposes. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export async function setAsideNormsProposalRun(
+  state: NormsState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<ProposalSetAside, C.ArgumentsMalformed | C.NotAMember | C.ProposalUnknown | ProposalDecided> {
+  const args = parseSettingAside(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const { proposal, reason } = args.value;
+  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${proposal}`);
+  if (row === undefined || !proposalSeen(state, ctx, row)) return refuse("proposal_unknown");
+  const already = decidedBy(row);
+  if (already !== null) return refuse(already);
+  const at = state.now();
+  return state.transact(ctx, (tx) => {
+    runIn(
+      tx,
+      sql`UPDATE ${PROPOSAL} SET aside_by = ${ctx.caller}, aside_at = ${at}, aside_reason = ${reason} WHERE id = ${proposal}`,
+    );
+    return accept({ proposal, by: ctx.caller, at, reason });
+  });
+}
+
 /** One proposal, answered as a proposal. */
 export async function readProposalRun(
   state: NormsState,
@@ -455,7 +497,7 @@ export async function proposalsRun(
   if (!args.ok) return args;
   const { project, after, limit } = args.value;
   const which = args.value.state;
-  if (which !== "open" && which !== "adopted" && which !== "all") return refuse("arguments_malformed");
+  if (!["open", "adopted", "set_aside", "all"].includes(which)) return refuse("arguments_malformed");
   if (limit < 1 || limit > PROPOSALS_PAGE_MAX) return refuse("arguments_malformed");
   let position = 0;
   if (after !== null) {
@@ -469,8 +511,8 @@ export async function proposalsRun(
       : state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE project = ${project} AND seq > ${position} ORDER BY seq`)
   ).filter((row) => {
     if (!proposalSeen(state, ctx, row)) return false;
-    const adopted = proposalFrom(state, ctx, row).adoptedAs !== null;
-    return which === "all" || (which === "adopted") === adopted;
+    const { adoptedAs, setAside } = proposalFrom(state, ctx, row);
+    return which === "all" || which === (setAside !== null ? "set_aside" : adoptedAs !== null ? "adopted" : "open");
   });
   const page = rows.slice(0, limit);
   const items = page.map((row) => proposalFrom(state, ctx, row));

@@ -9,7 +9,9 @@ import {
   type Acceptance,
   judgeUptake,
   newProposalId,
+  type ProposalSetAside,
   type Proposed,
+  type SettingAside,
   type Uptake,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
@@ -27,6 +29,7 @@ import type {
   PassageUnknown,
   Placement,
   PlacementAbsent,
+  ProposalAside,
   ProposalUnknown,
   TextMalformed,
   Theme,
@@ -191,14 +194,14 @@ function proposalOf(value: unknown): ThemeProposal | null {
 
 /** Holds a proposal as a hunch at its target, apart from membership: a membership standing there is answered as it
  *  is and never demoted; a hunch standing there is answered as it is, under the proposal that
- *  made it, so one target never shows two placements. */
+ *  made it, so one target never shows two placements; one a member set aside there is not held again. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 export async function proposeRun(
   state: TiesState,
   ctx: CallContext,
   args: Proposed<ThemeProposal>,
-): Answer<Placement, ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown> {
+): Answer<Placement, ArgumentsMalformed | CitationRefused | ThemeUnknown | PassageUnknown | ProposalAside> {
   const proposal = proposalOf(args.proposal);
   if (proposal === null) return refuse("arguments_malformed");
   if (themeRow(state, proposal.theme) === null) return refuse("theme_unknown");
@@ -206,10 +209,13 @@ export async function proposeRun(
   const judged = await mayCite(state, ctx, [proposal.target]);
   if (!judged.ok) return judged;
   const unchecked = heldBound(judged.value[0] ?? null);
-  return transact(state.store, state.attribution(ctx), (tx) => {
+  return transact(state.store, state.attribution(ctx), (tx): Outcome<Placement, ProposalAside> => {
     const targetKey = keyOf(proposal.target);
     const standing = standingAt(tx, proposal.theme, targetKey);
     if (standing !== null) return accept(placementOf(standing));
+    // Each run reads the same documents, so a placement a member set aside would come back with every one.
+    const aside = sql`SELECT 1 AS held FROM ${PLACEMENT} WHERE theme = ${proposal.theme} AND target_key = ${targetKey} AND standing = 'hunch' AND ended = 'rejected' LIMIT 1`;
+    if (runIn(tx, aside).length > 0) return refuse("proposal_set_aside");
     runIn(
       tx,
       sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, unchecked, standing, proposed_by, proposed_at, proposal_note, proposal, request) VALUES (${proposal.theme}, ${targetKey}, ${JSON.stringify(proposal.target)}, ${proposal.target.document}, ${unchecked}, 'hunch', ${ctx.caller}, ${state.now()}, ${proposal.note}, ${newProposalId(state.work)}, ${args.request})`,
@@ -278,6 +284,31 @@ export async function acceptRun(
       sql`UPDATE ${PLACEMENT} SET uptake = ${JSON.stringify(uptake)}, ended = 'taken_up', ended_by = ${ctx.caller}, ended_at = ${state.now()} WHERE seq = ${Number(hunch.seq)}`,
     );
     return accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, unchecked));
+  });
+}
+
+/** Sets a proposed placement aside as the member's own act: the hunch ends as rejected, with who, when and the reason
+ *  given or none. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+export async function setAsideRun(
+  state: TiesState,
+  ctx: CallContext,
+  { proposal, reason }: SettingAside,
+): Answer<ProposalSetAside, ArgumentsMalformed | NotAMember | ProposalUnknown> {
+  if (ctx.class !== "interface") return refuse("not_a_member");
+  const [hunch] = state.rows(
+    sql`SELECT seq, document FROM ${PLACEMENT} WHERE proposal = ${proposal} AND standing = 'hunch' AND ended IS NULL`,
+  );
+  if (hunch === undefined || !state.sees(ctx, text(hunch.document))) return refuse("proposal_unknown");
+  const at = state.now();
+  return transact(state.store, state.attribution(ctx), (tx) => {
+    runIn(
+      tx,
+      sql`UPDATE ${PLACEMENT} SET ended = 'rejected', ended_by = ${ctx.caller}, ended_at = ${at}, ended_reason = ${reason} WHERE seq = ${Number(hunch.seq)}`,
+    );
+    return accept({ proposal, by: ctx.caller, at, reason });
   });
 }
 

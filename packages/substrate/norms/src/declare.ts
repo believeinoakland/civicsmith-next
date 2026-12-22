@@ -28,6 +28,7 @@ import {
   declareWorkKind,
   type Proposed,
   parseProposed,
+  parseSettingAside,
   parseAcceptance as parseWorkAcceptance,
   type WorkKind,
 } from "@civicsmith/kernel-work";
@@ -359,6 +360,11 @@ export function parseAcceptance(input: unknown): Outcome<AcceptArgs, C.Arguments
 }
 
 export const acceptNormsProposal: typeof C.acceptNormsProposal = authoredOp("accept_norms_proposal", parseAcceptance);
+
+export const setAsideNormsProposal: typeof C.setAsideNormsProposal = authoredOp(
+  "set_aside_norms_proposal",
+  parseSettingAside,
+);
 
 export const parseReadProposal = parser<Args<typeof C.readProposal>>({ proposal: "text" });
 export const readProposal: typeof C.readProposal = lookOp("read_norm_proposal", parseReadProposal);

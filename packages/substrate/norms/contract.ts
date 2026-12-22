@@ -46,7 +46,9 @@ import type {
 import type {
   Acceptance,
   OwnWordsRequired,
+  ProposalSetAside,
   Proposed,
+  SettingAside,
   WorkHold,
   WorkKind,
   WorkProposalId,
@@ -90,6 +92,7 @@ import {
   recordImposition as recordImpositionImpl,
   recordKnownThrough as recordKnownThroughImpl,
   relationsOf as relationsOfImpl,
+  setAsideNormsProposal as setAsideNormsProposalImpl,
   versionsOf as versionsOfImpl,
   whomItBinds as whomItBindsImpl,
   withdrawFact as withdrawFactImpl,
@@ -1538,8 +1541,8 @@ export type NormsProposal =
     };
 
 /** A proposal as held: its id, the request it answers (`null` where it answers none), what it proposes, who proposed
- *  it, whether it is machine work, when, its passages whose place could not be told, and what it was adopted as (`null`
- *  while open). */
+ *  it, whether it is machine work, when, its passages whose place could not be told, what it was adopted as (`null` where
+ *  it was not, or the viewer may not see what it made), and who set it aside, when and why (`null` where none did). */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export type HeldProposal = {
   readonly id: ProposalId;
@@ -1550,6 +1553,7 @@ export type HeldProposal = {
   readonly at: Instant;
   readonly placeUndetermined: PlaceUndetermined;
   readonly adoptedAs: Id<string> | null;
+  readonly setAside: ProposalSetAside | null;
 };
 
 /** Takes a proposal arriving through `kernel/work`, and stores it apart under its own new id, replacing no other,
@@ -1577,6 +1581,9 @@ export const proposeToNorms: Op<
 /** The proposal is already adopted. */
 // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
 export type ProposalAdopted = "proposal_adopted";
+/** A member set the proposal aside, and one set aside is never taken up. */
+// canon:3c03sk — Proposal
+export type ProposalAside = "proposal_set_aside";
 /** A proposed norm with no captured text cannot be adopted as a measure until a member names its text. */
 // canon:z4fbdh — A proposal with no captured text is adopted as a measure only once a member names its text
 export type TextUnnamed = "text_unnamed";
@@ -1597,6 +1604,7 @@ export const acceptNormsProposal: Op<
   | NotAMember
   | ProposalUnknown
   | ProposalAdopted
+  | ProposalAside
   | TextUnnamed
   | OwnWordsRequired
   | KindUnregistered
@@ -1627,6 +1635,19 @@ export const acceptNormsProposal: Op<
   "authored"
 > = acceptNormsProposalImpl;
 
+/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+ *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
+ *  with who set it aside, when and why, which `readProposal` answers. Refused where the caller could not take the
+ *  proposal up, or it is already decided. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export const setAsideNormsProposal: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | NotAMember | ProposalUnknown | ProposalAdopted | ProposalAside,
+  "authored"
+> = setAsideNormsProposalImpl;
+
 /** No proposal has that id, or the viewer may not see it. */
 export type ProposalUnknown = "proposal_unknown";
 
@@ -1642,7 +1663,7 @@ export const readProposal: Op<
   "look"
 > = readProposalImpl;
 
-/** Takes a project or `null` (proposals made for none), a state (`open`, `adopted` or `all`), a position and a limit
+/** Takes a project or `null` (proposals made for none), a state (`open`, `adopted`, `set_aside` or `all`), a position and a limit
  *  (at most 50 by default, 200 at most), and answers a page of proposals the viewer may see as `readProposal` does;
  *  any other is neither listed nor counted. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project

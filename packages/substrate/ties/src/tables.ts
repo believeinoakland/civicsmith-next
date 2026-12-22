@@ -117,7 +117,7 @@ export const THEME = table(
  *  it stands as membership or a hunch, who placed it and who proposed it with their notes, the proposal it was held as
  *  a hunch under with the request that answered (both `null` where there was none) and how it was taken up, and how it
  *  ended (withdrawn, rejected, or, for a hunch whose content a member placed elsewhere, taken up) with who, when and,
- *  for the first two, why. At most one stands per theme and target. */
+ *  for the first two, why, or `null` where a hunch was set aside with no reason given. At most one stands per theme and target. */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const PLACEMENT = table(
