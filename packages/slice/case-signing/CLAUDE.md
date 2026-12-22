@@ -30,11 +30,11 @@ Ten rules a change must keep.
 2. No file is carried for a case that waits for its time, nor before the signing is recorded.
 3. `publishEdition` is reached from one place, for the act and the consumer alike.
 4. The published record alone says that an edition is out. What follows is done after it and found again there; nothing here marks an edition published before it is.
-5. A signing that was stopped or canceled never publishes, whatever arrives late. A `SigningRef` is good once.
+5. A signing that was stopped or canceled never publishes, whatever arrives late. A `SigningRef` is good once, and a `SigningStamp` until anything of the signing changes.
 6. The consumer calls `slice/case-preparation` under the signer's own context, made as away, and `slice/publication` under the scheduler's. It makes the signer's for no other work.
-7. What can't be read is tried again, never passed, for `PUBLISHING_TRIED_HOURS`. What changed stops it at once.
+7. What can't be read, and a file being destroyed, is tried again, never passed, for `PUBLISHING_TRIED_HOURS`. What changed stops it at once. A stake `showStake` couldn't read is tried until it is shown.
 8. A signature not yet public leaves by no read, item, log or export.
-9. What is held to be linked is told by nothing: no read, count, item or log line.
+9. What is held to be linked is told by nothing: no read, count, item or log line. What tells of a source is told only to an owner who may read all of the case.
 10. No words of a case, a source or a member are kept: codes, ids, digests and dates alone.
 
 ## Dependencies

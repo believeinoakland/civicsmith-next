@@ -13,7 +13,7 @@ Written 22 December 2026 (harvest map §6 items 82, 208, 243, 309-367; survey E 
 2. One confirmation signs the edition, its findings and their evidence, and the owner sees first exactly what is signed (`28se92`, `g3tgmx`).
 3. The checks are made before there is anything to sign, and a missing key is told then (`k69p2v`, `cg6zej`).
 4. A set time is a local date and time. At it everything is checked again; if anything changed it isn't published, once, and the owners are told (`rab5ae`, `e4yyk8`). It is never early, and late rather than never (`f354y7`).
-5. A litigation hold on the case or its project stops what is published by schedule (`rab5ae`, `rtryvj`). It doesn't stop publishing at once.
+5. A litigation hold on the case, its project or anything the case carries stops what is published by schedule (`rab5ae`, `rtryvj`, `zvg7vw`; T7). It doesn't stop publishing at once.
 6. A withdrawal waiting in the inbox stops the publishing, a scheduled one included (`jp8djv`).
 7. Open requests for comment are shown, one line each, and hold nothing back (`havbwy`).
 8. Who signed is kept for members; the public sees the key (`2dg6xp`; `publication.md` 5).
@@ -36,6 +36,12 @@ Written 22 December 2026 (harvest map §6 items 82, 208, 243, 309-367; survey E 
 23. **The time of signing is public by its day alone where the hour would tell when an unnamed source's material was in** (`tk2hrm`). Setting the case to publish the next day helps nothing if the page then says that it was signed at 3 pm on the first. *Against:* a reader is told less exactly when it was signed.
 24. **No reason is asked for moving or canceling.** *Against:* the other owners aren't told why.
 25. **Nothing here can be expunged,** since no words are kept. *Against:* the stop says which check failed and never what it found; an owner reads that afresh.
+
+26. **Moving or canceling is refused when the signing changed since it was shown** (`SigningStamp`; `343836`). *Against:* an owner who acts from an old page reads again.
+27. **An owner is warned when a set time falls on the UTC day an unnamed source's material came in** (`hourToldUntil`, `tellsHour`; `tk2hrm`), which in Oakland runs to 4 or 5 pm on the local day. Nothing is refused. *Against:* one more warning, and "the next day" is not always enough.
+28. **Whether a thing tells of a source is read only by an owner who may read all of the case** (`yt47r5`). *Against:* another member can't see why something was kept back.
+29. **A team's stake that can't be read holds no edition back:** the signed text states it (`rhyyaf`), and the public page shows it once it can. *Against:* that page may lack it for a while.
+30. **Both items leave by the general "resolve",** and offer the acts. *Against:* an owner can put a stopped case away without acting.
 
 ### Truly Bob's
 None found. To tell him in a line: the contract has publishing at a set time, though item 82, his, put its building after the beta. Later entries lean on it: an owner whose unnamed source's material came in today is told to publish the next day (`tk2hrm`, item 363 (4) (a)). When its code goes in stays his (item 313).
@@ -61,7 +67,7 @@ None found. To tell him in a line: the contract has publishing at a set time, th
 | `slice/publication`, `slice/public-read` | `SignedAct.signedAt` as an instant or a day (`CaseMoment`), shown as given; `signing_misdated` judged by the day | 23, for a case with an unnamed source |
 | `kernel/credentials` | `AwayCredentials` says "and no other": it is given to this package too, to go on with what a member signed | `case-publishing` |
 | `intake/sources` | `attributionOf` for a member away (asked by `case-preparation.md`) | a set time, and a large case |
-| `slice/projects` | `thinkingOf` takes the materials whose source the case being composed withholds, and passes them to `OpenedReader.tellsOfSource`. Until then a judgment can't be held against the case being made, and with nothing published all that wasn't judged stays back | a first case opened to the public with an unnamed source |
+| `slice/projects` | `thinkingOf` takes the materials whose source the case being composed withholds, and passes them to `OpenedReader.tellsOfSource`. Until then a judgment can't be held against the case being made, so the reader answers that everything tells of a source, whatever was judged | any opening of a project's thinking, to the team or to the public: all of it stays back |
 | `kernel/authority` | a project's stake, read for no caller (asked by `projects.md`) | `showStake` |
 
 **Smaller**
@@ -70,11 +76,12 @@ None found. To tell him in a line: the contract has publishing at a set time, th
 |---|---|
 | `slice/inquiry` | the question one was divided from, and those beside it, by question and for no caller. Until then taken from `chainOf` |
 | `slice/looks` | the authority `ratification` is filled by nobody: no look is made at signing (T3) |
+| `slice/projects` | whether a project's stake can be read, asked before the commit, so that 29 is seldom met |
 | `slice/case-preparation` | `prepareCase` over a case signed and waiting voids it. The screen joins `signings`; nothing below can say it |
 | `kernel/store` | removing a published file that nothing names (asked by `publication.md`) |
 
 **What the packages above and beside do**
-- The package that keeps litigation holds: `registerHolds`, answering at once, for a project and for a case.
+- The package that keeps litigation holds: `registerHolds`, answering at once whether a hold covers the project, the case or anything it carries (`focusOf` of `kernel/record` gives the projects of a document).
 - `slice/action`: `registerOpenRequests`.
 - `slice/network` and `slice/docket` need nothing: a week opens, and a newer edition is owed, from publication's own feed.
 - The root: gives `confirmPassword`, `away`, and `zone` (`found/jurisdictions`' `governingZone` over `kernel/instance`); binds `CASE_SIGNING_ITEMS`; starts this after `slice/case-preparation`.
@@ -90,6 +97,7 @@ None found. To tell him in a line: the contract has publishing at a set time, th
 - **T4. `6b2qe8`** doesn't name a set time, nor what would tell of a source. *Recommend:* add both, and link `28se92` and `rab5ae`'s neighbors by `wmxcpj`, which it has.
 - **T5. `cg6zej`, "Ask an owner to sign"** has no entry of its own. *Recommend:* a rule beside `pgs9qk`: a member who has joined may ask the owners to sign a draft.
 - **T6. `syxd9g`** lets a participant or the founder deliver a case. *Read:* a limit, which 11 keeps within. *Recommend:* leave it.
+- **T7. `rab5ae` names a hold on the case or its project; `rtryvj` says nothing named in a hold is published on a schedule,** and `zvg7vw` lets one stand on an action or an entry. *Read:* the wider, `rtryvj`. *Recommend:* add to `rab5ae` "or on anything the case carries".
 
 ## Provisional
 
