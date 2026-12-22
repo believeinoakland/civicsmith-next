@@ -276,6 +276,9 @@
       },
       {
       "path": "packages/slice/case-preparation/test"
+    },
+    {
+      "path": "packages/slice/case-signing/test"
     }
   ]
 }

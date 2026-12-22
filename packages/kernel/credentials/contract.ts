@@ -232,18 +232,20 @@ export const startCredentials: (
 // ---- a member away ----
 
 /** Takes a member, and makes the credential under which the system looks for them while they are away, as when it asks
- *  their standing question again: given to ops' `admitPackageCaller`, it gives a context said to be `away`, which
- *  carries that member's sight as it stands then, only reads and reaches no op. It answers for any handle: one no
- *  member holds, or whose member is deactivated, is refused when the context is asked for, by the code of whoever
- *  produces sight. It opens no session, is no use of one, and is made anew for each look. Whoever holds this looks for
- *  a member only at what that member asked for, and tells what is found to that member alone. */
+ *  their standing question again, or checks a case they signed before it is published at the time they set: given to
+ *  ops' `admitPackageCaller`, it gives a context said to be `away`, which carries that member's sight as it stands
+ *  then, only reads and reaches no op. It answers for any handle: one no member holds, or whose member is deactivated,
+ *  is refused when the context is asked for, by the code of whoever produces sight. It opens no session, is no use of
+ *  one, and is made anew for each look. Whoever holds this looks for a member only at what that member asked for, or
+ *  to go on with what they signed. What is found is told to that member alone, but that a signed case was not
+ *  published, and by which check, which its project's owners are told too. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 export type AwayCredentials = (member: Actor) => AwayCredential;
 
 /** Takes credentials' hold, and returns what makes the credential of a member away, for the composition root to give
- *  the package that keeps standing questions, and no other. */
+ *  the package that keeps standing questions and the one that publishes signed cases, and no other. */
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 export const awayCredentials: (root: CredentialsRoot) => AwayCredentials = awayCredentialsImpl;
 
