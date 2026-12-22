@@ -37,9 +37,9 @@ function session(cr: Credentials, presented: string): Outcome<ResolvedCaller, Re
 }
 
 /** A bearer of an AI credential presented: the credential itself in the assistant's class, for its run, acting for its
- *  principal, or for no member where that is the team. A closed run ends its credential. One whose member is deactivated is revoked, and resolves this once more, so that sight
- *  refuses the call for the reason it has; one minted before its member's latest deactivation is refused once they are
- *  active again. */
+ *  principal, or for no member where that is the team. A closed run ends its credential. One whose member is
+ *  deactivated is revoked, and resolves this once more, so that sight refuses the call for the reason it has; one
+ *  minted before its member's latest deactivation is refused once they are active again. */
 // canon:4d7cme — A run names its context, a question or a project
 // canon:fpr392 — An AI credential acts for the principal it was minted for: a member or the team
 // canon:szpcqh — A member is never deleted

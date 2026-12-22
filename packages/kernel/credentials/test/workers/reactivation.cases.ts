@@ -59,7 +59,7 @@ export const Cases = casesObject({
   ) => {
     const { w, minted, team } = await away(state);
     refusedWith(await w.admitted(minted.bearer), "credential_revoked");
-    refusedWith(w.bearerOf(minted.run.id), "run_credential_ended", "nor is another bearer issued");
+    refusedWith(w.bearers.issue(minted.run.id), "run_credential_ended", "nor is another bearer issued");
     assert.equal((await w.admit(team.bearer)).class, "assistant", "the team's credential is no member's");
     const ann = await w.signedIn("ann");
     const fresh = await w.assistant(ann);

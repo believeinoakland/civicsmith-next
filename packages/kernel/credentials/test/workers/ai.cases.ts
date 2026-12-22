@@ -7,6 +7,7 @@ import {
   type ProjectId,
   type ProjectName,
   reactivateMember,
+  removeParticipant,
 } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
@@ -39,6 +40,7 @@ async function team(state: DurableObjectState) {
 export const Cases = casesObject({
   // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
   // canon:2rav70 — Mint an AI credential
+  // canon:g3cdbq — The secret of an AI credential is never shown to a member, and no outside AI tool connects with one
   "a member mints a credential naming its principal, and is answered nothing the assistant could present": async (
     state,
   ) => {
@@ -126,7 +128,7 @@ export const Cases = casesObject({
       null,
     );
     refusedWith(await w.admitted(own.bearer), "credential_revoked");
-    refusedWith(w.bearerOf(own.run.id), "run_credential_ended");
+    refusedWith(w.bearers.issue(own.run.id), "run_credential_ended");
     assert.equal((await w.admit(teams.bearer)).class, "assistant");
   },
 
@@ -138,7 +140,7 @@ export const Cases = casesObject({
     const { credential, run, bearer } = await w.assistant(ann);
     assert.match(bearer, /^csa_[0-9a-f]{64}$/);
     assert.ok(!w.everything().includes(bearer.slice(4)));
-    const next = value(w.bearerOf(run.id));
+    const next = value(w.bearers.issue(run.id));
     assert.equal(next.ends, new Date(w.clock.now() + HOUR).toISOString());
     refusedWith(await w.admitted(bearer), "credential_unknown", "the segment before it is over");
     const ctx = await w.admit(next.bearer);
@@ -146,7 +148,33 @@ export const Cases = casesObject({
     w.clock.advance(HOUR);
     refusedWith(await w.admitted(next.bearer), "credential_expired");
     assert.equal((await w.admit(w.bearer(run.id))).caller, ctx.caller);
-    refusedWith(w.bearerOf("0123456789abcdef" as RunId), "run_absent");
+    refusedWith(w.bearers.issue("0123456789abcdef" as RunId), "run_absent");
+  },
+
+  "a segment's bearer ends with it, and the run goes on under the next": async (state) => {
+    const { w, ann } = await team(state);
+    const { run, bearer } = await w.assistant(ann);
+    const other = await w.assistant(ann);
+    assert.equal(value(w.bearers.end(run.id)), true);
+    refusedWith(await w.admitted(bearer), "credential_unknown");
+    assert.equal(value(w.bearers.end(run.id)), true, "with none live it changes nothing");
+    assert.equal((await w.admit(w.bearer(run.id))).run?.id, run.id);
+    assert.equal((await w.admit(other.bearer)).run?.id, other.run.id, "another run's bearer is not touched");
+    refusedWith(w.bearers.end("0123456789abcdef" as RunId), "run_absent");
+  },
+
+  // canon:4d7cme — A run names its context, a question or a project
+  "a run whose member is removed from its project still names it, out of its sight, which its gate refuses by": async (
+    state,
+  ) => {
+    const { w, fay, ann } = await team(state);
+    const project = await w.project(fay, "Housing costs");
+    await w.joined(project, fay, "ann", ann);
+    const { bearer } = await w.assistant(ann, { kind: "project", item: project });
+    await w.done(fay, removeParticipant, { project, member: actor("ann"), comment: null });
+    const { run, sight } = await w.admit(bearer);
+    assert.equal(run?.context.item, project);
+    assert.deepEqual(sight.projects, []);
   },
 
   "a credential past its term, a revoked one and one whose run is closed end their bearers and give no more": async (
@@ -155,20 +183,20 @@ export const Cases = casesObject({
     const { w, ann } = await team(state);
     const { run } = await w.assistant(ann, undefined, "self", 1);
     w.clock.advance(DAY - 1000);
-    const last = value(w.bearerOf(run.id));
+    const last = value(w.bearers.issue(run.id));
     assert.equal(last.ends, new Date(w.clock.now() + 1000).toISOString(), "never past its credential's term");
     w.clock.advance(1000);
     refusedWith(await w.admitted(last.bearer), "credential_expired");
-    refusedWith(w.bearerOf(run.id), "run_credential_ended");
+    refusedWith(w.bearers.issue(run.id), "run_credential_ended");
     const again = await w.signedIn("ann");
     const live = await w.assistant(again);
     await w.done(again, revokeAiCredential, { credential: live.credential.id });
     refusedWith(await w.admitted(live.bearer), "credential_revoked");
-    refusedWith(w.bearerOf(live.run.id), "run_credential_ended");
+    refusedWith(w.bearers.issue(live.run.id), "run_credential_ended");
     const done = await w.assistant(again);
     await w.look(again, closeRun, { run: done.run.id });
     refusedWith(await w.admitted(done.bearer), "credential_revoked");
-    refusedWith(w.bearerOf(done.run.id), "run_closed");
+    refusedWith(w.bearers.issue(done.run.id), "run_closed");
   },
 
   "a member revokes the credentials they minted, an administrator the team's too, and nobody another's": async (
@@ -190,6 +218,7 @@ export const Cases = casesObject({
     assert.equal((await w.done(fay, revokeAiCredential, { credential: teams.id })).revoked, true);
   },
 
+  // canon:g3cdbq — The secret of an AI credential is never shown to a member, and no outside AI tool connects with one
   "the list holds the credentials the caller minted, and to an administrator the team's, never a secret": async (
     state,
   ) => {
@@ -287,6 +316,34 @@ export const Cases = casesObject({
       registerQuestionCheck(w.started.root, async () => true),
       "question_check_registered",
     );
+  },
+
+  // canon:szpcqh — A member is never deleted
+  "a credential revoked, or whose member is deactivated, while the question is checked opens no run": async (state) => {
+    const w = world(state, { questions: false });
+    const fay = await w.founded();
+    const ann = await w.member("ann", fay);
+    let meanwhile = async () => {};
+    value(
+      registerQuestionCheck(w.started.root, async () => {
+        await meanwhile();
+        return true;
+      }),
+    );
+    const opened = async () => {
+      const { id } = await w.done(ann, mintAiCredential, { principal: "self", scope: "look", days: 1 });
+      return {
+        id,
+        code: () => w.code(ann, openRun, { credential: id, context: { kind: "question", item: QUESTION } }),
+      };
+    };
+    const revoked = await opened();
+    meanwhile = async () => void (await w.done(ann, revokeAiCredential, { credential: revoked.id }));
+    assert.equal(await revoked.code(), "ai_credential_absent");
+    const left = await opened();
+    meanwhile = async () => void (await w.done(fay, deactivateMember, { member: actor("ann"), reason: null }));
+    assert.equal(await left.code(), "ai_credential_absent");
+    assert.equal(w.rows(sql`SELECT COUNT(*) AS n FROM ${RUNS}`)[0]?.n, 0);
   },
 
   // canon:388sqf — A run's context kind must match the item it names

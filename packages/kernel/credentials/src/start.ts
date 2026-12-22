@@ -1,5 +1,5 @@
 // Starting credentials: its ops provided, and its hold, the resolver, the seam of member secrets and the scheduler's
-// credential given to the composition root; the question check registered, and the issuer of bearers taken from the hold.
+// credential given to the composition root; the question check registered, and the issuer of bearers taken from it.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { DryRunMismatch, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { Clock, PackageStore, Randomness } from "@civicsmith/kernel-store";
@@ -11,7 +11,7 @@ import type {
   RunBearers,
   SchedulerCredential,
 } from "../contract.ts";
-import { issueBearer, provideAi } from "./ai.ts";
+import { bearersOf, provideAi } from "./ai.ts";
 import { Credentials } from "./credentials.ts";
 import { provideKeys } from "./keys.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -43,8 +43,7 @@ export function registerQuestionCheck(
 }
 
 export function runBearers(root: CredentialsRoot): RunBearers {
-  const cr = Credentials.of(root);
-  return (run) => issueBearer(cr, run);
+  return bearersOf(Credentials.of(root));
 }
 
 /** Starts credentials as `startCredentials` does, judging the operator's token by the live-token test given. */

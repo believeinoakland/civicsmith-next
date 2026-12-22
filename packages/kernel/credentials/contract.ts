@@ -63,8 +63,8 @@ export type SessionSecret = Branded<string, "SessionSecret">;
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
 export type SessionId = Branded<string, "SessionId">;
 
-/** A bearer of an AI credential, as the assistant presents it for one segment of its run. Answered once, by `RunBearers`,
- *  and never to a session. */
+/** A bearer of an AI credential, as the assistant presents it for one segment of its run. Answered once, by
+ *  `RunBearers`, and never to a session. */
 export type RunBearer = Branded<string, "RunBearer">;
 
 /** An AI credential's id: what the record names it by, and what its principal revokes it by. */
@@ -119,8 +119,8 @@ export type CredentialRevoked = "credential_revoked";
 /** The codes the class resolver refuses with. */
 export type ResolveCode = CredentialMalformed | CredentialUnknown | CredentialExpired | CredentialRevoked;
 
-/** Credentials' hold for the composition root: where the question check is registered, and what the issuer of bearers is
- *  taken from. Held by the composition root alone. */
+/** Credentials' hold for the composition root: where the question check is registered, and what the issuer of bearers
+ *  is taken from. Held by the composition root alone. */
 export type CredentialsRoot = Branded<object, "CredentialsRoot">;
 
 /** What starting credentials gives the composition root: its hold, the class resolver to register with ops, the member
@@ -432,6 +432,7 @@ export type TermMalformed = "term_malformed";
  *  administrator. Admitted to a member's session, never to the assistant. */
 // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
 // canon:2rav70 — Mint an AI credential
+// canon:g3cdbq — The secret of an AI credential is never shown to a member, and no outside AI tool connects with one
 export const mintAiCredential: Op<
   { readonly principal: ForSelf | ForTeam; readonly scope: string; readonly days: number },
   AiCredential,
@@ -537,16 +538,26 @@ export const registerQuestionCheck: (
 /** A bearer issued: what the assistant presents, answered this once, and when it ends. */
 export type BearerIssued = { readonly bearer: RunBearer; readonly ends: Instant };
 
-/** Takes a run, and issues a bearer of the credential that opened it, for one segment of the run; the bearer issued
- *  before it, if any, stops at once, so one segment is live at a time. A bearer ends an hour after it is issued, or
- *  with its credential if sooner, and is never renewed: a run goes on under another bearer of the same credential. It
- *  judges the run and its credential, not who asks: whether the run may go on is its holder's to judge first. */
-// canon:fxhvg0 — A run is resumed only under the credential that opened it
-export type RunBearers = (run: RunId) => Outcome<BearerIssued, RunAbsent | RunClosed | RunCredentialEnded>;
+/** What gives a run its bearers and ends them, in the hands of the package that runs the assistant. It judges the run
+ *  and its credential, not who asks: whether the run may go on is its holder's to judge before each `issue`, and a run
+ *  over a project does not go on once its principal is no longer a joined participant, or the project is kept from
+ *  AI. */
+// canon:4d7cme — A run names its context, a question or a project
+export type RunBearers = {
+  /** Takes a run, and issues a bearer of the credential that opened it, for one segment of the run; the bearer issued
+   *  before it, if any, stops at once, so one segment is live at a time. A bearer ends an hour after it is issued, or
+   *  with its credential if sooner, and is never renewed: a run goes on under another bearer of the same credential. */
+  // canon:fxhvg0 — A run is resumed only under the credential that opened it
+  readonly issue: (run: RunId) => Outcome<BearerIssued, RunAbsent | RunClosed | RunCredentialEnded>;
+  /** Takes a run, and ends its live bearer at once, as when its segment finishes or pauses; with none live it changes
+   *  nothing. The run stays open, and goes on under the next bearer issued. */
+  readonly end: (run: RunId) => Outcome<true, RunAbsent>;
+};
 
-/** Takes credentials' hold, and returns the issuer of bearers. The composition root gives it to the package that runs
- *  the assistant and to no other; no op answers a bearer, so none reaches a session. */
+/** Takes credentials' hold, and returns what issues and ends bearers. The composition root gives it to the package that
+ *  runs the assistant and to no other; no op answers a bearer, so none reaches a session. */
 // canon:8nygg5 — The assistant never travels on a member's token
+// canon:g3cdbq — The secret of an AI credential is never shown to a member, and no outside AI tool connects with one
 export const runBearers: (root: CredentialsRoot) => RunBearers = runBearersImpl;
 
 /** Takes a run, and answers it to its principal, or to the credential that opened it, which alone may go on with it. A

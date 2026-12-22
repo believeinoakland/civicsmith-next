@@ -94,9 +94,10 @@ function askGate(
   ctx: CallContext,
   op: OpDescription,
 ): Refused<AssistantGateUnready | AssistantGateRefused, RefusedClass> | null {
-  if (kernel.gate === null) return refuse("assistant_gate_unready", { refusedClass: "assistant" });
+  const refusedClass = ctx.class;
+  if (kernel.gate === null) return refuse("assistant_gate_unready", { refusedClass });
   const judged = kernel.gate(ctx, op);
-  return judged.ok ? null : refuse("assistant_gate_refused", { gateCode: judged.code as ForeignCode });
+  return judged.ok ? null : refuse("assistant_gate_refused", { refusedClass, gateCode: judged.code as ForeignCode });
 }
 
 /** The op's registration, when this very handle was provided; `null` when it was not. */

@@ -194,10 +194,13 @@ export const registerSightProducer: <R extends string, P extends string>(
 
 /** Judges one call of the assistant's class: takes the call's context and the op as published, and accepts it, or
  *  refuses with one of its owner's codes `G`: the run is not live, the op is not among those its part may use, a bound
- *  is spent. It only judges and writes nothing, since it is also asked what may be offered; what a call spent is
- *  counted by its owner elsewhere. A gate that cannot read what it judges by refuses. */
+ *  is spent. It refuses a run over a project whose project is not in the context's sight, as when its member has left
+ *  it, or it is kept from AI, after the run opened; admitted, such a run would go on as one over nothing. It only
+ *  judges and writes nothing, since it is also asked what may be offered; what a call spent is counted by its owner
+ *  elsewhere. A gate that cannot read what it judges by refuses. */
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
+// canon:4d7cme — A run names its context, a question or a project
 export type AssistantGate<G extends string> = (ctx: CallContext, op: OpDescription) => Outcome<true, G>;
 
 /** An assistant's gate is already registered. */
@@ -446,12 +449,12 @@ export type AttestedNeedsSession = "attested_needs_session";
 
 /** Takes a declaration and returns the op's handle, or refuses a declaration that breaks a fence; an authored op
  *  declared without its weight, or an op that admits the assistant's class without a purpose and the shape of its
- *  arguments, is a defect and throws. Pure: it registers nothing. A package declares each op once, in its contract; `provideOp` registers its handler at startup. An op whose
- *  class list names the stranger's or the scheduler's class takes no value from that caller that becomes record state:
- *  what such a caller sends is material held apart until a member acts. An op invoked from outside without a member's
- *  session, as on a scheduled trigger, is a constrained endpoint: it takes only a selector checked against the record,
- *  and is idempotent, so a replay or a race converges to the same state. Ops cannot see what a handler writes; the
- *  owner's tests hold it to this. */
+ *  arguments, is a defect and throws. Pure: it registers nothing. A package declares each op once, in its contract;
+ *  `provideOp` registers its handler at startup. An op whose class list names the stranger's or the scheduler's class
+ *  takes no value from that caller that becomes record state: what such a caller sends is material held apart until a
+ *  member acts. An op invoked from outside without a member's session, as on a scheduled trigger, is a constrained
+ *  endpoint: it takes only a selector checked against the record, and is idempotent, so a replay or a race converges to
+ *  the same state. Ops cannot see what a handler writes; the owner's tests hold it to this. */
 // canon:y34vs4 — Only an authenticated member's act writes record state
 // canon:qsmmrd — A constrained endpoint takes only a selector, and is idempotent
 export const declareOp: <A, M extends Applies, T extends AnswerFor<M>, C extends string, N extends Nature>(
@@ -632,8 +635,8 @@ export type ActNeeds = { readonly op: OpDescription; readonly refusals: readonly
 
 /** Takes the calling package's hold, the call's context and an object, and returns, for each provided op of the
  *  packages it depends on that acts on the object's kind and that the context's class, and for the assistant its gate,
- *  would admit, what the act needs: its standing check's refusals for this caller on the object as it stands. A refusal that turns on
- *  arguments is not foreseen here; the op's dry run answers it once they are given. Writes nothing. */
+ *  would admit, what the act needs: its standing check's refusals for this caller on the object as it stands. A refusal
+ *  that turns on arguments is not foreseen here; the op's dry run answers it once they are given. Writes nothing. */
 // canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
 // canon:0j14dc — What an act needs is published for who is asking and the object as it stands
 // canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
@@ -676,12 +679,11 @@ export type DoorAnswer<R extends string, P extends string> = Outcome<
 
 /** Takes the ops kernel and a request; refuses a malformed one before its credential is read, and any while no key of
  *  caller sources is registered; makes the call's context from its credential (`admitCaller`), carrying the source
- *  derived from the request's address under that key; then either
- *  finds the op by name, admits the context's class to it as `call` does, the assistant's gate included, parses the
- *  arguments by the op's parser (after admission, so a caller the op refuses learns nothing of them) and runs it as
- *  `call` (or `dryRun`) does, or, for an object, answers what `needs` answers over every package's ops, refusing the
- *  assistant while no gate is registered; and returns the answer. The interface and the assistant reach the ops only
- *  through here, by the same path. */
+ *  derived from the request's address under that key; then either finds the op by name, admits the context's class to
+ *  it as `call` does, the assistant's gate included, parses the arguments by the op's parser (after admission, so a
+ *  caller the op refuses learns nothing of them) and runs it as `call` (or `dryRun`) does, or, for an object, answers
+ *  what `needs` answers over every package's ops, refusing the assistant while no gate is registered; and returns the
+ *  answer. The interface and the assistant reach the ops only through here, by the same path. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 export const serve: <R extends string, P extends string>(
   ops: Ops<R, P>,

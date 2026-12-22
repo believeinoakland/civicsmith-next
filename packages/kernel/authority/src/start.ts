@@ -1,6 +1,6 @@
 // Starting authority: its ops provided, its hold made, the sight producer given to the composition root; the seam of
-// member secrets and the reader of what is kept from AI registered; the install act that keeps the claim's one-time password; and the reader of the contribute
-// capability given to other packages.
+// member secrets and the reader of what is kept from AI registered; the install act that keeps the claim's one-time
+// password; and the reader of the contribute capability given to other packages.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { Clock, PackageStore, Randomness } from "@civicsmith/kernel-store";

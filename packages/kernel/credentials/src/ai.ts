@@ -15,6 +15,7 @@ import type {
   Run,
   RunAbsent,
   RunBearer,
+  RunBearers,
   RunClosed,
   RunContext,
   RunCredentialEnded,
@@ -96,15 +97,20 @@ function live(cr: Credentials, row: Row): boolean {
   return cr.stillActive(principal) && !cr.issuedBefore(principal, row.minted_at);
 }
 
+/** The credential the caller minted that a run may be opened under now, or `null`. Not for use inside a transaction. */
+function openable(cr: Credentials, ctx: CallContext, credential: AiCredentialId): Row | null {
+  const row = cr.one(
+    sql`SELECT * FROM ${AI_CREDENTIALS} WHERE credential = ${credential} AND minted_by = ${ctx.caller}`,
+  );
+  return row !== null && live(cr, row) ? row : null;
+}
+
 /** How long a bearer lasts at most: longer than one segment of a run is worked, and no more. */
 const BEARER_TERM = 3_600_000;
 
 /** Issues a bearer of a run's credential, in the place of the one before it. */
 // canon:fxhvg0 — A run is resumed only under the credential that opened it
-export function issueBearer(
-  cr: Credentials,
-  run: RunId,
-): Outcome<BearerIssued, RunAbsent | RunClosed | RunCredentialEnded> {
+function issueBearer(cr: Credentials, run: RunId): Outcome<BearerIssued, RunAbsent | RunClosed | RunCredentialEnded> {
   const held = cr.one(sql`SELECT credential, closed_at FROM ${RUNS} WHERE run = ${run}`);
   if (held === null) return refuse("run_absent");
   if (held.closed_at !== null) return refuse("run_closed");
@@ -124,6 +130,21 @@ export function issueBearer(
     return accept({ bearer, ends });
   });
 }
+
+/** Ends the live bearer of a run's credential, if there is one, in place of waiting for its hour. */
+function endBearer(cr: Credentials, run: RunId): Outcome<true, RunAbsent> {
+  const held = cr.one(sql`SELECT credential FROM ${RUNS} WHERE run = ${run}`);
+  if (held === null) return refuse("run_absent");
+  const credential = String(held.credential);
+  return cr.write(aiCaller(credential), (tx) => {
+    exec(tx, sql`DELETE FROM ${BEARERS} WHERE credential = ${credential}`);
+    return accept(true);
+  });
+}
+
+/** The issuer and ender of runs' bearers. */
+export const bearersOf = (cr: Credentials): RunBearers =>
+  Object.freeze({ issue: (run) => issueBearer(cr, run), end: (run) => endBearer(cr, run) });
 
 /** A run the caller may read and drive: its principal's own session, or the credential that opened it. A run whose
  *  principal is the team has no member's session for its principal, so only its credential drives it. */
@@ -187,12 +208,12 @@ export function provideAi(cr: Credentials, ops: PackageOps): Unprovided | null {
     provide(ops, H.openRun, args.openRunArgs, async (ctx, { credential, context }) => {
       const session = cr.session(ctx);
       if (!session.ok) return session;
-      const minted = cr.one(
-        sql`SELECT * FROM ${AI_CREDENTIALS} WHERE credential = ${credential} AND minted_by = ${ctx.caller}`,
-      );
-      if (minted === null || !live(cr, minted)) return refuse("ai_credential_absent");
+      const minted = openable(cr, ctx, credential);
+      if (minted === null) return refuse("ai_credential_absent");
       const open = await contextOpen(cr, ctx, context, principalOf(minted.principal));
       if (!open.ok) return open;
+      // The credential may have been revoked, or its member deactivated, while the context was judged.
+      if (openable(cr, ctx, credential) === null) return refuse("ai_credential_absent");
       const run = drawHex(cr.randomness, 8) as RunId;
       return cr.write(ctx.caller, (tx) => {
         // The credential may have been given its run while the context was judged, so the table, which holds one run

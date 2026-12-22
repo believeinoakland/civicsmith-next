@@ -131,7 +131,12 @@ test("one gate is registered; a second is refused", () => {
 test("the gate judges each call of the assistant's after the fences and before the parser, its code carried in the detail", async () => {
   const { ops, desk, read, edit, gate, contexts } = world();
   const asked = gate("note_sum");
-  const refusal = { ok: false, code: "assistant_gate_refused", gateCode: "op_not_in_part" };
+  const refusal = {
+    ok: false,
+    code: "assistant_gate_refused",
+    refusedClass: "assistant",
+    gateCode: "op_not_in_part",
+  };
   assert.deepEqual(await serve(ops, request({ op: "note_read", args: "junk", credential: "ai-ann" })), refusal);
   const ai = await contextOf(ops, "ai-ann");
   assert.deepEqual(await call(desk, ai, read, { text: "a" }), refusal);

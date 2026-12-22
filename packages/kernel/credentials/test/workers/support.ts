@@ -143,7 +143,7 @@ export function world(
   value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   if (options.questions !== false) value(registerQuestionCheck(started.root, async (_ctx, item) => item === QUESTION));
-  const bearerOf = runBearers(started.root);
+  const bearers = runBearers(started.root);
 
   const admit = async (credential?: unknown): Promise<CallContext> => value(await admitCaller(ops, credential));
   /** Admits a credential and answers the outcome, refusal included. */
@@ -267,10 +267,10 @@ export function world(
   }
 
   /** Issues a run's next bearer, failing the case on a refusal. */
-  const bearer = (run: RunId): string => value(bearerOf(run)).bearer;
+  const bearer = (run: RunId): string => value(bearers.issue(run)).bearer;
 
   return {
-    bearerOf,
+    bearers,
     bearer,
     assistant,
     clock,

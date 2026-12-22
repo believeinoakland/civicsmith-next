@@ -53,3 +53,19 @@ Notices: none were open. No signature outside this table changed.
 - `fxg4qc`: a standing question and exploring run with no member's call, and `openRun` needs one. Recommend a second way in, for the scheduler's class naming the member, when either is built.
 - `gb4xz2`: a team credential held as a deploy secret has no way in, since only issued bearers resolve. Recommend leaving it unbuilt until a use is named (survey F, Q6).
 - `c93069`: a run over a project kept from AI is admitted and sees no project. Recommend that `slice/assistant` refuse to open it, with the reason.
+
+# Fixes
+From the blind verifier's report, `below-run-verify.md`. Seven fixed, one rejected for this unit.
+
+- **V1 fixed.** `openRun` judges the credential again after its context is judged and before it writes. A test revokes the credential, and deactivates the member, while the question is checked: no run is opened.
+- **V2 fixed.** A gate's refusal names the class beside `gateCode`. The test that pinned the omission now holds the class.
+- **V3 fixed**, in the contracts, as the finding asks. `AssistantGate` refuses a run whose project is not in the context's sight, and `RunBearers`' holder does not go on with one. The kernel does not enforce it, so `slice/assistant`, which fills the gate, must test it. A test here shows that the context carries what the gate judges by.
+- **V4 fixed.** `runBearers` answers `issue` and `end`; `end` stops a run's live bearer with its segment, and the run stays open.
+- **V5 fixed.** `tools/workers-test/shapes` sends every form each published shape allows through the door. Each of the 17 packages with such an op has a `test/shapes.test.ts`. It finds a shape its parser refuses, not a parser that takes more than its shape states: many parsers check only an argument's type and leave the rest to the op.
+- **V6 rejected here.** Real, by `74nses`, but the class lists belong to `time` and `organisations`, outside this unit's remit. Their owners should take the class off `rules_due`, and off `ties_of`, `tie_disclosures_of`, `tie_matches`, `disclosed_ties` and `source_links_of`. Until then the purpose of each says what the assistant is answered.
+- **V7 fixed.** `mintAiCredential`, `runBearers` and the two tests that prove it cite `g3cdbq`.
+- **V8 fixed.** The four comments are rewrapped, and three more this change had left ragged or over the width.
+
+Contract changes: credentials `RunBearers` is now an object of `issue` and `end` (used by no other package); ops `AssistantGate`'s comment only (no package registers one but tests). `RefusedClass` keeps its type; a gate's refusal now fills `refusedClass`.
+
+The packages that gain a test file are otherwise unchanged. `substrate/traverse` gains the development dependency `@civicsmith/workers-test`, and the lock file its entry. When **U5** changes `Proposed`, `shapes.test.ts` fails in a package whose shape no longer passes its parser: change the shape with it.
