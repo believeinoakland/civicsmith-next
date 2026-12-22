@@ -836,21 +836,26 @@ export interface OpenedDocument {
  * the members a piece needs, each held to the office limits before it is inflated, a large body in pieces; a workbook's
  * sheets to the archive limits then, to `limit.office.decoded_chars` in the text they give beyond the characters their
  * own markup holds, and to `limit.office.piece_chars` in one row. Its strings and what stands beside its rows are held
- * together, so `limit.office.decoded_chars` counts the bytes they take in memory.
+ * together, so `limit.office.decoded_chars` counts the bytes they take in memory. The body of a word-processing document
+ * and the slides of an `odp` are of any length: their text is read again for each part of it that is held at once. What
+ * stands beside them (notes, comments, boxes, changes, links, tables), one slide and one paragraph are each held to
+ * `limit.office.retained_objects` and `limit.office.decoded_chars`, and the parts' markup to
+ * `limit.office.streamed_text_bytes`.
  *
  * Per format:
  * - `docx`, `doc`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes,
  *   endnotes, headers, footers, comments, tracked deletions, text boxes, what is said of its pictures, and, but for a
  *   `doc`, the words of its charts and diagrams. Inserted text is body text. Where a file writes one content twice for
- *   older programs, one branch is read, the producer's first. A paragraph of a `docx` or a `doc` in a numbered list has
- *   its number for its `lead`; the numbers inside a note, a header or a box, and those an `odt`'s lists count, are not
- *   given, and are stated. A `doc` is Word's from 6 to 2003, and any later one saved in that form; its parts are the
+ *   older programs, one branch is read, the producer's first. A paragraph of the body in a numbered list has its number
+ *   for its `lead`, as Word counts it, or for an `odt` LibreOffice, whose numbered headings have theirs too; the numbers
+ *   inside a note, a header or a box are an `odt`'s unit's `numbers`, and a Word document's are not given, and are stated. A `doc` is Word's from 6 to 2003, and any later one saved in that form; its parts are the
  *   streams of its compound file, and one that is encrypted is refused as a part that is.
  * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
  *   its text boxes, the words of its hidden shapes and what is said of its pictures, before the next slide; then the
  *   speaker notes, the comments made on them, the master text and the words of its charts and diagrams, each a unit of
- *   its own. A shape that groups others gives their text once. The numbers a slide's lists count are not given, and are
- *   stated where the slide itself, and not its master, says that it numbers them.
+ *   its own. A shape that groups others gives their text once. A unit's `numbers` are those its lists count, as
+ *   PowerPoint counts them, or for an `odp` LibreOffice; a `pptx`'s numbers that its master or layout alone asks for are
+ *   not looked for.
  * - `xlsx`, `xls`, `ods`, `delimited`: each sheet's used range as `sheet-rows` in blocks of whole rows, dates as dates, a
  *   formula as its cached value; then the notes on cells, the words of text boxes, what is said of pictures, the pages'
  *   headers and footers, less what a program puts in as it prints, and the words of charts and diagrams. A delimited

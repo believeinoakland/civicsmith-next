@@ -1,0 +1,53 @@
+# Refused citations, log tools, the readers' limits and list numbers: report
+
+22 December 2026, branch `claude/s-b5-sub`. Packages changed: `substrate/law`, `policies`, `standards`, `judgments`; `fleet/file-scanner`; `found/formats`; `found/runtime-limits`. No new dependency. `substrate/norms` itself needed no change.
+
+## What was done
+
+1. **Why a citation is refused.** Law's, policies', standards' and judgments' acts pass on what norms says with a refusal: the document (`items`), why it is held (`heldFor`), and the bound the passage lies outside (`outside`). `correctProceeding` dropped it too.
+2. **The log tools.** Splunk, Sentinel, Google SecOps and Elastic are offered: their `sharing` is `no-sample-sent`, since they get counts and never a file. The catalog's helper also gave every tool whose maker's companies were not recorded an empty list, which read as "none"; it now says `not-stated`, for the log tools and the others. The two address tools (Cloudflare, Web Risk) stay held.
+3. **The readers' limits (`63h1kb`).** The body of a `docx`, `doc` or `odt`, and the slides of an `odp`, are of any length: a reading holds a window of the text and walks the part again for the next (`src/office/window.ts`). A window ends where the rest of the reading leaves no room, and shows in nothing it answers. Characters past U+00FF are counted as the two bytes they take. The markup a document may unpack to was 100 MB, so a file of some 10 MB could be refused; it is now 1 GB.
+4. **List numbers.** An `odt`'s numbered paragraphs and headings have theirs as `lead`; slides, notes, boxes and headers, whose paragraphs are one unit, have them as `numbers`, each at its paragraph's place in the text, for `odp`, `pptx` and an `odt`'s pieces. The rules for OpenDocument were checked against LibreOffice 24.2 over 40 small files; the test's expectations are what it showed.
+5. **Small heaps.** Only `found/formats` measured in a thread, which `NODE_OPTIONS` overrides. `found/readers-civic` (80 MB) and `found/runtime-limits` (54 MB) start a program with its own flag, which stands over `NODE_OPTIONS` (checked: it ran out where it should), so their figures are true; `found/calc` and `fleet/pdf-worker` measured growth after collection, which no heap size changes. `found/formats`' helper now starts a program too, so its tests run on this machine instead of refusing.
+
+**Measured in a true 128 MB heap:** 900,000 paragraphs of 110 characters (DOCX, ODT) in 14 to 16 s; 700,000 table cells (DOCX, ODT), deck lines (ODP) and paragraphs (DOC); 45 million Cyrillic characters; 75 million characters beside 240,000 bookmarks, 33 to 36 s, since windows are then small; a text and a web page of 100 MB; a CSV of 47 MB; and in 60 MB, 900,000 spreadsheet rows. A deployed Worker is not measured.
+
+## Tests
+
+- **Final runs, all passing:** law 54, policies 57, standards 42, judgments 56, file-scanner 105, runtime-limits 25, formats 493 (six failed first, only because the old helper refuses this machine's heap; after the helper was changed its three files were run again and passed). Type check of these and of every user of the changed contracts, 63 of 63. Biome clean.
+- **Added:** file-scanner 1; formats 7 (`odf-lists` 5, `long-bodies` 1, `pptx` 1). The five citation cases of the substrate now hold the whole refusal where they held its code.
+- **Changed on purpose:** more paragraphs than the limit are read, and what stands beside them is refused by it (docx, doc, odt); a `doc` of over 67 million characters is no longer refused; the counts of numbers not given; the limit on declared markup.
+- **Old tests:** none ported; the old code has none of this.
+
+## Contract changes
+
+| Item | Change | Users |
+|---|---|---|
+| `fleet/file-scanner` `SampleSharing`, `SharingStatement` | `no-sample-sent` | `intake/file-safety` (by `Handling`) |
+| `fleet/file-scanner` `Handling.subProcessors`, `ToolCatalog` | wording | the same |
+| `found/formats` `Unit` | optional `numbers`; `lead`'s wording | `found/reading`, `intake/acquisition` |
+| `found/formats` `ListNumber` | new | none |
+| `found/formats` `list-numbers-unread`, `openDocument` | wording | `found/reading`, `intake/acquisition` |
+| `found/runtime-limits` `office.streamed_text_bytes` | standard 1 GB, was 100 MB; `boundOf` unchanged | `found/formats`; `found/formats-container` (no effect) |
+
+**Notices taken:** nw2av2sgt, n7wcznsxg (law); nczewm9av, np1gdnj4k (judgments); n1h3a0n5h, naf2fjx34, nydz3je7k (policies); n5e6hy049, nn4wgr5yb (standards); and on `fleet/file-scanner` n3sjqk6t2 and n555g5954, whose text the catalog now keeps in full.
+
+## Decisions (technical)
+
+1. **Windows are read again from the start of the part.** *Tradeoff:* a very long body costs a walk for each window, against keeping a half-read part between calls. Every window has room for a sixteenth of the limits, so the walks stay few.
+2. **Numbers beside a unit, not in its text,** as with `lead`. *Tradeoff:* a search for "3(a)" in a slide must read `numbers`.
+3. **OpenDocument is counted as LibreOffice shows it.** In a deck it counts on across lists that the format's text says begin again. *Tradeoff:* a program that follows the letter shows another number there.
+4. **PowerPoint's counting is from knowledge of it, not checked against it:** an unnumbered paragraph ends a count, an empty one does not. Letters past `z` are stated, not guessed.
+5. **1 GB of markup,** below the 2 GB an archive may unpack to, where a file would be told as damaged. *Tradeoff:* a walk of so much takes a minute or more, so the host needs the longer CPU limit.
+6. **The generic log tools** (syslog, webhook) are as they were: offered, and called only under their administrator's statement. Easy to change in one place, `src/tools/catalog.ts`.
+
+## Left
+
+- **Still held to the limits, though a file may be within 100 MB:** what stands beside a body (over 250,000 links, changes, boxes or tables, or 67 million characters of them), one notes or comments part, one slide, one paragraph; and a workbook whose shared strings take over 64 MB. No such file is known; each would need a design of its own.
+- Numbers in the notes, headers and boxes of Word files are stated, not given: whether Word counts them with the body's was not checked. A slide's numbers that only its master or layout asks for are neither given nor stated.
+- LibreOffice shows `0.` for a heading that restarts with no start stated; the format's rule, its style's start, is given.
+
+## Questions
+
+1. `vzbf9v`, technical (Bob's K1949 speaks of samples; the entry's words also cover a tool that is sent none). Recommend folding: "A tool that is sent no sample is not held back by its maker's silence". Followed.
+2. `x48v7a`, technical: say that list numbers stand beside the text. Recommend yes, with the next fold.
