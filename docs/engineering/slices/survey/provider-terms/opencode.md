@@ -10,7 +10,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 |---|---|---|---|
 | Terms of Use | https://opencode.ai/legal/terms-of-service | effective November 25, 2026 | full |
 | Refund Policy | https://opencode.ai/legal/refund-policy | effective November 25, 2026 | full |
-| Privacy Policy | https://opencode.ai/legal/privacy-policy | effective December 1, 2026 | part (general sections, connected services, provider sign-in, retention; state-by-state rights sections not read in full) |
+| Privacy Policy | https://opencode.ai/legal/privacy-policy | effective December 1, 2026 | full |
 | Docs: Go | https://opencode.ai/docs/console/go/ | no date shown | full |
 | Docs: Console models (reached from /docs/zen) | https://opencode.ai/docs/console/models/ | no date shown | part (price tables not read) |
 | Docs: Console API | https://opencode.ai/docs/console/api/ | no date shown | full |
@@ -88,6 +88,11 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026; read 22 December 2026. Covers: care of those tokens.
 
+**Go, Console models**
+
+> “Some actions always need a person signed in to the Console, and the sensitive writes need a Custom key. No API key can change SSO settings, delete the workspace, pay, buy credits, or change billing details or payment methods. That includes an owner’s personal key and a Full access key.”
+
+— Docs: Console API, https://opencode.ai/docs/console/api/, undated page, read 22 December 2026.
 ## C. Use through other software
 
 - **Applies to:** Go, Go Plus, Go Teams
@@ -138,6 +143,29 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026; read 22 December 2026. Covers: listed among the restrictions on use.
 
+**every hosted account**
+
+> “You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: […] "crawls," "scrapes," or "spiders" any page, data, or portion of or relating to the Services or Content (through use of manual or automated means); copies or stores any significant portion of the Content;”
+
+— Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026, read 22 December 2026.
+
+**every hosted account**
+
+> “The Services enable you to access and use Third Party Models, which are not owned or controlled by OpenCode. Your ability to access Third Party Models is contingent on you having API keys or otherwise having the right to access such Third Party Models. OpenCode has no control over, and assumes no responsibility for, the content, accuracy, privacy policies, or practices of any providers of Third Party Models. We encourage you to read the terms and conditions and privacy policy of each provider of a Third Party Model that you choose to utilize.”
+
+— Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026, read 22 December 2026.
+
+**the program, with a sign-in to another AI provider**
+
+> “The OpenCode app lets you sign in with certain third-party AI providers, such as Google (Google AI plan), OpenAI (ChatGPT), GitHub Copilot, GitLab, xAI (SuperGrok), DigitalOcean, Poe and Snowflake, so you can use your own plan or subscription with that provider inside OpenCode.”
+
+— Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026, read 22 December 2026.
+
+**the program, used by an organization**
+
+> “Send every developer’s OpenCode through your company’s internal AI gateway, without the OpenCode Console. Host a manifest at https://<company>/.well-known/opencode, and each developer logs in once.”
+
+— Docs: Enterprise, https://opencode.ai/docs/enterprise, undated page, read 22 December 2026.
 ## D. Who may use it
 
 - **Applies to:** Go, Go Plus, Go Teams
@@ -184,6 +212,22 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - Volunteers or members of a group: not addressed in: Terms of Use, Go, Console models, Members.
 
+- **Applies to:** every hosted account
+  > we do not knowingly collect or solicit Personal Data from children under 18 years of age; if you are a child under the age of 18, please do not attempt to register for or otherwise use the Services or send us any Personal Data.
+
+  Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026; read 22 December 2026. Covers: age.
+
+**every hosted account, accepted for an organization**
+
+> “If you're agreeing to these Terms on behalf of an organization or entity, you represent and warrant that you are authorized to agree to these Terms on that organization's or entity's behalf and bind them to these Terms (in which case, the references to "you" and "your" in these Terms, except for in this sentence, refer to that organization or entity).”
+
+— Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026, read 22 December 2026.
+
+**every hosted account**
+
+> “You may not assign, delegate or transfer these Terms or your rights or obligations hereunder, or your Services account, in any way (by operation of law or otherwise) without OpenCode's prior written consent.”
+
+— Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026, read 22 December 2026.
 ## E. Serving others
 
 - **Applies to:** every account
@@ -270,6 +314,17 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - Naming or evaluating real people, public officials, public records, journalism, research or public-interest work, political or advocacy work and lobbying, legal matters, decisions that affect people, surveillance or profiles, biometrics: not addressed in: Terms of Use, Go, Console models.
 
+**every hosted account**
+
+> “You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: […] infringes or violates the intellectual property rights or any other rights of anyone else (including OpenCode);”
+
+— Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026, read 22 December 2026.
+
+**every hosted account**
+
+> “You may provide input to the Services ("Input"), and receive output from the Services based on the Input ("Output"). Input and Output are collectively "Content." You are responsible for Content, including ensuring that it does not violate any applicable law or these Terms. You represent and warrant that you have all rights, licenses, and permissions needed to provide Input to our Services.”
+
+— Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026, read 22 December 2026.
 ## H. Data
 
 - **Applies to:** every account
@@ -322,6 +377,63 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - Named sub-processor list: not addressed in: Terms of Use, Console models; categories of service provider are given in the Privacy Policy.
 
+- **Applies to:** workspaces that run a hosted agent
+  > Hosted agents. When your workspace runs an OpenCode agent hosted by OpenCode Console, such as in Slack, GitHub, Discord, email or the Console itself, we store the content of each session (one conversation with the agent, such as a Slack thread). This includes the messages and files shared with the agent, the files in its sandbox (the isolated environment where it runs commands), and the results of its tool calls, including content it retrieves from Connected Services.
+
+  Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026; read 22 December 2026. Covers: what hosted agents store.
+
+- **Applies to:** workspaces that run a hosted agent
+  > We delete a session and its sandbox 30 days after its last activity, such as a message to the agent, a scheduled run or a response it finishes.
+
+  Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026; read 22 December 2026. Covers: retention of hosted agent sessions.
+
+- **Applies to:** every hosted account
+  > We don't use data from Connected Services to train, develop or improve artificial intelligence or machine learning models, and we don't sell it or use it for advertising.
+
+  Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026; read 22 December 2026. Covers: training on data from connected services.
+
+- **Applies to:** program, with a provider sign-in
+  > When you use a provider's models through your own sign-in, the app sends your sign-in and model requests, including your prompts, code, files and other content, directly from your device to that provider, and returns the provider's responses to you. This content doesn't pass through or get stored on Anomaly's servers. The provider's own terms and privacy policy govern how it handles your content.
+
+  Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026; read 22 December 2026. Covers: content sent to a model provider through the user's own plan.
+
+- **Applies to:** every hosted account
+  > We may create aggregated, de-identified or anonymized data from the Personal Data we collect, including by removing information that makes the data personally identifiable to a particular user. We may use such aggregated, de-identified or anonymized data and disclose it with third parties for our lawful business purposes, including to analyze, build and improve the Services and promote our business, provided that we will not disclose such data in a manner that could identify you.
+
+  Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026; read 22 December 2026. Covers: de-identified data.
+
+- **Applies to:** every hosted account
+  > We will not sell or share your Personal Data, and have not done so over the last 12 months.
+
+  Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026; read 22 December 2026. Covers: sale of personal data (California section).
+
+- **Applies to:** every hosted account
+  > In some cases we retain Personal Data for longer, if doing so is necessary to comply with our legal obligations, resolve disputes or collect fees owed, or is otherwise permitted or required by applicable law, rule or regulation.
+
+  Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026; read 22 December 2026. Covers: longer retention.
+
+- **Applies to:** every hosted account
+  > fulfilling our legal obligations under applicable law, regulation, court order or other legal process, such as preventing, detecting and investigating security incidents and potentially illegal or prohibited activities; protecting the rights, property or safety of you, OpenCode or another party; enforcing any agreements with you; responding to claims that any posting or other content violates third-party rights; and resolving disputes.
+
+  Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026; read 22 December 2026. Covers: disclosure to government and in disputes.
+
+**the program, with a sign-in to a Google AI plan**
+
+> “For the Google AI plan, Google treats this usage as an unpaid service under its Gemini API terms and may use it to improve its products, including through human review, so don't submit sensitive, confidential or personal information.”
+
+— Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026, read 22 December 2026.
+
+**workspaces with connected services**
+
+> “We disclose data from Connected Services only as you direct (such as to the AI model you use), to service providers that host and operate the Services for us under confidentiality and data protection obligations at least as protective as this Privacy Policy, and as the law requires.”
+
+— Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026, read 22 December 2026.
+
+**customers with end users**
+
+> “Please note that we may process Personal Data of our customers' end users or employees in connection with our provision of certain services to our customers. If we are processing your Personal Data as a service provider, you should contact the entity that collected your Personal Data in the first instance to address your rights with respect to such data.”
+
+— Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026, read 22 December 2026.
 ## I. Registration or approval
 
 - **Applies to:** other programs with Go
@@ -352,6 +464,11 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026; read 22 December 2026. Covers: changes to the terms.
 
+- **Applies to:** every hosted account
+  > We will alert you of material changes by placing a notice on the OpenCode website, by sending you an email and/or by some other means.
+
+  Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026; read 22 December 2026. Covers: notice of changes to the Privacy Policy.
+
 ## K. Openings
 
 - **Applies to:** free models
@@ -376,5 +493,4 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 ## L. Documents not read, and why
 
-- Customer Agreement (named in the Refund Policy): not among the documents listed at https://opencode.ai/legal. Docs for Workspace basics, SSO, SCIM, Budgets, Billing and the separate harness pages: not opened. Model providers' own terms: outside this form.
-
+- Customer Agreement (named in the Refund Policy): not among the documents listed at https://opencode.ai/legal, whose index lists the Privacy Policy, Refund Policy, Terms of Use, brand guidelines and the open source licence. Docs for Workspace basics, SSO, SCIM, Budgets, Billing and the separate harness pages: not opened. Docs: Enterprise: searched by keyword; the matching lines are set-up instructions. Model providers' own terms: outside this form.

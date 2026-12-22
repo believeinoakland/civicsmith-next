@@ -6,11 +6,13 @@ Kinds of account covered: free account and paid subscription (individual); share
 
 - Poe Terms of Service, <https://poe.com/pages/tos>, last updated Nov 16, 2026, read 22 December 2026.
 - Poe and Joiner Acceptable Use Policy, <https://poe.com/pages/usage-guidelines>, effective Nov 16, 2026, read 22 December 2026.
+- Poe Subscription Plans, <https://poe.com/subscription_plans>, undated page, read 22 December 2026.
 - Terms of Sale, <https://poe.com/pages/terms-of-sale>, last updated Mar 19, 2026, read 22 December 2026.
 - Poe Privacy Policy, <https://poe.com/pages/privacy>, last updated Dec 10, 2026, read 22 December 2026.
 - Poe Privacy Center, <https://poe.com/pages/privacy-center>, dated Apr 30, 2026, read 22 December 2026.
 - Poe API Terms, <https://poe.com/api_terms>, last updated October 3, 2023, read 22 December 2026.
 - Earnings Terms of Service (Creator Monetization), <https://poe.com/pages/earnings-tos>, dated Aug 21, 2026, read 22 December 2026.
+- Poe Creator Platform documentation: External Application Guide, Frequently Asked Questions, Retiring Server Bots, API Overview, <https://creator.poe.com/docs>, undated pages, read 22 December 2026.
 - Poe Code README, <https://github.com/poe-platform/poe-code/blob/main/README.md>, no date shown (main branch), read 22 December 2026.
 - fastapi_poe README, <https://github.com/poe-platform/fastapi_poe/blob/main/README.md>, no date shown (main branch), read 22 December 2026.
 
@@ -33,6 +35,16 @@ Kinds of account covered: free account and paid subscription (individual); share
 
 Covers which documents apply and which prevails; the policies of each model supplier apply as well.
 
+**Paid services**
+
+> "In the event of any conflict between the Terms of Service and these Terms of Sale, these Terms of Sale will govern with respect to your use of a Purchase or Subscription."
+> — Terms of Sale, <https://poe.com/pages/terms-of-sale>, last updated Mar 19, 2026, read 22 December 2026.
+
+**API use**
+
+> “As used in these Terms, “API” means any application programming interface made available by Poe and any related data provided through the API.”
+
+— Poe API Terms, https://poe.com/api_terms, last updated October 3, 2023, read 22 December 2026.
 ## B. Credential
 
 **Free account, subscription and shared subscription**
@@ -67,6 +79,24 @@ Covers the API key, a browser sign-in, storage on the user's machine and confide
 > — fastapi_poe README, <https://github.com/poe-platform/fastapi_poe/blob/main/README.md>, no date shown (main branch), read 22 December 2026.
 
 Covers a separate key by which a bot's server checks that a request came from Poe.
+
+**API use (documentation)**
+
+> "All Poe API keys are associated with a user account. As a creator, you can use your own API key, meaning points will be charged to your own Poe account, or you can ask users of your product to provide their Poe API key, meaning points will be charged to their Poe account, or use Sign in with Poe to obtain a key on their behalf via OAuth."
+> — Poe Creator Platform: External Application Guide, <https://creator.poe.com/docs/external-applications/external-application-guide>, undated page, read 22 December 2026.
+
+> "Your API key provides access to your Poe account and point balance. Never share it publicly, commit it to version control, or expose it in client-side code."
+> — Poe API: Overview, <https://creator.poe.com/api-reference/overview>, undated page, read 22 December 2026.
+
+> "Store in environment variables, not in code Use different keys for development and production Rotate keys periodically Revoke compromised keys immediately from poe.com/api/keys"
+> — Poe API: Overview, <https://creator.poe.com/api-reference/overview>, undated page, read 22 December 2026.
+
+**Subscription**
+
+> "You will maintain adequate security measures for your account and may not share your Quora account password with someone else to allow them to access the Purchase or Subscription."
+> — Terms of Sale, <https://poe.com/pages/terms-of-sale>, last updated Mar 19, 2026, read 22 December 2026.
+
+Covers whose account a key belongs to, where it may be kept, rotation by the user, and the password.
 
 ## C. Use through other software
 
@@ -113,6 +143,52 @@ The last is an item in a list opened by "You will not (nor permit or enable othe
 
 Covers a bot that runs on its maker's own server.
 
+**API use (documentation)**
+
+> "External applications exist outside the Poe client UI. They connect to Poe via a Poe user's API key, and use the Poe API to query Poe bots and models on behalf of that user, spending the user's points in the process."
+> — Poe Creator Platform: External Application Guide, <https://creator.poe.com/docs/external-applications/external-application-guide>, undated page, read 22 December 2026.
+
+> "Examples of possible external applications: Browser toolbars Shell scripts Alternative chat interfaces Specialized client applications like IDEs"
+> — Poe Creator Platform: External Application Guide, <https://creator.poe.com/docs/external-applications/external-application-guide>, undated page, read 22 December 2026.
+
+> "To call paid models (models with a points cost greater than 0) via the API, the API key owner must have an active Poe subscription or add-on points. Free users do not have access to paid models through the API."
+> — Poe Creator Platform: External Application Guide, <https://creator.poe.com/docs/external-applications/external-application-guide>, undated page, read 22 December 2026.
+
+Covers outside software that calls Poe with a user's key.
+
+**Server bots**
+
+> "You can no longer create new bots of these types. Your existing bots will keep working until January 10, 2027. After that, they’ll be removed from Poe."
+> — Poe Creator Platform: Retiring Server Bots, API Bots, Script Bots, and Canvas Apps, <https://creator.poe.com/docs/resources/server-api-script-bots-and-canvas-apps-retirement>, undated page, read 22 December 2026.
+
+> "You can still create prompt bots and call supported models through the Poe API."
+> — Poe Creator Platform: Retiring Server Bots, API Bots, Script Bots, and Canvas Apps, <https://creator.poe.com/docs/resources/server-api-script-bots-and-canvas-apps-retirement>, undated page, read 22 December 2026.
+
+Covers the retirement of server bots, API bots, script bots and canvas apps.
+
+**API use**
+
+> “3. Do you have an API that I can query without having to make a bot or use the Poe UI? See External Application Guide.”
+
+— Poe Creator Platform: Frequently Asked Questions, https://creator.poe.com/docs/resources/frequently-asked-questions, undated page, read 22 December 2026.
+
+**API use**
+
+> “You can access them through the Poe API, build your own applications, and create and share bots with millions of users.”
+
+— Poe Creator Platform documentation: welcome page, https://creator.poe.com/docs, undated page, read 22 December 2026.
+
+**API use**
+
+> “In creating Your Bot for Poe, you must adhere to our Developer Documentation and any other documentation we make available (“Documentation”). 2. Policies You must adhere to our policies, including our Usage Guidelines, and any applicable law or regulation at all times.”
+
+— Poe API Terms, https://poe.com/api_terms, last updated October 3, 2023, read 22 December 2026.
+
+**API use**
+
+> “This API makes the API key owner's entire point balance available to any bot that is queried, so you may want to be careful about calling bots that are not your own or are not marked as official.”
+
+— Poe Creator Platform: External Application Guide, https://creator.poe.com/docs/external-applications/external-application-guide, undated page, read 22 December 2026.
 ## D. Who may use it
 
 **All accounts**
@@ -139,6 +215,21 @@ Covers a bot that runs on its maker's own server.
 
 Covers age, entities, a personal right, and sharing in a group whose members each have an account. The word "volunteer": not addressed in the Terms of Service or Terms of Sale.
 
+**Shared subscription (Terms of Sale, read in full)**
+
+> "A shared subscription enables subscribers to invite a limited number of group members to use their points, subject to Quora’s Terms of Service. Each group member’s point usage is unlimited (i.e. once a group member is added they can individually use up to 100% of the subscriber’s points). Group members must be registered Poe account holders and won’t be eligible to purchase additional points through the subscriber’s account if the subscriber’s points run out. Only the subscriber will be able to purchase additional points. The subscriber will have access to group members’ aggregate usage behavior and may remove a group member at any time."
+> — Terms of Sale, <https://poe.com/pages/terms-of-sale>, last updated Mar 19, 2026, read 22 December 2026.
+
+**External applications: end users**
+
+> "As a creator, you can use your own API key, meaning points will be charged to your own Poe account, or you can ask users of your product to provide their Poe API key, meaning points will be charged to their Poe account, or use Sign in with Poe to obtain a key on their behalf via OAuth."
+> — Poe Creator Platform: External Application Guide, <https://creator.poe.com/docs/external-applications/external-application-guide>, undated page, read 22 December 2026.
+
+**all accounts**
+
+> “If you are accepting these Terms on behalf of someone else or an entity, you confirm that you have the legal authority to bind that person or entity to these Terms.”
+
+— Poe Terms of Service, https://poe.com/pages/tos, last updated Nov 16, 2026, read 22 December 2026.
 ## E. Serving others
 
 **All accounts**
@@ -170,6 +261,26 @@ The third is an item in the list opened by "You agree not to use Poe … to:"; t
 
 The first is an item in the list opened by "You will not (nor permit or enable others to):". These cover resale, access for others, and bots offered to other people inside Poe.
 
+**External applications**
+
+> "As a creator, you can use your own API key, meaning points will be charged to your own Poe account, or you can ask users of your product to provide their Poe API key, meaning points will be charged to their Poe account, or use Sign in with Poe to obtain a key on their behalf via OAuth."
+> — Poe Creator Platform: External Application Guide, <https://creator.poe.com/docs/external-applications/external-application-guide>, undated page, read 22 December 2026.
+
+> "Yes, you are welcome to monetize your bot through alternative means which include, but are not limited to, placing ads in your content or asking users to visit your website to make donations or payments."
+> — Poe Creator Platform: Frequently Asked Questions, <https://creator.poe.com/docs/resources/frequently-asked-questions>, undated page, read 22 December 2026.
+
+The answer to the question “Can I monetize my external application or bot through alternative means not supported by the platform?”
+
+**Subscription**
+
+> "Subscriptions and Purchases have no monetary value (for example, they are not a cash account or equivalent) and are purchases of only a limited, non-exclusive, revocable, non-assignable, and non-transferable right to access and use the Quora Platform in accordance with these Terms of Service."
+> — Terms of Sale, <https://poe.com/pages/terms-of-sale>, last updated Mar 19, 2026, read 22 December 2026.
+
+**all accounts**
+
+> “You agree not to use Poe, including any bot, game, experience, Joiner feature, or communication feature, to: violate the rights of another person or entity or any applicable law; violate these Terms, the Poe and Joiner Acceptable Use Policy, or any other policy or third-party provider terms applicable to your use of a particular feature;”
+
+— Poe Terms of Service, https://poe.com/pages/tos, last updated Nov 16, 2026, read 22 December 2026.
 ## F. Automation
 
 **All accounts**
@@ -190,8 +301,25 @@ The first is an item in the list opened by "You will not (nor permit or enable o
 > "exceed any API rate, call, or other usage limits we set in our sole discretion (including as set forth in the Documentation) or that we believe constitutes excessive or abusive usage."
 > — Poe API Terms, §4, <https://poe.com/api_terms>, last updated October 3, 2023, read 22 December 2026.
 
-Covers automated use, scripts and rate limits. The documents listed in A do not state in one place which automated uses are "expressly permitted"; the API documentation was not read.
+> "Requests are rate-limited to 500 requests per minute per user."
+> — Poe Creator Platform: External Application Guide, <https://creator.poe.com/docs/external-applications/external-application-guide>, undated page, read 22 December 2026.
 
+> "Browser toolbars Shell scripts Alternative chat interfaces Specialized client applications like IDEs"
+> — Poe Creator Platform: External Application Guide, <https://creator.poe.com/docs/external-applications/external-application-guide>, undated page, read 22 December 2026.
+
+Covers automated use, scripts and rate limits. The documents listed in A do not state in one place which automated uses are "expressly permitted"; the External Application Guide lists the examples quoted here.
+
+**all accounts**
+
+> “Do not hack, probe, reverse engineer, disable, damage, overload, disrupt, or circumvent security, access controls, rate limits, technical restrictions, or other protective measures for Poe, Joiner, an AI Model, a bot, game or experience, or another user’s account or device, except to the extent such restriction is prohibited by applicable law.”
+
+— Poe and Joiner Acceptable Use Policy, https://poe.com/pages/usage-guidelines, effective Nov 16, 2026, read 22 December 2026.
+
+**all accounts**
+
+> “Do not cheat, collude to manipulate outcomes, exploit bugs, manipulate ratings or matchmaking, use keyword stuffing or excessive usage that compromises the quality and relevance of content, or use unauthorized automation or other methods to gain an unfair advantage.”
+
+— Poe and Joiner Acceptable Use Policy, https://poe.com/pages/usage-guidelines, effective Nov 16, 2026, read 22 December 2026.
 ## G. Output and subject matter
 
 **All accounts**
@@ -246,6 +374,17 @@ Covers disclosure of AI output and its accuracy.
 
 Public officials, public records, journalism, research, public-interest work, advocacy apart from the line on political promotions, lobbying, surveillance and biometrics: not addressed in the Terms of Service or Acceptable Use Policy.
 
+**all accounts**
+
+> “Do not misrepresent AI-generated content as human generated content, impersonate a human, conceal the automated nature of the interaction, or otherwise use Poe in a manner that deceives a user into believing they are communicating with a natural person.”
+
+— Poe and Joiner Acceptable Use Policy, https://poe.com/pages/usage-guidelines, effective Nov 16, 2026, read 22 December 2026.
+
+**all accounts**
+
+> “You are responsible for Your Creations, including their content, code, functionality, instructions, game mechanics, communications features, data practices, and compliance with these Terms, our policies, applicable third-party terms, and applicable law. You represent that you have all rights and permissions necessary to make Your Creations available through Poe.”
+
+— Poe Terms of Service, https://poe.com/pages/tos, last updated Nov 16, 2026, read 22 December 2026.
 ## H. Data
 
 **All accounts**
@@ -304,6 +443,46 @@ Covers what the subscriber sees.
 
 Covers content that a maker's bot supplies. A zero-retention offer and a sub-processor list: not addressed in the documents listed in A.
 
+**API and bots (documentation)**
+
+> "No, we will not use the responses from your bot to train LLMs, nor will we provide your bot's responses to any third party unless we have an agreement in place to prevent the use of responses for this purpose."
+> — Poe Creator Platform: Frequently Asked Questions, <https://creator.poe.com/docs/resources/frequently-asked-questions>, undated page, read 22 December 2026.
+
+**all accounts**
+
+> “By submitting, posting, displaying, transmitting, creating, or making available Your Content or Your Creations on or through Poe, you grant Quora and its affiliates a worldwide, non-exclusive, royalty-free, fully paid-up, transferable, sublicensable license to host, store, use, reproduce, process, adapt, modify, create derivative works from, publish, transmit, display, distribute, translate, communicate, and otherwise make available Your Content and Your Creations as reasonably necessary to operate, provide, secure, moderate, improve, develop, and promote Poe and to exercise our rights and obligations under these Terms and the Poe Privacy Policy.”
+
+— Poe Terms of Service, https://poe.com/pages/tos, last updated Nov 16, 2026, read 22 December 2026.
+
+**all accounts**
+
+> “We may preserve or disclose Your Content, Your Creations, and related information where required by law or where we reasonably believe preservation or disclosure is necessary to comply with legal process; enforce these Terms or our policies; respond to claims; detect or address fraud, security, or technical issues; or protect the rights, property, or safety of Poe, our users, or others.”
+
+— Poe Terms of Service, https://poe.com/pages/tos, last updated Nov 16, 2026, read 22 December 2026.
+
+**all accounts**
+
+> “Official Poe bots and user-created prompt bots using Open AI, Anthropic, Google, and Meta’s AI models do not train on your chats and cannot access your chats for anything other than to produce the requested LLM response Third-party developer bots and apps can use your chats to train their AI models – even then, they don’t have access to the personal data associated with your Poe account unless you interact with other users in a group chat.”
+
+— Poe Privacy Center, https://poe.com/pages/privacy-center, dated Apr 30, 2026, read 22 December 2026.
+
+**all accounts**
+
+> “Your interactions with bots and apps are only visible to you and the model provider, unless you share them, interact with other users in group chats, use Poe’s memory feature, or interact with half shield bots or apps (see below), in which case the developers who created those bots or apps may be able to see them. Your interactions with bots and apps are aggregated or anonymized before they are shared with AI model providers or developers, unless you interact with other users in group chats, in which case AI model providers and developers may receive limited personally identifiable information to help the model distinguish between users.”
+
+— Poe Privacy Center, https://poe.com/pages/privacy-center, dated Apr 30, 2026, read 22 December 2026.
+
+**all accounts**
+
+> “If you use Poe’s Memory feature, Poe will remember helpful details from your interactions with bots or apps powered by model providers and share that Memory with other model providers you interact with on Poe. Although we take steps to help keep your identity private, any personal data you include in your chats with the bots or apps is shared with the AI model providers and may be shared with developers (remember, please use caution and avoid sharing sensitive information, such as your credit card number, with the bots and apps).”
+
+— Poe Privacy Center, https://poe.com/pages/privacy-center, dated Apr 30, 2026, read 22 December 2026.
+
+**API use**
+
+> “To the extent any user data you receive through the APIs contains personal data, you will: (a) comply with all applicable data protection laws and only use such personal data in accordance with the Poe Privacy Policy, (b) promptly delete the personal data when requested by a user (or by us on behalf of a user or their authorized agent) or as required by law,(c) implement strong technical and organizational security measures to protect such personal data from unauthorized use, access, or disclosure, (d) notify us within 48 hours in the event of a data breach that involves Poe user personal data and take appropriate steps to mitigate, and (e) not sell user personal data. You and Poe will operate as independent data controllers.”
+
+— Poe API Terms, https://poe.com/api_terms, last updated October 3, 2023, read 22 December 2026.
 ## I. Registration or approval
 
 > "use Poe in an automated manner except as expressly permitted by us"
@@ -316,6 +495,16 @@ Covers content that a maker's bot supplies. A zero-retention offer and a sub-pro
 > — Poe Terms of Service, §4.2, <https://poe.com/pages/tos>, last updated Nov 16, 2026, read 22 December 2026.
 
 Covers permission for automated use, review of bots, and statements of endorsement. A client id for outside software: not addressed in the documents listed in A.
+
+**API use (documentation)**
+
+> "External applications can appear on Poe’s leaderboard by setting two optional headers when making API requests."
+> — Poe Creator Platform: External Application Guide, <https://creator.poe.com/docs/external-applications/external-application-guide>, undated page, read 22 December 2026.
+
+> "Please contact us if you would like a higher limit or want to request any other changes to support your external application."
+> — Poe Creator Platform: External Application Guide, <https://creator.poe.com/docs/external-applications/external-application-guide>, undated page, read 22 December 2026.
+
+Covers optional headers that name an outside application, and requests for a higher limit.
 
 ## J. Enforcement
 
@@ -343,6 +532,19 @@ Covers permission for automated use, review of bots, and statements of endorseme
 
 Covers suspension, removal, termination, notice and changes.
 
+**Subscription**
+
+> "Quora may terminate your Subscription for non-payment of Subscription fees or violating these Subscriber Terms or Terms of Service, including the Acceptable Use Policy. If Quora terminates your Subscription, your cancellation will be effective immediately, and you will not be able to access Subscription Content."
+> — Terms of Sale, <https://poe.com/pages/terms-of-sale>, last updated Mar 19, 2026, read 22 December 2026.
+
+> "if we amend material terms to these Terms of Sale, we will notify you via the email address provided by you in your account to give you an opportunity to review any material changes to these terms before they go into effect."
+> — Terms of Sale, <https://poe.com/pages/terms-of-sale>, last updated Mar 19, 2026, read 22 December 2026.
+
+**Creator Monetization Program**
+
+> "Quora may terminate your participation in the Creator Monetization Program (a) if you violate these Monetization Terms or the Terms of Service, including any of our policies, (b) if we, in our sole discretion, determine that there is fraudulent activity or any inauthentic engagement or coordinated activity with Your Bot related to your earnings under the Creator Monetization Program, (c) if you or Your Bot become involved in a situation which could create legal or reputational harm to us, Poe, our partners or our users, or (d) without cause for any reason. Quora will use reasonable efforts to notify you if any of these circumstances should occur."
+> — Earnings Terms of Service, <https://poe.com/pages/earnings-tos>, last updated Aug 21, 2026, read 22 December 2026.
+
 ## K. Openings
 
 > "beyond what is offered for the free version of the Poe service."
@@ -359,12 +561,42 @@ Covers suspension, removal, termination, notice and changes.
 
 Covers a free version, trials, payment to makers of bots, and API use included in a subscription's points. Nonprofit, open-source and research programmes: not addressed in the documents listed in A.
 
+**Included in a subscription**
+
+> "Poe: a subscription to Poe provides you certain benefits, including increased messaging capacity, unlocking longer context lengths, and access to additional models beyond what is offered for the free version of the Poe service. Subscribers receive compute points or “points” on a periodic basis (depending on their subscription type). Those points may then be used to communicate with bots on Poe."
+> — Terms of Sale, <https://poe.com/pages/terms-of-sale>, last updated Mar 19, 2026, read 22 December 2026.
+
+> "Free users do not have access to paid models through the API."
+> — Poe Creator Platform: External Application Guide, <https://creator.poe.com/docs/external-applications/external-application-guide>, undated page, read 22 December 2026.
+
+**Free trials**
+
+> "If we offer you a Free Trial, specific terms will be provided at signup or any promotional materials. Unless you cancel your Subscription prior to its end, we will begin charging your payment method after the Free Trial for the applicable monthly or annual recurring Subscription fees selected by you as described in Section 2.1 above."
+> — Terms of Sale, <https://poe.com/pages/terms-of-sale>, last updated Mar 19, 2026, read 22 December 2026.
+
+> "Limit one Free Trial per person."
+> — Terms of Sale, <https://poe.com/pages/terms-of-sale>, last updated Mar 19, 2026, read 22 December 2026.
+
+**Creator Monetization Program: conditions**
+
+> "Be the age of legal majority in your country of residence and reside in one of the countries eligible to participate in the Creator Monetization Program. Currently the Creator Monetization Program is open to residents of the countries listed here."
+> — Earnings Terms of Service, <https://poe.com/pages/earnings-tos>, last updated Aug 21, 2026, read 22 December 2026.
+
+> "If your bots earn money, they’ll keep earning until January 10, 2027. Earnings end when the bots are removed."
+> — Poe Creator Platform: Retiring Server Bots, API Bots, Script Bots, and Canvas Apps, <https://creator.poe.com/docs/resources/server-api-script-bots-and-canvas-apps-retirement>, undated page, read 22 December 2026.
+
+**Plans page**
+
+> "10 thousand points/day $49.99/year ($4.17/month) Get started 660 thousand points/month $199.99/year ($16.67/month) Get started 1.65 million points/month $499.99/year ($41.67/month) Get started 3.3 million points/month $999.99/year ($83.33/month) Get started 8.25 million points/month $2,499.99/year ($208.33/month)"
+> — Poe Subscription Plans, <https://poe.com/subscription_plans>, undated page, read 22 December 2026.
+
+Covers the points and the yearly prices of each plan.
+
 ## L. Documents not read, and why
 
-- Read in part: Terms of Sale, Earnings Terms of Service and the two READMEs (beginnings and word search).
-- Poe API and server-bot documentation (creator.poe.com): the host is not allowed by this session's network settings.
-- Quora Platform Terms of Service and Quora Privacy Policy (www.quora.com): the host is not allowed by this session's network settings.
+- Read in full in this pass: Terms of Sale, Earnings Terms of Service, External Application Guide, Frequently Asked Questions, Retiring Server Bots, API Overview, Subscription Plans. Read in part: the two READMEs (beginnings and word search).
+- Poe API reference pages other than the overview, and the guides for server bots (being retired): not opened.
+- Quora Platform Terms of Service and Quora Privacy Policy (https://www.quora.com/about/tos, https://www.quora.com/about/privacy): the site refuses automated reading (HTTP 403); reading stopped there.
 - poe.com/api (API keys and plans): opened; the text received held only the footer.
-- Plan and price page: not found among the pages read.
-- Poe help centre (help.poe.com): not opened.
+- Poe help centre (https://help.poe.com): the site refuses automated reading (HTTP 403); reading stopped there.
 - Policies of each model supplier: not opened; they belong to other providers.

@@ -11,30 +11,54 @@ Kinds of account: individual subscription (Free, Google AI Plus, Pro, Ultra); te
 - Generative AI Prohibited Use Policy. https://policies.google.com/terms/generative-ai/use-policy — last modified December 17, 2024. Read in full.
 - Generative AI Prohibited Use Policy, preview of the next version. https://policies.google.com/terms/generative-ai/use-policy/update — dated January 5, 2027. Read in full.
 - Gemini API Additional Terms of Service. https://ai.google.dev/gemini-api/terms — effective March 23, 2026. Read in full.
-- Google Cloud Terms of Service. https://cloud.google.com/terms — last modified December 4, 2026. Read in part (sections 1 to 5, 8, 14.12 and definitions).
-- Google Cloud Service Specific Terms. https://cloud.google.com/terms/service-terms — last modified December 20, 2026. Read in part (AI/ML and Generative AI sections).
-- Google Cloud Acceptable Use Policy. https://cloud.google.com/terms/aup — last modified October 12, 2026. Read in part ("all Services" section).
-- Cloud Data Processing Addendum. https://cloud.google.com/terms/data-processing-addendum — date not captured. Read in part.
-- Google Privacy Policy. https://policies.google.com/privacy — effective December 10, 2026. Read in part.
+- Google Cloud Terms of Service. https://cloud.google.com/terms — last modified December 4, 2026. Read in full.
+- Google Cloud Service Specific Terms. https://cloud.google.com/terms/service-terms — last modified December 20, 2026. Read in full.
+- Google Cloud Acceptable Use Policy. https://cloud.google.com/terms/aup — last modified October 12, 2026. Read in full.
+- Cloud Data Processing Addendum. https://cloud.google.com/terms/data-processing-addendum — last modified December 15, 2026. Read in full.
+- Google Privacy Policy. https://policies.google.com/privacy — effective December 10, 2026. Read in full.
 - Gemini CLI: License, Terms of Service, and Privacy Notices. https://github.com/google-gemini/gemini-cli/blob/main/docs/resources/tos-privacy.md — undated. Read in full.
-- Gemini CLI FAQ. https://github.com/google-gemini/gemini-cli/blob/main/docs/resources/faq.md — undated. Read in part.
-- Gemini CLI authentication. https://github.com/google-gemini/gemini-cli/blob/main/docs/get-started/authentication.mdx — undated. Read in part.
+- Gemini CLI FAQ. https://github.com/google-gemini/gemini-cli/blob/main/docs/resources/faq.md — undated. Read in full.
+- Gemini CLI authentication. https://github.com/google-gemini/gemini-cli/blob/main/docs/get-started/authentication.mdx — undated. Read in full.
 - Gemini CLI: Quotas and pricing. https://github.com/google-gemini/gemini-cli/blob/main/docs/resources/quota-and-pricing.md — undated. Read in full.
 - Gemini CLI headless mode reference. https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/headless.md — undated. Read in full.
-- Antigravity FAQ. https://antigravity.google/docs/faq/ — undated page. Read in part.
-- Antigravity Plans. https://antigravity.google/docs/plans/ — undated page. Read in part.
-- Antigravity: Authenticate. https://antigravity.google/docs/install/ — undated page. Read in part.
+- Antigravity FAQ. https://antigravity.google/docs/faq/ — undated page. Read in full.
+- Antigravity Plans. https://antigravity.google/docs/plans/ — undated page. Read in full.
+- Antigravity: Authenticate. https://antigravity.google/docs/install/ — undated page. Read in full.
 - Antigravity CLI: Headless mode. https://antigravity.google/docs/cli/headless/ — undated page. Read in part.
 - Antigravity SDK: Authentication. https://antigravity.google/docs/sdk/authentication/ — undated page. Read in part.
-- Using a Google AI Ultra plan in participating apps. https://aistudio.google.com/docs/google-ai-plan-in-other-apps — undated page; pilot stated to run through January 9, 2027. Read in part.
-- Google AI plans (in Google AI Studio). https://aistudio.google.com/docs/google-ai-plans — undated page. Read in part.
-- Using Gemini API keys. https://aistudio.google.com/docs/api-key — undated page. Read in part.
+- Using a Google AI Ultra plan in participating apps. https://aistudio.google.com/docs/google-ai-plan-in-other-apps — undated page; pilot stated to run through January 9, 2027. Read in full.
+- Google AI plans (in Google AI Studio). https://aistudio.google.com/docs/google-ai-plans — undated page. Read in full.
+- Using Gemini API keys. https://aistudio.google.com/docs/api-key — undated page. Read in full.
 - Gemini API: Abuse monitoring. https://aistudio.google.com/docs/usage-policies — undated page. Read in full.
 - Zero data retention in the Gemini Developer API. https://aistudio.google.com/docs/zdr — undated page. Read in full.
 - Gemini API: Data logging and sharing. https://aistudio.google.com/docs/logs-policy — undated page. Read in full.
 - Gemini Developer API pricing. https://aistudio.google.com/docs/pricing — undated page. Read in part.
-- Google Cloud: Abuse monitoring. https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring — undated page. Read in part.
+- Google Cloud: Abuse monitoring. https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring — last updated December 21, 2026. Read in part.
 - Google Cloud Free Trial and Free Tier. https://cloud.google.com/free — undated page. Read in part.
+- Google One Additional Terms of Service. https://one.google.com/terms-of-service — last modified October 1, 2026. Read in full.
+- Google AI plans (Google One). https://one.google.com/about/google-ai-plans/ — undated page. Read in full.
+- Google APIs Terms of Service. https://developers.google.com/terms — last modified November 9, 2021. Read in full.
+- Gemini Apps Privacy Notice and Privacy Hub. https://support.google.com/gemini/answer/13594961 — notice last updated November 16, 2026; hub last updated December 14, 2026. Read in full.
+- Gemini Apps Agentic Calling Additional Terms of Service. https://policies.google.com/terms/generative-ai/gemini-agentic-calling — last modified September 24, 2026. Read in full.
+- Gemini Code Assist: Terms of Service and Privacy Policies. https://developers.google.com/gemini-code-assist/resources/privacy-notices — last updated October 9, 2026. Read in full.
+- Gemini Code Assist consumer accounts (deprecation). https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals — last updated December 5, 2026. Read in full.
+- Sunset of the Consumer version of Gemini Code Assist on GitHub. https://developers.google.com/gemini-code-assist/docs/deprecations/consumer-code-review — last updated October 9, 2026. Read in full.
+- Gemini Code Assist Standard and Enterprise subscriptions (sunset). https://docs.cloud.google.com/gemini/docs/codeassist/sunset — undated page. Read in full.
+- Gemini Code Assist Plugin Software License Agreement. https://developers.google.com/gemini-code-assist/resources/plugin-license — undated page. Read in full.
+- Gemini Enterprise - Business Edition Additional Terms of Service. https://cloud.google.com/terms/gemini-enterprise/business — last modified December 7, 2026. Read in full.
+- Starter Tier Additional Terms of Service. https://cloud.google.com/terms/starter-tier-additional-terms-of-service — last modified December 21, 2026. Read in full.
+- Supplemental Terms and Conditions For Google Cloud Platform Free Trial. https://cloud.google.com/terms/free-trial — last modified December 4, 2026. Read in full.
+- Google Cloud Privacy Notice. https://cloud.google.com/terms/cloud-privacy-notice — effective October 15, 2026. Read in full.
+- Google Data Processing Addendum for Products Where Google is a Data Processor. https://business.safety.google/processorterms/ — version 10, May 7, 2026. Read in full.
+- Google Controller-Controller Data Protection Terms. https://business.safety.google/controllerterms/ — version 11, May 7, 2026. Read in full.
+- Google Developer Program Terms of Service. https://developers.google.com/profile/terms — undated page. Read in full.
+- Google for Nonprofits Additional Terms of Service. https://support.google.com/nonprofits/answer/9004493 — last modified February 17, 2021. Read in full.
+- Google for Nonprofits: Eligibility guidelines. https://support.google.com/nonprofits/answer/3215869 — undated page. Read in full.
+- Google for Nonprofits: Get verified by Goodstack. https://support.google.com/nonprofits/answer/12016036 — undated page. Read in full.
+- Google Workspace for Nonprofits. https://www.google.com/nonprofits/find-solutions/workspace/ — undated page. Read in full.
+- Google for Nonprofits Help: Google Antigravity. https://support.google.com/nonprofits/answer/18867944 — undated page. Read in full.
+- Google for Nonprofits Help: Google Cloud Credits. https://support.google.com/nonprofits/answer/18865742 — undated page. Read in full.
+- Google for Nonprofits Help: Google AI Studio. https://support.google.com/nonprofits/answer/18865977 — undated page. Read in full.
 
 > "The following documents govern your use of the Service: […] the Google Terms of Service (the “Universal Terms”); […] these Google Antigravity Additional Terms of Service (the “Google Antigravity Terms”); and […] the Google Privacy Policy (the “Privacy Policy”)."
 
@@ -60,7 +84,43 @@ Kinds of account: individual subscription (Free, Google AI Plus, Pro, Ultra); te
 
 — Gemini CLI: License, Terms of Service, and Privacy Notices, https://github.com/google-gemini/gemini-cli/blob/main/docs/resources/tos-privacy.md, undated, read 22 December 2026. Gemini CLI program licence.
 
+> "To use Google One, you must accept (1) the Google Terms of Service, and (2) these Google One Additional Terms of Service (the “Additional Terms”)."
 
+— Google One Additional Terms of Service, https://one.google.com/terms-of-service, last modified October 1, 2026, read 22 December 2026. Individual Google AI subscriptions.
+
+> "Google One also offers subscription plans and AI credits for paid access to certain AI features built by Google. Your use of additional Google or third-party benefits is governed by the terms of service applicable to such benefits."
+
+— Google One Additional Terms of Service, https://one.google.com/terms-of-service, last modified October 1, 2026, read 22 December 2026. Individual Google AI subscriptions.
+
+> "The Google Terms of Service and the Generative AI Prohibited Use Policy apply to Gemini Apps."
+
+— Gemini Apps Privacy Notice and Privacy Hub, https://support.google.com/gemini/answer/13594961, notice last updated November 16, 2026; hub last updated December 14, 2026, read 22 December 2026. Gemini app, personal accounts.
+
+> "If you have an active subscription to Gemini Code Assist Standard or Enterprise edition, the terms and privacy policy of Gemini Code Assist Standard or Enterprise edition applies to all your use of Gemini Code Assist, with the exception of any use of Gemini Code Assist on GitHub."
+
+— Gemini Code Assist: Terms of Service and Privacy Policies, https://developers.google.com/gemini-code-assist/resources/privacy-notices, last updated October 9, 2026, read 22 December 2026. Gemini Code Assist Standard and Enterprise. The page links the Google Cloud Terms of Service and the Google Cloud Privacy Notice for these editions; it lists no notice for individuals.
+
+> "Starting June 18, 2026, Gemini Code Assist IDE extensions stopped serving requests for the Gemini Code Assist for individuals, Google AI Pro, and Google AI Ultra tiers. This also applies to usage of Gemini CLI. As part of the deprecation, you can no longer use the Login with Google option to access the IDE extensions or Gemini CLI."
+
+— Gemini Code Assist consumer accounts (deprecation), https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals, last updated December 5, 2026, read 22 December 2026. Gemini Code Assist for individuals and Gemini CLI signed in with a personal Google account. The Gemini CLI pages quoted in this form describe that sign-in without this date.
+
+> "Starting October 9, 2026, you can no longer purchase new Gemini Code Assist Standard or Enterprise subscriptions. […] Existing Gemini Code Assist subscriptions will remain supported until the end of your contractual agreement. […] Going forward, agentic coding assistance will be available through Antigravity, which is included in Gemini Enterprise editions."
+
+— Gemini Code Assist Standard and Enterprise subscriptions (sunset), https://docs.cloud.google.com/gemini/docs/codeassist/sunset, undated page, read 22 December 2026. Gemini Code Assist Standard and Enterprise.
+
+> "Customer’s use of Antigravity in Team plans in Gemini for business, or use with pay-as-you-go credits with no base Gemini plan, is subject to the terms at https://antigravity.google (and not the Agreement), unless Customer selects “Additional Compliance” (if and when such option is available) in the Gemini Admin Console, in which case usage will be subject to the Agreement."
+
+— Google Cloud Service Specific Terms, https://cloud.google.com/terms/service-terms, last modified December 20, 2026, read 22 December 2026. Antigravity through Team plans and pay-as-you-go.
+
+> "To use Gemini Enterprise - Business Edition (the "Service"), you must accept (1) the Google Terms of Service, and (2) these Gemini Enterprise - Business Edition Additional Terms of Service (the "Additional Terms")."
+
+— Gemini Enterprise - Business Edition Additional Terms of Service, https://cloud.google.com/terms/gemini-enterprise/business, last modified December 7, 2026, read 22 December 2026. Gemini Enterprise - Business Edition.
+
+**all accounts**
+
+> “If you select a third party or open source model as your main agent model, you will be subject to the terms of that model. For Anthropic specifically, you agree to be bound by its terms and conditions found at https://www.anthropic.com/legal/commercial-terms.”
+
+— Google Antigravity Additional Terms of Service, https://antigravity.google/terms, undated page, read 22 December 2026.
 ## B. Credential
 
 ### Subscriptions in Antigravity and Gemini CLI
@@ -85,8 +145,16 @@ Kinds of account: individual subscription (Free, Google AI Plus, Pro, Ultra); te
 
 — Google Antigravity Additional Terms of Service, https://antigravity.google/terms, no date shown, read 22 December 2026. Antigravity: item (a) of the examples of what users must not do.
 
+> "Antigravity uses a unified authentication layer across Antigravity App, Antigravity Mobile, Antigravity CLI, and Antigravity for IDEs, so signing in on one local surface shares your credentials across your local environment, and signing in with the same Google Account on mobile links your remote sessions and paired Remote Control hosts."
 
-Lifetime of the Antigravity and Gemini CLI sign-in token: not found in the parts of the documentation that were read.
+— Antigravity: Authenticate, https://antigravity.google/docs/install/, undated page, read 22 December 2026. Antigravity: one sign-in shared across its programs.
+
+> "Personal Gemini API keys aren’t supported for Google Workspace, Gemini Enterprise, or managed enterprise accounts."
+
+— Antigravity Plans, https://antigravity.google/docs/plans/, undated page, read 22 December 2026. Antigravity: using an own Gemini API key in place of the plan.
+
+
+Lifetime of the Antigravity and Gemini CLI sign-in token: not addressed in: Antigravity: Authenticate; Antigravity FAQ; Antigravity Plans; Google Antigravity Additional Terms of Service; Gemini CLI authentication; Gemini CLI FAQ.
 
 ### Google AI Ultra connection to a listed app
 
@@ -101,6 +169,10 @@ Lifetime of the Antigravity and Gemini CLI sign-in token: not found in the parts
 > "Connecting grants eligible apps inference-only permissions to run Gemini model requests on your Google AI Ultra plan."
 
 — Using a Google AI Ultra plan in participating apps, https://aistudio.google.com/docs/google-ai-plan-in-other-apps, undated page; pilot stated to run through January 9, 2027, read 22 December 2026. What the connection allows.
+
+> "Connecting an eligible app uses its own authorization and tokens and has zero impact on your Google Antigravity limits"
+
+— Using a Google AI Ultra plan in participating apps, https://aistudio.google.com/docs/google-ai-plan-in-other-apps, undated page; pilot stated to run through January 9, 2027, read 22 December 2026. Separate credential from the Antigravity sign-in.
 
 
 ### API account
@@ -125,8 +197,16 @@ Lifetime of the Antigravity and Gemini CLI sign-in token: not found in the parts
 
 — Antigravity SDK: Authentication, https://antigravity.google/docs/sdk/authentication/, undated page, read 22 December 2026. Antigravity SDK: required credentials listed for "Gemini Enterprise Standard Mode". The same table lists a Gemini API key for the default path.
 
+> "Developer credentials (such as passwords, keys, and client IDs) are intended to be used by you and identify your API Client. You will keep your credentials confidential and make reasonable efforts to prevent and discourage other API Clients from using your credentials. Developer credentials may not be embedded in open source projects."
 
-Whether a Gemini API key shows if the project is unpaid or paid: not found in the parts of the key page that were read.
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account: who may hold a key, and where it may not be kept.
+
+> "If Google assigns you developer credentials (e.g. client IDs), you must use them with the applicable APIs. You will not misrepresent or mask either your identity or your API Client's identity when using the APIs or developer accounts."
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account.
+
+
+Whether a Gemini API key shows if the project is unpaid or paid: not addressed in: Using Gemini API keys; Gemini API Additional Terms of Service; Google APIs Terms of Service.
 
 ## C. Use through other software
 
@@ -164,6 +244,30 @@ Whether a Gemini API key shows if the project is unpaid or paid: not found in th
 
 — Gemini API Additional Terms of Service, https://ai.google.dev/gemini-api/terms, effective March 23, 2026, read 22 December 2026. Gemini API account.
 
+> "The APIs are designed to help you enhance your websites and applications ("API Client(s)")."
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account.
+
+> "You will only access (or attempt to access) an API by the means described in the documentation of that API."
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account.
+
+> "If you don’t have a Google AI Ultra plan, you can subscribe on Google One, or connect directly to Gemini models using a Gemini API key from Google AI Studio or the Gemini Platform API."
+
+— Antigravity FAQ, https://antigravity.google/docs/faq/, undated page, read 22 December 2026. Part of the answer to whether third-party software can be used with an Antigravity account; it follows a sentence saying that a Google AI Ultra plan can be used in participating apps.
+
+> "Reusing a Google Antigravity login, OAuth token, or unofficial plugin or proxy outside the official Antigravity runtime violates the Google Antigravity Additional Terms of Service, even inside an eligible app. Doing so may suspend your Antigravity access."
+
+— Using a Google AI Ultra plan in participating apps, https://aistudio.google.com/docs/google-ai-plan-in-other-apps, undated page; pilot stated to run through January 9, 2027, read 22 December 2026. Antigravity sign-in.
+
+> "Available to Google AI Ultra plan managers only. This is a pilot program; features, models, and limits are subject to change. Use official sign-ins in eligible third-party apps only."
+
+— Google AI plans (Google One), https://one.google.com/about/google-ai-plans/, undated page, read 22 December 2026. Google AI Ultra: note 3 on the plan page, on third-party agents.
+
+> "“Third-Party Access Tool” means (i) any Access Tool that is (A) provided or operated by a third party or (B) deployed or executed via a third-party AI Harness, or (ii) an Unregistered AI Agent. […] Customer acknowledges that there are risks inherent to implementing a Third-Party Access Tool on an Access Point, including the potential for: (A) the Third-Party Access Tool training its underlying model(s) on Customer Data; (B) unauthorized access to Customer Data obtained by or via the Third-Party Access Tool; and (C) compromise of Customer’s Account credentials by or via the Third-Party Access Tool, if it obtains or uses them."
+
+— Google Cloud Service Specific Terms, https://cloud.google.com/terms/service-terms, last modified December 20, 2026, read 22 December 2026. Google Cloud: tools of others connected to a Google API or endpoint. The section also lists things not to be done with "Google Technical Information", such as storing it for more than 30 days.
+
 
 ### Through the provider's own program run or driven by other software
 
@@ -178,6 +282,10 @@ Whether a Gemini API key shows if the project is unpaid or paid: not found in th
 > "Headless mode provides a programmatic interface to Gemini CLI, returning structured text or JSON output without an interactive terminal UI."
 
 — Gemini CLI headless mode reference, https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/headless.md, undated, read 22 December 2026. Gemini CLI.
+
+> "They run the official Google Antigravity runtime over the Agent Client Protocol (ACP). Sign in through their built-in Antigravity integration to use your Google Antigravity limits."
+
+— Using a Google AI Ultra plan in participating apps, https://aistudio.google.com/docs/google-ai-plan-in-other-apps, undated page; pilot stated to run through January 9, 2027, read 22 December 2026. Antigravity run by another program; said of tools such as the one the page names.
 
 
 ### Through a program on a server
@@ -198,7 +306,45 @@ Whether a Gemini API key shows if the project is unpaid or paid: not found in th
 
 — Using Gemini API keys, https://aistudio.google.com/docs/api-key, undated page, read 22 December 2026. Gemini API account.
 
+> "Copying a saved credential file to another machine does not work. Run the connection command on the remote machine"
 
+— Using a Google AI Ultra plan in participating apps, https://aistudio.google.com/docs/google-ai-plan-in-other-apps, undated page; pilot stated to run through January 9, 2027, read 22 December 2026. Google AI Ultra connection to a listed app.
+
+**individual subscription**
+
+> “A Google AI Ultra plan can be used independently of your Antigravity login for Gemini inference in participating third-party apps (such as Hermes, OpenClaw, OpenCode, and others) when signing in with Google.”
+
+— Antigravity FAQ, https://antigravity.google/docs/faq/, undated page, read 22 December 2026.
+
+**individual subscription**
+
+> “Only connect your Google AI Ultra plan to the officially listed eligible apps on this page (Amp, fx from Vercel, Hermes Agent, omp, OpenClaw, OpenCode, and Pi). Using unlisted apps, unofficial plugins, or proxies violates our Terms of Service and may result in permanent loss of access to this feature. For any other coding tool, connect a Gemini API key”
+
+— Using a Google AI Ultra plan in participating apps, https://aistudio.google.com/docs/google-ai-plan-in-other-apps, undated page; pilot stated to run through January 9, 2027, read 22 December 2026.
+
+**API account**
+
+> “Developers on any plan can use Gemini models in third-party tools with a Gemini API key”
+
+— Using a Google AI Ultra plan in participating apps, https://aistudio.google.com/docs/google-ai-plan-in-other-apps, undated page; pilot stated to run through January 9, 2027, read 22 December 2026.
+
+**API account**
+
+> “Use GeminiAPIEndpoint inside a ModelTarget when you need custom proxy URLs, custom HTTP headers, an explicit API key, or GeminiModelOptions (such as thinking_level, service_tier, or max_output_tokens)”
+
+— Antigravity SDK: Authentication, https://antigravity.google/docs/sdk/authentication/, undated page, read 22 December 2026.
+
+**API account**
+
+> “Some of the software required by or included in our APIs may be offered under an open source license. Open source software licenses constitute separate written agreements. For certain APIs, open source software is listed in the documentation. To the limited extent the open source software license expressly supersedes the Terms, the open source license instead sets forth your agreement with Google for the applicable open source software.”
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026.
+
+**team or business subscription; enterprise**
+
+> “Subject to the terms of this Agreement, Google grants to Licensee a non-exclusive, non-sublicensable, non-transferable, limited license to copy and use the Software during the term of this Agreement, including (i) for Licensee's internal business purposes and (ii) to develop materials, so long as Licensee does not modify or distribute any component of the Software or include any component of the Software in the materials Licensee develops.”
+
+— Gemini Code Assist Plugin Software License Agreement, https://developers.google.com/gemini-code-assist/resources/plugin-license, undated page, read 22 December 2026.
 ## D. Who may use it
 
 > "an authorized representative of that organization must agree to these terms […] your organization’s administrator may assign a Google Account to you."
@@ -233,9 +379,72 @@ Whether a Gemini API key shows if the project is unpaid or paid: not found in th
 
 — Google Terms of Service (United States version), https://policies.google.com/terms, effective July 30, 2026, read 22 December 2026. General terms: organizations.
 
+> "Your Google One subscription may allow you to share certain benefits with your family group (“Family Sharing”)."
 
-Volunteers or members of a group: not addressed by those words in: Google Terms of Service; Google Antigravity Additional Terms of Service; Gemini API Additional Terms of Service; Generative AI Prohibited Use Policy.
+— Google One Additional Terms of Service, https://one.google.com/terms-of-service, last modified October 1, 2026, read 22 December 2026. Individual Google AI subscriptions.
 
+> "You may not sell or transfer AI credits to another user or account, or attempt to sell or transfer AI credits."
+
+— Google One Additional Terms of Service, https://one.google.com/terms-of-service, last modified October 1, 2026, read 22 December 2026. Individual Google AI subscriptions.
+
+> "Family plan members on a Google AI Pro plan can enjoy AI benefits and features at no extra cost."
+
+— Google AI plans (Google One), https://one.google.com/about/google-ai-plans/, undated page, read 22 December 2026. Google AI Pro: answer to "Can I share the AI benefits included in Google AI plans?".
+
+> "Only personal Google Accounts can sign up for Google AI plans. Workspace customers can sign up for a Gemini add-on to their existing subscription."
+
+— Google AI plans (Google One), https://one.google.com/about/google-ai-plans/, undated page, read 22 December 2026. Individual Google AI subscriptions.
+
+> "Monthly API credits are issued only to the primary subscriber's Google Account and can be applied to a single Cloud Billing account. Family plan members and Google AI Plus plans are not eligible for Google Developer Program API credits."
+
+— Google AI plans (in Google AI Studio), https://aistudio.google.com/docs/google-ai-plans, undated page, read 22 December 2026. Plan-included API credits.
+
+> "If you are using the APIs on behalf of an entity, you represent and warrant that you have authority to bind that entity to the Terms"
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account: organizations.
+
+> "You will require your end users to comply with (and not knowingly enable them to violate) applicable law, regulation, and the Terms."
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account: end users of an application.
+
+> "to grant multiple individuals access to an individual End User Account other than via the delegation features provided within the Services;"
+
+— Google Cloud Acceptable Use Policy, https://cloud.google.com/terms/aup, last modified October 12, 2026, read 22 December 2026. Google Workspace and Cloud Identity: item in the list of what You must not use the Services for.
+
+> "As an Administrator, you control who can join your Team as an "End User." You are responsible and liable for all acts and omissions of your End Users within that Team and for their compliance with these Terms. […] You agree that use of the Service is for trade, business, or professional purposes only."
+
+— Gemini Enterprise - Business Edition Additional Terms of Service, https://cloud.google.com/terms/gemini-enterprise/business, last modified December 7, 2026, read 22 December 2026. Gemini Enterprise - Business Edition.
+
+> "Nonprofit technical teams and volunteer developers can leverage Google’s agentic development platform to handle software maintenance."
+
+— Google for Nonprofits Help: Google Antigravity, https://support.google.com/nonprofits/answer/18867944, undated page, read 22 December 2026. Antigravity: nonprofit organizations and volunteers.
+
+
+Volunteers or members of a group: not addressed by those words in: Google Terms of Service; Google One Additional Terms of Service; Google Antigravity Additional Terms of Service; Google APIs Terms of Service; Gemini API Additional Terms of Service; Google Cloud Terms of Service; Google Cloud Service Specific Terms; Google Cloud Acceptable Use Policy; Generative AI Prohibited Use Policy.
+
+**individual subscription; team or business subscription**
+
+> “| Google AI Pro or Google AI Plus | not-supported | Upgrade to a personal Google AI Ultra plan while connecting or on Google One, or connect a Gemini API key […] | Google Workspace, Education, or Google AI Ultra for Business | not-supported | Connect a paid Gemini API key with Google Cloud Billing for work or commercial code.”
+
+— Using a Google AI Ultra plan in participating apps, https://aistudio.google.com/docs/google-ai-plan-in-other-apps, undated page; pilot stated to run through January 9, 2027, read 22 December 2026.
+
+**API account**
+
+> “When a user's non-public content is obtained through the APIs, you may not expose that content to other users or to third parties without explicit opt-in consent from that user.”
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026.
+
+**all accounts**
+
+> “organization A legal entity (such as a corporation, non-profit, or school) and not an individual person.”
+
+— Google Terms of Service (United States version), https://policies.google.com/terms, effective July 30, 2026, read 22 December 2026.
+
+**all accounts**
+
+> “Many nonprofits rely on part-time developers or pro bono volunteers to maintain custom web apps and donor databases. Antigravity handles routine maintenance and dependency updates so developers can focus on high-impact features. […] Technical leads can assign backlog tickets to Antigravity agents to produce initial code drafts, helping volunteer developers onboard and submit quality code faster.”
+
+— Google for Nonprofits Help: Google Antigravity, https://support.google.com/nonprofits/answer/18867944, undated page, read 22 December 2026.
 ## E. Serving others
 
 > "You may not copy, modify, distribute, sell, or lease any part of our services or software."
@@ -262,7 +471,37 @@ Volunteers or members of a group: not addressed by those words in: Google Terms 
 
 — Google Cloud Terms of Service, https://cloud.google.com/terms, last modified December 4, 2026, read 22 December 2026. Google Cloud and Vertex AI: item (c) of what Customer will not do.
 
+> "Sublicense an API for use by a third party. Consequently, you will not create an API Client that functions substantially the same as the APIs and offer it for use by third parties."
 
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account: item in the list introduced by "When using the APIs, you may not (or allow those acting on your behalf to):".
+
+> "Customer will not, and will not allow End Users to use an AI/ML Service or Generated Output to develop a similar or competing product or service."
+
+— Google Cloud Service Specific Terms, https://cloud.google.com/terms/service-terms, last modified December 20, 2026, read 22 December 2026. Google Cloud and Vertex AI.
+
+> "Multi-tenant applications and API resellers can also pass an anonymized safety_identifier label so policy feedback targets specific end users rather than an entire project."
+
+— Google Cloud: Abuse monitoring, https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring, last updated December 21, 2026, read 22 December 2026. Google Cloud: applications with outside users.
+
+> "operate as an open proxy, anonymizing network gateway, public VPN tunnel, automated scraping or crawling proxy farm, or a command-and-control servicer;"
+
+— Starter Tier Additional Terms of Service, https://cloud.google.com/terms/starter-tier-additional-terms-of-service, last modified December 21, 2026, read 22 December 2026. Starter Tier: item in the list of what the user will not do.
+
+> "Sell, rent, or otherwise provide direct or indirect access to the Program to any third party, APIs, and SDKs"
+
+— Google Developer Program Terms of Service, https://developers.google.com/profile/terms, undated page, read 22 December 2026. Google Developer Program, which issues the plan-included credits: item in the list of what members may not do.
+
+**API account**
+
+> “You may use the ST Offerings, and may integrate the ST Offerings into any Customer Application that has material value independent of the ST Offerings, all in accordance with these Terms. […] “End Users” means anybody you allow to use the ST Offerings.”
+
+— Starter Tier Additional Terms of Service, https://cloud.google.com/terms/starter-tier-additional-terms-of-service, last modified December 21, 2026, read 22 December 2026.
+
+**individual subscription; API account**
+
+> “you will not resell or share the benefits provided to you as part of your Paid Services;”
+
+— Google Developer Program Terms of Service, https://developers.google.com/profile/terms, undated page, read 22 December 2026.
 ## F. Automation
 
 > "using automated means to access content from any of our services in violation of the machine-readable instructions on our web pages (for example, robots.txt files that disallow crawling, training, or other activities)"
@@ -289,7 +528,45 @@ Volunteers or members of a group: not addressed by those words in: Google Terms 
 
 — Google Cloud Acceptable Use Policy, https://cloud.google.com/terms/aup, last modified October 12, 2026, read 22 December 2026. Google Cloud and Vertex AI.
 
+> "Customer is solely responsible for: (A) any Agentic AI Action; […] Certain Agentic AI Services may be configured by default with safeguards that require human confirmation before executing certain operations. Without limiting subsection (i), Customer is solely responsible for any liability arising from disabling or bypassing any of these safeguards with respect to a particular Service."
 
+— Google Cloud Service Specific Terms, https://cloud.google.com/terms/service-terms, last modified December 20, 2026, read 22 December 2026. Google Cloud and Vertex AI: agents.
+
+> "“AI Agents“ are goal-oriented, AI systems or workflows that perform actions or tasks on behalf of Customer in a supervised or autonomous manner."
+
+— Google Cloud Service Specific Terms, https://cloud.google.com/terms/service-terms, last modified December 20, 2026, read 22 December 2026. Google Cloud and Vertex AI: definition.
+
+> "Google sets and enforces limits on your use of the APIs (e.g. limiting the number of API requests that you may make or the number of users you may serve), in our sole discretion. You agree to, and will not attempt to circumvent, such limitations documented with each API."
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account.
+
+> "programmatically create multiple accounts or rotate identities to bypass deployment limits;"
+
+— Starter Tier Additional Terms of Service, https://cloud.google.com/terms/starter-tier-additional-terms-of-service, last modified December 21, 2026, read 22 December 2026. Starter Tier: item in the list of what the user, agents or automated scripts will not do.
+
+**all accounts**
+
+> “Instead of passing all prompts up front, you can hold the stdin pipe open in a script. This allows your application to evaluate the model’s answer before submitting the next prompt.”
+
+— Antigravity CLI: Headless mode, https://antigravity.google/docs/cli/headless/, undated page, read 22 December 2026.
+
+**all accounts**
+
+> “Any tool action that requires approval it can’t obtain in headless mode is soft-denied: the run continues, exits 0, and prints a notice to stderr naming the tool and how to allow it. […] Grant a tool ahead of time by adding an action(target) rule under permissions.allow in ~/.gemini/antigravity-cli/settings.json”
+
+— Antigravity CLI: Headless mode, https://antigravity.google/docs/cli/headless/, undated page, read 22 December 2026.
+
+**API account**
+
+> “Consider this method of authentication in non-interactive environments, CI/CD pipelines, or if your organization restricts user-based ADC or API key creation.”
+
+— Gemini CLI authentication, https://github.com/google-gemini/gemini-cli/blob/main/docs/get-started/authentication.mdx, undated page, read 22 December 2026. Stands under "Vertex AI - service account JSON key".
+
+**enterprise**
+
+> “Nonprofit teams managing extensive beneficiary applications, grant reporting cycles, or disaster relief logistics can deploy background agents to validate submitted records, verify documents, and update internal databases automatically on their behalf under their direction.”
+
+— Google for Nonprofits Help: Gemini Enterprise Agent Platform, https://support.google.com/nonprofits/answer/18867363?hl=en, undated page, read 22 December 2026.
 ## G. Use of the output and subject matter
 
 ### Real people, privacy, surveillance, biometrics
@@ -314,6 +591,22 @@ Volunteers or members of a group: not addressed by those words in: Google Terms 
 
 — Google Cloud Acceptable Use Policy, https://cloud.google.com/terms/aup, last modified October 12, 2026, read 22 December 2026. Google Cloud and Vertex AI: item in the list of what You must not use the Services for.
 
+> "Defame, abuse, harass, stalk, or threaten others."
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account: item in the list of API prohibitions.
+
+> "Get permission before recording people in a Live chat, or using their faces or voices in Gemini. Only upload, generate, and edit content you have rights and permissions to."
+
+— Gemini Apps Privacy Notice and Privacy Hub, https://support.google.com/gemini/answer/13594961, notice last updated November 16, 2026; hub last updated December 14, 2026, read 22 December 2026. Gemini app.
+
+> "to violate, or encourage the violation of, the legal rights of others;"
+
+— Google Cloud Acceptable Use Policy, https://cloud.google.com/terms/aup, last modified October 12, 2026, read 22 December 2026. Google Cloud and Vertex AI: item in the list of what You must not use the Services for.
+
+> "Customer will use celebrity recognition functionality in Cloud Vision and Video Intelligence API on celebrities, only with professionally-filmed media content that Customer owns or is authorized to use, and not for any surveillance-based purpose."
+
+— Google Cloud Service Specific Terms, https://cloud.google.com/terms/service-terms, last modified December 20, 2026, read 22 December 2026. Google Cloud: one named feature.
+
 
 ### Government and democratic processes
 
@@ -324,6 +617,14 @@ Volunteers or members of a group: not addressed by those words in: Google Terms 
 > "Facilitating misleading claims of expertise or capability in sensitive areas -- for example in health, finance, government services, or the law, in order to deceive."
 
 — Generative AI Prohibited Use Policy, https://policies.google.com/terms/generative-ai/use-policy, last modified December 17, 2024, read 22 December 2026. Item under the same heading.
+
+> "You will not use Google for Nonprofits to (i) corruptly influence any government official to obtain or retain business or any improper advantage, (ii) gain or retain business, (iii) cause a government official to do or not do something in their official capacity or (iv) gain any other improper advantage."
+
+— Google for Nonprofits Additional Terms of Service, https://support.google.com/nonprofits/answer/9004493, last modified February 17, 2021, read 22 December 2026. Google for Nonprofits account.
+
+> "Send spam, political messages, or telemarketing."
+
+— Gemini Apps Agentic Calling Additional Terms of Service, https://policies.google.com/terms/generative-ai/gemini-agentic-calling, last modified September 24, 2026, read 22 December 2026. Gemini app, telephone calls placed by Gemini only: item in the list of what the feature must not be used to do.
 
 
 ### Legal matters; decisions that affect people
@@ -343,6 +644,10 @@ Volunteers or members of a group: not addressed by those words in: Google Terms 
 > "use emerging technology, may provide inaccurate or offensive Generated Output, and are not designed for or intended to meet Customer’s regulatory, legal, or other obligations."
 
 — Google Cloud Service Specific Terms, https://cloud.google.com/terms/service-terms, last modified December 20, 2026, read 22 December 2026. Google Cloud and Vertex AI.
+
+> "Don’t rely on Gemini Apps for diagnosis, treatment, medical advice, or legal, financial, or other professional help. Its output is for informational purposes only."
+
+— Gemini Apps Privacy Notice and Privacy Hub, https://support.google.com/gemini/answer/13594961, notice last updated November 16, 2026; hub last updated December 14, 2026, read 22 December 2026. Gemini app.
 
 
 ### Research, exemptions, disclosure of AI use
@@ -367,6 +672,24 @@ Volunteers or members of a group: not addressed by those words in: Google Terms 
 
 — Google Terms of Service (United States version), https://policies.google.com/terms, effective July 30, 2026, read 22 December 2026. General terms: item in the list of what users must not do.
 
+> "Unless expressly permitted by the content owner or by applicable law, you will not, and will not permit your end users or others acting on your behalf to, do the following with content returned from the APIs: Scrape, build databases, or otherwise create permanent copies of such content, or keep cached copies longer than permitted by the cache header; […] Misrepresent the source or ownership; or"
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account, general API terms: content returned from the APIs. The terms say that additional terms for a given API control where the two conflict.
+
+
+### Rights in the output
+
+> "You're responsible for your use of generated content, and for the use of that content by anyone you share it with."
+
+— Gemini API Additional Terms of Service, https://ai.google.dev/gemini-api/terms, effective March 23, 2026, read 22 December 2026. Gemini API account.
+
+> "Google won't claim ownership over that content."
+
+— Gemini API Additional Terms of Service, https://ai.google.dev/gemini-api/terms, effective March 23, 2026, read 22 December 2026. Gemini API account: generated content.
+
+> "Generated Output is Customer Data. As between Customer and Google, Google does not assert any ownership rights in any new intellectual property created in the Generated Output."
+
+— Google Cloud Service Specific Terms, https://cloud.google.com/terms/service-terms, last modified December 20, 2026, read 22 December 2026. Google Cloud and Vertex AI: generated content.
 
 ### Grounding with Google Search
 
@@ -378,9 +701,18 @@ Volunteers or members of a group: not addressed by those words in: Google Terms 
 
 — Gemini API Additional Terms of Service, https://ai.google.dev/gemini-api/terms, effective March 23, 2026, read 22 December 2026. Gemini API account: one of the stated exceptions.
 
+> "Will not, and will not allow its End Users or any third party to, cache, frame, syndicate, resell, analyze, train on, or otherwise learn from Grounded Results or Search Suggestions."
 
-Public officials, public records, journalism, lobbying, and political campaigning: not addressed by those words in: Generative AI Prohibited Use Policy (current version and the version dated January 5, 2027); Google Terms of Service; Google Antigravity Additional Terms of Service; Gemini API Additional Terms of Service.
+— Google Cloud Service Specific Terms, https://cloud.google.com/terms/service-terms, last modified December 20, 2026, read 22 December 2026. Google Cloud and Vertex AI: item in what Customer will not do; exceptions follow in the source.
 
+
+Public officials, public records, journalism, lobbying, and political campaigning: not addressed by those words in: Generative AI Prohibited Use Policy (current version and the version dated January 5, 2027); Google Terms of Service; Google One Additional Terms of Service; Google Antigravity Additional Terms of Service; Google APIs Terms of Service; Gemini API Additional Terms of Service; Google Cloud Service Specific Terms; Google Cloud Acceptable Use Policy.
+
+**API account**
+
+> “You may allow end user(s) to copy and store individual Grounded Results that were displayed to them through your application as long as you do not allow Grounded Results to be accessed or collected by automated or programmatic means or to be used to create a database.”
+
+— Gemini API Additional Terms of Service, https://ai.google.dev/gemini-api/terms, effective March 23, 2026, read 22 December 2026.
 ## H. Data
 
 ### Individual subscription and unpaid use
@@ -409,6 +741,38 @@ Public officials, public records, journalism, lobbying, and political campaignin
 
 — Google Privacy Policy, https://policies.google.com/privacy, effective December 10, 2026, read 22 December 2026. Retention, Google Privacy Policy.
 
+> "Human reviewers (including trained reviewers from our service providers) review some of the data we collect for these purposes. Please don’t enter confidential information that you wouldn’t want a reviewer to see or Google to use to improve our services, including machine-learning technologies."
+
+— Gemini Apps Privacy Notice and Privacy Hub, https://support.google.com/gemini/answer/13594961, notice last updated November 16, 2026; hub last updated December 14, 2026, read 22 December 2026. Gemini app: who can read content.
+
+> "Your future chats won’t be used to train generative AI models, unless you provide feedback. Future chats will be reviewed and used to improve Google services in other ways, and to protect Google, its users, and the public. Chats reviewed by service providers are separated from your account and kept for up to 3 years."
+
+— Gemini Apps Privacy Notice and Privacy Hub, https://support.google.com/gemini/answer/13594961, notice last updated November 16, 2026; hub last updated December 14, 2026, read 22 December 2026. Gemini app: effect of turning the chat-content setting off.
+
+> "You can change your auto-delete setting in Gemini History from the default of 18 months to 3 months, 36 months, or indefinite. You can also manually delete your Gemini Apps chats anytime. Chats reviewed by human reviewers (and related data like your language, device type, location info, or feedback) are not deleted when you delete your history. Instead, they are retained for up to three years."
+
+— Gemini Apps Privacy Notice and Privacy Hub, https://support.google.com/gemini/answer/13594961, notice last updated November 16, 2026; hub last updated December 14, 2026, read 22 December 2026. Gemini app: retention.
+
+> "Even if Gemini History is turned off, future chats will still be saved for around 2 months and used to respond to you, process your feedback, and protect Google, its users, and the public, with help from human reviewers."
+
+— Gemini Apps Privacy Notice and Privacy Hub, https://support.google.com/gemini/answer/13594961, notice last updated November 16, 2026; hub last updated December 14, 2026, read 22 December 2026. Gemini app: retention with history off.
+
+> "Do not send confidential or regulated enterprise code using a personal Google AI Ultra plan. Connect a paid Gemini API key backed by Google Cloud Billing under the Paid Services terms instead."
+
+— Using a Google AI Ultra plan in participating apps, https://aistudio.google.com/docs/google-ai-plan-in-other-apps, undated page; pilot stated to run through January 9, 2027, read 22 December 2026. Google AI Ultra in a listed app.
+
+> "Google does not use your data to improve Google's machine learning models if you purchase a paid plan."
+
+— Gemini CLI FAQ, https://github.com/google-gemini/gemini-cli/blob/main/docs/resources/faq.md, undated, read 22 December 2026. Gemini CLI and Gemini Code Assist with Google AI Pro or Ultra; the sign-in it describes closed on June 18, 2026 (see A).
+
+> "For the sole purpose of enabling Google to provide, secure, and improve the APIs (and the related service(s)) and only in accordance with the applicable Google privacy policies, you give Google a perpetual, irrevocable, worldwide, sublicensable, royalty-free, and non-exclusive license to Use content submitted, posted, or displayed to or from the APIs through your API Client."
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account: licence to Google in the general API terms. The Gemini API terms add separate wording for paid and unpaid use.
+
+> "We maintain servers around the world and your information may be processed on servers located outside of the country where you live."
+
+— Google Privacy Policy, https://policies.google.com/privacy, effective December 10, 2026, read 22 December 2026. Personal accounts: location.
+
 
 ### Team or business subscription
 
@@ -419,6 +783,14 @@ Public officials, public records, journalism, lobbying, and political campaignin
 > "Google doesn’t use your company data to train AI models on these plans."
 
 — Antigravity Plans, https://antigravity.google/docs/plans/, undated page, read 22 December 2026. Antigravity through Gemini Team plans and Workspace pay-as-you-go.
+
+> ""Your Content" means the content you submit to the Service and any generated responses. When you use the Service, we process Your Content in accordance with the Google Data Processing Addendum."
+
+— Gemini Enterprise - Business Edition Additional Terms of Service, https://cloud.google.com/terms/gemini-enterprise/business, last modified December 7, 2026, read 22 December 2026. Gemini Enterprise - Business Edition.
+
+> "Certain enterprise features, security, and controls such as data residency, may not be available in Team plans in Gemini for business, as described in the Documentation."
+
+— Google Cloud Service Specific Terms, https://cloud.google.com/terms/service-terms, last modified December 20, 2026, read 22 December 2026. Team plans in Gemini for business.
 
 
 ### API account, paid
@@ -447,6 +819,18 @@ Public officials, public records, journalism, lobbying, and political campaignin
 
 — Gemini API: Data logging and sharing, https://aistudio.google.com/docs/logs-policy, undated page, read 22 December 2026. Gemini API account with billing: project logs.
 
+> "Google may process Partner Personal Data in any country in which Google or its Subprocessors maintain facilities. […] Information about Subprocessors is available at business.safety.google/subprocessors/."
+
+— Google Data Processing Addendum for Products Where Google is a Data Processor, https://business.safety.google/processorterms/, version 10, May 7, 2026, read 22 December 2026. Gemini API account, paid: location and sub-processors.
+
+> "Google will: (a) authorise its employees, contractors and Subprocessors to access Partner Personal Data only as strictly necessary to comply with the Instructions;"
+
+— Google Data Processing Addendum for Products Where Google is a Data Processor, https://business.safety.google/processorterms/, version 10, May 7, 2026, read 22 December 2026. Gemini API account, paid: who can read personal data.
+
+> "the laws of California, U.S.A., excluding California's conflict of laws rules, will apply to any disputes arising out of or related to the Terms or the APIs"
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account: governing law. For United States city, county or state government entities the terms say the parties "agree to remain silent regarding governing law and venue".
+
 
 ### Google Cloud and Vertex AI
 
@@ -460,7 +844,7 @@ Public officials, public records, journalism, lobbying, and political campaignin
 
 > "Google may log customer prompts solely for the purpose of examining whether a violation of the AUP or Prohibited Use Policy has occurred. This data won't be used to train or fine-tune any AI/ML models. This data is stored securely for up to 90 days"
 
-— Google Cloud: Abuse monitoring, https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring, undated page, read 22 December 2026. Retention for abuse monitoring.
+— Google Cloud: Abuse monitoring, https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring, last updated December 21, 2026, read 22 December 2026. Retention for abuse monitoring.
 
 > "store for up to thirty (30) days in Customer’s Account certain Customer Data, such as prompts and Generated Output, in order to use automated tools to review that Customer Data solely for the Purpose, and then (b) delete that Customer Data."
 
@@ -472,18 +856,66 @@ Public officials, public records, journalism, lobbying, and political campaignin
 
 > "Customer specifically authorizes Google’s engagement as Subprocessors of those entities disclosed as described in Section 11.2 (Information about Subprocessors) as of the Addendum Effective Date"
 
-— Cloud Data Processing Addendum, https://cloud.google.com/terms/data-processing-addendum, date not captured, read 22 December 2026. Sub-processors.
+— Cloud Data Processing Addendum, https://cloud.google.com/terms/data-processing-addendum, last modified December 15, 2026, read 22 December 2026. Sub-processors.
 
 > "If Customer is a U.S. city, county, or state government entity, then this Agreement will be silent regarding governing law and venue. […] WILL BE GOVERNED BY CALIFORNIA LAW, EXCLUDING THAT STATE'S CONFLICT OF LAWS RULES"
 
 — Google Cloud Terms of Service, https://cloud.google.com/terms, last modified December 4, 2026, read 22 December 2026. Governing law. The second passage applies where neither of the two United States government-entity clauses applies.
 
+> "Google will only access, use, and otherwise process Customer Data in accordance with the Cloud Data Processing Addendum and will not access, use, or process Customer Data for any other purpose."
 
+— Google Cloud Terms of Service, https://cloud.google.com/terms, last modified December 4, 2026, read 22 December 2026. Use of customer data.
+
+> "Google will comply with this Instruction as soon as reasonably practicable and within a maximum period of 180 days"
+
+— Cloud Data Processing Addendum, https://cloud.google.com/terms/data-processing-addendum, last modified December 15, 2026, read 22 December 2026. Deletion of customer data on instruction.
+
+> "Customer Data may be processed in any country where Google or its Subprocessors maintain facilities. […] Google will, at least 30 days before the New Subprocessor starts processing any Customer Data, notify Customer of the engagement"
+
+— Cloud Data Processing Addendum, https://cloud.google.com/terms/data-processing-addendum, last modified December 15, 2026, read 22 December 2026. Location, subject to the data location commitments; and notice of new sub-processors.
+
+> "We retain most types of Service Data for a set period of up to 180 days (the exact number depends on the specific type of data). However, some Service Data may be kept for longer periods where there is a business need."
+
+— Google Cloud Privacy Notice, https://cloud.google.com/terms/cloud-privacy-notice, effective October 15, 2026, read 22 December 2026. Account, billing, settings and usage data; the notice says it does not apply to customer content.
+
+> "This means that customers with a Google Cloud Master Agreement are exempt from prompt logging for this abuse monitoring by default."
+
+— Google Cloud: Abuse monitoring, https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring, last updated December 21, 2026, read 22 December 2026. Models not designated "Google Frontier Models" or "Advanced AI".
+
+**all accounts**
+
+> “We restrict access to personal information to Google employees, contractors, and agents who need that information in order to process it. Anyone with this access is subject to strict contractual confidentiality obligations and may be disciplined or terminated if they fail to meet these obligations.”
+
+— Google Privacy Policy, https://policies.google.com/privacy, effective December 10, 2026, read 22 December 2026.
+
+**API account**
+
+> “Before data is used for model improvement, Google takes steps to protect user privacy as part of this process. This includes disconnecting this data from your Google Account, API key, and Cloud project before reviewers see or annotate it. […] Please do not contribute logs containing sensitive, confidential, or proprietary information obtained through the paid service”
+
+— Gemini API: Data logging and sharing, https://aistudio.google.com/docs/logs-policy, undated page, read 22 December 2026.
+
+**API account**
+
+> “Google may additionally conduct human review of prompts flagged by our abuse classifiers, solely for the purpose of determining whether a violation of the AUP or Prohibited Use Policy has occurred. This data won't be used to train or fine-tune any AI/ML models. […] This means that customers with a Google Cloud Master Agreement are exempt from human review for this abuse monitoring by default.”
+
+— Google Cloud: Abuse monitoring, https://docs.cloud.google.com/gemini/platform/models/safety/abuse-monitoring, last updated December 21, 2026, read 22 December 2026.
+
+**API account**
+
+> “If Google becomes aware of a Data Incident, Google will: (a) notify Partner of the Data Incident promptly and without undue delay; and (b) promptly take reasonable steps to minimise harm and secure Partner Personal Data.”
+
+— Google Data Processing Addendum for Products Where Google is a Data Processor, https://business.safety.google/processorterms/, version 10, May 7, 2026, read 22 December 2026.
+
+**API account**
+
+> “Google will not sell or share any Partner Personal Data that it obtains from Partner in connection with the Agreement;”
+
+— Google Data Processing Addendum for Products Where Google is a Data Processor, https://business.safety.google/processorterms/, version 10, May 7, 2026, read 22 December 2026.
 ## I. Registration or approval
 
 > "You can connect your personal Google AI Ultra plan in these officially listed eligible apps:"
 
-— Using a Google AI Ultra plan in participating apps, https://aistudio.google.com/docs/google-ai-plan-in-other-apps, undated page; pilot stated to run through January 9, 2027, read 22 December 2026. Google AI Ultra: only apps on Google's list; the parts of the page read do not say how an app is listed.
+— Using a Google AI Ultra plan in participating apps, https://aistudio.google.com/docs/google-ai-plan-in-other-apps, undated page; pilot stated to run through January 9, 2027, read 22 December 2026. Google AI Ultra: only apps on Google's list. How an app is listed: not addressed in: Using a Google AI Ultra plan in participating apps.
 
 > "Every Gemini API key is associated with a Google Cloud project."
 
@@ -504,6 +936,22 @@ Public officials, public records, journalism, lobbying, and political campaignin
 > "If you use Antigravity through a Gemini Enterprise subscription, your organization’s administrator must give your account access before you can sign in."
 
 — Antigravity FAQ, https://antigravity.google/docs/faq/, undated page, read 22 December 2026. Antigravity, enterprise accounts.
+
+> "In order to access certain APIs you may be required to provide certain information (such as identification or contact details) as part of the registration process for the APIs, or as part of your continued use of the APIs."
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account.
+
+> "If you would like to use any API beyond these limits, you must obtain Google's express consent (and Google may decline such request or condition acceptance on your agreement to additional terms and/or charges for that use)."
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account.
+
+> "Google may require you to sign an NDA or meet other requirements in order to obtain certain Google Developer Program benefits such as attending roadmap sessions."
+
+— Google Developer Program Terms of Service, https://developers.google.com/profile/terms, undated page, read 22 December 2026. Google Developer Program.
+
+> "Your administrator must assign you a Gemini Enterprise or Gemini Team plan license (or enable Google Workspace pay-as-you-go with prepaid credits)."
+
+— Antigravity FAQ, https://antigravity.google/docs/faq/, undated page, read 22 December 2026. Antigravity, business and enterprise accounts.
 
 
 ## J. Enforcement
@@ -548,6 +996,38 @@ Public officials, public records, journalism, lobbying, and political campaignin
 
 — Generative AI Prohibited Use Policy, preview of the next version, https://policies.google.com/terms/generative-ai/use-policy/update, dated January 5, 2027, read 22 December 2026. Version dated January 5, 2027.
 
+> "If you fail to update your form of payment within a reasonable amount of time following that notice, we may cancel or suspend your access to Google One."
+
+— Google One Additional Terms of Service, https://one.google.com/terms-of-service, last modified October 1, 2026, read 22 December 2026. Individual Google AI subscriptions.
+
+> "Google may suspend access to the APIs by you or your API Client without notice if we reasonably believe that you are in violation of the Terms."
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account.
+
+> "Google reserves the right to terminate the Terms with you or discontinue the APIs or any portion or feature or your access thereto for any reason and at any time without liability or other obligation to you."
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account.
+
+> "Changes will not apply retroactively and will become effective no sooner than 30 days after they are posted. But changes addressing new functions for an API or changes made for legal reasons will be effective immediately."
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account: changes to the terms.
+
+> "YOU AGREE THAT GOOGLE MAY MONITOR USE OF THE APIS TO ENSURE QUALITY, IMPROVE GOOGLE PRODUCTS AND SERVICES, AND VERIFY YOUR COMPLIANCE WITH THE TERMS."
+
+— Google APIs Terms of Service, https://developers.google.com/terms, last modified November 9, 2021, read 22 December 2026. Gemini API account.
+
+> "Google may immediately Suspend all or part of Customer's use of the Services if (a) Google reasonably believes Suspension is needed to protect the Services, Google’s infrastructure supporting the Services, or any other customer of the Services (or their end users); (b) there is suspected unauthorized third-party access to the Services; (c) Google reasonably believes that immediate Suspension is required to comply with any applicable law; or (d) Customer is in breach of Section 3.3 (Restrictions) or the Service Specific Terms. […] At Customer's request, Google will, unless prohibited by applicable law, notify Customer of the basis for the Suspension as soon as is reasonably possible."
+
+— Google Cloud Terms of Service, https://cloud.google.com/terms, last modified December 4, 2026, read 22 December 2026. Google Cloud and Vertex AI: suspension without prior notice.
+
+> "If Google reasonably believes that the Access Tool has engaged in any of the activities in subsections (A) through (F) above, Google may immediately (1) restrict or remove the Access Tool’s access to the Access Point(s) and corresponding Service(s); or (2) suspend or terminate Customer’s access to or use of the Access Point(s) or corresponding Service(s), as necessary in Google’s determination to stop the activity."
+
+— Google Cloud Service Specific Terms, https://cloud.google.com/terms/service-terms, last modified December 20, 2026, read 22 December 2026. Google Cloud: tools connected to an API or endpoint.
+
+> "Google may modify, suspend, or discontinue the Program or any services at any time, with or without notice."
+
+— Google Developer Program Terms of Service, https://developers.google.com/profile/terms, undated page, read 22 December 2026. Google Developer Program.
+
 
 ## K. Openings
 
@@ -583,14 +1063,67 @@ Public officials, public records, journalism, lobbying, and political campaignin
 
 — Gemini API: Data logging and sharing, https://aistudio.google.com/docs/logs-policy, undated page, read 22 December 2026. Discount in exchange for data use.
 
+> "As part of the deprecation, you can no longer use the Login with Google option to access the IDE extensions or Gemini CLI."
 
-Nonprofit programme (Google for Nonprofits): not read; see L.
+— Gemini Code Assist consumer accounts (deprecation), https://developers.google.com/gemini-code-assist/docs/deprecations/code-assist-individuals, last updated December 5, 2026, read 22 December 2026. Gemini CLI: bears on the free tier for signed-in accounts in the Gemini CLI quotation above.
 
+> "$10 monthly credits $40 monthly credits $100 monthly credits"
+
+— Google AI plans (Google One), https://one.google.com/about/google-ai-plans/, undated page, read 22 December 2026. Plan-included Google Cloud credits, in the plan table under Google Developer Program premium, for AI Pro, AI Ultra 5x and AI Ultra 20x.
+
+> "If you want to build and deploy full-stack apps without setting up Cloud Billing first, check whether you are eligible for a Starter Tier project."
+
+— Google AI plans (in Google AI Studio), https://aistudio.google.com/docs/google-ai-plans, undated page, read 22 December 2026. Starter Tier.
+
+> "Be registered as a charitable organization in one of the countries or regions listed below. All organizations must also be verified as a nonprofit organization by Google for Nonprofits' validation partner Goodstack. […] Organizations must be registered with the IRS as exempt from federal income tax under Section 501(c)(3) of the US Internal Revenue Code or a group exempt organization with proven affiliation to a central nonprofit that has 501c3 status"
+
+— Google for Nonprofits: Eligibility guidelines, https://support.google.com/nonprofits/answer/3215869, undated page, read 22 December 2026. Google for Nonprofits: who is eligible; the second passage is for the United States.
+
+> "Your organization is not eligible for Google for Nonprofits if it is: A governmental entity or organization […] Currently not eligible organizations: Fiscally sponsored organizations that do not have their own 501(c)(3) status"
+
+— Google for Nonprofits: Eligibility guidelines, https://support.google.com/nonprofits/answer/3215869, undated page, read 22 December 2026. Google for Nonprofits: who is not eligible. Hospitals and health care organizations, and schools and universities, are also listed.
+
+> "Access a wide range of features at no cost, and get 70% to 75% off of advanced Workspace Business and Enterprise plans."
+
+— Google Workspace for Nonprofits, https://www.google.com/nonprofits/find-solutions/workspace/, undated page, read 22 December 2026. Google Workspace for Nonprofits.
+
+> "This plan also includes the Gemini app and Gemini Notebook."
+
+— Google Workspace for Nonprofits, https://www.google.com/nonprofits/find-solutions/workspace/, undated page, read 22 December 2026. Google Workspace for Nonprofits, the no-cost plan, for up to 2,000 users.
+
+> "No, account approval gives the organization access to the Google for Nonprofits administrative console, where individual Google tools must be activated separately."
+
+— Google for Nonprofits: Get verified by Goodstack, https://support.google.com/nonprofits/answer/12016036, undated page, read 22 December 2026. Google for Nonprofits: effect of approval.
+
+> "Standard new user Cloud credits ($300) combined with monthly Free Tier allowances can help cover the costs of running essential web tools, databases, and analytics platforms."
+
+— Google for Nonprofits Help: Google Cloud Credits, https://support.google.com/nonprofits/answer/18865742, undated page, read 22 December 2026. Google for Nonprofits: Google Cloud credits.
+
+> "Google AI Studio offers a robust Free Tier for experimentation and prompt design, allowing non-technical staff and pro bono developers to prototype features at no charge."
+
+— Google for Nonprofits Help: Google AI Studio, https://support.google.com/nonprofits/answer/18865977, undated page, read 22 December 2026. Google for Nonprofits: Google AI Studio.
+
+> "Organizations can get started using Antigravity’s free entry tier to experiment with background agents and improve developer productivity without enterprise software overhead."
+
+— Google for Nonprofits Help: Google Antigravity, https://support.google.com/nonprofits/answer/18867944, undated page, read 22 December 2026. Google for Nonprofits: Antigravity.
+
+> "Invoiced, resold, Education, and Nonprofit organizations should contact their Google sales representative or reseller."
+
+— Antigravity FAQ, https://antigravity.google/docs/faq/, undated page, read 22 December 2026. Antigravity pay-as-you-go through Google Workspace.
+
+> "Only new Google Cloud Platform customers are eligible to participate in the Free Trial. U.S. and/or Mexican federal, state, or local government entities are not eligible to participate in the Free Trial unless agreed to by Google in writing. […] three months from the Free Trial Start Date (on this date any unused credit will expire)"
+
+— Supplemental Terms and Conditions For Google Cloud Platform Free Trial, https://cloud.google.com/terms/free-trial, last modified December 4, 2026, read 22 December 2026. Google Cloud free trial: limits.
+
+**individual subscription**
+
+> “Google Cloud credit benefits are available only after you join the Google Developer Program by creating a developer profile, regardless of when your Google AI plan subscription started. Credits are not granted retroactively for any period before you joined the program.”
+
+— Google Developer Program: help and FAQ, https://developers.google.com/profile/help/faq, undated page, read 22 December 2026.
 ## L. Documents not read, and why
 
-- Google APIs Terms of Service and all Gemini Code Assist privacy notices, terms and quota pages (developers.google.com): host not reachable from this session's network settings. The Gemini API terms and the Gemini CLI terms refer to them.
-- Google One Additional Terms of Service and the Google AI plans page (one.google.com): host not reachable from this session's network settings. These cover the individual Google AI subscriptions.
-- Gemini Apps privacy notice and Google for Nonprofits help (support.google.com), Google for Nonprofits offers (www.google.com/nonprofits), and codeassist.google: hosts not reachable from this session's network settings.
-- Data Processing Addendum for Products Where Google is a Data Processor, controller terms (business.safety.google), Google Developer Program terms, Advanced AI Safety Addendum, Google Cloud Free Trial terms: linked, not opened.
-- Agentic AI Services provisions of the Service Specific Terms outside the sections quoted above: not read.
-- Documents marked "Read in part" in section A were searched for the questions of this form and not read from end to end; nothing in this file rests on their silence.
+- Hosts still blocked by our network settings: none met for this provider.
+- Google Workspace terms (service terms, additional services terms, sub-processors), Supplemental Paid Credit Terms, Regional Modifications, Advanced AI Safety Addendum, Supplemental Google Cloud Privacy Notice, API Services User Data Policy, Client Application Guidelines, Google Developer Program Content Policy: linked from the documents above, not opened.
+- Gemini Code Assist for individuals privacy notice: its address (developers.google.com/gemini-code-assist/resources/privacy-notice-gemini-code-assist-individuals), and codeassist.google, led on 22 December 2026 to the page saying that the individual tier closed; the notice was not found there, and the current list of notices does not name it.
+- Google Cloud sub-processor list (https://cloud.google.com/terms/subprocessors, last modified November 25, 2026) and the list for products where Google is a data processor (https://business.safety.google/subprocessors/): opened, entries not read one by one.
+- Gemini Developer API pricing, Google Cloud Free Trial and Free Tier page, Google Cloud: Abuse monitoring, Antigravity CLI: Headless mode, and Antigravity SDK: Authentication remain "Read in part": product and price pages, searched for the questions of this form and not read from end to end; nothing in this file rests on their silence.
