@@ -17,13 +17,16 @@ import {
   parsePackageName,
 } from "@civicsmith/kernel-store";
 import {
-  type Acceptance,
   declareWorkKind,
   type Proposed,
-  parseWorkRequestId,
+  parseAcceptance,
+  parseOpenProposalsAsked,
+  parseProposed,
   type WorkKind,
+  type WorkProposalId,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
+import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
 import { isObject } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
@@ -215,6 +218,14 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
   );
 }
 
+const MODEL_USES = modelUses({
+  kinds: MONEY_KINDS,
+  phases: PHASES,
+  stages: STAGES,
+  bases: BASES,
+  purposes: SET_PURPOSES,
+});
+
 /** Declares a look, which members in their session and the assistant reach. */
 function lookOp<A, T extends JsonValue, Codes extends string>(
   name: string,
@@ -230,6 +241,7 @@ function lookOp<A, T extends JsonValue, Codes extends string>(
       dryRun: false,
       nature: "look",
       parse,
+      model: MODEL_USES[name],
     }),
     `the op ${name}`,
   );
@@ -413,21 +425,12 @@ export const detectorResults: typeof C.detectorResults = lookOp("detector_result
 
 // ---- what the assistant proposes ----
 
-/** Reads a proposal's envelope from outside: the request it answers and the proposal, held as given until judged. */
-export function parseProposed(input: unknown): Outcome<Proposed<C.MoneyProposal>, C.ArgumentsMalformed> {
-  if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== "proposal"))
-    return { ok: false, code: "arguments_malformed" };
-  const request = parseWorkRequestId(input.request);
-  if (!request.ok || !isObject(input.proposal)) return { ok: false, code: "arguments_malformed" };
-  return { ok: true, value: { request: request.value, proposal: input.proposal as unknown as C.MoneyProposal } };
-}
-
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToMoney: typeof C.proposeToMoney = must(
   declareOp<
     Proposed<C.MoneyProposal>,
     "one",
-    { readonly held: true },
+    { readonly proposal: WorkProposalId },
     C.ArgumentsMalformed | C.PassageUnknown | C.SetUnknown | C.FactUnknown,
     ProposeNature
   >({
@@ -439,35 +442,17 @@ export const proposeToMoney: typeof C.proposeToMoney = must(
     dryRun: false,
     nature: "propose",
     parse: parseProposed,
+    model: MODEL_USES.propose_to_money,
   }),
   "the op propose_to_money",
 );
 
-/** Reads an acceptance from outside: the request whose proposal is taken up, and how. */
-export function parseAcceptance(input: unknown): Outcome<Acceptance<C.MoneyProposal>, C.ArgumentsMalformed> {
-  if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== "taken"))
-    return { ok: false, code: "arguments_malformed" };
-  const request = parseWorkRequestId(input.request);
-  const taken = input.taken;
-  if (!request.ok || !isObject(taken)) return { ok: false, code: "arguments_malformed" };
-  if (taken.uptake === "as_proposed" && Object.keys(taken).length === 1)
-    return { ok: true, value: { request: request.value, taken: { uptake: "as_proposed" } } };
-  if (
-    (taken.uptake === "edited" || taken.uptake === "own_words") &&
-    isObject(taken.content) &&
-    Object.keys(taken).length === 2
-  )
-    return {
-      ok: true,
-      value: {
-        request: request.value,
-        taken: { uptake: taken.uptake, content: taken.content as unknown as C.MoneyProposal },
-      },
-    };
-  return { ok: false, code: "arguments_malformed" };
-}
+export const openMoneyProposals: typeof C.openMoneyProposals = lookOp("open_money_proposals", parseOpenProposalsAsked);
 
-export const acceptMoneyProposal: typeof C.acceptMoneyProposal = authoredOp("accept_money_proposal", parseAcceptance);
+export const acceptMoneyProposal: typeof C.acceptMoneyProposal = authoredOp(
+  "accept_money_proposal",
+  parseAcceptance<C.MoneyProposal>,
+);
 
 /** The two kinds of work money asks for, each received by `proposeToMoney`: a fact read from a passage, and a fact's
  *  inclusion in a trail. Taking one up never has a member vouch for a legal or authored statement. */

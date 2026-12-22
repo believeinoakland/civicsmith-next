@@ -183,6 +183,10 @@ export const Cases = casesObject({
     refusedWith(await judge(blank, "C99999", b, "C99999"), "value_not_captured", [blank, b]);
     refusedWith(await judge(a, "C12345", blank, "C12345"), "value_not_captured", [blank]);
     refusedWith(await judge(a, "c 12345", b, "c 12345"), "value_not_captured", [a]);
+    // One whose captured original no use reader has released, though its text beside it holds the value.
+    const held = capture(w, { text: "Contract C12345", original: true });
+    w.origins.set(held, "city-clerk");
+    refusedWith(await judge(held, "C12345", a, "C12345"), "value_not_captured", [held]);
     const person = await entity(w, "Pat Lee");
     refusedWith(await judge(a, "C12345", person, "C12345"), "value_not_captured", [person]);
     assert.deepEqual(value(await act(w, connectionsOf, { of: b, after: null, limit: 10 })).items, []);

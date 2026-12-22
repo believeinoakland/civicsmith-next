@@ -1,11 +1,11 @@
-// Proposals: held apart under their request, labeled with their proposer and whether machine work, never read as what
+// Proposals: held apart under their own ids, labeled with their proposer and whether machine work, never read as what
 // they propose; taken up by a member's own act with their own reason, at most once; and read only by a viewer who may
 // fully see the project and every passage and norm a proposal names.
 import assert from "node:assert/strict";
+import { parseWorkProposalId } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptNormsProposal,
-  type NormsProposal,
   normsIn,
   proposals,
   proposeToNorms,
@@ -23,6 +23,7 @@ import {
   portion,
   refusedWith,
   requestId,
+  UNHELD_PROPOSAL,
   value,
   type World,
   whole,
@@ -41,17 +42,15 @@ const proposedNorm = (doc: string, over: Record<string, unknown> = {}) => ({
   },
 });
 
-const whyOf = (p: NormsProposal) => ("norm" in p ? p.norm.why : null);
-
 const propose = (w: World, n: number, proposal: unknown, ctx = w.ctx.assistant) =>
   act(w, proposeToNorms, { request: requestId(n), proposal }, ctx);
 
-const accept = (w: World, n: number, over: Record<string, unknown> = {}, ctx = w.ctx.ann) =>
+const accept = (w: World, held: { readonly proposal: string }, over: Record<string, unknown> = {}, ctx = w.ctx.ann) =>
   act(
     w,
     acceptNormsProposal,
     {
-      request: requestId(n),
+      proposal: held.proposal,
       taken: { uptake: "as_proposed" },
       declaration: null,
       reason: "We hold them to it.",
@@ -68,15 +67,13 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = captured(w);
     const held = value(await propose(w, 1, proposedNorm(doc)));
-    assert.match(held.proposal, /^STDP-2026-\d+$/);
+    assert.equal(value(parseWorkProposalId(held.proposal)), held.proposal);
     const read = value(await act(w, readProposal, { proposal: held.proposal }));
     assert.deepEqual([read.by, read.machine, read.adoptedAs], ["ai-1", true, null]);
     assert.deepEqual(read.proposal, proposedNorm(doc));
     refusedWith(await act(w, readNorm, { norm: held.proposal }), "norm_unknown");
     const byMember = value(await propose(w, 2, proposedNorm(doc), w.ctx.ann));
     assert.equal(value(await act(w, readProposal, { proposal: byMember.proposal })).machine, false);
-    assert.equal(value(await propose(w, 1, proposedNorm(doc, { why: "Changed." }))).proposal, held.proposal);
-    assert.equal(whyOf(value(await act(w, readProposal, { proposal: held.proposal })).proposal), "Changed.");
   },
 
   // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
@@ -85,36 +82,46 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = captured(w);
     const held = value(await propose(w, 1, proposedNorm(doc)));
-    value(await accept(w, 1));
+    value(await accept(w, held));
     const read = value(await act(w, readProposal, { proposal: held.proposal }));
     assert.ok(read.adoptedAs !== null);
     const n = value(await act(w, readNorm, { norm: read.adoptedAs }));
     assert.equal(n.norm.proposal, held.proposal);
     assert.equal(n.norm.reason, "We hold them to it.");
     assert.equal(n.norm.declaredBy, "ann");
-    refusedWith(await accept(w, 1), "proposal_adopted");
-    assert.equal(value(await propose(w, 1, proposedNorm(doc, { why: "Again." }))).proposal, held.proposal);
-    assert.equal(
-      whyOf(value(await act(w, readProposal, { proposal: held.proposal })).proposal),
-      "The minutes cite it.",
-    );
+    refusedWith(await accept(w, held), "proposal_adopted");
   },
 
   // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
   // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
-  "proposing again under a request replaces only the caller's own open proposal, and its project stays": async (s) => {
-    const w = await world(s);
-    const doc = captured(w);
-    const held = value(await propose(w, 3, proposedNorm(doc, { project: PROJECT_A }), w.ctx.ann));
-    refusedWith(await propose(w, 3, proposedNorm(doc), w.ctx.bo), "request_taken");
-    refusedWith(await propose(w, 3, proposedNorm(doc), w.ctx.assistant), "request_taken");
-    const read = value(await act(w, readProposal, { proposal: held.proposal }));
-    assert.deepEqual([read.by, read.proposal], ["ann", proposedNorm(doc, { project: PROJECT_A })]);
-    refusedWith(await act(w, readProposal, { proposal: held.proposal }, w.ctx.bo), "proposal_unknown");
-    const again = proposedNorm(doc, { project: PROJECT_A, why: "Revised." });
-    assert.equal(value(await propose(w, 3, again, w.ctx.ann)).proposal, held.proposal);
-    assert.deepEqual(value(await act(w, readProposal, { proposal: held.proposal })).proposal, again);
-  },
+  // canon:3c03sk — Proposal
+  "proposals of one request, or of none, are each held under their own id, whoever makes them, and none changes another":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const proposed = [
+        { request: requestId(3), by: w.ctx.ann, proposal: proposedNorm(doc, { project: PROJECT_A }) },
+        { request: requestId(3), by: w.ctx.ann, proposal: proposedNorm(doc, { why: "Revised." }) },
+        { request: requestId(3), by: w.ctx.bo, proposal: proposedNorm(doc, { why: "Bo read it so." }) },
+        { request: null, by: w.ctx.assistant, proposal: proposedNorm(doc, { citation: "P.E.B.L. § 14" }) },
+      ];
+      const ids: string[] = [];
+      for (const { request, by, proposal } of proposed)
+        ids.push(value(await act(w, proposeToNorms, { request, proposal }, by)).proposal);
+      assert.equal(new Set(ids).size, 4);
+      const [first, , , last] = ids as [string, string, string, string];
+      const { made } = value(await accept(w, { proposal: last })).written;
+      assert.equal(value(await act(w, readNorm, { norm: made })).norm.citation, "P.E.B.L. § 14");
+      for (const [n, id] of ids.entries()) {
+        const read = value(await act(w, readProposal, { proposal: id }));
+        assert.deepEqual(
+          [read.by, read.request, read.proposal, read.adoptedAs],
+          [proposed[n]?.by.caller, proposed[n]?.request, proposed[n]?.proposal, id === last ? made : null],
+        );
+      }
+      // Bo, who answered the same request, still learns nothing of the proposal made for a project he may not see.
+      refusedWith(await act(w, readProposal, { proposal: first }, w.ctx.bo), "proposal_unknown");
+    },
 
   // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
   "a norm names the proposal it was adopted from only to a viewer who may fully see the proposal's project": async (
@@ -123,7 +130,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = captured(w);
     const held = value(await propose(w, 4, proposedNorm(doc, { project: PROJECT_A }), w.ctx.ann));
-    const made = value(await accept(w, 4)).written.made;
+    const made = value(await accept(w, held)).written.made;
     assert.equal(value(await act(w, readNorm, { norm: made })).norm.proposal, held.proposal);
     const read = value(await act(w, readNorm, { norm: made }, w.ctx.bo));
     assert.equal(read.norm.proposal, null);
@@ -144,9 +151,9 @@ export const Cases = casesObject({
       return clock();
     };
     const citation = (n: number) => `P.E.B.L. § ${100 + n}`;
-    value(await propose(w, 100, proposedNorm(doc, { citation: citation(100) })));
+    const unfailing = value(await propose(w, 100, proposedNorm(doc, { citation: citation(100) })));
     calls = 0;
-    value(await accept(w, 100));
+    value(await accept(w, unfailing));
     const steps = calls;
     assert.ok(steps > 1);
     for (let step = 1; step <= steps; step += 1) {
@@ -155,7 +162,7 @@ export const Cases = casesObject({
       calls = 0;
       failAt = step;
       try {
-        await accept(w, step);
+        await accept(w, held);
       } catch {
         // A failure thrown out of the call is one of the failures this case makes.
       }
@@ -180,16 +187,16 @@ export const Cases = casesObject({
   "a proposal with no text is adopted only once a member names its text, or adopts it as cited": async (s) => {
     const w = await world(s);
     const doc = captured(w);
-    value(await propose(w, 1, proposedNorm(doc, { text: [] })));
-    refusedWith(await accept(w, 1), "text_unnamed");
+    const p1 = value(await propose(w, 1, proposedNorm(doc, { text: [] })));
+    refusedWith(await accept(w, p1), "text_unnamed");
     const cited = value(
-      await accept(w, 1, { declaration: { held: { state: "cited", citedBy: page(doc, 3) } } }),
+      await accept(w, p1, { declaration: { held: { state: "cited", citedBy: page(doc, 3) } } }),
     ).written;
     const n = value(await act(w, readNorm, { norm: cited.made })).norm;
     assert.deepEqual(n.held, { state: "cited", citedBy: page(doc, 3) });
-    value(await propose(w, 2, proposedNorm(doc, { text: [], kind: null, issuer: null })));
+    const p2 = value(await propose(w, 2, proposedNorm(doc, { text: [], kind: null, issuer: null })));
     const named = value(
-      await accept(w, 2, {
+      await accept(w, p2, {
         declaration: { kind: "statute", issuer: { name: "Legislature" }, held: { state: "text", text: [whole(doc)] } },
       }),
     ).written;
@@ -199,10 +206,10 @@ export const Cases = casesObject({
   "an edited proposal is taken up as edited; a refused act leaves the proposal open": async (s) => {
     const w = await world(s);
     const doc = captured(w);
-    value(await propose(w, 1, proposedNorm(doc)));
-    refusedWith(await accept(w, 1, { declaration: { period: { start: "x", end: "y" } } }), "arguments_malformed");
+    const p1 = value(await propose(w, 1, proposedNorm(doc)));
+    refusedWith(await accept(w, p1, { declaration: { period: { start: "x", end: "y" } } }), "arguments_malformed");
     const made = value(
-      await accept(w, 1, { taken: { uptake: "edited", content: proposedNorm(doc, { citation: "P.E.B.L. § 13" }) } }),
+      await accept(w, p1, { taken: { uptake: "edited", content: proposedNorm(doc, { citation: "P.E.B.L. § 13" }) } }),
     ).written;
     assert.equal(value(await act(w, readNorm, { norm: made.made })).norm.citation, "P.E.B.L. § 13");
   },
@@ -220,8 +227,10 @@ export const Cases = casesObject({
     const code = await norm(w, { kind: "standard", citation: "MHS 101", detail: {} });
     const law = await norm(w, { kind: "statute", citation: "Harbour Act s. 4", issuer: { entity: board } }, lawDoc);
     const why = "The assistant read it so.";
-    value(await propose(w, 1, { force: { norm: n.id, path: "1", force: "requires", cites: whole(doc), why } }));
-    const force = value(await accept(w, 1)).written;
+    const p1 = value(
+      await propose(w, 1, { force: { norm: n.id, path: "1", force: "requires", cites: whole(doc), why } }),
+    );
+    const force = value(await accept(w, p1)).written;
     assert.equal(value(await act(w, readNorm, { norm: n.id })).forces[0]?.id, force.made);
     assert.equal(value(await act(w, readNorm, { norm: n.id })).forces[0]?.reason, "We hold them to it.");
     const write = {
@@ -234,21 +243,25 @@ export const Cases = casesObject({
       reason: "Machine's words.",
       proposal: null,
     };
-    value(await propose(w, 2, { relation: { write, why } }));
-    const relation = value(await accept(w, 2)).written;
+    const p2 = value(await propose(w, 2, { relation: { write, why } }));
+    const relation = value(await accept(w, p2)).written;
     assert.match(relation.made, /^NRF-/);
-    value(await propose(w, 3, { adoption: { norm: code.id, act: { norm: law.id }, cites: whole(lawDoc), why } }));
-    refusedWith(await accept(w, 3), "arguments_malformed");
-    const adoption = value(await accept(w, 3, { declaration: { from: { date: "2025-01-01" } } })).written;
+    const p3 = value(
+      await propose(w, 3, { adoption: { norm: code.id, act: { norm: law.id }, cites: whole(lawDoc), why } }),
+    );
+    refusedWith(await accept(w, p3), "arguments_malformed");
+    const adoption = value(await accept(w, p3, { declaration: { from: { date: "2025-01-01" } } })).written;
     assert.match(adoption.made, /^NRF-/);
-    value(
+    const p4 = value(
       await propose(w, 4, {
         imposition: { norm: code.id, body: board, by: { norm: law.id, path: null }, cites: whole(lawDoc), why },
       }),
     );
-    assert.match(value(await accept(w, 4)).written.made, /^NRF-/);
-    value(await propose(w, 5, { force: { norm: n.id, path: "1", force: "allows", cites: whole(doc), why } }));
-    refusedWith(await accept(w, 5), "force_held");
+    assert.match(value(await accept(w, p4)).written.made, /^NRF-/);
+    const p5 = value(
+      await propose(w, 5, { force: { norm: n.id, path: "1", force: "allows", cites: whole(doc), why } }),
+    );
+    refusedWith(await accept(w, p5), "force_held");
   },
 
   "a proposal is refused on each of its grounds": async (s) => {
@@ -285,17 +298,17 @@ export const Cases = casesObject({
     refusedWith(await propose(w, 1, { relation: { write, why: "x" } }), "relation_kind_unregistered");
   },
 
-  "taking a proposal up is refused to a caller not a member, for an unknown request, and without a reason": async (
+  "taking a proposal up is refused to a caller not a member, for an unknown proposal, and without a reason": async (
     s,
   ) => {
     const w = await world(s);
     const doc = captured(w);
-    value(await propose(w, 1, proposedNorm(doc)));
-    refusedWith(await accept(w, 1, {}, w.ctx.sessionless), "not_a_member");
-    refusedWith(await accept(w, 1, {}, w.ctx.assistant), "assistant_fenced");
-    refusedWith(await accept(w, 9), "proposal_unknown");
-    refusedWith(await accept(w, 1, { reason: " " }), "text_malformed");
-    refusedWith(await accept(w, 1, { taken: { uptake: "kept" } }), "arguments_malformed");
+    const p1 = value(await propose(w, 1, proposedNorm(doc)));
+    refusedWith(await accept(w, p1, {}, w.ctx.sessionless), "not_a_member");
+    refusedWith(await accept(w, p1, {}, w.ctx.assistant), "assistant_fenced");
+    refusedWith(await accept(w, { proposal: UNHELD_PROPOSAL }), "proposal_unknown");
+    refusedWith(await accept(w, p1, { reason: " " }), "text_malformed");
+    refusedWith(await accept(w, p1, { taken: { uptake: "kept" } }), "arguments_malformed");
   },
 
   // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
@@ -307,7 +320,7 @@ export const Cases = casesObject({
     const first = value(await propose(w, 1, proposedNorm(doc, { project: PROJECT_A }), w.ctx.ann));
     const second = value(await propose(w, 2, proposedNorm(doc, { project: PROJECT_A }), w.ctx.ann));
     const none = value(await propose(w, 3, proposedNorm(hidden), w.ctx.ann));
-    value(await accept(w, 2));
+    value(await accept(w, second));
     const list = (over: Record<string, unknown> = {}, ctx = w.ctx.ann) =>
       act(w, proposals, { project: PROJECT_A, state: "all", after: null, limit: 10, ...over }, ctx);
     assert.deepEqual(
@@ -337,7 +350,7 @@ export const Cases = casesObject({
     assert.deepEqual(value(await list({ project: null }, w.ctx.bo)).items, []);
     refusedWith(await list({ state: "closed" }), "arguments_malformed");
     refusedWith(await list({ limit: 0 }), "arguments_malformed");
-    refusedWith(await list({ after: "STDP-2026-9999" }), "position_malformed");
-    refusedWith(await act(w, readProposal, { proposal: "STDP-2026-9999" }), "proposal_unknown");
+    refusedWith(await list({ after: UNHELD_PROPOSAL }), "position_malformed");
+    refusedWith(await act(w, readProposal, { proposal: UNHELD_PROPOSAL }), "proposal_unknown");
   },
 });

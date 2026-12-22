@@ -1,19 +1,29 @@
 // What the assistant proposes in organisations, held apart and labeled as the machine's until a member takes it up: a
 // person, a line, or a possible identity match; and the member's act that takes one up, performing what it proposes
 // as the member's own, the uptake kept.
-import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { judgeUptake } from "@civicsmith/kernel-work";
-import { createEntity, type EntityId } from "@civicsmith/substrate-entities";
+import {
+  judgeUptake,
+  newProposalId,
+  type OpenProposal,
+  parseAcceptance,
+  parseOpenProposalsAsked,
+  parseProposed,
+  type WorkProposalId,
+  type WorkRequestId,
+} from "@civicsmith/kernel-work";
+import { createEntity, type EntityId, type Page } from "@civicsmith/substrate-entities";
 import type { LineId, OrganisationsProposal } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
-import { kindOf, parseAcceptance, parseProposed } from "./declare.ts";
+import { kindOf } from "./declare.ts";
 import { entityAt, holdLine, judgeLine, type LineCode } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isObject, json, keysAre, memberText, NAME_MAX, passage } from "./shapes.ts";
+import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
+import { complete, release, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -51,27 +61,80 @@ function judged(
   return "arguments_malformed";
 }
 
-/** Receives a proposal from the route that did the work, and holds it apart under its request, labeled as the
- *  proposer's, until a member takes it up; a request already taken up is not replaced. */
+/** What judging a proposal answers where it names something not held, or that the call may not see. */
+const UNSEEN: readonly string[] = ["entity_refused", "passage_unknown"];
+
+/** Whether the call may see everything a held proposal names. To a caller who may not, the proposal is as one not held:
+ *  neither read nor decided. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function seen(state: OrgState, ctx: CallContext, held: OrganisationsProposal): boolean {
+  const read = judged(state, ctx, held);
+  return typeof read !== "string" || !UNSEEN.includes(read);
+}
+
+/** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+const isMachine = (ctx: CallContext): 0 | 1 => (ctx.class === "interface" ? 0 : 1);
+
+/** Receives a proposal from the route that did the work, and holds it apart under its own new id, labeled as the
+ *  proposer's, until a member takes it up. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:m3dd1t — The assistant, where enabled, proposes people, roles and lines, labeled, only at a member's request
 export async function proposeToOrganisationsRun(
   state: OrgState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly held: true }, "arguments_malformed" | "entity_refused" | "passage_unknown"> {
-  const args = parseProposed(given);
+): Answer<{ readonly proposal: WorkProposalId }, "arguments_malformed" | "entity_refused" | "passage_unknown"> {
+  const args = parseProposed<OrganisationsProposal>(given);
   if (!args.ok) return args;
   const proposal = judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
-  const request = args.value.request;
+  const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (request, proposal, proposer, made_at) VALUES (${request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${state.now()}) ON CONFLICT (request) DO UPDATE SET proposal = excluded.proposal, proposer = excluded.proposer, made_at = excluded.made_at WHERE uptake IS NULL`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()})`,
     );
-    return accept({ held: true as const });
+    return accept({ proposal: id });
   });
+}
+
+/** A page of the proposals not yet decided, oldest first, each only where the call may see all it names. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export async function openOrganisationsProposalsRun(
+  state: OrgState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Page<OpenProposal<OrganisationsProposal>>, "arguments_malformed" | "position_malformed"> {
+  const args = parseOpenProposalsAsked(given);
+  if (!args.ok) return args;
+  const { request, after, limit } = args.value;
+  let position = 0;
+  if (after !== null) {
+    const [row] = state.rows(sql`SELECT seq, proposal FROM ${PROPOSAL} WHERE id = ${after}`);
+    if (row === undefined || !seen(state, ctx, json<OrganisationsProposal>(row.proposal)))
+      return refuse("position_malformed");
+    position = Number(row.seq);
+  }
+  const rows = state.rows(
+    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+  );
+  const items: OpenProposal<OrganisationsProposal>[] = [];
+  for (const row of rows) {
+    const held = json<OrganisationsProposal>(row.proposal);
+    if (!seen(state, ctx, held)) continue;
+    if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
+    items.push({
+      id: text(row.id) as WorkProposalId,
+      request: textOrNull(row.request) as WorkRequestId | null,
+      proposal: held,
+      by: text(row.proposer) as OpenProposal<OrganisationsProposal>["by"],
+      machine: Number(row.machine) === 1,
+      at: text(row.made_at) as Instant,
+    });
+  }
+  return accept({ items, next: null });
 }
 
 /** Takes a proposal up as the member's own act, as proposed, edited, or in their own words: a person through
@@ -93,58 +156,74 @@ export async function acceptOrganisationsProposalRun(
   | "hypothesis_cited"
   | "hypotheses_unreadable"
 > {
-  const args = parseAcceptance(given);
+  const args = parseAcceptance<OrganisationsProposal>(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const [row] = state.rows(sql`SELECT proposal, uptake FROM ${PROPOSAL} WHERE request = ${args.value.request}`);
+  const [row] = state.rows(sql`SELECT proposal, uptake FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
   const held = json<OrganisationsProposal>(row.proposal);
+  if (!seen(state, ctx, held)) return refuse("proposal_unknown");
   const uptake = judgeUptake(kindOf(held), args.value.taken);
   // None of organisations' kinds vouches, so `judgeUptake` refusing one would be a defect here.
   if (!uptake.ok) throw new TypeError(`organisations: an uptake was refused (${uptake.code})`);
   const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
   if (typeof content === "string") return refuse(content);
-  let made: EntityId | LineId | null = null;
-  if ("person" in content) {
-    const created = await call(state.ops, ctx, createEntity, {
-      kind: "person",
-      label: content.person.label,
-      aliases: [],
-    });
-    // Refused as `createEntity` refuses; the kind is fixed, so its kind refusal is a defect here.
-    // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
+  if ("person" in content) return await registerPerson(state, ctx, content.person.label, taking);
+  if (!("line" in content)) {
+    const taken = inTransaction(state, ctx, (tx) => takeUp(state, tx, ctx, taking, null));
+    return taken.ok ? accept({ made: null }) : taken;
+  }
+  const p = content.line;
+  const line = judgeLine(
+    state,
+    ctx,
+    { ...p, title: null, valid: { valid: { from: null, to: null } } },
+    { passage: p.passage },
+    ctx.caller,
+  );
+  if ("code" in line) return refuse(line.code, line.detail === null ? {} : { detail: line.detail });
+  const hypothesis = hypothesisIn(state, p);
+  if (!hypothesis.ok) return hypothesis;
+  return inTransaction(state, ctx, (tx) => {
+    const made = holdLine(
+      state,
+      tx,
+      { ...line, from: { entity: line.from }, attribution: null, machine: false },
+      ctx.caller,
+    );
+    const taken = takeUp(state, tx, ctx, taking, made);
+    return taken.ok ? accept({ made }) : taken;
+  });
+}
+
+/** Registers a proposed person through entities' `createEntity`, which writes in a transaction of its own that this
+ *  one cannot join. So the proposal is marked taken up first: a second acceptance is refused before it could register
+ *  the person again, and the uptake is never lost. Where the person is then not registered, the mark is taken back and
+ *  the proposal is open again. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+async function registerPerson(
+  state: OrgState,
+  ctx: CallContext,
+  label: string,
+  taking: Taking,
+): Promise<Outcome<{ readonly made: EntityId }, "arguments_malformed" | "text_malformed" | "proposal_unknown">> {
+  const taken = inTransaction(state, ctx, (tx) => takeUp(state, tx, ctx, taking, null));
+  if (!taken.ok) return taken;
+  let person: EntityId | null = null;
+  try {
+    const created = await call(state.ops, ctx, createEntity, { kind: "person", label, aliases: [] });
     if (!created.ok) {
+      // Refused as `createEntity` refuses; the kind is fixed, so its kind refusal is a defect here.
+      // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
       if (created.code === "kind_unknown") throw new TypeError("organisations: a person is not an entity kind");
       return refuse(created.code);
     }
-    made = created.value.written.entity;
-  } else if ("line" in content) {
-    const p = content.line;
-    const line = judgeLine(
-      state,
-      ctx,
-      { ...p, title: null, valid: { valid: { from: null, to: null } } },
-      { passage: p.passage },
-      ctx.caller,
-    );
-    if ("code" in line) return refuse(line.code, line.detail === null ? {} : { detail: line.detail });
-    const hypothesis = hypothesisIn(state, p);
-    if (!hypothesis.ok) return hypothesis;
-    const written = inTransaction(state, ctx, (tx) =>
-      accept(
-        holdLine(state, tx, { ...line, from: { entity: line.from }, attribution: null, machine: false }, ctx.caller),
-      ),
-    );
-    if (!written.ok) return written;
-    made = written.value;
+    person = created.value.written.entity;
+  } finally {
+    if (person === null) inTransaction(state, ctx, (tx) => accept(release(tx, taking)));
   }
-  const request = args.value.request;
-  const kept = inTransaction(state, ctx, (tx) => {
-    runIn(
-      tx,
-      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(uptake.value as unknown as JsonValue)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made} WHERE request = ${request}`,
-    );
-    return accept(true);
-  });
-  return kept.ok ? accept({ made }) : kept;
+  const made = person;
+  inTransaction(state, ctx, (tx) => accept(complete(tx, taking, made)));
+  return accept({ made });
 }

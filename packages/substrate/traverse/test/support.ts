@@ -31,6 +31,7 @@ import {
   createOps,
   type Nature,
   type Op,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
 } from "@civicsmith/kernel-ops";
@@ -213,6 +214,7 @@ export function world(owners: readonly Owner[]) {
       value: { caller: ann, class: admitted.class, actsFor: ann, session: null },
     })),
   );
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(
     registerSightProducer(ops, () => ({
       ok: true,

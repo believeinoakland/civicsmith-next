@@ -12,13 +12,14 @@ import {
   type Statement,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { Provenance } from "../contract.ts";
+import type { ActReader, DirectingActKind, Provenance } from "../contract.ts";
 
-/** What a provenance handle holds. */
+/** What a provenance handle holds; the act readers are added once each, at startup. */
 export class Kernel {
   readonly store: PackageStore;
   readonly hold: RecordHold;
   readonly clock: Clock;
+  readonly actReaders = new Map<DirectingActKind, ActReader>();
 
   constructor(store: PackageStore, hold: RecordHold, clock: Clock) {
     this.store = store;

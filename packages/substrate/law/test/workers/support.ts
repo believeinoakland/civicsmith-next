@@ -34,6 +34,7 @@ import {
   type Ops,
   type PackageOps,
   type ResolvedCaller,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   type SessionId,
@@ -325,6 +326,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
         : { ok: true as const, value: found };
     }),
   );
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(
     registerSightProducer(ops, (caller) => ({
       ok: true as const,
@@ -532,6 +534,12 @@ export function captured(
       const receipt = recordReceipt(w.provenance, t, w.ctx.ann, digest, made.bundle, "document", {
         route: "direct",
         locator: { locator: "address", address: `https://clerk.example.gov/${captures}.pdf` },
+        fetch: {
+          retrievedFrom: `https://clerk.example.gov/${captures}.pdf`,
+          onBehalfOf: w.ctx.ann.caller,
+          directedBy: { directed: "none" },
+          signedInAs: null,
+        },
         servedBy: "clerk.example.gov",
         hostAlone: true,
         otherOrigins: [],

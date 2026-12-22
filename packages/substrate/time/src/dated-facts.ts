@@ -15,6 +15,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { boundedList, idText, isObject, json, keysAre, memberText, NAME_MAX, passage, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { DATED_FACT } from "./tables.ts";
+import { type Taking, takeUp } from "./uptake.ts";
 
 export type Given = {
   readonly passage: CitedPassage;
@@ -107,13 +108,15 @@ export async function recordDatedFactsRun(
   return holdFacts(state, ctx, document, request, facts);
 }
 
-/** Holds the facts drawn from a document for the request given, each once, answering them in the order given. */
+/** Holds the facts drawn from a document for the request given, each once, answering them in the order given; where they
+ *  take a proposal up, it is marked so in the same transaction. */
 export function holdFacts(
   state: TimeState,
   ctx: CallContext,
   document: string,
   request: string,
   facts: readonly Given[],
+  taking: Taking | null = null,
 ): Outcome<readonly DatedFact[], never> {
   return inTransaction(state, ctx, (tx) => {
     const ids: string[] = [];
@@ -146,6 +149,7 @@ export function holdFacts(
         "a dated fact",
       );
     }
+    if (taking !== null) must(takeUp(state, tx, ctx, taking, ids[0] ?? null), "a proposal's uptake");
     const list = canonicalJson(ids);
     const held = runIn(tx, sql`SELECT * FROM ${DATED_FACT} WHERE id IN (SELECT value FROM json_each(${list}))`);
     const byId = new Map(held.map((row) => [text(row.id), factOf(row)]));

@@ -117,3 +117,5 @@ The published record, its checker and its public door rest on nothing of intake,
 4. **The contracts, level by level,** each round verified blind, before any code of its level. Level 0 and the published record's chain start first.
 
 Nothing of the assistant reaches a member until an AI has passed the first test gate (`nyh9e4`), and neither the gate, the service that publishes the list of AIs, nor their packages exist in the map. They need entries and an owner before the assistant's level.
+
+**No order of features is decided here.** The levels order packages by what they depend on. Which features go in, and when, is Bob's (harvest map §6 item 313); `contracts/RULES.md` says how the contracts keep to it.

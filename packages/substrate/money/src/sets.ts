@@ -3,7 +3,8 @@
 // on a fact governs, and every act is kept.
 import { compareInstants, type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { allocateId, type Row, sql } from "@civicsmith/kernel-store";
+import { allocateId, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { WorkProposalId } from "@civicsmith/kernel-work";
 import { type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
 import type { MoneyFactId, MoneySet, MoneySetId, SetAct, SetPurpose } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
@@ -119,6 +120,7 @@ export async function createSetRun(
 /** Holds a member's act on a fact in a set, in the transaction; the latest act on a fact governs. */
 export function holdAct(
   state: MoneyState,
+  tx: Transaction,
   ctx: CallContext,
   set: string,
   fact: string,
@@ -126,16 +128,19 @@ export function holdAct(
   reason: string,
 ): SetAct {
   const at = state.now();
-  const done = inTransaction(state, ctx, (tx) => {
-    runIn(
-      tx,
-      sql`INSERT INTO ${SET_ACT} (money_set, fact, act, reason, author, made_at) VALUES (${set}, ${fact}, ${act}, ${reason}, ${ctx.caller}, ${at})`,
-    );
-    markDetectorsDue(state, tx);
-    return accept(true);
-  });
-  if (!done.ok) throw new TypeError("money: an act in a set was not held");
+  runIn(
+    tx,
+    sql`INSERT INTO ${SET_ACT} (money_set, fact, act, reason, author, made_at) VALUES (${set}, ${fact}, ${act}, ${reason}, ${ctx.caller}, ${at})`,
+  );
+  markDetectorsDue(state, tx);
   return { fact: fact as MoneyFactId, act, reason, by: ctx.caller as SetAct["by"], at };
+}
+
+/** Whether a member's own act in the trail, made since an inclusion was proposed, has decided on its fact. */
+// canon:g27nkw — The machine may propose trail inclusions, labeled
+export function decidedSince(latest: ReadonlyMap<string, Row>, proposed: Row): boolean {
+  const act = latest.get(text(proposed.fact));
+  return act !== undefined && compareInstants(text(act.made_at) as Instant, text(proposed.made_at) as Instant) >= 0;
 }
 
 /** Includes or excludes a fact in a set, with the member's reason. */
@@ -168,7 +173,7 @@ export async function actInSetRun(
   if (act !== "include" && act !== "exclude") return refuse("vocabulary_unknown");
   const latest = latestActs(state, null, text(set.id)).get(text(fact.id));
   if (latest !== undefined && latest.act === act) return refuse("act_standing");
-  return accept(holdAct(state, ctx, text(set.id), text(fact.id), act, reason));
+  return inTransaction(state, ctx, (tx) => accept(holdAct(state, tx, ctx, text(set.id), text(fact.id), act, reason)));
 }
 
 /** A set as read at a moment: the focus shown only to who may see the project; the facts included; every act; and the
@@ -181,16 +186,15 @@ export function setView(state: MoneyState, ctx: CallContext, set: Row, at: Insta
   const latest = latestActs(state, ctx, id, at);
   const focus = textOrNull(set.focus);
   const proposed = state
-    .rows(sql`SELECT * FROM ${PROPOSAL} WHERE money_set = ${id} AND uptake IS NULL ORDER BY made_at, request`)
+    .rows(sql`SELECT * FROM ${PROPOSAL} WHERE money_set = ${id} AND uptake IS NULL ORDER BY seq`)
     .filter((row) => at === null || compareInstants(text(row.made_at) as Instant, at) <= 0)
     .filter((row) => seenRow(state, ctx, row.fact) !== null)
-    .filter((row) => {
-      const decided = latest.get(text(row.fact));
-      return (
-        decided === undefined || compareInstants(text(decided.made_at) as Instant, text(row.made_at) as Instant) < 0
-      );
-    })
-    .map((row) => ({ fact: text(row.fact) as MoneyFactId, at: text(row.made_at) as Instant }));
+    .filter((row) => !decidedSince(latest, row))
+    .map((row) => ({
+      proposal: text(row.id) as WorkProposalId,
+      fact: text(row.fact) as MoneyFactId,
+      at: text(row.made_at) as Instant,
+    }));
   return {
     id: id as MoneySetId,
     purpose: text(set.purpose) as SetPurpose,

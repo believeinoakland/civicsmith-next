@@ -16,6 +16,10 @@ export const STRANGER: Actor = named("class:stranger");
 export const SCHEDULER: Actor = named("class:scheduler");
 export const OPERATOR: Actor = named("class:operator");
 
+/** Who writes what no caller decided: credentials itself, ending what a deactivation ended. */
+// canon:mva30j — A write names its author: the deciding member, or the mechanical writer
+export const CREDENTIALS: Actor = named("package:credentials");
+
 const AI_PREFIX = "ai:";
 
 /** The name an AI credential acts under: the credential itself. */

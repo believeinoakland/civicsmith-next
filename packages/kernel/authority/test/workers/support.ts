@@ -2,7 +2,7 @@
 // resolver that stands for credentials', a stand-in for the seam of member secrets, and a package that depends on
 // authority, through which the cases call its ops as any dependent does.
 import assert from "node:assert/strict";
-import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type Answer,
   admitCaller,
@@ -14,6 +14,9 @@ import {
   type Nature,
   type Op,
   type ResolvedCaller,
+  type RunId,
+  type RunSubject,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   registerSourceKey,
@@ -45,10 +48,12 @@ import {
   inviteMember,
   inviteToProject,
   joinProject,
+  type KeepAway,
   type MemberSecrets,
   type ProjectId,
   type ProjectName,
   type ProjectSight,
+  registerKeepAway,
   registerMemberSecrets,
   type SightCode,
   startAuthority,
@@ -101,14 +106,17 @@ export function standInSecrets() {
 /** The resolver's code, as credentials would declare it. */
 type ResolveCode = "credential_unknown";
 
-/** Resolves what a case presents: `session:<handle>`, `ai:<handle>` acting for a member, `ai-team`, `scheduler`,
+/** Resolves what a case presents: `session:<handle>`, `ai:<handle>` acting for a member with no run, or
+ *  `ai:<handle>:<kind>:<id>` for a run over that question or project, `ai-team` the same way, `scheduler`,
  *  `operator`, `bare:<handle>` (an interface caller with no session), and nothing for a stranger. */
 function resolve(presented: unknown): Outcome<ResolvedCaller, ResolveCode> {
   const none = { session: null } as const;
   if (presented === undefined)
     return { ok: true, value: { caller: actor("stranger"), class: "stranger", actsFor: null, ...none } };
   if (typeof presented !== "string") return { ok: false, code: "credential_unknown" };
-  const [kind, name = ""] = presented.split(":");
+  const [kind, name = "", over, item] = presented.split(":");
+  const run =
+    item === undefined ? null : { id: "r-1" as RunId, context: { kind: over, item: item as Id<string> } as RunSubject };
   switch (kind) {
     case "session":
       return {
@@ -118,9 +126,12 @@ function resolve(presented: unknown): Outcome<ResolvedCaller, ResolveCode> {
     case "bare":
       return { ok: true, value: { caller: actor(name), class: "interface", actsFor: actor(name), ...none } };
     case "ai":
-      return { ok: true, value: { caller: actor(`ai-${name}`), class: "assistant", actsFor: actor(name), ...none } };
+      return {
+        ok: true,
+        value: { caller: actor(`ai-${name}`), class: "assistant", actsFor: actor(name), ...none, run },
+      };
     case "ai-team":
-      return { ok: true, value: { caller: actor("ai-team"), class: "assistant", actsFor: null, ...none } };
+      return { ok: true, value: { caller: actor("ai-team"), class: "assistant", actsFor: null, ...none, run } };
     case "scheduler":
       return { ok: true, value: { caller: actor("scheduler"), class: "scheduler", actsFor: null, ...none } };
     case "operator":
@@ -134,8 +145,12 @@ export const ONE_TIME = "the-one-time-password";
 export const PASSWORD = "a long enough password";
 
 /** Authority bound over the case's own object and started, with ops' seams registered and a dependent package bound;
- *  `register` false leaves the seam of member secrets unregistered. */
-export function world(state: DurableObjectState, options: { readonly register?: boolean } = {}) {
+ *  `register` false leaves the seam of member secrets unregistered, and `keepAway` false the reader of what is kept
+ *  from AI, which otherwise answers `limit.away`: nothing, until a case sets it. */
+export function world(
+  state: DurableObjectState,
+  options: { readonly register?: boolean; readonly keepAway?: boolean } = {},
+) {
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
@@ -158,6 +173,9 @@ export function world(state: DurableObjectState, options: { readonly register?: 
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   const { secrets, kept } = standInSecrets();
   if (options.register !== false) value(registerMemberSecrets(root, secrets));
+  const limit: { away: KeepAway | null } = { away: { team: false, projects: [] } };
+  if (options.keepAway !== false) value(registerKeepAway(root, () => limit.away));
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
 
   const admit = async (credential?: string): Promise<CallContext> => value(await admitCaller(ops, credential));
 
@@ -257,6 +275,7 @@ export function world(state: DurableObjectState, options: { readonly register?: 
     root,
     own,
     kept,
+    limit,
     seedAdministrator,
     admit,
     act,

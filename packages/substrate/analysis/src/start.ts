@@ -29,7 +29,7 @@ import { adoptBindingRun, ingestConsumer, readIngestRun, writeMoneyRun } from ".
 import { calculationRow } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
 import { patternResultsRun, patternsConsumer, patternsRun, recordGateRun, switchPatternRun } from "./patterns.ts";
-import { acceptProposalRun, proposeRun, switchSuggestionsRun } from "./proposals.ts";
+import { acceptProposalRun, openAnalysisProposalsRun, proposeRun, switchSuggestionsRun } from "./proposals.ts";
 import { freezeSetRun, freezeUsesRun, recordDrawRun, recordVisitRun, spotCheckRun } from "./sets.ts";
 import { AnalysisState } from "./state.ts";
 import {
@@ -121,6 +121,7 @@ export function startAnalysis(
     provide(D.recordMethodNote, methodNoteRun),
     provide(D.recordSecondCheck, secondCheckRun),
     provide(D.proposeToAnalysis, proposeRun),
+    provide(D.openAnalysisProposals, openAnalysisProposalsRun),
     provide(D.acceptAnalysisProposal, acceptProposalRun),
     provide(D.switchSuggestions, switchSuggestionsRun),
   ];

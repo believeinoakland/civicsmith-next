@@ -74,6 +74,7 @@ import {
 import {
   contributeReader as contributeReaderImpl,
   installClaim as installClaimImpl,
+  registerKeepAway as registerKeepAwayImpl,
   registerMemberSecrets as registerMemberSecretsImpl,
   startAuthority as startAuthorityImpl,
 } from "./src/start.ts";
@@ -234,24 +235,38 @@ export type SightMemberAbsent = "sight_member_absent";
 // canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
 export type SightMemberInactive = "sight_member_inactive";
 
+/** The caller is the assistant, and no reader of what is kept from AI is registered. */
+export type KeepAwayUnready = "keep_away_unready";
+/** The caller is the assistant, and what is kept from AI could not be read. */
+export type KeepAwayUnreadable = "keep_away_unreadable";
+/** The caller is the assistant, and the team keeps its material away from AI: no assistant is used in it, whoever's
+ *  account pays. */
+// canon:1z1391 — Every member sees who kept the team's material away from AI, when, and why
+// canon:50n2r8 — Keep-away binds every account
+export type TeamKeptAway = "team_kept_away";
+
 /** The codes the sight producer refuses with. */
-export type SightCode = SightMemberAbsent | SightMemberInactive;
+export type SightCode = SightMemberAbsent | SightMemberInactive | KeepAwayUnready | KeepAwayUnreadable | TeamKeptAway;
 
 /** What starting authority gives the composition root: its hold, and the sight producer to register with ops. The
  *  producer gives a member's session the projects the member has joined or owns, and whether the member administers;
- *  an administrator's or the founder's sight also holds every discoverable project; an assistant's credential carries
- *  the sight of the member it acts for, short of the custody of every discoverable project, so it sees in full only
- *  the projects its member has joined, and one minted for the team (acting for no member, its `actsFor` `null`) sees
- *  no project, with no skeleton, and does not administer, so it reaches only the team-wide record that no project
- *  fences; a caller with no credential sees no project; the scheduler's class sees every project, hidden ones
- *  included, with no skeleton, and does not administer; the operator's class sees every project, with no skeleton,
- *  and does not administer, its custodial acts being admitted by class. The skeleton list holds the projects the
- *  member is invited to and has not joined, and none already in the projects list; an assistant's credential carries
- *  its member's. Sight is read from the record as it stands when the call starts. */
+ *  an administrator's or the founder's sight also holds every discoverable project; an assistant's credential sees at
+ *  most one project, the one its run is over, and that only while the member it acts for has joined it and it is not
+ *  kept from AI; one whose run is over a question, one that has no run, and one minted for the team (acting for no
+ *  member, its `actsFor` `null`) see no project, and so reach only the team-wide record that no project fences; none
+ *  carries a skeleton or administers, whatever its member does; a caller with no credential sees no project; the
+ *  scheduler's class sees every project, hidden ones included, with no skeleton, and does not administer; the
+ *  operator's class sees every project, with no skeleton, and does not administer, its custodial acts being admitted
+ *  by class. The skeleton list holds the projects the member is invited to and has not joined, and none already in the
+ *  projects list. Every assistant is refused while the team is kept from AI, and while what is kept away has no
+ *  reader or cannot be read. Sight is read from the record as it stands when the call starts. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:a1sssq — An invited member sees the skeleton; a joined one works
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
 // canon:86wenk — An AI credential sees no more than the one it acts for
+// canon:4d7cme — A run names its context, a question or a project
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+// canon:15nf6d — The assistant is a named non-member, and its credential holds no capabilities
 // canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking
 // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
@@ -267,6 +282,23 @@ export const startAuthority: (
   clock: Clock,
   randomness: Randomness,
 ) => Outcome<AuthorityStarted, OpNotOwned | OpNameTaken | DryRunMismatch> = startAuthorityImpl;
+
+/** What is kept from AI now: whether the whole team's material is, and the projects whose own material is. */
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+export type KeepAway = { readonly team: boolean; readonly projects: readonly ProjectId[] };
+
+/** Answers what is kept from AI as it stands now, or `null` when it cannot be read. Asked at the start of every call of
+ *  the assistant's class, in the head, and never kept between calls. */
+export type KeepAwayReader = () => KeepAway | null;
+
+/** A reader of what is kept from AI is already registered. */
+export type KeepAwayRegistered = "keep_away_registered";
+
+/** Takes authority's hold and the reader of what is kept from AI, and registers it; there is one, filled by the package
+ *  that owns the setting. Until it is registered every assistant is refused `keep_away_unready`. */
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+export const registerKeepAway: (root: AuthorityRoot, reader: KeepAwayReader) => Outcome<true, KeepAwayRegistered> =
+  registerKeepAwayImpl;
 
 /** Answers whether the call's caller holds the contribute capability: `true` exactly when the call is an active
  *  member's own signed-in session and the member holds it (an administrator holds it always); `false` for every other
