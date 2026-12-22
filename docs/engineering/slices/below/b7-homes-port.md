@@ -28,7 +28,7 @@ The old code has neither behaviour, so nothing was ported or dropped. All kept; 
 
 ## What another package must change
 
-- **`intake/fetch`** (left alone: a contract change of its own). `savable` in `src/attest.ts` reads a receipt's locator. After a cut of a result fetched unsigned, an archive save still owed would ask for the shorter address, which is another page. It must pass over `receipt.addressCut`, and `NoArchiveSave` needs a code for it (`address_cut`); `unsavable` would otherwise say `signed_in`. **Do it before capture's `cutPaidAddress` is written.**
+- *Done in the integration, `integration-capture.md`.* **`intake/fetch`** (left alone here: a contract change of its own). `savable` in `src/attest.ts` reads a receipt's locator. After a cut of a result fetched unsigned, an archive save still owed would ask for the shorter address, which is another page. It must pass over `receipt.addressCut`, and `NoArchiveSave` needs a code for it (`address_cut`); `unsavable` would otherwise say `signed_in`. **Do it before capture's `cutPaidAddress` is written.**
 - **`intake/capture`:** a home is not the only holder. An archive or a page that holds the bytes is told by capture's own `holdersOf`, with capture's own ground and day.
 
 ## Decisions
