@@ -59,8 +59,9 @@ test("registering returns the kinds' names in the order declared, and the reader
         { name: "worked_with", graded: true, hubBound: 500, class: "evidenced" },
         { name: "hunch_tie", graded: false, hubBound: 1000, class: "hunch" },
       ],
+      find: null,
     },
-    { owner: pkg("money"), recordTypes: ["payment"], relationshipKinds: [] },
+    { owner: pkg("money"), recordTypes: ["payment"], relationshipKinds: [], find: null },
   ]);
   assert.equal(ownerOf(reader, "worked_with" as RelationshipKindName), pkg("people"));
   for (const kind of ["nobody", "__proto__", "constructor", "person"])

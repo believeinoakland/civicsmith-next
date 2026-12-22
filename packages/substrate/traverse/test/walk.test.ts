@@ -209,6 +209,9 @@ test("an end not found by a look that a bound truncated, a hub left unexpanded o
     const none = value(walk(w.traverse, await w.context(), ask({ to: id(B), kinds: asked })));
     assert.deepEqual([none.reached, none.level, none.visited], [null, "meaning", 1], `kinds ${asked.join()}`);
   }
+  const left = [kind("part_of"), kind("suspected_tie")];
+  const short = value(walk(w.traverse, await w.context(), ask({ to: lost, kinds: left })));
+  assert.deepEqual([short.reached, short.level], [null, "meaning"], "a hunch kind asked by name, outside an inquiry");
   const complete = value(walk(w.traverse, await w.context(), ask({ to: lost })));
   assert.deepEqual([complete.reached, complete.level], [false, "meaning"], "a complete look states the absence");
 });
@@ -410,7 +413,7 @@ test("a timeless hop holds on any date, unmarked, and sets no start: a path of t
 
 // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
-test("a declared hop is presented at D and makes its path a lead graded D; a hunch kind is never walked, even when asked", async () => {
+test("a declared hop is presented at D and makes its path a lead graded D; outside an inquiry a hunch kind is not walked, even when asked", async () => {
   const kinds: RelationshipKind[] = [
     graded("part_of"),
     { name: "member_of", graded: false, hubBound: 1000, class: "declared" },
@@ -419,7 +422,7 @@ test("a declared hop is presented at D and makes its path a lead graded D; a hun
   const holds = [
     held("ev", "part_of", A, B, { letter: "A" }),
     held("dec", "member_of", B, C),
-    held("hunch", "suspected_tie", A, D),
+    held("hunch", "suspected_tie", A, D, { inquiry: "Q-1" }),
   ];
   const w = world([{ name: "ties", kinds, holds }]);
   const answer = value(walk(w.traverse, await w.context(), ask()));
@@ -433,6 +436,56 @@ test("a declared hop is presented at D and makes its path a lead graded D; a hun
   assert.ok(w.asked.get("ties")?.every((asked) => !asked.kinds?.includes(kind("suspected_tie"))));
   const asked = value(walk(w.traverse, await w.context(), ask({ kinds: [kind("suspected_tie")] })));
   assert.deepEqual([asked.paths.length, asked.visited], [0, 1]);
+});
+
+// canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
+test("in an inquiry its hunches are walked, presented ungraded, and make their paths leads; another inquiry's, and one the caller may not see, are as if there were none", async () => {
+  const kinds: RelationshipKind[] = [
+    graded("part_of"),
+    { name: "suspected_tie", graded: false, hubBound: 1000, class: "hunch" },
+  ];
+  const holds = [
+    held("ev", "part_of", A, B, { letter: "A" }),
+    held("mine", "suspected_tie", B, C, { inquiry: "Q-1", project: "PRJ-1" }),
+    held("beyond", "part_of", C, D, { letter: "A" }),
+    held("other", "suspected_tie", A, E, { inquiry: "Q-2" }),
+  ];
+  const w = world([{ name: "ties", kinds, holds }]);
+  const member = await w.context("interface", ["PRJ-1"]);
+  const answer = value(walk(w.traverse, member, ask({ inquiry: id("Q-1") })));
+  assert.deepEqual(answer.paths.map(ids), ["ev", "ev>mine", "ev>mine>beyond"]);
+  assert.deepEqual(answer.paths[1]?.hops[1]?.presented, { presented: "hunch" });
+  assert.deepEqual(
+    answer.paths.map((path) => [path.lead, path.grade?.letter ?? null]),
+    [
+      [false, "A"],
+      [true, null],
+      [true, null],
+    ],
+    "a path that goes on past a hunch stays an ungraded lead",
+  );
+  assert.ok(w.asked.get("ties")?.every((asked) => asked.inquiry === "Q-1"));
+  const only = value(
+    walk(w.traverse, member, ask({ from: id(B), kinds: [kind("suspected_tie")], inquiry: id("Q-1") })),
+  );
+  assert.deepEqual(only.paths.map(ids), ["mine"]);
+
+  // Whoever may not see the inquiry is answered as for one that holds no hunch.
+  const outsider = await w.context();
+  const unseen = value(walk(w.traverse, outsider, ask({ to: id(D), inquiry: id("Q-1") })));
+  assert.deepEqual(unseen, value(walk(w.traverse, outsider, ask({ to: id(D), inquiry: id("Q-none") }))));
+  assert.deepEqual([unseen.paths, unseen.reached, unseen.visited], [[], false, 2]);
+  assert.equal(value(walk(w.traverse, member, ask({ inquiry: null }))).visited, 2, "no inquiry, no hunch");
+});
+
+// canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
+test("a walk in what is not an inquiry's id, or over an owner that answers a hunch of no inquiry, is refused", async () => {
+  const kinds: RelationshipKind[] = [{ name: "suspected_tie", graded: false, hubBound: 1000, class: "hunch" }];
+  const w = world([{ name: "ties", kinds, holds: [held("loose", "suspected_tie", A, B)] }]);
+  const ctx = await w.context();
+  for (const inquiry of ["", " ", 7])
+    refusedWith(walk(w.traverse, ctx, ask({ inquiry: inquiry as never })), { code: "arguments_malformed" });
+  refusedWith(walk(w.traverse, ctx, ask({ inquiry: id("Q-1") })), { code: "answer_nonconforming" });
 });
 
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
