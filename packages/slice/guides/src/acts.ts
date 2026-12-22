@@ -208,6 +208,7 @@ function* reasonRefusals(reason: string): Refusals<TextMalformed> {
   if (!saidWithin(reason, GUIDE_LIMITS.reason)) yield "text_malformed";
 }
 
+// canon:xq44j7 — Any contributing member may take a reading guide out of the team's, with a reason, and its author may adopt it again
 export function* withdrawRefusals(state: GuidesState, ctx: CallContext, { guide, reason }: Reasoned) {
   yield* teamsStands(state, ctx, guide);
   yield* reasonRefusals(reason);

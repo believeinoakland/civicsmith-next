@@ -72,7 +72,7 @@ const levelRows = (state: LooksState, level: SearchLevel, { ms, written }: Writt
 function leadRows(viewer: Viewer, { ms, written }: Written): readonly Row[] {
   const { author, projects } = viewer.reach();
   return viewer.state.rows(
-    sql`SELECT l.*, l.ms AS latest_ms, l.write_order AS written FROM ${LEAD_LOOK} AS l JOIN ${LEAD} AS d ON d.id = json_extract(l.subject, '$.lead') WHERE (d.author = ${author} OR EXISTS (SELECT 1 FROM ${LEAD_SHARE} AS s WHERE s.lead = d.id AND s.project IN (SELECT value FROM json_each(${JSON.stringify(projects)})))) AND (l.ms, l.write_order) < (${ms}, ${written}) ORDER BY l.ms DESC, l.write_order DESC LIMIT ${WALK}`,
+    sql`SELECT l.*, l.ms AS latest_ms, coalesce(l.first_order, l.write_order) AS written FROM ${LEAD_LOOK} AS l JOIN ${LEAD} AS d ON d.id = json_extract(l.subject, '$.lead') WHERE (d.author = ${author} OR EXISTS (SELECT 1 FROM ${LEAD_SHARE} AS s WHERE s.lead = d.id AND s.project IN (SELECT value FROM json_each(${JSON.stringify(projects)})))) AND (l.ms, coalesce(l.first_order, l.write_order)) < (${ms}, ${written}) ORDER BY l.ms DESC, coalesce(l.first_order, l.write_order) DESC LIMIT ${WALK}`,
   );
 }
 
@@ -171,9 +171,9 @@ const isKnownHow = (value: unknown): value is KnownHow =>
 const NOWHERE: KnownHow = { foundIn: null, throughHunch: false };
 
 /** A subject as the channels are asked about it, or `null` where they are not: a lead, which only its own channel
- *  knows of, and a subject whose words are expunged. */
+ *  knows of, an address cut back, which names no page any more, and a subject whose words are expunged. */
 function askable(subject: SubjectSeen): LookSubject | null {
-  if (subject.kind === "lead" || subject.kind === "run") return null;
+  if (subject.kind === "lead" || subject.kind === "run" || subject.kind === "cut_address") return null;
   if (subject.kind === "described") return subject.words === null ? null : { kind: "described", words: subject.words };
   if (subject.kind === "reference") return subject.reference === null ? null : (subject as ReferenceSubject);
   return subject;
@@ -269,7 +269,7 @@ function lookedPage(
     const subjects = batch.map(({ looked }) => looked.latest.subject);
     const repairs = repairsOf(viewer, level, subjects, unread);
     batch.forEach((standing, at) => {
-      const repair = repairs[at] ?? null;
+      const repair = standing.looked.latest.subject.kind === "cut_address" ? null : (repairs[at] ?? null);
       if (part === "looked" || isCandidate(standing.looked.latest, repair)) entries.push({ ...standing, repair });
     });
   }
@@ -295,8 +295,9 @@ function lookedPage(
   };
 }
 
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 const isCandidate = (latest: Look, repair: ForeignCode | null): boolean =>
-  latest.state !== "present" || repair !== null;
+  latest.subject.kind !== "cut_address" && (latest.state !== "present" || repair !== null);
 
 /** The place a position names: the instant of the look answered last, and that look, which the call must still see. */
 function placeOf(viewer: Viewer, level: SearchLevel, ms: unknown, id: unknown): At | null {

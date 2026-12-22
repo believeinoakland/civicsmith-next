@@ -15,12 +15,12 @@ export const isMember = (ctx: CallContext): boolean => ctx.class === "interface"
 /** Whether the call is a member in their own session who administers. */
 export const administers = (ctx: CallContext): boolean => isMember(ctx) && ctx.sight.administers;
 
-/** Whether the call may see a member's declared ties: that member, or an administrator, each in their own session;
- *  never a caller of the assistant's class, whoever it acts for. */
+/** Whether the call may see a member's declared ties: that member, or an administrator, each in their own session or
+ *  while away; never a caller of the assistant's class, whoever it acts for. */
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export const seesTiesOf = (ctx: CallContext, member: Actor | string): boolean =>
-  isMember(ctx) && (ctx.caller === member || ctx.sight.administers);
+  (isMember(ctx) || ctx.away) && (ctx.caller === member || ctx.sight.administers);
 
 /** Whether the call's sight holds a project (never as a skeleton), which is not to have joined it. */
 export const seesProject = (ctx: CallContext, project: string): boolean =>

@@ -394,6 +394,7 @@ export async function freezeUsesRun(
   const rows: (string | null)[][] = [];
   const grades: Grade[] = [];
   const events: string[] = [];
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   for (const use of held.value.uses) {
     const event = eventOf(state.time, ctx, use.event);
     if (!event.ok) continue;
@@ -406,7 +407,7 @@ export async function freezeUsesRun(
       decider === undefined ? use.office : String((decider as { readonly entity?: string }).entity ?? use.office),
       event.value.concerns.find((id) => id !== use.office) ?? null,
       null,
-      event.value.when === null ? null : event.value.when.value.slice(0, 10),
+      event.value.when === null || event.value.putOff ? null : event.value.when.value.slice(0, 10),
       null,
       null,
       NONE_HELD,

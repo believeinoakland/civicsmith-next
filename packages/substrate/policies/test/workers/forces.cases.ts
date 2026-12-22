@@ -202,12 +202,16 @@ export const Cases = casesObject({
     assert.equal(value(await discretionOf(w.policies, w.ctx.ann, restricted.id, path("1"))), null);
   },
 
-  "a context the core's read does not admit is answered norm_unknown": async (s) => {
+  "a provision's discretion is answered whatever the call's class, to a member away as when signed in": async (s) => {
     const w = await world(s);
     const doc = captured(w);
     const p = await policy(w, {}, doc);
     await portion(w, p, "1");
     assert.equal(value(await discretionOf(w.policies, w.ctx.sessionless, p.id, path("1"))), null);
-    refusedWith(await discretionOf(w.policies, w.ctx.scheduler, p.id, path("1")), "norm_unknown");
+    const detail = { holder: await entity(w, "office", "Harbour Master"), criteria: { stated: false } };
+    const args = { norm: p.id, path: "1", force: "discretionary", cites: whole(doc), detail, reason: "It says may." };
+    await wrote(w, recordForce, args);
+    for (const ctx of [w.ctx.ann, w.ctx.away, w.ctx.scheduler])
+      assert.deepEqual(value(await discretionOf(w.policies, ctx, p.id, path("1"))), detail);
   },
 });

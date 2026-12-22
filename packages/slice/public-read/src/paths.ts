@@ -17,6 +17,9 @@ export const isQuestion = (value: unknown): value is Id<"INQ"> => {
   const kind = must(declareIdKind("INQ", "opaque", "sequential", value.split("-").length > 3), "a question's kind");
   return parseId(kind, value).ok;
 };
+// canon:a7ncz0 — The id grammar
+const PROJECT = must(declareIdKind("PROJ", "opaque", null, false), "a project's kind");
+export const isProject = (value: unknown): boolean => parseId(PROJECT, value).ok;
 export const isCase = (value: unknown): value is Id<"CASE"> => parseId(CASE_KIND, value).ok;
 
 /** The specifications there are to serve, by the format each is of. */

@@ -105,7 +105,20 @@ export const Cases = casesObject({
       assert.equal(lineReader(w.organisations)(w.ctx.ann, line as never), false);
       assert.deepEqual(tiesConcerning(w.organisations, w.ctx.bo, actor("ann"), [office]), []);
       assert.equal(tiesConcerning(w.organisations, w.ctx.ann, actor("ann"), [office]).length, 1);
+      // Read for Ann while she is away, as she would read it; a member with no session who is not away reads none.
+      assert.equal(tiesConcerning(w.organisations, w.ctx.away, actor("ann"), [office]).length, 1);
+      assert.deepEqual(tiesConcerning(w.organisations, w.ctx.away, actor("bo"), [office]), []);
+      assert.deepEqual(tiesConcerning(w.organisations, w.ctx.sessionless, actor("ann"), [office]), []);
     },
+
+  // canon:ttfbje — A member's ties are seen by that member and by administrators
+  "a member's ties are read for an administrator who is away, as they would read them": async (s) => {
+    const w = await world(s);
+    const office = await entity(w, "office", "Town Clerk");
+    await wrote(w, declareTie, tie(office));
+    assert.equal(tiesConcerning(w.organisations, w.ctx.admin, actor("ann"), [office]).length, 1);
+    assert.equal(tiesConcerning(w.organisations, w.ctx.adminAway, actor("ann"), [office]).length, 1);
+  },
 
   "a tie is withdrawn by its member or an administrator, never by another member": async (s) => {
     const w = await world(s);

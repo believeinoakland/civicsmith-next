@@ -384,9 +384,20 @@ export const Cases = casesObject({
         append(tx, editions, { bundle: "B1", entry: "e1", body: "as published" }),
       ),
     );
-    refusedWith(await expungeIn(published, editions, { bundle: "B1" }), "table_unreachable");
+    for (const ground of [confidential, { ground: "lawful_demand", demandKind: "subpoena", demand: "12" }] as const)
+      refusedWith(await expungeIn(published, editions, { bundle: "B1" }, ground), "table_unreachable");
     assert.deepEqual(value(read(published, sql`SELECT body FROM ${editions}`)), [{ body: "as published" }]);
     assert.deepEqual(tombstones(published, 0, 10).tombstones, []);
+    // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+    const rest = { bundle: "B1", entry: "e2", body: "published after" };
+    value(transact(published, attribution(), (tx) => append(tx, editions, rest)));
+    for (const [entry, ground] of [
+      ["e1", { ground: "court_order", order: "Order 7" }],
+      ["e2", { ground: "unlawful_to_hold" }],
+    ] as const)
+      assert.deepEqual(value(await expungeIn(published, editions, { entry }, ground)).ground, ground);
+    assert.deepEqual(value(read(published, sql`SELECT body FROM ${editions}`)), []);
+    assert.equal(tombstones(published, 0, 10).tombstones.length, 2);
   },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

@@ -264,10 +264,10 @@ export type KindUnknown = "kind_unknown";
  *  document, so none names a hypothesis, which no world fact may reference (`chgaaz`). */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export type PassageUnknown = "passage_unknown";
-/** The passage lies in a document that is held and that the call may see, and that is not released for use, so nothing
- *  new is cited from it; the detail names the document (`items`) and why it is held (`heldFor`). It is asked again as
- *  the act writes, so a document put out of use while the act waited is refused too. A fact already held on it is still
- *  read. */
+/** The passage lies in a document that is held and that the call may see, and that is not released for use, or that no
+ *  passage can be cited from now, so nothing new is cited from it; the detail names the document (`items`) and says why
+ *  (`heldFor`). It is asked again as the act writes, so a document put out of use while the act waited is refused too.
+ *  A fact already held on it is still read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type DocumentNotInUse = "document_not_in_use";
@@ -554,12 +554,23 @@ export type DebtServiceRow = {
   readonly facts: readonly Id<string>[];
 };
 
+/** A debt instrument's debt-service schedule: its rows in date order, and, apart from them, each money fact of kind debt
+ *  the call may see that no known date places in one, with why: it concerns no dated event the call may see
+ *  (`no_dated_event`), or the event that dates it is put off and its new day not known (`event_put_off`,
+ *  `substrate/time`'s `Event.putOff`). Its amount is still owed, and is in no row's sum. */
+// canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+export type DebtService = {
+  readonly rows: readonly DebtServiceRow[];
+  readonly undated: readonly { readonly fact: Id<string>; readonly why: "no_dated_event" | "event_put_off" }[];
+};
+
 /** The read of money facts over a contract, which `substrate/money` offers: committed and paid; and, for a debt
- *  instrument, the debt-service schedule in date order. Each reads with the call's sight, and refuses with money's
+ *  instrument, its debt-service schedule. Each reads with the call's sight, and refuses with money's
  *  own codes. */
 export type ContractMoneyReader = {
   readonly money: (ctx: CallContext, contract: EntityId) => Outcome<ContractMoney, ForeignCode>;
-  readonly debtService: (ctx: CallContext, contract: EntityId) => Outcome<readonly DebtServiceRow[], ForeignCode>;
+  readonly debtService: (ctx: CallContext, contract: EntityId) => Outcome<DebtService, ForeignCode>;
 };
 
 /** A money reader is already registered, or contracts has served its first call. */
@@ -593,7 +604,7 @@ export const contractValue: Op<
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 export const debtService: Op<
   { readonly contract: string },
-  readonly DebtServiceRow[],
+  DebtService,
   ArgumentsMalformed | NotAContract | RecordAbsent | NotADebtInstrument | MoneyUnread | ForeignCode,
   "look"
 > = debtServiceImpl;

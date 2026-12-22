@@ -37,7 +37,7 @@ import { type HeldSet, revisionOf, seenSet, setOf, wordsOf } from "./held.ts";
 import { askPassages, inOrder, type Judgment, judge, noticesOf } from "./judge.ts";
 import { MOVES } from "./moves.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { numberAt, positionAt } from "./positions.ts";
+import { drawKey, numberAt, positionAt } from "./positions.ts";
 import { mayAdopt, mayWrite, reasonOf } from "./powers.ts";
 import { isLimit, plain, projectOf, text, textOrNull } from "./shapes.ts";
 import { type BiasState, isMember, positionRefused, runIn, sees } from "./state.ts";
@@ -168,6 +168,7 @@ export function createSet(
   if (!made.ok) return made;
   const set = made.value;
   const at = state.now();
+  drawKey(state, tx);
   runIn(
     tx,
     sql`INSERT INTO ${SET} (set_id, seq, project, state, standing, offered, last, given) SELECT ${set}, coalesce(max(seq), 0) + 1, ${project}, ${standsAt}, 1, NULL, 1, ${given} FROM ${SET}`,

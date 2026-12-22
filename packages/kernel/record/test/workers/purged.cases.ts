@@ -11,6 +11,7 @@ import {
   RECORD_PACKAGE,
   registerProjectReader,
   releaseRestriction,
+  wholeRestriction,
 } from "../../contract.ts";
 import {
   actor,
@@ -22,6 +23,7 @@ import {
   inline,
   inTx,
   PROJECT_A,
+  PROJECT_B,
   value,
   type World,
   world,
@@ -73,6 +75,20 @@ export const Cases = casesObject({
     value(await purge(w.store, NAME, { form: "whole" }));
     assert.equal(purgedBundle(w.notes, last.bundle), true);
     assert.deepEqual(told(), [true, true, true, true, true], "a later purge changes nothing told");
+  },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "every project a bundle is restricted to is told, a removed one's too, and none of one released or purged": async (
+    s,
+  ) => {
+    const { w, terms, open, released } = await written(s);
+    const both = value(writeNote(w, { restrictedTo: [PROJECT_A, PROJECT_B], ctx: w.ctx.scheduler })) as Promoted;
+    const whole = ({ bundle }: Promoted, hold = w.notes) => wholeRestriction(hold, bundle);
+    assert.deepEqual([whole(both), whole(open), whole(released)], [[PROJECT_A, PROJECT_B], null, null]);
+    remove(w, both);
+    assert.deepEqual(whole(both, terms.hold), [PROJECT_A, PROJECT_B], "through a hold in another scope");
+    await purgeOne(w, both.bundle);
+    assert.equal(whole(both), null);
   },
 
   // canon:vkf4bz — A project scope, one per project, holds the project's own thinking

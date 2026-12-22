@@ -19,6 +19,7 @@ const FILLED =
 const KEYS = [
   "feed.title",
   "feed.title_withheld",
+  "feed.title_deleted",
   "feed.stake",
   "feed.matter_stake",
   "feed.matter_stake_untold",
@@ -32,6 +33,7 @@ const KEYS = [
   "entry.disclosure",
   "entry.outcome",
   "entry.withdrawal",
+  "entry.deletion",
   "entry.standing_granted",
   "entry.standing_withdrawn",
   "entry.take_back",
@@ -121,6 +123,8 @@ test("each word is the edge's, filled from the page, and what an order withholds
   assert.match(first ?? "", /^entry.taken_back: .* 1 2026-12-21 entry.outcome: .* 2 2026-12-22 \{orderCase\}/);
   const text = written(feed({ title: { withheld: { case: other, entry: 9 } }, entries: [withheld] }));
   assert.match(named(text, "title")[0] ?? "", new RegExp(`^feed.title_withheld: .*${other} 9$`));
+  const gone = written(feed({ title: { deleted: { case: of, entry: 4 } } }));
+  assert.match(named(gone, "title")[0] ?? "", new RegExp(`^feed.title_deleted: .*${of} 4$`));
   assert.match(named(text, "content")[0] ?? "", new RegExp(`^entry.withheld: .*${other} 9$`));
   // When each last changed is the page's to say, beside when it was placed.
   assert.deepEqual(named(written(feed()), "updated"), [at("10:00:02"), at("11:00:02"), at("11:00:01")]);

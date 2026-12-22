@@ -2,6 +2,7 @@
 // calculations.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   createCalculation,
@@ -296,4 +297,22 @@ export const Cases = casesObject({
         "class_refused",
       );
     },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "an act put off is frozen with no date, since its new day is not known": async (s) => {
+    const w = await world(s);
+    const { clerk, events } = await heldUses(w, ["waiver", "discretion"]);
+    const dates = async () => {
+      const uses = await wrote(w, freezeUses, { office: clerk, from: null, to: null, focus: null });
+      const read = await looked(w, readTable, { table: uses.table.key, after: null, limit: 10 });
+      return new Map(read.rows.items.map((one) => [one.cells[0], one.cells[5]]));
+    };
+    const before = await dates();
+    const [off, kept] = events;
+    assert.ok(before.get(off?.id ?? "") && before.get(kept?.id ?? ""));
+    const said = { testimony: { basis: "The notice says so.", date: null } };
+    await wrote(w, setStatus, { event: off?.id, status: "postponed", attestation: said });
+    const after = await dates();
+    assert.deepEqual([after.get(off?.id ?? ""), after.get(kept?.id ?? "")], [null, before.get(kept?.id ?? "")]);
+  },
 });

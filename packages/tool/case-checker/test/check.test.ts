@@ -22,11 +22,13 @@ import {
   checked,
   checkOf,
   codes,
+  day,
   digest,
   dredging,
   finding,
   GATE,
   gate,
+  inOrder,
   instant,
   LEASE,
   LEASE_ID,
@@ -49,7 +51,11 @@ import {
   photo,
   plain,
   png,
+  REGISTER,
+  REGISTER_FILE,
+  registerRow,
   results,
+  rowLeg,
   SIGNED,
   STRANGER,
   TOKEN,
@@ -428,20 +434,142 @@ test("a timestamp that cannot be read, is over other bytes or states another tim
   assert.deepEqual(await under(utf8("no token")), ["malformed"]);
 });
 
-// canon:bas156 — Published case
+// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
-test("a timestamp on an unnamed source's document is held to the day stated, by UTC", async () => {
-  const under = async (stamped: string, day: string) => {
+test("a timestamp on an unnamed source's document is held to the day stated, by UTC, and to a day after it came in", async () => {
+  const under = async (stamped: string, stated: string) => {
     const token = tokenOver(MINUTES, stamped);
-    const attestation = { by: "timestamp", authority: "An authority", day, token: digest(token) } as const;
-    const check = await checkOf(caseOf({ materials: [unnamedMinutes([attestation]), leaseDocument()] }), {
-      bytes: [token],
-    });
+    const attestation = { by: "timestamp", authority: "An authority", day: day(stated), token: digest(token) } as const;
+    const check = await checkOf(
+      caseOf({ bar: null, materials: inOrder(unnamedMinutes([attestation]), leaseDocument()) }),
+      {
+        bytes: [token],
+      },
+    );
+    return of(check, "lease").differs.flatMap((one) =>
+      one.code === "timestamp_differs" ? [one.why] : one.code === "check_fails" ? [one.fault.check] : [],
+    );
+  };
+  assert.deepEqual(await under("20240306000000Z", "2024-03-06"), []);
+  assert.deepEqual(await under("20240306235959.999Z", "2024-03-06"), []);
+  assert.deepEqual(await under("20240307000000Z", "2024-03-06"), ["other_time"]);
+  // The token asked at receipt is told by its own time, whether or not the case owns to its day.
+  assert.deepEqual(await under("20240305140503Z", "2024-03-06"), ["tells_hour"]);
+  assert.deepEqual(await under("20240305140503Z", "2024-03-05"), ["tells_hour", "hour_told"]);
+});
+
+// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("a case with an unnamed source recreates, its file its own copy, and an earlier timestamp left out is the team's word", async () => {
+  const token = tokenOver(MINUTES, "20240306030000Z");
+  const attestation = {
+    by: "timestamp",
+    authority: "An authority",
+    day: day("2024-03-06"),
+    token: digest(token),
+  } as const;
+  const on = async (earlier: "left_out" | "none") =>
+    of(
+      await checkOf(
+        caseOf({ bar: null, materials: inOrder(unnamedMinutes([attestation], earlier), leaseDocument()) }),
+        {
+          bytes: [token],
+        },
+      ),
+      "lease",
+    );
+  const left = await on("left_out");
+  assert.deepEqual([left.result, left.differs, left.missing], ["recreated", [], []]);
+  const told = { code: "earlier_timestamp_left_out", material: MINUTES };
+  assert.deepEqual(
+    left.unconfirmed.filter(({ code }) => code === told.code),
+    [told],
+  );
+  assert.ok(!(await on("none")).unconfirmed.some(({ code }) => code === told.code));
+});
+
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+test("a register's row is held to its extract, and that its file has the row is said not to be shown", async () => {
+  const on = (quoted?: string) =>
+    checkOf(
+      caseOf({
+        chain: [finding({ legs: [...finding().legs, rowLeg(quoted)] })],
+        materials: [minutes(), leaseDocument(), registerRow()],
+      }),
+    );
+  const lease = of(await on(), "lease");
+  assert.deepEqual([lease.result, lease.differs, lease.missing], ["recreated", [], []]);
+  assert.deepEqual(
+    lease.unconfirmed.filter((one) => "material" in one && one.material === REGISTER),
+    [{ code: "register_file_not_compared", material: REGISTER, file: REGISTER_FILE, line: 88_123 }],
+  );
+  assert.ok(!lease.unconfirmed.some(({ code }) => code === "passage_text_not_carried"));
+  const other = of(await on("PORT PIER LLC | $25,000.00"), "lease");
+  assert.equal(other.result, "did_not_recreate");
+  assert.deepEqual(
+    other.differs.map((one) => one.code === "check_fails" && one.fault.check),
+    ["extract_differs"],
+  );
+});
+
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+test("an edition whose predecessor was deleted recreates as any other does", async () => {
+  const { statements } = caseOf();
+  const [reason] = statements.left_out;
+  assert.ok(reason !== undefined);
+  const deletedBy = { entry: 3, on: "2026-09-04", ground: "unlawful_to_hold" } as const;
+  const what_changed = [
+    { ...reason, text: "The first edition was deleted, and this one does without what it carried." },
+  ];
+  const second = caseOf({
+    edition: 2,
+    previous: { edition: 1, document: digest("the first"), deletedBy },
+    statements: { ...statements, what_changed },
+  });
+  const check = await checkOf(second);
+  assert.deepEqual([check.differs, results(check)["lease"]], [[], "recreated"]);
+});
+
+// canon:bas156 — Published case
+// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+test("a timestamp on an unnamed source's document is held to the first day it came in, by its receipts or else its source's own hops", async () => {
+  type Came = [receipts?: Parameters<typeof unnamedMinutes>[2], custody?: Parameters<typeof unnamedMinutes>[3]];
+  const under = async (stamped: string, stated: string, ...[receipts, custody]: Came) => {
+    const token = tokenOver(MINUTES, stamped);
+    const attestation = { by: "timestamp", authority: "An authority", day: day(stated), token: digest(token) } as const;
+    const check = await checkOf(
+      caseOf({
+        materials: [
+          unnamedMinutes([attestation], "none", receipts ?? ["2024-03-04"], custody ?? [["source", "2024-03-04"]]),
+          leaseDocument(),
+        ],
+      }),
+      {
+        bytes: [token],
+      },
+    );
     return of(check, "lease").differs.flatMap((one) => (one.code === "timestamp_differs" ? [one.why] : []));
   };
-  assert.deepEqual(await under("20240304000000Z", "2024-03-04"), []);
-  assert.deepEqual(await under("20240304235959.999Z", "2024-03-04"), []);
-  assert.deepEqual(await under("20240305000000Z", "2024-03-04"), ["other_time"]);
+  assert.deepEqual(await under("20240305000000Z", "2024-03-05"), []);
+  assert.deepEqual(await under("20240305235959.999Z", "2024-03-05"), []);
+  assert.deepEqual(await under("20240306000000Z", "2024-03-05"), ["other_time"]);
+  // The source handed it over on the 4th, so a timestamp of that day could tell the hour.
+  assert.deepEqual(await under("20240304235959.999Z", "2024-03-04"), ["tells_hour"]);
+  assert.deepEqual(await under("20240303120000Z", "2024-03-03"), ["tells_hour"]);
+  // Handed over more than once, it first came in on the earliest day, wherever that is listed.
+  const days = ["2024-03-08", "2024-03-04", "2024-03-06"];
+  assert.deepEqual(await under("20240304093112Z", "2024-03-04", days), ["tells_hour"]);
+  assert.deepEqual(await under("20240305000000Z", "2024-03-05", days), []);
+  // A source who left no receipt is judged by the days of their own hops, and of nobody else's.
+  const hops = [
+    ["clerk", "2024-03-01"],
+    ["source", "2024-03-06"],
+    ["source", "2024-03-04"],
+  ] as const;
+  assert.deepEqual(await under("20240304093112Z", "2024-03-04", [], hops), ["tells_hour"]);
+  assert.deepEqual(await under("20240305000000Z", "2024-03-05", [], hops), []);
+  assert.deepEqual(await under("20240304093112Z", "2024-03-04", [], [["source", null]]), []);
 });
 
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included

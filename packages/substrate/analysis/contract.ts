@@ -404,10 +404,10 @@ export type CaptureUnknown = "capture_unknown";
  *  the document, and what the passage is outside, with the figure (`outside`). */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageUnknown = "passage_unknown";
-/** A document newly cited is not released for use, whether for a passage, as the capture a table or workbook is read
- *  from or money facts are written from, as a visit's testimony or exhibit, or as an id frozen in a set; the detail
- *  names it, and where it names that one alone, says why it is held (`heldFor`). What rested on it before its release
- *  was withdrawn stays held and read. */
+/** A document newly cited is not released for use, or nothing in it can be cited now, whether for a passage, as the
+ *  capture a table or workbook is read from or money facts are written from, as a visit's testimony or exhibit, or as
+ *  an id frozen in a set; the detail names it, and where it names that one alone, says why (`heldFor`). What rested on
+ *  it before its release was withdrawn stays held and read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type DocumentNotInUse = "document_not_in_use";
 /** No passage can be judged yet: the record has no passage reader. */
@@ -1348,8 +1348,9 @@ export const spotCheck: Op<
 > = spotCheckImpl;
 
 /** A frozen table of the held uses of powers: the table it is held as (one row per act, with the decider, subject,
- *  subject's class, date, stated reason, outcome and relationship, an empty relationship reading "none held"), each
- *  row's grade (its act's governing attestation's) and the table's (its weakest row's). */
+ *  subject's class, date, stated reason, outcome and relationship, an empty relationship reading "none held", and no
+ *  date for an act put off whose new day is not known), each row's grade (its act's governing attestation's) and the
+ *  table's (its weakest row's). */
 // canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
 // canon:b0fwqj — A relationship column that is empty reads "none held", never "none"
 export type FrozenUses = { readonly table: Table; readonly grade: Grade; readonly rowGrades: readonly Grade[] };
