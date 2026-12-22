@@ -110,7 +110,10 @@ From the intake contracts (`contracts/integration-contracts-intake.md`, "What ot
 - **Done** (`claude/s-b5-kernel`). `kernel/provenance`: the sweep in the full export (`y1p6hn`).
 - **Done** (`claude/s-b6-kernel`). `kernel/record`, `substrate/norms`: a hold on a project reaches a policy captured from its confidential material (`zvg7vw`). `kernel/credentials`: the founder's claim under the cap (`f1tz9m`). `kernel/authority`, `ops`, `record`, `provenance`: what is limited to a project that says "no AI" is kept from it (`c93069`). `kernel/grammar`: opaque information ids beside the earlier ones (`a7ncz0`).
 - **Done** (`claude/s-b6-found`). `found/reading`, `formats`, `formats-pdf`, `jurisdictions`: pictures nobody read (`x48v7a`), parts that disagree on the encoding (`qna2sa`), guides owed (`vh1bas`).
-- **To do** (`below/integration-below6.md`, "In no unit yet"). `substrate/norms`: an opaque `STD` id (`dcw5xt`). `kernel/provenance`: an address cut back (`pv4be6`), and a removal told to other homes (`3d7khy`).
+- **Done** (`claude/s-norms-ids`). `substrate/norms`: an opaque `STD` id (`dcw5xt`), and lists in the order of declaring.
+- **Done** (`claude/s-guides-owed`). `slice/guides`: expunging a guide's words, and a missing guide told from none needed. `found/jurisdictions`: the seven guides owed (`vh1bas`).
+- **To do** (`port/integration-below7.md`, "Left open"). `substrate/norms`: a period that starts or ends with an event that was put off (`0sqc31`). `slice/looks`, `intake/capture`, `intake/sources`, `substrate/organisations`: the kind of a lawful demand checked against the profiles (`9vk4q9`). `found/jurisdictions`: a date to confirm a guide by.
+- **To do** (`below/integration-below6.md`, "In no unit yet"). `kernel/provenance`: an address cut back (`pv4be6`), and a removal told to other homes (`3d7khy`).
 
 From the readers (notice `nbp17nm9g`, `../foundations/port/integration-readers3.md`, Left open, item 1):
 

@@ -10,9 +10,13 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 |---|---|---|---|
 | Terms of Service | https://kilo.ai/terms | last updated November 2, 2026 | full |
 | Privacy Policy | https://kilo.ai/privacy | last updated December 16, 2026 | full |
-| Kilo Apps Privacy Hub | https://kilo.ai/privacy/apps | last updated May 29, 2026 | part (searched by keyword and the sections quoted) |
+| Kilo Apps Privacy Hub | https://kilo.ai/privacy/apps | last updated May 29, 2026 | full |
 | Pricing | https://kilo.ai/pricing | no date shown | full |
-| Kilo Code is open | https://kilo.ai/open | no date shown | part (searched by keyword and the sections quoted) |
+| Kilo Code is open | https://kilo.ai/open | no date shown | full |
+| Security and Compliance | https://kilo.ai/security-and-compliance | no date shown | full |
+| Kilo for Enterprise | https://kilo.ai/enterprise | no date shown | part (to the pricing section) |
+| Kilo Pass affiliate program | https://kilo.ai/partners | no date shown | full |
+| Agency Partner Program | https://kilo.ai/agencies | no date shown | full |
 | kilocode repository LICENSE (MIT) | https://raw.githubusercontent.com/Kilo-Org/kilocode/main/LICENSE | no date shown | full |
 | Docs: Using Kilo for Free | https://kilo.ai/docs/getting-started/using-kilo-for-free | no date shown | full |
 | Kilo documentation, single-file edition | https://kilo.ai/docs/llms.txt | no date shown | part (searched by keyword and the sections quoted) |
@@ -41,6 +45,16 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
   > VS Code extension Open source MIT Inspect, modify, fork, and run the local client. JetBrains plugin Open source MIT Inspect, modify, fork, and run the local client. Kilo CLI Open source MIT Inspect, modify, fork, and run the terminal client. Gateway and Cloud backend Source available Repository license Published for inspection; security and abuse-protection code is excluded.
 
   Kilo Code is open, https://kilo.ai/open, no date shown; read 22 December 2026. Covers: licence of each component.
+
+- **Applies to:** the Kilo Apps (mobile)
+  > This notice is an addendum to, and should be read together with, the Kilo Code Privacy Policy. Where this notice and the Privacy Policy address the same topic, this notice governs your use of the Kilo Apps.
+
+  Kilo Apps Privacy Hub, https://kilo.ai/privacy/apps, last updated May 29, 2026; read 22 December 2026. Covers: which privacy document governs the apps.
+
+- **Applies to:** Enterprise
+  > Standard MSA and enterprise contracting support
+
+  Kilo Security and Compliance, https://kilo.ai/security-and-compliance, undated page; read 22 December 2026. Covers: contract papers named for enterprise buyers.
 
 ## B. Credential
 
@@ -86,6 +100,35 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, no date shown; read 22 December 2026. Covers: where the program stores a sign-in.
 
+**Kilo Gateway OAuth token**
+
+> “- **A consent is a grant.** Withdrawing consent at `https://uts.kiloapps.io/signin/apps` ends the grant family. Refresh calls then answer `invalid_grant`, and issued access tokens stop working as the revocation reaches Kilo's services.”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
+
+**organization, OAuth token**
+
+> “The gateway re-reads membership and SSO policy on every request, so a token that was valid at issue can stop working later.”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
+
+**Teams and Enterprise, organization bot key**
+
+> “Organization bot keys (`kilo_bot_...`) are inference-only keys for shared organization workloads.”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
+
+**Teams and Enterprise, Service Account key**
+
+> “For environments that cannot use OAuth or external OIDC, org owners and admins can mint long-lived `kilo_bot_...` keys directly inside a Service Account card on `https://app.kilo.ai/organizations/<org-id>/service-accounts`: - Multiple keys can be active per Service Account for zero-downtime rotation (1–365 day expiry, individually revocable). - Service-Account-bound keys survive when the human admin who created them leaves the organization.”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
+
+**all accounts, sign-in to the Kilo program**
+
+> “By default, Kilo keeps a vault key in the operating system's credential store—macOS Keychain, Windows Credential Manager, or Linux Secret Service through `gdbus` and `secret-tool`—and stores account credentials encrypted in an owner-only vault in the account directory. When Kilo cannot use a native credential store during a new sign-in, for example on a Linux system without a Secret Service or in a container or SSH session without a usable keyring, it automatically falls back to owner-only credential files in the account directory.”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
 ## C. Use through other software
 
 - **Applies to:** every account
@@ -124,6 +167,46 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   Terms of Service, https://kilo.ai/terms, last updated November 2, 2026; read 22 December 2026. Covers: automatic access that extracts data from the Services.
 
+- **Applies to:** program
+  > Bring your own keys. You're never locked into our infrastructure. Your models, your choice.
+
+  Kilo Code is open, https://kilo.ai/open, undated page; read 22 December 2026. Covers: use of the program with keys from elsewhere.
+
+**Kilo Gateway API key or OAuth token**
+
+> “The Services include an API and associated provider endpoints offered by Kilo to enable programmatic access to the Services (“Kilo Gateway API”). The Kilo Gateway API is Software made available subject to these Terms and any additional API documentation.”
+
+— Kilo Terms of Service, https://kilo.ai/terms, last updated November 2, 2026, read 22 December 2026.
+
+**all accounts except where an Enterprise Agreement governs**
+
+> “Except and solely to the extent such a restriction is impermissible under applicable law, you may not, and may not cause or permit any third party (including any end user) to: […] (xiv) otherwise use the Services except as expressly permitted herein.”
+
+— Kilo Terms of Service, https://kilo.ai/terms, last updated November 2, 2026, read 22 December 2026.
+
+**all accounts (the software)**
+
+> “Unless these Terms or the accompanying license agreement expressly allows otherwise, any copying or redistribution of the Software is prohibited, including any copying or redistribution of the Software to any other server or location, or redistribution or use on a service bureau basis. If there is any conflict between these Terms and the license agreement, the license agreement takes precedence in relation to that Software. If you and Kilo have not entered into a separate license agreement with respect to your use of the Software or if no license agreement accompanies use of the Software, use of the Software will be governed by these Terms and, subject to your compliance with these Terms, Kilo grants you a non-assignable, non-transferable, non-sublicensable, revocable, non-exclusive license to use the Software for the sole purpose of enabling you to use the Services in the manner permitted by these Terms.”
+
+— Kilo Terms of Service, https://kilo.ai/terms, last updated November 2, 2026, read 22 December 2026.
+
+**Kilo Gateway API key**
+
+> “The Kilo AI Gateway is OpenAI-compatible, meaning any SDK or framework that works with the OpenAI API can work with the Kilo Gateway by changing the base URL.”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
+
+**Kilo Gateway API key**
+
+> “Any HTTP client that can send JSON POST requests and set headers can use the gateway.”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
+
+**Kilo Gateway OAuth token**
+
+> “Browser single-page apps can call the discovery, token, revocation, device authorization, and JWKS endpoints, and the public AI Gateway routes, directly from the browser. Those routes return `Access-Control-Allow-Origin: *` and answer CORS preflight requests. You do not need a proxy solely to satisfy CORS.”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
 ## D. Who may use it
 
 - **Applies to:** individual; Teams; Enterprise
@@ -152,6 +235,11 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - Volunteers or members of a group: not addressed in: Terms of Service, Privacy Policy, Pricing.
 
+**organization**
+
+> “You acknowledge and agree that you are solely responsible for all activity that occurs on behalf of your Admin Users’ and Authorized Users’ Accounts or other means of access to the Services, and for such Admin Users’ and Authorized Users’ compliance with these Terms. You will prevent unauthorized access to, or use of, the Services and notify Kilo promptly of any such unauthorized access or use.”
+
+— Kilo Terms of Service, https://kilo.ai/terms, last updated November 2, 2026, read 22 December 2026.
 ## E. Serving others
 
 - **Applies to:** API
@@ -198,6 +286,29 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, no date shown; read 22 December 2026. Covers: request limits.
 
+**all accounts, the Kilo program**
+
+> “Autonomous mode allows Kilo Code to run in automated environments like CI/CD pipelines without requiring user interaction.”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
+
+**all accounts, Cloud Agents**
+
+> “Triggers allow you to initiate cloud agent sessions automatically, either via HTTP requests (webhooks) or on a recurring schedule. This enables integration with external services and time-based automation workflows.”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
+
+**all accounts, the Kilo program**
+
+> “This is controlled by the `doom_loop` permission, which defaults to `ask`. […] Leave this at `ask` (the default) unless you are running fully unattended automation in a controlled environment. Setting it to `deny` blocks recovery entirely; `allow` lets loops continue without interruption.”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
+
+**Teams and Enterprise, OAuth token of a Service Account**
+
+> “If your app runs org-wide background inference (for example, an agency-level **Connect to Kilo** button alongside per-user OAuth), use the standard authorization code flow with `scope=kilo-gateway:inference` only:”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
 ## G. Use of the output and subject matter
 
 - **Applies to:** every account
@@ -226,6 +337,11 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - Naming or evaluating real people, public officials, public records, journalism, research or public-interest work, political or advocacy work and lobbying, legal matters, decisions that affect people, surveillance or profiles, biometrics: not addressed in: Terms of Service, Report Abuse.
 
+**individual account**
+
+> “Kilo Code does not intentionally collect sensitive or special category Personal Information, such as genetic data, health information, or religious information. Our Terms of Use explicitly prohibit users from sending sensitive information of any kind to Kilo or placing such information into our platform or other Services.”
+
+— Kilo Privacy Policy, https://kilo.ai/privacy, last updated December 16, 2026, read 22 December 2026.
 ## H. Data
 
 - **Applies to:** every account
@@ -284,6 +400,64 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - Sub-processor list: a Data Processing Addendum is named in the Terms of Service and was not found at the address tried (https://kilo.ai/dpa answered 404).
 
+- **Applies to:** the Kilo Apps (mobile)
+  > AI providers (via OpenRouter) — Prompts and conversation content are sent to the AI provider you select per request, routed through OpenRouter. This information is used only to generate the response.
+
+  Kilo Apps Privacy Hub, https://kilo.ai/privacy/apps, last updated May 29, 2026; read 22 December 2026. Covers: where prompts from the apps go.
+
+- **Applies to:** the Kilo Apps (mobile)
+  > No data is shared with third parties until consent is granted. Users can revoke consent at any time in Settings → Privacy & data sharing.
+
+  Kilo Apps Privacy Hub, https://kilo.ai/privacy/apps, last updated May 29, 2026; read 22 December 2026. Covers: consent in the apps.
+
+- **Applies to:** the Kilo Apps (mobile)
+  > Once deletion is confirmed, your Kilo account, prompts, conversation history, and account metadata are removed from Kilo's systems.
+
+  Kilo Apps Privacy Hub, https://kilo.ai/privacy/apps, last updated May 29, 2026; read 22 December 2026. Covers: deletion.
+
+- **Applies to:** the Kilo Apps (mobile)
+  > Data already shared with third-party AI providers to generate responses is governed by those providers' retention policies, including those linked from the OpenRouter model list and the providers' own privacy documentation.
+
+  Kilo Apps Privacy Hub, https://kilo.ai/privacy/apps, last updated May 29, 2026; read 22 December 2026. Covers: data already sent to model providers.
+
+- **Applies to:** paid plans
+  > paid plans support no data retention for AI prompts and outputs
+
+  Kilo Security and Compliance, https://kilo.ai/security-and-compliance, undated page; read 22 December 2026. Covers: retention offer on paid plans.
+
+- **Applies to:** Enterprise
+  > DPA and security review materials available for enterprise evaluations Subprocessor information available for legal and privacy review
+
+  Kilo Security and Compliance, https://kilo.ai/security-and-compliance, undated page; read 22 December 2026. Covers: data processing addendum and sub-processor list, available on review.
+
+- **Applies to:** Enterprise
+  > Data-residency and dedicated proxy gateway options for enterprise needs
+
+  Kilo Security and Compliance, https://kilo.ai/security-and-compliance, undated page; read 22 December 2026. Covers: location options.
+
+**organization**
+
+> “Owners, Admins, and Billing Managers can open **Request Logs** from the organization sidebar to inspect individual Kilo Gateway requests. The **Requests** tab lists the organization's requests from the hour before the selected start time, newest first, showing the time, user, model, provider, cost, input and output tokens, and whether the request used a user's own key (BYOK).”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
+
+**organization**
+
+> “For organization accounts, local v2 sessions can also sync to Kilo Cloud. Local session sync is enabled by default; an organization owner or admin can turn it off with **Local session sync** in organization settings. Turning it off stops new uploads for the organization but does not delete sessions that were already synced to Kilo Cloud, and hosted Cloud Agent sessions are unaffected.”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
+
+**all accounts**
+
+> “Enable **Hide Prompt-Training Models** under **Models** to remove Kilo Gateway models whose providers may use your prompts for training from model lists. Models from other providers and models without explicit prompt-training metadata remain visible. The setting is disabled by default.”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
+
+**individual account**
+
+> “We may retain limited personal information indefinitely in order to ensure transactional integrity and nonrepudiation.”
+
+— Kilo Privacy Policy, https://kilo.ai/privacy, last updated December 16, 2026, read 22 December 2026.
 ## I. Registration or approval
 
 - **Applies to:** third-party app
@@ -304,6 +478,11 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, no date shown; read 22 December 2026. Covers: approval inside the customer's organization.
 
+**Kilo Gateway OAuth token**
+
+> “- **Public clients only.** Dynamic client registration at `/register` accepts loopback-only public clients; there is no developer portal, no confidential third-party client, no `client_secret`, and no non-loopback DCR. […] - **Third-party scopes.** Third-party clients can request `kilo-gateway:inference`, `kilo-gateway:profile.read`, `openid`, and `email` (with `openid`). Other gateway and account scopes belong to Kilo's own clients and return `invalid_scope`.”
+
+— Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, undated page, read 22 December 2026.
 ## J. Enforcement
 
 - **Applies to:** every account
@@ -350,11 +529,25 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   Kilo documentation, single-file edition, https://kilo.ai/docs/llms.txt, no date shown; read 22 December 2026. Covers: organization Kilo Pass credits.
 
-- Nonprofit, research or open-source sponsorship programme: not addressed in: Pricing, Terms of Service, Kilo Code is open. The site footer links "Affiliate Program" and "Agency Partners".
+- Nonprofit, research or open-source sponsorship programme: not addressed in: Pricing, Terms of Service, Kilo Code is open, Security and Compliance, Kilo Pass affiliate program, Agency Partner Program.
+
+- **Applies to:** partner programme
+  > Independent consultants Bring enterprise-grade AI delivery capabilities to every engagement without adding a heavyweight toolchain.
+
+  Kilo Agency Partner Program, https://kilo.ai/agencies, undated page; read 22 December 2026. Covers: who the agency programme names; the page describes an early design-partner cohort.
+
+- **Applies to:** partner programme
+  > Tier names, criteria, and benefits are being refined with the early design partner cohort.
+
+  Kilo Agency Partner Program, https://kilo.ai/agencies, undated page; read 22 December 2026. Covers: state of the agency programme.
+
+- **Applies to:** affiliate programme
+  > Commission applies to new referred customers who purchase Kilo Pass through your approved partner link or code. Renewals, later plan changes, and other Kilo products are not commissionable under this program.
+
+  Kilo Pass affiliate program, https://kilo.ai/partners, undated page; read 22 December 2026. Covers: affiliate commissions.
 
 ## L. Documents not read, and why
 
-- Enterprise Agreement and Data Processing Addendum: no public copy found. Trust Center (https://trust.kilo.ai/): not opened. Agency Partners page (https://kilo.ai/partners): not opened. Model providers' own terms and the Anaconda Terms of Service named in the Terms: outside this form.
-
+- Trust Center (https://trust.kilo.ai/), which holds the Data Processing Addendum and sub-processor list: blocked by our network settings.
+- Enterprise Agreement: no public copy found. Model providers' own terms and the Anaconda Terms of Service named in the Terms: outside this form.
 - The documentation file holds about 259,000 words; it was searched by keyword and the matching sections were read.
-

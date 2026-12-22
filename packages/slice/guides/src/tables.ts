@@ -1,5 +1,7 @@
 // Guides' tables, in the meaning scope. What a guide says, each act on it and each review are only added to; where it
-// stands now is kept beside them, so that a read finds the guide in force without reading its history.
+// stands now is kept beside them, so that a read finds the guide in force without reading its history. Words a member
+// or a machine wrote stand in tables of their own, so that they can be expunged and the row that says who wrote, acted
+// or proposed, and when, stays.
 import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -32,17 +34,25 @@ const table = (
     `the table ${name}`,
   );
 
-/** Each guide as it was written or brought in: `body` is what it says, and `based_on` and `began` are JSON or `NULL`;
- *  `by` is its author or, where it came as a file, the member who brought it, with the file's `digest` and the `team`
- *  the file names. */
+/** Each guide as it was written or brought in: `based_on` and `began` are JSON or `NULL`; `by` is its author or, where
+ *  it came as a file, the member who brought it, with the file's `digest` and the `team` the file names. */
 export const GUIDE = table(
   "guide",
   "append-only",
   ["id"],
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT NOT NULL, body TEXT NOT NULL, origin TEXT NOT NULL, by TEXT NOT NULL, team TEXT, digest TEXT, based_on TEXT, began TEXT, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, origin TEXT NOT NULL, by TEXT NOT NULL, team TEXT, digest TEXT, based_on TEXT, began TEXT, at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_digest ON ${t} (digest)`,
   ]),
+);
+
+/** What each guide says, as JSON; none once expunged. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export const GUIDE_TEXT = table(
+  "guide_text",
+  "append-only",
+  ["guide"],
+  created((t) => [sql`CREATE TABLE ${t} (guide TEXT NOT NULL, body TEXT NOT NULL)`]),
 );
 
 /** Each act on a guide, `n` counting those on the one guide; the order of all of them is `write_order`. `position` is
@@ -53,14 +63,23 @@ export const ACT = table(
   "append-only",
   ["guide", "n"],
   created((t) => [
-    sql`CREATE TABLE ${t} (guide TEXT NOT NULL, n INTEGER NOT NULL, did TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT, shared_for TEXT, position TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (guide TEXT NOT NULL, n INTEGER NOT NULL, did TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, shared_for TEXT, position TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_position ON ${t} (position)`,
   ]),
 );
 
+/** The reason an act on a guide was done for; none once expunged, and none for an act that takes no reason. */
+export const ACT_REASON = table(
+  "act_reason",
+  "append-only",
+  ["guide", "n"],
+  created((t) => [sql`CREATE TABLE ${t} (guide TEXT NOT NULL, n INTEGER NOT NULL, reason TEXT NOT NULL)`]),
+);
+
 /** Where each guide stands: its state, by whose act and when; `placed`, the order of the act that put it there; and
  *  `written`, the order of the act that made it. `kind` is the text guides for the same kind share, and `author` is
- *  `NULL` for another team's copy. Every column can be worked out again from the guides and the acts on them, so an
+ *  `NULL` for another team's copy. `purpose` and `kind` are empty once the text is expunged, since a kind may be in a
+ *  member's own words. Every column can be worked out again from the guides, their texts and the acts on them, so an
  *  export carries no row of it. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
@@ -74,7 +93,7 @@ export const STANDING = table(
     sql`CREATE INDEX ${t}_by_author ON ${t} (author, kind, written)`,
     sql`CREATE INDEX ${t}_by_written ON ${t} (written)`,
   ]),
-  { derivedFrom: ["guide", "act"] },
+  { derivedFrom: ["guide", "guide_text", "act"] },
 );
 
 /** Each review of a guide, Civicsmith's included, `n` counting those of the one guide. */
@@ -84,12 +103,20 @@ export const REVIEW = table(
   "append-only",
   ["guide", "n"],
   created((t) => [
-    sql`CREATE TABLE ${t} (guide TEXT NOT NULL, n INTEGER NOT NULL, by TEXT NOT NULL, words TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (guide TEXT NOT NULL, n INTEGER NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL)`,
   ]),
 );
 
-/** What was proposed, apart from the guides, by whom, in which run and over which project, if any; and how it was
- *  decided: its uptake, by whom and when, with the guide it became; or who set it aside, when and why. A purge of the
+/** What each review says; none once expunged. */
+export const REVIEW_WORDS = table(
+  "review_words",
+  "append-only",
+  ["guide", "n"],
+  created((t) => [sql`CREATE TABLE ${t} (guide TEXT NOT NULL, n INTEGER NOT NULL, words TEXT NOT NULL)`]),
+);
+
+/** Each proposal, apart from the guides: by whom, in which run and over which project, if any; and how it was
+ *  decided: its uptake, by whom and when, with the guide it became; or who set it aside and when. A purge of the
  *  project takes its proposals with it. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
@@ -97,9 +124,38 @@ export const PROPOSAL = table(
   "mutable",
   ["id"],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, run TEXT, project TEXT, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, guide TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, run TEXT, project TEXT, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, guide TEXT, aside_by TEXT, aside_at TEXT)`,
   ]),
   { bundleColumn: "project" },
 );
 
-export const TABLES: readonly TableDeclaration[] = Object.freeze([GUIDE, ACT, STANDING, REVIEW, PROPOSAL]);
+/** What each proposal would have a guide say and be written from, as JSON; none once expunged. */
+export const PROPOSAL_TEXT = table(
+  "proposal_text",
+  "append-only",
+  ["proposal"],
+  created((t) => [sql`CREATE TABLE ${t} (proposal TEXT NOT NULL, project TEXT, body TEXT NOT NULL)`]),
+  { bundleColumn: "project" },
+);
+
+/** The reason a proposal was set aside for; none where the member gave none, or once expunged. */
+export const ASIDE_REASON = table(
+  "aside_reason",
+  "append-only",
+  ["proposal"],
+  created((t) => [sql`CREATE TABLE ${t} (proposal TEXT NOT NULL, project TEXT, reason TEXT NOT NULL)`]),
+  { bundleColumn: "project" },
+);
+
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  GUIDE,
+  GUIDE_TEXT,
+  ACT,
+  ACT_REASON,
+  STANDING,
+  REVIEW,
+  REVIEW_WORDS,
+  PROPOSAL,
+  PROPOSAL_TEXT,
+  ASIDE_REASON,
+]);

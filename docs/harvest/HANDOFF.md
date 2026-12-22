@@ -26,14 +26,16 @@ Brought up to date on the evening of 22 December 2026. The newest "Now" section 
 | Contracts, levels 4 and 5 | `claude/contracts-l45`, `claude/contract-*` | content, operations (integrated); find, following, inquiry | `l45.json` |
 | Three new units | `claude/new5`, `claude/s-restore`, `s-archive-worker`, `s-structure` | Putting a copy back and taking an export; large archives; structure in pieces | `new5.json` |
 | How AI accounts connect | `claude/ai-routes`, `claude/s-keyholder`, `s-provider-programs`, `s-ai-routes` | Two fleet programs, then `slice/ai-accounts` changed | `airoutes.json` |
-| Testing AIs | `claude/ai-tests`, `claude/s-ai-gate`, `s-ai-list`, `s-ai-tester` | `found/ai-gate`, `dist/ai-list`, `fleet/ai-tester` | `aitests.json` |
+| Testing AIs: **merged**, pull request 181 | `claude/ai-tests` | `found/ai-gate`, `dist/ai-list`, `fleet/ai-tester` | `aitests.json` |
 
-**Running in Port #5** (session_018Bhcef5ZvxVbUjENzuxKV5), which took over on 22 December at 18:10 UTC. Both start from `claude/below6`:
+**Running in Port #5** (session_018Bhcef5ZvxVbUjENzuxKV5), which took over on 22 December at 18:10 UTC. The first two start from `claude/below6`, merged since (pull request 171):
 
 | Batch | Branch, and its units' | What it brings | Arguments |
 |---|---|---|---|
 | Intake's capture | `claude/capture`, `claude/s-b7-homes`, `s-capture` | Rows 2 and 3 of `integration-below6.md`'s "In no unit yet", then the code of `intake/capture` | `capture.json` |
 | Guides and norms | `claude/below7`, `claude/s-guides-owed`, `s-norms-ids` | Seven procedure guides, a guide's expunging, opaque ids for norms (rows 1 and 5 there) | `below7.json` |
+| Our own browser: contract merged (pull request 180), code under way | `claude/browser`, `claude/s-browser` | `fleet/browser` | `browser-code.json` |
+| Below levels 4 and 5 | `claude/below8`, `claude/s-b8-kernel`, `s-b8-sub`, `s-b8-found` | What `integration-contracts-l45.md` asks of the kernel, substrate and foundations; what it asks of intake waits for `claude/capture` | `below8.json` |
 
 **Next, yours to start,** in this order (Bob may change it):
 1. After `claude/below6`: the code of `intake/capture`; then `intake/file-safety` and `intake/sources`; then `intake/acquisition`. First do what its report (`../engineering/slices/below/integration-below6.md`, "In no unit yet") leaves without an owner: capture waits on two rows of `kernel/provenance` and `slice/looks` there.
@@ -49,6 +51,16 @@ Brought up to date on the evening of 22 December 2026. The newest "Now" section 
 | Composition root, `edge` and `dist/bundler` (nobody's yet): every slot, reading and alarm the reports name; the checker published with each release; the Worker's `limits.subrequests` above 20,000, after checking Cloudflare's maximum, or `readyEdition` made resumable | the integration reports, "Left for other packages" |
 | Kinds of action with no guide yet: seven procedure guides | `integration-below6.md`, 5 |
 | Checks against real things: the four export renderings against their published standards; `intake/fetch` against one page, Drive, archive and timestamp; scanner images; memory in a deployed Worker; a named key at Cloudflare's gateway | `integration-slices-l0.md`; `../engineering/foundations/port/file-scanner-port.md`; `../engineering/slices/contracts/provider-facts.md` |
+| `fleet/browser`: its contract is on `main` (pull request 180). Its folds are item 345; its code is under way; then `intake/fetch` (16 points) and `intake/capture` (9) after `claude/capture` | `../engineering/slices/contracts/integration-contracts-browser.md` |
+| Nothing in a case tells the hour an unnamed source's material came in (item 343, on `main`): `slice/case-document`'s format, after `claude/new5` and before `slice/case-preparation`; then `tool/case-checker`, `intake/fetch`, `intake/capture`, `intake/sources`, `found/signatures`, `found/images` (does it keep dates in Excel and PowerPoint comments?). Seven notices | `../engineering/slices/contracts/unnamed-source-time.md` |
+| Reading a picture beside a page's text (`found/reading`, then `intake/acquisition`'s contract) | `integration-below6.md`, "In no unit yet", 4 |
+| An owner for bringing in a public register (`3gq50j`, screen `6w0wxd`), before levels 4 and 5 close; Bob's K4403 bears on it | `../engineering/slices/contracts/following.md`, T4 |
+| Titles only: notices `ncjd4s493`, `neej8xysf`, `nbrfrqw0s`; three citations of `ddfese` in `slice/publication` | with the notices pass |
+| **Done.** The container header test (22 December): a container's direct request names nobody; with interception on it does, so keep it off. Look again at the first deployment, from a source outside Cloudflare. Pushing our own images from a session needs `registry.cloudflare.com` allowed | `measurements/container-headers/RESULT.md` |
+| With the code of levels 4 and 5 (from Port #4): titles of `j323sj` (operations, and its keys), `ddfese` and `3ez2qf` (inquiry); following compares datasets over the memory bound, and text neither JSON nor delimited (work owed, not a limit); operations lets an administrator set how often the team's own watch runs, touching no project's, if its code can (item 340 (a) has nobody) | item 340 |
+| Notices open from the folds of 338 to 340: `kernel/dimension` `m3hdz1`; `slice/bias` `3ez2qf`; `slice/publication` `ddfese`; `intake/capture`, `substrate/time` `qq843j`; `substrate/ties` `gkmjxa`, `qe31gt`, `jxdmhc` | `canon notices` |
+| `slice/ai-accounts`, after `claude/ai-routes`: a member's budget used up passes to the next account available to them, in the order they rank (item 344, which answers `qj44xbqsd`) | item 344, once on `main` |
+| Testing AIs (`claude/ai-tests` merged, pull request 181), one batch after `claude/ai-routes`: first `slice/ai-accounts` and `dist/ai-list` take the gate's results and the tester's contract, with item 344; then a new program in `packages/dist`, apart from `dist/ai-list`, which opens and scores teams' sealed results and runs the gate on Civicsmith's own listed AIs. Until both, no AI can pass any part. No site may offer the test until a pasted key goes round the main program (`fleet/keyholder`). Its twelve decisions await a number, 346 asked for | `../engineering/slices/port/integration-ai-tests.md` |
 | Litigation holds: with `slice/plans` or `slice/action`, no package of their own | `../engineering/slices/survey/g-action.md` |
 | Programs of AI providers, after Arch #4's new research on terms: add adapters for those newly allowed; the 17 and 12 of the first survey are provisional | item 336; `../engineering/slices/survey/provider-terms/` |
 | Lines to Bob, not questions, not known to have reached him: the assistant loses a login when its member signs out; turning archive saves off drops those waiting; no built-in AI until the founder answers; and what members see of `claude/below6` | `integration-below6.md`, decisions 4, 5, 7, 8 |
@@ -62,7 +74,7 @@ Brought up to date on the evening of 22 December 2026. The newest "Now" section 
 
 **Only Bob can do, later:** make the key that signs the list of AIs; set the pass marks after the first measuring run; read the five procedure guides before the first release; open trial accounts with AI providers other than Anthropic, OpenAI first.
 
-**Decision texts waiting for a harvest map §6 number:** `integration-slices-pub.md` and `integration-slices-l0.md` (in `../engineering/slices/port/`), then those of `integration-below6.md` and `integration-contracts-l45.md` and of the other batches as they merge. The discussion session, now "Arch #4" (session_018BhcegEoqYUH5asH8KBnze), gives out the numbers; the next free is 337.
+**Decision texts waiting for a harvest map §6 number:** `integration-slices-pub.md` and `integration-slices-l0.md` (in `../engineering/slices/port/`), then those of `integration-below6.md` and `integration-contracts-l45.md` and of the other batches as they merge. The discussion session, now "Arch #4" (session_018BhcegEoqYUH5asH8KBnze), gives out the numbers; 337 is taken, 338 to 340 are Port #4's, 341 is Arch #4's, 342 Port #4's, 343 this session's, 344 Arch #4's, 345 (the browser's contract) and 346 (testing AIs) this session's, on `claude/item-345`, and the next free is 347.
 
 **Lessons.** A worker's pull request subscribes the session to its notices, so its prompt tells it to unsubscribe at once (`level.js` now does). A workflow's agents take no messages: put everything in the prompt. Remove a worktree only after its workflow has ended. NODE_OPTIONS on this machine raises Node's memory and hides failures that a small heap would show. The week's usage limit was in its warning zone on 22 December; it resets on 26 December at 11:00 UTC (3:00 am Pacific).
 
