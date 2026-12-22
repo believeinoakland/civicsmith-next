@@ -329,9 +329,18 @@ export type AdoptionJudged = {
   readonly detail: JsonValue;
 };
 
+/** An end of a relation as its layer's validator is shown it, as the call may read it: the norm's kind, its detail,
+ *  and its held text (`null` where no text is held or the call may not read it), so a detail resting on a passage of
+ *  an end's text can be judged against that text, whether the relation is written, proposed or taken up. */
+export type RelationEndJudged = {
+  readonly kind: NormKind;
+  readonly detail: JsonValue;
+  readonly text: readonly CitedPassage[] | null;
+};
+
 /** A layer's judgments of the detail each fact carries, by kind: each takes the call's context and what is judged (a
- *  relation's with its two ends' kinds and details, each as the call may read it, so a detail that repeats an end's
- *  can be refused where it differs), and answers the detail to hold (normalized; `null` for none), or refuses with
+ *  relation's with its two ends' kinds, details and held texts, each as the call may read it, so a detail that repeats
+ *  an end's can be refused where it differs, and one resting on an end's text where it lies outside it), and answers the detail to hold (normalized; `null` for none), or refuses with
  *  the layer's own code. A norm's, a force's and a relation's validator may answer it as a `NamedDetail`, naming the
  *  passages (and, but for a force's, the events) it holds. A validator not given takes no detail: anything but `null`
  *  is refused `detail_not_taken`. The core holds what the validator answers, as one value, and never reads into it
@@ -343,8 +352,8 @@ export type DetailValidators = {
     ctx: CallContext,
     judged: {
       readonly kind: RelationshipKindName;
-      readonly from: { readonly kind: NormKind; readonly detail: JsonValue };
-      readonly to: { readonly kind: NormKind; readonly detail: JsonValue };
+      readonly from: RelationEndJudged;
+      readonly to: RelationEndJudged;
       readonly detail: JsonValue;
     },
   ) => Outcome<JsonValue | NamedDetail, ForeignCode>;

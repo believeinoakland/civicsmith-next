@@ -24,7 +24,7 @@ import { NORM_TYPE, PACKAGE_NAME, parseRelationsOf, RELATION_ROLES, TEMPORAL_ROL
 import { eventSeen } from "./declare-norm.ts";
 import { appendRow, judgedDetail, newFact } from "./facts.ts";
 import { answered, holdNames, namedEvents, namedPassages, relationDetailSeen } from "./named.ts";
-import { heldText, kindOf, normDetail, portionRow, portionSeen, withdrawalOf } from "./norms.ts";
+import { heldText, kindOf, normDetail, portionRow, portionSeen, textReadable, withdrawalOf } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   calendarDate,
@@ -261,8 +261,15 @@ function endOf(value: unknown): { readonly norm: string; readonly path: PortionP
   return path.ok ? { norm: value.norm, path: path.path } : null;
 }
 
-/** A relation's detail as the layer's validator judges it, with the ends' kinds and details as the call may read
- *  them: the detail to hold and the parts of it that name passages and events, or the refusal. */
+/** An end as a relation's validator is shown it: its kind, its detail and its held text, as the call may read them. */
+function endJudged(state: NormsState, ctx: CallContext, row: Row): C.RelationEndJudged {
+  const detail = normDetail(state, ctx, row);
+  const readable = textReadable(state, ctx, kindOf(row), json(row.detail));
+  return { kind: kindOf(row), detail, text: readable ? heldText(row) : null };
+}
+
+/** A relation's detail as the layer's validator judges it, with the ends' kinds, details and held texts as the call
+ *  may read them, the one judgment a relation's detail meets whether written, proposed or taken up: the detail to hold and the parts of it that name passages and events, or the refusal. */
 export function relationDetailJudged(
   state: NormsState,
   layer: Layer,
@@ -281,8 +288,8 @@ export function relationDetailJudged(
     ctx,
     {
       kind,
-      from: { kind: kindOf(from), detail: normDetail(state, ctx, from) },
-      to: { kind: kindOf(to), detail: normDetail(state, ctx, to) },
+      from: endJudged(state, ctx, from),
+      to: endJudged(state, ctx, to),
       detail,
     },
     detail,

@@ -297,8 +297,9 @@ export const Cases = casesObject({
     const relation = (kind: string, detailGiven: unknown, fromDetail: unknown = null) => {
       const out = given(w).relation?.(w.ctx.ann, {
         kind: kind as RelationshipKindName,
-        from: { kind: "court", detail: fromDetail as JsonValue },
-        to: { kind: "court", detail: null },
+        // The later judgment's held text, as the core shows it: the document's first page.
+        from: { kind: "court", detail: fromDetail as JsonValue, text: [page(doc, 0)] },
+        to: { kind: "court", detail: null, text: null },
         detail: detailGiven as JsonValue,
       });
       if (out === undefined) assert.fail("judgments gives a relation validator");
@@ -321,6 +322,8 @@ export const Cases = casesObject({
         { at: ["cites"], rests: [page(doc, 0)] },
       ],
     });
+    // A dated end's passage outside the later judgment's text is refused, proposed or recorded alike.
+    assert.equal(relation("court_stayed", { date: "2026-05-01", cites: page(doc, 1) }), "passage_not_in_text");
     for (const bad of [
       null,
       { stated: true },

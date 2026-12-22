@@ -120,7 +120,8 @@ export const JUDGMENT_KINDS: readonly NormKind[] = JUDGMENT_KINDSImpl;
 /** Takes what judgments is given; registers with the core the kinds `court` and `agency`, its two sets of its own
  *  (`court_link` and `court_treatment`, below, each kind with a hub bound of 1,000) and its detail validators (a
  *  judgment's detail; a relation's detail, judged as the core's `DetailValidators.relation` shows it, with its kind and
- *  both ends' kinds and details: a `StayUntil` on a stay, `null` on every other treatment and on a link; and a
+ *  both ends' kinds, details and held texts: a `StayUntil` on a stay, a dated end's passage within the later
+ *  judgment's held text, `null` on every other treatment and on a link; and a
  *  provision's force: requires, recommends or allows, with no detail);
  *  provides every op below; and returns the handle, or refuses. Called once, at startup, after `startNorms` and
  *  before `openNorms`. */
@@ -193,7 +194,8 @@ export type JudgmentsDetailCode =
   | "proceeding_unknown"
   /** The issuer is a registered entity other than the forum of the proceeding named. */
   | "issuer_not_forum"
-  /** A passage named is not part of the judgment's held text, or the judgment's text is not held. */
+  /** A passage named is not part of the judgment's held text, or the judgment's text is not held; also a stay's dated
+   *  end whose passage lies outside the later judgment's held text, as a stay proposed and taken up is judged. */
   | "passage_not_in_text"
   /** A reporter citation is malformed, its reporter and edition are none `found/court-citations` holds, one is given
    *  twice, or more than `REPORTERS_MAX` are given. */
@@ -440,7 +442,9 @@ export const ENDING_TREATMENTS: readonly Treatment[] = ENDING_TREATMENTSImpl;
  *  stay holds on the days from its effective date to the day before its end. A treatment's detail is this for a stay
  *  and `null` for every other treatment. Judgments names the event, and the date and its passage, to the core
  *  (`NamedDetail`), so a treatment read by a viewer `eventOf` refuses the event answers `{ event: null }`, and one read
- *  by a viewer who may not read the passage `{ date: null, cites: null }`; such a stay's end is read as not stated. */
+ *  by a viewer who may not read the passage `{ date: null, cites: null }`; such a stay's end is read as not stated.
+ *  A stay proposed (`proposeToNorms`) is held to the same checks: a dated end's passage outside the later judgment's
+ *  held text is refused `detail_refused` (`passage_not_in_text`) when proposed and again when taken up. */
 // canon:qzdqd7 — Whether a decision still stands depends on the viewer
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 export type StayUntil =

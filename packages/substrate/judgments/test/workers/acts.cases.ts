@@ -1,7 +1,7 @@
 // Judgments' acts through the core: a link from a judgment's passage to the portion of a law it reads or a policy it
 // requires, and a treatment a later judgment gives an earlier one, each the caller's act, with their refusals.
 import assert from "node:assert/strict";
-import { type Norm, relationsAt, withdrawFact } from "@civicsmith/substrate-norms";
+import { acceptNormsProposal, type Norm, proposeToNorms, relationsAt, withdrawFact } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { LINK_KINDS, linkJudgment, recordTreatment, TREATMENTS } from "../../contract.ts";
 import {
@@ -284,4 +284,53 @@ export const Cases = casesObject({
     await wrote(w, withdrawFact, { fact: stayed.id, reason: "Recorded against the wrong decision." });
     assert.deepEqual(value(relationsAt(w.norms, w.ctx.ann, lower.id, "court_treatment")), [], "withdrawn");
   },
+
+  // canon:xh46j3 — A treatment records what a later decision did to an earlier one, citing its passage, effective at its stated start
+  // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
+  "a stay proposed is held to recordTreatment's checks: its dated end outside the later judgment's text is refused when proposed and when taken up, and one within it is taken up":
+    async (s) => {
+      const w = await world(s);
+      const lower = await decision(w, "2010-05-01");
+      const later = await decision(w, "2012-03-01");
+      const within = { date: "2013-01-01", cites: second(later) };
+      const outside = { date: "2013-01-01", cites: page(captured(w), 0) };
+      const write = (until: unknown) => ({
+        kind: "court_stayed",
+        from: { norm: later.id, path: null },
+        to: { norm: lower.id, path: null },
+        cites: second(later),
+        effective: null,
+        detail: until,
+        reason: REASON,
+        proposal: null,
+      });
+      let requests = 0;
+      const propose = (until: unknown) => {
+        requests += 1;
+        const request = `work-${String(requests).padStart(32, "0")}`;
+        return act(w, proposeToNorms, { request, proposal: { relation: { write: write(until), why: REASON } } });
+      };
+      const take = (request: string, declaration: unknown = null) =>
+        act(w, acceptNormsProposal, { request, taken: { uptake: "as_proposed" }, declaration, reason: REASON });
+      // Recorded directly, the passage outside the text is refused; proposed, it is refused as the proposal.
+      refusedWith(
+        await act(w, recordTreatment, treatArgs("stayed", lower.id, later, { until: outside })),
+        "relation_uncited",
+      );
+      refusedWith(await propose(outside), "detail_refused", "proposed outside the later judgment's text");
+      // A stay proposed within the text, taken up with an end outside it, is refused at uptake.
+      value(await propose(within));
+      const taking = `work-${String(requests).padStart(32, "0")}`;
+      refusedWith(await take(taking, { detail: outside }), "detail_refused", "taken up outside the text");
+      assert.deepEqual(
+        value(relationsAt(w.norms, w.ctx.ann, lower.id, "court_treatment")),
+        [],
+        "each refusal writes nothing",
+      );
+      const made = value(await take(taking)).written.made;
+      const [stay] = value(relationsAt(w.norms, w.ctx.ann, lower.id, "court_treatment"));
+      assert.equal(stay?.id, made);
+      assert.equal(stay?.kind, "court_stayed");
+      assert.deepEqual(stay?.detail, within);
+    },
 });

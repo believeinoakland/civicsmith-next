@@ -17,6 +17,7 @@ import {
   type ForceJudged,
   type NamedDetail,
   namedDetail,
+  type RelationEndJudged,
 } from "@civicsmith/substrate-norms";
 import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -172,6 +173,11 @@ export function stayUntil(value: unknown): C.StayUntil | null {
   return null;
 }
 
+/** Whether a stay's end lies within the later judgment's held text: a dated end's passage must, the others name
+ *  none. The one check a stay's end meets, whether recorded by `recordTreatment` or proposed and taken up. */
+export const stayWithin = (until: C.StayUntil, text: readonly CitedPassage[] | null): boolean =>
+  !("date" in until) || inText(until.cites, text ?? []);
+
 /** The parts of a stay's end that name a passage or an event: the event it ends at, or the date and the passage that
  *  states it, each resting on that passage, so a viewer who may not read the passage is told neither. */
 // canon:qzdqd7 — Whether a decision still stands depends on the viewer
@@ -189,23 +195,25 @@ function stayNames(until: C.StayUntil): DetailPart[] {
 /** Every link's relationship kind name. */
 const LINK_NAMES: ReadonlySet<string> = new Set(LINK_KINDS.map((one) => `court_${one}`));
 
-/** Judges a relation's detail: a stay's end, held as given where its event is one the call may see; `null` on every
- *  other treatment; none on a link, and a link requiring a policy only from an order. */
+/** Judges a relation's detail: a stay's end, held as given where its event is one the call may see and its dated
+ *  passage lies in the later judgment's (the `from` end's) held text; `null` on every other treatment; none on a link, and a link requiring a policy only from an order. */
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 // canon:0n8ye2 — A fourth link, requires, runs from a decree paragraph or a court's or agency's order to a portion of a held policy
 function judgeRelation(
   state: JudgmentsState,
   ctx: CallContext,
   kind: RelationshipKindName,
-  from: JsonValue,
+  from: RelationEndJudged,
   detail: JsonValue,
 ): Judged<JsonValue | NamedDetail> {
-  if (kind === "court_requires" && (!isObject(from) || from.form !== "order")) return refuse("requires_not_order");
+  if (kind === "court_requires" && (!isObject(from.detail) || from.detail.form !== "order"))
+    return refuse("requires_not_order");
   if (LINK_NAMES.has(kind)) return detail === null ? accept(null) : refuse("detail_not_taken");
   if (kind !== "court_stayed") return detail === null ? accept(null) : refuse("until_malformed");
   const until = stayUntil(detail);
   if (until === null) return refuse("until_malformed");
   if ("event" in until && !eventOf(state.given.time, ctx, until.event).ok) return refuse("until_malformed");
+  if (!stayWithin(until, from.text)) return refuse("passage_not_in_text");
   const names = stayNames(until);
   return accept(names.length === 0 ? (until as JsonValue) : namedDetail(until as unknown as JsonValue, names));
 }
@@ -225,7 +233,7 @@ export const validators = (state: JudgmentsState): DetailValidators => ({
     return out.ok ? accept(null) : foreign(out.code);
   },
   relation: (ctx, judged) => {
-    const out = judgeRelation(state, ctx, judged.kind, judged.from.detail, judged.detail);
+    const out = judgeRelation(state, ctx, judged.kind, judged.from, judged.detail);
     return out.ok ? accept(out.value) : foreign(out.code);
   },
 });

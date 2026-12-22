@@ -1,6 +1,6 @@
 // Judgments' acts on the core: a link from a judgment's passage to what it reads or requires, and a treatment a later
 // judgment gives an earlier one, each written through the core as the caller's act, in one of judgments' own sets.
-import { type Passage, type PortionPath, parsePortionPath, passageWithin } from "@civicsmith/found-passages";
+import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
@@ -9,7 +9,7 @@ import { type NormId, normOf, type Relation, writeRelation } from "@civicsmith/s
 import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { kindName, LINK_KINDS, parseLinkJudgment, parseRecordTreatment, TREATMENTS } from "./declare.ts";
-import { isJudgmentKind, stayUntil } from "./detail.ts";
+import { isJudgmentKind, stayUntil, stayWithin } from "./detail.ts";
 import { accept, refuse } from "./outcome.ts";
 import { calendarDate, isObject, keysAre, passage } from "./shapes.ts";
 import { isMember, type JudgmentsState } from "./state.ts";
@@ -136,7 +136,8 @@ export async function recordTreatmentRun(
   if ((treatment === "modified") !== (decision.path !== null)) return refuse("treatment_path_refused");
   // A stay's end of no shape, and an end given with another treatment, are the core's to refuse through judgments'
   // validator (`until_malformed`); a date of no calendar, an event unknown and a passage outside the later
-  // judgment's text are refused here, where the act's own codes name them.
+  // judgment's text are refused here, where the act's own codes name them; the last by `stayWithin`, the check the
+  // validator makes again for a stay proposed and taken up (`passage_not_in_text`).
   const until = treatment === "stayed" ? stayUntil(args.value.until) : null;
   if (treatment === "stayed" && until === null) {
     const date = isObject(args.value.until) ? args.value.until.date : undefined;
@@ -144,11 +145,8 @@ export async function recordTreatmentRun(
   }
   if (until !== null && "event" in until && !eventOf(state.given.time, ctx, until.event).ok)
     return refuse("event_unknown");
-  if (until !== null && "date" in until) {
-    const text = later.value.held.state === "text" ? later.value.held.text : [];
-    if (!passageWithin(until.cites as unknown as Passage, text as unknown as Passage[]))
-      return refuse("relation_uncited");
-  }
+  if (until !== null && !stayWithin(until, later.value.held.state === "text" ? later.value.held.text : null))
+    return refuse("relation_uncited");
   return through(state, ctx, {
     kind: kindName(treatment),
     from: { norm: by, path: null },

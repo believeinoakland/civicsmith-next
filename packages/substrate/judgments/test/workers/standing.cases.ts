@@ -297,29 +297,40 @@ export const Cases = casesObject({
 
   // canon:qzdqd7 — Whether a decision still stands depends on the viewer
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  "a stay's end by date is told to no viewer who may not read the passage stating it, and to such a viewer is not stated":
+  "a stay's end by date, taken up from a proposal, is held to the later judgment's text and told to each viewer who may see the treatment":
     async (s) => {
       const w = await world(s);
       const lower = await decision(w, "2010-05-01");
       await treat(w, "affirmed", lower, await decision(w, "2011-01-01"));
       const hidden = captured(w, true);
       const later = await decision(w, "2012-03-01");
-      const until = { date: "2013-01-01", cites: page(hidden, 0) };
-      // recordTreatment holds the passage to the later judgment's text, which Bo may read whenever he may see the
-      // judgment; a stay taken up from a proposal is judged by judgments' validator alone, so its passage may lie
-      // in a document Bo may not see while the treatment's two ends and citation are his to see.
-      const write = {
+      const second = later.held.state === "text" ? later.held.text[1] : null;
+      // A stay taken up from a proposal is held to the later judgment's text, as recordTreatment holds it: a passage
+      // in a document Bo may not see is refused, and one in the text is his to read whenever the judgment is.
+      const write = (until: unknown) => ({
         kind: "court_stayed",
         from: { norm: later.id, path: null },
         to: { norm: lower.id, path: null },
-        cites: later.held.state === "text" ? later.held.text[1] : null,
+        cites: second,
         effective: null,
         detail: until,
         reason: REASON,
         proposal: null,
-      };
-      const request = `work-${"1".padStart(32, "0")}`;
-      value(await act(w, proposeToNorms, { request, proposal: { relation: { write, why: REASON } } }, w.ctx.ann));
+      });
+      const outside = { date: "2013-01-01", cites: page(hidden, 0) };
+      const refused = `work-${"1".padStart(32, "0")}`;
+      const proposed = { relation: { write: write(outside), why: REASON } };
+      refusedWith(await act(w, proposeToNorms, { request: refused, proposal: proposed }, w.ctx.ann), "detail_refused");
+      const until = { date: "2013-01-01", cites: second };
+      const request = `work-${"2".padStart(32, "0")}`;
+      value(
+        await act(
+          w,
+          proposeToNorms,
+          { request, proposal: { relation: { write: write(until), why: REASON } } },
+          w.ctx.ann,
+        ),
+      );
       const taken = { request, taken: { uptake: "as_proposed" }, declaration: null, reason: REASON };
       const stay = (await wrote(w, acceptNormsProposal, taken)).made;
       const details = async (ctx: World["ctx"][keyof World["ctx"]]) => {
@@ -336,17 +347,15 @@ export const Cases = casesObject({
       };
       const named = [[stay, until]];
       assert.deepEqual(await details(w.ctx.ann), [named, named, named]);
-      const withheld = [[stay, { date: null, cites: null }]];
-      assert.deepEqual(await details(w.ctx.bo), [withheld, withheld, withheld]);
+      assert.deepEqual(await details(w.ctx.bo), [named, named, named]);
       const as = async (date: string, ctx: World["ctx"][keyof World["ctx"]]) => {
         const read = await ask(w, lower, date, null, ctx);
         return [read.answer.state, read.answer.why];
       };
-      assert.deepEqual(await as("2012-06-01", w.ctx.ann), ["not_standing", "stayed"]);
-      assert.deepEqual(await as("2013-01-01", w.ctx.ann), ["standing", "affirmed"]);
-      // Bo may not read the passage stating the stay's end, so its end is not stated to him: never standing.
-      assert.deepEqual(await as("2012-06-01", w.ctx.bo), ["undetermined", "stay_end_unstated"]);
-      assert.deepEqual(await as("2013-01-01", w.ctx.bo), ["undetermined", "stay_end_unstated"]);
+      for (const ctx of [w.ctx.ann, w.ctx.bo]) {
+        assert.deepEqual(await as("2012-06-01", ctx), ["not_standing", "stayed"]);
+        assert.deepEqual(await as("2013-01-01", ctx), ["standing", "affirmed"]);
+      }
     },
 
   // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
