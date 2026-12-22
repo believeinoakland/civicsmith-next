@@ -128,10 +128,12 @@ export function neighboursOf(
   }
   if (wanted(names.concerns))
     for (const row of state.rows(
-      sql`SELECT c.event, c.target FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event WHERE e.absorbed_into IS NULL AND (c.event = ${node} OR c.target = ${node})`,
+      sql`SELECT c.event, c.target, a.passage, f.document AS fact_document FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE e.absorbed_into IS NULL AND (c.event = ${node} OR c.target = ${node})`,
     )) {
       const event = text(row.event);
-      if (!eventSeen(state, ctx, event)) continue;
+      // A concern keeps the sight of the attestation stating it, as a participation does.
+      // canon:p80hn5 — A fact from a public document follows that document's visibility
+      if (!eventSeen(state, ctx, event) || citesOf(state, ctx, row) === null) continue;
       add(
         names.concerns,
         relationship(

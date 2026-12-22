@@ -180,8 +180,7 @@ export async function holdEventRun(
   const id = inTransaction(state, ctx, (tx) => {
     const id = newEventId(state, tx);
     holdEventRow(state, tx, ctx, { kind, status, where, within }, id);
-    holdAttestation(state, tx, ctx, id, attestation);
-    addConcerns(tx, id, concerns);
+    addConcerns(tx, id, holdAttestation(state, tx, ctx, id, attestation), concerns);
     rebuildWhen(state, tx, id);
     return accept(id);
   });
@@ -498,7 +497,7 @@ export async function mergeEventsRun(
     runIn(tx, sql`UPDATE ${CHOICE} SET event = ${keep} WHERE event = ${absorb}`);
     runIn(
       tx,
-      sql`INSERT INTO ${CONCERN} (event, target) SELECT ${keep}, target FROM ${CONCERN} WHERE event = ${absorb} AND target <> ${keep} ON CONFLICT DO NOTHING`,
+      sql`INSERT INTO ${CONCERN} (event, target, attestation) SELECT ${keep}, target, attestation FROM ${CONCERN} WHERE event = ${absorb} AND target <> ${keep} ON CONFLICT DO NOTHING`,
     );
     runIn(tx, sql`DELETE FROM ${CONCERN} WHERE event = ${absorb}`);
     runIn(tx, sql`UPDATE OR IGNORE ${CONCERN} SET target = ${keep} WHERE target = ${absorb}`);
@@ -568,7 +567,10 @@ export async function splitEventRun(
       tx,
       sql`INSERT INTO ${EVENT} (id, kind, status, place, within, absorbed_into, author, made_at) SELECT ${id}, kind, status, place, within, NULL, ${ctx.caller}, ${now} FROM ${EVENT} WHERE id = ${event}`,
     );
-    runIn(tx, sql`INSERT INTO ${CONCERN} (event, target) SELECT ${id}, target FROM ${CONCERN} WHERE event = ${event}`);
+    runIn(
+      tx,
+      sql`INSERT INTO ${CONCERN} (event, target, attestation) SELECT ${id}, target, attestation FROM ${CONCERN} WHERE event = ${event}`,
+    );
     runIn(tx, sql`UPDATE ${ATTESTATION} SET event = ${id} WHERE id IN (SELECT value FROM json_each(${list}))`);
     runIn(tx, sql`UPDATE ${PARTICIPANT} SET event = ${id} WHERE attestation IN (SELECT value FROM json_each(${list}))`);
     runIn(tx, sql`UPDATE ${CHOICE} SET event = ${id} WHERE attestation IN (SELECT value FROM json_each(${list}))`);

@@ -95,9 +95,11 @@ import {
 import {
   cascadesAfter as cascadesAfterImpl,
   dueDate as dueDateImpl,
+  EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
   eventDocuments as eventDocumentsImpl,
   eventKinds as eventKindsImpl,
   eventOf as eventOfImpl,
+  eventsConcerning as eventsConcerningImpl,
   overdueRaised as overdueRaisedImpl,
   registerFollowReader as registerFollowReaderImpl,
   registerGoverningLines as registerGoverningLinesImpl,
@@ -918,6 +920,29 @@ export const eventDocuments: (
   ctx: CallContext,
   id: unknown,
 ) => Outcome<readonly DocumentId[], ArgumentsMalformed | EventUnknown | WhenStale> = eventDocumentsImpl;
+
+/** The events concerning an entity, the limit's first in the order of their whens (undated last), and whether more
+ *  were held than the limit let through. */
+export type EventsConcerning = { readonly events: readonly Event[]; readonly truncated: boolean };
+
+/** The largest limit `eventsConcerning` takes. */
+export const EVENTS_CONCERNING_MAX: number = EVENTS_CONCERNING_MAXImpl;
+
+/** Takes the handle, the call's context, an entity's id from outside, the kinds wanted (or `null` for all) and a
+ *  limit (at most `EVENTS_CONCERNING_MAX`), and answers, synchronously, the events concerning the entity: those it
+ *  takes part in through a participant the call may see, or that an attestation the call may see says concern it,
+ *  each as the call may see it; an event the call may not see, or sees only through attestations that do not name the
+ *  entity, is not answered. Read by `substrate/organisations`' party reader, which looks for a contract's signatories
+ *  in its signing events. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:vehp3e — Each participant cites the attestation that states it
+export const eventsConcerning: (
+  time: Time,
+  ctx: CallContext,
+  entity: unknown,
+  kinds: readonly EventKind[] | null,
+  limit: number,
+) => Outcome<EventsConcerning, ArgumentsMalformed | EntityUnknown | VocabularyUnknown> = eventsConcerningImpl;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave time's kinds: one per role of taking part
  *  (`event_<role>`), `event_concerns`, one per event relation (`event_<kind>`), and `placed_in_stage`, each with a hub

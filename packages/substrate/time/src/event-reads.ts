@@ -5,8 +5,17 @@ import type { RelationshipId } from "@civicsmith/kernel-dimension";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import type { CitedPassage, DocumentId, Page } from "@civicsmith/substrate-entities";
-import type { Event, EventId, Participant, Sequence, Timeline, TimelineItem } from "../contract.ts";
+import type { CitedPassage, DocumentId, EntityId, Page } from "@civicsmith/substrate-entities";
+import type {
+  Event,
+  EventId,
+  EventKind,
+  EventsConcerning,
+  Participant,
+  Sequence,
+  Timeline,
+  TimelineItem,
+} from "../contract.ts";
 import { days, order, startOf, within } from "./dates.ts";
 import {
   parseEventArgs,
@@ -16,7 +25,7 @@ import {
   parseStatementsOf,
   parseTimeline,
 } from "./declare.ts";
-import { entityHeld, eventView, isEventKind, seenStanding, standing } from "./events.ts";
+import { concernsSeen, entityHeld, eventView, isEventKind, placeOf, seenStanding, standing } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idText, json, text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
@@ -139,6 +148,66 @@ export async function eventsForRun(
     from: range.from,
     to: range.to,
     asOf: state.now(),
+  });
+}
+
+/** The standing events an entity takes part in or that are said to concern it, of the kinds asked (all where
+ *  `null`), in id order, each with the attestations stating its participants that name the entity. */
+function concerningIds(
+  state: TimeState,
+  entity: EntityId,
+  kinds: readonly EventKind[] | null,
+): ReadonlyMap<EventId, readonly string[]> {
+  const rows = state.rows(
+    sql`SELECT p.event AS event, e.kind AS kind, p.attestation AS attestation FROM ${PARTICIPANT} p JOIN ${EVENT} e ON e.id = p.event WHERE p.entity = ${entity} AND p.replaced_by IS NULL AND e.absorbed_into IS NULL UNION SELECT c.event AS event, e.kind AS kind, NULL AS attestation FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event WHERE c.target = ${entity} AND e.absorbed_into IS NULL ORDER BY event`,
+  );
+  const out = new Map<EventId, string[]>();
+  for (const row of rows) {
+    if (kinds !== null && !kinds.includes(text(row.kind) as EventKind)) continue;
+    const id = text(row.event) as EventId;
+    const stating = out.get(id) ?? [];
+    if (row.attestation !== null) stating.push(text(row.attestation));
+    out.set(id, stating);
+  }
+  return out;
+}
+
+/** The events concerning an entity, read synchronously for the packages above: those it takes part in through a
+ *  participant the call may see, or that are said to concern it by an attestation the call may see, of the kinds
+ *  asked, each as the call may see it, in the order of their whens (undated last), the limit's first, and whether
+ *  more were cut. Every candidate is placed in time, its attestations and when, so the order is exact; only the
+ *  limit's first are read in full. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:vehp3e — Each participant cites the attestation that states it
+export function eventsConcerningRun(
+  state: TimeState,
+  ctx: CallContext,
+  entity: unknown,
+  kinds: readonly EventKind[] | null,
+  limit: number,
+): Outcome<EventsConcerning, "arguments_malformed" | "entity_unknown" | "vocabulary_unknown"> {
+  if (!limitOk(limit)) return refuse("arguments_malformed");
+  if (kinds !== null && (!Array.isArray(kinds) || !kinds.every((kind) => typeof kind === "string")))
+    return refuse("arguments_malformed");
+  if (kinds !== null && !kinds.every(isEventKind)) return refuse("vocabulary_unknown");
+  const held = entityHeld(state, ctx, entity);
+  if (held === null) return refuse("entity_unknown");
+  const placed: { readonly id: EventId; readonly when: DateTime | null }[] = [];
+  for (const [id, stating] of concerningIds(state, held, kinds)) {
+    const place = placeOf(state, ctx, id, true);
+    if (typeof place === "string") continue;
+    if (!stating.some((attestation) => place.seen.has(attestation)) && !concernsSeen(state, ctx, id).includes(held))
+      continue;
+    placed.push({ id, when: place.when });
+  }
+  placed.sort(byKey);
+  return accept({
+    events: viewsOf(
+      state,
+      ctx,
+      placed.slice(0, limit).map((one) => one.id),
+    ),
+    truncated: placed.length > limit,
   });
 }
 
