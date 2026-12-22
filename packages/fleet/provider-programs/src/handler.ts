@@ -1,14 +1,14 @@
-// The Worker's side of the wire: each path of `wire.ts` to the object that holds the sign-in, or, for the version, to no
-// object at all. What is asked is checked here, before an object is reached.
+// The keyholder's side of the wire: each path of `wire.ts` to the object that holds the sign-in, or, for the version, to
+// no object at all. What is asked is checked here, before an object is reached.
 
-import type { Ask, ProgramsVersion } from "../contract.ts";
-import { base64url } from "./hold.ts";
-import { programLimits, rows } from "./programs.ts";
-import { isFields, PATHS, SIGN_IN } from "./wire.ts";
+import type { Ask, ProgramRun, ProgramRunDeps, ProgramsDoorDeps, ProgramsVersion, SignInId } from "../contract.ts";
+import { base64url, Hold } from "./hold.ts";
+import { programLimits, rowOf, rows } from "./programs.ts";
+import { isFields, PATHS, parsed, SIGN_IN } from "./wire.ts";
 
 /** What a request comes to in the object of one sign-in. */
 export type HoldRequest =
-  | { readonly act: "open"; readonly signIn: string; readonly program: string; readonly member: string }
+  | { readonly act: "open"; readonly signIn: SignInId; readonly program: string; readonly member: string }
   | ({ readonly member: string; readonly holder: string } & (
       | { readonly act: "finish" }
       | { readonly act: "ask"; readonly ask: Ask }
@@ -17,14 +17,16 @@ export type HoldRequest =
       | { readonly act: "sign-out" }
     ));
 
-export interface HandlerDeps {
-  readonly build: string | null;
-  /** Whether the worker was given its doors to the keyholder. */
-  readonly keyholder: boolean;
-  readonly installed: (program: string) => string | null;
-  readonly random: (bytes: number) => Uint8Array;
-  /** Sends a request to the object of the sign-in named. */
-  readonly reach: (signIn: string, asked: HoldRequest) => Promise<Response>;
+/** The version of each program that the text of an installation says it holds. A program whose version the catalog
+ *  states is installed at that one alone. */
+export function installedOf(programs: string | undefined): (program: string) => string | null {
+  const said = parsed(programs ?? "");
+  return (program) => {
+    const stated = isFields(said) && Object.hasOwn(said, program) ? said[program] : null;
+    const row = rowOf(program);
+    if (typeof stated !== "string" || row === undefined) return null;
+    return row.version === null || row.version === stated ? stated : null;
+  };
 }
 
 /** An answer whole in one line: the caller of an answer in lines reads its refusals so. */
@@ -72,18 +74,19 @@ function requestOf(path: string, v: Readonly<Record<string, unknown>>): Asked | 
 
 const POSTS: readonly string[] = Object.values(PATHS).filter((path) => path !== PATHS.version);
 
-export async function handle(deps: HandlerDeps, request: Request): Promise<Response> {
+export async function answerPrograms(deps: ProgramsDoorDeps, request: Request): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (request.method === "GET" && pathname === PATHS.version) {
+    const installed = installedOf(deps.programs);
     const version: ProgramsVersion = {
       ok: true,
       worker: "provider-programs",
       build: deps.build,
       installed: rows.flatMap(({ program }) => {
-        const held = deps.installed(program);
+        const held = installed(program);
         return held === null ? [] : [{ program, version: held }];
       }),
-      keyholder: deps.keyholder,
+      keyholder: await deps.whole(),
     };
     return json(version);
   }
@@ -93,10 +96,12 @@ export async function handle(deps: HandlerDeps, request: Request): Promise<Respo
   const body: unknown = await request.json().catch(() => null);
   const asked = isFields(body) ? requestOf(pathname, body) : null;
   if (asked === null || !isFields(body)) return json({ ok: false, code: "request-malformed" });
+  const { reach } = deps;
   if (asked.act === "open") {
-    const signIn = base64url(deps.random(16));
+    if (reach === null) return json({ ok: false, code: "keyholder-missing" });
+    const signIn = base64url(deps.random(16)) as SignInId;
     const { program, member } = asked;
-    const opened: unknown = await (await deps.reach(signIn, { act: "open", signIn, program, member })).json();
+    const opened: unknown = await (await reach(signIn, sent({ act: "open", signIn, program, member }))).json();
     return json(isFields(opened) && opened.ok === true ? { ...opened, signIn } : (opened as object));
   }
   const { signIn } = body;
@@ -104,12 +109,26 @@ export async function handle(deps: HandlerDeps, request: Request): Promise<Respo
   // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
   if (asked.act === "finish" && (body.code ?? null) !== null) return json({ ok: false, code: "code-by-form" });
   if (!SIGN_IN.test(signIn)) return json({ ok: false, code: "sign-in-unknown" });
-  return deps.reach(signIn, asked);
+  return reach === null ? json({ ok: false, code: "keyholder-missing" }) : reach(signIn, sent(asked));
+}
+
+const sent = (asked: HoldRequest): Request =>
+  new Request("https://sign-in/", { method: "POST", body: JSON.stringify(asked) });
+
+export function programRun({ programs, ...deps }: ProgramRunDeps): ProgramRun {
+  const hold = new Hold({ ...deps, installed: installedOf(programs) });
+  // Each instance of an object sets this anew. Without it a container that is up, with a sign-in under way that is
+  // nowhere else, would be stopped as soon as this instance has nothing to do.
+  if (deps.machine?.running) deps.later(deps.machine.setInactivityTimeout(programLimits.idleMs).catch(() => {}));
+  return {
+    fetch: async (request) => answerOf(hold, (await request.json()) as HoldRequest),
+    alarm: () => hold.tick(),
+  };
 }
 
 /** What the object of a sign-in answers a request with. */
 export async function answerOf(
-  hold: Pick<import("./hold.ts").Hold, "open" | "finish" | "ask" | "standing" | "update" | "signOut">,
+  hold: Pick<Hold, "open" | "finish" | "ask" | "standing" | "update" | "signOut">,
   asked: HoldRequest,
 ): Promise<Response> {
   switch (asked.act) {

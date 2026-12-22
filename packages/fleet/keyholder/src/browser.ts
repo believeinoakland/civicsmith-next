@@ -2,10 +2,9 @@
 // serves no page and answers no token. Every answer sends the browser on to the main program, or is empty.
 
 import type { GiveCode, KeyGiveCode, KeyReturned, ProgramReturned, ProviderRow, Returned } from "../contract.ts";
-import { workerConfiguration } from "./configuration.ts";
 import type { Brought, Deps, Settings } from "./deps.ts";
 import { FORM_MAX_BYTES } from "./limits.ts";
-import { isProgramSignInName, isStorePlace, isTestName } from "./wire.ts";
+import { isProgramSignInName, isStorePlace, isTestName, RETURN_PATH } from "./wire.ts";
 
 /** Where each form is sent: a connection's, a key for the gateway's store, a test's key, and the code of a sign-in in a
  *  provider's own program. */
@@ -33,9 +32,8 @@ export async function answerBrowser(deps: Deps, request: Request): Promise<Respo
   if (!deps.installed.ok) return empty(503);
   const { settings } = deps.installed;
   const { pathname, searchParams } = new URL(request.url);
-  const { returnPath } = workerConfiguration;
-  if (request.method === "GET" && pathname.startsWith(returnPath)) {
-    const row = deps.providers.find(({ id }) => id === pathname.slice(returnPath.length));
+  if (request.method === "GET" && pathname.startsWith(RETURN_PATH)) {
+    const row = deps.providers.find(({ id }) => id === pathname.slice(RETURN_PATH.length));
     if (row === undefined) return empty(404);
     const parameters = Object.fromEntries(searchParams);
     if (isDeclinedUnnamed(row, parameters)) return onward(settings, { refused: "declined" });
