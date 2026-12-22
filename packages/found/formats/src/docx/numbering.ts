@@ -103,6 +103,12 @@ export class Numbering {
     return list;
   }
 
+  /** Counts every list from its beginning again. */
+  begin(): void {
+    this.counts.clear();
+    this.begun.clear();
+  }
+
   /** The number of the next paragraph, in the document's order: empty for one marked by a bullet, null
    * where it cannot be told. `by` is the style that puts it in the list, which may name its level. */
   next({ list: named, level: stated, by }: ListIn): string | null {

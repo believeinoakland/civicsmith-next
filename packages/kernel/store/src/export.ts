@@ -9,6 +9,7 @@ import type {
   ExportedTombstones,
   Exporter,
   ExporterNamed,
+  IdFloor,
   LimitMalformed,
   PackageName,
   PositionMalformed,
@@ -22,7 +23,9 @@ import { bytesOf, bytesOfHex, type EngineValue, hexOf, rowOf } from "./engine.ts
 import { readTombstones } from "./expunge.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
+  COUNTERS,
   columnsOf,
+  IDS,
   type PackageEntry,
   physicalName,
   prepare,
@@ -80,20 +83,24 @@ function keyOf(state: StoreState, physical: string, table: TableDecl): readonly 
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export function exportTables(exporter: Exporter, scope: Scope): readonly ExportedTable[] {
-  const state = ExporterState.of(exporter);
-  return inScope(state, scope).flatMap((entry) =>
+  return tablesIn(ExporterState.of(exporter), scope);
+}
+
+/** Every table a scope keeps, as an export states it. */
+export const tablesIn = (state: StoreState, scope: Scope): readonly ExportedTable[] =>
+  inScope(state, scope).flatMap((entry) =>
     entry.tables.map((declared) => {
       const table = TableDecl.of(declared);
       return {
         owner: entry.name,
         table: table.name,
         exportClass: table.exportClass,
+        step: table.migrations.length,
         key: keyOf(state, physicalName(scope, entry.name, table.name), table),
         derivedFrom: table.derivedFrom,
       };
     }),
   );
-}
 
 // The most rows and bytes of values one page holds, so that a page stays well within one request's time and memory.
 const PAGE_ROWS = 1000;
@@ -250,16 +257,56 @@ export function exportTombstones(
   if (!Number.isSafeInteger(limit) || limit <= 0) return refuse("limit_malformed");
   prepare(state);
   const page = readTombstones(state, scope, "every", after, limit);
-  const travelling = page.tombstones.flatMap((tombstone): ExportedTombstone[] => {
+  const travelling = page.tombstones.flatMap((tombstone, i): ExportedTombstone[] => {
     const table = bound
       .find((entry) => entry.name === tombstone.owner)
       ?.tables.find((declared) => declared.name === tombstone.table);
     if (table === undefined || table.exportClass === "never") return [];
     const { hold: _, ...told } = tombstone;
-    return [{ ...told, exportClass: table.exportClass }];
+    return [{ ...told, exportClass: table.exportClass, project: page.projects[i] ?? null }];
   });
   const withheld = page.tombstones.length - travelling.length;
   return accept({ tombstones: travelling, withheld, next: page.more ? page.next : null });
+}
+
+// The hundreds an id floor stands at: it tells how many of them were issued, and nothing nearer.
+const FLOOR_STEP = 100;
+
+// A number recorded from another instance counts as one issued here does; one longer than this is of no counter.
+const NUMBER_DIGITS = 15;
+
+// The floors of kinds and years nothing was issued of are answered beside the rest, so that a kind whose rows never
+// leave is not told of by its floor.
+// canon:bj5zn3 — An id is unique within one instance and never reissued
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+export function exportIdFloors(exporter: Exporter): readonly IdFloor[] {
+  const state = ExporterState.of(exporter);
+  prepare(state);
+  const years = state
+    .exec(
+      `SELECT DISTINCT CAST(substr(stem, instr(stem, '-') + 1, 4) AS INTEGER) AS year FROM (SELECT stem FROM ${IDS} UNION ALL SELECT stem FROM ${COUNTERS}) ORDER BY year`,
+    )
+    .map((row) => Number(row.year));
+  const prefixes = new Set(
+    state.bound.flatMap((entry) =>
+      entry.idKinds.filter((kind) => kind.form === "sequential").map((kind) => kind.prefix),
+    ),
+  );
+  return [...prefixes].sort().flatMap((prefix) =>
+    years.map((year) => {
+      const stem = `${prefix}-${year}`;
+      const [row] = state.exec(
+        `SELECT max(coalesce((SELECT next - 1 FROM ${COUNTERS} WHERE stem = ?), 0), coalesce((SELECT max(CAST(substr(stem, ?) AS INTEGER)) FROM ${IDS} WHERE stem >= ? AND stem < ? AND length(stem) <= ?), 0)) AS last`,
+        stem,
+        stem.length + 2,
+        `${stem}-`,
+        `${stem}.`,
+        stem.length + 1 + NUMBER_DIGITS,
+      );
+      const hundreds = Math.max(1, Math.ceil(Number(row?.last) / FLOOR_STEP));
+      return { prefix, year, from: hundreds * FLOOR_STEP + 1 };
+    }),
+  );
 }
 
 // canon:0c6kn6 — Purge

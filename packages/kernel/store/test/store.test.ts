@@ -12,6 +12,7 @@ for (const cases of [
   "purge",
   "fulltext",
   "export",
+  "restore",
   "files",
 ]) {
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));
