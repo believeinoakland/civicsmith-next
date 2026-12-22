@@ -15,6 +15,7 @@ const SUITES = [
   "edges",
   "refusals",
   "confided",
+  "connections",
   "facts",
 ];
 for (const cases of SUITES) {

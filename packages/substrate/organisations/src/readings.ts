@@ -4,6 +4,7 @@ import { type OwnerReadings, SAYS_NOTHING, versionsReading } from "@civicsmith/k
 import { PACKAGE_NAME } from "./declare.ts";
 import {
   CHECK_COUNT,
+  CHECK_CUT,
   CHECK_GATE,
   CHECK_RESULT,
   CHECK_SWITCH,
@@ -35,6 +36,7 @@ export const ORGANISATIONS_READINGS: OwnerReadings = Object.freeze({
     [CHECK_GATE.name]: SAYS_NOTHING,
     [CHECK_RESULT.name]: SAYS_NOTHING,
     [CHECK_COUNT.name]: SAYS_NOTHING,
+    [CHECK_CUT.name]: SAYS_NOTHING,
     [PROPOSAL.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),

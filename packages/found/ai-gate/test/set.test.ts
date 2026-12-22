@@ -5,13 +5,19 @@ import {
   AI_PARTS,
   drawSet,
   FULL_SET,
+  GATE_VERSION,
+  measure,
   nextTurn,
   PART_NEEDS,
   PASS_MARKS,
   type Reply,
+  redrawSet,
+  SETS_SCORED,
   scoreItem,
   sizeOf,
 } from "../contract.ts";
+import { measure as measureOf } from "../src/measure.ts";
+import { redrawSet as redrawOf } from "../src/set.ts";
 import { ask, askAll, called, drawn, reply, SECRET, sha256 } from "./support.ts";
 
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
@@ -32,6 +38,23 @@ test("a short secret and a size out of range are refused", () => {
   assert.deepEqual(drawSet("too short", 1, sha256), { ok: false, code: "secret_too_short" });
   for (const each of [0, 1.5, 101])
     assert.deepEqual(drawSet(SECRET, each, sha256), { ok: false, code: "size_invalid" });
+});
+
+// canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
+test("a set of another version is drawn and scored again only where this version says that it scores that version's", () => {
+  assert.deepEqual([SETS_SCORED[0], SETS_SCORED.length], [GATE_VERSION, new Set(SETS_SCORED).size]);
+  assert.deepEqual(redrawSet(GATE_VERSION, SECRET, 1, sha256), drawSet(SECRET, 1, sha256));
+  assert.deepEqual(redrawSet("0", SECRET, 1, sha256), { ok: false, code: "version_other" });
+  const sets = [GATE_VERSION, "0"];
+  const older = redrawOf("0", SECRET, FULL_SET, sha256, sets);
+  assert.ok(older.ok);
+  assert.notEqual(older.set.name, drawn(FULL_SET).set.name, "the older version's own draw");
+  const runs = askAll(older, undefined, ["draft"]);
+  assert.deepEqual(measure(older.set, older.answers, runs, []), { ok: false, code: "version_other" });
+  const again = measureOf(older.set, older.answers, runs, [], sets);
+  assert.ok(again.ok);
+  assert.equal(again.measure.version, GATE_VERSION, "scored at this version, it joins its results");
+  assert.equal(again.measure.parts.draft?.sets[0]?.name, older.set.name);
 });
 
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private

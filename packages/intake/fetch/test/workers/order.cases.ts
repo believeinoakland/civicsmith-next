@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  archiveRows,
   fetchAddress,
   judgeOrder,
   keepBrowser,
@@ -12,6 +13,7 @@ import {
 } from "../../contract.ts";
 import { headerIn } from "./internet.ts";
 import {
+  at,
   BROWSERS,
   bounds,
   type CallerName,
@@ -19,6 +21,7 @@ import {
   PAGE,
   RUN,
   refusedWith,
+  START,
   stand,
   under,
   value,
@@ -64,6 +67,21 @@ export const Cases = casesObject({
       member: "ann",
       directedBy: { directed: "none" },
     });
+  },
+
+  // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+  "nothing is asked of a source where only a reading is made for a member who is away": async (state) => {
+    const w = await begun(state);
+    for (const kind of ["request", "run", "sweep", "follow"] as const) stand(w, kind, "ACT-1", "ann");
+    const away = await w.as("away");
+    keepBrowser(w.fetching, away);
+    await refused(w, "scheduler", under("sweep", "ACT-1"), "browser_unread");
+    keepBrowser(w.fetching, await w.as("ann"));
+    await refused(w, "away", named(), "fetch_not_callers");
+    for (const kind of ["request", "run", "sweep", "follow"] as const)
+      await refused(w, "away", under(kind, "ACT-1"), "fetch_not_callers");
+    refusedWith(await archiveRows(w.fetching, away, under("sweep", "ACT-1"), at(START)), "fetch_not_callers");
+    assert.deepEqual(w.net.sent, []);
   },
 
   "the assistant fetches under its own run alone, and the operator and a stranger under nothing": async (state) => {

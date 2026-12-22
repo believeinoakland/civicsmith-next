@@ -26,6 +26,8 @@ import type {
   AddressNotCovered,
   AllowanceSpent,
   ArchiveSaveChoice,
+  BrowserDown,
+  BrowserFull,
   CoolingOff,
   FailureReason,
   Fetching,
@@ -36,10 +38,10 @@ import type {
   NextStep,
   OrderCode,
   OwnHost,
+  PrivateAddress,
   Redirect,
   RenderEmpty,
   RenderLoad,
-  RenderUnavailable,
   SignIn,
   SourceReason,
   Through,
@@ -481,20 +483,26 @@ export type GapToA = "no_replayable_archive";
 
 /** What is said of a capture's grade, whole: the letter; what it rests on; who wrote it, for a member's own letter
  *  (`null` for one the record computed); whether the capture is co-attested, and which attestations are still owed;
- *  whether the receipt it rests on was lowered one rank as a paid or account-gated result; and the gap to grade A. It
- *  says how the copy was obtained, and nothing of whether what it states is true. */
+ *  whether the receipt it rests on was lowered one rank as a paid or account-gated result; whether any of it came to the
+ *  system over an unprotected connection, so that anyone on the way could have changed it unseen, and the letter is C, no
+ *  higher than an archive's copy; and the gap to grade A. `day_end_timestamp` is the second timestamp of material a
+ *  person gave, asked for after the day it came in has ended. It says how the copy was obtained, and nothing of whether
+ *  what it states is true. */
 // canon:8399w9 — Capture grade
 // canon:3zf49n — Provenance has two axes, and the capture grade is entirely on how the copy was obtained
 // canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
 // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
 // canon:eamk94 — A paid-service result is capped one rank below a public capture of the same page
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+// canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
 export type GradeNote = {
   readonly letter: ReceivedLetter;
   readonly rests: GradeBasis;
   readonly by: Actor | null;
   readonly coAttested: boolean;
-  readonly owed: readonly ("timestamp" | "archive_save" | "signed_receipt")[];
+  readonly owed: readonly ("timestamp" | "day_end_timestamp" | "archive_save" | "signed_receipt")[];
   readonly lowered: boolean;
+  readonly unprotected: boolean;
   readonly gap: GapToA;
 };
 
@@ -580,14 +588,16 @@ export type AlreadyHeld = {
   readonly grade: GradeNote;
 };
 
-/** The capture was begun and is not done: what it is doing now. It goes on without the caller, unless it needs a login
- *  (`needs_login`), when only its member goes on with it, or its run as that member directs. A member's or a run's is
- *  read and stopped by the request's id, and another package's act's by that package (`requestsUnder`). */
+/** The capture was begun and is not done: what it is doing now, and what the team's browser said where it waits for that
+ *  (`CaptureRequest.browser`). It goes on without the caller, unless it needs a login (`needs_login`), when only its
+ *  member goes on with it, or its run as that member directs. A member's or a run's is read and stopped by the request's
+ *  id, and another package's act's by that package (`requestsUnder`). */
 export type GoingOn = {
   readonly outcome: "going_on";
   readonly request: CaptureRequestId;
   readonly doing: "fetching" | "keeping" | "rendering" | "waiting" | "needs_login";
   readonly until: Instant | null;
+  readonly browser: BrowserDown | BrowserFull | null;
 };
 
 /** The kinds a file is held to a size by. */
@@ -609,8 +619,15 @@ export type NotCapturedReason =
   | AddressCode
   | OwnHost
   | AddressNotCovered
-  | RenderUnavailable
-  | RenderEmpty;
+  | PrivateAddress
+  | RenderEmpty
+  | BrowserStopped;
+
+/** The team's browser stopped each time this was fetched or rendered, three times over, and was asked for it no more: the
+ *  file or the page may be what stops it. It says nothing of the source. A page that is no shell is captured as it was
+ *  served; a part is one the page lacks. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export type BrowserStopped = "browser_stopped";
 
 /** The file is of a format that the act which asked for it doesn't take (`StandingOrder.formats`), or of one that can't
  *  be told. */
@@ -619,10 +636,19 @@ export type FormatNotTaken = "format_not_taken";
 
 /** Nothing was captured, and the attempt is recorded: why, as `intake/fetch` says it, or that all there was is an
  *  application's shell; and what goes with that code (`null` for what does not): the source's reason, the failure's,
- *  the host's hold, the redirect's or the browser's; its status, until when to wait, the size stated
+ *  the host's hold, the redirect's or the rendering's; its status, until when to wait, the size stated
  *  and the limit, the format of a file that is not taken (`null` beside `format_not_taken` for one that can't be told),
- *  and where a refused redirect led; each route tried; and what could be done next, the lightest
- *  first. */
+ *  and where a refused redirect led, `null` where the browser stopped it without saying, or where the page that asks for
+ *  a password was served; each route tried; and what could be done next, the lightest first.
+ *
+ *  A page that asks for a password where another was asked for is what the source refused with: `source_refused`,
+ *  `login`. It is one a redirect led to from another page, or one built in the browser that sent nothing but a shell; a
+ *  page at the very address asked is captured, sign-in box and all, and so is that page when its own address, `target`, is
+ *  named: it may be the document itself, moved. An archive's copy counts as the page it is a copy of.
+ *  `private_address`: the host's name leads to a private network. A browser of the team's that is down or full is no
+ *  answer of the source's, and the capture waits for it, unless it stops at this very work each time
+ *  (`BrowserStopped`). */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
 // canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
 // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
@@ -635,6 +661,8 @@ export type NotCaptured = {
     | "redirect_refused"
     | "drive_not_a_document"
     | "drive_shell"
+    | PrivateAddress
+    | BrowserStopped
     | ApplicationShell
     | OverLimit
     | FormatNotTaken
@@ -686,6 +714,15 @@ export const CAPTURE_LIMITS: CaptureLimits = CAPTURE_LIMITSImpl;
 // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present
 export type PageAs = "as_served" | "as_seen";
 
+/** How a member's own call is signed in to a source: the place, and the secret their page holds that opens it. The secret
+ *  is in no row, log or answer. */
+// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
+export type MemberSignIn = Extract<SignIn, { readonly secret: unknown }>;
+/** How a run's call is signed in: the place its member directed it to use, and the opening made for that run
+ *  (`openSourceSignIn` of `intake/fetch`), kept no more than the secret is. */
+// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
+export type RunSignIn = Extract<SignIn, { readonly opening: unknown }>;
+
 /** Takes an address, how a page is captured, a weighing, what the capture is for, whether a public archive is asked to
  *  save the address too (`ArchiveSaveChoice`: the member's choice either way for this capture, or `team_setting` where
  *  they made none), and how the fetch is signed in (`null` for not), and captures the address as the member's own act,
@@ -727,7 +764,7 @@ export const captureAddress: Op<
     readonly weighing: Weighing;
     readonly purpose: Purpose;
     readonly archiveSave: ArchiveSaveChoice;
-    readonly signIn: SignIn | null;
+    readonly signIn: MemberSignIn | null;
   },
   CaptureOutcome,
   ArgumentsMalformed | NotASession | CapabilityMissing | AddressCode | PurposeUnknown | OrderCode,
@@ -798,7 +835,8 @@ export type RequestState =
   | "working"
   /** What is left must be fetched signed in: a member's own request by that member, in a call of theirs
    *  (`retryCaptureRequest`); a run's by the run, with a login its member directed it to use (`requestCapture`). Its
-   *  document may be held already. */
+   *  document may be held already. So stands one whose source asked for the sign-in again, or whose place was forgotten
+   *  while it was used, once its document was in: the member signs in there anew first. */
   // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
   // canon:drdgpk — Supply your own source login so a refused capture can succeed
   | "needs_login"
@@ -817,7 +855,10 @@ export type RequestState =
   | "withdrawn";
 
 /** One request to capture one address: its id; the address; who asked and when; how a page is captured; what it is
- *  for, as `Purpose` is told; where it stands, and until when it waits; the document it brought in or found, where
+ *  for, as `Purpose` is told; where it stands, and until when it waits; what the team's browser said where it, or the
+ *  parts of its page, wait for that, where it needs a sign-in anew because of it, or where it was waiting for that as it
+ *  expired (`null` for not): that it is down, asked again within the hour, or full, neither of which says anything of the
+ *  source or counts as a failure of it; the document it brought in or found, where
  *  the call may see it; how many parts and files are outstanding; why it brought nothing, with what could be done
  *  next; and when it expires, `null` for a member's, which does not. */
 // canon:zsck4k — A request's addresses are ordered fallbacks for its one document, never a list of documents
@@ -831,6 +872,7 @@ export type CaptureRequest = {
   readonly purpose: Purpose;
   readonly state: RequestState;
   readonly until: Instant | null;
+  readonly browser: BrowserDown | BrowserFull | null;
   readonly document: InformationId | null;
   readonly outstanding: number;
   readonly refusal: NotCaptured | OrderCode | null;
@@ -870,17 +912,18 @@ export type RunMissing = "run_missing";
  *  whether an archive is asked to save the address follows the team's setting, no member's weighing is given, and the
  *  document enters at `collected`. It expires a day on, and never waits for a member's approval.
  *
- *  With a login, which fetch allows only where the run's member directed the run to use that one and their session is
+ *  Signed in, which fetch allows only where the run's member directed the run to use that place and their session is
  *  live, the source is asked in this call and in no other, as in a member's own; the system records what came, in a
- *  call of its own, as fetched under the run. A request the run made of the address goes on so. What is left when the
- *  call ends waits for the login again (`needs_login`). Admitted to the assistant alone. */
+ *  call of its own, as fetched under the run. A request the run made of the address goes on so, its document asked for
+ *  anew where it was coming publicly; but a page that is held already as it came publicly gets its parts publicly too.
+ *  What is left when the call ends waits for the login again (`needs_login`). Admitted to the assistant alone. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 // canon:5h729s — Let the assistant request captures while it works
 // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
 // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
 export const requestCapture: Op<
-  { readonly address: string; readonly page: PageAs; readonly signIn: SignIn | null },
+  { readonly address: string; readonly page: PageAs; readonly signIn: RunSignIn | null },
   CaptureRequest,
   ArgumentsMalformed | RunMissing | AddressCode | OrderCode,
   "propose"
@@ -921,7 +964,7 @@ export type RequestStanding = "request_standing";
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 // canon:y550ez — Add
 export const retryCaptureRequest: Op<
-  { readonly request: string; readonly signIn: SignIn | null },
+  { readonly request: string; readonly signIn: MemberSignIn | null },
   CaptureRequest,
   ArgumentsMalformed | NotASession | CapabilityMissing | RequestUnknown | RequestStanding | OrderCode,
   "authored"
@@ -1616,9 +1659,9 @@ export const documentFacts: (
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents of which
  *  something changed by no write to their bundle: a name or an address cut back, a new word on how the source stands, a
- *  second sighting, a setting aside or a restoring. A document stands once, at its last change. Every other change is
- *  in the record's own feed, the limiting and the opening of a document among them. A reader keeps its own position.
- *  Internal: it applies no sight. */
+ *  second sighting, a setting aside or a restoring; and those limited to projects or opened to the team since they were
+ *  taken in, which the record's own feed says too, with every other change. A document stands once, at its last change.
+ *  A reader keeps its own position. Internal: it applies no sight. */
 // canon:g38qjw — The change feed is emitted from the first version
 export const factsChanged: (
   capturing: Capturing,

@@ -25,7 +25,7 @@ import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { annotationRows } from "./reads.ts";
 import { ADDRESSINGS, ANNOTATIONS } from "./tables.ts";
-import { isStated } from "./words.ts";
+import { isReason } from "./words.ts";
 import { AUTHORED, add, feed, liveOf, writeReach } from "./write.ts";
 
 // canon:td726h — An annotation's states
@@ -43,7 +43,7 @@ export function annotate(
   const live = liveOf(hold, reach, ctx, target);
   if (live === null) return refuse("bundle_unknown");
   if (!hold.pkg.types.has(live.row.type)) return refuse("type_not_owned");
-  if (!isStated(text)) return refuse("annotation_empty");
+  if (!isReason(text)) return refuse("annotation_empty");
   const author = parseReadSlug(ctx.caller);
   if (!author.ok) throw new TypeError("record: an annotation's author is named as a slug is");
   const now = hold.kernel.clock.now();
@@ -82,7 +82,7 @@ export function addressAnnotation(
   if (held === undefined || live === null) return refuse("annotation_unknown");
   if (!hold.pkg.types.has(live.row.type)) return refuse("type_not_owned");
   if (held.state === "addressed") return refuse("annotation_addressed");
-  if (!isStated(response)) return refuse("response_missing");
+  if (!isReason(response)) return refuse("response_missing");
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
   add(reach, ADDRESSINGS, {
     annotation,

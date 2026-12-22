@@ -1189,8 +1189,8 @@ export declare const workLeft: (
 export declare const toldOfFinds: (steps: Steps, ctx: CallContext, question: Id<string>) => boolean;
 
 /** The run is not one the step can be done in: it is over a question the step does not serve, or over a project where
- *  the step is another project's. */
-// canon:4d7cme — A run names its context, a question or a project
+ *  the step is another project's, or over the team's record alone, which serves no step. */
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 export type RunApart = "run_apart";
 /** Takes the handle, the open transaction of the package that acts where it is in the meaning scope, or `null`, the
  *  context of the member's own act that starts a run, a step and the run, and makes the system the step's doer, in that

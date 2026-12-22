@@ -1,65 +1,58 @@
-// One sign-in, in the Durable Object that is its own: whom it serves, what is sealed of it, and the container its
-// program runs in. The object never has the program's files open: they are sealed and opened in the container, and what
-// comes out of it is already sealed. It holds one half of what opens them, and the caller the other.
+// One sign-in, in the Durable Object that is its own: whom it serves, and the container its program runs in. The files
+// the program keeps its sign-in in never come here, and neither does a request to its provider: both go between the
+// container and the keyholder's door, which the platform is given for it. The object passes on what names a sign-in there.
 
 import type {
   AnswerEvent,
   AnswerFailure,
   Ask,
   AskCode,
+  ContainerDoor,
   FinishCode,
   Holder,
+  Machine,
   OpenCode,
+  ProgramId,
+  ProgramRunDeps,
   RefCode,
   RunCode,
+  SignInId,
+  SignInKept,
   SignInOpened,
 } from "../contract.ts";
 import { askBytes, programLimits, rowOf } from "./programs.ts";
-import { HOST, HOST_PORT, type HostAsk, type HostHealth, jsonLines, read, type Sealing } from "./wire.ts";
+import { programDoor } from "./reach.ts";
+import { HOST, HOST_KEY_HEADER, HOST_PORT, type HostAsk, type HostHealth, jsonLines, read } from "./wire.ts";
 
-/** The platform's container of a Durable Object, as far as it is used here. */
-export type Machine = Pick<
-  Container,
-  | "running"
-  | "images"
-  | "start"
-  | "monitor"
-  | "destroy"
-  | "getTcpPort"
-  | "interceptOutboundHttps"
-  | "setInactivityTimeout"
->;
-
-/** What the object works with, all of it handed in. */
-export interface HoldDeps {
-  readonly storage: Pick<DurableObjectStorage, "get" | "put" | "delete" | "setAlarm" | "deleteAll" | "deleteAlarm">;
-  readonly machine: Machine | undefined;
-  /** The gate every request out of the container of `program` passes. */
-  readonly gate: (program: string) => Fetcher;
-  /** The key of this worker's own that states are sealed under, as it was installed. */
-  readonly sealKey: string | null;
-  /** The version of the program installed; null when there is none. */
+/** What the object works with, all of it handed in: as the contract has it, with the installed version of each program
+ *  read, null for one that is not installed. */
+export type HoldDeps = Omit<ProgramRunDeps, "programs"> & {
   readonly installed: (program: string) => string | null;
-  readonly now: () => number;
-  /** Waits so long; when `over` is aborted, nobody waits any more, and no timer stays. */
-  readonly wait: (ms: number, over?: AbortSignal) => Promise<void>;
-  readonly random: (bytes: number) => Uint8Array;
-  readonly later: (work: Promise<unknown>) => void;
-}
+};
 
-/** What is kept of a sign-in besides its state. Neither the member nor the holder is: only their digests. */
+/** What is kept of a sign-in here. Neither the member nor the holder is: only their digests. */
 interface Kept {
-  readonly program: string;
+  readonly signIn: SignInId;
+  readonly program: ProgramId;
   readonly member: string;
   readonly holder: string;
   readonly phase: "open" | "signed-in";
+  /** Whether the program was told to take the code the member gave. */
+  readonly codeTaken: boolean;
   readonly lapses: number;
 }
 
 const KEPT = "sign-in";
-const STATE = "state";
+/** The name of a sign-in that is over and whose files the keyholder has not said it erased. */
+const ENDING = "ending";
 /** The version the container was last found to run, for an object that did not find it itself. */
 const RUNNING = "running";
+/** What the container that is up was told to take requests by. It is new with each start, and opens nothing else. */
+const HOST_KEY = "host-key";
+
+/** How soon the keyholder is asked again to erase one, where it did not answer, and how often after that. */
+const ENDING_MS = 60_000;
+const STILL_ENDING_MS = 60 * 60_000;
 
 const READY_MS = 60_000;
 const READY_POLL_MS = 250;
@@ -88,7 +81,12 @@ function same(a: string, b: string): boolean {
   return differs === 0;
 }
 
-export const MIN_SEAL_KEY = 32;
+/** What names a sign-in to the keyholder and opens its files there. None of it is the provider's token. */
+const refOf = (kept: Kept, holder: string): SignInKept => ({
+  signIn: kept.signIn,
+  member: kept.member,
+  holder: holder as Holder,
+});
 
 /** A ref as it is presented to the object. */
 export interface Presented {
@@ -141,81 +139,125 @@ export class Hold {
   private gone = false;
   /** The version the running container was found to hold. */
   private found: string | null = null;
-  private readonly id: string;
+  /** The key of the running container, once it is read or made. */
+  private key: string | null = null;
   private readonly deps: HoldDeps;
 
-  constructor(id: string, deps: HoldDeps) {
-    this.id = id;
+  constructor(deps: HoldDeps) {
     this.deps = deps;
   }
 
   // ---- signing in ----
 
-  async open(program: string, member: string): Promise<Omit<SignInOpened, "signIn"> | ReturnType<typeof no<OpenCode>>> {
-    if (this.deps.sealKey === null) return no("seal-key-missing");
-    const row = rowOf(program);
+  async open(
+    signIn: SignInId,
+    named: string,
+    member: string,
+  ): Promise<Omit<SignInOpened, "signIn"> | ReturnType<typeof no<OpenCode>>> {
+    const row = rowOf(named);
     if (row === undefined) return no("program-unknown");
+    const { program } = row;
+    if (!this.whole(program)) return no("keyholder-missing");
     // Counted from before the program began to wait, so that it never lapses sooner than the member is told.
     const lapses = this.deps.now() + (row.signInMs ?? programLimits.signInMs);
     return this.taking(async () => {
-      const ready = await this.start(program);
-      const opened = ready === null ? await this.asked(HOST.open, {}, read.opened) : null;
+      const holder = base64url(this.deps.random(32)) as Holder;
+      const kept: Kept = {
+        signIn,
+        program,
+        member: await digest(member),
+        holder: await digest(holder),
+        phase: "open",
+        codeTaken: false,
+        lapses,
+      };
+      const refused = await this.start(program);
+      const begun =
+        refused ??
+        (await this.deps.keeping.begin({
+          ...refOf(kept, holder),
+          program,
+          code: row.signInEnds === "code-pasted",
+        }));
+      if (typeof begun === "string" || !begun.ok) {
+        await this.halt();
+        return no(typeof begun === "string" ? begun : begun.code);
+      }
+      // Before the program is asked for its page: from here on there is something to erase.
+      await this.deps.storage.put(KEPT, kept);
+      const opened = await this.asked(HOST.open, {}, read.opened);
       if (opened === null || !opened.ok) {
         await this.end();
-        return no(ready ?? opened?.code ?? "container-unavailable");
+        return no(opened?.code ?? "container-unavailable");
       }
-      const holder = base64url(this.deps.random(32)) as Holder;
-      const kept: Kept = { program, member: await digest(member), holder: await digest(holder), phase: "open", lapses };
-      await this.deps.storage.put(KEPT, kept);
       await this.rest(lapses);
       return {
         ok: true,
         holder,
         page: opened.page,
         codeToType: opened.codeToType,
+        give: begun.give,
         lapses: new Date(lapses).toISOString(),
       };
     });
   }
 
-  async finish(
-    ref: Presented,
-    code: string | null,
-  ): Promise<{ readonly ok: true } | ReturnType<typeof no<FinishCode>>> {
+  async finish(ref: Presented): Promise<{ readonly ok: true } | ReturnType<typeof no<FinishCode>>> {
     const kept = await this.kept(ref);
     if (!("program" in kept)) return kept;
     if (kept.phase === "signed-in") return no("sign-in-finished");
     if (this.taken()) return no("busy");
-    // What a sign-in under way knows is in its container alone: a new one could not finish it.
-    if (this.deps.now() >= kept.lapses || !this.machine().running) {
-      await this.end();
-      return no("sign-in-lapsed");
-    }
-    if (rowOf(kept.program)?.signInEnds === "code-pasted" && code === null) return no("code-needed");
     return this.taking(async () => {
-      const sealing = await this.sealing(kept, ref.holder);
-      const finished = await this.asked(HOST.finish, { code, ...sealing }, read.finished);
+      // What a sign-in under way knows is in its container alone: a new one could not finish it.
+      if (this.deps.now() >= kept.lapses || !this.running()) return this.settle(kept);
+      const refused = await this.lacksCode(kept);
+      if (refused !== null) return no(refused);
+      const finished = await this.asked(HOST.finish, refOf(kept, ref.holder), read.finished);
       // The member signed out meanwhile.
       if (this.gone) return no("sign-in-unknown");
-      if (finished === null) {
-        if (this.machine().running) return no("container-unavailable");
-        await this.end();
-        return no("sign-in-lapsed");
-      }
-      if (!finished.ok) {
-        if (finished.code !== "sign-in-waiting") await this.end();
-        return no(finished.code);
-      }
-      await this.deps.storage.put({ [STATE]: finished.sealed, [KEPT]: { ...kept, phase: "signed-in" } satisfies Kept });
-      await this.rest();
-      return { ok: true };
+      // The host may still be at it, and gives its end to whoever asks again.
+      if (finished === null && this.running()) return no("container-unavailable");
+      // It may have finished for a caller, or an object, that did not hear of it.
+      if (finished === null || (!finished.ok && finished.code === "sign-in-lapsed")) return this.settle(kept);
+      if (finished.ok) return this.signedIn(kept);
+      if (finished.code !== "sign-in-waiting") await this.end();
+      return no(finished.code);
     });
+  }
+
+  private async signedIn(kept: Kept): Promise<{ readonly ok: true }> {
+    await this.deps.storage.put(KEPT, { ...kept, phase: "signed-in" } satisfies Kept);
+    await this.rest();
+    return { ok: true };
+  }
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  /** What a sign-in that no container can finish any more came to: the keyholder has its files only where it ended well,
+   *  whether or not that was heard here. While the keyholder does not say, nothing of it is destroyed. */
+  private async settle(kept: Kept): Promise<{ readonly ok: true } | ReturnType<typeof no<FinishCode>>> {
+    const stands = await this.deps.keeping.state(kept.signIn);
+    if (this.gone) return no("sign-in-unknown");
+    if (!stands.ok && stands.code !== "sign-in-absent") return no(stands.code);
+    if (stands.ok && stands.files) return this.signedIn(kept);
+    await this.end();
+    return no("sign-in-lapsed");
+  }
+
+  /** Why a sign-in that ends with a code from its page cannot be finished yet, or null. A code the program has taken is
+   *  its own to judge. */
+  private async lacksCode(kept: Kept): Promise<"code-needed" | "container-unavailable" | "keyholder-missing" | null> {
+    if (rowOf(kept.program)?.signInEnds !== "code-pasted" || kept.codeTaken) return null;
+    const stands = await this.deps.keeping.state(kept.signIn);
+    if (!stands.ok) return stands.code === "sign-in-absent" ? "code-needed" : stands.code;
+    if (!stands.code) return "code-needed";
+    await this.deps.storage.put(KEPT, { ...kept, codeTaken: true } satisfies Kept);
+    return null;
   }
 
   // ---- an answer ----
 
   /** Begins an answer, and gives its lines as they go to the caller. The object reads the container's to its end
-   *  whether or not the caller stays, since the last of them may be the sign-in renewed. */
+   *  whether or not the caller stays, so that it knows when the container is free. */
   async ask(
     ref: Presented,
     ask: Ask,
@@ -226,16 +268,14 @@ export class Hold {
     const row = rowOf(kept.program);
     if (row === undefined) return no("program-unknown");
     if (ask.model === null && row.modelNeeded) return no("model-needed");
+    if (ask.model !== null && !row.modelTaken) return no("model-not-taken");
     if (askBytes(ask) > row.promptBytes) return no("prompt-too-long");
     if (this.taken()) return no("busy");
     return this.taking(async () => {
       const ready = await this.start(kept.program);
       if (ready !== null) return no(ready);
-      const sealed = await this.deps.storage.get<string>(STATE);
-      if (sealed === undefined) return no("sign-in-unknown");
       const asked: HostAsk = {
-        ...(await this.sealing(kept, ref.holder)),
-        sealed,
+        ...refOf(kept, ref.holder),
         ask,
         answerMs: programLimits.answerMs,
         silenceMs: programLimits.silenceMs,
@@ -250,10 +290,10 @@ export class Hold {
         await response.body?.cancel().catch(() => {});
         return no(response.status === 409 ? "busy" : "container-unavailable");
       }
-      // A caller who leaves ends the program's work, and what it renewed is still taken.
+      // A caller who leaves ends the program's work.
       let stopping: Promise<void> | null = null;
       const to = passage(() => {
-        stopping = this.regain();
+        stopping = this.stop();
         this.deps.later(stopping);
       });
       const passing = this.pass(response.body, to, this.found ?? "")
@@ -306,15 +346,13 @@ export class Hold {
         const line = read.line(said);
         if (line === null) break;
         if (line.kind === "text") to.write(line);
-        // Kept before anything after it is passed on: the token it replaces may be spent already.
-        else if (line.kind === "sealed") await this.keep(line.sealed);
         else return line;
       }
     } catch {
       // The container ended, or is silent.
     }
     if (why === "time-limit") await this.halt();
-    else if (this.machine().running) await this.regain();
+    else if (this.running()) await this.stop();
     return { kind: "failed", code: why, use: null };
   }
 
@@ -327,7 +365,7 @@ export class Hold {
       ok: true,
       program: kept.program,
       state: kept.phase,
-      running: this.machine().running ? (this.found ?? (await this.deps.storage.get<string>(RUNNING)) ?? null) : null,
+      running: this.running() ? (this.found ?? (await this.deps.storage.get<string>(RUNNING)) ?? null) : null,
       answering: this.answering !== null,
     } as const;
   }
@@ -368,14 +406,11 @@ export class Hold {
 
   private async leave(kept: Kept, holder: string): Promise<{ readonly ok: true; readonly programSignedOut: boolean }> {
     let programSignedOut = false;
-    // Without the worker's key the program cannot be shown its sign-in, and the state is destroyed all the same.
-    if (kept.phase === "signed-in" && (await this.freed()) && this.deps.sealKey !== null) {
+    // Without its door, or a container, the program cannot be shown its sign-in, and what is kept is destroyed all the same.
+    if (kept.phase === "signed-in" && (await this.freed()) && this.whole(kept.program)) {
       programSignedOut = await this.taking(async () => {
         if ((await this.start(kept.program)) !== null) return false;
-        const sealed = await this.deps.storage.get<string>(STATE);
-        if (sealed === undefined) return false;
-        const asked = { sealed, ...(await this.sealing(kept, holder)) };
-        return (await this.asked(HOST.signOut, asked, read.signedOut))?.ok === true;
+        return (await this.asked(HOST.signOut, refOf(kept, holder), read.signedOut))?.ok === true;
       });
     }
     await this.end();
@@ -387,7 +422,7 @@ export class Hold {
     const free = async (): Promise<true> => {
       while (this.step !== null) await this.step.catch(() => {});
       if (this.answering !== null) {
-        await this.regain();
+        await this.stop();
         await this.answering;
       }
       return true;
@@ -395,17 +430,30 @@ export class Hold {
     return (await this.within(free(), STEP_MS).catch(() => LATE)) === true;
   }
 
-  /** What the object does when its alarm fires: a sign-in nobody finished is destroyed, and a container nobody uses is
-   *  ended. Nothing is lost by it: the state is sealed here, and the container's disk held none. */
+  /** What the object does when its alarm fires: a sign-in nobody finished is destroyed, a container nobody uses is ended,
+   *  and the keyholder is asked again to erase what it did not say it had. Nothing is lost by it: the container's disk
+   *  held nothing but for the length of a request. */
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   async tick(): Promise<void> {
-    if (this.taken()) return this.rest();
+    const ending = await this.deps.storage.get<SignInId>(ENDING);
+    if (this.taken()) {
+      if (ending === undefined) return this.rest();
+      // It is being erased, and this alarm is all that goes on with it should the object stop before that is done.
+      return this.deps.storage.setAlarm(this.deps.now() + ENDING_MS);
+    }
+    if (ending !== undefined) return this.erase(ending, STILL_ENDING_MS);
     const kept = await this.deps.storage.get<Kept>(KEPT);
     if (kept?.phase === "open") {
       if (this.deps.now() < kept.lapses) return this.rest(kept.lapses);
-      return this.end();
+      return this.taking(async () => {
+        const settled = await this.settle(kept);
+        if (settled.ok || this.gone) return;
+        await this.halt();
+        await this.deps.storage.setAlarm(this.deps.now() + ENDING_MS);
+      });
     }
     await this.taking(async () => {
-      if (this.machine().running && this.found === null) await this.regain();
+      if (this.running() && this.found === null) await this.stop();
       await this.halt();
     });
   }
@@ -417,32 +465,28 @@ export class Hold {
   private async kept(
     ref: Presented,
     opens = true,
-  ): Promise<Kept | ReturnType<typeof no<"seal-key-missing" | "sign-in-unknown">>> {
-    if (opens && this.deps.sealKey === null) return no("seal-key-missing");
+  ): Promise<Kept | ReturnType<typeof no<"keyholder-missing" | "sign-in-unknown">>> {
     const kept = await this.deps.storage.get<Kept>(KEPT);
     const [member, holder] = await Promise.all([digest(ref.member), digest(ref.holder)]);
     if (kept === undefined || !same(kept.member, member) || !same(kept.holder, holder)) return no("sign-in-unknown");
-    return kept;
+    return opens && !this.whole(kept.program) ? no("keyholder-missing") : kept;
   }
 
-  /** The key this sign-in's state is sealed under: made of the worker's key and the holder together, so that neither
-   *  opens it without the other, and bound to the sign-in, its program and its member. */
-  private async sealing(kept: Kept, holder: string): Promise<Sealing> {
-    const bound = `provider-programs/state/v1|${this.id}|${kept.program}|${kept.member}`;
-    const secret = await crypto.subtle.importKey("raw", utf8(`${this.deps.sealKey}|${holder}`), "HKDF", false, [
-      "deriveBits",
-    ]);
-    const bits = await crypto.subtle.deriveBits(
-      { name: "HKDF", hash: "SHA-256", salt: utf8(this.id), info: utf8(bound) },
-      secret,
-      256,
-    );
-    return { key: base64(new Uint8Array(bits)), bound };
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  /** Whether the keyholder was installed whole for this program: its object has a container, and its container a door. */
+  private whole(program: ProgramId): boolean {
+    return this.deps.machine !== undefined && this.deps.door(program) !== null;
   }
 
+  /** The container, once `whole` was asked. */
   private machine(): Machine {
-    if (this.deps.machine === undefined) throw new Error("the class has no container");
+    if (this.deps.machine === undefined) throw new Error("a container was reached before it was known to be there");
     return this.deps.machine;
+  }
+
+  /** Whether a container is up; an object that has none has none up. */
+  private running(): boolean {
+    return this.deps.machine?.running ?? false;
   }
 
   /** Whether something has the container, or is about to end the sign-in. */
@@ -470,41 +514,44 @@ export class Hold {
     }
   }
 
-  private async keep(sealed: string): Promise<void> {
-    if (!this.gone) await this.deps.storage.put(STATE, sealed);
-  }
-
-  /** Ends an answer the host has under way, and keeps the last state the host sealed: an object that was ended in the
-   *  middle of an answer heard neither. */
-  private async regain(): Promise<void> {
-    const stopped = await this.asked(HOST.stop, {}, read.stopped);
-    if (stopped !== null && stopped.sealed !== null) await this.keep(stopped.sealed);
+  /** Ends an answer the host has under way, once what the program renewed is with the keyholder. */
+  private async stop(): Promise<void> {
+    await this.asked(HOST.stop, {}, read.stopped);
   }
 
   /** Has the program's container up and answering, or says why it is not. */
-  private async start(program: string): Promise<Exclude<RunCode, "busy" | "program-unknown"> | null> {
+  private async start(
+    program: ProgramId,
+  ): Promise<Exclude<RunCode, "busy" | "program-unknown"> | "keyholder-missing" | null> {
     const machine = this.machine();
     const row = rowOf(program);
     const version = this.deps.installed(program);
     const image = machine.images[program];
     if (row === undefined || version === null || image === undefined) return "program-not-installed";
+    const door: ContainerDoor | null = this.deps.door(program);
+    if (door === null) return "keyholder-missing";
     if (machine.running && this.found !== null) return null;
     if (machine.running) {
       // Up since before this object was. It may be of the build before this one, whose images were others.
       const health = await this.ready();
-      if (health !== null) await this.regain();
+      if (health !== null) await this.stop();
       if (health?.program === program && health.version === version) return this.finds(version);
       await this.halt();
     }
     this.found = null;
     // The member signed out while this waited: what is started now would be ended by nobody.
     if (this.gone) return "container-unavailable";
+    this.key = base64url(this.deps.random(32));
+    await this.deps.storage.put(HOST_KEY, this.key);
     try {
-      // Registered before the start, so that the certificate the gate answers with is there when the program begins.
-      await machine.interceptOutboundHttps("*", this.deps.gate(program));
+      // The two ways out of the container, both the keyholder's. Registered before the start, so that the certificate the
+      // door answers with is there when the program begins.
+      await machine.interceptOutboundHttp(programDoor.host, door);
+      await machine.interceptOutboundHttps("*", door);
       machine.start({
         image,
         enableInternet: false,
+        env: { KEYHOLDER_DOOR: JSON.stringify(programDoor), HOST_KEY: this.key },
         instance: { vcpu: 0.5, memoryMib: row.memoryMib, diskMb: 4000 },
       });
       // Watched so that its end is not an unhandled rejection; every request finds out for itself.
@@ -531,9 +578,9 @@ export class Hold {
   private async ready(): Promise<HostHealth | null> {
     let waited = true;
     const answers = async (): Promise<HostHealth | null> => {
-      while (waited && this.machine().running) {
+      while (waited && this.running()) {
         try {
-          const response = await this.machine().getTcpPort(HOST_PORT).fetch(`http://host${HOST.health}`);
+          const response = await this.send(HOST.health);
           const health = read.health(await response.json());
           if (health !== null) return health;
         } catch {
@@ -548,10 +595,15 @@ export class Hold {
     return health === LATE ? null : health;
   }
 
-  private send(path: string, asked: object): Promise<Response> {
+  private async send(path: string, asked: object = {}): Promise<Response> {
+    this.key ??= (await this.deps.storage.get<string>(HOST_KEY)) ?? "";
     return this.machine()
       .getTcpPort(HOST_PORT)
-      .fetch(`http://host${path}`, { method: "POST", body: JSON.stringify(asked) });
+      .fetch(`http://host${path}`, {
+        method: "POST",
+        headers: { [HOST_KEY_HEADER]: this.key },
+        body: JSON.stringify(asked),
+      });
   }
 
   /** One request that answers at once, read as `reads` has it; null when the container gives no such answer in time. */
@@ -573,16 +625,42 @@ export class Hold {
 
   private async halt(): Promise<void> {
     this.found = null;
-    if (!this.machine().running) return;
-    await this.machine()
-      .destroy()
-      .catch(() => {});
+    if (this.running()) {
+      await this.machine()
+        .destroy()
+        .catch(() => {});
+    }
+    this.key = null;
     await this.deps.storage.delete(RUNNING);
+    await this.deps.storage.delete(HOST_KEY);
   }
 
   private async end(): Promise<void> {
     this.gone = true;
+    const kept = await this.deps.storage.get<Kept>(KEPT);
+    // Before anything else, so that whatever stops here in the middle leaves it to the alarm.
+    if (kept !== undefined) {
+      await this.deps.storage.put(ENDING, kept.signIn);
+      await this.deps.storage.delete(KEPT);
+      await this.deps.storage.setAlarm(this.deps.now() + ENDING_MS);
+    }
     await this.halt();
+    if (kept === undefined) await this.clear();
+    else await this.erase(kept.signIn, ENDING_MS);
+  }
+
+  // canon:9wkf8f — The member can disconnect at any time
+  /** Has the keyholder erase what it keeps of a sign-in that is over, and then forgets it here too; or sets the alarm to
+   *  ask again after so many milliseconds. */
+  private async erase(signIn: SignInId, again: number): Promise<void> {
+    if (this.running()) await this.halt();
+    const ended = await this.deps.keeping.end(signIn);
+    // A keyholder that was not installed whole may keep it still.
+    if (ended.ok) await this.clear();
+    else await this.deps.storage.setAlarm(this.deps.now() + again);
+  }
+
+  private async clear(): Promise<void> {
     await this.deps.storage.deleteAlarm();
     await this.deps.storage.deleteAll();
   }

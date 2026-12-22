@@ -47,6 +47,7 @@ import type {
   CitedOccurrence,
   CitedPassage,
   CitedStandard,
+  ConcludedUnder,
   ContentAuthor,
   ContentAuthorByDay,
   Credit,
@@ -58,6 +59,7 @@ import type {
   DraftablePart,
   EarlierTimestamp,
   FindingRole,
+  HowTheyKnow,
   LensStatement,
   LevelSearched,
   Look,
@@ -74,11 +76,15 @@ import type {
   RegisterExtract,
   RegisterFile,
   RelatedWork,
+  RelayedSource,
+  ReleasedFromHold,
   RiskTier,
   Searched,
   SearchLevel,
   SearchOutcome,
+  SelfAttested,
   Sentence,
+  ShownGenuine,
   Stakes,
   StandardAccess,
   StandardBinding,
@@ -128,18 +134,38 @@ const key: Shape<string> = matching(isFindingKey);
 
 // ---- who ----
 
+// A handle's form as the record keeps one, which no legal name has. A cover is whatever an administrator gave, so its form
+// tells nothing.
+// canon:31kwke — Attribution level
+const handle: Shape<string> = matching((name) => /^[a-z0-9][a-z0-9-]{1,40}$/.test(name));
 const credit: Shape<Credit> = tagged<Credit, "level">("level", {
   team: object({ level: word("team") }),
   project: object({ level: word("project") }),
   cover: object({ level: word("cover"), name: text }),
-  name: object({ level: word("name"), name: text }),
+  name: object({ level: word("name"), name: handle }),
 });
 const reader = chosen<Credit | Recipient>((row) => (has(row, "recipient") ? object({ recipient: text }) : credit));
 const withheld: Shape<WithheldSource> = object({ withheld: yes, reason: text });
-// canon:bas156 — Published case
-const unnamedSource: Shape<UnnamedSource> = object({
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+const relayedFields: Fields<RelayedSource> = {
   withheld: yes,
   reason: text,
+  knows: chosen<HowTheyKnow>((row) =>
+    has(row, "notSafeToSay") ? object({ notSafeToSay: yes }) : object({ words: text }),
+  ),
+};
+const relayedSource: Shape<RelayedSource> = object(relayedFields);
+// canon:bas156 — Published case
+const unnamedSource: Shape<UnnamedSource> = object<UnnamedSource>({
+  ...relayedFields,
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+  genuine: orNull(
+    object<ShownGenuine>({
+      by: oneOf<ShownGenuine["by"]>({ issuer: true, public_copy: true, other: true }),
+      who: text,
+      how: text,
+    }),
+  ),
   receipts: list(object({ fingerprint: digest, day })),
 });
 const namedSource: Shape<NamedSource> = tagged<NamedSource, "basis">("basis", {
@@ -183,7 +209,7 @@ const role = oneOf<LegRole>({ supports: true, cuts_against: true });
 
 type OnAxis = FrozenStrength[Axis];
 const onAxis: Shape<OnAxis> = tagged<OnAxis, "state">("state", {
-  graded: object({ state: word("graded"), letter }),
+  graded: object({ state: word("graded"), letter, sourceWithheld: flag }),
   unrated: object({ state: word("unrated"), letter: none }),
   undetermined: object({ state: word("undetermined"), letter: none }),
 });
@@ -220,8 +246,10 @@ const accepted: Shape<AcceptedWork> = object<AcceptedWork>({
   team: text,
   case: text,
   edition: ordinal,
+  shownTheirs: flag,
   recreated: oneOf({ recreated: true, recreated_in_part: true }),
   missing: list(text),
+  unconfirmed: list(text),
   accepted: object({ by: credit, at: moment, reason: text }),
   openIssues: list(text),
 });
@@ -351,6 +379,7 @@ const chainFinding: Shape<ChainFinding> = object({
   grounds: list(object({ label: text, assertedBy: credit, at: moment, statement: orNull(text) })),
   independence,
   appliedToClaim: list(text),
+  concludedUnder: oneOf<ConcludedUnder>({ in_force: true, another: true, undetermined: true }),
   dividedFrom: orNull(dividedFrom),
 });
 const findingRole = oneOf<FindingRole>({ relied_on: true, supporting: true });
@@ -383,9 +412,18 @@ const signedByName =
   };
 const form = (fields: Readonly<Record<string, Shape<unknown>>>): Shape<never> => object(fields) as Shape<never>;
 /** The forms of an attestation, given how each states when. */
-const attestationForms = (when: Readonly<Record<string, Shape<unknown>>>) => ({
+const attestationForms = (
+  when: Readonly<Record<string, Shape<unknown>>>,
+  ofMember: Readonly<Record<string, Shape<unknown>>> = {},
+) => ({
   member: signedByName(
-    form({ by: word("member"), ...when, credit, signed: orNull(object({ statement: text, signature: text })) }),
+    form({
+      by: word("member"),
+      ...when,
+      ...ofMember,
+      credit,
+      signed: orNull(object({ statement: text, signature: text })),
+    }),
   ) as Shape<never>,
   timestamp: form({ by: word("timestamp"), authority: text, ...when, token: digest }),
   archive: form({ by: word("archive"), locator: text, ...when }),
@@ -396,7 +434,7 @@ const atMoment = attestationForms({ at: moment });
 const memberAttestation = atMoment.member as Shape<MemberAttestation>;
 const attestation: Shape<Attestation> = tagged<Attestation, "by">("by", atMoment);
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
-const { archive: _, ...byDay } = attestationForms({ day });
+const { archive: _, ...byDay } = attestationForms({ day }, { knowsSource: flag });
 const attestationByDay: Shape<AttestationByDay> = tagged<AttestationByDay, "by">("by", byDay);
 const earlierTimestamp = oneOf<EarlierTimestamp>({ left_out: true, none: true });
 const cameFrom = tagged<RegisterFile["origin"], "came">("came", {
@@ -451,6 +489,14 @@ const authorByDay = chosen<ContentAuthorByDay>((row) =>
       ? withheld
       : object({ named: text }),
 );
+// canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+const found = list(object({ engine: text, is: oneOf<"found" | "warned">({ found: true, warned: true }), name: text }));
+const twoReasons: Shape<readonly [string, string]> = (value, at) =>
+  list(text)(value, at) ?? ((value as readonly unknown[]).length === 2 ? null : at);
+const release: Shape<ReleasedFromHold> = tagged<ReleasedFromHold, "how">("how", {
+  members: object({ how: word("members"), found, reasons: twoReasons }),
+  second_engine: object({ how: word("second_engine"), found, engine: text }),
+});
 const materialFields = {
   sha256: digest,
   document: id<string>(),
@@ -461,6 +507,9 @@ const materialFields = {
 const documentFields = {
   ...materialFields,
   is: oneOf<Exclude<Material["is"], "observation">>({ document: true, photo: true, member_document: true }),
+  releases: list(release),
+  // canon:jnt858 — A co-attested Grade B is sufficient to publish
+  captureGrade: orNull(oneOf<"A" | "B" | "C">({ A: true, B: true, C: true })),
 };
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 // canon:bas156 — Published case
@@ -470,6 +519,7 @@ const fromWithheld = object({
   custody: list(hopByDay),
   author: authorByDay,
   attestations: list(attestationByDay),
+  selfAttested: orNull(object({ by: credit, day, reason: text })),
   source: unnamedSource,
   origin: none,
   archivedCopy: none,
@@ -480,6 +530,8 @@ const fromNamed = object({
   custody: list(hop),
   author,
   attestations: list(attestation),
+  // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+  selfAttested: orNull(object<SelfAttested>({ by: credit, at: moment, reason: text })),
   source: namedSource,
   origin: orNull(text),
   archivedCopy: orNull(text),
@@ -494,7 +546,7 @@ const observation = object({
 const relayed = object({
   ...accountFields,
   custody: list(hopByDay),
-  source: withheld,
+  source: relayedSource,
   attestations: list(attestationByDay),
   earlierTimestamp,
 });
@@ -591,14 +643,26 @@ const lens: Shape<BiasManifest> = object({
   ),
 });
 const side: Shape<CarriedSide> = object({ at: cite, says: text });
-const contradiction: Shape<DisclosedContradiction> = object<DisclosedContradiction>({
+type BothSides = Exclude<DisclosedContradiction, { readonly standing: "not_shown" }>["sides"];
+const bothSides: Shape<BothSides> = (value, at) => {
+  if (!Array.isArray(value) || value.length !== 2) return at;
+  const other = isRow(value[1]) && has(value[1], "notCarried") ? object({ notCarried: yes }) : side;
+  return side(value[0], `${at}[0]`) ?? other(value[1], `${at}[1]`);
+};
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+const oneSide: Shape<readonly [CarriedSide]> = (value, at) =>
+  Array.isArray(value) && value.length === 1 ? side(value[0], `${at}[0]`) : at;
+// canon:kz6rn4 — The disclosure is stated and attributed
+const disclosed = {
   findings: list(text),
-  sides: (value, at) => {
-    if (!Array.isArray(value) || value.length !== 2) return at;
-    const other = isRow(value[1]) && has(value[1], "notCarried") ? object({ notCarried: yes }) : side;
-    return side(value[0], `${at}[0]`) ?? other(value[1], `${at}[1]`);
-  },
+  acknowledged: object({ by: credit, at: moment }),
   publisherSays: orNull(text),
+};
+const contradiction: Shape<DisclosedContradiction> = tagged<DisclosedContradiction, "standing">("standing", {
+  in_tension: object({ ...disclosed, standing: word("in_tension"), sides: bothSides }),
+  explained: object({ ...disclosed, standing: word("explained"), sides: bothSides }),
+  held_irreconcilable: object({ ...disclosed, standing: word("held_irreconcilable"), sides: bothSides }),
+  not_shown: object({ ...disclosed, standing: word("not_shown"), sides: oneSide }),
 });
 const person: Shape<NamedPerson> = object({
   name: text,
@@ -644,9 +708,19 @@ const machineDraft: Shape<MachineDraft> = object<MachineDraft>({
   part: (value, at) => (isRow(value) ? object({ finding: text })(value, at) : oneOf(PARTS)(value, at)),
   then: oneOf<MachineDraft["then"]>({ revised: true, adopted: true }),
 });
-const thinking: Shape<OpenedThinking> = object({
-  is: oneOf<OpenedThinking["is"]>({ ruled_out: true, hunch_cleared: true, note: true }),
-  text,
+const actedOn = <W extends "ruled_out" | "hunch_cleared" | "concluded" | "taken_back">(is: W) =>
+  object({ is: word(is), text, why: orNull(text), by: credit, at: moment });
+// canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
+const thinking: Shape<OpenedThinking> = tagged<OpenedThinking, "is">("is", {
+  question: object({ is: word("question"), text }),
+  ruled_out: actedOn("ruled_out"),
+  hunch_cleared: actedOn("hunch_cleared"),
+  concluded: actedOn("concluded"),
+  taken_back: actedOn("taken_back"),
+  withheld: object({
+    is: word("withheld"),
+    for: oneOf<"source" | "limited_material">({ source: true, limited_material: true }),
+  }),
 });
 /** What is of its shape, or is said to be withheld by a court order. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it

@@ -16,11 +16,11 @@ import type {
   TokenWay,
   Withdrawal,
 } from "../contract.ts";
-import { workerConfiguration } from "./configuration.ts";
 import type { Brought, ConnectionDeps, ConnectionObject, LendCode, Registered } from "./deps.ts";
 import { LAPSE_MS, RENEW_AHEAD_MS, RETRY_MS, RETRY_REFUSED_MS } from "./limits.ts";
 import { base64url, digestOf } from "./seal.ts";
 import { type Client, exchange, identify, isToken, pageOf, renew, type Tokens, withdraw } from "./sign-in.ts";
+import { RETURN_PATH } from "./wire.ts";
 
 /** A connecting that waits for what the browser will bring. `client` is the id the sign-in was begun with, `null` where
  *  the provider asks for none or will issue one (`issuing`). */
@@ -320,7 +320,7 @@ export function connectionOver(
     provider: ProviderId,
     before: string | null,
   ) {
-    const here = `${settings.address}${workerConfiguration.returnPath}${provider}`;
+    const here = `${settings.address}${RETURN_PATH}${provider}`;
     if (signIn.registration === "none") return { client: null, issuing: false, returnTo: here, name: null };
     if (registered?.by === "client") return { client: registered.client, issuing: false, returnTo: here, name: null };
     if (signIn.self === null || registered === undefined) return null;

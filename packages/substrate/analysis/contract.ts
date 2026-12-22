@@ -1349,8 +1349,8 @@ export const spotCheck: Op<
 
 /** A frozen table of the held uses of powers: the table it is held as (one row per act, with the decider, subject,
  *  subject's class, date, stated reason, outcome and relationship, an empty relationship reading "none held", and no
- *  date for an act put off whose new day is not known), each row's grade (its act's governing attestation's) and the
- *  table's (its weakest row's). */
+ *  date for an act put off whose new day is not known, or canceled), each row's grade (its act's governing
+ *  attestation's) and the table's (its weakest row's). */
 // canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
 // canon:b0fwqj — A relationship column that is empty reads "none held", never "none"
 export type FrozenUses = { readonly table: Table; readonly grade: Grade; readonly rowGrades: readonly Grade[] };

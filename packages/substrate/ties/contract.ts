@@ -477,7 +477,9 @@ export const deriveThrough: Op<
   "authored"
 > = deriveThroughImpl;
 
-/** A position in the list of derivations made. Made only by `derivationsMade`. */
+/** A position in the list of derivations made. Made only by `derivationsMade`. Positions only increase, and are no
+ *  count: what lies between two of them tells nothing of how many derivations were made. */
+// canon:dcw5xt — An id carries no count and is never issued again
 export type DerivationPosition = Branded<number, "DerivationPosition">;
 
 /** One derivation through an entity as it was made, by the scheduler's consumer or by `deriveThrough`: its position; the
@@ -513,7 +515,7 @@ export type DerivationMade = {
  *  not in it. Read by the package that hands each derivation to the log of looks, on its own schedule and never inside
  *  the deriving act. It takes no caller and applies no sight, and the documents named may be ones a member may not see
  *  or that were purged since: what is shown of one is for the log to judge, by every document it names. A purge of the
- *  whole store empties the list, and its positions begin again. */
+ *  whole store empties the list, and a derivation made since stands after every position given before. */
 // canon:arfq6z — What each level's looks record
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 export const derivationsMade: (

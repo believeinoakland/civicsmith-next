@@ -14,8 +14,9 @@ const table = (
   key: readonly string[],
   bundleColumn: string | null,
   migrations: readonly Migration[],
+  purge: "clear" | "exempt" = "clear",
 ): TableDeclaration =>
-  must(declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn, migrations }), `the table ${name}`);
+  must(declareTable({ name, mode, key, purge, exportClass, bundleColumn, migrations }), `the table ${name}`);
 
 /** Every connection ties holds: its id, kind and two ends; who asserted it (the author's kind, the member, or the rule
  *  and its version); its grade (as JSON) and that grade's rank; for one through an entity, the entity, each end's grade
@@ -152,7 +153,8 @@ export const DERIVATION = table(
   ]),
 );
 
-/** Every derivation through an entity, in the order made (`position`), one that found no pair included: whose call made
+/** Every derivation through an entity, in the order made (`position`: the instant in milliseconds, or one past the
+ *  last; its number in the order in a row an earlier release wrote), one that found no pair included: whose call made
  *  it, of what class and for which run (`null` for none); the documents it considered (as JSON), strongest first; the
  *  pairs and the bound; whether the bound or a document not in use cut it; the strongest connection found with its two
  *  ends (as JSON, `null` where it found none); and when. It names documents and no text of theirs, so a document's
@@ -194,6 +196,20 @@ export const FEED = table(
   created((t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, position INTEGER NOT NULL)`]),
 );
 
+/** The last position given in the order of derivations made, as one row. It holds no content and outlives a purge of
+ *  the whole store, which clears the rows that hold positions, so none is given again; an export carries it, so that
+ *  none is in a copy put back. */
+// canon:dcw5xt — An id carries no count and is never issued again
+export const LAST_POSITION = table(
+  "last_position",
+  "exported",
+  "mutable",
+  [],
+  null,
+  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), position INTEGER NOT NULL)`]),
+  "exempt",
+);
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CONNECTION,
   CHOICE,
@@ -206,4 +222,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DERIVATION_MADE,
   AWAITING_USE,
   FEED,
+  LAST_POSITION,
 ]);

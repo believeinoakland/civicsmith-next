@@ -17,9 +17,11 @@ type Earned = {
   readonly rests: GradeBasis;
   readonly by: Actor | null;
   readonly lowered: boolean;
+  /** Whether it came over an unprotected connection, which the letter given at its filing already says. */
+  readonly unprotected: boolean;
 };
 
-const NOTHING: Earned = { letter: "C", rests: "cited_only", by: null, lowered: false };
+const NOTHING: Earned = { letter: "C", rests: "cited_only", by: null, lowered: false, unprotected: false };
 
 /** Whether one arrival counts as a result of a paid or account-gated service. A fetch that was not signed in is public
  *  by what it is and is never asked about; while nobody can say, only what came signed in is lowered. */
@@ -55,6 +57,7 @@ function earnedBy(state: CaptureState, document: string, row: Row): Earned {
     rests: String(row.rests) as GradeBasis,
     by: textOrNull<Actor>(row.letter_by),
     lowered,
+    unprotected: Number(row.unprotected) === 1,
   };
 }
 
@@ -64,6 +67,7 @@ const lastOf = (row: Row): Earned => ({
   rests: "container",
   by: textOrNull<Actor>(row.letter_by),
   lowered: Number(row.lowered) === 1,
+  unprotected: Number(row.unprotected) === 1,
 });
 
 /** The arrival of the page a part was served with, by which that fetch is judged; the part's own where it is gone. */
@@ -72,6 +76,8 @@ function pageArrival(state: CaptureState, document: string, row: Row): readonly 
   const arrival = state.row(sql`SELECT * FROM ${ARRIVAL} WHERE document = ${page} AND at = ${String(row.from_at)}`);
   return arrival === null ? [document, row] : [page, arrival];
 }
+
+const isWeak = ({ lowered, unprotected }: Earned): boolean => lowered || unprotected;
 
 // canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
 export function strongest(state: CaptureState, document: string): Earned {
@@ -82,7 +88,7 @@ export function strongest(state: CaptureState, document: string): Earned {
     const better =
       best === null ||
       earned.letter < best.letter ||
-      (earned.letter === best.letter && best.lowered && !earned.lowered);
+      (earned.letter === best.letter && isWeak(best) && !isWeak(earned));
     if (better) best = earned;
   }
   return best ?? NOTHING;
@@ -103,7 +109,7 @@ export const isCoAttested = (held: Attestations | null): boolean =>
 // canon:gz47p3 — No surface displays the top capture grade for a direct capture
 // canon:3zf49n — Provenance has two axes, and the capture grade is entirely on how the copy was obtained
 export function noteOf(state: CaptureState, ctx: CallContext, document: string): GradeNote {
-  const { letter, rests, by, lowered } = strongest(state, document);
+  const { letter, rests, by, lowered, unprotected } = strongest(state, document);
   const held = attested(state, ctx, documentRow(state, document)?.capture ?? null);
   return {
     letter,
@@ -112,6 +118,7 @@ export function noteOf(state: CaptureState, ctx: CallContext, document: string):
     coAttested: isCoAttested(held),
     owed: held?.owed ?? [],
     lowered,
+    unprotected,
     gap: "no_replayable_archive",
   };
 }

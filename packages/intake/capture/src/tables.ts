@@ -66,7 +66,7 @@ export const DOCUMENT = table(
  *  the source, or the archive, served it; what was observed of its fetch; and whether provenance holds a receipt of it.
  *  Of a file cut from an archive, `letter` is what the archive's was as the file was cut, or as the archive was
  *  removed (`lowered`, whether that was lowered): it counts once the archive is gone. `published` is 1 where the
- *  document it was cut or made from is gone and had been published. */
+ *  document it was cut or made from is gone and had been published; `unprotected`, where any of it came over http. */
 // canon:047g5p — Re-capturing a held document creates an observation, not a new document
 // canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
 export const ARRIVAL = table(
@@ -78,7 +78,15 @@ export const ARRIVAL = table(
     sql`CREATE INDEX ${t}_by_address ON ${t} (address_key)`,
   ],
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN published INTEGER NOT NULL DEFAULT 0`],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN unprotected INTEGER NOT NULL DEFAULT 0`],
 );
+
+/** Where an arrival was fetched signed in, for a part of the page filed later: kept apart from the arrival, which leaves
+ *  in an export. */
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+export const ARRIVAL_PLACE = table("arrival_place", { key: ["document", "turn"], exportClass: "never" }, (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, turn INTEGER NOT NULL, member TEXT NOT NULL, site TEXT NOT NULL, whose TEXT NOT NULL, PRIMARY KEY (document, turn))`,
+]);
 
 /** Every weighing a member, or an act, gave a document, in order. */
 // canon:rwrmga — Every submission carries its classification and its criticality
@@ -334,11 +342,12 @@ export const FILE_GIVEN = table("file_given", { key: ["position"], exportClass: 
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
 ]);
 
-/** The files that wait outside the record, and what each was found to be as it was put. */
+/** The files that wait outside the record, and what each was found to be as it was put. It outlives a purge, as the
+ *  inbox does whose files they are. */
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 export const WAITING_FILE = table(
   "waiting_file",
-  { key: ["capture"], exportClass: "never", ofDocument: false },
+  { key: ["capture"], exportClass: "never", purge: "exempt", ofDocument: false },
   (t) => [sql`CREATE TABLE ${t} (capture TEXT PRIMARY KEY, bytes INTEGER NOT NULL, taken TEXT NOT NULL)`],
 );
 
@@ -383,6 +392,7 @@ export const REQUEST = table(
     sql`CREATE INDEX ${t}_by_expiry ON ${t} (expires) WHERE expires IS NOT NULL`,
   ],
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN formats TEXT`, sql`ALTER TABLE ${t} ADD COLUMN archives TEXT`],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN browser_said TEXT`],
 );
 
 /** The feed of requests that ended, in the order they did. */
@@ -441,6 +451,7 @@ export const SWEEP = table(
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DOCUMENT,
   ARRIVAL,
+  ARRIVAL_PLACE,
   WEIGHING,
   ASKED_FOR,
   ASIDE,

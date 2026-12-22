@@ -22,6 +22,7 @@ export const Cases = casesObject({
       coAttested: false,
       owed: ["timestamp"],
       lowered: false,
+      unprotected: false,
       gap: "no_replayable_archive",
     });
     assert.equal(outcome.page, null);
@@ -144,7 +145,7 @@ export const Cases = casesObject({
     w.here.gone.add("ann");
     refusedWith(await w.ask("ann", captureAddress, args), "not_a_session");
     w.here.gone.clear();
-    refusedWith(await w.ask("ann", captureAddress, { ...args, address: "http://a.example.gov" }), "address_not_https");
+    refusedWith(await w.ask("ann", captureAddress, { ...args, address: "ftp://a.example.gov" }), "address_not_https");
     refusedWith(await w.ask("ann", captureAddress, { ...args, address: "nowhere" }), "address_malformed");
     refusedWith(await w.ask("ann", captureAddress, { ...args, address: "https://localhost/" }), "address_not_public");
     refusedWith(await w.ask("ann", captureAddress, { ...args, address: "https://team.example.org/" }), "own_host");

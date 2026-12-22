@@ -1,5 +1,6 @@
 // Capture's state, which its handle is: what it was given at startup and the slots other packages fill. It holds
 // nothing read from storage, so nothing outlives a request.
+import type { BrowserFault } from "@civicsmith/intake-fetch";
 import { type Id, type Instant, instantAt, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { EdgeKind, MechanicalOperation, UseReader } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
@@ -132,7 +133,8 @@ export function nextTurn(tx: Transaction, table: TableDeclaration, document: str
   return Number(last?.turn ?? 0) + 1;
 }
 
-/** Tells the packages above that a document has changed in what a search tells of it, by no write to its bundle. */
+/** Tells the packages above that a document has changed in what a search tells of it, by no write to its bundle, or in who
+ *  may see it. */
 export function noteChanged(tx: Transaction, document: string): void {
   runIn(tx, sql`DELETE FROM ${CHANGED} WHERE document = ${document}`);
   runIn(tx, sql`INSERT INTO ${CHANGED} (document) VALUES (${document})`);
@@ -148,3 +150,16 @@ function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?:
 export const digestOver = (value: JsonValue): string => sha256(JSON.stringify(value));
 
 export const idOf = <P extends string>(value: unknown): Id<P> => String(value) as Id<P>;
+
+/** How long a request waits for a browser that may be back in a moment, and for one that somebody must set up first. */
+const BROWSER_AGAIN = 5 * 60_000;
+const BROWSER_SET_UP = 60 * 60_000;
+
+/** When a request that found no browser asks again: soon, unless somebody must set the browser up first, or it stopped
+ *  at this very work more than once. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export const browserAgain = (state: CaptureState, fault: BrowserFault, stops: number): number =>
+  state.now() +
+  (fault === "absent" || fault === "not_installed" || fault === "other_build" || stops > 1
+    ? BROWSER_SET_UP
+    : BROWSER_AGAIN);

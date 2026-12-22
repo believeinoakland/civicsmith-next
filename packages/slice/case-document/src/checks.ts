@@ -3,7 +3,7 @@
 // version; a check whose name no function answers to does not compile.
 
 import type { Step } from "@civicsmith/found-calc";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
 import {
   type Axis,
   againstBar,
@@ -41,7 +41,7 @@ import { lensFingerprint } from "./digests.ts";
 import { caseEvidence, officeTexts } from "./evidence.ts";
 import { hasNoWords, isOwnAddress } from "./extracted-text.ts";
 import { isOfCells, rowQuoted, unsoundExtracts } from "./extracts.ts";
-import { capturesOf, chainFacts, type Lists, listsOf, materialsOf, withheldDigests } from "./facts.ts";
+import { capturesOf, chainFacts, isCoAttested, type Lists, listsOf, materialsOf, withheldDigests } from "./facts.ts";
 import { writeFinding } from "./finding.ts";
 import { hourTold } from "./hour.ts";
 import { checkSentences } from "./sentences.ts";
@@ -386,9 +386,10 @@ const inSentences =
 /** Names two sides may share though written apart by case or space. */
 const sameName = (name: string): string => plain(name).toLowerCase();
 
-/** The people whose word a leg is, by the names the document gives them: a member credited by a name, and a writer or
- *  a source that the case lists among the people it names. An office's name is no person's: two documents of one body
- *  may be separate evidence. */
+/** The names the document gives those whose word a leg is: a member's cover or handle, and a writer or a source that
+ *  the case lists among the people it names. Two credits alike are one speaker; that a cover or a handle is one of the
+ *  people named, or that a cover and a handle are one member, it cannot show. An office's name is no person's: two
+ *  documents of one body may be separate evidence. */
 // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
 function speakersOf(doc: CaseDocument, materials: readonly Material[]): ReadonlySet<string> {
   const people = new Set(doc.people.map(({ name }) => sameName(name)));
@@ -428,13 +429,16 @@ function outcomeOf({ subjects, looked, neverLooked, unidentified }: LevelSearche
   return neverLooked === subjects && unidentified === 0 ? "never_looked" : "undetermined";
 }
 
-/** Whether a document says all it must of where it came from: each hop and who made it, who wrote it, its source, and
- *  who vouches for it. A name withheld is said by its reason. */
+/** Whether a document says all it must of where it came from: each hop and who made it, who wrote it, its source, who
+ *  vouches for it, the archive that vouches for a copy it gives, and why its file was released from a hold. A name
+ *  withheld is said by its reason. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 // canon:8v01kw — An undetermined content author is stated, dated and carried into what the public reads
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-function saysWhence({ custody, author, source, attestations, travels }: Material): boolean {
+// canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+function saysWhence(material: Material): boolean {
+  const { custody, author, source, attestations, travels, archivedCopy } = material;
   const said: string[] = travels.as === "passages_only" ? [travels.citedAs, travels.howToRead] : [];
   for (const { who, did } of custody) {
     if (who === "unrecorded") return false;
@@ -452,7 +456,13 @@ function saysWhence({ custody, author, source, attestations, travels }: Material
     if (one.by === "timestamp") said.push(one.authority);
     if (one.by === "archive") said.push(one.locator);
   }
-  return custody.length > 0 && !said.some(blank);
+  for (const { found, ...how } of material.is === "observation" ? [] : material.releases)
+    said.push(
+      ...found.flatMap(({ engine, name }) => [engine, name]),
+      ...(how.how === "members" ? how.reasons : [how.engine]),
+    );
+  const isArchived = attestations.some((one) => one.by === "archive" && one.locator === archivedCopy);
+  return custody.length > 0 && !said.some(blank) && (archivedCopy === null || isArchived);
 }
 
 // What a person may be named for that the case itself has to show.
@@ -474,9 +484,10 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     reading.doc.findings.flatMap(({ key, strength }) => {
       const read = reading.strengthOf(key);
       if (read === null) return [];
-      return AXES.filter(
-        (axis) => read[axis].state !== strength[axis].state || read[axis].letter !== strength[axis].letter,
-      ).map((axis) => ({ finding: key, axis }));
+      return AXES.filter((axis) => canonicalJson(read[axis]) !== canonicalJson(strength[axis])).map((axis) => ({
+        finding: key,
+        axis,
+      }));
     }),
 
   chain_incomplete: ({ doc, chain, lists, legs }) => [
@@ -795,6 +806,56 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
   custody_incomplete: ({ doc }) =>
     doc.materials.filter((one) => !saysWhence(one)).map(({ sha256: material }) => ({ material })),
 
+  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+  withheld_source_unexplained: ({ doc }) =>
+    doc.materials
+      .filter(({ source }) => {
+        if (source === null || !("knows" in source)) return false;
+        const genuine = "genuine" in source && source.genuine !== null ? [source.genuine.who, source.genuine.how] : [];
+        return [...("words" in source.knows ? [source.knows.words] : []), ...genuine].some(blank);
+      })
+      .map(({ sha256: material }) => ({ material })),
+
+  // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+  self_attested_undisclosed: ({ doc, lists, reliedOn }) => {
+    const relied = new Set(reliedOn.flatMap(({ leg }) => materialsOf(lists, leg)));
+    return doc.materials
+      .filter((one) => {
+        if (one.is === "observation") return false;
+        const { selfAttested: said } = one;
+        if (said === null) return relied.has(one) && !isCoAttested(one);
+        return (
+          !relied.has(one) || isCoAttested(one) || blank(said.reason) || ("name" in said.by && blank(said.by.name))
+        );
+      })
+      .map(({ sha256: material }) => ({ material }));
+  },
+
+  // canon:jnt858 — A co-attested Grade B is sufficient to publish
+  capture_grade_differs: ({ lists, legs }) =>
+    legs
+      .filter(({ leg }) => {
+        if (!("version" in leg)) return false;
+        const documents = materialsOf(lists, leg).filter((one) => one.is !== "observation");
+        const stated = leg.facts.own.capture.filter(({ kind }) => kind === "document_capture");
+        return documents.length > 0 && stated.some((one) => !documents.some((of) => of.captureGrade === one.letter));
+      })
+      .map((one) => at(one)),
+
+  // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
+  acceptance_incomplete: ({ legs }) =>
+    legs
+      .filter(({ leg }) => {
+        if (!("accepted" in leg)) return false;
+        const { recreated, missing, unconfirmed, openIssues, accepted } = leg.accepted;
+        return (
+          (recreated === "recreated_in_part" && missing.length === 0) ||
+          [accepted.reason, ...missing, ...unconfirmed, ...openIssues].some(blank)
+        );
+      })
+      .map((one) => at(one)),
+
   hour_told: ({ doc }) => hourTold(doc),
 
   calculation_undisclosed: ({ lists, reliedOn }) =>
@@ -848,9 +909,10 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     const { doc, chain, lists } = reading;
     const items = [...doc.timeline.theyDid, ...doc.timeline.weDid];
     return [
-      ...doc.contradictions.flatMap(({ findings, sides }) => [
+      ...doc.contradictions.flatMap(({ findings, sides, acknowledged: { by } }) => [
         ...findings.filter((finding) => !chain.has(finding)).map((finding) => ({ finding })),
-        ...sides.filter((side) => "at" in side && !reading.resolves(side.at)).map(() => ({})),
+        ...sides.flatMap((side) => ("at" in side && (blank(side.says) || !reading.resolves(side.at)) ? [{}] : [])),
+        ...(findings.length === 0 || ("name" in by && blank(by.name)) ? [{}] : []),
       ]),
       ...items.flatMap(({ source }) =>
         source === "team_record" || lists.materials.has(source.material) ? [] : [{ material: source.material }],
@@ -879,6 +941,12 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...[doc.title, doc.addressed.to, doc.addressed.for, doc.area],
       ...[doc.stakes.team, doc.stakes.matter].flatMap((stake) => (stake === null ? [] : [stake.says])),
       ...doc.actions.map(({ what }) => what),
+      // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
+      ...doc.thinking.flatMap((one) => {
+        if (one.is === "withheld") return [];
+        if (one.is === "question") return [one.text];
+        return [one.text, ...(one.why === null ? [] : [one.why]), ...("name" in one.by ? [one.by.name] : [])];
+      }),
     ].some(blank)
       ? [{}]
       : [],
@@ -912,6 +980,8 @@ const RECORD_CHECKS: Readonly<Record<RecordCheck, true>> = {
   contradiction_undisclosed: true,
   material_not_in_use: true,
   source_not_consented: true,
+  withheld_source_misstated: true,
+  self_attested_misstated: true,
   withdrawal_waiting: true,
   person_without_basis: true,
   acceptance_lapsed: true,
@@ -952,6 +1022,7 @@ export function checkCaseDocument(document: CaseDocument): readonly CheckFault[]
       axis: null,
       part: null,
       sentence: null,
+      hour: null,
       ...place,
     })),
   );

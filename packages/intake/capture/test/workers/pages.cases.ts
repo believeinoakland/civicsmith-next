@@ -14,18 +14,14 @@ import {
   partsOf,
   rawFiles,
 } from "../../contract.ts";
-import { type BrowserMode, type BrowserPage, fakeBrowser } from "./browser.ts";
-import { FACT, HOUR, html, MINUTE, NOTHING, PAGE, refusedWith, SECOND, START, value, world } from "./support.ts";
+import { at, FACT, HOUR, html, MINUTE, NOTHING, PAGE, refusedWith, SECOND, value, world } from "./support.ts";
 
 const HTML = { "content-type": "text/html" };
 /** What a page built in the browser sends before its code runs. */
 const SHELL = `<!doctype html><html><head></head><body><div id="root"></div><script>${"window.app=1;".repeat(300)}</script></body></html>`;
-/** What it shows once it has run, as the browser writes the document out. */
-const RAN = "<html><head></head><body><h1>Minutes</h1><p>The council met.</p><p>It voted.</p></body></html>";
-const SHOWN = `<!DOCTYPE html>\n${RAN}`;
+/** What it shows once it has run. */
+const SHOWN = "<html><head></head><body><h1>Minutes</h1><p>The council met.</p><p>It voted.</p></body></html>";
 const MIB = 1024 * 1024;
-
-const browsing = (pages: Readonly<Record<string, BrowserPage>>, mode: BrowserMode = {}) => fakeBrowser(pages, mode);
 
 /** Bytes no two places of which are alike, so that a part out of its place shows. */
 function filled(size: number): Uint8Array {
@@ -41,9 +37,10 @@ export const Cases = casesObject({
     state,
     env,
   ) => {
-    const loads = [{ url: "https://records.example.gov/data.json", type: "Fetch", body: "{}" }];
-    const browser = browsing({ [PAGE]: { html: RAN, requests: loads } });
-    const w = await world(state, env, { browser: browser.binding });
+    const w = await world(state, env);
+    const data = "https://records.example.gov/data.json";
+    w.team.shown.set(PAGE, { html: SHOWN, parts: [{ url: data }] });
+    w.net.on(data, { body: "{}" });
     w.net.on(PAGE, { headers: HTML, body: SHELL });
     const outcome = await w.captured("ann", PAGE);
     assert.equal(outcome.capture, sha256(SHOWN));
@@ -67,21 +64,18 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     w.net.on(PAGE, { headers: HTML, body: SHELL });
+    w.team.shown.set(PAGE, { html: null });
     const outcome = await w.capture("ann", PAGE);
     assert.equal(outcome.outcome === "not_captured" && outcome.why, "application_shell");
-    assert.equal(outcome.outcome === "not_captured" && outcome.reason, "render_unavailable");
+    assert.equal(outcome.outcome === "not_captured" && outcome.reason, "render_empty");
     const failed = { kind: "capture", document: null, project: null } as const;
     const { items } = value(looksUnder(w.looks, await w.as("bo"), failed, null, 10));
     assert.deepEqual(
       items.map((look) => ({ state: look.state, condition: look.condition })),
       [{ state: "looked_indeterminate", condition: "application_shell" }],
     );
-    const again = await world(state, env, {
-      browser: browsing({ [PAGE]: { html: SHELL } }).binding,
-      startedAt: START + HOUR,
-    });
-    again.net.on(PAGE, { headers: HTML, body: SHELL });
-    const shown = await again.capture("ann", PAGE);
+    w.team.shown.set(PAGE, { html: SHELL });
+    const shown = await w.capture("ann", PAGE);
     assert.equal(shown.outcome === "not_captured" && shown.why, "application_shell");
   },
 
@@ -90,23 +84,28 @@ export const Cases = casesObject({
     env,
   ) => {
     const served = html("<p>before</p><p>it ran</p>");
-    const w = await world(state, env, { browser: browsing({ [PAGE]: { html: RAN } }).binding });
+    const w = await world(state, env);
+    w.team.shown.set(PAGE, { html: SHOWN });
     w.net.on(PAGE, { headers: HTML, body: served });
     assert.equal((await w.captured("ann", PAGE, { page: "as_seen" })).capture, sha256(SHOWN));
-    const plain = await world(state, env, { startedAt: START + HOUR });
-    plain.net.on(PAGE, { headers: HTML, body: served });
-    const outcome = await plain.captured("ann", PAGE, { page: "as_seen" });
+    w.team.shown.set(PAGE, { html: null });
+    const outcome = await w.captured("ann", PAGE, { page: "as_seen" });
     assert.equal(outcome.capture, sha256(served));
     assert.equal(outcome.page?.rendered, null);
   },
 
   "while no browser is free a shell waits its turn, and is filed once it is shown": async (state, env) => {
-    const mode: { acquire?: number } = { acquire: 429 };
-    const w = await world(state, env, { browser: browsing({ [PAGE]: { html: RAN } }, mode).binding });
-    w.net.on(PAGE, { headers: HTML, body: SHELL });
+    const w = await world(state, env);
+    w.team.shown.set(PAGE, { html: SHOWN });
+    w.net.on(PAGE, () => {
+      // It fills up once the page is served, and before it is rendered.
+      w.team.down = { ok: false, code: "browser-full", until: at(w.clock.now() + MINUTE) };
+      return { headers: HTML, body: SHELL };
+    });
     const outcome = await w.capture("ann", PAGE);
-    assert.equal(outcome.outcome === "going_on" && outcome.doing, "waiting");
-    delete mode.acquire;
+    if (outcome.outcome !== "going_on") assert.fail(outcome.outcome);
+    assert.deepEqual([outcome.doing, outcome.browser], ["waiting", "browser_full"]);
+    w.team.down = null;
     w.clock.advance(5 * MINUTE);
     await w.settle();
     const { items } = await w.done("ann", captureRequests, { which: "all", after: null, limit: 10 });

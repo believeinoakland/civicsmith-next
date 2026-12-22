@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import type { GatewayProvider, KeyBegun, StorePlace, TestName } from "../../contract.ts";
+import { type GatewayProvider, type KeyBegun, keyDoors, type StorePlace, type TestName } from "../../contract.ts";
 import { type Behaviour, event, HOUR, MINUTE, STORE_AT, STORE_TOKEN, TEST, worldOf } from "./world.ts";
 
 const PLACE = `key-${"0a".repeat(16)}` as StorePlace;
@@ -98,6 +98,20 @@ export const Cases = casesObject({
     assert.equal(store.secrets[0]?.value, KEY);
     assert.deepEqual(await main.keyHeld(PLACE), { ok: true, held: true });
     assert.equal((await state.storage.list()).size, 0);
+  },
+
+  // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+  "a key is taken for the provider of every door, one written as several fields among them": async (state) => {
+    const { main, give, store } = await stored(state);
+    for (const gateway of new Set(keyDoors.map((door) => door.gateway)))
+      assert.ok((await main.beginKey({ place: PLACE, provider: gateway })).ok, gateway);
+    const door = keyDoors.find(({ gateway }) => gateway === "aws-bedrock");
+    assert.ok(door);
+    const begun = await main.beginKey({ place: OTHER, provider: door.gateway });
+    assert.ok(begun.ok);
+    const fields = JSON.stringify({ accessKeyId: "AKIAMADEUP", secretAccessKey: "made/up+key", region: "us-east-1" });
+    assert.deepEqual(await give(begun.give, fields), { place: OTHER, given: "true" });
+    assert.equal(store.secrets[0]?.value, fields);
   },
 
   "a place takes one key, for as long as its form lasts, and a slip in what is typed may be mended": async (state) => {

@@ -1,9 +1,12 @@
-// How the three builds speak: the client to the Worker, and the Worker to the program host in a container. JSON both ways,
-// except an answer under way, which is one JSON value to a line.
+// How the three builds speak: the client to the keyholder, and the keyholder to the program host in a container. JSON
+// both ways, except an answer under way, which is one JSON value to a line.
 
 import type { AnswerEvent, AnswerFailure, AnswerUse, Ask } from "../contract.ts";
 
-/** The client's requests to the Worker. */
+/** The host the client names in every request, by which the keyholder's door tells them from those of its own client. */
+export const PROGRAMS_HOST = "provider-programs";
+
+/** The client's requests to the keyholder. */
 export const PATHS = {
   version: "/version",
   open: "/sign-in/open",
@@ -16,27 +19,30 @@ export const PATHS = {
 
 export type Path = (typeof PATHS)[keyof typeof PATHS];
 
-/** The Worker's requests to the program host. */
+/** The keyholder's requests to the program host. */
 export const HOST = {
   health: "/health",
   open: "/open",
   finish: "/finish",
   ask: "/ask",
-  /** Ends the answer under way, if any, and gives the last state the host sealed: an answer whose lines nobody heard may
-   *  have renewed the sign-in. */
+  /** Ends the answer under way, if any, once what the program renewed is with the keyholder. */
   stop: "/stop",
   signOut: "/sign-out",
 } as const;
 
 export const HOST_PORT = 8080;
+/** The header by which a request to the program host shows that it is the keyholder's. */
+export const HOST_KEY_HEADER = "x-host-key";
 
-/** What the worker names a sign-in by: 16 bytes in base64url. */
+/** What the keyholder names a sign-in by: 16 bytes in base64url. */
 export const SIGN_IN = /^[\w-]{22}$/;
 
-/** The key a sign-in's state is sealed under, in base64, and what it is bound to. The host holds them for one request. */
-export interface Sealing {
-  readonly key: string;
-  readonly bound: string;
+/** What opens a sign-in's files at the keyholder's door, as `SignInKept` of the contract has it. The host holds it for
+ *  one request. */
+export interface HostRef {
+  readonly signIn: string;
+  readonly member: string;
+  readonly holder: string;
 }
 
 /** What the host says of its image: the program it holds and the version found by asking the program itself. */
@@ -51,24 +57,18 @@ export type HostOpened =
   | { readonly ok: false; readonly code: "no-sign-in-page" };
 
 export type HostFinished =
-  | { readonly ok: true; readonly sealed: string }
+  | { readonly ok: true }
   | { readonly ok: false; readonly code: "sign-in-waiting" | "sign-in-refused" | "sign-in-lapsed" };
 
 export interface HostStopped {
   readonly ok: true;
-  readonly sealed: string | null;
 }
 
-export interface HostAsk extends Sealing {
-  readonly sealed: string;
+export interface HostAsk extends HostRef {
   readonly ask: Ask;
   readonly answerMs: number;
   readonly silenceMs: number;
 }
-
-/** A line of the host's answer: an event for the caller, or the state sealed anew, which goes no further than the
- *  Worker. */
-export type HostLine = AnswerEvent | { readonly kind: "sealed"; readonly sealed: string };
 
 /** Whether a value read from outside is an object whose fields may be looked at. */
 export const isFields = (v: unknown): v is Readonly<Record<string, unknown>> =>
@@ -108,12 +108,7 @@ export function eventOf(v: unknown): AnswerEvent | null {
 
 /** What the container's host says, each read as the shape it should have; null when it has another. */
 export const read = {
-  line: (v: unknown): HostLine | null =>
-    isFields(v) && v.kind === "sealed"
-      ? isText(v.sealed) && v.sealed !== ""
-        ? { kind: "sealed", sealed: v.sealed }
-        : null
-      : eventOf(v),
+  line: eventOf,
   health: (v: unknown): HostHealth | null =>
     isFields(v) && v.ok === true && isText(v.program) && textOrNull(v.version)
       ? { ok: true, program: v.program, version: v.version }
@@ -128,14 +123,13 @@ export const read = {
   },
   finished(v: unknown): HostFinished | null {
     if (!isFields(v)) return null;
-    const { ok, sealed, code } = v;
-    if (ok === true && isText(sealed) && sealed !== "") return { ok, sealed };
+    const { ok, code } = v;
+    if (ok === true) return { ok };
     return ok === false && (code === "sign-in-waiting" || code === "sign-in-refused" || code === "sign-in-lapsed")
       ? { ok, code }
       : null;
   },
-  stopped: (v: unknown): HostStopped | null =>
-    isFields(v) && v.ok === true && textOrNull(v.sealed) && v.sealed !== "" ? { ok: true, sealed: v.sealed } : null,
+  stopped: (v: unknown): HostStopped | null => (isFields(v) && v.ok === true ? { ok: true } : null),
   signedOut: (v: unknown): { readonly ok: boolean } | null =>
     isFields(v) && typeof v.ok === "boolean" ? { ok: v.ok } : null,
 } as const;

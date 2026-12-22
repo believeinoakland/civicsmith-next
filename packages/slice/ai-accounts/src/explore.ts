@@ -50,7 +50,17 @@ export async function chooseToExplore(
   const waited = await ready(state, ctx, { project: member === null ? null : project, member });
   const held = liveAccount(state, account);
   if (held === null) return refuse("account_absent", {});
-  const work: Work = { member: null, answers: member, act, part: "explore", use: "explore", project, room };
+  const isUnattended = true;
+  const work: Work = {
+    member: null,
+    answers: member,
+    act,
+    part: "explore",
+    use: "explore",
+    project,
+    isUnattended,
+    room,
+  };
   const refused = barred(state, ctx, { ...work, member }, waited);
   if (refused !== null) return refused;
   if (held.exploring === "no") return refuse("use_switched_off", { account, payer: held.owner });
@@ -116,20 +126,22 @@ export async function chooseToTest(
     part: "ask",
     use: "connection_test",
     project: null,
+    isUnattended: false,
     room: TEST_ROOM,
   };
   const bench = benchOf(state, waited.days, work);
   // Whether the AI may be used for the team's work is not asked: the call is of the connection, and sends none of it.
   const served = servedBy(bench.catalog, held);
   const view = served.find(
-    (one) => one.isServable && !hasEnded(one.standing) && planReasons(bench.catalog, one, held.plan).length === 0,
+    (one) =>
+      one.isServable && !hasEnded(one.standing) && planReasons(bench.catalog, one, held.plan, held.way).length === 0,
   );
   if (view === undefined)
     return refuse("no_ai_offered", {
       ...detail,
       notOffered: served.map((one) => ({
         ai: one.ai,
-        why: reasonsOn(bench.catalog, one, work.part, bench.terms, held.plan),
+        why: reasonsOn(bench.catalog, one, work.part, bench.terms, held),
       })),
     });
   const room = roomFor(bench, held, view, work);

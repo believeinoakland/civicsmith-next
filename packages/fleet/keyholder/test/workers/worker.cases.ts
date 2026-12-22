@@ -1,4 +1,11 @@
 import assert from "node:assert/strict";
+import {
+  type ProgramId,
+  programCatalog,
+  programDoor,
+  providerPrograms,
+  readSignInRef,
+} from "@civicsmith/fleet-provider-programs";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type GatewayProvider,
@@ -11,15 +18,73 @@ import {
   testCalls,
   workerConfiguration,
 } from "../../contract.ts";
+import { machineOf } from "../../src/machine.ts";
+import { programSignInOver } from "../../src/program-sign-in.ts";
+import { settingsOf } from "../../src/settings.ts";
 import * as program from "../../src/worker.ts";
 import { ADDRESS, NAME, RETURN_TO } from "./world.ts";
 
 type Env = program.Env;
 const KEY_STORE = JSON.stringify({ account: "a", gateway: "g", store: "s" });
 
-/** The program as deployed over a case's object, with its two doors. The binding names the entrypoint and the class by
+/** The platform's container, with a program host in it that does as it is told. */
+function standInContainer(program: string, version: string) {
+  const at = {
+    running: false,
+    images: { [program]: `image-of-${program}` },
+    starts: [] as Parameters<Container["start"]>[0][],
+    /** Each host intercepted, and what the door it was given to was made with. */
+    doors: [] as [string, unknown][],
+    finishes: async (_ref: Readonly<Record<string, string>>): Promise<void> => {},
+    start(options: Parameters<Container["start"]>[0]) {
+      at.starts.push(options);
+      at.running = true;
+    },
+    monitor: () => new Promise<void>(() => {}),
+    async destroy() {
+      at.running = false;
+    },
+    async interceptOutboundHttp(host: string, door: unknown) {
+      at.doors.push([host, door]);
+    },
+    async interceptOutboundHttps(host: string, door: unknown) {
+      at.doors.push([host, door]);
+    },
+    async setInactivityTimeout() {},
+    getTcpPort: () => ({
+      async fetch(url: string, { body }: { readonly body: string }) {
+        const { pathname } = new URL(url);
+        if (pathname === "/health") return Response.json({ ok: true, program, version });
+        if (pathname === "/finish") await at.finishes(JSON.parse(body));
+        return Response.json({ ok: true, page: "https://provider.example/device", codeToType: null });
+      },
+    }),
+  };
+  return at;
+}
+
+/** Storage in memory, for the second object of a sign-in: a case has one of the runtime's. */
+function inMemory(): DurableObjectStorage {
+  const kept = new Map<string, unknown>();
+  const storage = {
+    get: async (key: string) => kept.get(key),
+    async put(key: string | object, value?: unknown) {
+      for (const [k, v] of typeof key === "string" ? [[key, value] as const] : Object.entries(key)) kept.set(k, v);
+    },
+    deleteAll: async () => kept.clear(),
+    setAlarm: async () => {},
+    deleteAlarm: async () => {},
+  };
+  return storage as unknown as DurableObjectStorage;
+}
+
+/** The program as deployed over a case's object, with its doors. The binding names the entrypoint and the class by
  *  the configuration, as an installation does. */
-function deployed(state: DurableObjectState, settings: Partial<Record<keyof Env, unknown>> = {}) {
+function deployed(
+  state: DurableObjectState,
+  settings: Partial<Record<keyof Env, unknown>> = {},
+  box: ReturnType<typeof standInContainer> | null = standInContainer("copilot", ""),
+) {
   const env = {
     SEALING_KEY: "s".repeat(32),
     ADDRESS,
@@ -29,6 +94,8 @@ function deployed(state: DurableObjectState, settings: Partial<Record<keyof Env,
     CONNECTIONS: { idFromName: (name: string) => name, get: () => object },
     TEST_KEYS: { idFromName: (name: string) => name, get: () => testKey },
     PLACES: { idFromName: (name: string) => name, get: () => place },
+    PROGRAM_SIGN_INS: { idFromName: (name: string) => name, get: () => programSignIn },
+    PROGRAM_CONTAINERS: { getByName: () => programContainer },
     ...settings,
   } as unknown as Env;
   const exported = program as unknown as Record<string, { prototype: { fetch(request: Request): Promise<Response> } }>;
@@ -38,6 +105,17 @@ function deployed(state: DurableObjectState, settings: Partial<Record<keyof Env,
   const object = "SEALING_KEY" in settings ? null : new Connection(state, env);
   const testKey = "SEALING_KEY" in settings ? null : new TestKey(state, env);
   const place = "SEALING_KEY" in settings ? null : new Place(state, env);
+  const installed = settingsOf(env, (length) => crypto.getRandomValues(new Uint8Array(length)));
+  const programSignIn = installed.ok
+    ? programSignInOver(inMemory(), { sealer: installed.settings.sealer, now: () => Date.now() })
+    : null;
+  // The runtime's own state, given what it has none of here.
+  Object.defineProperties(state, {
+    container: { value: box ?? undefined, configurable: true },
+    exports: { value: { ProgramDoor: ({ props }: { props: unknown }) => props }, configurable: true },
+  });
+  const ProgramContainer = program[workerConfiguration.programContainerClass as "ProgramContainer"];
+  const programContainer = new ProgramContainer(state, env);
   const door = exported[workerConfiguration.entrypoint]?.prototype;
   assert.ok(door);
   const binding: KeyholderBinding = {
@@ -49,7 +127,11 @@ function deployed(state: DurableObjectState, settings: Partial<Record<keyof Env,
   const tester = testCalls({ fetch: testerDoor });
   const browser = async (request: Request) =>
     program.default.fetch(request as Parameters<typeof program.default.fetch>[0], env);
-  return { main: keyholder(binding), binding, browser, tester, testerDoor };
+  // The one binding an installation gives serves both clients.
+  const programs = providerPrograms({ fetch: (url, init) => door.fetch.call({ env }, new Request(url, init)) });
+  const out = (name: string, request: Request): Promise<Response> =>
+    program.ProgramDoor.prototype.fetch.call({ env, ctx: { props: { program: name } } } as never, request);
+  return { main: keyholder(binding), binding, browser, tester, testerDoor, programs, out };
 }
 
 export const Cases = casesObject({
@@ -151,6 +233,86 @@ export const Cases = casesObject({
     assert.equal((await state.storage.list()).size, 0);
   },
 
+  // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+  "the keyholder starts a provider's own program itself, keeps its sign-in, and gives its container one door, its own":
+    async (state) => {
+      const version = programCatalog.find(({ program }) => program === "copilot")?.version;
+      const box = standInContainer("copilot", version ?? "");
+      const { programs, out, browser } = deployed(state, { PROGRAMS: JSON.stringify({ copilot: version }) }, box);
+      const its = await programs.version();
+      assert.ok(its.ok && its.keyholder);
+      assert.deepEqual(its.installed, [{ program: "copilot", version }]);
+      const opened = await programs.openSignIn({ program: "copilot" as ProgramId, member: "member-1" });
+      assert.ok(opened.ok, JSON.stringify(opened));
+      assert.deepEqual(box.doors, [
+        [programDoor.host, { program: "copilot" }],
+        ["*", { program: "copilot" }],
+      ]);
+      assert.equal(box.starts.length, 1);
+      const [start] = box.starts;
+      assert.deepEqual(Object.keys(start ?? {}).sort(), ["enableInternet", "env", "image", "instance"]);
+      assert.equal(start?.enableInternet, false);
+
+      // The program's own container brings the files, by the names it was told to finish with.
+      const ref = readSignInRef({ ...opened, member: "member-1" }) ?? assert.fail("a sign-in opened has its form");
+      const { headers, host: name, files } = programDoor;
+      let given: Record<string, string> = {};
+      box.finishes = async ({ signIn, member, holder }) => {
+        given = { [headers.signIn]: signIn ?? "", [headers.member]: member ?? "", [headers.holder]: holder ?? "" };
+        const form = new FormData();
+        form.set("f", new File(["a sign-in"], ".copilot/config"));
+        const put = new Request(`http://${name}${files}`, { method: "POST", body: form, headers: given });
+        assert.deepEqual(await (await out("copilot", put)).json(), { ok: true });
+      };
+      assert.deepEqual(await programs.finishSignIn(ref), { ok: true });
+      const list = () => new Request(`http://${name}${files}`, { headers: given });
+      assert.equal(await (await out("copilot", list())).text(), ".copilot/config\n");
+      assert.equal((await out("vibe", list())).status, 404);
+      assert.equal((await browser(new Request(`${ADDRESS}${files}`, { headers: given }))).status, 404);
+      assert.deepEqual(await programs.signOut(ref), { ok: true, programSignedOut: true });
+      assert.equal(box.running, false);
+      assert.equal((await out("copilot", list())).status, 404);
+      assert.equal((await state.storage.list()).size, 0);
+    },
+
+  "no provider's program runs where none is installed, or where the keyholder was not installed whole": async (
+    state,
+  ) => {
+    const open = { program: "copilot" as ProgramId, member: "member-1" };
+    const { programs } = deployed(state);
+    const its = await programs.version();
+    assert.ok(its.ok && its.keyholder);
+    assert.deepEqual(its.installed, []);
+    assert.deepEqual(await programs.openSignIn(open), { ok: false, code: "program-not-installed" });
+    const PROGRAMS = JSON.stringify({ copilot: programCatalog.find(({ program }) => program === "copilot")?.version });
+    for (const [lacking, box] of [
+      [{ SEALING_KEY: undefined }],
+      [{ PROGRAM_CONTAINERS: undefined }],
+      // The class is bound, and was given no containers.
+      [{}, null],
+    ] as const) {
+      const at = deployed(state, { PROGRAMS, ...lacking }, box);
+      const said = await at.programs.version();
+      assert.ok(said.ok && !said.keyholder);
+      assert.deepEqual(await at.programs.openSignIn(open), { ok: false, code: "keyholder-missing" });
+    }
+  },
+
+  // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+  "what the keyholder uses of a container has nothing that reaches the files in it": () => {
+    const whole = new Proxy({} as Container, {
+      get: (_, name) => (name === "images" ? {} : () => assert.fail(String(name))),
+    });
+    const names = ["destroy", "getTcpPort", "images", "interceptOutboundHttp", "interceptOutboundHttps", "monitor"];
+    assert.deepEqual(Object.keys(machineOf({ container: whole }) ?? {}).sort(), [
+      ...names,
+      "running",
+      "setInactivityTimeout",
+      "start",
+    ]);
+    assert.equal(machineOf({}), undefined);
+  },
+
   // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
   "the public address answers nothing the main program may ask, and serves no page": async (state) => {
     const { browser } = deployed(state);
@@ -162,7 +324,7 @@ export const Cases = casesObject({
     }
     const asTester = { "x-keyholder-asks": "end", "x-keyholder-test": "AITEST-1" };
     assert.equal((await browser(new Request(`${ADDRESS}/end`, { method: "POST", headers: asTester }))).status, 404);
-    for (const path of ["/", "/give", "/give-key", "/give-test", "/return/", "/return/nobody"]) {
+    for (const path of ["/", "/give", "/give-key", "/give-test", "/give-code", "/return/", "/return/nobody"]) {
       assert.equal((await browser(new Request(`${ADDRESS}${path}`))).status, 404);
     }
     const other = { method: "POST", body: "{}", headers: { "content-type": "application/json" } };
@@ -174,6 +336,7 @@ export const Cases = casesObject({
       ["CONNECTIONS", undefined],
       ["TEST_KEYS", undefined],
       ["PLACES", undefined],
+      ["PROGRAM_SIGN_INS", undefined],
       ["KEY_STORE", "{"],
       ["KEY_STORE", JSON.stringify({ account: "a/b", gateway: "g", store: "s" })],
       ["SEALING_KEY", undefined],

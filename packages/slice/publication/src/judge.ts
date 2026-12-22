@@ -10,7 +10,14 @@ import {
   type Sha256Hex,
 } from "@civicsmith/kernel-grammar";
 import { type Row, recordId, sql } from "@civicsmith/kernel-store";
-import { type CaseDocument, orderedWords, type PreviousEdition } from "@civicsmith/slice-case-document";
+import {
+  type CaseDocument,
+  type CaseMoment,
+  caseFilePath,
+  dayOf,
+  orderedWords,
+  type PreviousEdition,
+} from "@civicsmith/slice-case-document";
 import type {
   CourtOrder,
   EditionRef,
@@ -120,6 +127,16 @@ function drawn(kernel: Kernel, id: Id<"CASE">): boolean {
 
 // ---- an edition ----
 
+/** Whether a signing stated by its instant, or by its day alone, falls after now or before anything it must follow. A
+ *  day is held against days: nothing more is known of it. */
+// canon:wbh9js — The public page of an edition shows when it was signed and when it was published
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+function misdated(signedAt: CaseMoment, now: Instant, before: readonly Instant[]): boolean {
+  if (signedAt.length === 10) return signedAt > dayOf(now) || before.some((one) => signedAt < dayOf(one));
+  const at = signedAt as Instant;
+  return compareInstants(at, now) > 0 || before.some((one) => compareInstants(at, one) < 0);
+}
+
 /** The words a text says again that an order withholds: where the first of them stands, and the order. */
 function saidAgain(kernel: Kernel, said: readonly Said[]): RefusalDetail | null {
   const found = firstWithheld(
@@ -184,8 +201,7 @@ export function judgeEdition(
   const prepared =
     document.preparedAt.length === 10 ? (`${document.preparedAt}T00:00:00Z` as Instant) : document.preparedAt;
   const before = [prepared as Instant, ...(last === undefined ? [] : [text(last, "published_at") as Instant])];
-  if (compareInstants(signedAt, kernel.now()) > 0 || before.some((one) => compareInstants(signedAt, one) < 0))
-    return no("signing_misdated");
+  if (misdated(signedAt, kernel.now(), before)) return no("signing_misdated");
   return "clear";
 }
 
@@ -242,13 +258,19 @@ export function endedBy(
 const outOfConcern = (part: OrderedPart, concerned: readonly number[]): boolean =>
   (part.part === "file" || part.part === "field") && !concerned.includes(part.edition);
 
-/** Whether an order that stands now requires deletion of something it withholds from the edition. An order placed on
- *  another case's docket may. */
+// The files that hold the whole of an edition's text. A field's part has no path.
+const CASE_TEXT = caseFilePath({ is: "case_document" });
+const COMPLETE_EDITION = caseFilePath({ is: "complete_edition" });
+
+/** Whether an order that stands now requires deletion of something the edition carries. An order placed on another case's
+ *  docket may. Where it names a whole edition, or the whole of its text, what the next one says again of it is withheld
+ *  there and is no ground: an edition stays whole that comes after one deleted. What an order names by itself, a field or
+ *  a finding's text, is a ground wherever it stands. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 const requiresDeletion = (kernel: Kernel, order: OrderRef, { case: of, edition }: EditionRef): boolean =>
   kernel.one(
-    sql`SELECT 1 AS held FROM ${REACH} r JOIN ${HOLDS} h ON h.order_case = r.order_case AND h.order_entry = r.order_entry AND h.place = r.place WHERE r.order_case = ${order.case} AND r.order_entry = ${order.entry} AND r.case_id = ${of} AND r.edition = ${edition} AND h.effect = 'delete' AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) LIMIT 1`,
+    sql`SELECT 1 AS held FROM ${REACH} r JOIN ${HOLDS} h ON h.order_case = r.order_case AND h.order_entry = r.order_entry AND h.place = r.place WHERE r.order_case = ${order.case} AND r.order_entry = ${order.entry} AND r.case_id = ${of} AND r.edition = ${edition} AND h.effect = 'delete' AND (r.at IS NULL OR r.at NOT LIKE 'previous.%' OR NOT (json_extract(h.part, '$.part') = 'edition' OR ifnull(json_extract(h.part, '$.path'), '') IN (${CASE_TEXT}, ${COMPLETE_EDITION}))) AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) LIMIT 1`,
   ) !== null;
 
 /** What an entry does beyond being placed, found while it is judged: what its order reaches, or which of an earlier

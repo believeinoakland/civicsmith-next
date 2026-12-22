@@ -200,7 +200,8 @@ export const Cases = casesObject({
       value(await lend());
       const { hold } = value(await ask(cyd, "cyd"));
       const mine = value(await ask(bob, "bob")).hold;
-      const presents = async (session: string, which: typeof hold) => w.seam.credential(await w.admit(session), which);
+      const presents = async (session: string, which: typeof hold) =>
+        w.seam.credential(await w.admit(session), which, true);
       value(await presents(cyd, hold));
       refusedWith(await w.act(cyd, endLoan, { account, project }), "account_absent");
       assert.deepEqual((await w.done(bob, endLoan, { account, project })).lentTo, []);
@@ -226,7 +227,7 @@ export const Cases = casesObject({
     value(await lend());
     const { hold } = value(await ask(made.cyd, "cyd"));
     await w.done(made.ann, removeParticipant, { project, member: actor("bob"), comment: null });
-    refusedWith(await w.seam.credential(await w.admit(made.cyd), hold), "account_absent");
+    refusedWith(await w.seam.credential(await w.admit(made.cyd), hold, true), "account_absent");
     refusedWith(await ask(made.cyd, "cyd"), "no_account");
     await w.later(DAY);
     await w.fire();
@@ -255,12 +256,13 @@ export const Cases = casesObject({
       const { hold } = value(await ask(cyd, "cyd"));
       const which = { for: { account }, way: "program", password: PASSWORD, told: [NORTH], limitsTold: LIMITS };
       const { signIn } = (await w.done(bob, beginSignIn, which as never)) as SignInShown;
-      const { account: signed } = await w.done(bob, finishSignIn, { signIn, code: "c" });
+      w.programs.gave();
+      const { account: signed } = await w.done(bob, finishSignIn, { signIn });
       assert.deepEqual([signed.way, signed.lentTo], ["program", []]);
       refusedWith(await lend(), "not_lendable");
       refusedWith(await ask(cyd, "cyd"), "no_account");
       for (const by of [cyd, w.scheduler])
-        refusedWith(await w.seam.credential(await w.admit(by), hold), "account_absent");
+        refusedWith(await w.seam.credential(await w.admit(by), hold, true), "account_absent");
       assert.equal(value(await ask(bob, "bob")).account, account);
       const ended = async () =>
         (await w.look(bob, aiChanges, { of: OWN, after: null, limit: 20 })).changes.filter(
@@ -320,7 +322,7 @@ export const Cases = casesObject({
   "an account's AI that was told it serves one member is told again once it is lent, and once only": async (state) => {
     const { w, bob, cyd, project, lend, ask } = await lent(state);
     const { hold } = value(await ask(bob, "bob"));
-    const opening = async () => value(await w.seam.credential(await w.admit(bob), hold)).opening;
+    const opening = async () => value(await w.seam.credential(await w.admit(bob), hold, true)).opening;
     const told = (whom: "one_member" | "group_of_members") =>
       value(w.seam.count(w.made(hold, { opening: { for: whom, reply: null, objected: false } })));
     assert.equal((await opening())?.for, "one_member");
@@ -331,7 +333,7 @@ export const Cases = casesObject({
     const statement = openingStatement("group_of_members");
     assert.deepEqual(await opening(), { for: "group_of_members", statement });
     const theirs = value(await ask(cyd, "cyd")).hold;
-    assert.equal(value(await w.seam.credential(await w.admit(cyd), theirs)).opening?.for, "group_of_members");
+    assert.equal(value(await w.seam.credential(await w.admit(cyd), theirs, true)).opening?.for, "group_of_members");
     told("group_of_members");
     assert.equal(await opening(), null);
     const [held] = (await w.look(bob, myAi, { project })).accounts;
@@ -356,7 +358,7 @@ export const Cases = casesObject({
       [["one_member", true, "Not for one."]],
     );
     assert.deepEqual([(await shown())?.for, (await shown())?.objected], ["one_member", true]);
-    assert.equal(value(await w.seam.credential(await w.admit(bob), hold)).opening, null);
+    assert.equal(value(await w.seam.credential(await w.admit(bob), hold, true)).opening, null);
     await w.done(bob, markAttentionSeen, { items: first.map(({ item }) => item) });
     assert.deepEqual(await told(), []);
     say("group_of_members", "Not for a group.", true);

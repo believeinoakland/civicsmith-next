@@ -55,6 +55,7 @@ import type {
   ProjectScope,
   ProjectScopes,
   Randomness,
+  Transaction,
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
@@ -75,9 +76,12 @@ import type {
   CheckFault,
   Cite,
   Credit,
+  DisclosedContradiction,
   DocumentCheck,
   FindingRole,
+  HowTheyKnow,
   MachineDraft,
+  Material,
   NamedPerson,
   RecordCheck,
   RelatedWork,
@@ -716,7 +720,9 @@ export type MissingShown = {
 /** The parts of a case document that come from the record and not from the draft's words. Left out is what exists only
  *  once a case is prepared or signed: its id, its publisher, the acknowledgments as printed with who wrote the
  *  statement, the ties attested, and what the publisher opens of the project's thinking; and the reviewers' comments it
- *  is to carry, which each door to a copy answers for itself (`readReviewCopy`, `CopyForReader`, `ReviewCopyFile`). */
+ *  is to carry, which each door to a copy answers for itself (`readReviewCopy`, `CopyForReader`, `ReviewCopyFile`). A
+ *  contradiction may be stated here before an owner has acknowledged it (`CopyContradiction`), and a source withheld
+ *  before one has said how they know (`CopyMaterial`). */
 export type EvidencePart =
   | "method"
   | "team"
@@ -734,11 +740,37 @@ export type EvidencePart =
   | "lens"
   | "contradictions"
   | "people";
-/** The evidence of a case as a publication would state it, and the parts that could not be composed, each `null` and
- *  named in `undrawn`, since some may be `null` in a case too. */
+/** A contradiction as a publication would disclose it, whole but for who acknowledged it and when, `null` while nobody
+ *  has, which is then among what is missing. */
+// canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
+// canon:kz6rn4 — The disclosure is stated and attributed
+export type CopyContradiction = DisclosedContradiction extends infer One
+  ? One extends DisclosedContradiction
+    ? Omit<One, "acknowledged"> & { readonly acknowledged: One["acknowledged"] | null }
+    : never
+  : never;
+/** A document or an account as a publication would state it, whole but for how a source it withholds knows, `null` while
+ *  no owner has said it, which is then among what is missing. */
+// canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+export type CopyMaterial = Material extends infer One
+  ? One extends { readonly source: { readonly knows: HowTheyKnow } }
+    ? Omit<One, "source"> & { readonly source: Omit<One["source"], "knows"> & { readonly knows: HowTheyKnow | null } }
+    : One
+  : never;
+/** The evidence of a case as a publication would state it, but for what a contradiction or a withheld source may still
+ *  lack, and the parts that could not be composed, each `null` and named in `undrawn`, since some may be `null` in a case too. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export type CopyEvidence = {
-  readonly facts: { readonly [Part in EvidencePart]: AsData<CaseDocument[Part]> | null };
+  readonly facts: {
+    readonly [Part in EvidencePart]: AsData<
+      Part extends "contradictions"
+        ? readonly CopyContradiction[]
+        : Part extends "materials"
+          ? readonly CopyMaterial[]
+          : CaseDocument[Part]
+    > | null;
+  };
   readonly undrawn: readonly EvidencePart[];
 };
 
@@ -885,11 +917,12 @@ export type ReviewCopyFile = {
   readonly leftOut: "readers_and_what_was_said";
 };
 
-/** Takes a draft, how the caller is credited as its author, or `null`, and that the member was told what leaves can't
+/** Takes a draft, the level at which the caller is credited as its author, or `null`, and that the member was told what leaves can't
  *  be called back; and answers the file of its review copy: what it holds; `text`, the canonical JSON of exactly that;
  *  and the stamp over the bytes of `text`, which every page made from it carries. Whoever makes the pages puts `text`
  *  in the file too, so that the stamp can be checked. Its date is the copy's. Its author is credited to the team unless
- *  the caller is that author and chooses otherwise.
+ *  the caller is that author and chooses otherwise: by cover, as the team's roster has it, or by name, which is their
+ *  handle. No name is taken here, so none is published that the record doesn't hold.
  *
  *  An op that writes nothing has no weight by which the interface would open the full dialog, so this one asks for
  *  `told`: whoever shows the act opens that dialog, says it there, and only then calls. A call without it is malformed.
@@ -903,10 +936,11 @@ export type ReviewCopyFile = {
 // canon:y3k3tk — The record says who was granted a read and when each grant was withdrawn, not that a file left
 // canon:vsvryq — A review copy's date is the date of its last change of any kind
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+// canon:31kwke — Attribution level
 export declare const exportReviewCopy: Op<
-  { readonly project: string; readonly draft: string; readonly credit: Credit | null; readonly told: Leaves },
+  { readonly project: string; readonly draft: string; readonly credit: Credit["level"] | null; readonly told: Leaves },
   { readonly file: ReviewCopyFile; readonly text: string; readonly stamp: InBandStamp },
-  ArgumentsMalformed | NotASession | DraftUnknown | CounselMatter | CopyNotDrawn | CreditNotYours | TextMalformed,
+  ArgumentsMalformed | NotASession | DraftUnknown | CounselMatter | CopyNotDrawn | CreditNotYours,
   "look"
 >;
 /** The evidence does not stand in the copy, so the file could not state the project's bar truly: an editor draws it
@@ -1539,9 +1573,10 @@ export type DraftStandsElsewhere = "draft_stands_elsewhere";
 /** The draft is not the one named for that edition. */
 // canon:cs1yvh — A draft is bound to its case only by the publisher's named act
 export type DraftNamedElsewhere = "draft_named_elsewhere";
-/** Takes the handle, an owner's context, a project, a draft as it was read, and the case and edition being prepared
+/** Takes the handle, the open transaction of the act that prepares the case, in that project's scope, an owner's
+ *  context, a project, a draft as it was read, and the case and edition being prepared
  *  from it, and records that this member named the draft as that case's, and when; or refuses. It is the publisher's
- *  own act, made within the act that prepares the case, whose document states the link.
+ *  own act: the naming and the prepared case, whose document states the link, stand together or not at all.
  *
  *  The edition is the one the draft stands for (`DraftStands`): the next of the case it names; or, for a draft of a new
  *  case, the first of a case with none published, whose id the preparing package has just given. A draft meant for
@@ -1552,8 +1587,10 @@ export type DraftNamedElsewhere = "draft_named_elsewhere";
 // canon:cs1yvh — A draft is bound to its case only by the publisher's named act
 // canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
 // canon:nehpw2 — A grant is scoped to one case and edition, revocable, read-and-comment only, and attributed
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export declare const nameDraft: (
   drafts: CaseDrafts,
+  tx: Transaction,
   ctx: CallContext,
   project: Id<string>,
   draft: CaseDraftId,

@@ -1,10 +1,10 @@
 # Contract of `slice/inquiry`
 
-Written 22 December 2026 (harvest map §6 items 22, 106, 200-202, 243, 268, 294, 309-332; survey D §1 to §7; `SURVEY.md`, `BELOW.md`; `content.md`, `basis-case-document.md`, `bias.md`, `network.md`, `sources.md` for what each expects here). Contract only, type-checked; no test run. "Old" is the read-only repository.
+Written 22 December 2026 (harvest map §6 items 22, 106, 200-202, 243, 268, 294, 309-332; survey D §1 to §7; `SURVEY.md`, `BELOW.md`; `content.md`, `basis-case-document.md`, `bias.md`, `network.md`, `sources.md` for what each expects here). Brought up to date the same day, before its code (items 340-367; `contract-inquiry-operations-port.md`). Contract only, type-checked; no test run. "Old" is the read-only repository.
 
 **In short.** A question is asked, gathers legs, and is answered by a claim. A member cites and withdraws legs, says which sets are enough by themselves, writes alternative accounts, narrows a leg, clears hunches, divides the question, sets it aside, reopens it and concludes it outside any project. What each leg earns is read from the record; the strength is `slice/basis`' arithmetic over that, each time it is asked for.
 
-**Against the survey.** Steps, the bar, selection and stances are elsewhere, as it proposes. Two things moved here: the notice of a newer copy (choice 7), and hunch debt with its clearing. One moved out: the exclusions of a completeness statement are a case's (`23zjx3`), so `slice/case-preparation` keeps them.
+**Against the survey.** Steps, the bar, selection and stances are elsewhere, as it proposes. Two things moved here: the notice of a newer copy (choice 7), and hunch debt with its clearing. One moved out: the exclusions of a completeness statement are a case's (`23zjx3`), so `slice/case-drafts` keeps them, with the statement a reader acknowledges.
 
 ## What a member would meet
 
@@ -50,7 +50,7 @@ Written 22 December 2026 (harvest map §6 items 22, 106, 200-202, 243, 268, 294,
 37. **Limits:** 500 legs a version, 200 versions (suggestions apart), 50 subjects, 20 questions from a division; texts of 500 characters, or 2,000 for a claim, a falsifier and a reason, on one line. The old conclusion held 500 and a reason 160. *Against:* a long argument is notes or a project's account.
 38. **A question is never deleted.** It is dismissed, with a reason. *Against:* one asked by mistake stays listed.
 39. **A conclusion carries no free commentary,** as the old one did. *Against:* remarks go to the project's narrative.
-40. **In a team reading a source who may not be named lowers nothing;** `strengthOf` shows on asking what a published case would read (`qbvmsv`). *Against:* two readings, each labeled.
+40. **In a team reading a source who may not be named lowers nothing;** `strengthOf` shows on asking what a published case would read, where a document shown independently to be genuine keeps its letter (`qbvmsv`). *Against:* two readings, each labeled.
 41. **Strength is asked for after the structure.** Until somebody says how the legs belong together, the page asks first, and other groupings can't be tried (`7t05mf`). *Against:* one more step before the first letter.
 42. **What moved under a leg changes its count only where the fact is gone:** a newer or withdrawn edition, a changed input and a new reading count as cited, and are said beside the strength; an ended acceptance, a connection that no longer derives and what can't be read are undetermined; an account taken back counts for nothing (`z5zsfd`, `frcdtw`). *Against:* a letter may rest on a withdrawn edition, with that said beside it.
 43. **A leg on a law, a calculation or an occurrence earns no connection by itself;** a member may state D on their word (`4r3bz2`, `55n1ah`). *Against:* a claim resting on a law alone reads D on connection.
@@ -61,6 +61,16 @@ Written 22 December 2026 (harvest map §6 items 22, 106, 200-202, 243, 268, 294,
 48. **A question of a division belongs to the asker of the divided one,** and one surfaced in a member's own matter to that member, so nobody else opens it (`m9mq7p`). *Against:* a colleague who divided it can't.
 49. **What no act can change any more is expunged where it stands:** a divided question's words and notes, a wait, a suggestion (`9vk4q9`). *Against:* a divided question changes in this one way.
 50. **A notice whose citer left goes to the question's asker, and then to all who see it** (`0tm14p`). *Against:* told to more than one, once.
+
+51. **A leg on a published edition that was deleted is undetermined,** and nothing newly cites that edition (`mtb4xp`, `t5sg25`). `slice/publication` still holds the letters it froze, and they aren't counted: nobody can check what they stood on, and the leg would go on saying what the edition may not. The member cites the later edition, or the question itself. *Against:* a finding that needs that leg reads undetermined until somebody acts, though its letter is known. Counting the leg for nothing could make the finding read stronger.
+52. **An edition an order withholds counts, unless what is withheld is the whole edition, its text, that finding or its strength;** then it is undetermined (`t5w5rx`). `EditionStanding.withheld` says which. *Against:* an order on one field may take a team's letter away.
+53. **Published stays published:** a question whose only edition was withdrawn or deleted is still never set aside, and is reopened before it is divided (`ddfese`). *Against:* as 25.
+54. **What moved under a leg is said with when,** and "not known when" where its owner can't tell. A move there and back between two readings may go unseen where no date is kept. *Against:* a member may miss one; nothing reads better for it.
+55. **A question cited is remembered as it then read,** so that "it reads weaker since" can be said (`zj8j2j`). *Against:* a second letter stands on the leg, labeled with its day.
+56. **A law superseded, a duty revised, withdrawn or since met is said beside the leg.** Only a withdrawn duty changes what counts: undetermined. *Against:* a finding on a repealed law keeps its letter, with that said.
+57. **A document that a member tied to a question as its subject can't be limited to other projects afterward** while that question is seen outside them (`72kdx3`): its passages earn their connection by it. *Against:* the member unties it first, or can't limit it.
+58. **A lawful demand of a kind no active profile lists is no ground for expunging** (`9vk4q9`, item 350 (b)). *Against:* a team with no profile has the other three grounds.
+59. **How surely a payment's parties are known isn't a connection.** A calculation earns none by itself (43), and the D a member may state is the lowest letter, so the parties' letter would never change it. The calculation's own page shows it. *Against:* a member who reads the leg alone isn't told that a payee is uncertain.
 
 ### Truly Bob's
 None found. The conflict in 25 and the reading in 19 are the two nearest; both take the more protective side, and both can be widened later without touching what is kept.
@@ -82,47 +92,62 @@ None found. The conflict in 25 and the reading in 19 are the two nearest; both t
 13. **No consumer for waits:** an item is worked out from the day when read. `m7q03v` lists them on the alarm.
 14. **Ids are opaque with no slug,** since a gap or a word would tell of a private question. *Against:* ids nobody can read.
 15. **An expunged version is emptied, its name kept as its key while another is derived from it,** since `slice/basis` refuses a version whose origin is not held; an emptied row reads (probed). *Against:* a name that itself may not be held takes its descendants with it.
-16. **`chainOf` marks each part seen or not,** in place of one flag. *Against:* every reader of it must honor the marks.
+16. **`chainOf` marks each part seen or not,** in place of one flag. *Against:* every reader of it must honor the marks. `basesHeld` and `flagOf` do the same; who changed the live basis last, and when, `basesHeld` says as the caller's own history does.
+17. **A condition is a code, an instant and an opaque move,** and `slice/understanding` makes a cause's id from the move. *Against:* where no owner keeps a date, the move is made from what stands now.
+18. **The record's flag is read and cleared here** (`flagOf`, `settleFlag`), since only a type's owner may. The record's note is understanding's id of the act, never the member's words, so an expunging there reaches all of them. *Against:* the record's own history says less.
+19. **Clearing takes the stamp of the flag that was read,** and refuses if another event came. *Against:* understanding may have to read twice.
+20. **Legs of a question another package opens are judged before its transaction** (`readyLegs`): an occurrence and a passage's connection are read by waiting, and a transaction can't wait. What is retired, withdrawn, out of use or limited since is judged again inside. *Against:* two calls for one act.
+21. **Within another package's transaction** an occurrence is judged by its obligation alone (`obligationOf`), and the answer leaves out what has become of the legs (`ConclusionMade`). *Against:* `readQuestion` must be asked for the rest. The first contract promised both at once, which couldn't be kept.
+22. **`projectsDrawing` gives each project's drawing,** in place of its id alone, and a feed of its own (`drawingsMovedAfter`) says that one changed, never whose. In `questionsChangedAfter` it would have marked another project's review copy as changed, and so told of a hidden project (`m3nb22`). *Against:* its holder is trusted with hidden projects' conclusions; it was with the projects already.
+23. **The questions asked in a project are a filter of `questions`,** not an op of their own.
+24. **A move of one edition flags every question that cites the case,** since an edge of the record names a case and no edition. `flagOf` says which edition moved and how, and gives the legs on it alone. *Against:* a question citing another edition is flagged too, and a member closes that (`understanding.md`, 47). A row of this package's own for each edition cited would be exact, at the price of one more kind of id in the record.
 
 ## What other packages must offer or change
 
-**Blocks part of the implementation**
-- **`kernel/authority`**: whether a project is hidden and nobody but its creator ever joined, read synchronously with no caller (`OwnMatterReader`). `rescueProject` judges it already; nothing offers it.
-- **`kernel/record`**: `cascade` takes a source held where the hold is, or a row. A published edition is a bundle of the published scope, so a question can't be flagged for one withdrawn or superseded. It needs a source in another team-wide scope that the caller sees.
-- **`substrate/obligations`**: one occurrence by its key, with the letters of its trigger's date and of its source's text. `occurrencesOf` gives a window and no letter, so an occurrence leg reads undetermined.
-- **`substrate/ties`**: one connection by id, as `content.md` asks. Until then a passage earns nothing through a document tied to the question.
+**Done since the first round:** `ownMatterReader` (`kernel/authority`); a cascade from another team-wide scope (`kernel/record`); `frontMatterCarries` (`kernel/grammar`); `occurrenceAt` (`substrate/obligations`), with `obligationOf`, both by its handle, which the root gives (`InquiryStart.obligations`); `connectionFrom` (`substrate/ties`), asked through content's `portionEarns`; the comments of `kernel/credentials` and `slice/bias`; the code of `intake/sources` (`restsOf`, `sameGiver`).
+
+**What still blocks the code**
+
+| Package | What | For |
+|---|---|---|
+| `slice/content` | its code | passages, what they earn, newer copies: most of the package |
+| `intake/acquisition`, `intake/file-safety` | their code, which content rests on; `interpretCited` | the same, and `inquiry-citations` |
+
+Nothing else does. Until then these can be written, over a stand-in for content: asking, waits, versions, division, conclusions, sight, the record's flag, the feed, and legs on questions, laws, calculations, occurrences and editions.
+
+**Blocks one promise each, and not the start**
+
+| Package | Change | For |
+|---|---|---|
+| `slice/basis` | A withheld source's document keeps its letter where a recorded fact shows it to be genuine; a new fact in `LegFacts`, and in step 2 of the method (`qbvmsv`; `case-preparation.md` asks it too, and says that the package recording the fact is still to be named) | `strengthOf` as published, `chainOf` for the public. Until then it is always lowered |
+| `slice/content` | the notice the law attaches to a register's row, beside a piece's words (`registers.md`) | `NarrowerPart.words` shows such words, and has no place for it until content says it |
 
 **Smaller**
-- **`kernel/grammar`**: say whether a text can be carried (item 318 (a)), for `text_malformed`.
 - **`slice/basis`**: `BasisVersion`'s comment says a machine's version may stand in the document as a suggestion; here only once a member moved it. No change of type.
-- **`kernel/credentials`**: `QuestionCheck` answers `false` for a limited question; its comment says "a question that member can see".
-- **`slice/bias`**: `3ez2qf`'s answer (32) for its comment on `registerWorkProducts`.
+- **`slice/import`**: `acceptedFindings` says since when (made in its contract).
+- **`substrate/analysis`, `norms`, `obligations`**: nothing. When an input changed is in `staleSince`, when a norm was superseded in its successor, when a duty was withdrawn or revised in the obligation.
 
 **What the packages above do**
 - `slice/projects`: feeds `receiveDrawings`; reads `versionStanding`, `chainOf` with its own stances, `questionsChangedAfter`; calls `acceptOwnVersion` and then writes its conclusion with the digest; applies its lens to its own reading; joins `purposeWordsReader`; registers findings as bias' work products.
-- `slice/contradiction`: `bindQuestionOpener` with `concludesItself`; its resolution is its own record, landing with `concludeFor`.
-- `slice/understanding`: causes from `LegCondition`, `restingOn` and the record's feed; opens a question from a proposal with `openFor`; `personsNamedIn` for aspirations. It sends no notice of a newer copy.
+- `slice/contradiction`: `bindQuestionOpener` with `concludesItself`; `readyLegs`, then `openFor` with both sides; `basesHeld` for its index, `projectsDrawing` for two projects' conclusions, `drawingsMovedAfter` and `questionsChangedAfter`; its resolution is its own record, landing with `concludeFor`.
+- `slice/understanding`: causes from `LegCondition`, `LegShown.cited`, `flagOf` and the record's feed; `basesHeld` in the scheduler's call; clears the flag with `settleFlag`; opens a question from a proposal with `openFor`; `personsNamedIn` for aspirations. It sends no notice of a newer copy.
 - `slice/steps`: `projectsDrawing` to address a find; `personsNamedIn`. `slice/import`: `registerAcceptedFindings`.
-- `slice/case-preparation`: `chainOf` for the public with the credits chosen, `FindingResolved`, `HunchHeld` for the refusal of `h3n85m`; keeps exclusions.
+- `slice/case-preparation`: `chainOf` for the public with the credits chosen, `FindingResolved`, `HunchHeld` for the refusal of `h3n85m`. `slice/case-drafts` keeps exclusions.
 - `slice/find`: `findIn` over questions; the letters it filters by are not a reading of strength.
 - `slice/assistant`: `surfaceQuestion`, `suggestVersion`; its gatherings ask `personTied`.
 - The holds' package: follows `questionsExpungedUnderHold`.
-- The root: `citedReader` to content, `questionCheck` to credentials, `purposeWordsReader` to acquisition.
+- The root: names this package in `CaptureStart.resting` and gives capture `restingReader`; gives `demandKinds`; `citedReader` to content, `questionCheck` to credentials, `purposeWordsReader` to acquisition.
 
 ## Provisional
 
-- **`qenzjckx1`** (`qbvmsv`): a withheld source at D; the arithmetic is `slice/basis`', nothing here fixes it.
-- **`q8hrb1sck`, `qe69t5mq5`**: published editions; nothing here changes one.
 - **`hztfsv`** (open): a hunch here is a member's leg. A suggestion is labeled the machine's and is never called a hunch.
 - **`9pg3jy`** (open): the absence of a reply is no leg kind here. **`ab390r`, `ft2rjk`** (open): wait for use.
 - **`pksm4g`, `jhfs3f`**: provisional entries `receiveDrawings` follows.
 
 ## Technical questions
 
-- **T1. `ddfese` and `z7fmf4`** disagree on setting down after reopening. *Recommend, and written:* 25; "set down" leaves `ddfese`'s list.
-- **T2. `ws55pr` and `m9mq7p`** name one exception to the team's sight. *Recommend, and written:* add the assistant's surfaced question (19): "A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team." To fold before the build.
-- **T3. `8tt2jx`** says "the rest of the machine is not written out". *Recommend:* the moves of `INQUIRY_TYPES`.
-- **T4. `3ez2qf`** can be closed by 32, **`1kn3nb`** by 30.
-- **T5. Links.** `660qhs` (narrowing), `07z04q`, `x3v5c1`, `ge2m5x`, `rmtb4v`, `fa7ast`, `hn6nna` and `sfza3r` to this package; `3ms3r3` to `slice/understanding` too; `5nkyb7`'s project half to `slice/projects` alone.
-- **T6. `hn6nna`** gives no figure. *Recommend:* thirty days, the old default, chosen and not measured.
+T1 to T6 are folded (item 340).
+
+- **T8. `z7fmf4`, `ddfese`**: neither says what holds once the only edition was deleted. *Read:* 53.
+- **T9. `sxt8qr`, `mtb4xp`**: no entry says what a leg on a deleted edition counts for. *Recommend:* fold 51 beside `t5sg25`: "A leg on an edition since deleted is undetermined until a member cites something else."
 - **T7. `gse9ge`** says a leg is withdrawn "by an authored new version of its basis". *Read:* the live basis changes, kept in history; a frozen version is rejected.

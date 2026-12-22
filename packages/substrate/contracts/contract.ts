@@ -556,13 +556,16 @@ export type DebtServiceRow = {
 
 /** A debt instrument's debt-service schedule: its rows in date order, and, apart from them, each money fact of kind debt
  *  the call may see that no known date places in one, with why: it concerns no dated event the call may see
- *  (`no_dated_event`), or the event that dates it is put off and its new day not known (`event_put_off`,
- *  `substrate/time`'s `Event.putOff`). Its amount is still owed, and is in no row's sum. */
+ *  (`no_dated_event`), or the event that dates it is put off and its new day not known (`event_put_off`), or
+ *  canceled (`event_canceled`; `substrate/time`'s `dateGiven`). Its amount is still owed, and is in no row's sum. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 export type DebtService = {
   readonly rows: readonly DebtServiceRow[];
-  readonly undated: readonly { readonly fact: Id<string>; readonly why: "no_dated_event" | "event_put_off" }[];
+  readonly undated: readonly {
+    readonly fact: Id<string>;
+    readonly why: "no_dated_event" | "event_put_off" | "event_canceled";
+  }[];
 };
 
 /** The read of money facts over a contract, which `substrate/money` offers: committed and paid; and, for a debt

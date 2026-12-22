@@ -24,7 +24,7 @@ export const INSTANCE_NAME: PackageName = settled(parsePackageName("@civicsmith/
 
 /** The version every write of this package names. Raised with every change to what the package writes. */
 // canon:m86wyg — A write names the version of the component that produced it
-export const INSTANCE_VERSION = "1.2.0";
+export const INSTANCE_VERSION = "1.3.0";
 
 // The one slot the producing team is written to. The op refuses a second team; the slot's key refuses, besides, any
 // row that differs from the one held.
@@ -132,11 +132,33 @@ export const DESCRIPTIONS_TABLE: TableDeclaration = settled(
   "the team descriptions' table",
 );
 
+// Each default bar an administrator set, numbered from 1, with why and when; one with neither letter withdraws it.
+// canon:pzvntd — Declare the evidence bar for a project; set the team's default
+export const BARS_TABLE: TableDeclaration = settled(
+  declareTable({
+    name: "team_default_bars",
+    mode: "append-only",
+    key: ["step"],
+    purge: "exempt",
+    exportClass: "exported",
+    bundleColumn: null,
+    migrations: [
+      {
+        step: 1,
+        statements: (t) => [
+          sql`CREATE TABLE ${t} (step INTEGER NOT NULL, capture TEXT, connection TEXT, reason TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL)`,
+        ],
+      },
+    ],
+  }),
+  "the default bars' table",
+);
+
 /** What instance declares to the store and to ops. It mints no id and reads no other package's tables or ops. */
 export const INSTANCE_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   name: INSTANCE_NAME,
   scope: "head",
-  tables: Object.freeze([TEAM_TABLE, PROFILES_TABLE, ZONES_TABLE, FISCAL_YEARS_TABLE, DESCRIPTIONS_TABLE]),
+  tables: Object.freeze([TEAM_TABLE, PROFILES_TABLE, ZONES_TABLE, FISCAL_YEARS_TABLE, DESCRIPTIONS_TABLE, BARS_TABLE]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([]),
 });
@@ -151,6 +173,7 @@ export const INSTANCE_READINGS: OwnerReadings = Object.freeze({
     [ZONES_TABLE.name]: SAYS_NOTHING,
     [FISCAL_YEARS_TABLE.name]: SAYS_NOTHING,
     [DESCRIPTIONS_TABLE.name]: SAYS_NOTHING,
+    [BARS_TABLE.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

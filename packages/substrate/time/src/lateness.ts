@@ -7,7 +7,16 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, EntityId, Page } from "@civicsmith/substrate-entities";
 import type { Event, LateStageAsked, LateStageCase, LateStageCount, LateStageMeasure } from "../contract.ts";
-import { attestationSeen, deriveWhen, entityHeld, eventIdOf, eventView, seenStanding, standing } from "./events.ts";
+import {
+  attestationSeen,
+  dateGiven,
+  deriveWhen,
+  entityHeld,
+  eventIdOf,
+  eventView,
+  seenStanding,
+  standing,
+} from "./events.ts";
 import { OpenToTeam } from "./open-to-team.ts";
 import { accept, refuse } from "./outcome.ts";
 import { definition, followed, latestOf, stageDue } from "./progressions.ts";
@@ -104,11 +113,14 @@ const publishedOn = (state: OpenToTeam, document: string): Days =>
   );
 
 /** The days an event may have fallen on, by the attestation that governs among those open to the whole team, so that
- *  one resting on a restricted document moves nothing. */
+ *  one resting on a restricted document moves nothing; no day where it was put off or canceled. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:m3nb22 — A count is a disclosure
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
-const heldOn = (state: OpenToTeam, event: Event): Days =>
-  daysOf(state, deriveWhen(state, null, event.id, new Set(event.attestations.map((one) => one.id))).when);
+function heldOn(state: OpenToTeam, event: Event): Days {
+  const { when } = deriveWhen(state, null, event.id, new Set(event.attestations.map((one) => one.id)));
+  return daysOf(state, dateGiven({ ...event, when }) as DateTime | null);
+}
 
 /** Something placed in the late stage: the days it may have appeared on, and what it is said to belong to. */
 type Later = { readonly item: string; readonly on: Days; readonly of: ReadonlySet<string> };
@@ -159,9 +171,8 @@ function laterOf(
   return { item: event, on: heldOn(state, view), of: new Set(named) };
 }
 
-/** One thing the late stage was owed for: the days it may have fallen on, whether it was put off from them, and what
- *  belongs to it of the late stage. */
-type Case = { readonly days: Days; readonly putOff: boolean; readonly later: Map<string, Later> };
+/** One thing the late stage was owed for: the days it may have fallen on, and what belongs to it of the late stage. */
+type Case = { readonly days: Days; readonly later: Map<string, Later> };
 
 /** The latest day a stage may be met on without being late, counted from a day on the local calendar. */
 function lastDay(state: TimeState, from: string, days: number): string | null {
@@ -173,15 +184,15 @@ function lastDay(state: TimeState, from: string, days: number): string | null {
 
 /** Whether a case bears lateness out: late where everything belonging to it appeared, on every reading of its dates,
  *  after the last day; on time where anything appeared by then; else it cannot be told, as where nothing was placed,
- *  which says that the team placed nothing and never that nothing appeared, or as for a meeting put off, whose day may
- *  be the old one. What is dated before the case itself settles nothing. */
+ *  which says that the team placed nothing and never that nothing appeared, or as for a meeting put off, whose new day
+ *  is not known. What is dated before the case itself settles nothing. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:25jh66 — Comparison is three-valued: before, after or undetermined
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:r6qz6p — A statement of absence names the search level it was found at
 function bears(state: TimeState, one: Case, asked: Judged, today: string): LateStageCase["bears"] {
   const { first, last } = one.days;
-  if (one.putOff || first === null || last === null) return "undetermined";
+  if (first === null || last === null) return "undetermined";
   if (asked.since !== null && first < asked.since) return "undetermined";
   const soonest = lastDay(state, first, asked.days);
   const latest = lastDay(state, last, asked.days);
@@ -233,7 +244,7 @@ function casesOf(from: TimeState, ctx: CallContext, asked: Judged, asOf: Instant
         view?.status === "canceled" ||
         (days.first !== null && days.first > now) ||
         (asked.since !== null && days.last !== null && days.last < asked.since);
-      cases.set(id, outside ? null : { days, putOff: view?.putOff === true, later: new Map() });
+      cases.set(id, outside ? null : { days, later: new Map() });
       if (!outside) counted += 1;
       if (counted > LATE_STAGE_CASES_MAX) return null;
     }

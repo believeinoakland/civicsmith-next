@@ -2,22 +2,31 @@
 // provider's account. The main program names a connection and asks for a call; the keyholder adds the token, calls only
 // the addresses its provider's row fixes, and streams the answer back. A token comes to it from the provider's own
 // sign-in or from the browser of the person who enters it, at an address of the keyholder's own, and never through the
-// main program. A provider is a row of data. By the same address it takes two keys that no connection holds: an API key
-// for the installation's gateway, which it puts in Cloudflare's store and keeps nowhere; and the key of one test of an
-// AI, which it holds for that test alone and adds to the tester's calls. This module is what the main program imports,
-// and the AI tester's Worker for its own door: the rows, the requests and answers, and typed clients over the bindings
-// they hold. It never reaches the program itself, whose entry is `src/worker.ts`, read by the bundler alone. Every
-// refusal is a returned code, and nothing here carries a sentence a person reads.
+// main program. A provider is a row of data, and so is each door where one takes a key. By the same address it takes
+// two keys that no connection holds: an API key for the installation's gateway, which it puts in Cloudflare's store and
+// keeps nowhere; and the key of one test of an AI, which it holds for that test alone and adds to the tester's calls.
+// Where a provider has a program of its own, the keyholder starts and runs it for each member's sign-in, by the code of
+// `fleet/provider-programs`, which it bundles; it keeps that sign-in between the program's runs, takes the code its
+// page gave, and is the program's one way to its provider. This module is what the main program imports, and the AI
+// tester's Worker for its own door: the rows, the requests and answers, and typed clients over the bindings they hold.
+// What the main program asks of the providers' programs has its client in `fleet/provider-programs`. It never reaches
+// the program itself, whose entry is `src/worker.ts`, read by the bundler alone. Every refusal is a returned code, and
+// nothing here carries a sentence a person reads.
 
+import type { GiveForm } from "@civicsmith/fleet-provider-programs";
 import { keyholder as keyholderImpl } from "./src/client.ts";
 import { workerConfiguration as workerConfigurationImpl } from "./src/configuration.ts";
+import { keyDoors as keyDoorsImpl } from "./src/key-doors.ts";
 import { keyholderLimits as keyholderLimitsImpl } from "./src/limits.ts";
 import { providers as providersImpl } from "./src/providers.ts";
 import { testCalls as testCallsImpl } from "./src/test-client.ts";
 
+export type { GiveForm };
+
 // ---- what a person is told first ----
 
-/** What whoever connects through the keyholder is told before they do. */
+/** What whoever connects by the keyholder is told before they do, whether it holds their token or runs their provider's
+ *  own program. */
 export type KeyholderLimit =
   /** The keyholder is software Civicsmith wrote. */
   | "written-by-civicsmith"
@@ -56,8 +65,15 @@ export type StorePlace = Named<"place">;
  *  small letters, digits, `-` or `_`. */
 export type GatewayProvider = Named<"gateway-provider">;
 
+/** A door's id, as its row has it. */
+export type KeyDoorId = Named<"key-door">;
+
 /** The name of one test of an AI, new for each: 1 to 128 letters, digits, `-` or `_`. */
 export type TestName = Named<"test">;
+
+/** The name of a member's sign-in in a provider's own program, as `SignInId` of `fleet/provider-programs` names it: 1 to
+ *  128 letters, digits, `-` or `_`. */
+export type ProgramSignInName = Named<"program-sign-in">;
 
 // ---- the providers ----
 
@@ -142,6 +158,46 @@ export type ProviderRow = {
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const providers: readonly ProviderRow[] = providersImpl;
 
+// ---- where a key is taken ----
+
+/** A form in which an AI is asked, by the name of the adapter that writes it: OpenAI's Responses, the chat completions
+ *  that most hosts take, or Anthropic's Messages. */
+export type CallForm = "openai-responses" | "openai-chat" | "anthropic-messages";
+
+/** Where a provider takes an API key, as data, by which a call made under that key is addressed through the gateway. No
+ *  key passes by a door here: `beginKey` puts it in the gateway's store under `gateway`, and the gateway adds it.
+ *
+ *  - `gateway` is the provider as the gateway names it, in its addresses and in its store.
+ *  - `custom` is what the account's gateway is told of a provider it doesn't know by itself, `null` for one it does. The
+ *    installation tells it before a key is given for the door.
+ *  - `forms` are the forms the provider takes there: each with its path after the gateway's own address for the
+ *    provider, and the field that bounds the tokens an answer may take. In the chat form, where providers name it in two
+ *    ways, it is the one the provider's pages give, `null` where they give none, so an answer there has no bound; in the
+ *    other two it is the form's own. What a provider counts under it is the provider's: xAI's leaves out what the AI
+ *    reasons, so an answer there may take more than was allowed it.
+ *  - `conversation` is the header in which the provider requires a steady name for each conversation, `null` for one that
+ *    doesn't.
+ *
+ *  A provider with a second address for another kind of account has a door for each. Every door is as the provider's
+ *  pages and the gateway's say, and none was tried with a key: the first call by one is what proves it. */
+export type KeyDoor = {
+  readonly id: KeyDoorId;
+  readonly gateway: GatewayProvider;
+  readonly custom: { readonly slug: string; readonly name: string; readonly base: string } | null;
+  readonly forms: readonly {
+    readonly form: CallForm;
+    readonly path: string;
+    readonly bound: "max_output_tokens" | "max_tokens" | "max_completion_tokens" | null;
+  }[];
+  readonly conversation: string | null;
+};
+
+/** The doors this build knows. One is added by a row. A row says how a key is used there, and not whether a kind of
+ *  account may be: that is for the list of AIs, which names the door of each plan it offers by key. */
+// canon:69w1v3 — The assistant supports several AI providers, chosen by team, project and member; Anthropic is one of them
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+export const keyDoors: readonly KeyDoor[] = keyDoorsImpl;
+
 // ---- a connection ----
 
 /** The connection's name is not in the form `ConnectionName` has. */
@@ -187,17 +243,6 @@ export type WayNotOffered = "way-not-offered";
 export type NotRegistered = "not-registered";
 /** The connection holds another provider's token. Another account is another connection. */
 export type OtherProvider = "other-provider";
-
-/** The form by which a person's own browser hands a secret to the keyholder: sent by `POST` to `action`, as a plain
- *  form, with the ticket under one name and then what the person gives under the other. The main program draws it, the
- *  ticket's field first, and never receives it. The ticket lets one thing be given to one connection, one place in the
- *  store or one test, once; it opens nothing. */
-export type GiveForm = {
-  readonly action: string;
-  readonly ticket: string;
-  readonly ticketField: string;
-  readonly givenField: string;
-};
 
 /** A connection begun, which lapses at `lapsesAt`.
  *
@@ -374,6 +419,17 @@ export type TestCallsBinding = { fetch(request: Request): Promise<Response> };
 /** The door behind `binding`. A tester with none has no keyholder: every method then answers `keyholder-absent`. */
 export const testCalls: (binding: TestCallsBinding | null | undefined) => TestCalls = testCallsImpl;
 
+// ---- the sign-ins in providers' own programs ----
+
+/** What the browser brings to the main program, in the address's query, once a code was sent by the form of a sign-in in
+ *  a provider's own program: the sign-in, and that it was `given` or a `refused` code. It is no proof that a code is
+ *  there, since anyone may write an address: finishing the sign-in tells. `token-malformed` here is a code that is not 1
+ *  to 8,192 letters, digits or signs of ASCII with no space between them. */
+export type ProgramReturned = { readonly signIn: ProgramSignInName } & (
+  | { readonly given: "true" }
+  | { readonly refused: Extract<GiveCode, "ticket-unknown" | "ticket-lapsed" | "token-malformed"> }
+);
+
 // ---- calling ----
 
 /** A call: the connection whose token pays, a route by its name in the provider's row, and the request's body as JSON
@@ -421,6 +477,7 @@ export type SettingName =
   | "KEY_STORE"
   | "KEY_STORE_TOKEN"
   | "PLACES"
+  | "PROGRAM_SIGN_INS"
   | "REGISTRATIONS"
   | "RETURN_TO"
   | "SEALING_KEY"
@@ -583,12 +640,25 @@ export type KeyStoreAt = { readonly account: string; readonly gateway: string; r
  *  `version`, the build. `keyStore` and `keyStoreToken` are given both or neither: with neither, no key is put in the
  *  gateway's store and all else works.
  *
- *  `connections` binds the Durable Object class `connectionClass`, `testKeys` the class `testKeyClass`, and `places`
- *  the class `placeClass`, which stores nothing and sees that a place is given one key at a time. The main program's
- *  binding names the entrypoint `entrypoint`, and the AI tester's `testerEntrypoint`; nothing outside the account can
- *  reach either, and the public address reaches only what a browser brings. `invocationLogs` is off, since the
- *  platform's own log of requests would keep the addresses browsers return to. `compatibilityFlags` are set, so that a
- *  name in the team's own zone is called as anyone would call it, and not at the server behind it.
+ *  `connections` binds the Durable Object class `connectionClass`, `testKeys` the class `testKeyClass`, `places` the
+ *  class `placeClass`, which stores nothing and sees that a place is given one key at a time, and `programSignIns` the
+ *  class `programSignInClass`. The main program's binding, and that of the assistant's worker, name the entrypoint
+ *  `entrypoint`, which answers this package's client and that of `fleet/provider-programs`; the AI tester's names
+ *  `testerEntrypoint`. Every class named here is bound to the keyholder and to no other program of the account: an
+ *  object takes what reaches it as checked already, so whoever had such a binding could start a container. Nothing
+ *  outside the account can reach either entrypoint, and the public address reaches only what a browser brings.
+ *
+ *  Providers' own programs run where `programs` is given, a JSON object of each installed program's version; without it
+ *  none is offered and all else works. `programContainers` then binds the class `programContainerClass`, which has a
+ *  container application as `containers` says: of the scheduling policy named, with an image under each installed
+ *  program's name, and with the shell that whoever controls the account may open in a container (`ssh`) turned off,
+ *  which the platform else leaves on. No binding names the door the containers are given: the keyholder makes it from
+ *  its own entrypoint, which takes a `compatibilityDate` of `2025-11-17` or later, and from `2026-04-01` a container
+ *  sees no process of the machine's but its own.
+ *
+ *  `invocationLogs` is off, since the platform's own log of requests would keep the addresses browsers return to.
+ *  `compatibilityFlags` are set, so that a name in the team's own zone is called as anyone would call it, and not at the
+ *  server behind it.
  *
  *  `keyStoreToken` is a token of the account's own (not a person's) with two permissions, the least Cloudflare has for
  *  this: `Individual AI Gateway Write` for the one gateway `keyStore` names, and `Secrets Store Write`, which cannot be
@@ -601,7 +671,8 @@ export type KeyStoreAt = { readonly account: string; readonly gateway: string; r
  *  What Cloudflare's secrets do here, and do not. They keep the sealing key: encrypted, shown to nobody once set, given
  *  only to this program. They keep a pasted API key, which the gateway itself adds to each call. They cannot keep the
  *  tokens of connections: each secret is bound to a program by a deployment, and the account's store holds 100, while
- *  these tokens are one for each person and some change every hour; nor a test's key, which the tester could then read.
+ *  these tokens are one for each person and some change every hour; nor a test's key, which the tester could then read;
+ *  nor the files a provider's own program keeps its sign-in in, which it writes anew as it renews it.
  *  So each is kept sealed under that key in the keyholder's own storage, and is in the open only in its memory, while it
  *  is used. Whoever can deploy to the account could deploy a program that is given the key: that is the second of
  *  `keyholderLimits`. With the key changed or lost no token opens, and each account is connected again. An erased token
@@ -615,6 +686,12 @@ export type WorkerConfiguration = {
   readonly testKeyClass: string;
   readonly places: "PLACES";
   readonly placeClass: string;
+  readonly programSignIns: "PROGRAM_SIGN_INS";
+  readonly programSignInClass: string;
+  readonly programs: "PROGRAMS";
+  readonly programContainers: "PROGRAM_CONTAINERS";
+  readonly programContainerClass: string;
+  readonly containers: { readonly schedulingPolicy: "durable-object"; readonly ssh: false };
   readonly sealingKey: "SEALING_KEY";
   readonly clientSecrets: "CLIENT_SECRETS";
   readonly address: "ADDRESS";
@@ -625,6 +702,7 @@ export type WorkerConfiguration = {
   readonly keyStoreToken: "KEY_STORE_TOKEN";
   readonly version: "VERSION";
   readonly invocationLogs: false;
+  readonly compatibilityDate: string;
   readonly compatibilityFlags: readonly string[];
 };
 

@@ -1,15 +1,38 @@
-// The program's entry, read by the bundler alone. It has three doors. The main program reaches `MainProgram` through its
-// binding and the AI tester `Tester` through its own, and nothing outside the account can reach either. The public
-// address reaches the default export, which takes only what a browser brings. `Connection` is each connection's own
-// object, `TestKey` that of each test's key, and `Place` that of each place in the gateway's store.
+// The program's entry, read by the bundler alone. It has four doors. The main program and the assistant's worker reach
+// `MainProgram` through their bindings, the AI tester `Tester` through its own, and a provider's own program in its
+// container `ProgramDoor`; nothing outside the account can reach any of them. The public address reaches the default
+// export, which takes only what a browser brings. `Connection` is each connection's own object, `TestKey` that of each test's key, and
+// `Place` that of each place in the gateway's store. A sign-in in a provider's own program has two: `ProgramSignIn` keeps
+// it, and `ProgramContainer` has the container the program runs in.
 
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
-import type { ConnectionName, ProviderId, Receipt, TestCredential, TestName, TokenWay } from "../contract.ts";
+import { answerPrograms, type ProgramRun, programRun, programsHost } from "@civicsmith/fleet-provider-programs";
+import type {
+  ConnectionName,
+  ProgramSignInName,
+  ProviderId,
+  Receipt,
+  TestCredential,
+  TestName,
+  TokenWay,
+} from "../contract.ts";
 import { answerBrowser } from "./browser.ts";
 import { connectionOver } from "./connection.ts";
-import type { Brought, ConnectionObject, Deps, Installed, Outside, PlaceObject, TestKeyObject } from "./deps.ts";
+import type {
+  Brought,
+  ConnectionObject,
+  Deps,
+  Installed,
+  Outside,
+  PlaceObject,
+  ProgramSignInObject,
+  TestKeyObject,
+} from "./deps.ts";
 import { placeOver } from "./key-store.ts";
+import { machineOf } from "./machine.ts";
 import { answerMainProgram } from "./main-program.ts";
+import { answerProgram, keepingOver } from "./program-door.ts";
+import { programSignInOver } from "./program-sign-in.ts";
 import { providers } from "./providers.ts";
 import type { Bytes } from "./seal.ts";
 import { type GivenSettings, settingsOf } from "./settings.ts";
@@ -22,8 +45,24 @@ export type Env = GivenSettings & {
   readonly CONNECTIONS?: DurableObjectNamespace<Connection>;
   readonly TEST_KEYS?: DurableObjectNamespace<TestKey>;
   readonly PLACES?: DurableObjectNamespace<Place>;
+  readonly PROGRAM_SIGN_INS?: DurableObjectNamespace<ProgramSignIn>;
+  readonly PROGRAM_CONTAINERS?: DurableObjectNamespace<ProgramContainer>;
+  /** The providers' own programs whose images were installed, as a JSON object of each one's version. */
+  readonly PROGRAMS?: string;
   readonly VERSION?: string;
 };
+
+declare global {
+  namespace Cloudflare {
+    /** What gives `ctx.exports` its type. */
+    interface GlobalProps {
+      mainModule: typeof import("./worker.ts");
+    }
+  }
+}
+
+/** The object asked whether the class was given containers. No sign-in has this name, and nothing is kept under it. */
+const NO_SIGN_IN = "no-sign-in";
 
 const random = (length: number): Bytes => crypto.getRandomValues(new Uint8Array(length));
 
@@ -34,8 +73,10 @@ const outside: Outside = {
 };
 
 function depsOf(env: Env): Deps {
-  const { CONNECTIONS, TEST_KEYS, PLACES } = env;
-  const lacking = (["CONNECTIONS", "TEST_KEYS", "PLACES"] as const).find((name) => env[name] === undefined);
+  const { CONNECTIONS, TEST_KEYS, PLACES, PROGRAM_SIGN_INS } = env;
+  const lacking = (["CONNECTIONS", "TEST_KEYS", "PLACES", "PROGRAM_SIGN_INS"] as const).find(
+    (name) => env[name] === undefined,
+  );
   const installed: Installed =
     lacking === undefined ? settingsOf(env, random) : { ok: false, code: "not-installed", setting: lacking };
   return {
@@ -54,15 +95,38 @@ function depsOf(env: Env): Deps {
       if (PLACES === undefined) throw new Error("no place is reached before the settings are checked");
       return PLACES.get(PLACES.idFromName(name)) as unknown as PlaceObject;
     },
+    programSignIn(name) {
+      if (PROGRAM_SIGN_INS === undefined) throw new Error("no sign-in is reached before the settings are checked");
+      return PROGRAM_SIGN_INS.get(PROGRAM_SIGN_INS.idFromName(name)) as unknown as ProgramSignInObject;
+    },
     ...outside,
   };
 }
 
-/** The main program's door. */
+/** What is asked of providers' own programs, answered by the package that runs them. */
+function answerForPrograms(env: Env, request: Request): Promise<Response> {
+  const { PROGRAM_CONTAINERS: containers, PROGRAMS, VERSION } = env;
+  return answerPrograms(
+    {
+      build: VERSION || null,
+      whole: async () =>
+        containers !== undefined && depsOf(env).installed.ok && (await containers.getByName(NO_SIGN_IN).hasContainer()),
+      programs: PROGRAMS,
+      random,
+      reach: containers === undefined ? null : (signIn, asked) => containers.getByName(signIn).fetch(asked),
+    },
+    request,
+  );
+}
+
+/** The door of the main program and the assistant's worker: each has one binding, which carries the requests of two
+ *  clients, the keyholder's own and that of providers' own programs. */
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export class MainProgram extends WorkerEntrypoint<Env> {
   override fetch(request: Request): Promise<Response> {
-    return answerMainProgram(depsOf(this.env), request);
+    return new URL(request.url).hostname === programsHost
+      ? answerForPrograms(this.env, request)
+      : answerMainProgram(depsOf(this.env), request);
   }
 }
 
@@ -70,6 +134,14 @@ export class MainProgram extends WorkerEntrypoint<Env> {
 export class Tester extends WorkerEntrypoint<Env> {
   override fetch(request: Request): Promise<Response> {
     return answerTester(depsOf(this.env), request);
+  }
+}
+
+/** The door of a provider's own program, given to its container by the object that started it, which names the program in
+ *  `props`: nothing in the container can. */
+export class ProgramDoor extends WorkerEntrypoint<Env, { readonly program: string }> {
+  override fetch(request: Request): Promise<Response> {
+    return answerProgram(depsOf(this.env), this.ctx.props.program, request);
   }
 }
 
@@ -157,6 +229,80 @@ export class Place extends DurableObject<Env> implements PlaceObject {
 
   give(ticket: Fields, key: string) {
     return this.#place.give(ticket, key);
+  }
+}
+
+/** The object of one sign-in in a provider's own program. It is reached only through this program's own doors, and
+ *  answers no file and no code opened. */
+export class ProgramSignIn extends DurableObject<Env> implements ProgramSignInObject {
+  readonly #kept: ReturnType<typeof programSignInOver>;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    const installed = settingsOf(env, random);
+    if (!installed.ok) throw new Error(`a program's sign-in was reached without ${installed.setting}`);
+    this.#kept = programSignInOver(ctx.storage, { sealer: installed.settings.sealer, now: outside.now });
+  }
+
+  begin(signIn: ProgramSignInName, owner: string, takesCode: boolean) {
+    return this.#kept.begin(signIn, owner, takesCode);
+  }
+  give(signIn: ProgramSignInName, ticket: string, code: string) {
+    return this.#kept.give(signIn, ticket, code);
+  }
+  state() {
+    return this.#kept.state();
+  }
+  takeCode(owner: string) {
+    return this.#kept.takeCode(owner);
+  }
+  lend(owner: string) {
+    return this.#kept.lend(owner);
+  }
+  keep(owner: string, sealed: string) {
+    return this.#kept.keep(owner, sealed);
+  }
+  end() {
+    return this.#kept.end();
+  }
+  override alarm(): Promise<void> {
+    return this.#kept.alarm();
+  }
+}
+
+/** The object of one sign-in's container, which starts the provider's own program and asks it for answers. */
+export class ProgramContainer extends DurableObject<Env> {
+  readonly #run: ProgramRun;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    const deps = depsOf(env);
+    this.#run = programRun({
+      storage: ctx.storage,
+      machine: machineOf(ctx),
+      door: (program) => (deps.installed.ok ? ctx.exports.ProgramDoor({ props: { program } }) : null),
+      keeping: keepingOver(deps),
+      programs: env.PROGRAMS,
+      now: outside.now,
+      wait: (ms, over) =>
+        new Promise((resolve) => {
+          const timer = setTimeout(resolve, ms);
+          over?.addEventListener("abort", () => clearTimeout(timer), { once: true });
+        }),
+      random,
+      later: (work) => ctx.waitUntil(work),
+    });
+  }
+
+  /** Whether the installation gave this class a container application, which only its objects can tell. */
+  hasContainer(): boolean {
+    return machineOf(this.ctx) !== undefined;
+  }
+  override fetch(request: Request): Promise<Response> {
+    return this.#run.fetch(request);
+  }
+  override alarm(): Promise<void> {
+    return this.#run.alarm();
   }
 }
 

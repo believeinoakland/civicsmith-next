@@ -17,6 +17,7 @@ import {
   amountsOf,
   cellWords,
   countsWords,
+  creditWords,
   deletedWords,
   figureIn,
   figureWords,
@@ -183,6 +184,8 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
         leg.target.finding,
         say(`accepted.${accepted.recreated}`),
         ...accepted.missing,
+        say(accepted.shownTheirs ? "accepted.shown_theirs" : "accepted.not_shown_theirs"),
+        ...accepted.unconfirmed,
         accepted.accepted.at,
         accepted.accepted.reason,
         ...accepted.openIssues,
@@ -222,6 +225,12 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
         ? [source.named, source.basis === "already_public" ? source.citation : null]
         : []),
       ...(source !== null && "receipts" in source ? source.receipts.map(({ day }) => day) : []),
+      ...(source !== null && "knows" in source
+        ? [source.reason, "words" in source.knows ? source.knows.words : say("source.knows_not_safe_to_say")]
+        : []),
+      ...(source !== null && "genuine" in source && source.genuine !== null
+        ? [source.genuine.who, source.genuine.how]
+        : []),
       material.origin,
       material.archivedCopy,
       "citedAs" in material.travels ? material.travels.citedAs : null,
@@ -310,8 +319,14 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       case "contradiction": {
         const contradiction = document.contradictions[cite.item];
         if (contradiction === undefined) return null;
-        const [one, other] = contradiction.sides;
-        return texts(one.says, "says" in other ? other.says : null, contradiction.publisherSays);
+        const { sides, standing, acknowledged, publisherSays } = contradiction;
+        return texts(
+          ...sides.map((side) => ("says" in side ? side.says : say("contradiction.not_carried"))),
+          say(`contradiction.${standing}`),
+          creditWords(say, acknowledged.by),
+          acknowledged.at,
+          publisherSays,
+        );
       }
       case "previous_edition": {
         const { previous } = document;

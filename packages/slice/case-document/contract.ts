@@ -21,7 +21,16 @@ import type {
 import type { DateTime, Office, Weekday } from "@civicsmith/found-civil-time";
 import type { ContentAddress, EnvelopeItem, Extent } from "@civicsmith/found-passages";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
-import type { Branded, Id, Instant, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
+import type {
+  Branded,
+  GradeLetter,
+  Id,
+  Instant,
+  JsonValue,
+  Outcome,
+  Sha256Hex,
+  TeamSlug,
+} from "@civicsmith/kernel-grammar";
 import type {
   AppliedStatement,
   Axis,
@@ -128,9 +137,13 @@ export const dayOf: (at: Instant) => CaseDay = dayOfImpl;
 
 // ---- who, and what is withheld ----
 
-/** Who did something, as the case may show it: at the first two levels no member is named; at the last two, the name
- *  they chose to appear under. A member's handle in the record never appears. */
+/** Who did something, as the case may show it: at the first two levels no member is named; at `cover`, their cover, as
+ *  the team's roster has it; at `name`, their handle, as the record has it. Neither is typed for the case, and a handle
+ *  is never a legal name: at `name`, one that is not of a handle's form is refused as malformed. A cover is whatever
+ *  words an administrator gave, so nothing in the case can tell that it is one: that, and that the member chose the
+ *  level, `person_without_basis` judges. */
 // canon:31kwke — Attribution level
+// canon:t9bwdt — The record shows handles
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 export type Credit =
   | { readonly level: Extract<CreditLevel, "team" | "project"> }
@@ -152,7 +165,32 @@ export type NamedSource =
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 export type WithheldSource = { readonly withheld: true; readonly reason: string };
 
-/** The unnamed source of a document: withheld, with the receipt of each time they handed it to the team, by its
+/** What a case says of how a source it does not name knows what they told: that, as far as it is safe to say; or that it
+ *  is not safe to say anything of it, which is then said. Whether the words give the source away only a reader can
+ *  judge. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+export type HowTheyKnow = { readonly words: string } | { readonly notSafeToSay: true };
+
+/** The unnamed source of what a member relays: withheld, and how they know. Which member knows them and vouches for them
+ *  stands among the material's attestations (`VouchedByDay`), and whether anything independent supports them is told by
+ *  the legs that rest on the material (`independentOf`), so neither is stated here again: the page says both, that nobody
+ *  vouches and that nothing supports them included. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+export type RelayedSource = WithheldSource & { readonly knows: HowTheyKnow };
+
+/** What shows, independently of the source and of the team, that a withheld source's document is genuine: the office
+ *  that issued it, a copy from a public source, or something else; which one, by name or address; and how it shows it.
+ *  That the document looks right, or that whoever handed it over says so, shows nothing. No check can judge whether what
+ *  is said here is independent of both: the publisher reads it before signing, and every reader of the case after. */
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+export type ShownGenuine = {
+  readonly by: "issuer" | "public_copy" | "other";
+  readonly who: string;
+  readonly how: string;
+};
+
+/** The unnamed source of a document: withheld, and how they know; what shows the document to be genuine, or `null` where
+ *  nothing independent does, and it then loses a letter; and the receipt of each time they handed it to the team, by its
  *  fingerprint and the day it came in; none for a source who came another way. The day is all a
  *  case tells of when, here and of everything else its document states of when (`CustodyHopByDay`, `AttestationByDay`,
  *  `ContentAuthorByDay`): the time can point to who was at work, or whose network was used. A receipt's own id never
@@ -160,7 +198,8 @@ export type WithheldSource = { readonly withheld: true; readonly reason: string 
  *  says that the source is unnamed. */
 // canon:bas156 — Published case
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
-export type UnnamedSource = WithheldSource & {
+export type UnnamedSource = RelayedSource & {
+  readonly genuine: ShownGenuine | null;
   readonly receipts: readonly { readonly fingerprint: Sha256Hex; readonly day: CaseDay }[];
 };
 
@@ -306,8 +345,10 @@ export type CitedEdition = {
 };
 
 /** Another team's finding a leg rests on: its edition, and the strength that edition published; whose it is, which case
- *  and edition; how it recreated and what was missing; this team's acceptance, with its reason; and every issue flagged
- *  on it and still open. */
+ *  and edition; whether the edition is shown to be that team's, by its signature and the keys on its own page; how it
+ *  recreated and what was missing; what this team could not confirm of it, in words; this team's acceptance, with its
+ *  reason; and every issue flagged on it and still open. */
+// canon:bdshj6 — A package from another team proves integrity, not authorship
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
 // canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
@@ -316,8 +357,10 @@ export type AcceptedWork = CitedEdition & {
   readonly team: string;
   readonly case: string;
   readonly edition: number;
+  readonly shownTheirs: boolean;
   readonly recreated: "recreated" | "recreated_in_part";
   readonly missing: readonly string[];
+  readonly unconfirmed: readonly string[];
   readonly accepted: { readonly by: Credit; readonly at: CaseMoment; readonly reason: string };
   readonly openIssues: readonly string[];
 };
@@ -398,8 +441,9 @@ export type LegRests =
 
 /** The facts of a leg's grade that nothing else in the document states. Every other fact the method reads is stated
  *  once, where a reader sees it, and `chainFacts` takes it from there, so what the case says and what its grade is
- *  worked out from cannot differ. `independentOf` is empty on a leg that counts without another to bear it out,
- *  which has no need of it. */
+ *  worked out from cannot differ. `independentOf` is empty on a leg that counts without another to bear it out, which
+ *  has no need of it, unless its source is withheld: a reader is then told whether anything independent supports it. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
 // canon:nwmb6j — Off-the-record material's grade reflects an unnamed source and its attestations, and never equals a named source's
 export type CaseLegFacts = Pick<LegFacts, "own" | "hunch" | "independentOf" | "applied">;
 
@@ -456,11 +500,18 @@ export type AgainstOffice = {
   readonly recommendation: string | null;
 };
 
+/** How the declared bias a finding was concluded under stands to the one in force that the case prints: it is that one, or
+ *  a member settled the difference; it is `another`, and nobody has looked again since; or it cannot be told. */
+// canon:mha29n — Hunch debt blocks ratification; bias debt is disclosed and blocks nothing
+// canon:vdjs5z — Bias debt marks the work and never blocks it
+export type ConcludedUnder = "in_force" | "another" | "undetermined";
+
 /** One finding the case's chain reaches, a member of the case or one that a member rests on: its key in this document,
  *  lower-case words of `[a-z0-9]` joined by hyphens, at most 64 characters, since it names a folder of the case file;
  *  its question's id and words, one finding for each question; the version of its basis, by name; its claim, and its
  *  form where it is against an office; its falsifier; its legs in order, which sets of them are asserted to be enough,
- *  by whom, and whether those share an origin; the bias statements applied to its claim, by id; and, for one made by
+ *  by whom, and whether those share an origin; the bias statements applied to its claim, by id; whether it was concluded
+ *  under the declared bias in force, which the page says where it was not or that cannot be told; and, for one made by
  *  dividing another, its parent and its siblings. */
 // canon:fp4kz9 — What the case file holds
 // canon:7xjzw9 — A published child names its parent and its siblings
@@ -484,6 +535,7 @@ export type ChainFinding = {
   readonly independence: CaseIndependence;
   // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
   readonly appliedToClaim: readonly string[];
+  readonly concludedUnder: ConcludedUnder;
   readonly dividedFrom: DividedFrom | null;
 };
 
@@ -556,6 +608,12 @@ export type Attestation =
 
 type ByDay<A> = A extends { readonly at: CaseMoment } ? Omit<A, "at"> & { readonly day: CaseDay } : A;
 
+/** A member's word for material whose source is withheld, by the day, with whether they know who the source is. One who
+ *  does vouches for the source by it, credited as they chose; one who does not, such as whoever opened a letter nobody
+ *  signed, vouches only for how the team came to hold the material. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+export type VouchedByDay = ByDay<MemberAttestation> & { readonly knowsSource: boolean };
+
 /** Who vouches for material whose source is withheld, as `Attestation`, but stating the day alone: the project's, or the
  *  first member's, can be the moment the material came in. Its `timestamp` is the one asked for after that day had ended
  *  and no other, since a token's file tells its own time to the second; which of the two a token is, whoever prepares the
@@ -564,7 +622,7 @@ type ByDay<A> = A extends { readonly at: CaseMoment } ? Omit<A, "at"> & { readon
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:bas156 — Published case
 // canon:pzvs1j — An off-the-record source's material is presentable and travels whole, with its attestations
-export type AttestationByDay = ByDay<Exclude<Attestation, { by: "archive" }>>;
+export type AttestationByDay = VouchedByDay | ByDay<Exclude<Attestation, { by: "archive" | "member" }>>;
 
 /** What a case says of a timestamp of an unnamed source's material that is earlier than any it carries: `left_out`, that
  *  the team holds one, and leaves it out because it would tell the hour; or `none`, that it holds none. Where the case
@@ -669,6 +727,24 @@ export type ContentAuthorByDay =
   | WithheldSource
   | { readonly undetermined: true; readonly day: CaseDay; readonly basis: string };
 
+/** That neither a timestamp nor a public archive vouches for the team's copy of a document, and that an owner relies on it all the
+ *  same: who, credited as they chose, when and why. The page marks the document "self-attested only". Of a withheld
+ *  source's document it states the day alone. */
+// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+// canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
+export type SelfAttested = { readonly by: Credit; readonly at: CaseMoment; readonly reason: string };
+
+/** That a safety check once held a document's file back, and how it was released to use: what each engine found or warned
+ *  of, by its own name for it; and that two members released it, with the reason each gave and neither named, or that a
+ *  second engine found it clean, and which. */
+// canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+export type ReleasedFromHold = {
+  readonly found: readonly { readonly engine: string; readonly is: "found" | "warned"; readonly name: string }[];
+} & (
+  | { readonly how: "members"; readonly reasons: readonly [string, string] }
+  | { readonly how: "second_engine"; readonly engine: string }
+);
+
 /** One document or observation a finding of the case rests on, keyed by its capture's digest: what it is; its title;
  *  its extracted text's digest, stated only where it travels whole with its text, since a short text is found by trying
  *  words until some give the digest; its custody, hop by hop; who vouches for it; how it travels; and where it came from.
@@ -676,10 +752,15 @@ export type ContentAuthorByDay =
  *  its archived copy's. A withheld source has neither, but its receipts, and its document states every when by the day,
  *  and what is said of an earlier timestamp. It is a photo or a document a member supplied, since what this team's copy
  *  fetched has the site for its source: so its file travels only as a copy, without the dates inside the original.
+ *  Every document states its capture grade, how faithfully its copy was obtained, by the record's own letter whoever its
+ *  source is, `null` where the record cannot tell it; the page says what it counts for, one lower for a withheld source's
+ *  not shown to be genuine. It states whether it is self-attested only, `null` where a timestamp or an archive vouches for
+ *  the copy or no relied-on finding rests on it; and every release of its file from a hold. An archived copy given by its
+ *  address is one that an archive's attestation names.
  *  An observation is a member's own account: the first to vouch for it is the member who wrote it, credited as they
  *  chose, and it has no other author. Its `source` is `null`, or withheld where the account relays somebody who asked not
- *  to be named, with why; it then states when, and of an earlier timestamp, as a withheld source's document does, and is
- *  graded as evidence from a withheld source. A copy's original is named by its digest here and never carried, but where
+ *  to be named, with why and how they know; it then states when, and of an earlier timestamp, as a withheld source's
+ *  document does, and is marked as from a withheld source. A copy's original is named by its digest here and never carried, but where
  *  it held nothing to clean.
  *
  *  Material from an unnamed source stands under an opaque id, since the number of an older one tells its place among
@@ -709,6 +790,9 @@ export type Material = {
       readonly origin: string | null;
       readonly archivedCopy: string | null;
       readonly attestations: readonly Attestation[];
+      readonly captureGrade: Exclude<GradeLetter, "D"> | null;
+      readonly selfAttested: SelfAttested | null;
+      readonly releases: readonly ReleasedFromHold[];
     }
   | {
       readonly is: "photo" | "member_document";
@@ -718,6 +802,9 @@ export type Material = {
       readonly origin: null;
       readonly archivedCopy: null;
       readonly attestations: readonly AttestationByDay[];
+      readonly captureGrade: Exclude<GradeLetter, "D"> | null;
+      readonly selfAttested: ByDay<SelfAttested> | null;
+      readonly releases: readonly ReleasedFromHold[];
       readonly earlierTimestamp: EarlierTimestamp;
     }
   | {
@@ -733,10 +820,10 @@ export type Material = {
       readonly is: "observation";
       readonly custody: readonly CustodyHopByDay[];
       readonly author: null;
-      readonly source: WithheldSource;
+      readonly source: RelayedSource;
       readonly origin: null;
       readonly archivedCopy: null;
-      readonly attestations: readonly [ByDay<MemberAttestation>, ...AttestationByDay[]];
+      readonly attestations: readonly [VouchedByDay, ...AttestationByDay[]];
       readonly earlierTimestamp: EarlierTimestamp;
     }
 );
@@ -1217,16 +1304,40 @@ export const lensFingerprint: (
   statements: readonly Pick<LensStatement, "id" | "kind" | "subject" | "text">[],
 ) => Sha256Hex = lensFingerprintImpl;
 
-/** One contradiction in the record that bears on a finding and stands unresolved, disclosed: which findings; its two
- *  sides, the first always one the case carries, the second perhaps a document's that it does not, said to be so and no
- *  more; and the publisher's words on it, if any. */
+/** How a contradiction that a case discloses stands. `in_tension`: it is not resolved.
+ *  `explained`: a member said how both sides can be so, and nothing shows it yet. `held_irreconcilable`: the team holds
+ *  that both sides are well supported, and chose neither. `not_shown`: the finding rests on a side in conflict with a
+ *  record that is not shown, because the publisher, or some member of the team, may not see it; that is all that is said
+ *  of how it stands, since more would tell of that record. */
+// canon:kz6rn4 — The disclosure is stated and attributed
+// canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+export type ContradictionStanding = "in_tension" | "explained" | "held_irreconcilable" | "not_shown";
+
+/** One contradiction in the record that bears on a finding, unresolved or held irreconcilable, disclosed: which findings;
+ *  how it stands; its two sides, the first always one the case carries, the second perhaps one that it does not, a
+ *  document's or what the team says elsewhere in its record, said to be so and no more; who acknowledged it for this edition, credited as they chose, and when; and the
+ *  publisher's words on it, if any.
+ *
+ *  One that is `not_shown` has the side the case carries and no other. Neither this nor `notCarried` stands for the
+ *  other: a side not carried is one that every member of the team may see. Each form of the page marks one that is
+ *  `not_shown`, and says that the record and who holds it are not named. That the publisher's words name neither is not
+ *  judged here, and only somebody who knows of the record could. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+// canon:kz6rn4 — The disclosure is stated and attributed
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:dj60qc — A document's unseen side of a disclosed contradiction is a disclosure, not a basis, and stays out
 export type DisclosedContradiction = {
   readonly findings: readonly string[];
-  readonly sides: readonly [CarriedSide, CarriedSide | { readonly notCarried: true }];
+  readonly acknowledged: { readonly by: Credit; readonly at: CaseMoment };
   readonly publisherSays: string | null;
-};
+} & (
+  | {
+      readonly standing: Exclude<ContradictionStanding, "not_shown">;
+      readonly sides: readonly [CarriedSide, CarriedSide | { readonly notCarried: true }];
+    }
+  | { readonly standing: "not_shown"; readonly sides: readonly [CarriedSide] }
+);
 
 /** One side of a contradiction that the case carries: where it is, and what it says. */
 export type CarriedSide = { readonly at: Cite; readonly says: string };
@@ -1277,10 +1388,23 @@ export type DraftablePart =
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type MachineDraft = { readonly part: DraftablePart; readonly then: "revised" | "adopted" };
 
-/** One thing opened from the project's own thinking by the publisher's choice, labeled as thinking and never relied on:
- *  a line ruled out, a hunch cleared, or a note. */
+/** One thing opened from the project's own thinking by the publisher's choice, labeled as thinking and never relied on: a
+ *  question it drew on; what it ruled out, a hunch it cleared, what it concluded or took back, with why, `null` where no reason was given, by whom,
+ *  credited as they chose, and when; or, in place of any of these, that it is withheld, for a source's sake or because
+ *  its material is limited to some projects. A shared note, a status report, an interview and what a member recalled have
+ *  no form here. */
 // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
-export type OpenedThinking = { readonly is: "ruled_out" | "hunch_cleared" | "note"; readonly text: string };
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+export type OpenedThinking =
+  | { readonly is: "question"; readonly text: string }
+  | {
+      readonly is: "ruled_out" | "hunch_cleared" | "concluded" | "taken_back";
+      readonly text: string;
+      readonly why: string | null;
+      readonly by: Credit;
+      readonly at: CaseMoment;
+    }
+  | { readonly is: "withheld"; readonly for: "source" | "limited_material" };
 
 /** The edition before this one, as it was published: its number, the digest of its signed text, when it was
  *  prepared, its title, and each of its findings, by question, with its claim, its role and its strength. What a
@@ -1456,14 +1580,15 @@ export const writeFinding: (finding: ChainFinding, format: CaseFormat) => string
  *
  *  - its kind from its target, and its role and ground from the leg;
  *  - for content, from the material of the capture cited (its version's, or its passages' where that is
- *    undetermined): `testimony` where that is an observation; `sourceWithheld` where its source is, or whoever an
- *    observation relays; and `credit`, the
- *    level of the member who vouches for it, the one that says most of who they are where several do, or `null` where
- *    none does;
+ *    undetermined): `testimony` where that is an observation; `sourceWithheld` where its source is, and whether it is a
+ *    document, one shown to be genuine, or an account that relays somebody; and `credit`, the level of the member who
+ *    vouches for it, the one that says most of who they are where several do, or `null` where none does. Where the source
+ *    is withheld, only those who know them count, and with none of those it is `team`, since the team's word is then all
+ *    that stands behind the source;
  *  - for a standard, an occurrence, a derived connection or a calculation, `sourceWithheld` and `credit` likewise, from
- *    the documents of the case it is held in or its inputs say they were read from: `sourceWithheld` where any one's
- *    source is,
- *    and of the levels of those that a member vouches for, the one that says least;
+ *    the documents of the case it is held in or its inputs say they were read from: the first of `document`,
+ *    `shown_genuine` and `account` that any of them is, and of the levels of those that a member vouches for, the one
+ *    that says least;
  *  - what it inherits: from the chain's finding of the question it rests on, or the strength of the edition it
  *    states.
  *
@@ -1475,6 +1600,7 @@ export const writeFinding: (finding: ChainFinding, format: CaseFormat) => string
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 // canon:w6wxhr — The standalone checker takes a lens and reports which statements made the difference
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
 export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl;
 
@@ -1484,7 +1610,8 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *  - a finding: its question and claim, its form where it is against an office, and its strength in the format's words;
  *  - a leg: its passages' words, or all it states of what it rests on, and its role; and where that is a finding of the
  *    case, that finding's claim;
- *  - a material: its title, its named author and source, its addresses, its dates, and the words of every passage of it
+ *  - a material: its title, its named author and source, or why its source is withheld, how they know and what shows it
+ *    to be genuine, its addresses, its dates, and the words of every passage of it
  *    that any leg of the case quotes; and for a register's rows, their cells, the register and its address, where their
  *    file came from and when, and since when a row no longer stands. The rest of its text is not in the document, and a
  *    sentence that leans on it needs a leg or a passage that quotes it;
@@ -1561,9 +1688,10 @@ export type DocumentCheck =
   /** A leg of a finding is a hunch. */
   // canon:h3n85m — A case cannot be published while a hunch it leans on is uncleared
   | "hunch_uncleared"
-  /** A relied-on finding rests on an anonymous account or attestation, or on evidence at the lowest letter from a
-   *  source whose identity is withheld, that nothing independent bears out. */
+  /** A relied-on finding rests on an anonymous account or attestation, or on a source whose identity is withheld and for
+   *  whom no member the case names vouches, whatever its letter, that nothing independent bears out. */
   // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
+  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
   | "anonymous_uncorroborated"
   /** A leg is stated to be independent evidence beside another that the document itself shows it is not: they rest
    *  on the same document, capture, address or calculation, or on the word of the same named person. */
@@ -1646,12 +1774,32 @@ export type DocumentCheck =
   | "calculation_incomplete"
   /** A capture states no custody, or who made a hop of it is not recorded; or a name, a reason for withholding one,
    *  what a hop did, the basis on which its author is undetermined, or where its source is already public is left
-   *  blank, or how a standard's text not included is cited or read. A name withheld, with its reason, is recorded. */
+   *  blank, or how a standard's text not included is cited or read; or, of a release from a hold, a reason, an engine or
+   *  its name for what it found; or an archived copy is given that no archive's attestation names. A name withheld, with
+   *  its reason, is recorded. */
   // canon:8v01kw — An undetermined content author is stated, dated and carried into what the public reads
   // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
   // canon:b89akp — The fence sits on the provenance chain, and every hop names who
   // canon:r6x1v0 — A capture may be published only with its route and authority stated
   | "custody_incomplete"
+  /** The case withholds a source and leaves blank how they know, which it states or says is not safe to say; or what
+   *  shows their document to be genuine, or how it does. Why the name is withheld is `custody_incomplete`'s. */
+  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+  | "withheld_source_unexplained"
+  /** A document that a relied-on finding rests on has no timestamp and no archive's copy vouching for it, and it is not
+   *  said that an owner relies on it all the same, or the reason or their name is blank; or that is said of one that has
+   *  either, or that no relied-on finding rests on. */
+  // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+  | "self_attested_undisclosed"
+  /** A leg on content states another letter for how its document was captured than the document itself does. */
+  // canon:jnt858 — A co-attested Grade B is sufficient to publish
+  | "capture_grade_differs"
+  /** Another team's finding a leg rests on recreated only in part, and nothing is said to have been missing; or the reason
+   *  it was accepted for, or one of the things missing, not confirmed or still open, is blank. */
+  // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
+  // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
+  | "acceptance_incomplete"
   /** Something tells the hour that material from an unnamed source came in, or narrows it. A day it may have come in is
    *  any that the material's receipts, its custody, the project's record of it or a member's word for it gives, or the
    *  one as of which its author is undetermined. A time in words, or one a device put in a file's name, is by its
@@ -1668,13 +1816,16 @@ export type DocumentCheck =
    *    project's record, and with neither by its custody or whoever vouches for it; or on a later day it came in again,
    *    but for the day right after another, where it may be the one asked once that other had ended;
    *  - in what the case says of the material, its title and a member's signed account of it included, such a day with a
-   *    time of day beside it, or a time of day in what a hop did;
+   *    time of day beside it; a time of day in what a hop did; or one, where no day but another is named, in how the
+   *    source knows, why a name is withheld, why its author is undetermined, why it was relied on though self-attested, or
+   *    why it was released from a hold;
    *  - in the team's own words of what it did and chose, such a day with a time of day beside it, or a time of day where
    *    the thing told of is itself dated within a day of one: its own acts, what came of a search, what a hop of other
    *    material did, a comment, an exclusion, a stake, a tie, a reason, a set of reasons' statement, what is disclosed of
    *    a calculation, the publisher's words on a contradiction, and what is opened of its thinking; and in other
    *    material's title, the two written in digits as a device names a file;
-   *  - a sentence that gives such a day with a time of day that nothing it cites gives;
+   *  - a sentence that gives such a day with a time of day that nothing it cites gives: a text cited gives one where it
+   *    names such a day too, or no day at all, and not where every day it names is another;
    *  - in any case, the id of a receipt, anywhere, words quoted included, since its fingerprint then gives the hour.
    *
    *  What an earlier edition stated is not judged, since it is public already. These are not judged and only a reader
@@ -1705,13 +1856,15 @@ export type DocumentCheck =
    *  or what one of its sides cites; what is cited for naming a person; the source of an item of the timeline; or what
    *  a calculation's input is not carried for, which is a document or observation here that the input was read from and
    *  that does not travel whole. A person with no name, or named for an act, a position, a tie or an interest
-   *  with nothing cited for it, is one too. */
+   *  with nothing cited for it, is one too; and so is a contradiction that bears on no finding, a side of one that says
+   *  nothing, or one acknowledged under a blank name. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  // canon:kz6rn4 — The disclosure is stated and attributed
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
   | "reference_unlisted"
-  /** The title, whom the case is addressed to and for what, the area of government, the words of a stake declared, or
-   *  what an outward act was is empty. */
+  /** The title, whom the case is addressed to and for what, the area of government, the words of a stake declared, what
+   *  an outward act was, or the words, a reason stated or a name in what is opened of the project's thinking is empty. */
   // canon:2cw2bn — Every published work product carries the standard metadata
   // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
   | "metadata_missing"
@@ -1747,26 +1900,48 @@ export type RecordCheck =
   /** A finding is not concluded by the project at the version named, or a version, bar or grade moved since. */
   // canon:enk06k — Only a concluded finding may be a member of a case
   | "finding_moved"
-  /** An unresolved contradiction on a finding is not disclosed, or the record's contradictions could not be read. */
+  /** A contradiction on a finding, unresolved or held irreconcilable, is not disclosed; it is disclosed otherwise than the
+   *  record has it, in how it stands or in who acknowledged it and when, or as anything but `not_shown` where some member
+   *  of the team may not see its other side; or the record's contradictions could not be read. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  // canon:kz6rn4 — The disclosure is stated and attributed
+  // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   | "contradiction_undisclosed"
-  /** A document relied on is not released for use by the file safety verdict. */
+  /** A document relied on is not released for use by the file safety verdict; or its releases from a hold are not stated
+   *  as the record holds them. */
+  // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   | "material_not_in_use"
   /** What the case shows of a source, anywhere in it, has no standing consent and is not already public. For a
    *  source withheld that is anything that would name them: a document's author or title, a hop of its custody, who
-   *  vouches for it, a reason given, or the words quoted. */
+   *  vouches for it, a reason given, how they know, or the words quoted. */
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
   // canon:yt47r5 — A detail about a source is shown only by consent or if already public
   | "source_not_consented"
+  /** What the case states of a source it withholds is not what the record holds: how they know, which member knows them,
+   *  or what shows their document to be genuine. That what shows it is independent of the source and of the team is not
+   *  judged here nor by any check, and only a reader can: the publisher is shown it before signing. */
+  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+  | "withheld_source_misstated"
+  /** A document is said to be self-attested only, by whom, when and why, otherwise than an owner acknowledged it for this
+   *  edition. */
+  // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+  | "self_attested_misstated"
   /** A withdrawal that names a source of the case waits in the inbox. */
   // canon:jp8djv — A withdrawal waiting in the inbox holds publication
   | "withdrawal_waiting"
-  /** Someone the case names, anywhere in it, has no recorded basis. */
+  /** Someone the case names, anywhere in it, has no recorded basis; or a member is credited at another level than the one
+   *  they chose for this case, or by anything but their cover or their handle at the levels that name them. */
+  // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
+  // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   // canon:0pq0q9 — The check covers every place a case names someone
   | "person_without_basis"
-  /** The acceptance of another team's finding is no longer in force. */
+  /** The acceptance of another team's finding is no longer in force; or what the case states of it is not what the record
+   *  holds: whether the edition is shown to be that team's, how it recreated, what was missing, what was not confirmed, or
+   *  the issues still open. */
   // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
   | "acceptance_lapsed"
   /** What was left out, or the acknowledgment, is the last edition's words again. */
@@ -1822,7 +1997,8 @@ export type RecordCheck =
   // canon:11j3g7 — The risk classification is included in the evidence package's metadata
   | "actions_misstated"
   /** The bias manifest is not the one in force for the project: a set or revision, a statement, or an adoption that
-   *  pins a revision not adopted is missing or other than the record holds. */
+   *  pins a revision not adopted is missing or other than the record holds; or a finding was concluded under another than
+   *  is stated. */
   // canon:py1hj7 — A published case carries its manifest, stamped in before it is signed
   // canon:sa8jnn — Every statement in force is printed in the signed case with its reasons
   | "lens_misstated"
@@ -1844,8 +2020,37 @@ export const CHECKS: {
   readonly record: readonly RecordCheck[];
 } = CHECKSImpl;
 
+/** What of a case tells the hour an unnamed source's material came in, so that whoever prepares it knows what to do:
+ *
+ *  - `timestamp`, `archived_copy`: a timestamp dated on such a day, or one of the material's own that may be the one asked
+ *    as it came in; an archive's address that holds a time on one;
+ *  - `signed_account`: words of a member's signed account of the material;
+ *  - `older_id`: the material's id tells its place among what came in;
+ *  - `no_day`: the material states no day it came in;
+ *  - `receipt_id`: a receipt's id stands in some words;
+ *  - `instant`: something of such a day is stated to the instant, and not by the day;
+ *  - `order`: the case does not list its material in the order of the digests;
+ *  - `draft_words`: words written for this case: a sentence, an exclusion, how a source knows, the reason a document is
+ *    relied on though self-attested, the publisher's words on a contradiction, or what is disclosed of a calculation;
+ *  - `record_words`: words the record holds: anything else that is said of the material, of other material or of what the
+ *    team did. */
+// canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+export type HourToldBy =
+  | "timestamp"
+  | "archived_copy"
+  | "signed_account"
+  | "older_id"
+  | "no_day"
+  | "receipt_id"
+  | "instant"
+  | "order"
+  | "draft_words"
+  | "record_words";
+
 /** One fault a check found, and where: the finding by its key, the leg by its place, the document or observation, the
- *  calculation, the axis, the statement or account, and the sentence, each `null` where it is not that. */
+ *  calculation, the axis, the statement or account, and the sentence, each `null` where it is not that; and, of
+ *  `hour_told` alone, what tells the hour. */
 export type CheckFault = {
   readonly check: DocumentCheck;
   readonly finding: string | null;
@@ -1855,6 +2060,7 @@ export type CheckFault = {
   readonly axis: Axis | null;
   readonly part: "account" | StatementKind | null;
   readonly sentence: number | null;
+  readonly hour: HourToldBy | null;
 };
 
 /** Takes a case document and returns every fault its document checks find, in the order `CHECKS` lists them; none is
@@ -2114,8 +2320,11 @@ export type FixedLabel =
   | `state_${BiasManifest["pinsNotAdopted"][number]["state"]}`
   | `scope_${BiasManifest["sets"][number]["scope"]}`
   | `place_${EnvelopeItem}`
-  | OpenedThinking["is"]
+  | `thinking_${Exclude<OpenedThinking["is"], "withheld">}`
+  | "thinking_why"
+  | `thinking_withheld_${Extract<OpenedThinking, { readonly is: "withheld" }>["for"]}`
   | "accepted_by"
+  | "acknowledged"
   | "addressed_for"
   | "addressed_to"
   | "applied_to_claim"
@@ -2218,6 +2427,7 @@ export type FixedLabel =
   | "level"
   | "look"
   | "looks"
+  | "lowered_as_account"
   | "lowered_by_statement"
   | "method_note"
   | "method_note_limitations"
@@ -2403,6 +2613,10 @@ export type FixedWordKey =
   | `accepted.${AcceptedWork["recreated"]}`
   | "accepted.missing"
   | "accepted.open_issues"
+  // canon:bdshj6 — A package from another team proves integrity, not authorship
+  | "accepted.shown_theirs"
+  | "accepted.not_shown_theirs"
+  | "accepted.unconfirmed"
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   | `person.${NamedPerson["basis"]}`
   | `source.${NamedSource["basis"]}`
@@ -2429,7 +2643,31 @@ export type FixedWordKey =
   // canon:yt47r5 — A detail about a source is shown only by consent or if already public
   | "source.unnamed"
   | "source.relayed"
+  // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+  | "source.marked"
   | "source.lowered"
+  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+  | "source.knows"
+  | "source.knows_not_safe_to_say"
+  | "source.vouched"
+  | "source.vouched_by_nobody"
+  | "source.supported"
+  | "source.supported_by_nothing"
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+  | `source.genuine_${ShownGenuine["by"]}`
+  | "source.genuine_not_shown"
+  // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+  // canon:jnt858 — A co-attested Grade B is sufficient to publish
+  | "capture.grade"
+  | "capture.co_attested_timestamp"
+  | "capture.co_attested_archive"
+  | "capture.self_attested_only"
+  | "capture.self_attested_relied_on"
+  // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+  | `release.${ReleasedFromHold["how"]}`
+  | `release.${ReleasedFromHold["found"][number]["is"]}`
+  // canon:mha29n — Hunch debt blocks ratification; bias debt is disclosed and blocks nothing
+  | `concluded.${Exclude<ConcludedUnder, "in_force">}`
   // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
   | "timestamp.left_out"
   | "timestamp.none_shown"
@@ -2481,7 +2719,12 @@ export type FixedWordKey =
   | "photo.file_bytes_only"
   // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
   | "thinking.never_relied_on"
+  // canon:kz6rn4 — The disclosure is stated and attributed
+  // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+  | `contradiction.${ContradictionStanding}`
   | "contradiction.not_carried"
+  // canon:g2hjvc — The disclosure reaches one level, and says so
+  | "contradiction.one_level"
   // canon:renb8p — Recreating is not endorsing
   | "check.what_it_shows"
   // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher

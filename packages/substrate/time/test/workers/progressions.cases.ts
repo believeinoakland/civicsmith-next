@@ -240,7 +240,8 @@ export const Cases = casesObject({
       const place = async (key: string, item: string, body = council) =>
         wrote(w, placeInStage, { progression: "ordinance", entity: body, stage: key, item });
       await place("notice", (await event(w, "statement", "2026-12-10")).id);
-      const same = await place("hearing", (await event(w, "hearing", "2026-12-10")).id);
+      const hearing = await event(w, "hearing", "2026-12-10");
+      const same = await place("hearing", hearing.id);
       assert.deepEqual(
         same.stages.map((r) => [r.stage, r.state, r.why]).slice(0, 2),
         [
@@ -249,6 +250,12 @@ export const Cases = casesObject({
         ],
         "the same day at day precision settles no order",
       );
+      // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+      for (const status of ["postponed", "canceled"]) {
+        await wrote(w, setStatus, { event: hearing.id, status, attestation: testimony("The notice says so.") });
+        const off = value(await act(w, readInstance, { progression: "ordinance", entity: council })).stages[1];
+        assert.deepEqual([off?.state, off?.why], ["present", null], "a day it did not happen on orders nothing");
+      }
       const board = await entity(w, "body", "Parks Board");
       await place("notice", (await event(w, "statement", "2030-03-01")).id, board);
       const later = await place("hearing", (await event(w, "hearing", "2030-03-05")).id, board);
@@ -340,6 +347,28 @@ export const Cases = casesObject({
       const governs = told.attestations.at(-1)?.id;
       await wrote(w, chooseGoverning, { event: postponed.id, attestation: governs, reason: "The later notice." });
       assert.equal((await minutes())?.state, "overdue", "timed from its new day once it holds it");
+    },
+
+  // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
+  // canon:m3nb22 — A count is a disclosure
+  "an item placed in a stage that holds one stands beside one the member may not see, and whoever sees both sees that it is over":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      await wrote(w, declareProgression, declare("meetings", MEETING));
+      const place = (item: string, ctx = w.ctx.ann) =>
+        act(w, placeInStage, { progression: "meetings", entity: council, stage: "agenda", item }, ctx);
+      const [hidden, open] = [document(w, true), document(w)];
+      value(await place(hidden));
+      const placed = value(await place(open, w.ctx.bo)).written;
+      assert.deepEqual(
+        [placed.stages[0]?.placed, placed.stages[0]?.over],
+        [[open], false],
+        "as with nothing hidden there",
+      );
+      refusedWith(await place(document(w), w.ctx.bo), "stage_full", "by the one bo sees");
+      const both = value(await act(w, readInstance, { progression: "meetings", entity: council })).stages[0];
+      assert.deepEqual([both?.placed, both?.over, both?.state], [[hidden, open], true, "present"]);
     },
 
   // canon:ywy608 — An instance inherits the weakest connection grade along its chain

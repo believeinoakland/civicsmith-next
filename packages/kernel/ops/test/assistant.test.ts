@@ -178,12 +178,14 @@ test("the assistant is offered only what its gate would pass, each with its purp
   );
 });
 
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 test("an assistant's context carries the run its credential is for; one with none, and every other class, carries none", async () => {
   const run: CallerRun = { id: "r-1" as RunId, context: { kind: "question", item: id("QUES-1") } };
+  const outside: CallerRun = { id: "r-2" as RunId, context: { kind: "record" } };
   const ops = createOps<ResolverCode, ProducerCode>(testClock());
   const callers: Readonly<Record<string, ResolvedCaller>> = {
     running: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null, run },
+    outside: { caller: actor("ai-3"), class: "assistant", actsFor: actor("ann"), session: null, run: outside },
     idle: { caller: actor("ai-2"), class: "assistant", actsFor: actor("ann"), session: null },
     member: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, run },
   };
@@ -192,6 +194,9 @@ test("an assistant's context carries the run its credential is for; one with non
   const { run: carried } = value(await admitCaller(ops, "running"));
   assert.deepEqual(carried, run);
   assert.ok(Object.isFrozen(carried) && Object.isFrozen(carried?.context));
+  const { run: record } = value(await admitCaller(ops, "outside"));
+  assert.deepEqual(record, outside, "a run over the record names no item");
+  assert.ok(Object.isFrozen(record?.context));
   for (const other of ["idle", "member"]) assert.equal(value(await admitCaller(ops, other)).run, null, other);
 });
 
@@ -227,4 +232,34 @@ test("the door carries the member's browser as the request gave it, for the inte
   for (const value of [7, "", "  ", "a\r\nCookie: b", "Fire\u00e9fox", "x".repeat(1001)])
     assert.equal(await carried("session-ann", { browser: value }), null, "not cut, cleaned or refused");
   assert.equal((await contextOf(ops, "session-ann")).browser, null, "a call through no door");
+});
+
+// canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+test("what the member's browser sends beside its name is carried as given, each hint once and no other header", async () => {
+  const { ops, gate, contexts } = world();
+  gate("note_read");
+  const carried = async (credential: unknown, browserHints: unknown) => {
+    value(await serve(ops, request({ op: "note_read", args: { text: "a" }, credential, browserHints })));
+    return contexts.at(-1)?.browserHints;
+  };
+  const brand = '"Chromium";v="159", "Not A(Brand";v="8"';
+  const all = { "sec-ch-ua-platform": '"macOS"', "sec-ch-ua": brand, "sec-ch-ua-mobile": "?0", "sec-ch-ua-model": "x" };
+  assert.deepEqual(await carried("session-ann", all), [
+    { name: "sec-ch-ua", value: brand },
+    { name: "sec-ch-ua-mobile", value: "?0" },
+    { name: "sec-ch-ua-platform", value: '"macOS"' },
+  ]);
+  for (const credential of ["ai-ann", undefined, "scheduler-key", "operator-token"])
+    assert.deepEqual(await carried(credential, all), [], String(credential));
+  for (const given of [
+    undefined,
+    null,
+    7,
+    "x",
+    {},
+    { "sec-ch-ua": "a\r\nb" },
+    { "sec-ch-ua": 1 },
+    { "sec-ch-ua": " " },
+  ])
+    assert.deepEqual(await carried("session-ann", given), [], JSON.stringify(given));
 });

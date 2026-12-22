@@ -33,7 +33,7 @@ export const Cases = casesObject({
     const session = await resolved(fay);
     assert.deepEqual([session.caller, session.class, session.actsFor], ["fay", "interface", "fay"]);
     assert.notEqual(session.session, null);
-    // canon:4d7cme — A run names its context, a question or a project
+    // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
     const minted = await w.assistant(fay);
     const ai = await resolved(minted.bearer);
     assert.deepEqual(

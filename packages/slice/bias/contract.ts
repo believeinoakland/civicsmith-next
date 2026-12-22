@@ -115,6 +115,7 @@ import {
   stampLens as stampLensImpl,
   statementInForce as statementInForceImpl,
 } from "./src/lens.ts";
+import { lensMovedAfter as lensMovedAfterImpl } from "./src/lens-feed.ts";
 import { BIAS_READINGS as BIAS_READINGSImpl } from "./src/readings.ts";
 import { startBias as startBiasImpl } from "./src/start.ts";
 
@@ -1328,6 +1329,35 @@ export const debtsRaised: (
   after: DebtFeedPosition | null,
   limit: number,
 ) => { readonly debts: readonly BiasDebt[]; readonly next: DebtFeedPosition | null } = debtsRaisedImpl;
+
+/** A position in the feed of what moved a declared bias. Made only by `lensMovedAfter`, and opaque, as
+ *  `DebtFeedPosition` is. */
+export type LensFeedPosition = Branded<string, "LensFeedPosition">;
+/** One act that may have moved the declared bias in force somewhere: which set, at which revision, and when; and what was
+ *  done. A set was adopted, or its adoption withdrawn, for a project or, as `null`, for the team; or a set was revised, or
+ *  a revision of it moved from one state to another, one only offered included, which reaches every level that has the
+ *  set adopted. */
+export type LensMoved = {
+  readonly set: BiasSetId;
+  readonly revision: RevisionNumber;
+  readonly at: Instant;
+} & (
+  | { readonly did: "adopted" | "withdrawn"; readonly project: Id<string> | null }
+  | { readonly did: "revised" | "moved" }
+);
+
+/** Takes the handle, a position (or `null` for the start) and a limit, and returns the acts after it that may have moved
+ *  a declared bias in force, oldest first, one undone since included, with the position to read after. It is for a
+ *  package that holds something judged under a declared bias, such as a case checked and held, which is void though the
+ *  bias comes back. From a position no longer known, as after a purge, it answers from the start again, so its reader
+ *  goes by when each was. A set purged whole takes its acts with it. Internal: it applies no sight, and tells of a
+ *  hidden project's adoptions. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const lensMovedAfter: (
+  bias: Bias,
+  after: LensFeedPosition | null,
+  limit: number,
+) => { readonly moved: readonly LensMoved[]; readonly next: LensFeedPosition | null } = lensMovedAfterImpl;
 
 // ---- evidence accruing to statements ----
 

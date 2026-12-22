@@ -91,7 +91,8 @@ export async function myAi(state: AiState, ctx: CallContext, { project }: { read
   const serving = byName(ASKED_PARTS, (part): C.ServedBy => {
     // An act of its own, so no step before it is taken for the payer so far.
     const act = state.draw("look");
-    const work: Work = { member, answers: member, act, part, use: part, project, room: { tokens: 1, calls: 1 } };
+    const room = { tokens: 1, calls: 1 };
+    const work: Work = { member, answers: member, act, part, use: part, project, isUnattended: false, room };
     const decided = barred(state, ctx, work, waited) ?? decide(bench, work, { agreed: [], instead: null });
     return decided.ok
       ? { served: true, account: lineOf(catalog, decided.held), ai: decided.view.ai }

@@ -3,6 +3,7 @@ import type { Outcome, TeamSlug, TeamSlugMalformed } from "@civicsmith/kernel-gr
 import { type CallerClass, declareOp, type ModelUse, type Op, shapes } from "@civicsmith/kernel-ops";
 import type {
   ArgumentsMalformed,
+  BarMalformed,
   FiscalYearMalformed,
   GivenDescription,
   NotAnAdministrator,
@@ -12,6 +13,8 @@ import type {
   ProfileRepeated,
   ProfileUnknown,
   PublicUnwarned,
+  ReasonMalformed,
+  TeamBarSet,
   TeamDescription,
   TeamFiscalYear,
   TeamKindUnknown,
@@ -270,6 +273,58 @@ export const setTeamFiscalYear: Op<
     parse: parseFiscalYear,
   }),
   "set_team_fiscal_year",
+);
+
+/** The bar as sent, before its letters are checked. */
+type SentBar = {
+  readonly bar: { readonly capture: string | null; readonly connection: string | null } | null;
+  readonly reason: string;
+};
+
+function parseBar(input: unknown): Outcome<SentBar, ArgumentsMalformed> {
+  const bar = memberOf(input, "bar");
+  const reason = memberOf(input, "reason");
+  if (typeof reason !== "string") return { ok: false, code: "arguments_malformed" };
+  if (bar === null) return { ok: true, value: { bar, reason } };
+  const capture = memberOf(bar, "capture");
+  const connection = memberOf(bar, "connection");
+  return (capture === null || typeof capture === "string") && (connection === null || typeof connection === "string")
+    ? { ok: true, value: { bar: { capture, connection }, reason } }
+    : { ok: false, code: "arguments_malformed" };
+}
+
+export const teamDefaultBar: Op<Nothing, { readonly standard: TeamBarSet | null }, never, "look"> = settled(
+  declareOp<Nothing, "one", { readonly standard: TeamBarSet | null }, never, "look">({
+    owner: INSTANCE_NAME,
+    name: "team_default_bar",
+    classes: ALL_BUT_STRANGER,
+    nature: "look",
+    applies: "one",
+    target: null,
+    dryRun: false,
+    parse: takesNothing,
+    model: tells("Read the standard of evidence the team offers a project that has declared none."),
+  }),
+  "team_default_bar",
+);
+
+type BarCode = ArgumentsMalformed | NotAnAdministrator | BarMalformed | ReasonMalformed;
+
+export const setTeamDefaultBar: Op<SentBar, { readonly standard: TeamBarSet | null }, BarCode, "authored"> = settled(
+  declareOp<SentBar, "one", { readonly standard: TeamBarSet | null }, BarCode, "authored">({
+    owner: INSTANCE_NAME,
+    name: "set_team_default_bar",
+    classes: SESSION,
+    nature: "authored",
+    // No entry assigns this act a rung.
+    // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
+    weight: { rung: "reasoned", neverUndone: false, effectOutside: false },
+    applies: "one",
+    target: null,
+    dryRun: false,
+    parse: parseBar,
+  }),
+  "set_team_default_bar",
 );
 
 export const teamDescription: Op<Nothing, { readonly description: TeamDescription | null }, never, "look"> = settled(

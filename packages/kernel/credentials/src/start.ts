@@ -7,13 +7,13 @@ import type { Clock, PackageStore, Randomness } from "@civicsmith/kernel-store";
 import type {
   CredentialsRoot,
   CredentialsStarted,
+  ExploringRuns,
   QuestionCheck,
   QuestionCheckRegistered,
   RunBearers,
-  SchedulerCredential,
   SessionReader,
 } from "../contract.ts";
-import { bearersOf, provideAi } from "./ai.ts";
+import { bearersOf, exploringOf, provideAi } from "./ai.ts";
 import { Credentials } from "./credentials.ts";
 import { provideKeys } from "./keys.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -51,6 +51,10 @@ export function runBearers(root: CredentialsRoot): RunBearers {
   return bearersOf(Credentials.of(root));
 }
 
+export function exploringRuns(root: CredentialsRoot): ExploringRuns {
+  return exploringOf(Credentials.of(root));
+}
+
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export function sessionReader(root: CredentialsRoot): SessionReader {
   const cr = Credentials.of(root);
@@ -75,9 +79,7 @@ export function startJudgingTokens(
     if (refused.code === "standing_check_mismatch") throw new TypeError("credentials: a standing check does not match");
     return refuse(refused.code);
   }
-  // The scheduler's credential is an object no request can carry: the door's credentials arrive as text, so only the
-  // composition root, which holds this one, can present it.
-  const scheduler = Object.freeze({}) as SchedulerCredential;
+  const { scheduler } = cr;
   // The operator's token is read from the environment, so it passes the live-token test, and is held only as its
   // digest.
   const operator = live(operatorToken) ? digestOf(operatorToken as string) : null;

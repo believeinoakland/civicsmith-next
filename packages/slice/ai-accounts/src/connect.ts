@@ -3,7 +3,7 @@
 // key and no provider's token comes here. What an act makes outside the tables is recorded before it is made, or sealed
 // as soon as it is, so an act cut short leaves nothing that the upkeep does not find.
 import type { ConnectionName, Held, KeyholderLimit, ProviderId, Receipt } from "@civicsmith/fleet-keyholder";
-import { type ProgramId, programCatalog, programLimits } from "@civicsmith/fleet-provider-programs";
+import { type ProgramId, programCatalog } from "@civicsmith/fleet-provider-programs";
 import type { PasswordWrong, SignInPaused } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -40,12 +40,6 @@ const FINISH_TERM = 2 * 60_000;
 /** How long after a sign-in with the keyholder was to be given its receipt may still be brought, by which the keyholder
  *  itself judges. */
 const CONFIRM_TERM = 15 * 60_000;
-
-/** A code as a provider's page gave it, short of the spaces around it, or `null` where it cannot be one. */
-function codeFrom(given: string): string | null {
-  const code = given.trim();
-  return said(programLimits.codeChars)(code) !== undefined && !/\p{Cc}/u.test(code) ? code : null;
-}
 
 export const nameFrom = (given: string): string | null => said(ACCOUNT_NAME_MAX)(given.trim()) ?? null;
 
@@ -284,6 +278,7 @@ type BeginCode = C.ProviderUnavailable | C.RouteNotInstalled | "seal_key_missing
 type Opened = {
   readonly shown: Omit<C.SignInShown, "signIn">;
   readonly secret: string | null;
+  readonly inProgram: string | null;
   readonly connection: ConnectionName | null;
   /** The instant from which it cannot be finished. */
   readonly over: number;
@@ -314,11 +309,11 @@ async function openInProgram(
       case "no-sign-in-page":
         return refuse("provider_unavailable");
       case "request-malformed":
-        throw new TypeError("ai-accounts: the program host did not take a sign-in it was asked for");
+        throw new TypeError("ai-accounts: the keyholder did not take a sign-in it was asked for");
       default:
         return refuse("route_not_installed");
     }
-  const { signIn, holder, page, codeToType } = opened;
+  const { signIn, holder, page, codeToType, give } = opened;
   const ref = { signIn, member, holder };
   const sealed = await sealSignIn(state, ctx, { owner, plan, ref });
   if (!sealed.ok) {
@@ -326,8 +321,8 @@ async function openInProgram(
     return sealed;
   }
   const over = Date.parse(opened.lapses);
-  const shown = { ends: ENDS[facts.signInEnds], page, codeToType, give: null, lapses: instantOf(over) };
-  return accept({ shown, secret: sealed.value, connection: null, over });
+  const shown = { ends: ENDS[facts.signInEnds], page, codeToType, give, lapses: instantOf(over) };
+  return accept({ shown, secret: sealed.value, inProgram: signIn, connection: null, over });
 }
 
 /** The code of a keyholder that gave no answer to what was asked: one that may answer later, or one that is not there
@@ -373,7 +368,7 @@ async function openWithKeyholder(
     give: begun.give,
     lapses: instantOf(lapses),
   } as const;
-  return accept({ shown, secret: null, connection, over: lapses + CONFIRM_TERM });
+  return accept({ shown, secret: null, inProgram: null, connection, over: lapses + CONFIRM_TERM });
 }
 
 // canon:723ygz — To connect your own subscription, open the provider's sign-in page, sign in and approve
@@ -435,15 +430,15 @@ export async function beginSignIn(
       ? await openInProgram(state, ctx, owner, planId, by.program)
       : await openWithKeyholder(state, ctx, by.provider, args.way, held);
   if (!opened.ok) return opened;
-  const { shown, secret, connection, over } = opened.value;
+  const { shown, secret, inProgram, connection, over } = opened.value;
   const signIn = state.draw("signin") as C.SignInId;
   const route = by.by === "program" ? by.program : by.provider;
   state.write(ctx.caller, (put) => {
     // The keyholder lets one begun earlier for a connection lapse.
     put(sql`DELETE FROM ${SIGN_IN} WHERE connection_name = ${connection}`);
     put(
-      sql`INSERT INTO ${SIGN_IN} (sign_in, member, made_for, plan, told, lapses, secret, connection_name, way, route, begun_ms)
-        VALUES (${signIn}, ${ctx.caller}, ${JSON.stringify(made)}, ${planId}, ${JSON.stringify(args.told)}, ${instantOf(over)}, ${secret}, ${connection}, ${args.way}, ${route}, ${state.nowMs()})`,
+      sql`INSERT INTO ${SIGN_IN} (sign_in, member, made_for, plan, told, lapses, secret, in_program, connection_name, way, route, begun_ms)
+        VALUES (${signIn}, ${ctx.caller}, ${JSON.stringify(made)}, ${planId}, ${JSON.stringify(args.told)}, ${instantOf(over)}, ${secret}, ${inProgram}, ${connection}, ${args.way}, ${route}, ${state.nowMs()})`,
     );
   });
   await wake(state);
@@ -467,21 +462,16 @@ type FinishCode =
  *  the same connection, `null` where there is none to say it of. */
 type Finished = { readonly presents: Presents; readonly before: C.AtProvider | null };
 
-/** Has the provider's program finish a sign-in, with the code its page gave. One it finished before goes on, since a
- *  stop may have come between that and its being recorded here. */
-async function finishInProgram(
-  state: AiState,
-  ctx: CallContext,
-  row: Row,
-  code: string | null,
-): Promise<Outcome<Finished, FinishCode>> {
+/** Has the provider's program finish a sign-in. One it finished before goes on, since a stop may have come between that
+ *  and its being recorded here. */
+async function finishInProgram(state: AiState, ctx: CallContext, row: Row): Promise<Outcome<Finished, FinishCode>> {
   const secret = String(row.secret);
   const opened = await openSignIn(state, ctx, secretId(secret));
   if (!opened.ok) {
     if (opened.code === "not_the_calls") return refuse("not_a_session");
     return refuse(opened.code === "gone" ? "sign_in_absent" : opened.code);
   }
-  const ended = await programsOf(state).finishSignIn({ ...opened.value, code });
+  const ended = await programsOf(state).finishSignIn(opened.value);
   if (ended.ok || ended.code === "sign-in-finished")
     return accept({ presents: { way: "program", route: String(row.route), secret }, before: null });
   const over = (refused: FinishCode): Outcome<Finished, FinishCode> => {
@@ -490,6 +480,8 @@ async function finishInProgram(
   };
   switch (ended.code) {
     case "sign-in-waiting":
+    // The code the page gave has not come by the form yet.
+    case "code-needed":
       return refuse("sign_in_waiting");
     case "sign-in-refused":
       return over("sign_in_refused_by_provider");
@@ -501,9 +493,9 @@ async function finishInProgram(
     case "container-unavailable":
     case "worker-unreachable":
       return refuse("provider_unavailable");
-    case "code-needed":
+    case "code-by-form":
     case "request-malformed":
-      throw new TypeError(`ai-accounts: the program host did not take what finishes a sign-in (${ended.code})`);
+      throw new TypeError(`ai-accounts: the keyholder did not take what finishes a sign-in (${ended.code})`);
     default:
       return refuse("route_not_installed");
   }
@@ -550,21 +542,17 @@ export async function finishSignIn(
   >
 > {
   const row =
-    "signIn" in args
-      ? state.row(
-          sql`SELECT * FROM ${SIGN_IN} WHERE sign_in = ${args.signIn} AND secret IS NOT NULL AND member = ${ctx.caller}`,
-        )
-      : state.row(sql`SELECT * FROM ${SIGN_IN} WHERE connection_name = ${args.connection} AND member = ${ctx.caller}`);
+    "receipt" in args
+      ? state.row(sql`SELECT * FROM ${SIGN_IN} WHERE connection_name = ${args.connection} AND member = ${ctx.caller}`)
+      : "inProgram" in args
+        ? state.row(sql`SELECT * FROM ${SIGN_IN} WHERE in_program = ${args.inProgram} AND member = ${ctx.caller}`)
+        : state.row(
+            sql`SELECT * FROM ${SIGN_IN} WHERE sign_in = ${args.signIn} AND secret IS NOT NULL AND member = ${ctx.caller}`,
+          );
   if (row === null) return refuse("sign_in_absent");
   if (Date.parse(String(row.lapses)) <= state.nowMs()) return refuse("sign_in_lapsed");
   const plan = (await catalogNow(state)).plan(String(row.plan));
   if (plan === null) return refuse("sign_in_absent");
-  let code: string | null = null;
-  if ("signIn" in args) {
-    code = args.code === null ? null : codeFrom(args.code);
-    const gives = programFacts(String(row.route))?.signInEnds === "code-pasted";
-    if (gives ? code === null : args.code !== null) return refuse("arguments_malformed");
-  }
   const made = json<For>(row.made_for);
   // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
   if (!("account" in made) && hasEnded(plan.standing.standing)) return refuse("plan_not_offered");
@@ -575,9 +563,9 @@ export async function finishSignIn(
   if (!claim.ok) return refuse("sign_in_waiting");
   try {
     const ended =
-      "signIn" in args
-        ? await finishInProgram(state, ctx, row, code)
-        : await finishWithKeyholder(state, row, args.connection, args.receipt);
+      "receipt" in args
+        ? await finishWithKeyholder(state, row, args.connection, args.receipt)
+        : await finishInProgram(state, ctx, row);
     if (!ended.ok) return ended;
     return await connected(state, ctx, made, plan.plan, ended.value, {
       signIn: row.sign_in as C.SignInId,

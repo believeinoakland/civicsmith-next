@@ -73,6 +73,7 @@ Written 22 December 2026 for `3gq50j` and the screen `6w0wxd`, which no package 
 - **`slice/projects`** (not written): `ProjectFacts`. Until then a filter starts empty.
 - **`slice/looks`**: an authority of the kind `import`.
 - **`slice/content`** (`Carried`), **`slice/case-document`**, **`slice/publication`**, **`tool/case-checker`**: a row travels as `RowExtract`, never its file; the checker holds the cells to the quotation and says what it can't check; each name in `RowExtract.names` is weighed as any other person's.
+- **`slice/case-preparation`**: reads `rowsMovedAfter`, so that a change made and undone still voids a held case (`4v8k5m`). The code writes the feed in the commit of each change; a row found as it was writes nothing.
 - **`slice/export`**: asks `listExported` of every document, and a manifest entry for a file left out under a limit.
 - **The package that keeps litigation holds** (not written): reads `rowsRemovedUnderHold`, as it does capture's.
 - **`substrate/money`**: reads rows into money by `rowsNamed`, at a member's request.

@@ -1,5 +1,6 @@
 // The closed lists of the contract, and the readers of the values built of them that arguments and lists share.
 import { type KeyholderLimit, keyholderLimits } from "@civicsmith/fleet-keyholder";
+import { type ProviderWords, programCatalog } from "@civicsmith/fleet-provider-programs";
 import { ABILITIES, AI_PARTS, type AiPart } from "@civicsmith/found-ai-gate";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type * as C from "../contract.ts";
@@ -35,12 +36,21 @@ export const WAYS: readonly C.ConnectWay[] = Object.freeze([
   "reference",
   "built_in",
 ]);
+/** The ways by which the gateway holds a key of the provider's and adds it, so that a call goes by the plan's door. */
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+const AT_GATEWAY = Object.freeze(["key", "key_at_gateway"] as const);
+export type KeyWay = (typeof AT_GATEWAY)[number];
+export const isAtGateway = (way: C.ConnectWay): way is KeyWay => (AT_GATEWAY as readonly C.ConnectWay[]).includes(way);
 /** The ways by which what a person signs in with, or enters, passes a small program of Civicsmith's. */
 const BY_OUR_PROGRAMS: readonly C.ConnectWay[] = Object.freeze(["key", "program", "keyholder", "keyholder_token"]);
 
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const wayLimits = (way: C.ConnectWay): readonly KeyholderLimit[] =>
   BY_OUR_PROGRAMS.includes(way) ? keyholderLimits : [];
+
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+export const doubtfulWords = (signIn: C.PlanSignIn | null): readonly ProviderWords[] =>
+  signIn?.by === "program" ? (programCatalog.find((one) => one.program === signIn.program)?.words ?? []) : [];
 
 /** Whether a caller was told all there is to tell of a way before giving anything by it. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder

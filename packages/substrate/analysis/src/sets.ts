@@ -9,7 +9,7 @@ import { readBundle } from "@civicsmith/kernel-record";
 import { append, type Row, sql } from "@civicsmith/kernel-store";
 import type { AsJson, DocumentId, EntityId } from "@civicsmith/substrate-entities";
 import { heldUses } from "@civicsmith/substrate-obligations";
-import { eventOf } from "@civicsmith/substrate-time";
+import { dateGiven, eventOf } from "@civicsmith/substrate-time";
 import type {
   Column,
   DrawKey,
@@ -407,7 +407,7 @@ export async function freezeUsesRun(
       decider === undefined ? use.office : String((decider as { readonly entity?: string }).entity ?? use.office),
       event.value.concerns.find((id) => id !== use.office) ?? null,
       null,
-      event.value.when === null || event.value.putOff ? null : event.value.when.value.slice(0, 10),
+      dateGiven(event.value)?.value.slice(0, 10) ?? null,
       null,
       null,
       NONE_HELD,

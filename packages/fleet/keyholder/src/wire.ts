@@ -1,6 +1,10 @@
 // What the client and the keyholder's side of the binding agree on, whichever build each is.
 
-import type { ConnectionName, StorePlace, TestName } from "../contract.ts";
+import type { ConnectionName, ProgramSignInName, StorePlace, TestName } from "../contract.ts";
+
+/** Where a provider sends the browser back to, before the provider's id. It is here, and not read of the
+ *  configuration, so that a release holds nothing of what its installer reads. */
+export const RETURN_PATH = "/return/";
 
 /** The header that says who an answer over the binding is from. The keyholder sets it on every answer, so an answer
  *  without it is the platform's. */
@@ -49,4 +53,6 @@ export const isStorePlace = (value: unknown): value is StorePlace =>
 export const isTestName = (value: unknown): value is TestName =>
   typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 export const isConnectionName = (value: unknown): value is ConnectionName =>
+  typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
+export const isProgramSignInName = (value: unknown): value is ProgramSignInName =>
   typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);

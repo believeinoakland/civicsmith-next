@@ -9,7 +9,7 @@ import {
 } from "@civicsmith/found-signatures";
 import { type Instant, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { hasFile, parseFileUpload } from "@civicsmith/kernel-store";
-import { type CaseDocument, checkManifest, writeCaseDocument } from "@civicsmith/slice-case-document";
+import { type CaseDay, type CaseDocument, checkManifest, writeCaseDocument } from "@civicsmith/slice-case-document";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   abandonCarrying,
@@ -309,7 +309,7 @@ export const Cases = casesObject({
               {
                 by: "member",
                 at: PREPARED,
-                credit: { level: "name", name: "Bo Chen" },
+                credit: { level: "name", name: "bo-chen" },
                 signed: { statement: words, signature },
               },
             ],
@@ -437,6 +437,29 @@ export const Cases = casesObject({
     assert.ok((await clear(second, "2026-12-21T09:30:00Z")).ok);
   },
 
+  // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+  "a signing given by its day alone is judged by days, and shown as a day": async (state, env) => {
+    const w = await world(state, env);
+    const of = newCase(w);
+    const clear = async (doc: CaseDocument, day: string) =>
+      clearEdition(w.publication, value(await verify(w, await signed(w, doc))), {
+        signedAt: day as CaseDay,
+        delivered: "by_signer",
+      });
+    // Prepared at 10:00 on the 20th, and now is 09:30 on the 21st.
+    refused(await clear(caseOf(of), "2026-12-22"), "signing_misdated");
+    refused(await clear(caseOf(of), "2026-12-19"), "signing_misdated");
+    assert.ok((await clear(caseOf(of), "2026-12-21")).ok);
+    const cleared = value(await clear(caseOf(of), "2026-12-20"));
+    await carry(w, cleared);
+    value(publishEdition(w.publication, value(await readyEdition(w.publication, w.ctx, cleared))));
+    assert.equal(value(publishedEdition(w.publication, at(of))).signedAt, "2026-12-20");
+    // The edition before was published on the 21st: that day will do, whatever the hour, and the one before won't.
+    const second = { ...revised(w, of), preparedAt: caseOf(of).preparedAt };
+    refused(await clear(second, "2026-12-20"), "signing_misdated");
+    assert.ok((await clear(second, "2026-12-21")).ok);
+  },
+
   // canon:6cn64k — A finding serves many cases, and a project may span several
   "a finding keeps one number for one version, whichever case names it; of two cases prepared at once with a new version each, the second is prepared again":
     async (state, env) => {
@@ -499,7 +522,7 @@ export const Cases = casesObject({
               is: "photo",
               travels: { as: "photo_copy", copy, pixels: sha256("pixels"), covered: true },
             }),
-            document(memo, "INFO-2026-0004-memo", { travels: { as: "fingerprint" } }),
+            document(memo, "INFO-2026-0004-memo", { travels: { as: "fingerprint" }, selfAttested: null }),
           ],
         },
         [{ key: "lease" }, { key: "dredging", role: "supporting" }],
@@ -551,9 +574,25 @@ export const Cases = casesObject({
             travels: { as: "cleaned_copy", copy: letter, nothingToClean: true },
             custody: [{ who: withheld, did: "handed it over", day: "2026-12-18" }],
             author: withheld,
-            source: { ...withheld, receipts: [{ fingerprint: sha256("a receipt"), day: "2026-12-18" }] },
+            source: {
+              ...withheld,
+              knows: { notSafeToSay: true },
+              genuine: null,
+              receipts: [{ fingerprint: sha256("a receipt"), day: "2026-12-18" }],
+            },
+            captureGrade: "B",
+            selfAttested: null,
             origin: null,
-            attestations: [{ by: "timestamp", authority: "An authority", day: "2026-12-19", token }],
+            attestations: [
+              { by: "timestamp", authority: "An authority", day: "2026-12-19", token },
+              {
+                by: "member",
+                day: "2026-12-18",
+                knowsSource: true,
+                credit: { level: "cover", name: "Heron" },
+                signed: null,
+              },
+            ],
             earlierTimestamp: "left_out",
           }),
         ].sort((one, other) => (one.sha256 < other.sha256 ? -1 : 1)),

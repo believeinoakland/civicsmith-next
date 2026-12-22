@@ -7,6 +7,7 @@ import {
   caseEvidence,
   checkSentences,
   type Evidence,
+  fixedWords,
   orderedWords,
   type Sentence,
 } from "../contract.ts";
@@ -325,6 +326,7 @@ test("a leg that cuts against a finding read as supporting it is contradicted, a
 test("each cite of a case holds what the document states of it and nothing further", () => {
   const { of, names } = caseEvidence(everyForm());
   assert.deepEqual(names, ["The harbor lease", "harbor-watch", "Bo Chen"]);
+  const fixed = fixedWords(CASE_FORMAT);
   const texts = (cite: Cite): string => (of(cite)?.texts ?? assert.fail(JSON.stringify(cite))).join("\n");
   const minutes = everyForm().materials[0]?.sha256;
   assert.ok(minutes);
@@ -349,7 +351,13 @@ test("each cite of a case holds what the document states of it and nothing furth
     [{ to: "look", item: 0 }, ["nothing found"]],
     [{ to: "exclusion", item: 0 }, ["A letter", "Its writer asked us to"]],
     [{ to: "lens", statement: "s1" }, ["corrected last year", "https://example.org/corrections"]],
-    [{ to: "contradiction", item: 1 }, ["In March", "In April"]],
+    [{ to: "contradiction", item: 0 }, ["Approved", "Harbor Hand", "2026-09-01", "We think the minutes are right"]],
+    [{ to: "contradiction", item: 0 }, [fixed["contradiction.explained"], fixed["contradiction.not_carried"]]],
+    [{ to: "contradiction", item: 1 }, ["In March", "In April", fixed["contradiction.held_irreconcilable"]]],
+    [
+      { to: "contradiction", item: 2 },
+      ["With no vote", "ana-ruiz", "We stand by the minutes", fixed["contradiction.not_shown"]],
+    ],
     [
       { to: "previous_edition" },
       [
@@ -359,6 +367,14 @@ test("each cite of a case holds what the document states of it and nothing furth
       ],
     ],
     [{ to: "action", item: 0 }, ["void the lease", "2024-05-01"]],
+    [
+      { to: "leg", finding: "lease", leg: 8 },
+      ["one letter", "That the key that signed it is theirs", fixed["accepted.not_shown_theirs"]],
+    ],
+    [
+      { to: "material", material: everyForm().materials[2]?.sha256 as never },
+      ["They fear for their job", "They were in the room", "It gave the same memo to a records request"],
+    ],
     [{ to: "action", item: 3 }, ["The older lease", "It had ended"]],
     [{ to: "calculation", calculation: "CALC-2026-0002-from-photo" as never }, ["Pier One", "USD 750,125", "USD 12"]],
     [{ to: "calculation", calculation: workbook().calculation }, ["paid for dredging", "$9,300,000"]],
@@ -379,7 +395,7 @@ test("each cite of a case holds what the document states of it and nothing furth
     { to: "look", item: 1 },
     { to: "exclusion", item: 1 },
     { to: "lens", statement: "s9" },
-    { to: "contradiction", item: 2 },
+    { to: "contradiction", item: 3 },
   ] as const)
     assert.equal(of(nothing), null);
   assert.equal(caseEvidence(caseOf()).of({ to: "previous_edition" }), null);

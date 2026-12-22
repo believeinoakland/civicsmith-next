@@ -82,6 +82,7 @@ import type { CandidateId, Contradictions } from "@civicsmith/slice-contradictio
 import type { Docket, FilingId } from "@civicsmith/slice-docket";
 import type { Importing } from "@civicsmith/slice-import";
 import type {
+  FlagEvent,
   Inquiries,
   LegKey,
   PersonUnacknowledged,
@@ -866,9 +867,17 @@ export type Cause = {
   /** A published case it cites, the team's own or another's, has a later edition, which `latest` names. */
   // canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
   | { readonly why: "later_edition"; readonly cited: number; readonly latest: number }
-  /** The edition cited was withdrawn, or an order withholds it. */
+  /** The edition cited was withdrawn, an order withholds it or what it says of that finding, or it was deleted for
+   *  cause. */
   // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
-  | { readonly why: "edition_withdrawn" | "edition_withheld"; readonly cited: number }
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  | { readonly why: "edition_withdrawn" | "edition_withheld" | "edition_deleted"; readonly cited: number }
+  /** The record flagged the question for something that is none of the other causes: another edition of a case it cites
+   *  moved, what moved was under a leg withdrawn since, or it has gone back since. It is told so that a member can
+   *  close it, since nothing else clears the record's flag; only where the call may see what it happened to; and of the
+   *  question alone, so `causesOn` leaves it out. */
+  // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+  | { readonly why: "record_flagged"; readonly event: Pick<FlagEvent, "cause" | "source" | "edition"> }
   /** A side of a conflict that it rests on was found wrong: in which conflict, by whom and why, `null` where those
    *  words were expunged; or, where a member's own session may not see the other side, only that it was, with the
    *  project of theirs that is told of it. */
@@ -1814,9 +1823,10 @@ export declare const registerOpenGaps: (
  *  since none ranks above another; a member's own never counts.
  *
  *  The composition root gives it, in each one's own shape, to every package that asks for an order of work: over a
- *  question to inquiry and steps, over a document to acquisition, and as asked to bias. Operations and following ask
- *  by the act or follow, whose own id serves no aspiration: until they offer what one is over, theirs is ordered by
- *  gaps alone. Internal: it applies no sight, orders work alone, and is told to nobody. */
+ *  question to inquiry and steps, over a document to acquisition, over a watch's or a request's document to operations
+ *  and over the body, standard, entity or policy followed to following, for each as well as over the act itself, the
+ *  stronger answer standing, and as asked to bias. Internal: it applies no sight, orders work alone, and is told to
+ *  nobody. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:vzyb13 — Aspirations set priority and never filter evidence
 // canon:9f1kdg — There is no arbiter and no precedence among aspirations

@@ -31,15 +31,14 @@ export class FetchState {
   readonly store: FetchStart["store"];
   readonly ops: FetchStart["ops"];
   readonly scheduler: FetchStart["scheduler"];
-  readonly secrets: FetchStart["secrets"];
   readonly provenance: FetchStart["provenance"];
   readonly contribute: FetchStart["contribute"];
   readonly activeMember: FetchStart["activeMember"];
   readonly memberContributes: FetchStart["memberContributes"];
   readonly ownHosts: FetchStart["ownHosts"];
   readonly locale: FetchStart["locale"];
-  readonly network: FetchStart["network"];
-  readonly browser: unknown;
+  readonly browser: FetchStart["browser"];
+  readonly ownNetwork: FetchStart["ownNetwork"];
   // Private at run time too, so that nothing that prints or walks this object shows the key.
   readonly #signingKey: unknown;
   readonly settings: FetchStart["settings"];
@@ -58,15 +57,14 @@ export class FetchState {
     this.store = start.store;
     this.ops = start.ops;
     this.scheduler = start.scheduler;
-    this.secrets = start.secrets;
     this.provenance = start.provenance;
     this.contribute = start.contribute;
     this.activeMember = start.activeMember;
     this.memberContributes = start.memberContributes;
     this.ownHosts = start.ownHosts;
     this.locale = start.locale;
-    this.network = start.network;
     this.browser = start.browser;
+    this.ownNetwork = start.ownNetwork;
     this.#signingKey = start.signingKey;
     this.settings = start.settings;
     this.clock = start.clock;

@@ -443,44 +443,47 @@ export const Cases = casesObject({
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   // canon:2mgj7s — "Undetermined" is answered whenever a needed bound, an event's date or a single deciding version is missing
-  "a version bounded by a meeting that was put off is undetermined until the meeting's new day is known": async (s) => {
-    const w = await world(s);
-    const doc = captured(w);
-    const meeting = await event(w, "2026-03-01");
-    const starts = await norm(
-      w,
-      {
-        citation: "Harbour notice 40",
-        period: { start: { stated: true, event: meeting.id }, end: on("2030-12-31", page(doc, 1)) },
-      },
-      doc,
-    );
-    const ended = await norm(
-      w,
-      { citation: "Harbour notice 41", period: period(doc, "2020-01-01", "2030-12-31") },
-      doc,
-    );
-    const amending = await norm(w, { citation: "Harbour notice 42" });
-    value(
-      await writeRelation(w.layers.law, w.ctx.ann, {
-        kind: roleKinds(w.norms).amends as never,
-        from: { norm: amending.id, path: null },
-        to: { norm: ended.id, path: null },
-        cites: whole(amending.held.state === "text" ? (amending.held.text[0]?.document ?? "") : ""),
-        effective: { event: meeting.id },
-        detail: null,
-        reason: "Amended at the meeting.",
-        proposal: null,
-      }),
-    );
-    const answers = () => [starts, ended].map((one) => at(w, one, "2026-04-01").answer);
-    assert.deepEqual(answers(), ["in_force", "not_in_force"]);
-    assert.equal((await stated(w, meeting.id, "postponed")).putOff, true);
-    const undated = { answer: "undetermined", reason: { eventUndated: meeting.id }, version: null };
-    assert.deepEqual([at(w, starts, "2026-04-01"), at(w, ended, "2026-04-01")], [undated, undated]);
-    await stated(w, meeting.id, "scheduled");
-    assert.deepEqual(answers(), ["in_force", "not_in_force"], "a status corrected brings its day back");
-  },
+  "a version bounded by a meeting that was put off or canceled is undetermined until the meeting's day is known":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const meeting = await event(w, "2026-03-01");
+      const starts = await norm(
+        w,
+        {
+          citation: "Harbour notice 40",
+          period: { start: { stated: true, event: meeting.id }, end: on("2030-12-31", page(doc, 1)) },
+        },
+        doc,
+      );
+      const ended = await norm(
+        w,
+        { citation: "Harbour notice 41", period: period(doc, "2020-01-01", "2030-12-31") },
+        doc,
+      );
+      const amending = await norm(w, { citation: "Harbour notice 42" });
+      value(
+        await writeRelation(w.layers.law, w.ctx.ann, {
+          kind: roleKinds(w.norms).amends as never,
+          from: { norm: amending.id, path: null },
+          to: { norm: ended.id, path: null },
+          cites: whole(amending.held.state === "text" ? (amending.held.text[0]?.document ?? "") : ""),
+          effective: { event: meeting.id },
+          detail: null,
+          reason: "Amended at the meeting.",
+          proposal: null,
+        }),
+      );
+      const answers = () => [starts, ended].map((one) => at(w, one, "2026-04-01").answer);
+      assert.deepEqual(answers(), ["in_force", "not_in_force"]);
+      const undated = { answer: "undetermined", reason: { eventUndated: meeting.id }, version: null };
+      for (const status of ["postponed", "canceled"] as const) {
+        await stated(w, meeting.id, status);
+        assert.deepEqual([at(w, starts, "2026-04-01"), at(w, ended, "2026-04-01")], [undated, undated], status);
+      }
+      await stated(w, meeting.id, "scheduled");
+      assert.deepEqual(answers(), ["in_force", "not_in_force"], "a status corrected brings its day back");
+    },
 
   // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
   // canon:84kats — An imprecise date is held as a band, graded, and never guessed

@@ -11,8 +11,10 @@ import {
   caseEvidence,
   dayOf,
   fixedWords,
+  type HourToldBy,
   type Material,
   type Sentence,
+  type UnnamedSource,
   writeCaseDocument,
   writeFinding,
 } from "../contract.ts";
@@ -36,6 +38,7 @@ import {
   MINUTES_ID,
   passage,
   REGISTER,
+  RELIED_ON,
   register,
   said,
   target,
@@ -55,7 +58,15 @@ const listed = (doc: CaseDocument): CaseDocument => ({ ...doc, materials: inOrde
 /** A case with a letter from an unnamed source, and what else of the case is changed. */
 const beside = (over: Partial<CaseDocument> = {}, letter: Material = unnamed(LETTER)) =>
   listed(caseOf({ materials: [minutes, lease, letter], ...over }));
-const told = (doc: CaseDocument) => faultsOf(doc, "hour_told");
+/** Each place something tells the hour, once, whatever tells it there. */
+const told = (doc: CaseDocument) => {
+  const places = faultsOf(doc, "hour_told").map(({ hour: _, ...place }) => place);
+  return [...new Map(places.map((one) => [JSON.stringify(one), one])).values()];
+};
+const toldBy = (doc: CaseDocument) => faultsOf(doc, "hour_told").map(({ hour }) => hour);
+/** An unnamed source who came with no receipt, unless some are given. */
+const source = (receipts: UnnamedSource["receipts"] = []) =>
+  ({ withheld: true, reason: "They fear", knows: { notSafeToSay: true }, genuine: null, receipts }) as const;
 const withLetter = (over: Parameters<typeof unnamed>[1]) => beside({}, unnamed(LETTER, over));
 
 /** A leg on another team's finding that this team accepted. */
@@ -72,8 +83,10 @@ const acceptedLeg = (accepted: AcceptedWork["accepted"]) =>
       team: "Pier Watch",
       case: "CASE-9",
       edition: 1,
+      shownTheirs: true,
       recreated: "recreated",
       missing: [],
+      unconfirmed: [],
       accepted,
       openIssues: [],
     },
@@ -122,6 +135,21 @@ test("an instant on the day an unnamed source's material came in is found wherev
     ["a reading", (at) => ({ acknowledgments: { ...acknowledgments, read: [{ by: ANA, at }] } }), {}],
     ["a draft tied", (at) => ({ acknowledgments: { ...acknowledgments, draft: { tiedBy: ANA, at } } }), {}],
     ["a tie", (at) => ({ ties: [{ by: ANA, at, signs: true, ties: [] }] }), {}],
+    [
+      "a contradiction acknowledged",
+      (at) => ({
+        contradictions: [
+          {
+            findings: [],
+            standing: "not_shown",
+            acknowledged: { by: ANA, at },
+            sides: [{ at: { to: "leg", finding: "lease", leg: 0 }, says: "x" }],
+            publisherSays: null,
+          },
+        ],
+      }),
+      {},
+    ],
     ["a comment", (at) => ({ comments: [{ by: ANA, at, text: "Good" }] }), {}],
     [
       "a set of reasons",
@@ -191,9 +219,9 @@ test("the days are those of its receipts, its custody and the project's record, 
   assert.deepEqual(told(beside({ preparedAt: instant("2024-06-01T10:00:00Z") }, vouched)), [{}]);
 
   // The day a member vouched for it, or its author was judged unknown, may be the day it came.
-  const none = { withheld: true, reason: "They fear", receipts: [] } as const;
+  const none = source();
   const undated = [{ who: { member: { level: "team" } }, did: "took it in", day: null }] as const;
-  const attested = [{ by: "member", day: NINTH, credit: { level: "team" }, signed: null }] as const;
+  const attested = [{ by: "member", day: NINTH, knowsSource: true, credit: { level: "team" }, signed: null }] as const;
   const unknown = { undetermined: true, day: NINTH, basis: "No name is on it" } as const;
   for (const over of [{ attestations: attested }, { attestations: [], author: unknown }])
     assert.deepEqual(told(beside({ preparedAt: NOON }, unnamed(LETTER, { source: none, custody: undated, ...over }))), [
@@ -220,11 +248,11 @@ test("a timestamp of the material dated on the day it came in is found, and one 
   assert.deepEqual(dated("2024-03-10"), []);
   // Handed over twice, it has one from after the first day, which may be the second.
   const receipts = [NINTH, day("2024-03-10")].map((one) => ({ fingerprint: digest(one), day: one }));
-  const twice = { source: { withheld: true, reason: "They fear", receipts } } as const;
+  const twice = { source: source(receipts) };
   assert.deepEqual(dated("2024-03-10", twice), []);
   // Handed over again days later, one dated that day may be the one asked as it came in again.
   const again = [NINTH, day("2024-03-12")].map((one) => ({ fingerprint: digest(one), day: one }));
-  const later = { source: { withheld: true, reason: "They fear", receipts: again } } as const;
+  const later = { source: source(again) };
   assert.deepEqual(dated("2024-03-12", later), at);
   assert.deepEqual(dated("2024-03-13", later), []);
   // A source who came another way has no receipt, and an old hop of the custody is no day it came in on.
@@ -232,7 +260,7 @@ test("a timestamp of the material dated on the day it came in is found, and one 
     { who: { named: "The clerk" }, did: "wrote it", day: day("2019-01-05") },
     { who: { member: { level: "team" } }, did: "took it in", day: NINTH },
   ] as const;
-  const none = { source: { withheld: true, reason: "They fear", receipts: [] }, custody } as const;
+  const none = { source: source(), custody } as const;
   assert.deepEqual(dated("2024-03-09", none), at);
   assert.deepEqual(dated("2024-03-10", none), []);
   // With no day stated on which it may have come in, nobody can judge any, with a timestamp or without one.
@@ -313,7 +341,8 @@ test("a time in the material's title, in what was done with it or in an account 
           {
             by: "member",
             day: day("2024-04-01"),
-            credit: { level: "name", name: "Ana Ruiz" },
+            knowsSource: true,
+            credit: { level: "name", name: "ana-ruiz" },
             signed: { statement, signature: "a signature" },
           },
         ],
@@ -369,13 +398,34 @@ test("the hour in the team's own words of what it did is found wherever a case h
     ],
     [(says) => ({ stakes: { ...stakes, team: { says, since: day(april) } } }), {}],
     [(reason) => ({ bar: { ...bar, reason } }), {}],
-    [(text) => ({ thinking: [{ is: "note", text }] }), {}],
+    [(text) => ({ thinking: [{ is: "question", text }] }), {}],
+    [(why) => ({ thinking: [{ is: "ruled_out", text: "A slip", why, by: ANA, at: day(april) }] }), {}],
+    [
+      (reason) => ({
+        materials: [
+          document(MINUTES, MINUTES_ID, { selfAttested: { ...RELIED_ON, at: day(april), reason } }),
+          unnamed(LETTER),
+        ],
+      }),
+      { material: MINUTES },
+    ],
+    [
+      (reason) => ({
+        materials: [
+          document(MINUTES, MINUTES_ID, { releases: [{ how: "members", found: [], reasons: ["It is safe", reason] }] }),
+          unnamed(LETTER),
+        ],
+      }),
+      { material: MINUTES },
+    ],
     [(text) => ({ ties: [{ by: ANA, at: day(april), signs: true, ties: [text] }] }), {}],
     [
       (publisherSays) => ({
         contradictions: [
           {
             findings: [],
+            standing: "in_tension",
+            acknowledged: { by: ANA, at: day(april) },
             sides: [{ at: { to: "leg", ...ofLease, leg: 0 }, says: "x" }, { notCarried: true }],
             publisherSays,
           },
@@ -432,6 +482,33 @@ test("a sentence that gives that day with a time is found, unless what it cites 
   assert.deepEqual(on("We were handed it at noon on March 9, 2024.", [], "opinion"), at);
   assert.deepEqual(on("The letter was handed to us on March 9, 2024.", [ofLetter]), []);
   assert.deepEqual(on("The Board met on March 9, 2024 at 2 pm.", [ofLeg]), [], "what others did, as the minutes say");
+  // A time that what it cites gives of another day alone is no time of this one.
+  const disclosing = (at: CaseMoment): Partial<CaseDocument> => ({
+    contradictions: [
+      {
+        findings: ["lease"],
+        standing: "not_shown",
+        acknowledged: { by: ANA, at },
+        sides: [{ at: ofLeg, says: "x" }],
+        publisherSays: null,
+      },
+    ],
+    account: [
+      said("On March 9, 2024 at 14:05 a letter came to us.", { cites: [{ to: "contradiction", item: 0 }, ofLetter] }),
+    ],
+  });
+  for (const at of ["2026-09-01T14:05:00Z", "2026-09-01T10:00:00Z"])
+    assert.deepEqual(told(beside(disclosing(instant(at)))), [{ part: "account", sentence: 0 }], at);
+  const meeting = (words: string) =>
+    told(
+      beside({
+        chain: [finding({ legs: [contentLeg(MINUTES, MINUTES_ID, words)] })],
+        account: [said("The Board met on March 9, 2024 at 2 pm.", { cites: [ofLeg] })],
+      }),
+    );
+  assert.deepEqual(meeting("The Board met on April 2, 2024 at 2:00 pm."), [{ part: "account", sentence: 0 }]);
+  assert.deepEqual(meeting("The Board met on March 9 at 2:00 pm, and not on April 2, 2024."), []);
+  assert.deepEqual(meeting("The Board met at 2:00 pm, in 2024."), []);
   const { statements } = caseOf();
   const says = said("It came on March 9, 2024 at 2:05 pm.", { cites: [], as: "own_reason" });
   assert.deepEqual(told(beside({ statements: { ...statements, scope: [says] } })), [{ part: "scope", sentence: 0 }]);
@@ -471,6 +548,24 @@ test("a receipt's id is found anywhere in a case, since its fingerprint and the 
   assert.deepEqual(told(caseOf({ previous: { ...previous, title: `What ${id} told us` } })), []);
 });
 
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("a time of day is found in the words on how the material came and was kept, with no day beside it", () => {
+  const letter = unnamed(LETTER);
+  const { source } = letter;
+  const ways: Readonly<Record<string, (text: string) => Parameters<typeof withLetter>[0]>> = {
+    knows: (words) => ({ source: { ...source, knows: { words } } }),
+    reason: (reason) => ({ source: { ...source, reason } }),
+    author: (basis) => ({ author: { undetermined: true, day: NINTH, basis } }),
+    self_attested: (reason) => ({ attestations: [], selfAttested: { by: ANA, day: NINTH, reason } }),
+    release: (reason) => ({ releases: [{ how: "members", found: [], reasons: ["It is safe", reason] }] }),
+  };
+  for (const [name, on] of Object.entries(ways)) {
+    assert.deepEqual(told(withLetter(on("It was in our hands at 9:40 pm"))), [{ material: LETTER }], name);
+    assert.deepEqual(told(withLetter(on("It was in our hands that evening"))), [], name);
+    assert.deepEqual(told(withLetter(on("They sat in the meeting of April 2, 2024 at 7:00 pm"))), [], name);
+  }
+});
+
 /** A member's account that relays somebody who asked not to be named. */
 const relayed: Extract<Material, { is: "observation"; earlierTimestamp: unknown }> = {
   is: "observation",
@@ -481,16 +576,17 @@ const relayed: Extract<Material, { is: "observation"; earlierTimestamp: unknown 
   custody: [{ who: { member: ANA }, did: "wrote it", day: NINTH }],
   travels: { as: "whole", container: null },
   author: null,
-  source: { withheld: true, reason: "They fear for their job" },
+  source: { withheld: true, reason: "They fear for their job", knows: { words: "They hold the key" } },
   origin: null,
   archivedCopy: null,
-  attestations: [{ by: "member", day: NINTH, credit: ANA, signed: null }],
+  attestations: [{ by: "member", day: NINTH, knowsSource: true, credit: ANA, signed: null }],
   earlierTimestamp: "none",
 };
 
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-// canon:qbvmsv — Evidence from a source whose identity is withheld counts one letter lower in a published case than from a named source
-test("an account that relays an unnamed source says so, is graded as from one, and tells when by the day", () => {
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+test("an account that relays an unnamed source says so, is a D as any account is, marked, and tells when by the day", () => {
   const leg = contentLeg(LETTER, relayed.document, "The gate was locked.", {
     facts: facts({ own: { capture: [], connection: [{ kind: "edge", letter: "B" }] } }),
   });
@@ -499,10 +595,22 @@ test("an account that relays an unnamed source says so, is graded as from one, a
   const page = writeCaseDocument(on({}));
   assert.ok(page.includes(words["source.relayed"].replace("{reason}", "They fear for their job")));
   assert.ok(!writeCaseDocument(on({ source: null })).includes(opening("source.relayed")));
-  // At the lowest letter there is none below, so it counts only where something independent bears it out.
-  assert.equal(on({ source: null }).findings[0]?.strength.testimony.letter, "D");
-  assert.notEqual(on({}).findings[0]?.strength.testimony.state, "graded");
-  assert.deepEqual(faultsOf(on({}), "anonymous_uncorroborated"), [{ finding: "lease", leg: 0 }]);
+  for (const said of ["source.knows", "source.vouched", "source.marked", "source.supported_by_nothing"] as const)
+    assert.ok(page.includes(words[said].split("}").at(-1) as string), said);
+  assert.ok(page.includes("They hold the key"));
+  const { strength } = on({}).findings[0] ?? assert.fail();
+  assert.deepEqual([strength.testimony.letter, strength.connection.letter], ["D", "D"], "a person's word alone");
+  assert.deepEqual(faultsOf(on({}), "anonymous_uncorroborated"), []);
+  // Whoever wrote it down and does not know who spoke, or is not named, leaves nobody a reader could ask.
+  const [written] = relayed.attestations;
+  for (const attestation of [
+    { ...written, knowsSource: false },
+    { ...written, credit: { level: "project" } },
+  ]) {
+    const alone = on({ attestations: [attestation] });
+    assert.notEqual(alone.findings[0]?.strength.testimony.state, "graded");
+    assert.deepEqual(faultsOf(alone, "anonymous_uncorroborated"), [{ finding: "lease", leg: 0 }]);
+  }
   assert.deepEqual(told({ ...on({}), preparedAt: NOON }), [{}], "it may have been written as they met");
 });
 
@@ -531,7 +639,13 @@ test("a day alone is said to be some time on that day, and is what a sentence ma
   });
   const some = words["label.some_time_on"].replace("{day}", words["label.day"].replace("{day}", NINTH));
   const page = writeCaseDocument(doc);
-  assert.ok(page.includes(words["label.prepared"].replace("{credit}", "Ana Ruiz").replace("{at}", some)));
+  assert.ok(
+    page.includes(
+      words["label.prepared"]
+        .replace("{credit}", words["credit.name"].replace("{name}", "ana-ruiz"))
+        .replace("{at}", some),
+    ),
+  );
   assert.ok(page.includes(words["label.attested_project"].replace("{at}", some)));
   assert.ok(caseEvidence(doc).of({ to: "material", material: MINUTES })?.texts.includes(NINTH));
 });
@@ -549,4 +663,49 @@ test("a finding's own text is the same whether a case gives an instant or its da
   assert.equal(at(NOON), at(NINTH));
   assert.notEqual(at(NOON), at(day("2024-03-10")));
   assert.ok(!at(NOON).includes("12:00"));
+});
+
+// canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("each fault says what tells the hour, so that whoever prepares the case knows what to do", () => {
+  const at = "March 9, 2024 at 2:05 pm";
+  const [, , voucher] = unnamed(LETTER).attestations;
+  const other = (over: Parameters<typeof document>[2]) =>
+    beside({ materials: [document(MINUTES, MINUTES_ID, over), unnamed(LETTER)] });
+  const signed = { statement: `It came on ${at}`, signature: "a signature" };
+  const ways: Readonly<Record<HourToldBy, readonly CaseDocument[]>> = {
+    timestamp: [
+      other({ attestations: [{ by: "timestamp", authority: "An authority", at: NOON, token: digest("a token") }] }),
+      withLetter({ attestations: [{ by: "timestamp", authority: "An authority", day: NINTH, token: digest("t") }] }),
+    ],
+    archived_copy: [
+      other({ archivedCopy: "https://archive.example/web/20240309140503/https://example.org/minutes" }),
+      other({ attestations: [{ by: "archive", locator: "https://archive.example/1", at: NOON }] }),
+    ],
+    signed_account: [withLetter({ attestations: [{ ...voucher, credit: ANA, signed } as never] })],
+    older_id: [withLetter({ document: "INFO-2026-0003-the-letter" as never })],
+    no_day: [
+      withLetter({
+        source: source(),
+        custody: [{ who: "unrecorded", did: "took it in", day: null }],
+        attestations: [],
+        author: { named: "The clerk" },
+      }),
+    ],
+    receipt_id: [beside({ title: "What INBX-2026-0004 told us" })],
+    instant: [beside({ preparedAt: NOON })],
+    order: [{ ...beside(), materials: [...beside().materials].reverse() }],
+    draft_words: [
+      beside({ exclusions: [{ what: "A note", why: `It came on ${at}` }] }),
+      beside({ account: [said(`It came on ${at}.`, { cites: [{ to: "material", material: LETTER }] })] }),
+      withLetter({ source: { ...source(), knows: { words: `They told us on ${at}` } } }),
+      other({ selfAttested: { ...RELIED_ON, reason: `It came on ${at}` } }),
+    ],
+    record_words: [
+      withLetter({ title: `Taken in ${at}` }),
+      beside({ bar: { capture: "B", connection: "C", declaredAt: instant(), reason: `Set on ${at}` } }),
+    ],
+  };
+  for (const [hour, docs] of Object.entries(ways))
+    for (const doc of docs) assert.deepEqual([...new Set(toldBy(doc))], [hour]);
 });

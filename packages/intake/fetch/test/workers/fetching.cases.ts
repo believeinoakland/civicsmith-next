@@ -7,6 +7,7 @@ import {
   attemptsAfter,
   type Body,
   type FetchBounds,
+  fallbackFigures,
   fetchAddress,
   keepBrowser,
   type Order,
@@ -89,12 +90,13 @@ export const Cases = casesObject({
       redirects: [],
       servedFrom: PAGE,
       servedBy: "records.example.gov",
+      unprotected: false,
       status: 200,
       headers: [
-        { name: "Content-Type", value: "Text/HTML; charset=utf-8" },
-        { name: "Content-Length", value: "7" },
-        { name: "ETag", value: '"v1"' },
-        { name: "Last-Modified", value: "Mon, 21 Dec 2026 08:00:00 GMT" },
+        { name: "content-type", value: "Text/HTML; charset=utf-8" },
+        { name: "content-length", value: "7" },
+        { name: "etag", value: '"v1"' },
+        { name: "last-modified", value: "Mon, 21 Dec 2026 08:00:00 GMT" },
       ],
       mediaType: "text/html",
       statedBytes: 7,
@@ -147,7 +149,7 @@ export const Cases = casesObject({
 
   "a body that breaks off is refused once and for all, and recorded as a failure when it does": async (state) => {
     const w = await world(state);
-    w.net.on(PAGE, { body: ["min"], breaks: true });
+    w.net.on(PAGE, { body: ["min"], breaks: "broke-off" });
     const { body } = await served(w);
     assert.equal(reachabilityOf(w.fetching, web(PAGE))?.failures, 0);
     value(await body.next());
@@ -158,7 +160,7 @@ export const Cases = casesObject({
     ]);
     assert.equal(reachabilityOf(w.fetching, web(PAGE))?.failures, 1);
     // One that breaks off before its first byte served nothing.
-    w.net.on(PAGE, { body: [], breaks: true });
+    w.net.on(PAGE, { body: [], breaks: "broke-off" });
     refusedWith(await get(w), "source_failed", { reason: "unreachable" });
   },
 
@@ -261,8 +263,8 @@ export const Cases = casesObject({
       for (const [status, headers, reason, steps] of [
         [401, { "WWW-Authenticate": 'Basic realm="Records"' }, "login", ["sign_in", ...all]],
         [401, { "www-authenticate": "Bearer" }, "login", ["sign_in", ...all]],
-        [401, { "www-authenticate": "Negotiate" }, "login", all],
-        [401, {}, "login", all],
+        [401, { "www-authenticate": "Negotiate" }, "login", ["sign_in", ...all]],
+        [401, {}, "login", ["sign_in", ...all]],
         [402, {}, "fee", all],
         [403, { "www-authenticate": "Basic" }, "forbidden", ["wait", ...all]],
         [429, {}, "too_many", ["wait", ...all]],
@@ -338,12 +340,222 @@ export const Cases = casesObject({
     assert.deepEqual(attempts(w).at(-1), [PAGE, "publisher", "held", "cooling_off", null]);
   },
 
-  "a request the platform allowed no more of asked nothing, and leaves nothing": async (state) => {
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  // canon:xy09dq — Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
+  "the team's browser being down or full is no failure of the source's, and nothing is sent another way": async (
+    state,
+  ) => {
     const w = await world(state);
-    w.net.on(PAGE, "requests_spent");
-    refusedWith(await get(w, named(), { routes: "any" }), "requests_spent", { tried: [], next: [] });
-    assert.deepEqual(attempts(w), []);
-    assert.equal(reachabilityOf(w.fetching, web(PAGE)), null);
+    w.net.on(/./, { body: "minutes" });
+    const until = at(START + HOUR);
+    const own = [{ step: "own_browser" }, { step: "upload" }];
+    for (const [answers, code, detail] of [
+      [{ code: "browser-absent" }, "browser_down", { fault: "absent", next: own }],
+      [{ code: "not-installed", setting: "OUTLETS" }, "browser_down", { fault: "not_installed", next: own }],
+      [{ code: "answer-unreadable" }, "browser_down", { fault: "other_build", next: own }],
+      [{ code: "request-unknown", field: "address", build: "b" }, "browser_down", { fault: "other_build", next: own }],
+      [{ code: "browser-unreachable", status: 503 }, "browser_down", { fault: "unreachable", next: own }],
+      [{ code: "browser-not-started" }, "browser_down", { fault: "not_started", next: own }],
+      [{ code: "browser-stopped" }, "browser_down", { fault: "stopped", next: own }],
+      [{ code: "browser-full", until }, "browser_full", { until, next: [{ step: "wait", until }, ...own] }],
+    ] as const) {
+      w.team.down = { ok: false, ...answers };
+      w.clock.advance(MINUTE);
+      const answer = await get(w, named(), { routes: "any", archive: "may" });
+      refusedWith(answer, code, detail);
+      if (!answer.ok)
+        assert.deepEqual(
+          answer.tried.map(({ route, outcome }) => [route, outcome]),
+          [["publisher", code]],
+        );
+      assert.deepEqual(attempts(w).at(-1), [PAGE, "publisher", "held", code, null]);
+    }
+    assert.deepEqual(w.net.sent, []);
+    const reach = reachabilityOf(w.fetching, web(PAGE));
+    assert.deepEqual([reach?.failures, reach?.held], [0, 8]);
+  },
+
+  // canon:xy09dq — Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
+  // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+  "every request leaves by the team's browser, presenting the member's with the hints it sent and no other header":
+    async (state) => {
+      const w = await world(state);
+      keepBrowser(
+        w.fetching,
+        await w.as("ann", "Mozilla/5.0 (kept)", { "sec-ch-ua": '"Chromium"', "sec-ch-ua-mobile": "?0" }),
+      );
+      stand(w, "sweep", "SWP-1", "ann");
+      const led = "https://files.example.org/03.pdf";
+      w.net.on(PAGE, { status: 302, headers: { location: led } });
+      w.net.on(led, { body: "minutes" });
+      const { observed } = value(
+        await fetchAddress(w.fetching, await w.as("scheduler"), under("sweep", "SWP-1"), bounds()),
+      );
+      assert.deepEqual(observed.sent, [{ name: "accept", value: "*/*" }], "what tells of the browser is not told");
+      assert.equal(w.net.sent.length, 2);
+      for (const { by, headers } of w.net.sent)
+        assert.deepEqual(
+          [by, headers],
+          [
+            "send",
+            [
+              { name: "user-agent", value: "Mozilla/5.0 (kept)" },
+              { name: "sec-ch-ua", value: '"Chromium"' },
+              { name: "sec-ch-ua-mobile", value: "?0" },
+              { name: "accept", value: "*/*" },
+            ],
+          ],
+        );
+    },
+
+  // ---- over http ----
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  // canon:3r3zkk — The routes by which a document arrives
+  "an http address is asked over https first, and over http only where its site offers none, which is told": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const [open, secure] = ["http://old.example.gov/a?b=1", "https://old.example.gov/a?b=1"];
+    w.net.on(open, { body: "over http" });
+    const alone = await served(w, named(open));
+    assert.deepEqual(w.net.asked(), [secure, open]);
+    assert.deepEqual(
+      [alone.observed.unprotected, alone.observed.requested, alone.observed.servedFrom, alone.made.retrievedFrom],
+      [true, open, open, open],
+    );
+    assert.equal(await read(alone.body), "over http");
+    assert.deepEqual(attempts(w), [[open, "publisher", "served", null, null]]);
+
+    w.net.on(secure, { body: "over https" });
+    const offered = await served(w, named(open));
+    assert.deepEqual(
+      [offered.observed.unprotected, offered.observed.requested, offered.observed.servedFrom],
+      [false, open, secure],
+    );
+    // A site that refuses over https, or is slow to answer there, offers it all the same.
+    for (const [answers, code] of [
+      [{ status: 404 }, "source_refused"],
+      ["no_answer", "source_failed"],
+    ] as const) {
+      w.net.on(secure, answers);
+      w.clock.advance(MINUTE);
+      const asked = w.net.sent.length;
+      refusedWith(await get(w, named(open)), code);
+      assert.deepEqual(w.net.asked().slice(asked), [secure]);
+    }
+  },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  // canon:y0zxhv — How a fetch is admitted
+  "a site that offers only http is fetched however slow its pace, both tries being on one admission": async (state) => {
+    // At four a minute the least gap after a request is nine seconds, over what is waited for inside one.
+    const w = await world(state, { settings: { appetitePerMinute: 4 } });
+    const [open, secure] = ["http://old.example.gov/a", "https://old.example.gov/a"];
+    w.net.on(open, { body: "x" });
+    for (const answers of ["unreachable", { status: 301, headers: { location: open } }] as const) {
+      w.net.on(secure, answers);
+      const asked = w.net.sent.length;
+      assert.equal((await served(w, named(open))).observed.servedFrom, open);
+      assert.deepEqual(w.net.asked().slice(asked), [secure, open]);
+      refusedWith(await get(w, named(open)), "host_held", { why: "allowance_spent" });
+      w.clock.advance(HOUR);
+    }
+  },
+
+  // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
+  // canon:yy9vs7 — An archive capture names the archive as who served the bytes, and reaches the publisher by a second hop
+  "an archived copy's own address is answered as the archive's, in either scheme": async (state) => {
+    const w = await world(state);
+    const original = "http://old.example.gov/a";
+    const raw = `https://web.archive.org/web/20200102030405id_/${original}`;
+    w.net.on(raw, {
+      headers: { "memento-datetime": "Thu, 02 Jan 2020 03:04:05 GMT", link: `<${original}>; rel="original"` },
+      body: "x",
+    });
+    for (const scheme of ["https", "http"]) {
+      const copy = await served(w, named(`${scheme}://web.archive.org/web/20200102030405/${original}`));
+      assert.deepEqual([copy.through.route, copy.observed.servedFrom], ["archive", raw]);
+    }
+    assert.deepEqual(w.net.asked(), [raw, raw]);
+  },
+
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  // canon:fyjjkw — The governor records capacity signals only, and its refusal is never counted as the source failing
+  "a body lost because the browser stopped is no failure of the source's": async (state) => {
+    const w = await world(state);
+    w.net.on(PAGE, { body: ["min"], breaks: "browser-stopped" });
+    const { body } = await served(w);
+    value(await body.next());
+    for (let n = 0; n < 2; n++) refusedWith(await body.next(), "browser_down", { fault: "stopped" });
+    w.clock.advance(MINUTE);
+    w.net.on(PAGE, { body: [], breaks: "browser-stopped" });
+    refusedWith(await get(w, named(), { routes: "any", archive: "may" }), "browser_down", { fault: "stopped" });
+    assert.deepEqual(
+      attempts(w).map(([, , ...came]) => came),
+      [
+        ["served", null, null],
+        ["held", "browser_down", null],
+        ["held", "browser_down", null],
+      ],
+    );
+    assert.equal(reachabilityOf(w.fetching, web(PAGE))?.failures, 0);
+  },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "a site that leads its https address back to http offers none, and one led to http later is asked over https first":
+    async (state) => {
+      const w = await world(state);
+      const [open, secure] = ["http://old.example.gov/a", "https://old.example.gov/a"];
+      w.net.on(secure, { status: 301, headers: { location: open } });
+      w.net.on(open, { body: "x" });
+      const back = await served(w, named(open));
+      assert.deepEqual(w.net.asked(), [secure, open]);
+      assert.deepEqual(
+        [back.observed.unprotected, back.observed.redirects],
+        [true, [{ from: secure, to: open, status: 301 }]],
+      );
+
+      w.clock.advance(HOUR);
+      w.net.on(PAGE, { status: 302, headers: { location: "http://new.example.gov/b" } });
+      w.net.on("https://new.example.gov/b", { body: "x" });
+      const led = await served(w);
+      assert.deepEqual([led.observed.unprotected, led.observed.servedFrom], [false, "https://new.example.gov/b"]);
+
+      // A redirect that came over http could have been anybody's, whatever it led to.
+      w.clock.advance(HOUR);
+      w.net.on("http://moved.example.gov/c", { status: 301, headers: { location: "https://new.example.gov/b" } });
+      const hop = await served(w, named("http://moved.example.gov/c"));
+      assert.deepEqual([hop.observed.unprotected, hop.observed.servedFrom], [true, "https://new.example.gov/b"]);
+    },
+
+  "an https address is never asked over http, and an act that names an address names it in either scheme": async (
+    state,
+  ) => {
+    const w = await world(state);
+    w.net.on("http://records.example.gov/minutes/2026-03", { body: "x" });
+    refusedWith(await get(w), "source_failed", { reason: "unreachable" });
+    assert.deepEqual(w.net.asked(), [PAGE]);
+    keepBrowser(w.fetching, await w.as("ann"));
+    stand(w, "sweep", "SWP-1", "ann", "http://old.example.gov/");
+    w.net.on("https://old.example.gov/a", { status: 302, headers: { location: "https://old.example.gov/b" } });
+    w.net.on("https://old.example.gov/b", { body: "x" });
+    const order = under("sweep", "SWP-1", "http://old.example.gov/a");
+    value(await fetchAddress(w.fetching, await w.as("scheduler"), order, bounds()));
+  },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "a host whose name leads to a private network is refused, as named or as led to": async (state) => {
+    const w = await world(state);
+    w.team.privately.add("inside.example.org");
+    const inside = "https://inside.example.org/x";
+    w.net.on(inside, { body: "x" });
+    const next = ["own_browser", "upload", "records_request"].map((step) => ({ step }));
+    refusedWith(await get(w, named(inside)), "private_address", { next });
+    assert.deepEqual(attempts(w).at(-1), [inside, "publisher", "failed", "private_address", null]);
+    w.net.on(PAGE, { status: 302, headers: { location: inside } });
+    refusedWith(await get(w), "redirect_refused", { target: inside, why: "private_address", next });
+    assert.deepEqual(w.net.asked(), [PAGE]);
   },
 
   // ---- redirects ----
@@ -381,7 +593,7 @@ export const Cases = casesObject({
     stand(w, "sweep", "SWP-1", "ann", "https://records.example.gov/");
     const leads = ["own_browser", "upload", "records_request"];
     for (const [location, target, why, outcome, steps] of [
-      ["http://records.example.gov/x", "http://records.example.gov/x", "address_not_https", "failed", leads],
+      ["ftp://records.example.gov/x", "ftp://records.example.gov/x", "address_not_https", "failed", leads],
       ["https://10.0.0.1/x", "https://10.0.0.1/x", "address_not_public", "failed", leads],
       ["https://u:p@files.example.org/x", "https://files.example.org/x", "address_not_public", "failed", leads],
       ["https://", "https://", "address_malformed", "failed", leads],
@@ -605,6 +817,7 @@ export const Cases = casesObject({
     });
     w.net.on(PAGE, { status: 500 });
     await get(w);
+    assert.deepEqual(fallbackFigures(w.fetching), { afterFailures: 5, afterFewerFailures: 1, afterDays: 14 });
     const due = () => reachabilityOf(w.fetching, web(PAGE))?.fallbackDue;
     w.clock.advance(14 * DAY - 1);
     assert.equal(due(), false);

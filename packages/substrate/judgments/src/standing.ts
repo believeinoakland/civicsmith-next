@@ -13,7 +13,7 @@ import {
   type Relation,
   relationsAt,
 } from "@civicsmith/substrate-norms";
-import { eventOf } from "@civicsmith/substrate-time";
+import { dateGiven, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { ENDING_TREATMENTS, parseStillStanding, TREATMENT_SET } from "./declare.ts";
 import { isJudgmentKind, stayUntil } from "./detail.ts";
@@ -27,11 +27,11 @@ type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>
 export const treatmentOf = (relation: Relation): C.Treatment => relation.kind.slice("court_".length) as C.Treatment;
 
 /** The day an event happened, as the call may read it, or `null` where it has no single day, where the call may not see
- *  it, and while it is put off, since the day it then holds is the one it did not happen on. */
+ *  it, and where time says that the event gives none, being put off or canceled. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 function eventDay(state: JudgmentsState, ctx: CallContext, event: string): string | null {
   const read = eventOf(state.given.time, ctx, event);
-  return read.ok && !read.value.putOff ? dayOf(read.value.when) : null;
+  return read.ok ? dayOf(dateGiven(read.value)) : null;
 }
 
 /** The day a judgment's stated start falls on, or `null` where its start is not stated, rests on an event with no
