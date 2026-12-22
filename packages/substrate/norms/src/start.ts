@@ -11,7 +11,7 @@ import {
   type OpNotOwned,
   provideOp,
 } from "@civicsmith/kernel-ops";
-import { registerCheck, registerRowKind } from "@civicsmith/kernel-record";
+import { registerCheck, registerFileReferences, registerRowKind } from "@civicsmith/kernel-record";
 import { registerInForceResolver } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { bindsAtRun, whomItBindsRun } from "./binding.ts";
@@ -28,6 +28,7 @@ import {
   recordKnownThroughRun,
   withdrawFactRun,
 } from "./facts.ts";
+import { normFileReferences } from "./file-references.ts";
 import { inForceAtRun, inForceResolver } from "./inforce.ts";
 import { accept, refuse } from "./outcome.ts";
 import { acceptNormsProposalRun, proposalsRun, proposeToNormsRun, readProposalRun } from "./proposals.ts";
@@ -62,6 +63,8 @@ export function startNorms(
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   const row = registerRowKind(start.record, D.FACT_ID, (id, ctx) => factSeen(state, ctx, id) !== null);
   if (!row.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: row.code });
+  const files = registerFileReferences(start.record, D.NORM_TYPE, normFileReferences(state));
+  if (!files.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: files.code });
   const held: object = state;
   const norms = held as C.Norms;
   const slot = registerInForceResolver(start.time, inForceResolver(norms));

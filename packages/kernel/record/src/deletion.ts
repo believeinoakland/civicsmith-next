@@ -17,7 +17,7 @@ import type {
 import { flagDependents } from "./cascade.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { BUNDLES, DELETIONS, EDGES } from "./tables.ts";
+import { BUNDLES, DELETIONS, EDGES, REMOVED } from "./tables.ts";
 import { isStated } from "./words.ts";
 import { add, feed, liveOf, write, writeReach } from "./write.ts";
 
@@ -63,6 +63,7 @@ export function deleteBundle(
     reason: deletion.reason,
   });
   write(reach, sql`DELETE FROM ${EDGES} WHERE source = ${deletion.bundle}`);
+  write(reach, sql`INSERT INTO ${REMOVED} (bundle, project) VALUES (${deletion.bundle}, ${reach.project})`);
   write(reach, sql`DELETE FROM ${BUNDLES} WHERE id = ${deletion.bundle}`);
   feed(
     reach,
