@@ -775,7 +775,7 @@ export declare function verifyExport(given: CheckGiven): Promise<Outcome<ExportV
  *  organizations, as Popolo or FollowTheMoney; money, as FollowTheMoney, open contracting releases or a fiscal data
  *  package. */
 // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
-// canon:7bexns — Export formats for structure and people, and their timing
+// canon:7bexns — Structure and people are exported in Popolo and in FollowTheMoney
 export type RenderingFormat =
   "ftm_events" | "ocel" | "popolo" | "ftm_people" | "ftm_money" | "ocds" | "fiscal_data_package";
 
