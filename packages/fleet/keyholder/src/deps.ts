@@ -8,6 +8,7 @@ import type {
   Disconnected,
   GiveCode,
   Held,
+  KeyStoreAt,
   NotRegistered,
   OtherProvider,
   ProviderId,
@@ -20,6 +21,10 @@ import type {
   Registration,
   RegistrationRefused,
   SettingName,
+  TestCallCode,
+  TestCredential,
+  TestName,
+  TestTaken,
   TokenWay,
   WayNotOffered,
   Withdrawal,
@@ -35,6 +40,8 @@ export type Settings = {
   /** Where a browser is sent on to, in the main program. */
   readonly returnTo: string;
   readonly registrations: ReadonlyMap<string, Registered>;
+  /** The gateway's store and the credential that writes to it, or `null` where the installation gave none. */
+  readonly keyStore: (KeyStoreAt & { readonly token: string }) | null;
   readonly sealer: Sealer;
 };
 
@@ -95,7 +102,31 @@ export type ConnectionObject = {
   disconnect(connection: ConnectionName): Promise<Disconnected>;
 };
 
-/** What reaching a provider's sign-in takes. */
+/** A test's key to call with, still sealed, and how the call carries it. */
+export type TestLent = { readonly ok: true; readonly sealed: string; readonly credential: TestCredential };
+
+/** The key of one test, kept by an object of its own. No answer of it holds the key opened. */
+export type TestKeyObject = {
+  begin(
+    test: TestName,
+    address: string,
+    credential: TestCredential,
+  ): Promise<{ readonly ok: true; readonly ticket: string; readonly lapsesAt: string } | Refused<TestTaken>>;
+  give(
+    test: TestName,
+    ticket: string,
+    key: string,
+  ): Promise<{ readonly ok: true } | Refused<"ticket-unknown" | "ticket-lapsed" | "token-malformed">>;
+  /** Lends the key for one request, by its method and address. */
+  lend(
+    method: string,
+    address: string,
+  ): Promise<TestLent | Refused<Extract<TestCallCode, "key-awaited" | "key-absent" | "address-refused">>>;
+  goesOn(): Promise<{ readonly ok: true; readonly key: "held" | "awaited" } | Refused<"key-absent">>;
+  end(): Promise<void>;
+};
+
+/** What reaching anything outside takes. */
 export type Outside = {
   readonly fetch: (request: Request) => Promise<Response>;
   /** A signal that aborts after so many milliseconds. */
@@ -118,5 +149,5 @@ export type Deps = {
   readonly installed: Installed;
   readonly build: string | null;
   readonly connection: (name: ConnectionName) => ConnectionObject;
-  readonly fetch: (request: Request) => Promise<Response>;
-};
+  readonly testKey: (name: TestName) => TestKeyObject;
+} & Outside;

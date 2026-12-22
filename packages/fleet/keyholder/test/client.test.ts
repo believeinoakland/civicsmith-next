@@ -2,16 +2,23 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   type ConnectionName,
+  type GatewayProvider,
   keyholder,
   keyholderLimits,
   type ProviderId,
   providers,
   type Receipt,
   type RouteName,
+  type StorePlace,
+  type TestName,
+  testCalls,
 } from "../contract.ts";
 
 const connection = "c" as ConnectionName;
 const provider = "p" as ProviderId;
+const place = `key-${"0".repeat(32)}` as StorePlace;
+const named = "AITEST-1" as TestName;
+const asked = () => new Request("https://ai.example/v1", { method: "POST", body: "{}" });
 
 const OWN = { headers: { "x-keyholder-answer": "keyholder" } };
 const answering = (response: () => Response) => keyholder({ fetch: async () => response() });
@@ -25,6 +32,15 @@ test("a copy with no keyholder is told so by every method", async () => {
   assert.deepEqual(await main.state(connection), absent);
   assert.deepEqual(await main.call({ connection, route: "models" as RouteName, body: null }), absent);
   assert.deepEqual(await main.disconnect(connection), absent);
+  assert.deepEqual(await main.beginKey({ place, provider: "openai" as GatewayProvider }), absent);
+  assert.deepEqual(await main.keyHeld(place), absent);
+  assert.deepEqual(await main.dropKey(place), absent);
+  assert.deepEqual(await main.beginTest({ test: named, address: "", credential: "bearer" }), absent);
+  assert.deepEqual(await main.endTest(named), absent);
+  const tester = testCalls(null);
+  assert.deepEqual(await tester.call(named, asked()), absent);
+  assert.deepEqual(await tester.goesOn(named), absent);
+  assert.deepEqual(await tester.end(named), absent);
 });
 
 test("a keyholder that does not answer, and a platform that answers in its place, are told apart from its own answers", async () => {
@@ -33,6 +49,10 @@ test("a keyholder that does not answer, and a platform that answers in its place
   const platform = answering(() => new Response("error 1102", { status: 503 }));
   const call = await platform.call({ connection, route: "models" as RouteName, body: null });
   assert.deepEqual(call, { ok: false, code: "keyholder-unreachable", status: 503 });
+  const down = testCalls({ fetch: async () => new Response("error 1102", { status: 503 }) });
+  assert.deepEqual(await down.call(named, asked()), { ok: false, code: "keyholder-unreachable", status: 503 });
+  const gone = testCalls({ fetch: () => Promise.reject(new Error("lost")) });
+  assert.deepEqual(await gone.call(named, asked()), { ok: false, code: "keyholder-unreachable", status: null });
 });
 
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered

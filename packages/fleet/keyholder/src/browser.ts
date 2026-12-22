@@ -1,12 +1,15 @@
 // The keyholder's public address: what a browser brings from a provider's page, or from the form a person fills in. It
 // serves no page and answers no token. Every answer sends the browser on to the main program, or is empty.
 
-import type { GiveCode, ProviderRow, Returned } from "../contract.ts";
+import type { GiveCode, KeyGiveCode, KeyReturned, ProviderRow, Returned } from "../contract.ts";
 import { workerConfiguration } from "./configuration.ts";
 import type { Brought, Deps, Settings } from "./deps.ts";
+import { giveToStore } from "./key-store.ts";
 import { FORM_MAX_BYTES } from "./limits.ts";
+import { isStorePlace, isTestName } from "./wire.ts";
 
-export const GIVE_PATH = "/give";
+/** Where each form is sent: a connection's, a key for the gateway's store, and a test's key. */
+export const GIVE_PATHS = { connection: "/give", store: "/give-key", test: "/give-test" } as const;
 export const FORM = { ticket: "ticket", given: "given" } as const;
 
 /** On every answer: nothing of it is kept, framed or run, and the address, with what it carries, is told to nobody. */
@@ -33,10 +36,15 @@ export async function answerBrowser(deps: Deps, request: Request): Promise<Respo
     if (isDeclinedUnnamed(row, parameters)) return onward(settings, { refused: "declined" });
     return finish(deps, settings, parameters.state ?? "", { by: "return", provider: row.id, parameters });
   }
-  if (request.method === "POST" && pathname === GIVE_PATH) {
+  if (request.method === "POST" && Object.values<string>(GIVE_PATHS).includes(pathname)) {
     const form = await formOf(request);
     if (form === null) return empty(400);
-    return finish(deps, settings, form.get(FORM.ticket) ?? "", { by: "form", given: form.get(FORM.given) ?? "" });
+    const ticket = form.get(FORM.ticket) ?? "";
+    const given = form.get(FORM.given) ?? "";
+    if (pathname === GIVE_PATHS.connection) return finish(deps, settings, ticket, { by: "form", given });
+    return pathname === GIVE_PATHS.store
+      ? keyToStore(deps, settings, ticket, given.trim())
+      : keyToTest(deps, settings, ticket, given.trim());
   }
   return empty(404);
 }
@@ -79,7 +87,26 @@ async function finish(deps: Deps, settings: Settings, ticket: string, brought: B
   });
 }
 
-function onward(settings: Settings, returned: Returned): Response {
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+async function keyToStore(deps: Deps, settings: Settings, ticket: string, key: string): Promise<Response> {
+  const says = await settings.sealer.slipSays("store", ticket);
+  if (says === null || !isStorePlace(says.place)) return onward(settings, { refused: "ticket-unknown" });
+  const given = await giveToStore(deps, settings.keyStore, says, key);
+  return onward(settings, { place: says.place, ...keyGiven(given) });
+}
+
+async function keyToTest(deps: Deps, settings: Settings, ticket: string, key: string): Promise<Response> {
+  // As with a connection's, no object is reached by a stranger's guess.
+  const says = await settings.sealer.slipSays("test", ticket);
+  if (says === null || !isTestName(says.test)) return onward(settings, { refused: "ticket-unknown" });
+  const given = await deps.testKey(says.test).give(says.test, ticket, key);
+  return onward(settings, { test: says.test, ...keyGiven(given) });
+}
+
+const keyGiven = (given: { readonly ok: true } | { readonly ok: false; readonly code: KeyGiveCode }) =>
+  given.ok ? ({ given: "true" } as const) : { refused: given.code };
+
+function onward(settings: Settings, returned: Returned | KeyReturned): Response {
   const url = new URL(settings.returnTo);
   for (const [name, value] of Object.entries(returned)) url.searchParams.set(name, value);
   return new Response(null, { status: 303, headers: { ...HEADERS, location: url.href } });
