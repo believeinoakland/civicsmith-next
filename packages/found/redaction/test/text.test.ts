@@ -74,6 +74,67 @@ test("a name in a page's menu, which has no place to be marked by, refuses the c
   assert.equal(refused(no), "removal_unproven/still_hidden/null");
 });
 
+test("a name a web page writes with any of its named letters, with or without their semicolon, is found", async () => {
+  const web = (title: string, more = ""): Uint8Array =>
+    utf8(
+      `<!doctype html><html><head><title>${title}</title></head><body><nav>${more}</nav><main><h1>Notes</h1>` +
+        "<p>We heard &Aacute;ngel Garc&iacute;a on 4 May about the fence.</p><p>Second passage here.</p></main></body></html>",
+    );
+  for (const name of ["&Aacute;ngel Garc&iacute;a", "Angel Garc&iacutea", "&#193;ngel Garc&#xED;a"]) {
+    const r = copied(await redactFile(web(`${name} hearing`), [para(1, [9, 21])], as("text/html")));
+    assert.match(textOf(r.bytes), new RegExp(`<title></title>.*<p>We heard ${MARK} on 4 May about the fence`), name);
+    const no = await redactFile(web("Hearing", `<a href="/">${name}</a>`), [para(1, [9, 21])], as("text/html"));
+    assert.equal(refused(no), "removal_unproven/still_hidden/null", name);
+  }
+});
+
+test("a passage allowed to stand where it is shown is still not allowed where it has no place", async () => {
+  const allow = (type: string) => ({ ...as(type), shownElsewhere: "allow" as const });
+  const web = page.replace("Second &amp; last.", "Maria Gonzalez spoke last.");
+  const shown = copied(await redactFile(utf8(web), [para(1, [9, 23])], allow("text/html")));
+  assert.equal(shown.stillShown.length, 1);
+  const files: readonly (readonly [string, Place, string])[] = [
+    [web.replace("Home", "Maria Gonzalez"), para(1, [9, 23]), "text/html"],
+    ['{"a": "Zoë Quick",\n\n"b": "Zoë Quick",\n\n"c": "Zo\\u00eb Quick"}', para(0, [7, 16]), "application/json"],
+    ["By Ana Maria Lopez\n\nAna Maria Lopez\n\nseen: Ana Maria\n\nLopez", para(0, [3, 18]), "text/plain"],
+    ["a,b\nPeter Marsh,x\nPeter Marsh,y\nPeter,Marsh\n", cells("csv", "A2"), "text/csv"],
+  ];
+  for (const [file, place, type] of files)
+    assert.equal(
+      refused(await redactFile(utf8(file), [place], allow(type))),
+      "removal_unproven/still_hidden/null",
+      type,
+    );
+});
+
+test("a name broken by an escape, an address's codes or a tag refuses the copy", async () => {
+  const files: readonly (readonly [string, string, string])[] = [
+    ['"Ana Lopez"\n\n"Ana\\nLopez"', "application/json", "still_hidden/null"],
+    ['"Ana Lopez"\n\n"https://x.org/?q=Ana%4C%6Fpez"', "application/json", "still_shown/null"],
+    ["<a>Ana Lopez</a>\n\n<b><c>Ana</c><d>Lopez</d></b>", "application/xml", "still_hidden/null"],
+  ];
+  for (const [file, type, detail] of files) {
+    const at = file.indexOf("Ana");
+    const no = await redactFile(utf8(file), [para(0, [at, at + 9])], as(type));
+    assert.equal(refused(no), `removal_unproven/${detail}`, file);
+  }
+});
+
+test("a passage of several words is found run on to another; one of one word, and a figure, are not", async () => {
+  const no = await redactFile(utf8("By Maria Gonzalez\n\nOther wordsMaria Gonzalezes"), [para(0, [3, 17])]);
+  assert.equal(refused(no), "removal_unproven/still_shown/null");
+  copied(await redactFile(utf8("By Gonzalez\n\nThe Gonzalezes"), [para(0, [3, 11])]));
+  copied(await redactFile(utf8("By 5105 5501\n\n951055501"), [para(0, [3, 12])]));
+});
+
+// canon:56px7a — No test depends on load, and load on a copy never causes an error
+test("a web page of many scripts is read in one pass", async () => {
+  // Read again for each script, this page would be gone over 60,000 times: minutes, where one pass takes under a second.
+  const web = `<html><body><main><p>We heard Maria Gonzalez on 4 May.</p>${"<script>x</script>".repeat(60_000)}</main></body></html>`;
+  const r = copied(await redactFile(utf8(web), [para(0, [9, 23])], as("text/html")));
+  assert.equal(r.bytes.length, web.length - "Maria Gonzalez".length + 3 * MARK.length);
+});
+
 const table = 'name,phone,note\n"Marsh, Peter",510-555-0147,"he said ""no"""\nLee,,x\n';
 
 test("a delimited file's cells go with their quotes, and every other cell keeps its place", async () => {
@@ -91,6 +152,13 @@ test("a cell's words in another cell are named by that cell", async () => {
     no.shownAt.map((e) => e.kind === "sheet-cell" && e.cell),
     ["A4"],
   );
+});
+
+test("a copy that does not read back as the file did is not given", async () => {
+  // Without its first row the table reads as one of commas.
+  const file = utf8('x,y|1,5|1,5\nlonger words|1,5|b;c\nb;c|a|"s,t"');
+  const no = await redactFile(file, [cells("csv", "A1:B1")], as("text/csv"));
+  assert.equal(refused(no), "removal_unproven/copy_differs/null");
 });
 
 test("a place a text does not have is refused", async () => {

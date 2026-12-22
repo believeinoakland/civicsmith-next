@@ -42,3 +42,49 @@
 1. **For Bob (`ebkgzt`): a removed passage still shows elsewhere in the document. Refuse, or warn?** *Recommend:* refuse and list the places; the member marks them too, or says they may stay. Built so, with refusing the default (`shownElsewhere`; `shownOr` in `src/words.ts`). Until capture offers the choice, a cell that says "Approved" can't be redacted while another says it too.
 2. **Technical (`ebkgzt`): hidden parts nobody marked are left out and told, not refused.** *Recommend:* as built; a member can't mark what they can't see.
 3. **Bob's open question 1 in `FOR-BOB-intake.md`** (what becomes of the original) touches nothing here: this package never keeps or changes it.
+
+## Fixes
+
+22 December 2026, on the blind verification (`b5-redact-verify.md`). 27 findings: 27 fixed, 0 rejected. Tests went from 67 to 90, all passing. The common cause is gone: the proof now searches every part, name, stream and picture's detail of a copy, and what it passes over is a short list named in the package's `CLAUDE.md`.
+
+| Id | Outcome |
+|---|---|
+| V1 | Fixed. What a content holds and does not paint is searched and taken out in place (`src/pdf/scrub.ts`): stated text, remarks, unknown operators, stray operands, mark names. Text in a font the page does not name is now read too. |
+| V2 | Fixed. Patterns, masks and drawn letters no page paints do not stay; a stream left by a program is emptied where it repeats a passage or can't be read. |
+| V3 | Fixed. An annotation's words are read in arrays, nested dictionaries, streams and objects apart; the same walk serves the shown and the hidden check. |
+| V4 | Fixed. `%` codes are undone wherever a passage is looked for (`src/words.ts`). |
+| V5 | Fixed. Only the texts the reader told are passed over, not their whole paragraph. |
+| V6 | Fixed. A paragraph, control, drawing or slide marked whole leaves no field code, control label, description or hidden text. |
+| V7 | Fixed. OpenDocument deletions go with the paragraph they are marked in; a workbook's log goes whole when cells go. |
+| V8 | Fixed. `xl/revisions/` never stays; only a worksheet's own `is` is a cell; phonetic text is searched. |
+| V9 | Fixed. Pictures' details are searched in office files and PDFs, and stripped where they repeat a passage or can't be read (a PNG's compressed text); a picture's file named by a passage is renamed. |
+| V10 | Fixed. Every form of a picture goes black: the SVG beside it, and the one kept for older programs. One that can't be made black refuses. The same rule for an OpenDocument frame's several pictures has no test. |
+| V11 | Fixed. The reader's own names for placing, and HTML 5's lettered ones, with or without the semicolon, for searching (`src/entities.ts`). |
+| V12 | Fixed. How often a passage stands in the whole is held against how often it stands in the places told. |
+| V13 | (b) fixed: one unknown letter touching a known one refuses, `letters_unknown`. (a) told, not refused: the page is listed in the new `unread` (question 1 below). |
+| V14 | Fixed. A passage of digits is not looked for among the format's own figures; it still is where a member's own value stands. |
+| V15 | Fixed. A Type 3 font with no box is measured by the box each glyph states, else `letters_unplaced`; so is a width stated nowhere. |
+| V16 | Fixed. Every carried font that loses letters is cut, whatever its name. An untagged older font (Type 1) is then left out, and told of. |
+| V17 | Fixed. Told as `notes`, or `links`, when it reaches past the area. |
+| V18 | Fixed. A maker's name that repeats a passage is renamed wherever it stands, so what it leads to still works. |
+| V19 | Fixed. One pass over the page, and pauses between passes. 60,000 scripts in 1.2 MB take under a second. |
+| V20 | Fixed. All of JSON's and a script's escapes are undone. |
+| V21 | Fixed. The contract says it, and `unread` tells the caller where. |
+| V22 | Fixed both ways. A shape is kept only where it runs through the area and is at least twice as long; the contract states that exception. |
+| V23 | Fixed. Tests added for every promise listed, and for V1-V22 and V27 but as said at V10. |
+| V24 | Fixed. The map is made per use. |
+| V25 | Fixed. The three promises are awaited together. No test: a failing compressor can't be brought about through the contract. |
+| V26 | Fixed. |
+| V27 | Fixed. A passage of several words and eight letters or more is found run on to others; the contract says that a shorter one is not. |
+
+**Contract changes.** No other package's contract uses these items (searched `packages/*/*/contract.ts`).
+
+- `Redacted.unread`, new: where the copy may show words not read (V13, V21).
+- `LeftOut` `"notes"`, new (V17).
+- Doc comments: the exception for rules (V22); what is not looked for (V14, V21, V27); what five `LeftOut` values cover (V6-V9, V17).
+
+**Tried again on real files**, before the last small change (a passage that is a word parts are named by, such as "document"). The 15 readable PDFs of the old repository, two areas each: every one gave a copy, or said the area was empty. Of eight workbooks seven gave a copy; the eighth names a sheet by the passage and was refused before too. Nine web pages gave copies.
+
+**For the coordinator.** `intake/capture` must carry `unread` to the member, beside `leftOut`, `unsought` and `stillShown`.
+
+1. **Technical (`n86pp6`): a page nobody marked shows letters its font does not tell, or a picture. Refuse, or tell?** *Recommend:* tell, as built (`unread`, set in `provePdf` in `src/pdf/redact.ts` and `unreadPictures` in `src/office.ts`). `n86pp6` refuses "any file it cannot prove clean", but refusing would leave no scan, and no file with a logo, that could be redacted. A person can see such words; invisible ones still refuse.

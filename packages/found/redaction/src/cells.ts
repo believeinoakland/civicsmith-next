@@ -105,7 +105,7 @@ export async function removeCells(
 ): Promise<void> {
   // A pivot table's own copy of its data holds the cells again, in an order of its own.
   if ([...parts.keys()].some((n) => /pivotCache/i.test(n))) throw unproven("part_unread");
-  if (format === "ods") removeOdsCells(parts, sheets, ranges);
+  if (format === "ods") removeOdsCells(parts, sheets, ranges, leftOut);
   else {
     const read = await readWorkbook(bytes);
     if (!read.ok) throw unproven("part_unread");
@@ -234,11 +234,17 @@ export function forgetUnused(parts: Parts): void {
 
 const repeat = (m: Markup, e: Element, what: string): number => Math.max(1, Number(valueOf(m, e, what) ?? 1) || 1);
 
-function removeOdsCells(parts: Parts, sheets: Sheets, ranges: readonly CellRange[]): void {
+function removeOdsCells(parts: Parts, sheets: Sheets, ranges: readonly CellRange[], leftOut: LeftOuts): void {
   const part = parts.get("content.xml");
   const m = part?.markup;
   if (!part || !m) throw unproven("part_unread");
   const e = new Edits();
+  // The log of changes keeps what cells said before, by addresses that later changes may have moved.
+  for (const x of m.elements)
+    if (x.name === "table:tracked-changes") {
+      e.put(x.from, x.to, "");
+      leftOut.add("tracked_changes");
+    }
   for (const sheet of new Set(ranges.map((r) => r.sheet))) {
     const table = m.elements[sheets.get(sheet)?.table ?? -1];
     if (!table) throw unproven("part_unread");

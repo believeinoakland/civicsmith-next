@@ -171,6 +171,10 @@ test("a picture that reaches into an area loses its points there, and keeps ever
     const file = pages([DRAWN], { 100: picture(`/ColorSpace /DeviceRGB ${filter}`, stored) });
     // From the picture's left edge 55 points in, and 30 down from its top: 6 points of it across, 3 down.
     const r = copied(await redactFile(file, [area(0, 90, 90, 155, 130)]));
+    // The same region by a picture's own extent, in the page's space.
+    const rect = [90, 670, 155, 710];
+    const own = { at: "extent", extent: { kind: "image", ref: "i", page: 0, rect } } as Place;
+    assert.deepEqual(copied(await redactFile(file, [own])).bytes, r.bytes);
     const now = await pixels(r.bytes);
     for (let y = 0; y < W; y++)
       for (let x = 0; x < W; x++) {
@@ -270,6 +274,7 @@ test("a picture whose coding is not read here refuses the copy", async () => {
 test("shapes in an area go; one that reaches past it goes whole and is told of; rules and grounds across it stay", async () => {
   const content = [
     "0.9 g 0 0 600 800 re f", // the page's ground
+    "160 696.5 1 13 re f", // the stroke of a letter drawn as a shape, a little taller than the area
     "50 705 m 550 705 l S", // a rule across
     "140 700 m 145 709 150 709 155 700 c f", // a letter drawn as a shape
     "190 700 m 200 709 210 709 220 700 c f", // one that reaches past the area
@@ -280,7 +285,7 @@ test("shapes in an area go; one that reaches past it goes whole and is told of; 
   assert.match(now, /0 0 600 800 re/);
   assert.match(now, /50 705 m 550 705 l|50 705 m\n550 705 l/);
   assert.match(now, /300 300 10 10 re/);
-  assert.doesNotMatch(now, /145 709|200 709/);
+  assert.doesNotMatch(now, /145 709|200 709|160 696/);
   assert.deepEqual(r.leftOut, ["drawings"]);
 });
 
@@ -396,6 +401,138 @@ test("a property goes by its name, and its words are not looked for on the page"
   assert.equal(refused(await redactFile(file, [{ at: "metadata", field: "Editor" }])), "place_unknown/place_absent/0");
 });
 
+/** The name on the page's line, and on a page nobody marked what a test puts there. */
+const beside = (
+  content: string,
+  extra: { extra?: string; resources?: string } = {},
+  more = {},
+  catalog = "",
+): Uint8Array =>
+  pages([{ content: NAMED }, { content: line(100, 700, "Page two") + content, ...extra }], more, catalog);
+const annotation = (more: string): string => `/Annots [<</Type /Annot /Rect [300 300 340 320] ${more}>>]`;
+const HELV = "/Resources <</Font <</F1 90 0 R>>>>";
+
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+test("a name a page holds and does not paint goes: stated for a screen reader, in a remark, given to no operator", async () => {
+  const held: Record<string, string> = {
+    "stated for those who cannot see": "/Span <</ActualText (Maria Gonzalez)>> BDC EMC",
+    "a remark": "% Maria Gonzalez\n0 g",
+    "a remark within an operation": "0 % Maria\n% Gonzalez\n0 1 rg",
+    "an unknown operator": "BX (Maria Gonzalez) frob EX",
+    "unknown words": "BX Maria Gonzalez EX",
+    "words with no operator": "(Maria Gonzalez)",
+    "a mark's own name": "/Maria#20Gonzalez BMC EMC",
+  };
+  for (const [how, content] of Object.entries(held)) {
+    const r = copied(await redactFile(beside(content), [NAME]));
+    assert.doesNotMatch(holds(r.bytes), /Maria|Gonzalez/, how);
+    assert.equal((await texts(r.bytes))[1], "Page two", how);
+    assert.deepEqual(r.leftOut, ["hidden_words"], how);
+  }
+  const cut = copied(await redactFile(pages([{ content: NAMED.replace("Tj ET", "% Maria Gonzalez\nTj ET") }]), [NAME]));
+  assert.doesNotMatch(holds(cut.bytes), /Maria/);
+});
+
+test("patterns, masks and drawn letters no page paints do not stay, nor a stream a program left that repeats a name", async () => {
+  const drawing = {
+    dict: `/Type /XObject /Subtype /Form /BBox [0 0 90 20] ${HELV}`,
+    data: line(0, 5, "Maria Gonzalez"),
+  };
+  const more = {
+    100: {
+      ...drawing,
+      dict: `/PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 90 20] /XStep 90 /YStep 20 ${HELV}`,
+    },
+    101: drawing,
+    102: "<</Type /ExtGState /SMask <</S /Luminosity /G 101 0 R>>>>",
+    103: { dict: "", data: "left by Maria Gonzalez" },
+    104: `<</Type /Font /Subtype /Type3 /FontBBox [0 0 9 9] /FontMatrix [0.1 0 0 0.1 0 0] /FirstChar 65 /LastChar 65 /Widths [9] /Encoding <</Differences [65 /A]>> /CharProcs <</A 101 0 R>> ${HELV}>>`,
+  };
+  const file = pages(
+    [
+      {
+        content: NAMED,
+        extra: "/Private 103 0 R /Drawn 101 0 R",
+        resources: "/Pattern <</P 100 0 R>> /ExtGState <</G 102 0 R>> /T3 <<>>",
+      },
+      { content: "", extra: "/Resources <</Font <</F1 90 0 R /F3 104 0 R>>>>" },
+    ],
+    more,
+  );
+  const r = copied(await redactFile(file, [NAME]));
+  assert.doesNotMatch(holds(r.bytes), /Maria/);
+  assert.deepEqual(r.leftOut, ["hidden_words"]);
+});
+
+test("a name an annotation nobody marked shows refuses the copy, however it holds it, and allowed, stays", async () => {
+  const look = { 100: { dict: `/Subtype /Form /BBox [0 0 90 20] ${HELV}`, data: line(0, 5, "Maria Gonzalez") } };
+  const ways: Record<string, readonly [string, Record<number, string | { dict: string; data: string }>]> = {
+    "a list's choices": ["/Subtype /Widget /FT /Ch /T (w) /Opt [(Maria Gonzalez) (B)]", {}],
+    "a value in a list": ["/Subtype /Widget /FT /Ch /T (w) /V [(Maria Gonzalez)]", {}],
+    "a value apart": ["/Subtype /Widget /FT /Ch /T (w) /V 100 0 R", { 100: "[(Maria Gonzalez)]" }],
+    "a button's caption": ["/Subtype /Widget /FT /Btn /T (w) /MK <</CA (Maria Gonzalez)>>", {}],
+    "a rich text": ["/Subtype /FreeText /RC 100 0 R", { 100: { dict: "", data: "<p>Maria <b>Gonz&#225;lez</b></p>" } }],
+    "what it draws": ["/Subtype /Stamp /AP <</N 100 0 R>>", look],
+  };
+  for (const [how, [said, more]] of Object.entries(ways)) {
+    const file = beside("", { extra: annotation(said) }, more);
+    const no = await redactFile(file, [NAME]);
+    assert.ok(!no.ok && no.detail === "still_shown", how);
+    assert.deepEqual(no.shownAt, [{ kind: "pdf-page", ref: "page 2", page: 1 }], how);
+    const yes = copied(await redactFile(file, [NAME], { shownElsewhere: "allow" }));
+    assert.deepEqual(yes.stillShown, no.shownAt, how);
+    assert.match(holds(yes.bytes), /Maria/, how);
+  }
+});
+
+test("a name in an address's codes, a destination, a button's state or a resource goes, and what they lead to stays", async () => {
+  const file = beside(
+    "/MariaGonzalez Do",
+    {
+      extra: `/Annots [<</Type /Annot /Subtype /Link /Rect [300 300 340 320] /A <</S /URI /URI (https://x.org/?q=Maria%20Gonzalez)>>>> <</Type /Annot /Subtype /Link /Rect [300 200 340 220] /Dest /MariaGonzalez>> <</Type /Annot /Subtype /Widget /FT /Btn /Rect [300 100 340 120] /AS /Maria#20Gonzalez /AP <</N <</Maria#20Gonzalez 100 0 R>>>>>>]`,
+      resources: "/XObject <</MariaGonzalez 100 0 R>>",
+    },
+    { 100: { dict: `/Subtype /Form /BBox [0 0 600 800] ${HELV}`, data: line(100, 600, "Drawn") } },
+    "/Dests <</MariaGonzalez [10 0 R /Fit]>>",
+  );
+  const r = copied(await redactFile(file, [NAME]));
+  const now = holds(r.bytes);
+  assert.doesNotMatch(now, /Maria/);
+  assert.match((await texts(r.bytes))[1]!, /Page two\s+Drawn/);
+  const made = /\/Dests <<\/(\w+) /.exec(now)![1]!;
+  assert.ok(now.includes(`/Dest /${made}`));
+  assert.match(now, /\/AS \/(\w+) \/AP <<\/N <<\/\1 /);
+});
+
+test("a comment that only reaches into an area goes whole and is told of; one within it is what was marked", async () => {
+  const note = (rect: string): Uint8Array =>
+    pages([
+      {
+        content: NAMED,
+        extra: `/Annots [<</Type /Annot /Subtype /FreeText /Contents (Other words) /Rect [${rect}]>>]`,
+      },
+    ]);
+  assert.deepEqual(copied(await redactFile(note("10 100 460 705"), [NAME])).leftOut, ["notes"]);
+  assert.deepEqual(copied(await redactFile(note("140 698 150 708"), [NAME])).leftOut, []);
+});
+
+test("a picture's own details go where they repeat a name", async () => {
+  const jpeg = Buffer.from(fixture("phone-turned.jpg"));
+  const remark = Buffer.from("\xff\xfe\x00\x1cTaken by Maria Gonzalez...", "latin1");
+  const data = new Uint8Array(Buffer.concat([jpeg.subarray(0, 2), remark, jpeg.subarray(2)]));
+  const at = jpeg.findIndex((b, i) => b === 0xff && (jpeg[i + 1] === 0xc0 || jpeg[i + 1] === 0xc1));
+  const [h, w] = [jpeg.readUInt16BE(at + 5), jpeg.readUInt16BE(at + 7)];
+  const image = {
+    dict: `/Type /XObject /Subtype /Image /Width ${w} /Height ${h} /BitsPerComponent 8 /ColorSpace /DeviceRGB /Filter /DCTDecode`,
+    data,
+  };
+  const r = copied(await redactFile(pages([{ content: NAMED }, DRAWN], { 100: image }), [NAME]));
+  assert.doesNotMatch(holds(r.bytes), /Maria/);
+  assert.deepEqual(r.leftOut, ["file_details"]);
+  // Nor is a picture's own content read, and the copy says where one is.
+  assert.deepEqual(r.unread, [{ kind: "pdf-page", ref: "page 2", page: 1 }]);
+});
+
 test("a font carried in a real file no longer tells the letters that went, and the rest of the page reads as it did", async () => {
   // LibreOffice carries only the letters a file uses: "z" stands in the name alone.
   const file = fixture("report.pdf");
@@ -418,36 +555,39 @@ test("a compact font numbered by codes keeps its numbers and loses the glyphs of
   const program = fixture("letters.bin");
   const hex = (codes: readonly number[]): string => codes.map((c) => c.toString(16).padStart(4, "0")).join("");
   // Glyphs 1 to 3 are written once, in the area; 4 to 6 stay.
-  const file = pages(
-    [{ content: `BT /F1 10 Tf 131.1 700 Td <${hex([1, 2, 3])}> Tj 0 -100 Td <${hex([4, 5, 6])}> Tj ET` }],
-    {
-      90: "<</Type /Font /Subtype /Type0 /BaseFont /ABCDEF+X /Encoding /Identity-H /DescendantFonts [91 0 R] /ToUnicode 92 0 R>>",
-      91: "<</Type /Font /Subtype /CIDFontType0 /BaseFont /ABCDEF+X /CIDSystemInfo <</Registry (Adobe) /Ordering (Identity) /Supplement 0>> /DW 600 /FontDescriptor 93 0 R>>",
-      92: {
-        dict: "",
-        data: "1 begincodespacerange <0000> <ffff> endcodespacerange 1 beginbfrange <0001> <0006> <0051> endbfrange",
+  // The six letters before its name, by which such a font is known, are a custom, and no proof without them.
+  for (const base of ["ABCDEF+X", "X"]) {
+    const file = pages(
+      [{ content: `BT /F1 10 Tf 131.1 700 Td <${hex([1, 2, 3])}> Tj 0 -100 Td <${hex([4, 5, 6])}> Tj ET` }],
+      {
+        90: `<</Type /Font /Subtype /Type0 /BaseFont /${base} /Encoding /Identity-H /DescendantFonts [91 0 R] /ToUnicode 92 0 R>>`,
+        91: `<</Type /Font /Subtype /CIDFontType0 /BaseFont /${base} /CIDSystemInfo <</Registry (Adobe) /Ordering (Identity) /Supplement 0>> /DW 600 /FontDescriptor 93 0 R>>`,
+        92: {
+          dict: "",
+          data: "1 begincodespacerange <0000> <ffff> endcodespacerange 1 beginbfrange <0001> <0006> <0051> endbfrange",
+        },
+        93: `<</Type /FontDescriptor /FontName /${base} /Flags 4 /FontFile3 94 0 R>>`,
+        94: { dict: "/Subtype /CIDFontType0C", data: program },
       },
-      93: "<</Type /FontDescriptor /FontName /ABCDEF+X /Flags 4 /FontFile3 94 0 R>>",
-      94: { dict: "/Subtype /CIDFontType0C", data: program },
-    },
-  );
-  assert.equal((await texts(file))[0], "QRS\nTUV");
-  const r = copied(await redactFile(file, [NAME]));
-  assert.equal((await texts(r.bytes))[0], "TUV");
-  assert.deepEqual(r.leftOut, ["fonts"]);
-  const doc = (await openPdf(r.bytes))!;
-  const kept = doc
-    .objects()!
-    .objects.flatMap(({ value: v }) =>
-      v !== null && typeof v === "object" && v.t === "stream" && JSON.stringify(v.dict).includes("CIDFontType0C")
-        ? [v]
-        : [],
     );
-  const now = (await doc.streamDecoded(kept[0]!))!;
-  assert.equal(now.length, program.length);
-  // An emptied glyph is ends of an outline (14) and nothing else.
-  const emptied = [...now.keys()].filter((i) => now[i] !== program[i]);
-  assert.ok(emptied.length > 100 && emptied.every((i) => now[i] === 14));
+    assert.equal((await texts(file))[0], "QRS\nTUV");
+    const r = copied(await redactFile(file, [NAME]));
+    assert.equal((await texts(r.bytes))[0], "TUV");
+    assert.deepEqual(r.leftOut, ["fonts"]);
+    const doc = (await openPdf(r.bytes))!;
+    const kept = doc
+      .objects()!
+      .objects.flatMap(({ value: v }) =>
+        v !== null && typeof v === "object" && v.t === "stream" && JSON.stringify(v.dict).includes("CIDFontType0C")
+          ? [v]
+          : [],
+      );
+    const now = (await doc.streamDecoded(kept[0]!))!;
+    assert.equal(now.length, program.length);
+    // An emptied glyph is ends of an outline (14) and nothing else.
+    const emptied = [...now.keys()].filter((i) => now[i] !== program[i]);
+    assert.ok(emptied.length > 100 && emptied.every((i) => now[i] === 14));
+  }
 });
 
 test("an older font whose glyphs are named by their letters is left out, and its text still reads", async () => {
@@ -479,6 +619,46 @@ test("letters whose font does not say what they are, or how wide, refuse the cop
   assert.equal(refused(await redactFile(with2(unknown), [NAME])), "removal_unproven/letters_unknown/0");
   const unplaced = "<</Type /Font /Subtype /Type1 /BaseFont /Unheard /Encoding /WinAnsiEncoding>>";
   assert.equal(refused(await redactFile(with2(unplaced), [NAME])), "removal_unproven/letters_unplaced/0");
+  // Seen by no reader anywhere, they refuse the copy; seen on a page nobody marked, the page is told of.
+  const other = (mode: number): Uint8Array =>
+    pages([{ content: NAMED }, { content: `BT ${mode} Tr /F2 10 Tf 100 700 Td (Maria) Tj ET`, resources: "" }], {
+      ...own(unknown),
+      12: "<</Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Contents 13 0 R /Resources <</Font <</F2 100 0 R>>>>>>",
+    });
+  assert.equal(refused(await redactFile(other(3), [NAME])), "removal_unproven/letters_unknown/null");
+  assert.deepEqual(copied(await redactFile(other(0), [NAME])).unread, [{ kind: "pdf-page", ref: "page 2", page: 1 }]);
+  // One letter of a name that its font does not tell is enough.
+  const partly = unknown.replace("/FontDescriptor", "/ToUnicode 103 0 R /FontDescriptor");
+  const map = "1 begincodespacerange <00> <ff> endcodespacerange 1 beginbfrange <20> <79> <0020> endbfrange";
+  const name = pages([{ content: "BT /F1 10 Tf 131.1 700 Td (Gonzalez) Tj ET" }], {
+    ...own(partly),
+    90: partly,
+    103: { dict: "", data: map },
+  });
+  assert.equal(refused(await redactFile(name, [NAME])), "removal_unproven/letters_unknown/0");
+});
+
+test("a letter drawn by a content of its own is placed by the box it states, and refuses the copy where none does", async () => {
+  // A glyph three ems tall on a line below the area, in a font that states no box.
+  const tall = (start: string) =>
+    pages([{ content: "BT /F1 10 Tf 140 670 Td (A) Tj ET" }], {
+      90: "<</Type /Font /Subtype /Type3 /FontBBox [0 0 0 0] /FontMatrix [0.001 0 0 0.001 0 0] /FirstChar 65 /LastChar 65 /Widths [600] /Encoding <</Differences [65 /A]>> /CharProcs <</A 100 0 R>> /Resources <<>>>>",
+      100: { dict: "", data: `${start} 0 0 500 3000 re f` },
+    });
+  assert.equal(refused(await redactFile(tall("600 0 d0"), [NAME])), "removal_unproven/letters_unplaced/0");
+  const r = copied(await redactFile(tall("600 0 0 0 500 3000 d1"), [NAME]));
+  assert.doesNotMatch(holds(r.bytes), /3000 re/);
+  // And a width stated nowhere is not nothing.
+  const wide = pages([{ content: "BT /F1 10 Tf 131.1 700 Td (~Maria) Tj ET" }], {
+    90: "<</Type /Font /Subtype /Type1 /BaseFont /X /Encoding /WinAnsiEncoding /FirstChar 32 /LastChar 125 /Widths [600]>>",
+  });
+  assert.equal(refused(await redactFile(wide, [NAME])), "removal_unproven/letters_unplaced/0");
+});
+
+test("a page measured in a unit of its own is marked in points as it is shown", async () => {
+  const file = pages([{ content: NAMED, extra: "/UserUnit 2" }]);
+  const r = copied(await redactFile(file, [area(0, 265, 182, 404, 206)]));
+  assert.match((await texts(r.bytes))[0]!, /^Name:\s+, clerk/);
 });
 
 test("a font that would tell the letters removed, and cannot be cut down, refuses the copy", async () => {

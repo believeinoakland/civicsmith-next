@@ -1,10 +1,11 @@
 // How a removed passage is looked for in what is left. Two texts are compared by their letters and digits alone, case,
 // accents, spacing and punctuation set aside, so that a passage broken over lines, spaced out letter by
-// letter or written with other dashes is still found. A match begins and ends where a word does, so that "1234" is not
-// found inside "12345".
+// letter or written with other dashes is still found. A match of one word begins and ends where a word does, so that
+// "1234" is not found inside "12345"; one of several words is found wherever its letters stand.
 
 import type { Extent } from "@civicsmith/found-passages";
 import type { LeftOut } from "../contract.ts";
+import { bytesOf, decodeAs, latin1 } from "./platform.ts";
 import { Refused } from "./refusal.ts";
 
 /** What stands where words were removed: of one length whatever stood there, so that it tells nothing. */
@@ -76,19 +77,70 @@ export function fold(text: string): Folded {
   return { letters, edges: marks };
 }
 
-/** Whether `needle`, letters alone, stands in `text` from a word's beginning to a word's end. */
-export function holds(text: Folded, needle: string): boolean {
-  if (needle === "") return false;
-  for (let i = text.letters.indexOf(needle); i >= 0; i = text.letters.indexOf(needle, i + 1))
-    if (text.edges[i] && text.edges[i + needle.length]) return true;
-  return false;
+/** The fewest letters of a passage of several words that is told from chance wherever it stands, run on to others. */
+const TELLS_ITSELF = 8;
+
+/** What is looked for: letters alone, and whether they are told only as words of their own. */
+interface Needle {
+  readonly letters: string;
+  readonly alone: boolean;
+  /** Digits and nothing else. */
+  readonly figure: boolean;
 }
+
+const needleOf = (letters: string, words: number): Needle => ({
+  letters,
+  alone: words < 2 || letters.length < TELLS_ITSELF,
+  figure: /^\p{N}+$/u.test(letters),
+});
+
+const DIGIT = /\p{N}/u;
+
+/** How often `needle` stands in `text`, up to `most`. */
+function timesIn(text: Folded, { letters: n, alone }: Needle, most: number): number {
+  const { letters, edges } = text;
+  let found = 0;
+  for (let i = letters.indexOf(n); i >= 0 && found < most; i = letters.indexOf(n, i + 1)) {
+    const end = i + n.length;
+    // Figures run on to figures are another number.
+    const free = (at: number): boolean =>
+      edges[at] === 1 || (!alone && !(DIGIT.test(letters[at - 1]!) && DIGIT.test(letters[at]!)));
+    if (free(i) && free(end)) found++;
+  }
+  return found;
+}
+
+/** An address's `%` codes undone. */
+const addressed = (s: string): string =>
+  s.replace(/(?:%[0-9a-f]{2})+/gi, (run) => {
+    try {
+      return decodeURIComponent(run);
+    } catch {
+      return " ";
+    }
+  });
+
+const ESCAPES: Readonly<Record<string, string>> = { n: "\n", r: "\n", t: "\t", b: " ", f: " ", v: " " };
+
+/** A program's and JSON's escapes undone, and an address's. */
+export const unescaped = (s: string): string =>
+  addressed(
+    s.replace(
+      /\\(?:u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|x([0-9a-f]{2})|([\s\S]))/gi,
+      (_, long, four, two, one: string) => {
+        const code = long ?? four ?? two;
+        if (code === undefined) return ESCAPES[one] ?? one;
+        const n = Number.parseInt(code, 16);
+        return n <= 0x10ffff ? String.fromCodePoint(n) : " ";
+      },
+    ),
+  );
 
 /** The passages removed from one file, and what is looked for of them. */
 export class Passages {
-  private readonly whole = new Set<string>();
-  private readonly runs = new Set<string>();
-  private readonly ownWords = new Set<string>();
+  private readonly whole = new Map<string, Needle>();
+  private readonly runs = new Map<string, Needle>();
+  private readonly ownWords = new Map<string, Needle>();
   private readonly short = new Set<number>();
 
   /** Adds a passage removed at `place`. One taken from the file's own properties is looked for in hidden parts alone:
@@ -100,11 +152,14 @@ export class Passages {
       this.short.add(place);
       return;
     }
-    (shown ? this.whole : this.ownWords).add(f.letters);
     const starts: number[] = [];
     for (let i = 0; i < f.letters.length; i++) if (f.edges[i]) starts.push(i);
+    (shown ? this.whole : this.ownWords).set(f.letters, needleOf(f.letters, starts.length));
     starts.push(f.letters.length);
-    for (let i = 0; i + RUN < starts.length; i++) this.runs.add(f.letters.slice(starts[i], starts[i + RUN]));
+    for (let i = 0; i + RUN < starts.length; i++) {
+      const run = f.letters.slice(starts[i], starts[i + RUN]);
+      this.runs.set(run, needleOf(run, RUN));
+    }
   }
 
   /** Notes a place whose words are not known. */
@@ -117,25 +172,56 @@ export class Passages {
     return [...this.short].sort((a, b) => a - b);
   }
 
+  /** How often removed passages stand in a text a reader is shown, as it is or in an address's codes. */
+  shownIn(text: string): number {
+    if (this.whole.size === 0) return 0;
+    const folds = [fold(text)];
+    if (/%[0-9a-f]{2}/i.test(text)) folds.push(fold(addressed(text)));
+    let n = 0;
+    for (const w of this.whole.values()) n += Math.max(...folds.map((f) => timesIn(f, w, Number.POSITIVE_INFINITY)));
+    return n;
+  }
+
   /** Whether a removed passage stands in a text a reader is shown. */
   inShown(text: string): boolean {
-    if (this.whole.size === 0) return false;
-    const f = fold(text);
-    for (const w of this.whole) if (holds(f, w)) return true;
+    return this.shownIn(text) > 0;
+  }
+
+  /** Whether a removed passage, or four of its words together, stands in a text no reader is shown, as it is or with
+   *  its escapes undone. Without `figures`, one that is digits alone is not looked for. */
+  inHidden(text: string, figures = true): boolean {
+    if (this.whole.size === 0 && this.ownWords.size === 0) return false;
+    const folds = [fold(text)];
+    if (/[%\\]/.test(text)) folds.push(fold(unescaped(text)));
+    for (const set of [this.whole, this.ownWords, this.runs])
+      for (const w of set.values()) if ((figures || !w.figure) && folds.some((f) => timesIn(f, w, 1) > 0)) return true;
     return false;
   }
 
-  /** Whether a removed passage, or four of its words together, stands in a text no reader is shown. */
-  inHidden(text: string): boolean {
+  /** Whether a removed passage stands in bytes that are no text as a whole, a picture's or a program's: in a stretch of
+   *  them written as text, a byte a letter, two, or in UTF-8. */
+  inBytes(bytes: Uint8Array): boolean {
     if (this.whole.size === 0 && this.ownWords.size === 0) return false;
-    const f = fold(text);
-    for (const set of [this.whole, this.ownWords, this.runs]) for (const w of set) if (holds(f, w)) return true;
+    const s = latin1(bytes);
+    for (const m of s.matchAll(NARROW)) if (this.inHidden(utf8Of(m[0]))) return true;
+    for (const m of s.matchAll(WIDE)) if (this.inHidden(m[0].replaceAll("\0", ""))) return true;
     return false;
   }
 }
 
+const NARROW = /(?:[\t\n\r\x20-\x7e]|[\xc3-\xdf][\x80-\xbf]|[\xe0-\xef][\x80-\xbf]{2}){4,}/g;
+const WIDE = /(?:[\x20-\x7e\xa0-\xff]\0){4,}|(?:\0[\x20-\x7e\xa0-\xff]){4,}/g;
+const utf8Of = (s: string): string => (/[\x80-\xff]/.test(s) ? decodeAs(bytesOf(s), "utf-8") : s);
+
 /** What a copy leaves out, each told once, in the order it was found. */
 export type LeftOuts = Set<LeftOut>;
+
+/** A copy with where a removed passage still shows, and where words may stand that were not read. */
+export interface Copy {
+  readonly bytes: Uint8Array;
+  readonly stillShown: readonly Extent[];
+  readonly unread: readonly Extent[];
+}
 
 /** The places a removed passage still shows at, where that is allowed; else a refusal naming them. */
 export function shownOr(shownAt: readonly Extent[], allow: boolean): readonly Extent[] {

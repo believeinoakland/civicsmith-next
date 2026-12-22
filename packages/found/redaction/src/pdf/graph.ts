@@ -10,7 +10,7 @@ import {
   type PdfStream,
   type PdfValue,
 } from "@civicsmith/found-formats-pdf";
-import { bytesOf, concat, deflate, latin1, utf8 } from "../platform.ts";
+import { bytesOf, concat, decodeAs, deflate, latin1, utf8 } from "../platform.ts";
 import { unreadable } from "../refusal.ts";
 
 export type { PdfValue };
@@ -38,6 +38,16 @@ export const ref = (n: number): PdfValue => ({ t: "ref", n, g: 0 });
 export const list = (items: readonly PdfValue[]): PdfValue => ({ t: "arr", items });
 export const dict = (map: Dict): PdfValue => ({ t: "dict", map });
 export const text = (raw: Uint8Array): PdfValue => ({ t: "str", raw, v: "" });
+
+/** A string's text: by its mark, else a byte a letter; `null` for what is no string. */
+export function textOf(v: Obj | undefined): string | null {
+  if (v == null || typeof v !== "object" || v.t !== "str") return null;
+  const { raw } = v;
+  if (raw[0] === 0xfe && raw[1] === 0xff) return decodeAs(raw.subarray(2), "utf-16be");
+  if (raw[0] === 0xff && raw[1] === 0xfe) return decodeAs(raw.subarray(2), "utf-16le");
+  if (raw[0] === 0xef && raw[1] === 0xbb) return decodeAs(raw.subarray(3), "utf-8");
+  return latin1(raw);
+}
 
 /** A dictionary with no inherited key, so that `constructor` is an ordinary one. */
 export const copyOf = (d: Readonly<Record<string, PdfValue>>): Dict => Object.assign(Object.create(null) as Dict, d);
@@ -168,6 +178,23 @@ export class Graph {
       DecodeParms: parms ? list(parms.slice(0, -1)) : null,
     };
     return this.doc.streamDecoded({ ...s.from, dict: outer });
+  }
+
+  /** Forgets every object that nothing the file is written from leads to any longer. */
+  forget(): void {
+    const reached = new Set<number>();
+    const queue: Obj[] = [ref(this.root), ...Object.values(this.info ?? {})];
+    for (let v = queue.pop(); v !== undefined; v = queue.pop()) {
+      if (v === null || typeof v !== "object") continue;
+      if (v.t === "arr") for (const x of v.items) queue.push(x);
+      else if (v.t === "dict" || v.t === "stream")
+        for (const x of Object.values(v.t === "dict" ? v.map : v.dict)) queue.push(x);
+      else if (v.t === "ref" && !reached.has(v.n)) {
+        reached.add(v.n);
+        queue.push(this.objects.get(v.n) ?? null);
+      }
+    }
+    for (const n of [...this.objects.keys()]) if (!reached.has(n)) this.objects.delete(n);
   }
 
   /** Adds an object, and answers its number. */

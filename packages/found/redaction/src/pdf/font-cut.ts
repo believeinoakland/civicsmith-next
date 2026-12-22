@@ -1,5 +1,6 @@
 // What a font carried in the file would still tell of the letters removed: its map to letters, its widths, its named
-// glyphs and its program are cut down to the codes the copy still shows.
+// glyphs and its program are cut down to the codes the copy still shows. A program that holds only the letters its file
+// used is often named so, by six letters and a plus, but need not be; so every one is cut.
 
 import type { PdfValue } from "@civicsmith/found-formats-pdf";
 import { bytesOf, latin1 } from "../platform.ts";
@@ -65,10 +66,6 @@ function lettersMap(use: FontUse): Uint8Array {
   );
 }
 
-// A program named with six letters and a plus holds only the letters its file used; any other holds what it was sold with.
-const isCut = (g: Graph, d: Readonly<Record<string, PdfValue>>): boolean =>
-  /^[A-Z]{6}\+/.test(g.name(d.BaseFont) ?? "");
-
 async function cutComposite(
   g: Graph,
   use: FontUse,
@@ -89,25 +86,20 @@ async function cutComposite(
     const map = g.get(inner.CIDToGIDMap);
     const mapped = isStream(map) ? await g.plain(map) : null;
     const glyph = (cid: number): number => (mapped ? mapped[2 * cid]! * 256 + mapped[2 * cid + 1]! : cid);
-    if (isCut(g, made) || isCut(g, inner)) {
-      const ordering = g.get(g.dict(inner.CIDSystemInfo)?.Ordering);
-      // In a collection of a language's own a code is a letter, so the program's list of its codes would name them.
-      const plain =
-        ordering !== null &&
-        typeof ordering === "object" &&
-        ordering.t === "str" &&
-        latin1(ordering.raw) === "Identity";
-      const parts = readTrueType(program);
-      const cut = parts
-        ? emptyGlyphs(parts, new Set([...kept.keys()].map(glyph)))
-        : plain
-          ? emptyCompactGlyphs(program, new Set(kept.keys()))
-          : null;
-      if (!cut || !isStream(file)) throw unproven("font_tells");
-      const { Length1: _1, Length2: _2, Length3: _3, ...rest } = file.dict;
-      next[files[0]!] = ref(g.add(await compressed(parts ? { ...rest, Length1: cut.length } : rest, cut)));
-      leftOut.add("fonts");
-    }
+    const ordering = g.get(g.dict(inner.CIDSystemInfo)?.Ordering);
+    // In a collection of a language's own a code is a letter, so the program's list of its codes would name them.
+    const plain =
+      ordering !== null && typeof ordering === "object" && ordering.t === "str" && latin1(ordering.raw) === "Identity";
+    const parts = readTrueType(program);
+    const cut = parts
+      ? emptyGlyphs(parts, new Set([...kept.keys()].map(glyph)))
+      : plain
+        ? emptyCompactGlyphs(program, new Set(kept.keys()))
+        : null;
+    if (!cut || !isStream(file)) throw unproven("font_tells");
+    const { Length1: _1, Length2: _2, Length3: _3, ...rest } = file.dict;
+    next[files[0]!] = ref(g.add(await compressed(parts ? { ...rest, Length1: cut.length } : rest, cut)));
+    leftOut.add("fonts");
     if (mapped) {
       const left = new Uint8Array(mapped.length);
       for (const cid of kept.keys()) left.set(mapped.subarray(2 * cid, 2 * cid + 2), 2 * cid);
@@ -168,7 +160,7 @@ async function cutSimple(
   const next = copyOf(descriptor);
   delete next.CharSet;
   made.FontDescriptor = ref(g.add(dict(next)));
-  if (!isCut(g, made)) return;
+  if (!["FontFile", "FontFile2", "FontFile3"].some((k) => k in descriptor)) return;
   leftOut.add("fonts");
   const file = g.get(descriptor.FontFile2);
   const program = isStream(file) ? await g.plain(file) : null;

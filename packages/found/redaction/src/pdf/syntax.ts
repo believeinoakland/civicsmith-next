@@ -11,6 +11,12 @@ export interface Operation {
   readonly to: number;
 }
 
+/** A stretch of a content's bytes. */
+export interface Span {
+  readonly from: number;
+  readonly to: number;
+}
+
 const WHITE = new Set([0, 9, 10, 12, 13, 32]);
 const DELIMITER = new Set([..."()<>[]{}/%"].map((c) => c.charCodeAt(0)));
 const regular = (c: number): boolean => !WHITE.has(c) && !DELIMITER.has(c);
@@ -22,8 +28,10 @@ type Token = { readonly value: PdfValue } | { readonly word: string };
 class Reader {
   at = 0;
   readonly d: Uint8Array;
-  constructor(d: Uint8Array) {
+  private readonly remarks: Span[];
+  constructor(d: Uint8Array, remarks: Span[]) {
     this.d = d;
+    this.remarks = remarks;
   }
 
   /** Passes white space and comments; answers whether anything is left. */
@@ -32,8 +40,11 @@ class Reader {
     while (this.at < d.length) {
       const c = d[this.at]!;
       if (WHITE.has(c)) this.at++;
-      else if (c === 37) while (this.at < d.length && d[this.at] !== 10 && d[this.at] !== 13) this.at++;
-      else return true;
+      else if (c === 37) {
+        const from = this.at;
+        while (this.at < d.length && d[this.at] !== 10 && d[this.at] !== 13) this.at++;
+        this.remarks.push({ from, to: this.at });
+      } else return true;
     }
     return false;
   }
@@ -148,9 +159,10 @@ class Reader {
   }
 }
 
-/** The operations of a content stream, in order. An operand no operator follows is left out. */
-export function* operations(d: Uint8Array): Generator<Operation> {
-  const r = new Reader(d);
+/** The operations of a content stream, in order, its remarks added to `remarks` as they are passed. Operands no operator
+ *  follows end it as an operation of no name. */
+export function* operations(d: Uint8Array, remarks: Span[] = []): Generator<Operation> {
+  const r = new Reader(d, remarks);
   let args: PdfValue[] = [];
   let from = -1;
   while (r.more()) {
@@ -173,4 +185,5 @@ export function* operations(d: Uint8Array): Generator<Operation> {
     args = [];
     from = -1;
   }
+  if (args.length) yield { op: "", args, from, to: d.length };
 }

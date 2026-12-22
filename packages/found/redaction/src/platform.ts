@@ -23,15 +23,17 @@ export async function deflate(bytes: Uint8Array, format: "deflate" | "deflate-ra
   const Compressor = globals().CompressionStream;
   const stream = new Compressor(format);
   const writer = stream.writable.getWriter();
-  const written = Promise.all([writer.write(bytes), writer.close()]);
   const reader = stream.readable.getReader();
-  const parts: Uint8Array[] = [];
-  for (;;) {
-    const r = await reader.read();
-    if (r.done) break;
-    parts.push(r.value);
-  }
-  await written;
+  const read = async (): Promise<Uint8Array[]> => {
+    const parts: Uint8Array[] = [];
+    for (;;) {
+      const r = await reader.read();
+      if (r.done) return parts;
+      parts.push(r.value);
+    }
+  };
+  // Awaited together, so that a stream that fails leaves no promise of its own unheard.
+  const [parts] = await Promise.all([read(), writer.write(bytes), writer.close()]);
   return concat(parts);
 }
 

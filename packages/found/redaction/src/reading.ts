@@ -29,6 +29,15 @@ export interface Reading {
   readonly structure: DocumentStructure;
 }
 
+/** The caller's pause, one that fails being its own affair. */
+export async function pause(yieldNow: (() => unknown) | undefined): Promise<void> {
+  try {
+    await yieldNow?.();
+  } catch {
+    // No answer depends on it.
+  }
+}
+
 /** Reads `bytes` whole as `format`, or refuses as a file that could not be read. */
 export async function readWhole(
   bytes: Uint8Array,

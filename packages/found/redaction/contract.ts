@@ -20,7 +20,8 @@ import { redactFile as redactFileImpl } from "./src/redact.ts";
  *   name goes and its sentence stays.
  * - `area`: a rectangle `[x0, y0, x1, y1]` from the top left of a page of a PDF or of a picture, as it is shown (turned
  *   by its own rotation or orientation): in a picture's pixels, or in points of a PDF's page, 72 to the inch. Every
- *   letter, picture part and drawing in it goes.
+ *   letter, picture part and drawing in it goes, but for a straight rule, a ground or a shading that runs through it
+ *   from side to side and is at least twice as long: that shows there only what it shows beside it.
  * - `page`: a whole page of a PDF, from zero, which stays in its place with nothing on it; or page 0, all of a picture.
  * - `metadata`: one of the file's own properties, by the name the file gives it (`Author` in a PDF, `creator` or a
  *   custom property's name in an office file); for a picture, any name, since its details all go together. */
@@ -57,9 +58,10 @@ export type RedactableFormat =
  *  caller tells readers of the copy, who would otherwise think it whole. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 export type LeftOut =
-  /** Earlier saved versions of the file. */
+  /** Earlier saved versions of the file, and a shared workbook's log of what its cells held. */
   | "earlier_versions"
-  /** The second record of its properties a PDF keeps (XMP), or a picture's own details: camera, place, time. */
+  /** The second record of its properties a PDF keeps (XMP), or a picture's own details: camera, place, time. Those of a
+   *  picture within a document go only where they may repeat what was removed. */
   | "file_details"
   /** Data a program keeps for itself: private data, bound data stores, printer settings, calculation order. */
   | "program_data"
@@ -71,20 +73,24 @@ export type LeftOut =
   | "signatures"
   /** Small pictures of the pages. */
   | "thumbnails"
-  /** Text a PDF or an office file states for those who cannot see its page, on the pages changed. */
+  /** Text a PDF or an office file states for those who cannot see its page, on the pages and in the passages changed,
+   *  and the names of the drawings in those. */
   | "text_descriptions"
   /** Lines, shapes and small pictures drawn in the page that reached into an area removed and went whole. */
   | "drawings"
-  /** Links in the passages changed. */
+  /** Comments, form fields and other notes laid on a page that reached into an area removed from beyond it, and went
+   *  whole. */
+  | "notes"
+  /** Links in the passages changed, and those of a page that reached into an area removed. */
   | "links"
-  /** Words deleted with changes tracked, in the paragraphs changed. */
+  /** Words deleted with changes tracked, in the paragraphs changed; the whole log of an OpenDocument workbook's. */
   | "tracked_changes"
   /** Values a chart kept of cells that were removed. */
   | "chart_values"
   /** Fonts carried in the file, where they would have told which letters were removed. */
   | "fonts"
-  /** Words that repeated a passage removed where no reader is shown them, and so could not be marked: bookmarks,
-   *  properties, a web page's attributes, comments and scripts. */
+  /** Words where no reader is shown them, and so could not be marked, that repeated a passage removed or stood in one
+   *  removed whole: bookmarks, properties, a field's code, a web page's attributes, comments and scripts. */
   | "hidden_words";
 
 /**
@@ -96,7 +102,15 @@ export type LeftOut =
  * they are too few to be told from chance (under four letters or digits; under two of a script written without spaces)
  * or are in a picture, which is not read here: what is proved of those is that they are gone from the place itself.
  * `stillShown` lists where a removed passage still stands in the copy, where the caller asked for that to be allowed;
- * else it is empty.
+ * else it is empty. `unread` lists where the copy may show words that could not be looked through, so that a person must:
+ * each picture of an office file no place named, by its hash; each page of a PDF that still shows a picture, or letters
+ * whose font does not say which they are; and the whole of a document whose pictures have no place of their own. Of a
+ * file that is itself a picture, `unsought` tells it.
+ *
+ * Not looked for: a passage of one word, or of fewer than eight letters or digits, where it is run on to another word
+ * (any other is found run on too, but for a figure run on to a figure); a word or a figure among the format's own, such
+ * as widths, counts and the names of its parts; a passage in what a font or a colour profile carried in the file says of
+ * itself.
  *
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
  * such as a total beside the other figures, a sentence about it, or the width of the gap it left in a line of a PDF.
@@ -109,6 +123,7 @@ export interface Redacted {
   readonly leftOut: readonly LeftOut[];
   readonly unsought: readonly number[];
   readonly stillShown: readonly Extent[];
+  readonly unread: readonly Extent[];
 }
 
 // ---- refusals ----

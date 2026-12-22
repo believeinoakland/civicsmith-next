@@ -6,20 +6,16 @@ import { type CellsRead, type DelimiterName, type DocumentFormat, readCells } fr
 import { type ByteInput, decodeText } from "@civicsmith/found-formats-container";
 import type { Extent } from "@civicsmith/found-passages";
 import { type CellRange, readRange } from "./cells.ts";
+import { asRead, asShown, REFERENCE } from "./entities.ts";
 import type { Asked } from "./places.ts";
 import { concat, utf8 } from "./platform.ts";
-import { isWithout, type Reading, readWhole, type Stretch, stretchesOf } from "./reading.ts";
+import { isWithout, pause, type Reading, readWhole, type Stretch, stretchesOf } from "./reading.ts";
 import { noPlace, unproven, unreadable } from "./refusal.ts";
-import { type LeftOuts, MARK, type Passages, shownOr } from "./words.ts";
-import { Edits, type Element, expand, type Markup, scan } from "./xml.ts";
+import { type Copy, type LeftOuts, MARK, type Passages, shownOr, unescaped } from "./words.ts";
+import { Edits, type Element, expand, type Markup, scan, type Text } from "./xml.ts";
 
 /** The formats a text is read as. */
 export type TextFormat = "text" | "json" | "xml" | "html" | "delimited";
-
-interface Copy {
-  readonly bytes: Uint8Array;
-  readonly stillShown: readonly Extent[];
-}
 
 /** What a text's copy is made with. */
 export interface TextOptions {
@@ -99,13 +95,26 @@ export async function redactText(
     else if (!list || format !== "html") throw unproven("copy_differs");
   });
   if (next !== again.pieces.length) throw unproven("copy_differs");
-  const shownAt = again.pieces.filter((p) => passages.inShown(p.text)).map((p) => p.place);
+  const says = format === "html" ? asShown : (s: string): string => s;
+  const shownAt = again.pieces.filter((p) => passages.inShown(says(p.text))).map((p) => p.place);
+  await pause(options.yieldNow);
   if (format === "html") proveHtml(text, passages, again);
-  // All of a plain text is what its paragraphs say: a passage found in the whole and in none of them runs over two.
-  // One written with its letters as references or escapes reads as none in its paragraph.
-  else if (!shownAt.length && (passages.inShown(text) || passages.inShown(expand(unescaped(text)))))
-    throw unproven("still_hidden");
-  return { bytes: copy, stillShown: shownOr(shownAt, options.allow) };
+  else provePlain(text, format, passages, placed(passages, again, says));
+  // A web page may carry a picture in its own markup, which has no place by itself.
+  const pictured = format === "html" && /data:image\//i.test(text);
+  return {
+    bytes: copy,
+    stillShown: shownOr(shownAt, options.allow),
+    unread: pictured ? [{ kind: "document", ref: "document" }] : [],
+  };
+}
+
+// All of a plain text is what its paragraphs say: a passage that stands in the whole more often than in them runs over
+// two of them, or is written with its letters as references or escapes, or broken by the tags of an XML.
+function provePlain(text: string, format: TextFormat, passages: Passages, inPlaces: number): void {
+  const read = [text, expand(unescaped(text))];
+  if (format === "xml") read.push(expand(text.replace(/<[^>]*>/g, " ")));
+  if (read.some((s) => passages.shownIn(s) > inPlaces)) throw unproven("still_hidden");
 }
 
 // The stretches of one text, in order and joined where they touch.
@@ -160,42 +169,15 @@ function locate(text: string, part: string, from: number): number[] | null {
 // ---- a web page ----
 
 const TOKEN = /qz([0-9a-z]{5})zq/g;
-const HTML_NAMED: Readonly<Record<string, string>> = {
-  nbsp: "\u00a0",
-  ndash: "–",
-  mdash: "—",
-  lsquo: "‘",
-  rsquo: "’",
-  ldquo: "“",
-  rdquo: "”",
-  hellip: "…",
-  bull: "•",
-  middot: "·",
-  sect: "§",
-  copy: "©",
-  reg: "®",
-  trade: "™",
-  deg: "°",
-  eacute: "é",
-  ntilde: "ñ",
-  aacute: "á",
-  iacute: "í",
-  oacute: "ó",
-  uacute: "ú",
-  uuml: "ü",
-  ouml: "ö",
-  auml: "ä",
-  ccedil: "ç",
-};
-const said = (s: string): string =>
-  expand(s.replace(/&([a-z]+);/g, (whole, name: string) => HTML_NAMED[name] ?? whole));
-
 const showing = (s: string): boolean => /[^\s\u00a0]/.test(s);
 const CODE = /^(?:script|style|template|noscript)$/;
-const inCode = (e: Element | null): boolean => {
-  for (let x = e; x; x = x.parent) if (CODE.test(x.local)) return true;
-  return false;
-};
+// The elements that are a program's or are in one's, and not the page's text.
+function codeOf(m: Markup): ReadonlySet<Element> {
+  const out = new Set<Element>();
+  for (const e of m.elements) if (CODE.test(e.local) || (e.parent !== null && out.has(e.parent))) out.add(e);
+  return out;
+}
+const isIn = (code: ReadonlySet<Element>, t: Text): boolean => t.in !== null && code.has(t.in);
 
 async function withoutHtml(
   source: string,
@@ -207,14 +189,15 @@ async function withoutHtml(
 ): Promise<string> {
   const m = scan(source, "html");
   if (!m) throw unreadable("damaged");
+  const code = codeOf(m);
   // A reader gives no passage of a text that is signs alone, or a template's own; named, each would be one. The page is
   // read with every text named, and where that makes other passages of it, with those left as they are.
   const named = async (which: (words: string) => boolean): Promise<Reading> => {
     const probe = new Edits();
     m.texts.forEach((t, i) => {
       const s = source.slice(t.from, t.to);
-      const words = said(s);
-      if (!inCode(t.in) && showing(words) && which(words))
+      const words = asRead(s);
+      if (!isIn(code, t) && showing(words) && which(words))
         probe.put(t.from, t.to, kept(s, `qz${i.toString(36).padStart(5, "0")}zq`));
     });
     return readWhole(encode(probe.apply(source), true), "html", null, options.yieldNow);
@@ -259,6 +242,7 @@ async function withoutHtml(
     }
   });
   const first = e.apply(source).replace(/(<meta\b[^>]*?charset\s*=\s*["']?)[\w-]+/i, "$1utf-8");
+  await pause(options.yieldNow);
   return withoutHidden(first, passages, leftOut);
 }
 
@@ -268,59 +252,67 @@ const kept = (s: string, word: string): string => `${/^\s*/.exec(s)![0]}${word}$
 // Each character a text shows, a reference being one, with where it is written.
 function charsOf(raw: string): { says: string; from: number; to: number }[] {
   const out: { says: string; from: number; to: number }[] = [];
-  for (const t of raw.matchAll(/&(?:#x[0-9a-f]+|#\d+|[a-z]+);|[\s\S]/gi)) {
-    const says = said(t[0]);
-    if (says.length === 1 || t[0].length === 1 || !says.startsWith("&"))
-      out.push({ says, from: t.index, to: t.index + t[0].length });
-    else for (let i = 0; i < t[0].length; i++) out.push({ says: t[0][i]!, from: t.index + i, to: t.index + i + 1 });
+  let at = 0;
+  const plain = (to: number): void => {
+    for (; at < to; at++) out.push({ says: raw[at]!, from: at, to: at + 1 });
+  };
+  for (const t of raw.matchAll(REFERENCE)) {
+    const says = asRead(t[0]);
+    if (says === t[0]) continue;
+    plain(t.index);
+    at = t.index + t[0].length;
+    for (let i = 0; i < says.length; i++) out.push({ says: says[i]!, from: t.index, to: at });
   }
+  plain(raw.length);
   return out;
 }
 
 function* hiddenIn(m: Markup): Generator<{ readonly says: string; readonly from: number; readonly to: number }> {
-  for (const x of m.asides) yield { says: m.source.slice(x.from, x.to), ...x };
+  const code = codeOf(m);
+  for (const x of m.asides) yield { says: asShown(m.source.slice(x.from, x.to)), ...x };
   for (const t of m.texts)
-    if (inCode(t.in) || t.in?.local === "title")
-      yield { says: said(m.source.slice(t.from, t.to)), from: t.from, to: t.to };
+    if (isIn(code, t) || t.in?.local === "title")
+      yield { says: asShown(m.source.slice(t.from, t.to)), from: t.from, to: t.to };
   for (const e of m.elements)
     for (const a of e.attrs)
-      if (a.to > a.from) yield { says: said(m.source.slice(a.from, a.to)), from: a.from, to: a.to };
+      if (a.to > a.from) yield { says: asShown(m.source.slice(a.from, a.to)), from: a.from, to: a.to };
 }
-// Empties every comment, script, attribute and title that repeats a removed passage. An address holds its words between
-// marks that stand for spaces.
+// Empties every comment, script, attribute and title that repeats a removed passage.
 function withoutHidden(source: string, passages: Passages, leftOut: LeftOuts): string {
   const m = scan(source, "html");
   if (!m) throw unproven("copy_differs");
   const e = new Edits();
-  for (const h of hiddenIn(m)) if (repeats(h.says, passages)) e.put(h.from, h.to, "");
+  for (const h of hiddenIn(m)) if (passages.inHidden(h.says)) e.put(h.from, h.to, "");
   if (e.any) leftOut.add("hidden_words");
   return e.apply(source);
 }
 
-const repeats = (s: string, passages: Passages): boolean =>
-  passages.inHidden(s) || (/%[0-9a-f]{2}|\\u[0-9a-f]{4}|\+/i.test(s) && passages.inHidden(unescaped(s)));
-
-const unescaped = (s: string): string => {
-  const plain = s.replace(/\\u([0-9a-f]{4})/gi, (_, h: string) => String.fromCharCode(Number.parseInt(h, 16)));
-  return plain.replace(/(?:%[0-9a-f]{2})+/gi, (run) => {
-    try {
-      return decodeURIComponent(run);
-    } catch {
-      return " ";
-    }
-  });
-};
+// Tags that end no word of the text they stand in, and comments between them.
+const INLINE =
+  /^(?:<\/?(?:a|abbr|acronym|b|bdi|bdo|big|cite|code|data|del|dfn|em|font|i|ins|kbd|mark|q|s|samp|small|span|strike|strong|sub|sup|time|tt|u|var|wbr)(?=[\s/>])[^>]*>)*$/i;
+const runsOn = (between: string): boolean => INLINE.test(between.replace(/<!--[\s\S]*?-->/g, ""));
 
 // What the page's reader sets aside, its menus and banners, is shown to whoever opens the page, and has no place of its
-// own to be marked by: a passage there refuses the copy.
+// own to be marked by: a passage there refuses the copy. It is told by its number: the page shows it more often than its
+// passages do.
 function proveHtml(text: string, passages: Passages, again: Reading): void {
   const m = scan(text, "html");
   if (!m) throw unproven("copy_differs");
-  for (const h of hiddenIn(m)) if (repeats(h.says, passages)) throw unproven("still_hidden");
-  if (again.pieces.some((p) => passages.inShown(p.text))) return;
-  const all = m.texts.filter((t) => !inCode(t.in)).map((t) => said(text.slice(t.from, t.to)));
-  if (passages.inShown(all.join("")) || passages.inShown(all.join(" "))) throw unproven("still_hidden");
+  for (const h of hiddenIn(m)) if (passages.inHidden(h.says)) throw unproven("still_hidden");
+  const code = codeOf(m);
+  let all = "";
+  let last = 0;
+  for (const t of m.texts) {
+    if (isIn(code, t)) continue;
+    all += `${runsOn(text.slice(last, t.from)) ? "" : " "}${asShown(text.slice(t.from, t.to))}`;
+    last = t.to;
+  }
+  if (passages.shownIn(all) > placed(passages, again, asShown)) throw unproven("still_hidden");
 }
+
+// How often the passages of a reading show what was removed.
+const placed = (passages: Passages, again: Reading, says: (s: string) => string): number =>
+  again.pieces.reduce((n, p) => n + passages.shownIn(says(p.text)), 0);
 
 // ---- a delimited file ----
 
@@ -415,16 +407,20 @@ async function redactRows(
   const now = cellsAt(again);
   if (now.size !== at.size) throw unproven("copy_differs");
   const shownAt: Extent[] = [];
+  let inCells = 0;
   for (const f of fields) {
     const left = now.get(`${f.row}:${f.column}`) ?? "";
     if (left !== (removed.has(f) ? MARK : f.says)) throw unproven("copy_differs");
-    if (passages.inShown(left)) {
+    const n = passages.shownIn(left);
+    inCells += n;
+    if (n > 0) {
       const cell = `${letters(f.column)}${f.row}`;
       shownAt.push({ kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell });
     }
   }
-  if (!shownAt.length && passages.inShown(out)) throw unproven("still_hidden");
-  return { bytes: copy, stillShown: shownOr(shownAt, options.allow) };
+  // One that stands in the whole more often than in its cells runs over two.
+  if (passages.shownIn(out) > inCells) throw unproven("still_hidden");
+  return { bytes: copy, stillShown: shownOr(shownAt, options.allow), unread: [] };
 }
 
 const letters = (n: number): string =>

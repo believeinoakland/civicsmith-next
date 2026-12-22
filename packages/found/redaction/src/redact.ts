@@ -3,7 +3,6 @@
 
 import { detectFormat, formatRows } from "@civicsmith/found-formats";
 import type { RangeSource, Source } from "@civicsmith/found-formats-container";
-import type { Extent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { LeftOut, Place, RedactableFormat, Redacted, RedactOptions, RedactRefusal } from "../contract.ts";
 import { redactOffice } from "./office.ts";
@@ -12,7 +11,7 @@ import { redactPicture } from "./picture.ts";
 import { checkPlaces } from "./places.ts";
 import { Refused, unreadable } from "./refusal.ts";
 import { redactText } from "./text.ts";
-import { Passages } from "./words.ts";
+import { type Copy, Passages } from "./words.ts";
 
 /** The most bytes a copy is made of: the original, its parts and the copy are held at once. */
 const MOST = boundOf("document", "clean_bytes");
@@ -32,14 +31,14 @@ export async function redactFile(
     const leftOut = new Set<LeftOut>();
     const allow = options.shownElsewhere === "allow";
     const { yieldNow } = options;
-    let copy: { readonly bytes: Uint8Array; readonly stillShown: readonly Extent[] };
+    let copy: Copy;
     switch (format) {
       case "pdf":
         copy = await redactPdf(bytes, asked, passages, leftOut, allow, yieldNow);
         break;
       case "jpeg":
       case "png":
-        copy = { bytes: await redactPicture(bytes, asked, passages, leftOut), stillShown: [] };
+        copy = { bytes: await redactPicture(bytes, asked, passages, leftOut), stillShown: [], unread: [] };
         break;
       case "text":
       case "json":

@@ -4,18 +4,19 @@
 // that differs from the reader's. Cells are found by their address (`cells.ts`).
 
 import { readSheets } from "@civicsmith/found-formats";
-import { corePropertiesPart, sha256Hasher } from "@civicsmith/found-formats-container";
-import { coverAreas } from "@civicsmith/found-images";
+import { corePropertiesPart } from "@civicsmith/found-formats-container";
 import { type Extent, extentCovers } from "@civicsmith/found-passages";
+import type { LeftOut } from "../contract.ts";
 import { type CellRange, cellsWithin, forgetUnused, readRange, removeCells, sheetsOf } from "./cells.ts";
-import { dropParts } from "./office-parts.ts";
+import { dropParts, ownWords } from "./office-parts.ts";
+import { blackPicture, hashesOf, provePictures, renameParts, stripPictures } from "./office-pictures.ts";
 import { type OfficeFormat, openParts, type Parts, saysUtf8, setText, zipOf } from "./package.ts";
 import type { Asked } from "./places.ts";
-import { latin1, utf8 } from "./platform.ts";
+import { utf8 } from "./platform.ts";
 import { isWithout, type Piece, type Reading, readWhole, type Stretch, stretchesOf } from "./reading.ts";
 import { noPlace, unproven, unreadable } from "./refusal.ts";
-import { type LeftOuts, MARK, type Passages, shownOr } from "./words.ts";
-import { Edits, type Element, escapeXml, expand, type Markup, type Text, textOf, valueOf } from "./xml.ts";
+import { type Copy, type LeftOuts, MARK, type Passages, shownOr } from "./words.ts";
+import { type Attr, Edits, type Element, escapeXml, expand, type Markup, type Text, textOf, valueOf } from "./xml.ts";
 import { type Member, writeZip } from "./zip.ts";
 
 // ---- the words of a package ----
@@ -28,6 +29,9 @@ interface Word {
   readonly to: number;
   readonly says: string;
   readonly group: Element | null;
+  /** The element its text stands in, or whose attribute it is. */
+  readonly own: Element | null;
+  readonly attribute: boolean;
   readonly role: "word" | "cell" | "other";
   /** Its text holds codes beside its words, a sheet's header's, so that it goes whole or not at all. */
   readonly whole: boolean;
@@ -75,9 +79,12 @@ function roleOf(format: OfficeFormat, part: string, t: Text): Word["role"] {
   }
   if (format === "xlsx") {
     if (HEADER.test(local)) return "word";
-    if (local === "v" && /^xl\/worksheets\//.test(part)) return "cell";
-    if (part === "xl/sharedStrings.xml" || ancestor(t.in, (x) => x.local === "is")) return "cell";
-    if (/^xl\/worksheets\//.test(part)) return "other";
+    const sheet = /^xl\/worksheets\//.test(part);
+    // How a cell's words are said aloud is written beside them, and no reader gives it.
+    if (ancestor(t.in, (x) => x.local === "rPh")) return "other";
+    if (sheet && (local === "v" || ancestor(t.in, (x) => x.local === "is"))) return "cell";
+    if (part === "xl/sharedStrings.xml") return "cell";
+    if (sheet) return "other";
   }
   if (!WORD_TEXT.has(local)) return "other";
   // A chart's kept figures are words of its picture; a `v` anywhere else is a program's own.
@@ -98,9 +105,11 @@ function wordsOf(format: OfficeFormat, parts: Parts): Word[] {
           to: t.to,
           says,
           group: groupOf(t.in),
+          own: t.in,
+          attribute: false,
           role: roleOf(format, name, t),
           whole: HEADER.test(t.in?.local ?? ""),
-          deleted: t.in?.local === "delText",
+          deleted: t.in?.local === "delText" || ancestor(t.in, (x) => x.name === "text:deletion") !== null,
         });
     }
     for (const e of m.elements) {
@@ -109,7 +118,10 @@ function wordsOf(format: OfficeFormat, parts: Parts): Word[] {
       for (const a of e.attrs) {
         const says = expand(m.source.slice(a.from, a.to));
         if (said.includes(a.name.slice(a.name.indexOf(":") + 1)) && visible(says))
-          out.push({ part: name, from: a.from, to: a.to, says, group: e, role: "word", whole: false, deleted: false });
+          out.push({
+            ...{ part: name, from: a.from, to: a.to, says, group: e, own: e, attribute: true },
+            ...{ role: "word", whole: false, deleted: false },
+          });
       }
     }
   }
@@ -222,7 +234,7 @@ export async function redactOffice(
   leftOut: LeftOuts,
   allow: boolean,
   yieldNow: (() => unknown) | undefined,
-): Promise<{ bytes: Uint8Array; stillShown: readonly Extent[] }> {
+): Promise<Copy> {
   const parts = await openParts(bytes);
   if (parts.get("META-INF/manifest.xml")?.markup?.elements.some((e) => e.local === "encryption-data"))
     throw unreadable("encrypted");
@@ -306,19 +318,30 @@ export async function redactOffice(
     }
   }
 
-  // What a changed paragraph said before goes with it: words deleted with changes tracked are still in the file.
-  const groups = new Set([...cut.keys()].map((i) => words[i]!.group));
-  words.forEach((w, i) => {
-    if (!w.deleted || cut.has(i) || !groups.has(w.group)) return;
-    cutWord(i, 0, w.says.length);
-    leftOut.add("tracked_changes");
+  // What no place names goes with what stands beside it, and out of each piece the reader gives it as.
+  const told = new Set(made.pieces.flat().map((m) => m.word));
+  const beside = (i: number, as: LeftOut): void => {
+    if (cut.has(i)) return;
+    cutWord(i, 0, words[i]!.says.length);
+    leftOut.add(as);
     made.pieces.forEach((p, piece) => {
       for (const m of p) if (m.word === i) stretch(cutPieces, piece, shownTo(original.pieces[piece]!.text, m));
     });
+  };
+  // What a changed paragraph said before goes with it: words deleted with changes tracked are still in the file.
+  const changed = new Set([...cut.keys()].map((i) => words[i]!.group));
+  const regions = deletedIn(parts, changed);
+  words.forEach((w, i) => {
+    if (w.deleted && (changed.has(w.group) || ancestor(w.group, (x) => regions.has(x)))) beside(i, "tracked_changes");
+  });
+  const gone = goneWhole(words, cut, told);
+  words.forEach((w, i) => {
+    if (DESCRIBING.has(w.own?.local ?? "") && gone.has(w.own)) beside(i, "text_descriptions");
   });
 
   const edits = new Map<string, Edits>();
   removeWords(parts, words, cut, edits, leftOut);
+  clearBeside(parts, words, cut, told, gone, edits, leftOut);
   for (const [name, e] of edits) setText(parts.get(name)!, e.apply(parts.get(name)!.markup!.source));
 
   const sheets = cells.length ? sheetsOf(format, parts) : null;
@@ -327,15 +350,32 @@ export async function redactOffice(
     await removeCells(bytes, format, parts, sheets, cells, leftOut);
   }
   if (!cells.length) forgetUnused(parts);
-  for (const [part, index] of pictures) await blackPicture(parts, original, part, index, passages);
+  const black = new Set<string>();
+  for (const [part, index] of pictures) {
+    if (!original.structure.images?.some((i) => i.part === part)) throw noPlace("place_absent", index);
+    for (const name of await blackPicture(parts, part, index)) black.add(name);
+    passages.unread(index);
+  }
   removeProperties(parts, properties, passages);
   dropParts(format, parts, leftOut);
-  clearHidden(format, parts, made.pieces.flat(), words, passages, leftOut);
+  stripPictures(parts, passages, leftOut);
+  renameParts(parts, black, passages, leftOut);
+  clearHidden(format, parts, told, words, passages, leftOut);
 
   const out = await zipOf(parts);
-  const stillShown = await proveOffice(out, bytes, format, original, cutPieces, cells, passages, allow, yieldNow);
-  return { bytes: out, stillShown };
+  const proved = await proveOffice(out, bytes, format, original, cutPieces, cells, passages, allow, yieldNow);
+  return {
+    bytes: out,
+    stillShown: proved.stillShown,
+    unread: unreadPictures(proved.read, await hashesOf(parts, black)),
+  };
 }
+
+// The pictures of the copy that no place named: words in one are not read here.
+const unreadPictures = ({ structure: { images } }: Reading, black: ReadonlySet<string>): readonly Extent[] =>
+  images === null
+    ? [{ kind: "document", ref: "document" }]
+    : images.filter((i) => !black.has(i.part)).map(({ ref, part }) => ({ kind: "image", ref, part }));
 
 const stretch = (all: Map<number, Stretch[]>, piece: number, s: Omit<Stretch, "piece">): void => {
   all.set(piece, [...(all.get(piece) ?? []), { piece, from: s.from, to: s.to }]);
@@ -442,30 +482,122 @@ function removeWords(
   }
 }
 
-// ---- pictures and properties ----
+// ---- what a passage removed whole leaves beside it ----
 
-async function blackPicture(
-  parts: Parts,
-  original: Reading,
-  sha256: string,
-  index: number,
-  passages: Passages,
-): Promise<void> {
-  if (!original.structure.images?.some((i) => i.part === sha256)) throw noPlace("place_absent", index);
-  let found = false;
-  for (const p of parts.values()) {
-    if (p.markup) continue;
-    const hasher = sha256Hasher();
-    await hasher.update(p.bytes);
-    if ((await hasher.finish()) !== sha256) continue;
-    const black = await coverAreas(p.bytes, [[0, 0, 65_536, 65_536]]);
-    if (!black.ok) throw unproven("picture_unread", index);
-    p.bytes = black.bytes;
-    found = true;
+/** The deletions an OpenDocument text declares that are marked in one of these paragraphs. */
+function deletedIn(parts: Parts, paragraphs: ReadonlySet<Element | null>): ReadonlySet<Element> {
+  const out = new Set<Element>();
+  for (const { markup: m } of parts.values()) {
+    const declared = m?.elements.filter((e) => e.name === "text:changed-region") ?? [];
+    if (!m || !declared.length) continue;
+    const marked = new Set<string | null>();
+    for (const e of m.elements)
+      if (/^text:change(?:-start|-end)?$/.test(e.name) && paragraphs.has(groupOf(e)))
+        marked.add(valueOf(m, e, "change-id"));
+    for (const e of declared)
+      if (marked.has(valueOf(m, e, "xml:id")) || marked.has(valueOf(m, e, "text:id"))) out.add(e);
   }
-  if (!found) throw noPlace("place_absent", index);
-  passages.unread(index);
+  return out;
 }
+
+/** What states a drawing's name and its words for those who cannot see it. */
+const DESCRIBING = new Set(["docPr", "cNvPr", "shape", "title", "desc"]);
+/** What holds paragraphs and says more of them than they do: a control, a drawing, a slide. */
+const HOLDER = /^(?:sdt|sp|wsp|anchor|inline|shape|frame|custom-shape|sld|notes|page)$/;
+
+/** The elements of every paragraph whose words all went, and of every control, drawing and slide whose paragraphs all
+ *  did. */
+function goneWhole(
+  words: readonly Word[],
+  cut: ReadonlyMap<number, readonly [number, number][]>,
+  told: ReadonlySet<number>,
+): { has(e: Element | null): boolean } {
+  const groups = new Map<Element, boolean>();
+  words.forEach((w, i) => {
+    if (!w.group || w.attribute || w.deleted || !told.has(i) || DESCRIBING.has(w.own?.local ?? "")) return;
+    let left = w.says;
+    for (const [from, to] of cut.get(i) ?? []) left = left.slice(0, from) + " ".repeat(to - from) + left.slice(to);
+    groups.set(w.group, (groups.get(w.group) ?? true) && !visible(left));
+  });
+  const holders = new Map<Element, boolean>();
+  for (const [g, gone] of groups)
+    for (let x = g.parent; x; x = x.parent) if (HOLDER.test(x.local)) holders.set(x, (holders.get(x) ?? true) && gone);
+  // A holder is asked for by whatever stands in it; a paragraph for what is its own, and not of a box drawn in it.
+  return {
+    has: (e) => {
+      const own = ancestor(e, (x) => PARAGRAPH.has(x.local) && !DESCRIBING.has(x.local));
+      return (own !== null && groups.get(own) === true) || ancestor(e, (x) => holders.get(x) === true) !== null;
+    },
+  };
+}
+
+/** The elements of a control or a form's field that say what it holds. */
+const CONTROL = /^(?:ffData|alias|tag|listItem|dataBinding)$/;
+const UNSEEN_TEXT = /^(?:instrText|delInstrText|delText|t)$/;
+
+// Takes out of what went whole every word the reader does not give: a field's code and what it holds, a control's
+// choices, a drawing's name.
+function clearBeside(
+  parts: Parts,
+  words: readonly Word[],
+  cut: ReadonlyMap<number, unknown>,
+  told: ReadonlySet<number>,
+  gone: { has(e: Element | null): boolean },
+  edits: Map<string, Edits>,
+  leftOut: LeftOuts,
+): void {
+  const given = new Set<string>();
+  words.forEach((w, i) => {
+    if (told.has(i) || cut.has(i)) given.add(`${w.part}\0${w.from}`);
+  });
+  for (const name of new Set([...cut.keys()].map((i) => words[i]!.part))) {
+    const m = parts.get(name)!.markup!;
+    const e = editsFor(edits, name);
+    const odf = m.elements[0]?.name.startsWith("office:") ?? false;
+    for (const t of m.texts) {
+      if (!(odf ? ancestor(t.in, (x) => PARAGRAPH.has(x.local)) : UNSEEN_TEXT.test(t.in?.local ?? ""))) continue;
+      if (given.has(`${name}\0${t.from}`) || !visible(textOf(m, t)) || !gone.has(t.in)) continue;
+      e.put(t.from, t.to, /nstrText$/.test(t.in!.local) ? " " : "");
+      leftOut.add("hidden_words");
+    }
+    for (const x of m.elements) {
+      if (!gone.has(x)) continue;
+      if (CONTROL.test(x.local) && !odf) {
+        e.put(x.from, x.to, "");
+        leftOut.add("hidden_words");
+        continue;
+      }
+      for (const a of x.attrs) {
+        const local = a.name.slice(a.name.indexOf(":") + 1);
+        const says = expand(m.source.slice(a.from, a.to));
+        if (!visible(says) || given.has(`${name}\0${a.from}`)) continue;
+        // A program numbers what it draws: "Picture 1" says nothing.
+        const drawn = /^(?:docPr|cNvPr)$/.test(x.local) || (odf && a.name === "draw:name");
+        if (drawn && local === "name" && !/^\p{L}+(?: \p{L}+)? \d+$/u.test(says)) {
+          e.put(a.from, a.to, "r");
+          leftOut.add("text_descriptions");
+        } else if (WORD_ATTRIBUTES[x.local]?.includes(local)) {
+          e.put(a.from, a.to, "");
+          leftOut.add("text_descriptions");
+        } else if (
+          x.name.startsWith("text:") &&
+          /^(?:string-value(?:-if-(?:true|false))?|condition|description)$/.test(local)
+        ) {
+          e.put(a.from, a.to, "");
+          leftOut.add("hidden_words");
+        } else if (
+          (x.name.startsWith("text:") && /^(?:formula|(?:date-|time-|boolean-)?value)$/.test(local)) ||
+          (local === "fullDate" && !odf)
+        ) {
+          e.put(a.from - a.name.length - 2, a.to + 1, "");
+          leftOut.add("hidden_words");
+        }
+      }
+    }
+  }
+}
+
+// ---- properties ----
 
 /** Every property a package states, by the name the file gives it. */
 function propertiesOf(m: Markup): { readonly name: string; readonly element: Element }[] {
@@ -509,51 +641,69 @@ function removeProperties(parts: Parts, asked: ReadonlyMap<number, string>, pass
 function clearHidden(
   format: OfficeFormat,
   parts: Parts,
-  told: Made,
+  told: ReadonlySet<number>,
   words: readonly Word[],
   passages: Passages,
   leftOut: LeftOuts,
 ): void {
-  // The words the reader told of, by their part and their place among its words, which emptying them has not moved.
-  const placed = new Set(told.map((t) => t.word));
-  const known = new Map<string, Set<string>>();
-  words.forEach((w, i) => {
-    if (!placed.has(i)) return;
-    const set = known.get(w.part) ?? new Set();
-    set.add(pathOf(w.group));
-    known.set(w.part, set);
-  });
+  // The words the reader told of, by their part and their place among its elements, which emptying them has not moved.
+  const known = knownIn(words, told);
+  // A name that others refer to is put in the place of it wherever it stands.
+  const names = new Map<string, string>();
+  const named = (says: string): string => {
+    let to = names.get(says);
+    if (!to) names.set(says, (to = `r${names.size + 1}`));
+    return to;
+  };
   for (const part of parts.values()) {
     const m = part.markup;
     if (!m) continue;
     const e = new Edits();
-    for (const h of hiddenOf(format, part.name, m, known.get(part.name) ?? new Set())) {
-      if (!passages.inHidden(h.says)) continue;
+    for (const h of hiddenOf(format, part.name, m, known.get(part.name) ?? new Set(), named)) {
+      if (!passages.inHidden(h.says, h.figures ?? true)) continue;
       if (h.needed) throw unproven("still_hidden");
-      for (const r of h.at) e.put(r.from, r.to, r.instead);
+      for (const r of h.at()) e.put(r.from, r.to, r.instead);
       leftOut.add("hidden_words");
     }
     if (e.any) setText(part, e.apply(m.source));
   }
 }
 
-// An element's place in its part by the ordinals of its ancestors, which no edit here changes but by taking whole
-// elements that hold no words.
-const pathOf = (e: Element | null): string => {
-  let out = "";
-  for (let x = e; x; x = x.parent) out = `${x.name}.${x.parent ? wordSiblings(x).indexOf(x) : 0}/${out}`;
-  return out;
-};
-const siblings = new WeakMap<Element, Map<string, Element[]>>();
-function wordSiblings(e: Element): readonly Element[] {
-  const parent = e.parent!;
-  let byName = siblings.get(parent);
-  if (!byName) {
-    byName = new Map();
-    for (const c of parent.children) byName.set(c.name, [...(byName.get(c.name) ?? []), c]);
-    siblings.set(parent, byName);
-  }
-  return byName.get(e.name)!;
+function knownIn(words: readonly Word[], told: ReadonlySet<number>): Map<string, Set<string>> {
+  const paths = new Map<string, (e: Element | null) => string>();
+  const known = new Map<string, Set<string>>();
+  words.forEach((w, i) => {
+    if (!told.has(i)) return;
+    let path = paths.get(w.part);
+    if (!path) paths.set(w.part, (path = pathsIn()));
+    const set = known.get(w.part) ?? new Set();
+    set.add(path(w.own) + (w.attribute ? "@" : ""));
+    known.set(w.part, set);
+  });
+  return known;
+}
+
+// An element's place in its part by the ordinals of its ancestors among those of their names, which no edit here
+// changes but by taking whole elements that hold no words.
+function pathsIn(): (e: Element | null) => string {
+  const paths = new Map<Element, string>();
+  const path = (e: Element | null): string => {
+    if (!e) return "";
+    const own = paths.get(e);
+    if (own !== undefined) return own;
+    if (!e.parent) paths.set(e, `${e.name}/`);
+    else {
+      const above = path(e.parent);
+      const seen = new Map<string, number>();
+      for (const c of e.parent.children) {
+        const n = seen.get(c.name) ?? 0;
+        seen.set(c.name, n + 1);
+        paths.set(c, `${above}${c.name}.${n}/`);
+      }
+    }
+    return paths.get(e)!;
+  };
+  return path;
 }
 
 /** The words of the formats themselves, which their attributes are full of: a cell that says "center" is not repeated by
@@ -573,44 +723,71 @@ const FORMAT_WORDS = new Set(
 interface Hidden {
   /** What a program would call the file damaged without, so that a passage in it refuses the copy. */
   readonly needed?: true;
+  /** `false` where the format states its own figures, a width, a colour, a count: a year or a sum among them is chance. */
+  readonly figures?: boolean;
   readonly says: string;
-  readonly at: readonly { readonly from: number; readonly to: number; readonly instead: string }[];
+  at(): readonly { readonly from: number; readonly to: number; readonly instead: string }[];
 }
+
+/** Elements whose text is a figure or a word of the format's own. */
+const MEASURED = /^(?:posOffset|align|pct\w+|row|col|rowOff|colOff|Anchor|Row|Column|config-item|attr[NXY].*)$/;
+/** Attributes whose figures may be a member's own, whatever element states them. */
+const OWN_FIGURES =
+  /^(?:name|displayName|author|initials|descr|title|alt|tooltip|display|location|caption|comment|prompt|promptTitle|error|errorTitle|string|string-value|date-value|time-value|current-value|formula|condition|label|content|instr|displayText|fullDate|description|help|text|ref-name)$/;
+/** Elements whose `val` or `value` is what a member wrote. */
+const OWN_VALUE =
+  /^(?:docVar|alias|tag|default|listEntry|listItem|helpText|statusText|filter|customFilter|inputCells)$/;
+
+const ownFigures = (e: Element, a: Attr, local: string): boolean =>
+  OWN_FIGURES.test(local) || a.name === "office:value" || (/^val(?:ue)?$/.test(local) && OWN_VALUE.test(e.local));
 
 /** Every text and attribute of a part that no place names: texts joined by their paragraph, as a passage may be written
  *  in several. */
-function* hiddenOf(format: OfficeFormat, name: string, m: Markup, known: ReadonlySet<string>): Generator<Hidden> {
+function* hiddenOf(
+  format: OfficeFormat,
+  name: string,
+  m: Markup,
+  known: ReadonlySet<string>,
+  named: (says: string) => string,
+): Generator<Hidden> {
   if (isPlumbing(name)) {
     for (const e of m.elements)
-      for (const a of e.attrs)
-        if (/^(?:Target|Id)$/.test(a.name) && valueOf(m, e, "TargetMode") === "External" && a.name === "Target")
-          yield {
-            says: expand(m.source.slice(a.from, a.to)),
-            at: [{ from: a.from, to: a.to, instead: "about:blank" }],
-          };
+      for (const a of e.attrs) {
+        if (!/^(?:Target|Id|PartName|(?:manifest:)?full-path)$/.test(a.name)) continue;
+        const says = expand(m.source.slice(a.from, a.to));
+        if (a.name === "Target" && valueOf(m, e, "TargetMode") === "External")
+          yield { says, at: () => [{ from: a.from, to: a.to, instead: "about:blank" }] };
+        else yield { says: ownWords(says), figures: false, needed: true, at: () => [] };
+      }
     return;
   }
+  const path = pathsIn();
   const groups = new Map<Element | null, Text[]>();
   for (const t of m.texts) {
-    const g = groupOf(t.in);
-    groups.set(g, [...(groups.get(g) ?? []), t]);
-  }
-  for (const [g, texts] of groups) {
-    const role = roleOf(format, name, texts.find((t) => visible(textOf(m, t))) ?? texts[0]!);
     // A cell's text is found by its address, and a text left in a store of strings is one a cell still shows.
-    if (role === "cell" || (known.size > 0 && known.has(pathOf(g)))) continue;
+    if (roleOf(format, name, t) === "cell" || known.has(path(t.in))) continue;
+    if (MEASURED.test(t.in?.local ?? "")) {
+      const says = textOf(m, t);
+      if (!FORMAT_WORDS.has(says.toLowerCase()))
+        yield { says, figures: false, at: () => [{ from: t.from, to: t.to, instead: "" }] };
+      continue;
+    }
+    const g = groupOf(t.in);
+    const list = groups.get(g);
+    if (list) list.push(t);
+    else groups.set(g, [t]);
+  }
+  for (const [g, texts] of groups)
     yield {
       says: texts.map((t) => textOf(m, t)).join(""),
       // A formula or a named one is nothing without its text.
-      at:
+      at: () =>
         g && /^(?:f|definedName)$/.test(g.local)
           ? [{ from: g.from, to: g.to, instead: "" }]
           : PROPERTIES.has(name) && g
             ? wholeProperty(m, g)
             : texts.map((t) => ({ from: t.from, to: t.to, instead: "" })),
     };
-  }
-  let n = 0;
   for (const e of m.elements)
     for (const a of e.attrs) {
       if (a.name.startsWith("xmlns") || a.to - a.from < 2) continue;
@@ -623,21 +800,30 @@ function* hiddenOf(format: OfficeFormat, name: string, m: Markup, known: Readonl
         /^(?:value|date-value|time-value|boolean-value)$/.test(local)
       )
         continue;
-      if (WORD_ATTRIBUTES[e.local]?.includes(local) && known.has(pathOf(e))) continue;
+      if (WORD_ATTRIBUTES[e.local]?.includes(local) && known.has(`${path(e)}@`)) continue;
       const says = expand(m.source.slice(a.from, a.to));
       if (!visible(says) || FORMAT_WORDS.has(says.toLowerCase())) continue;
+      // A colour's six digits may spell a word.
+      if (/^#?[0-9a-f]{6,8}$/i.test(says) && !ownFigures(e, a, local)) continue;
       // A sheet's name is what its cells are found by, and has no place to be marked by.
       const needed =
         local === "name" && (e.local === "sheet" || (e.local === "table" && e.parent?.local === "spreadsheet"));
-      const at = [{ from: a.from, to: a.to, instead: /name|id$/i.test(local) ? `r${++n}` : "" }];
-      yield needed ? { says, at, needed } : { says, at };
+      const refers =
+        /name|id$/i.test(local) || (local === "val" && /style$|^(?:name|basedOn|next|link)$/i.test(e.local));
+      yield {
+        says,
+        figures: ownFigures(e, a, local),
+        ...(needed ? { needed } : {}),
+        at: () => [{ from: a.from, to: a.to, instead: refers ? named(says) : "" }],
+      };
     }
-  for (const x of m.asides) yield { says: m.source.slice(x.from, x.to), at: [{ from: x.from, to: x.to, instead: "" }] };
+  for (const x of m.asides)
+    yield { says: m.source.slice(x.from, x.to), at: () => [{ from: x.from, to: x.to, instead: "" }] };
 }
 
 // A property goes with its element, since an empty date or number is malformed; the lists of titles and of their counts
 // go together.
-function wholeProperty(m: Markup, g: Element): Hidden["at"] {
+function wholeProperty(m: Markup, g: Element): ReturnType<Hidden["at"]> {
   let e = g;
   while (e.parent?.parent) e = e.parent;
   const both = /^(?:TitlesOfParts|HeadingPairs)$/.test(e.local)
@@ -659,7 +845,7 @@ async function proveOffice(
   passages: Passages,
   allow: boolean,
   yieldNow: (() => unknown) | undefined,
-): Promise<readonly Extent[]> {
+): Promise<{ readonly stillShown: readonly Extent[]; readonly read: Reading }> {
   const read = await readWhole(copy, format, null, yieldNow).catch(() => {
     throw unproven("copy_differs");
   });
@@ -683,22 +869,15 @@ async function proveOffice(
   const again = await openParts(copy);
   const words = wordsOf(format, again);
   const made = await probe(format, again, words, read, yieldNow);
-  const placed = new Set(made.pieces.flat().map((m) => m.word));
+  const known = knownIn(words, new Set(made.pieces.flat().map((m) => m.word)));
   for (const part of again.values()) {
-    const known = new Set<string>();
-    words.forEach((w, i) => {
-      if (w.part === part.name && placed.has(i)) known.add(pathOf(w.group));
-    });
-    if (part.markup) {
-      for (const h of hiddenOf(format, part.name, part.markup, known))
-        if (passages.inHidden(h.says)) throw unproven("still_hidden");
-    } else if (/\.(?:emf|wmf)$/i.test(part.name)) {
-      // A picture drawn by commands holds its words as text, in one byte a letter or two.
-      const s = latin1(part.bytes);
-      if (passages.inHidden(s) || passages.inHidden(s.replaceAll("\0", ""))) throw unproven("still_hidden");
-    }
+    if (passages.inHidden(ownWords(part.name), false)) throw unproven("still_hidden");
+    if (part.markup)
+      for (const h of hiddenOf(format, part.name, part.markup, known.get(part.name) ?? new Set(), (s) => s))
+        if (passages.inHidden(h.says, h.figures ?? true)) throw unproven("still_hidden");
   }
-  return shownOr(shownAt, allow);
+  provePictures(again, passages);
+  return { stillShown: shownOr(shownAt, allow), read };
 }
 
 // Every cell of every sheet named, as the original had it, but for those removed.

@@ -4,6 +4,7 @@ import type { PdfValue } from "@civicsmith/found-formats-pdf";
 import { decodeAs, latin1 } from "../platform.ts";
 import { carriedFont, carriedWidth, letterOf } from "./carried.ts";
 import { type Graph, isStream, nameOf } from "./graph.ts";
+import { operations } from "./syntax.ts";
 
 /** One code of a string shown: its number, its bytes, its width in ems (`null` unknown) and its letters (`null`
  *  unknown). */
@@ -150,19 +151,19 @@ export class Font {
     const carried =
       descriptor && (descriptor.FontFile || descriptor.FontFile2 || descriptor.FontFile3) ? null : carriedFont(base);
     const named = simpleLetters(g, dict, type3 || (descriptor !== null && !carried));
-    const bbox = type3 ? g.numbers(dict.FontBBox) : null;
-    const tall = bbox && bbox.length === 4 && bbox[1] !== bbox[3];
+    const reach = type3 ? await heightOf(g, dict) : null;
     return new Font(dict, {
       kind: type3 ? "type3" : "simple",
-      unplaced: type3 && (matrix[1] !== 0 || matrix[2] !== 0),
-      bottom: type3 ? (tall ? bbox[1]! * matrix[3]! : -0.25) : BOTTOM,
-      top: type3 ? (tall ? bbox[3]! * matrix[3]! : 1) : TOP,
+      unplaced: type3 && (matrix[1] !== 0 || matrix[2] !== 0 || !reach),
+      bottom: reach ? Math.min(reach[0] * matrix[3]!, reach[1] * matrix[3]!) : BOTTOM,
+      top: reach ? Math.max(reach[0] * matrix[3]!, reach[1] * matrix[3]!) : TOP,
       toUnicode,
       encoding: null,
       widths: (code: number) => {
         if (widths) {
-          const w = g.number(widths[code - first]) ?? g.number(descriptor?.MissingWidth) ?? 0;
-          return w * matrix[0]!;
+          // A code whose width is stated nowhere is as wide as the reader's font makes it.
+          const w = g.number(widths[code - first]) ?? g.number(descriptor?.MissingWidth);
+          return w === null ? null : w * matrix[0]!;
         }
         const letter = named(code);
         const w = carried ? carriedWidth(carried, letter === null ? code : placeOf(letter)) : null;
@@ -235,6 +236,27 @@ export class Font {
 /** What the ink of a line of letters reaches: a letter is taken as in an area where the area meets this. */
 const BOTTOM = -0.2;
 const TOP = 0.72;
+
+// How far the glyphs of a font drawn by contents of its own reach below and above their line, in their own units: as the
+// font states it, or, where it states no box, as every glyph does; null where one does not.
+async function heightOf(g: Graph, dict: Dict): Promise<readonly [number, number] | null> {
+  const stated = g.numbers(dict.FontBBox);
+  if (stated?.length === 4 && stated[1] !== stated[3]) return [stated[1]!, stated[3]!];
+  let [low, high] = [0, 0];
+  for (const p of Object.values(g.dict(dict.CharProcs) ?? {})) {
+    const s = g.get(p);
+    const plain = isStream(s) ? await g.plain(s) : null;
+    const first = plain ? operations(plain).next().value : undefined;
+    if (!first || first.op !== "d1") return null;
+    const [y0, y1] = [first.args[3], first.args[5]];
+    // One that shows nothing, a space, may say so by an empty box; one that draws may not.
+    if (typeof y0 !== "number" || typeof y1 !== "number") return null;
+    if (y0 === y1 && [...operations(plain!)].some((o) => o.op !== "" && o.op !== "d1")) return null;
+    low = Math.min(low, y0, y1);
+    high = Math.max(high, y0, y1);
+  }
+  return low < high ? [low, high] : null;
+}
 
 const placeOf = (letter: string): number => {
   for (let c = 32; c < 256; c++) if (decodeAs(Uint8Array.of(c), "windows-1252") === letter) return c;

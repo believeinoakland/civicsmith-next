@@ -9,12 +9,13 @@ import type { LeftOuts } from "./words.ts";
 import { Edits, expand, valueOf } from "./xml.ts";
 
 // What is left out, by where it stands. A store of bound data, a thumbnail and a kept calculation order repeat what the
-// document says; a macro is a program and may hold its words in a form that cannot be judged.
+// document says; a shared workbook's log of changes, what its cells said before; a macro is a program and may hold its words in a form that cannot be judged.
 const OOXML: readonly (readonly [RegExp, LeftOut])[] = [
   [/^customXml\//i, "program_data"],
   [/^docProps\/thumbnail\./i, "thumbnails"],
   [/(?:^|\/)printerSettings\d*\.bin$/i, "program_data"],
   [/^xl\/calcChain\.(?:xml|bin)$/i, "program_data"],
+  [/^xl\/revisions\//i, "earlier_versions"],
   [/^_xmlsignatures\//i, "signatures"],
   [/(?:^|\/)vba(?:Project|ProjectSignature\w*|Data)\.(?:bin|xml)$/i, "active_content"],
   [/^(?:word|ppt)\/fonts\//i, "fonts"],
@@ -29,7 +30,8 @@ const ODF: readonly (readonly [RegExp, LeftOut])[] = [
   [/^layout-cache$/i, "program_data"],
 ];
 
-const PICTURE = /\.(?:png|jpe?g|jfif|gif|emf|wmf|tiff?|bmp|webp|ico|wdp|heic)$/i;
+/** A part that is a picture, by its name. */
+export const PICTURE = /\.(?:png|jpe?g|jfif|gif|emf|wmf|tiff?|bmp|webp|ico|wdp|heic)$/i;
 
 /** Takes out of the package every part a copy never carries, with its listing, the relationships to it and what names
  *  those. A part whose content cannot be judged refuses the copy. */
@@ -60,6 +62,25 @@ export function dropParts(format: OfficeFormat, parts: Parts, leftOut: LeftOuts)
   }
 }
 
+// The words programs name their parts by, which a passage of the same word is not looked for among.
+const PART_WORDS = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:${(
+    "word xl ppt docProps rels media theme themes style styles stylesWithEffects settings webSettings fontTable numbering " +
+    "header footer footnotes endnotes comments commentsExtended commentsIds people persons person document core app custom " +
+    "customXml item itemProps thumbnail worksheets worksheet sheet chartsheets workbook sharedStrings metadata drawing " +
+    "drawings vmlDrawing chart charts colors table tables slide slides slideLayout slideLayouts slideMaster slideMasters " +
+    "notesSlide notesSlides notesMaster notesMasters handoutMaster handoutMasters presentation presProps viewProps " +
+    "tableStyles tags image images picture pictures object content meta manifest mimetype glossary embeddings " +
+    "externalLink externalLinks queryTable queryTables connections threadedComment threadedComments printerSettings " +
+    "diagrams data layout quickStyle configurations2 accelerator current xml png jpeg"
+  )
+    .split(" ")
+    .join("|")})\\d*(?![\\p{L}\\p{N}])`,
+  "giu",
+);
+/** What of a part's name, or a path to one, is its file's own. */
+export const ownWords = (name: string): string => name.replace(PART_WORDS, " ");
+
 const relsOf = (name: string): string => name.replace(/([^/]*)$/, "_rels/$1.rels");
 
 // The part a relationships part is of; the empty name for the package's own.
@@ -75,7 +96,8 @@ export function targetOf(source: string, target: string): string {
   return base.join("/");
 }
 
-function* relationships(parts: Parts) {
+/** Every relationship of the package, with the part that states it and the one it is of. */
+export function* relationships(parts: Parts) {
   for (const [name, part] of parts) {
     if (!name.endsWith(".rels") || !part.markup) continue;
     const read = parseRels(part.markup.source);

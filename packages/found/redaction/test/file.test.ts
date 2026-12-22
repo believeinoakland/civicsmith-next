@@ -40,6 +40,11 @@ test("a file read by ranges gives the copy its bytes would; one over the limit i
     assert.equal(refused(await redactFile({ size: TEXT.length, read }, [PLACE])), "file_unreadable/source/null");
 });
 
+test("a call that breaks the making of the copy is answered as a refusal, never thrown", async () => {
+  const no = await redactFile(TEXT, [PLACE], { declaredType: 5 as unknown as string });
+  assert.deepEqual(no, { ok: false, code: "removal_unproven", detail: "failed", place: null, shownAt: [] });
+});
+
 test("the same file and places give the same copy, and a pause that fails changes nothing", async () => {
   const file = pages([{ content: line(100, 700, "Name: Maria Gonzalez, clerk") }]);
   const place = area(0, 132.5, 91, 202, 103);

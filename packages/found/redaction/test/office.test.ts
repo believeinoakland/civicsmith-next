@@ -13,6 +13,7 @@ import {
   MARK,
   para,
   part,
+  read,
   refused,
   said,
   slide,
@@ -128,7 +129,6 @@ test("the same words written a second time for older programs go with a text box
   });
   const units = await said(file, "docx");
   assert.equal(units.filter((t) => t === "Al").length, 1);
-  const { read } = await import("./support.ts");
   const at = (await read(file, "docx")).find((u) => u.text === "Al")!;
   const r = copied(await redactFile(file, [{ at: "extent", extent: at.place }]));
   assert.doesNotMatch(textOf(unzip(r.bytes)["word/document.xml"]!), />Al</);
@@ -203,6 +203,194 @@ test("a slide's words go with its notes, and the next slide stays", async () => 
     assert.equal(now[2], MARK);
     assert.doesNotMatch(holds(r.bytes), /Maria|Marsh|unnamed/);
   }
+});
+
+// ---- what no reader is shown ----
+
+const inReceived = (more: string) => (s: string) =>
+  s.replace("The council received it on 4 May.</w:t></w:r>", `The council received it on 4 May.</w:t></w:r>${more}`);
+const field = (code: string): string => `<w:r><w:instrText>${code}</w:instrText></w:r>`;
+const drawn = (docPr: string, inside = ""): string =>
+  `<w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:docPr id="7" ${docPr}/>${inside}</wp:inline></w:drawing></w:r>`;
+const relates =
+  (id: string, target: string, more = "") =>
+  (s: string) =>
+    s.replace(
+      "</Relationships>",
+      `<Relationship Id="${id}" Target="${target}" ${more} Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/x"/></Relationships>`,
+    );
+
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+test("a field's code that repeats a name goes, though the paragraph it stands in is shown; so does a coded address", async () => {
+  const file = changed(fixture("report.docx"), {
+    "word/document.xml": inReceived(
+      `${field('HYPERLINK "mailto:maria.gonzalez.ruiz@x.org"')}<w:hyperlink r:id="rId90"/>`,
+    ),
+    "word/_rels/document.xml.rels": relates(
+      "rId90",
+      "https://x.org/?q=Maria%20Gonzalez%2DRuiz",
+      'TargetMode="External"',
+    ),
+  });
+  const r = copied(await redactFile(file, [para(1, WHERE)]));
+  assert.doesNotMatch(holds(r.bytes), /maria/i);
+  assert.ok((await said(r.bytes, "docx")).includes("The council received it on 4 May."));
+  assert.ok(r.leftOut.includes("hidden_words"));
+});
+
+test("a paragraph marked whole leaves nothing beside its words: a field's code, a drawing's name, a hidden text's words", async () => {
+  const docx = changed(fixture("report.docx"), {
+    "word/document.xml": inReceived(
+      `${field("COMMENTS secret words")}${drawn('name="secret name" descr="secret picture"')}<w:sdt><w:sdtPr><w:alias w:val="secret label"/></w:sdtPr><w:sdtContent><w:r><w:t> Seen.</w:t></w:r></w:sdtContent></w:sdt>`,
+    ),
+  });
+  const r = copied(await redactFile(docx, [para(2)]));
+  assert.doesNotMatch(holds(r.bytes), /secret|Seen/);
+  assert.ok(r.leftOut.includes("hidden_words") && r.leftOut.includes("text_descriptions"));
+  const odt = changed(fixture("report.odt"), {
+    "content.xml": (s) =>
+      s.replace("on 4 May.", 'on 4 May.<text:hidden-text text:condition="ooow:1" text:string-value="secret words"/>'),
+  });
+  const o = copied(await redactFile(odt, [para(2)]));
+  assert.doesNotMatch(holds(o.bytes), /secret/);
+  assert.ok(o.leftOut.includes("hidden_words"));
+  // Where the sentence stays, so does what stands beside it.
+  assert.match(holds(copied(await redactFile(docx, [para(2, [0, 3])])).bytes), /secret words/);
+});
+
+test("words deleted with changes tracked go from an OpenDocument text's declaration and a workbook's log", async () => {
+  const declared =
+    '<text:tracked-changes><text:changed-region xml:id="ct1" text:id="ct1"><text:deletion><office:change-info/><text:p>the tenant at number 12</text:p></text:deletion></text:changed-region></text:tracked-changes>';
+  const odt = changed(fixture("report.odt"), {
+    "content.xml": (s) =>
+      s
+        .replace("<office:text>", `<office:text>${declared}`)
+        .replace("Gonzalez-Ruiz, who", 'Gonzalez-Ruiz<text:change text:change-id="ct1"/>, who'),
+  });
+  const r = copied(await redactFile(odt, [para(1, WHERE)]));
+  assert.doesNotMatch(holds(r.bytes), /tenant at/);
+  assert.ok(r.leftOut.includes("tracked_changes"));
+  const log =
+    '<table:tracked-changes><table:cell-content-change table:id="ct1"><table:cell-address table:column="0" table:row="1" table:table="0"/><office:change-info/><table:previous><table:change-track-table-cell office:value-type="string"><text:p>A former payee</text:p></table:change-track-table-cell></table:previous></table:cell-content-change></table:tracked-changes>';
+  const ods = changed(fixture("payments.ods"), {
+    "content.xml": (s) => s.replace("<office:spreadsheet>", `<office:spreadsheet>${log}`),
+  });
+  const o = copied(await redactFile(ods, [cells("Payments", "A2")]));
+  assert.doesNotMatch(holds(o.bytes), /former payee/);
+  assert.ok(o.leftOut.includes("tracked_changes"));
+});
+
+test("a shared workbook's log of changes never stays, nor how a removed name is said aloud beside another cell", async () => {
+  const file = changed(fixture("payments.xlsx"), {
+    "xl/revisions/revisionLog1.xml":
+      '<revisions><rcc rId="1" sId="1"><nc r="A2" t="inlineStr"><is><t>Maria Gonzalez</t></is></nc></rcc></revisions>',
+    "xl/sharedStrings.xml": (s) =>
+      s.replace(
+        /<si><t([^>]*)>Peter Marsh<\/t>/,
+        '<si><t$1>Peter Marsh</t><rPh sb="0" eb="1"><t>Maria Gonzalez</t></rPh>',
+      ),
+  });
+  const r = copied(await redactFile(file, [cells("Payments", "A2")]));
+  assert.doesNotMatch(holds(r.bytes), /Maria/);
+  assert.ok(r.leftOut.includes("earlier_versions") && r.leftOut.includes("hidden_words"));
+  assert.ok((await said(r.bytes, "xlsx"))[0]!.includes("Peter Marsh"));
+});
+
+test("an OpenDocument file's signatures, versions and pictures of its objects never stay", async () => {
+  const file = changed(fixture("payments.ods"), {
+    "META-INF/documentsignatures.xml": "<document-signatures><X>signed by</X></document-signatures>",
+    "Versions/Version1": "a former state",
+    "VersionList.xml": '<VL:version-list xmlns:VL="v"><VL:version-entry VL:title="Version1"/></VL:version-list>',
+  });
+  assert.ok(Object.keys(unzip(file)).some((n) => n.startsWith("ObjectReplacements/")));
+  const r = copied(await redactFile(file, [cells("Payments", "A2")]));
+  assert.ok(!Object.keys(unzip(r.bytes)).some((n) => /signatures|^Version|^ObjectReplacements/.test(n)));
+  for (const what of ["signatures", "earlier_versions", "thumbnails"] as const)
+    assert.ok(r.leftOut.includes(what), what);
+});
+
+test("a figure removed is not taken out of the format's own figures, and is out of a field that states it", async () => {
+  const file = changed(fixture("report.docx"), {
+    "word/document.xml": (s) => s.replace("510-555-0147", "1440"),
+    "word/settings.xml": (s) =>
+      s.replace("</w:settings>", '<w:docVars><w:docVar w:name="sum" w:val="1440"/></w:docVars></w:settings>'),
+  });
+  const cell: Place = { at: "extent", extent: { kind: "doc-table", ref: "table 1 B2", table: 0, cell: "B2" } };
+  const now = holds(copied(await redactFile(file, [cell])).bytes);
+  assert.match(now, /<w:pgMar w:top="1440" w:right="1800" w:bottom="1440"/);
+  assert.doesNotMatch(now, /w:val="1440"/);
+  // Nor is a word its parts are named by.
+  const word = changed(fixture("report.docx"), {
+    "word/document.xml": (s) => s.replace("510-555-0147", "document"),
+  });
+  assert.ok("word/document.xml" in unzip(copied(await redactFile(word, [cell])).bytes));
+});
+
+// ---- pictures in a file ----
+
+const PNG_TYPE = (s: string): string =>
+  s.replace("<Default ", '<Default Extension="png" ContentType="image/png"/><Default ');
+const pictureOf = (bytes: Uint8Array): Place => ({
+  at: "extent",
+  extent: { kind: "image", ref: "image", part: createHash("sha256").update(bytes).digest("hex") },
+});
+
+test("a picture whose details or whose file's name repeat a removed name loses them, and a picture nobody marked is told of", async () => {
+  const picture = png(20, 10, () => [9, 200, 90], { comment: "Maria Gonzalez Ruiz at home" });
+  const file = changed(fixture("report.docx"), {
+    "word/media/Maria Gonzalez Ruiz.png": picture,
+    "[Content_Types].xml": PNG_TYPE,
+    "word/document.xml": inReceived(drawn('name="Picture 1"', '<a:blip r:embed="rId90"/>')),
+    "word/_rels/document.xml.rels": relates("rId90", "media/Maria%20Gonzalez%20Ruiz.png"),
+  });
+  const r = copied(await redactFile(file, [para(1, WHERE)]));
+  const now = unzip(r.bytes);
+  assert.doesNotMatch(holds(r.bytes), /Maria/);
+  const name = Object.keys(now).find((n) => n.startsWith("word/media/"))!;
+  assert.ok(textOf(now["word/_rels/document.xml.rels"]!).includes(`Target="/${name}"`));
+  const pixels = await decodePng(now[name]!);
+  assert.ok(pixels.ok && pixels.samples[1] === 200);
+  assert.ok(r.leftOut.includes("file_details"));
+  assert.deepEqual(
+    r.unread.map((e) => e.kind === "image" && e.part),
+    [createHash("sha256").update(now[name]!).digest("hex")],
+  );
+});
+
+test("a picture goes black in every form the file keeps of it", async () => {
+  const picture = png(20, 10, (x) => [x * 10, 200, 90]);
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><path d="M1 1 9 9"/></svg>';
+  const twin = `<a:blip r:embed="rId90"><a:extLst><a:ext uri="{96DAC541}"><asvg:svgBlip r:embed="rId91"/></a:ext></a:extLst></a:blip>`;
+  const older = `<w:r><mc:AlternateContent><mc:Choice Requires="wps">${drawn('name="Picture 1"', twin)}</mc:Choice><mc:Fallback><w:pict><v:shape><v:imagedata r:id="rId92"/></v:shape></w:pict></mc:Fallback></mc:AlternateContent></w:r>`;
+  const file = changed(fixture("report.docx"), {
+    "word/media/image1.png": picture,
+    "word/media/image2.svg": svg,
+    "word/media/image3.png": png(5, 5, () => [200, 200, 200]),
+    "[Content_Types].xml": PNG_TYPE,
+    "word/document.xml": inReceived(older),
+    "word/_rels/document.xml.rels": (s) =>
+      relates(
+        "rId92",
+        "media/image3.png",
+      )(relates("rId91", "media/image2.svg")(relates("rId90", "media/image1.png")(s))),
+  });
+  const r = copied(await redactFile(file, [pictureOf(picture)]));
+  const now = unzip(r.bytes);
+  assert.equal(
+    textOf(now["word/media/image2.svg"]!),
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><rect x="0" y="0" width="20" height="10"/></svg>',
+  );
+  for (const name of ["word/media/image1.png", "word/media/image3.png"]) {
+    const pixels = await decodePng(now[name]!);
+    assert.ok(pixels.ok && pixels.samples.every((v) => v === 0), name);
+  }
+  assert.deepEqual([r.unsought, r.unread], [[0], []]);
+  // A form of it that cannot be made black refuses the copy.
+  const other = changed(file, {
+    "word/media/image3.wmf": "commands",
+    "word/_rels/document.xml.rels": (s) => s.replace("image3.png", "image3.wmf"),
+  });
+  assert.equal(refused(await redactFile(other, [pictureOf(picture)])), "removal_unproven/picture_unread/0");
 });
 
 // ---- cells ----

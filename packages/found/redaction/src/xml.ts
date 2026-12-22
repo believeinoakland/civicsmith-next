@@ -112,6 +112,7 @@ export type Dialect = "xml" | "html";
 
 const VOID = new Set("area base br col embed hr img input link meta param source track wbr".split(" "));
 const RAW = new Set(["script", "style"]);
+const RAW_END = { script: /<\/script/gi, style: /<\/style/gi };
 
 /** The markup of `s`, or null where it is not well formed (`xml`) or a tag never ends. */
 export function scan(s: string, dialect: Dialect = "xml"): Markup | null {
@@ -120,6 +121,11 @@ export function scan(s: string, dialect: Dialect = "xml"): Markup | null {
   const texts: Text[] = [];
   const asides: { from: number; to: number }[] = [];
   let open = null as Element | null;
+  // How many elements of each name stand open in a web page, so that an end tag of none is passed over at once.
+  const standing = new Map<string, number>();
+  const count = (name: string, by: number): void => {
+    if (html) standing.set(name, (standing.get(name) ?? 0) + by);
+  };
   let at = 0;
   const text = (from: number, to: number): void => {
     if (to > from) texts.push({ from, to, in: open });
@@ -165,13 +171,18 @@ export function scan(s: string, dialect: Dialect = "xml"): Markup | null {
       const name = s.slice(lt + 2, gt).trim();
       let e: Element | null = open;
       if (html) {
-        while (e && e.name.toLowerCase() !== name.toLowerCase()) e = e.parent;
-        if (!e) continue;
-        for (let x = open; x && x !== e; x = x.parent) x.close = x.to = lt;
+        const local = name.toLowerCase();
+        if (!standing.get(local)) continue;
+        while (e && e.local !== local) {
+          e.close = e.to = lt;
+          count(e.local, -1);
+          e = e.parent;
+        }
       } else if (e?.name !== name) return null;
       if (!e) return null;
       e.close = lt;
       e.to = at;
+      count(e.local, -1);
       open = e.parent;
       continue;
     }
@@ -193,7 +204,9 @@ export function scan(s: string, dialect: Dialect = "xml"): Markup | null {
     elements.push(e);
     open?.children.push(e);
     if (html && RAW.has(e.local)) {
-      const end = s.toLowerCase().indexOf(`</${e.local}`, at);
+      const ending = RAW_END[e.local as "script" | "style"];
+      ending.lastIndex = at;
+      const end = ending.exec(s)?.index ?? -1;
       e.close = end < 0 ? s.length : end;
       texts.push({ from: at, to: e.close, in: e });
       const close = end < 0 ? s.length : tagEnd(s, end) + 1 || s.length;
@@ -203,6 +216,7 @@ export function scan(s: string, dialect: Dialect = "xml"): Markup | null {
     }
     if (s[gt - 1] === "/" ? !html || VOID.has(e.local) : html && VOID.has(e.local)) continue;
     open = e;
+    count(e.local, 1);
   }
   if (open && !html) return null;
   for (let e: Element | null = open; e; e = e.parent) e.close = e.to = s.length;

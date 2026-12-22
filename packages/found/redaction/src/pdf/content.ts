@@ -19,8 +19,10 @@ import {
   refOf,
   type Stream,
   stringText,
+  textOf,
   valueText,
 } from "./graph.ts";
+import { DESCRIBES } from "./scrub.ts";
 import { type Operation, operations } from "./syntax.ts";
 
 /** A transformation, as a PDF writes one. */
@@ -67,8 +69,12 @@ export class Walk {
   cutShapes = false;
   /** Whether a removed passage's descriptions were taken out of the content. */
   cutDescriptions = false;
+  /** How many pictures were painted, whose words are not read. */
+  pictures = 0;
+  /** The words that glyphs drawn by contents of their own show, whatever letters they stand for. */
+  readonly inGlyphs: string[] = [];
   private readonly read = new Map<object, Font>();
-  private readonly drawn = new Set<object>();
+  private readonly drawn = new Map<object, number>();
 
   constructor(graph: Graph, cut: PictureCut | null) {
     this.graph = graph;
@@ -83,7 +89,13 @@ export class Walk {
       this.read.set(d, (font = await Font.read(this.graph, d)));
       // Glyphs drawn by contents of their own may paint pictures and groups.
       if (font.kind === "type3")
-        for (const p of Object.values(this.graph.dict(d.CharProcs) ?? {})) await this.once(p, d.Resources, new Shown());
+        for (const p of Object.values(this.graph.dict(d.CharProcs) ?? {})) {
+          const [shown, pictures] = [new Shown(), this.pictures];
+          await this.once(p, d.Resources, shown);
+          if (shown.text.trim()) this.inGlyphs.push(shown.text);
+          // A glyph kept as points is a letter, and read by the letter it stands for.
+          this.pictures = pictures;
+        }
     }
     const key = refOf(v) ?? d;
     let use = this.fonts.get(key);
@@ -94,11 +106,18 @@ export class Walk {
   /** Walks, once, a content that a page paints otherwise than in its place: a pattern, a mask, a glyph. */
   async once(v: PdfValue | undefined, resources: PdfValue | undefined, shown: Shown, depth = 0): Promise<void> {
     const s = this.graph.get(v);
-    if (!isStream(s) || this.drawn.has(s)) return;
-    this.drawn.add(s);
+    if (!isStream(s)) return;
+    const number = refOf(v);
+    if (number !== null) this.painted.add(number);
+    const before = this.drawn.get(s);
+    this.pictures += before ?? 0;
+    if (before !== undefined) return;
+    this.drawn.set(s, 0);
+    const had = this.pictures;
     const plain = await this.graph.plain(s);
     if (plain) await walkContent(this, plain, s.dict.Resources ?? resources, [1, 0, 0, 1, 0, 0], [], shown, depth + 1);
     else this.partial = true;
+    this.drawn.set(s, this.pictures - had);
   }
 }
 
@@ -183,7 +202,6 @@ export const UNKNOWN = "\ufffd";
 /** The most forms nested one in another that are followed. */
 const DEEPEST = 24;
 const PAINT = /^(?:[SsFfBbn]|f\*|B\*|b\*)$/;
-const DESCRIBES = ["ActualText", "Alt", "E"];
 
 /** Walks a content, and writes it again without what stands in `areas`. */
 export async function walkContent(
@@ -197,7 +215,7 @@ export async function walkContent(
   from: Omit<State, "ctm"> = START,
 ): Promise<Rewritten> {
   const c = new Content(walk, plain, resources, areas, shown, depth, { ...from, ctm: toPage });
-  for (const o of operations(plain)) await c.take(o);
+  for (const o of operations(plain)) if (o.op !== "") await c.take(o);
   return c.end();
 }
 
@@ -411,6 +429,7 @@ class Content {
       // Text in a font the page does not name shows in a font of the reader's choosing.
       if (this.areas.length && items.some((x) => x !== null && typeof x === "object"))
         throw unproven("letters_unplaced");
+      for (const x of items) this.shown.text += textOf(this.walk.graph.get(x)) ?? "";
       return this.keep(o);
     }
     const { font, use } = held;
@@ -495,6 +514,7 @@ class Content {
       this.put(`/${fresh} Do`);
     };
     if (nameOf(x.dict.Subtype) === "Image") {
+      this.walk.pictures++;
       const hit = this.hit(boxOf(this.state.ctm, [0, 0, 1, 1]));
       if (!hit.length) return use(null);
       this.mark(hit);
@@ -534,6 +554,7 @@ class Content {
 
   // A small picture written into the page has no object of its own to be cut in, and goes whole.
   private inline(o: Operation): void {
+    this.walk.pictures++;
     const box = boxOf(this.state.ctm, [0, 0, 1, 1]);
     const hit = this.hit(box);
     if (!hit.length) return this.keep(o);
@@ -671,8 +692,9 @@ class Content {
 
 const NEWLINE = Uint8Array.of(10);
 
-// Whether a shape is a rule or a box that runs across an area from side to side, as a page's ground, a table's lines
-// and the shading of a row do: its ends are seen outside the area, so that nothing in the area is its own.
+// Whether a shape is a rule or a box that runs across an area from side to side and as far again beside it, as a page's
+// ground, a table's lines and the shading of a row do: it shows in the area only what is seen of it outside. A stroke of
+// a letter drawn as a shape passes a line's own height by little.
 function plainAcross(s: Shape, box: Rect, area: Rect): boolean {
   if (s.curved || s.points.length > 5) return false;
   const straight = s.points.every((p, i) => {
@@ -680,5 +702,7 @@ function plainAcross(s: Shape, box: Rect, area: Rect): boolean {
     return s.points.length < 3 || Math.abs(p[0] - q[0]) < SLACK || Math.abs(p[1] - q[1]) < SLACK;
   });
   if (!straight) return false;
-  return (box[0] <= area[0] && box[2] >= area[2]) || (box[1] <= area[1] && box[3] >= area[3]);
+  const past = (k: 0 | 1): boolean =>
+    box[k] <= area[k] && box[k + 2]! >= area[k + 2]! && box[k + 2]! - box[k] >= 2 * (area[k + 2]! - area[k]);
+  return past(0) || past(1);
 }
