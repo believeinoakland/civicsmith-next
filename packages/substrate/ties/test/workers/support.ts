@@ -339,6 +339,7 @@ export async function world(
   value(
     registerRoute(workKernel, {
       route: "member",
+      registered: () => undefined,
       take: async (_ctx, request) => {
         requests.push(request);
         return { ok: true, value: true };

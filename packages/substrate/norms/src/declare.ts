@@ -27,7 +27,8 @@ import {
   type Acceptance,
   declareWorkKind,
   type Proposed,
-  parseWorkRequestId,
+  parseProposed,
+  parseAcceptance as parseWorkAcceptance,
   type WorkKind,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
@@ -45,11 +46,6 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
 
 // canon:2g8cqe — A norm is a record object of its own type, with history, audit and export
 export const NORM_ID: IdKind<"STD"> = must(declareIdKind("STD", "sequential", null, false), "the norm id kind");
-// canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
-export const PROPOSAL_ID: IdKind<"STDP"> = must(
-  declareIdKind("STDP", "sequential", null, false),
-  "the proposal id kind",
-);
 export const FACT_ID: IdKind<"NRF"> = must(declareIdKind("NRF", "opaque", null, false), "the fact id kind");
 
 /** The norm bundle's type name. */
@@ -75,7 +71,7 @@ export const NORMS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
   tables: TABLES,
-  idKinds: Object.freeze([NORM_ID, PROPOSAL_ID, FACT_ID]),
+  idKinds: Object.freeze([NORM_ID, FACT_ID]),
   dependsOn: Object.freeze([
     named("@civicsmith/kernel-grammar"),
     named("@civicsmith/kernel-store"),
@@ -319,15 +315,6 @@ export const withdrawFact: typeof C.withdrawFact = authoredOp("withdraw_norm_fac
 
 // ---- proposals ----
 
-/** Reads a proposal's envelope from outside: the request it answers and the proposal, held as given until judged. */
-export function parseProposed(input: unknown): Outcome<Proposed<C.NormsProposal>, C.ArgumentsMalformed> {
-  if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== "proposal"))
-    return { ok: false, code: "arguments_malformed" };
-  const request = parseWorkRequestId(input.request);
-  if (!request.ok || !isObject(input.proposal)) return { ok: false, code: "arguments_malformed" };
-  return { ok: true, value: { request: request.value, proposal: input.proposal as unknown as C.NormsProposal } };
-}
-
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToNorms: typeof C.proposeToNorms = must(
   declareOp<
@@ -359,27 +346,11 @@ export type AcceptArgs = Acceptance<C.NormsProposal> & { readonly declaration: J
 /** Reads an acceptance from outside: the request whose proposal is taken up and how, the declaration's fields the
  *  proposal leaves open, and the member's own reason. */
 export function parseAcceptance(input: unknown): Outcome<AcceptArgs, C.ArgumentsMalformed> {
-  const keys = ["request", "taken", "declaration", "reason"];
-  if (!isObject(input) || Object.keys(input).some((key) => !keys.includes(key)))
-    return { ok: false, code: "arguments_malformed" };
-  const request = parseWorkRequestId(input.request);
-  const taken = input.taken;
-  const declaration = (input.declaration ?? null) as JsonValue;
-  if (!request.ok || !isObject(taken) || typeof input.reason !== "string")
-    return { ok: false, code: "arguments_malformed" };
-  const base = { request: request.value, declaration, reason: input.reason };
-  if (taken.uptake === "as_proposed" && Object.keys(taken).length === 1)
-    return { ok: true, value: { ...base, taken: { uptake: "as_proposed" } } };
-  if (
-    (taken.uptake === "edited" || taken.uptake === "own_words") &&
-    isObject(taken.content) &&
-    Object.keys(taken).length === 2
-  )
-    return {
-      ok: true,
-      value: { ...base, taken: { uptake: taken.uptake, content: taken.content as unknown as C.NormsProposal } },
-    };
-  return { ok: false, code: "arguments_malformed" };
+  if (!isObject(input)) return { ok: false, code: "arguments_malformed" };
+  const { declaration, reason, ...envelope } = input;
+  const acceptance = parseWorkAcceptance<C.NormsProposal>(envelope);
+  if (!acceptance.ok || typeof reason !== "string") return { ok: false, code: "arguments_malformed" };
+  return { ok: true, value: { ...acceptance.value, declaration: (declaration ?? null) as JsonValue, reason } };
 }
 
 export const acceptNormsProposal: typeof C.acceptNormsProposal = authoredOp("accept_norms_proposal", parseAcceptance);

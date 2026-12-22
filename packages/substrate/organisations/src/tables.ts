@@ -230,15 +230,16 @@ export const CHECK_COUNT = table(
   ]),
 );
 
-/** Every proposal received from the work route, held apart under its request until a member takes it up: the
- *  proposal (as JSON), who proposed it and when, and how it was taken up, by whom, when and what it made. */
+/** Every proposal received from the work route, held apart under its own id until a member takes it up: the request it
+ *  answers (`null` for none), the proposal (as JSON), who proposed it and when, and how it was taken up, by whom, when
+ *  and what it made. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, proposal TEXT NOT NULL, proposer TEXT NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
   ]),
 );
 

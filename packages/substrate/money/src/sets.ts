@@ -4,6 +4,7 @@
 import { compareInstants, type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, type Row, sql } from "@civicsmith/kernel-store";
+import type { WorkProposalId } from "@civicsmith/kernel-work";
 import { type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
 import type { MoneyFactId, MoneySet, MoneySetId, SetAct, SetPurpose } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
@@ -181,7 +182,7 @@ export function setView(state: MoneyState, ctx: CallContext, set: Row, at: Insta
   const latest = latestActs(state, ctx, id, at);
   const focus = textOrNull(set.focus);
   const proposed = state
-    .rows(sql`SELECT * FROM ${PROPOSAL} WHERE money_set = ${id} AND uptake IS NULL ORDER BY made_at, request`)
+    .rows(sql`SELECT * FROM ${PROPOSAL} WHERE money_set = ${id} AND uptake IS NULL ORDER BY made_at, rowid`)
     .filter((row) => at === null || compareInstants(text(row.made_at) as Instant, at) <= 0)
     .filter((row) => seenRow(state, ctx, row.fact) !== null)
     .filter((row) => {
@@ -190,7 +191,11 @@ export function setView(state: MoneyState, ctx: CallContext, set: Row, at: Insta
         decided === undefined || compareInstants(text(decided.made_at) as Instant, text(row.made_at) as Instant) < 0
       );
     })
-    .map((row) => ({ fact: text(row.fact) as MoneyFactId, at: text(row.made_at) as Instant }));
+    .map((row) => ({
+      proposal: text(row.id) as WorkProposalId,
+      fact: text(row.fact) as MoneyFactId,
+      at: text(row.made_at) as Instant,
+    }));
   return {
     id: id as MoneySetId,
     purpose: text(set.purpose) as SetPurpose,

@@ -17,11 +17,12 @@ import {
   parsePackageName,
 } from "@civicsmith/kernel-store";
 import {
-  type Acceptance,
   declareWorkKind,
   type Proposed,
-  parseWorkRequestId,
+  parseAcceptance,
+  parseProposed,
   type WorkKind,
+  type WorkProposalId,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { must } from "./outcome.ts";
@@ -486,21 +487,12 @@ export const expectedMeetings: typeof C.expectedMeetings = lookOp("expected_meet
 
 // ---- what the assistant proposes ----
 
-/** Reads a proposal's envelope from outside: the request it answers and the proposal, held as given until judged. */
-export function parseProposed(input: unknown): Outcome<Proposed<C.TimeProposal>, C.ArgumentsMalformed> {
-  if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== "proposal"))
-    return { ok: false, code: "arguments_malformed" };
-  const request = parseWorkRequestId(input.request);
-  if (!request.ok || !isObject(input.proposal)) return { ok: false, code: "arguments_malformed" };
-  return { ok: true, value: { request: request.value, proposal: input.proposal as unknown as C.TimeProposal } };
-}
-
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToTime: typeof C.proposeToTime = must(
   declareOp<
     Proposed<C.TimeProposal>,
     "one",
-    { readonly held: true },
+    { readonly proposal: WorkProposalId },
     C.ArgumentsMalformed | C.EventUnknown | C.EntityUnknown | C.PassageUnknown,
     ProposeNature
   >({
@@ -516,31 +508,10 @@ export const proposeToTime: typeof C.proposeToTime = must(
   "the op propose_to_time",
 );
 
-/** Reads an acceptance from outside: the request whose proposal is taken up, and how. */
-export function parseAcceptance(input: unknown): Outcome<Acceptance<C.TimeProposal>, C.ArgumentsMalformed> {
-  if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== "taken"))
-    return { ok: false, code: "arguments_malformed" };
-  const request = parseWorkRequestId(input.request);
-  const taken = input.taken;
-  if (!request.ok || !isObject(taken)) return { ok: false, code: "arguments_malformed" };
-  if (taken.uptake === "as_proposed" && Object.keys(taken).length === 1)
-    return { ok: true, value: { request: request.value, taken: { uptake: "as_proposed" } } };
-  if (
-    (taken.uptake === "edited" || taken.uptake === "own_words") &&
-    isObject(taken.content) &&
-    Object.keys(taken).length === 2
-  )
-    return {
-      ok: true,
-      value: {
-        request: request.value,
-        taken: { uptake: taken.uptake, content: taken.content as unknown as C.TimeProposal },
-      },
-    };
-  return { ok: false, code: "arguments_malformed" };
-}
-
-export const acceptTimeProposal: typeof C.acceptTimeProposal = authoredOp("accept_time_proposal", parseAcceptance);
+export const acceptTimeProposal: typeof C.acceptTimeProposal = authoredOp(
+  "accept_time_proposal",
+  parseAcceptance<C.TimeProposal>,
+);
 
 /** The one kind of work time asks for: a proposal in time, received by `proposeToTime`. Taking one up never has a
  *  member vouch for a legal or authored statement. */

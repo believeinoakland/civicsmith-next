@@ -3,12 +3,18 @@
 import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { judgeUptake } from "@civicsmith/kernel-work";
+import {
+  judgeUptake,
+  newProposalId,
+  parseAcceptance,
+  parseProposed,
+  type WorkProposalId,
+} from "@civicsmith/kernel-work";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { DatedFactId, ParticipantId, TimeProposal } from "../contract.ts";
 import { holdFacts } from "./dated-facts.ts";
 import { readDate } from "./dates.ts";
-import { DATED_FACT_KINDS, parseAcceptance, parseProposed, RELATION_KINDS, TIME_WORK_KIND } from "./declare.ts";
+import { DATED_FACT_KINDS, RELATION_KINDS, TIME_WORK_KIND } from "./declare.ts";
 import { addParticipantRun, attestRun, holdEventRun, inTransaction, isMember, relateEventsRun } from "./event-acts.ts";
 import { entityHeld, eventIdOf, isEventKind, isRole, seenStanding } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -83,26 +89,29 @@ function judged(state: TimeState, ctx: CallContext, value: unknown): TimeProposa
   return "arguments_malformed";
 }
 
-/** Receives a proposal from the route that did the work, and holds it apart under its request, labeled as the
- *  proposer's, until a member takes it up; a request already taken up is not replaced. */
+/** Receives a proposal from the route that did the work, and holds it apart under its own new id, labeled as the
+ *  proposer's, until a member takes it up. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export async function proposeToTimeRun(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly held: true }, "arguments_malformed" | "event_unknown" | "entity_unknown" | "passage_unknown"> {
-  const args = parseProposed(given);
+): Answer<
+  { readonly proposal: WorkProposalId },
+  "arguments_malformed" | "event_unknown" | "entity_unknown" | "passage_unknown"
+> {
+  const args = parseProposed<TimeProposal>(given);
   if (!args.ok) return args;
   const proposal = judged(state, ctx, args.value.proposal);
   if (proposal === "date_malformed") return refuse("arguments_malformed");
   if (typeof proposal === "string") return refuse(proposal);
-  const request = args.value.request;
+  const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (request, proposal, proposer, made_at) VALUES (${request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${state.now()}) ON CONFLICT (request) DO UPDATE SET proposal = excluded.proposal, proposer = excluded.proposer, made_at = excluded.made_at WHERE uptake IS NULL`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${state.now()})`,
     );
-    return accept({ held: true as const });
+    return accept({ proposal: id });
   });
 }
 
@@ -144,13 +153,14 @@ export async function acceptTimeProposalRun(
   | "date_malformed"
   | "hypothesis_cited"
   | "part_unknown"
+  | "proposal_unknown"
   | ForeignCode
 > {
-  const args = parseAcceptance(given);
+  const args = parseAcceptance<TimeProposal>(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const [row] = state.rows(sql`SELECT proposal, uptake FROM ${PROPOSAL} WHERE request = ${args.value.request}`);
-  if (row === undefined || row.uptake !== null) return refuse("arguments_malformed");
+  const [row] = state.rows(sql`SELECT proposal, uptake FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
   const uptake = judgeUptake(TIME_WORK_KIND, args.value.taken);
   if (!uptake.ok) return refuse(uptake.code as ForeignCode);
   const content = judged(
@@ -159,13 +169,13 @@ export async function acceptTimeProposalRun(
     uptake.value.uptake === "as_proposed" ? json<TimeProposal>(row.proposal) : uptake.value.content,
   );
   if (typeof content === "string") return refuse(content);
-  const made = await perform(state, ctx, content, args.value.request);
+  const id = args.value.proposal;
+  const made = await perform(state, ctx, content, id);
   if (!made.ok) return made;
-  const request = args.value.request;
   const kept = inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(uptake.value as unknown as JsonValue)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made.value} WHERE request = ${request}`,
+      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(uptake.value as unknown as JsonValue)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made.value} WHERE id = ${id}`,
     );
     return accept(true);
   });
@@ -173,18 +183,18 @@ export async function acceptTimeProposalRun(
 }
 
 /** Performs what a proposal proposes as the member's act, answering the id of what it made (`null` for a deadline,
- *  which its owner adopts). */
+ *  which its owner adopts); a dated fact is held as asked for by the proposal. */
 async function perform(
   state: TimeState,
   ctx: CallContext,
   proposal: TimeProposal,
-  request: string,
+  id: WorkProposalId,
 ): Promise<Outcome<string | null, ForeignCode | "hypothesis_cited" | "part_unknown">> {
   const foreign = (outcome: { readonly ok: false; readonly code: string }) =>
     refuse(outcome.code === "hypothesis_cited" ? "hypothesis_cited" : (outcome.code as ForeignCode));
   if ("datedFact" in proposal) {
     const fact = proposal.datedFact;
-    const held = holdFacts(state, ctx, fact.passage.document, request, [
+    const held = holdFacts(state, ctx, fact.passage.document, id, [
       {
         passage: fact.passage,
         kind: fact.kind,

@@ -43,10 +43,8 @@ export const Cases = casesObject({
     const types = { types: { table: t.key, columns: [column("office"), column("closed", "boolean")] } };
     refusedWith(await act(w, proposeToAnalysis, { request: requestId(1), proposal: types }), "suggestions_off");
     assert.deepEqual(await wrote(w, switchSuggestions, { on: true }), { on: true });
-    assert.deepEqual(await looked(w, proposeToAnalysis, { request: requestId(1), proposal: types }), { held: true });
-    assert.deepEqual(await looked(w, proposeToAnalysis, { request: requestId(2), proposal: types }, w.ctx.assistant), {
-      held: true,
-    });
+    await looked(w, proposeToAnalysis, { request: requestId(1), proposal: types });
+    await looked(w, proposeToAnalysis, { request: requestId(2), proposal: types }, w.ctx.assistant);
     refusedWith(
       await act(w, proposeToAnalysis, {
         request: requestId(3),
@@ -101,14 +99,11 @@ export const Cases = casesObject({
         },
       },
     };
-    await looked(w, proposeToAnalysis, { request: requestId(1), proposal: recipe }, w.ctx.assistant);
+    const propose = async (n: number, proposal: unknown) =>
+      (await looked(w, proposeToAnalysis, { request: requestId(n), proposal }, w.ctx.assistant)).proposal;
+    const counted = await propose(1, recipe);
     refusedWith(
-      await act(
-        w,
-        acceptAnalysisProposal,
-        { request: requestId(1), taken: { uptake: "as_proposed" } },
-        w.ctx.assistant,
-      ),
+      await act(w, acceptAnalysisProposal, { proposal: counted, taken: { uptake: "as_proposed" } }, w.ctx.assistant),
       "assistant_fenced",
     );
     // A figure the model wrote is never proposed as an input; a member's own edit may cite one they read.
@@ -131,31 +126,30 @@ export const Cases = casesObject({
       await act(w, proposeToAnalysis, { request: requestId(9), proposal: figured }, w.ctx.assistant),
       "arguments_malformed",
     );
-    await looked(w, proposeToAnalysis, { request: requestId(9), proposal: recipe }, w.ctx.assistant);
+    const toEdit = await propose(9, recipe);
     const own = await wrote(w, acceptAnalysisProposal, {
-      request: requestId(9),
+      proposal: toEdit,
       taken: { uptake: "edited", content: figured },
     });
     assert.equal((await looked(w, readCalculation, { calculation: own.made as string })).inputs[0]?.name, "n");
-    const made = (await wrote(w, acceptAnalysisProposal, { request: requestId(1), taken: { uptake: "as_proposed" } }))
-      .made;
+    const made = (await wrote(w, acceptAnalysisProposal, { proposal: counted, taken: { uptake: "as_proposed" } })).made;
     const calc = await looked(w, readCalculation, { calculation: made as string });
     assert.deepEqual([calc.by, calc.results.value], ["ann", { figure: { value: "2", sign: "+", precision: "exact" } }]);
     refusedWith(
-      await act(w, acceptAnalysisProposal, { request: requestId(1), taken: { uptake: "as_proposed" } }),
+      await act(w, acceptAnalysisProposal, { proposal: counted, taken: { uptake: "as_proposed" } }),
       "proposal_unknown",
     );
     const types = { types: { table: t.key, columns: [column("office"), column("closed", "boolean")] } };
-    await looked(w, proposeToAnalysis, { request: requestId(2), proposal: types }, w.ctx.assistant);
+    const toType = await propose(2, types);
     const edited = { types: { table: t.key, columns: [column("office"), column("closed", "integer")] } };
     const key = (
-      await wrote(w, acceptAnalysisProposal, { request: requestId(2), taken: { uptake: "edited", content: edited } })
+      await wrote(w, acceptAnalysisProposal, { proposal: toType, taken: { uptake: "edited", content: edited } })
     ).made as string;
     const typed = await looked(w, readTable, { table: key, after: null, limit: 1 });
     assert.deepEqual([typed.table.columns[1]?.type, typed.table.undetermined.count], ["integer", 2]);
     const structure = { structure: { capture: t.capture, extent: { whole: "file" }, header: ["office", "closed"] } };
-    await looked(w, proposeToAnalysis, { request: requestId(3), proposal: structure }, w.ctx.assistant);
-    const plain = (await wrote(w, acceptAnalysisProposal, { request: requestId(3), taken: { uptake: "as_proposed" } }))
+    const structured = await propose(3, structure);
+    const plain = (await wrote(w, acceptAnalysisProposal, { proposal: structured, taken: { uptake: "as_proposed" } }))
       .made;
     assert.equal(plain, t.key);
     const book = (
@@ -169,33 +163,53 @@ export const Cases = casesObject({
     const lint = {
       lint: { calculation: book, kind: "error_value", sheet: "M", cell: "A1", words: "the lookup found no row" },
     };
-    await looked(w, proposeToAnalysis, { request: requestId(4), proposal: lint }, w.ctx.assistant);
+    const explained = await propose(4, lint);
     assert.equal(
-      (await wrote(w, acceptAnalysisProposal, { request: requestId(4), taken: { uptake: "as_proposed" } })).made,
+      (await wrote(w, acceptAnalysisProposal, { proposal: explained, taken: { uptake: "as_proposed" } })).made,
       null,
     );
     assert.deepEqual(
       (await looked(w, readWorkbook, { calculation: book })).lint[0]?.notes.map((one) => [one.note, one.by]),
       [["the lookup found no row", "ann"]],
     );
-    await looked(w, proposeToAnalysis, { request: requestId(5), proposal: types }, w.ctx.assistant);
+    const late = await propose(5, types);
     await wrote(w, switchSuggestions, { on: false });
     refusedWith(
-      await act(w, acceptAnalysisProposal, { request: requestId(5), taken: { uptake: "as_proposed" } }),
+      await act(w, acceptAnalysisProposal, { proposal: late, taken: { uptake: "as_proposed" } }),
       "proposal_unknown",
     );
     refusedWith(
-      await act(w, acceptAnalysisProposal, { request: "nine", taken: { uptake: "as_proposed" } }),
+      await act(w, acceptAnalysisProposal, { proposal: "nine", taken: { uptake: "as_proposed" } }),
       "arguments_malformed",
     );
     refusedWith(
-      await act(
-        w,
-        acceptAnalysisProposal,
-        { request: requestId(5), taken: { uptake: "as_proposed" } },
-        w.ctx.sessionless,
-      ),
+      await act(w, acceptAnalysisProposal, { proposal: late, taken: { uptake: "as_proposed" } }, w.ctx.sessionless),
       "not_a_member",
     );
+  },
+
+  // canon:3c03sk — Proposal
+  "proposals of one request, or of none, are each held under their own id, and taking one up leaves the others": async (
+    s,
+  ) => {
+    const w = await world(s);
+    await wrote(w, switchSuggestions, { on: true });
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const kinds = ["boolean", "integer", "date"];
+    const ids: string[] = [];
+    for (const [n, kind] of kinds.entries()) {
+      const request = n < 2 ? requestId(1) : null;
+      const proposal = { types: { table: t.key, columns: [column("office"), column("closed", kind)] } };
+      ids.push((await looked(w, proposeToAnalysis, { request, proposal }, w.ctx.assistant)).proposal);
+    }
+    assert.equal(new Set(ids).size, 3);
+    for (const taken of [2, 1, 0]) {
+      const { made } = await wrote(w, acceptAnalysisProposal, {
+        proposal: ids[taken],
+        taken: { uptake: "as_proposed" },
+      });
+      const read = await looked(w, readTable, { table: made as string, after: null, limit: 1 });
+      assert.equal(read.table.columns[1]?.type, kinds[taken]);
+    }
   },
 });

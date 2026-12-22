@@ -3,7 +3,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { askForWork, bindWorkPackage, parseWorkRequestId, registerRoute, type WorkRequest } from "../contract.ts";
+import {
+  askForWork,
+  bindWorkPackage,
+  type HandOver,
+  newProposalId,
+  parseWorkProposalId,
+  parseWorkRequestId,
+  type Route,
+  registerRoute,
+  type WorkRequest,
+} from "../contract.ts";
 import {
   assistantRoute,
   contexts,
@@ -79,6 +89,22 @@ test("one route of each kind is registered; a second of either kind is refused",
   refusedWith(registerRoute(work, assistantRoute().route), "route_registered");
 });
 
+test("the member's route is given its hand-over once, as it is registered; a route refused is given none", () => {
+  const work = kernel();
+  const first = memberRoute();
+  const second = memberRoute();
+  value(registerRoute(work, first.route));
+  refusedWith(registerRoute(work, second.route), "route_registered");
+  assert.deepEqual([first.handOvers.length, second.handOvers.length], [1, 0]);
+});
+
+test("a member's route that takes no hand-over is a defect, and is not registered", () => {
+  const work = kernel();
+  const unready = { route: "member", take: memberRoute().route.take } as unknown as Route;
+  assert.throws(() => registerRoute(work, unready), TypeError);
+  value(registerRoute(work, memberRoute().route));
+});
+
 // ---- asking ----
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
@@ -96,7 +122,6 @@ test("a request goes to the member's route with the asking call's context, even 
     ask: { question: "who signed?" },
     subject: SUBJECT,
   });
-  assert.equal(typeof taken.handOver, "function");
   assert.equal(assistant.taken.length, 0);
 });
 
@@ -185,6 +210,27 @@ test("a hold and a work kernel expose nothing: no route, kind or kernel is reach
   assert.throws(() => registerRoute(Object.create(Object.getPrototypeOf(work)), memberRoute().route), TypeError);
 });
 
+test("a proposal's id is drawn from the randomness given, each its own, and only through a package's hold", () => {
+  const { hold } = ready();
+  const first = newProposalId(hold);
+  assert.equal(first, "proposal-000102030405060708090a0b0c0d0e0f");
+  assert.equal(value(parseWorkProposalId(first)), first);
+  assert.notEqual(newProposalId(hold), first);
+  assert.throws(() => newProposalId(Object.create(Object.getPrototypeOf(hold))), TypeError);
+});
+
+test("once a proposal's id is drawn or a request handed over, binding a package or registering a route is a defect", async () => {
+  const received = ready();
+  newProposalId(received.hold);
+  assert.throws(() => bindWorkPackage(received.work, pkg("checks"), []), TypeError);
+  assert.throws(() => registerRoute(received.work, memberRoute().route), TypeError);
+  const member = memberRoute();
+  const { work } = ready(member.route);
+  const handOver = handOverOf(member.handOvers);
+  refusedWith(await handOver(ctxs.interface, KEPT), "assistant_absent");
+  assert.throws(() => registerRoute(work, assistantRoute().route), TypeError);
+});
+
 test("once a request is made, binding a package or registering a route is a defect", async () => {
   const { work, kind, hold } = ready(memberRoute().route);
   value(await askForWork(hold, ctxs.interface, kind, { question: "q" }, null));
@@ -194,14 +240,29 @@ test("once a request is made, binding a package or registering a route is a defe
 
 // ---- handing over ----
 
+/** The one hand-over a member's route was given. */
+function handOverOf(handOvers: readonly HandOver[]): HandOver {
+  assert.equal(handOvers.length, 1);
+  const [handOver] = handOvers;
+  assert.ok(handOver !== undefined);
+  return handOver;
+}
+
+/** A request the member's route kept before a restart, as it reads it back. */
+const KEPT = {
+  id: `work-${"0a".repeat(16)}`,
+  kind: "find_records",
+  receiver: "find_records_receive",
+  ask: { question: "who signed?" },
+  subject: SUBJECT,
+} as unknown as WorkRequest;
+
 /** Asks for one piece of work and returns the hand-over and the request the member's route was given. */
 async function asked(...routes: Parameters<typeof registerRoute>[1][]) {
   const member = memberRoute();
   const { kind, hold } = ready(member.route, ...routes);
   value(await askForWork(hold, ctxs.scheduler, kind, { question: "q" }, SUBJECT));
-  const { request, handOver } = only(member.taken);
-  assert.ok(handOver !== undefined);
-  return { request, handOver };
+  return { request: only(member.taken).request, handOver: handOverOf(member.handOvers) };
 }
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
@@ -240,6 +301,18 @@ test("a request kept durably and read back is handed over as work made it", asyn
   const readBack = JSON.parse(JSON.stringify(request)) as WorkRequest;
   value(await handOver(ctxs.interface, readBack));
   assert.deepEqual(only(assistant.taken).request, request);
+});
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+test("after a restart, a request kept before it is handed over with no new request made", async () => {
+  const member = memberRoute();
+  const assistant = assistantRoute();
+  ready(member.route, assistant.route);
+  value(await handOverOf(member.handOvers)(ctxs.interface, KEPT));
+  const taken = only(assistant.taken);
+  assert.equal(taken.ctx, ctxs.interface);
+  assert.deepEqual(taken.request, KEPT);
+  assert.equal(member.taken.length, 0);
 });
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started

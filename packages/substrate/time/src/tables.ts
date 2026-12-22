@@ -18,7 +18,7 @@ const table = (
   must(declareTable({ name, mode, key, purge: "clear", bundleColumn, migrations }), `the table ${name}`);
 
 /** Every dated fact: its id, the document and the passage (as JSON), its kind, its value with precision and zone, how
- *  it was read, its grade (as JSON), the request it answers, who drew it and when. */
+ *  it was read, its grade (as JSON), what asked for it (a request, or the proposal taken up), who drew it and when. */
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export const DATED_FACT = table(
   "dated_fact",
@@ -254,7 +254,8 @@ export const RECURRENCE = table(
   ]),
 );
 
-/** Every proposal received, by the request it answers, held apart until a member takes it up; and its uptake. */
+/** Every proposal received, held apart under its own id until a member takes it up; the request it answers (`null` for
+ *  none); and its uptake. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
@@ -262,7 +263,7 @@ export const PROPOSAL = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, proposal TEXT NOT NULL, proposer TEXT NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
   ]),
 );
 

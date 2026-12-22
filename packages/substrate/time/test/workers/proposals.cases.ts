@@ -12,6 +12,7 @@ import {
   onPage,
   refusedWith,
   requestId,
+  UNHELD_PROPOSAL,
   value,
   world,
   wrote,
@@ -27,35 +28,31 @@ export const Cases = casesObject({
     const doc = document(w);
     const council = await entity(w, "body", "Harbor Council");
     const proposed = { datedFact: { passage: onPage(doc, 1), kind: "published", value: "2026-12-02" } };
-    assert.deepEqual(
-      value(await act(w, proposeToTime, { request: requestId(1), proposal: proposed }, w.ctx.assistant)),
-      { held: true },
-    );
+    const propose = async (n: number, proposal: unknown) =>
+      value(await act(w, proposeToTime, { request: requestId(n), proposal }, w.ctx.assistant)).proposal;
+    const published = await propose(1, proposed);
     assert.deepEqual(
       value(await act(w, datedFactsFor, { document: doc })),
       [],
       "nothing is in the record until taken up",
     );
     refusedWith(
-      await act(w, acceptTimeProposal, { request: requestId(1), taken: { uptake: "as_proposed" } }, w.ctx.assistant),
+      await act(w, acceptTimeProposal, { proposal: published, taken: { uptake: "as_proposed" } }, w.ctx.assistant),
       "assistant_fenced",
     );
-    const taken = await wrote(w, acceptTimeProposal, { request: requestId(1), taken: { uptake: "as_proposed" } });
+    const taken = await wrote(w, acceptTimeProposal, { proposal: published, taken: { uptake: "as_proposed" } });
     const facts = value(await act(w, datedFactsFor, { document: doc }));
     assert.deepEqual([taken.made, facts[0]?.kind], [facts[0]?.id, "published"]);
     refusedWith(
-      await act(w, acceptTimeProposal, { request: requestId(1), taken: { uptake: "as_proposed" } }),
-      "arguments_malformed",
+      await act(w, acceptTimeProposal, { proposal: published, taken: { uptake: "as_proposed" } }),
+      "proposal_unknown",
       "taken up once",
     );
-    await act(
-      w,
-      proposeToTime,
-      { request: requestId(2), proposal: { event: { kind: "hearing", passage: onPage(doc, 2), concerns: [council] } } },
-      w.ctx.assistant,
-    );
+    const hearing = await propose(2, {
+      event: { kind: "hearing", passage: onPage(doc, 2), concerns: [council] },
+    });
     const edited = await wrote(w, acceptTimeProposal, {
-      request: requestId(2),
+      proposal: hearing,
       taken: {
         uptake: "edited",
         content: { event: { kind: "meeting", passage: onPage(doc, 2), concerns: [council] } },
@@ -73,16 +70,10 @@ export const Cases = casesObject({
     );
     const meeting = await event(w);
     const person = await entity(w, "person", "Sam Ortiz");
-    await act(
-      w,
-      proposeToTime,
-      {
-        request: requestId(3),
-        proposal: { participant: { event: meeting.id, entity: person, role: "present", passage: onPage(doc, 3) } },
-      },
-      w.ctx.assistant,
-    );
-    const part = await wrote(w, acceptTimeProposal, { request: requestId(3), taken: { uptake: "as_proposed" } });
+    const present = await propose(3, {
+      participant: { event: meeting.id, entity: person, role: "present", passage: onPage(doc, 3) },
+    });
+    const part = await wrote(w, acceptTimeProposal, { proposal: present, taken: { uptake: "as_proposed" } });
     const attended = value(await act(w, readEvent, { event: meeting.id }));
     assert.deepEqual(
       attended.participants.map((p) => [p.id, p.entity]),
@@ -94,34 +85,49 @@ export const Cases = casesObject({
       "a participant taken up cites the passage through the document's dated fact",
     );
     const other = await event(w, "vote");
-    await act(
-      w,
-      proposeToTime,
-      {
-        request: requestId(4),
-        proposal: { relation: { from: other.id, to: meeting.id, kind: "within", passage: onPage(doc, 4) } },
-      },
-      w.ctx.assistant,
-    );
+    const within = await propose(4, {
+      relation: { from: other.id, to: meeting.id, kind: "within", passage: onPage(doc, 4) },
+    });
     const rel = await wrote(w, acceptTimeProposal, {
-      request: requestId(4),
+      proposal: within,
       taken: {
         uptake: "own_words",
         content: { relation: { from: other.id, to: meeting.id, kind: "within", passage: onPage(doc, 4) } },
       },
     });
     assert.match(String(rel.made), /^rel-/);
-    await act(
-      w,
-      proposeToTime,
-      { request: requestId(5), proposal: { deadline: { rule: "minutes_due", anchor: meeting.id, office: null } } },
-      w.ctx.assistant,
-    );
+    const due = await propose(5, { deadline: { rule: "minutes_due", anchor: meeting.id, office: null } });
     assert.deepEqual(
-      await wrote(w, acceptTimeProposal, { request: requestId(5), taken: { uptake: "as_proposed" } }),
+      await wrote(w, acceptTimeProposal, { proposal: due, taken: { uptake: "as_proposed" } }),
       { made: null },
       "a deadline is adopted by its owner",
     );
+  },
+
+  // canon:3c03sk — Proposal
+  "proposals of one request, or of none, are each held under their own id, and taking one up leaves the others": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    const days = ["2026-12-02", "2026-12-03", "2026-12-04"];
+    const ids: string[] = [];
+    for (const [n, day] of days.entries()) {
+      const request = n < 2 ? requestId(1) : null;
+      const proposal = { datedFact: { passage: onPage(doc, n + 1), kind: "published", value: day } };
+      ids.push(value(await act(w, proposeToTime, { request, proposal }, w.ctx.assistant)).proposal);
+    }
+    assert.equal(new Set(ids).size, 3);
+    // Taken up last first, so each is shown to have kept its own content past the others.
+    for (const taken of [2, 1, 0]) {
+      await wrote(w, acceptTimeProposal, { proposal: ids[taken], taken: { uptake: "as_proposed" } });
+      assert.deepEqual(
+        value(await act(w, datedFactsFor, { document: doc }))
+          .map((one) => one.value.value)
+          .sort(),
+        days.slice(taken),
+      );
+    }
   },
 
   // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
@@ -156,17 +162,29 @@ export const Cases = casesObject({
     refusedWith(await propose({ guess: {} }), "arguments_malformed");
     refusedWith(await act(w, proposeToTime, { request: "nine", proposal: {} }, w.ctx.assistant), "arguments_malformed");
     refusedWith(
-      await act(w, acceptTimeProposal, { request: requestId(8), taken: { uptake: "as_proposed" } }),
-      "arguments_malformed",
+      await act(w, acceptTimeProposal, { proposal: UNHELD_PROPOSAL, taken: { uptake: "as_proposed" } }),
+      "proposal_unknown",
     );
     refusedWith(
-      await act(w, acceptTimeProposal, { request: requestId(8), taken: { uptake: "as_proposed" } }, w.ctx.sessionless),
+      await act(w, acceptTimeProposal, { proposal: requestId(9), taken: { uptake: "as_proposed" } }),
+      "arguments_malformed",
+      "an acceptance names a proposal, never its request",
+    );
+    refusedWith(
+      await act(
+        w,
+        acceptTimeProposal,
+        { proposal: UNHELD_PROPOSAL, taken: { uptake: "as_proposed" } },
+        w.ctx.sessionless,
+      ),
       "not_a_member",
     );
-    await propose({ datedFact: { passage: onPage(doc, 1), kind: "published", value: "2026-12-02" } });
+    const held = value(
+      await propose({ datedFact: { passage: onPage(doc, 1), kind: "published", value: "2026-12-02" } }),
+    ).proposal;
     refusedWith(
       await act(w, acceptTimeProposal, {
-        request: requestId(9),
+        proposal: held,
         taken: {
           uptake: "edited",
           content: { datedFact: { passage: onPage(doc, 1), kind: "published", value: "2026-12-32" } },
@@ -176,7 +194,7 @@ export const Cases = casesObject({
     );
     refusedWith(
       await act(w, acceptTimeProposal, {
-        request: requestId(9),
+        proposal: held,
         taken: {
           uptake: "edited",
           content: { event: { kind: "meeting", passage: onPage(doc, 1), concerns: ["ENT-2026-9999"] } },
@@ -186,7 +204,7 @@ export const Cases = casesObject({
     );
     refusedWith(
       await act(w, acceptTimeProposal, {
-        request: requestId(9),
+        proposal: held,
         taken: {
           uptake: "edited",
           content: {
@@ -201,7 +219,7 @@ export const Cases = casesObject({
         w,
         acceptTimeProposal,
         {
-          request: requestId(9),
+          proposal: held,
           taken: {
             uptake: "edited",
             content: { datedFact: { passage: onPage(hidden, 1), kind: "published", value: "2026-12-02" } },
@@ -213,7 +231,7 @@ export const Cases = casesObject({
     );
     refusedWith(
       await act(w, acceptTimeProposal, {
-        request: requestId(9),
+        proposal: held,
         taken: { uptake: "edited", content: { event: { kind: "meeting", passage: onPage(doc, 1), concerns: [] } } },
       }),
       "part_unknown",
@@ -224,7 +242,7 @@ export const Cases = casesObject({
     w.hypotheses.add(council);
     refusedWith(
       await act(w, acceptTimeProposal, {
-        request: requestId(9),
+        proposal: held,
         taken: {
           uptake: "edited",
           content: { event: { kind: "meeting", passage: onPage(doc, 1), concerns: [council] } },

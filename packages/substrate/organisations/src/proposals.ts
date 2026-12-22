@@ -4,11 +4,17 @@
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { judgeUptake } from "@civicsmith/kernel-work";
+import {
+  judgeUptake,
+  newProposalId,
+  parseAcceptance,
+  parseProposed,
+  type WorkProposalId,
+} from "@civicsmith/kernel-work";
 import { createEntity, type EntityId } from "@civicsmith/substrate-entities";
 import type { LineId, OrganisationsProposal } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
-import { kindOf, parseAcceptance, parseProposed } from "./declare.ts";
+import { kindOf } from "./declare.ts";
 import { entityAt, holdLine, judgeLine, type LineCode } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage } from "./shapes.ts";
@@ -51,26 +57,26 @@ function judged(
   return "arguments_malformed";
 }
 
-/** Receives a proposal from the route that did the work, and holds it apart under its request, labeled as the
- *  proposer's, until a member takes it up; a request already taken up is not replaced. */
+/** Receives a proposal from the route that did the work, and holds it apart under its own new id, labeled as the
+ *  proposer's, until a member takes it up. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:m3dd1t — The assistant, where enabled, proposes people, roles and lines, labeled, only at a member's request
 export async function proposeToOrganisationsRun(
   state: OrgState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly held: true }, "arguments_malformed" | "entity_refused" | "passage_unknown"> {
-  const args = parseProposed(given);
+): Answer<{ readonly proposal: WorkProposalId }, "arguments_malformed" | "entity_refused" | "passage_unknown"> {
+  const args = parseProposed<OrganisationsProposal>(given);
   if (!args.ok) return args;
   const proposal = judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
-  const request = args.value.request;
+  const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (request, proposal, proposer, made_at) VALUES (${request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${state.now()}) ON CONFLICT (request) DO UPDATE SET proposal = excluded.proposal, proposer = excluded.proposer, made_at = excluded.made_at WHERE uptake IS NULL`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${state.now()})`,
     );
-    return accept({ held: true as const });
+    return accept({ proposal: id });
   });
 }
 
@@ -93,10 +99,10 @@ export async function acceptOrganisationsProposalRun(
   | "hypothesis_cited"
   | "hypotheses_unreadable"
 > {
-  const args = parseAcceptance(given);
+  const args = parseAcceptance<OrganisationsProposal>(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const [row] = state.rows(sql`SELECT proposal, uptake FROM ${PROPOSAL} WHERE request = ${args.value.request}`);
+  const [row] = state.rows(sql`SELECT proposal, uptake FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
   const held = json<OrganisationsProposal>(row.proposal);
   const uptake = judgeUptake(kindOf(held), args.value.taken);
@@ -138,11 +144,11 @@ export async function acceptOrganisationsProposalRun(
     if (!written.ok) return written;
     made = written.value;
   }
-  const request = args.value.request;
+  const id = args.value.proposal;
   const kept = inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(uptake.value as unknown as JsonValue)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made} WHERE request = ${request}`,
+      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(uptake.value as unknown as JsonValue)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made} WHERE id = ${id}`,
     );
     return accept(true);
   });

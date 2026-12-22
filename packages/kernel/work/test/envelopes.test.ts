@@ -1,0 +1,65 @@
+// Reading what a receiving op and an accepting op are sent.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { parseAcceptance, parseProposed } from "../contract.ts";
+import { type Candidate, refusedWith, value } from "./support.ts";
+
+const REQUEST = `work-${"0a".repeat(16)}`;
+const PROPOSAL = `proposal-${"0b".repeat(16)}`;
+const candidate: Candidate = { text: "signed by the clerk" };
+
+// canon:3c03sk — Proposal
+test("a proposal is read with the request it answers, or with none where a member started the run directly", () => {
+  for (const request of [REQUEST, null])
+    assert.deepEqual(value(parseProposed<Candidate>({ request, proposal: candidate })), {
+      request,
+      proposal: candidate,
+    });
+});
+
+test("a proposal that does not state its request, or is not a request's id and an object alone, is refused", () => {
+  const malformed: unknown[] = [
+    null,
+    [],
+    "proposal",
+    { proposal: candidate },
+    { request: undefined, proposal: candidate },
+    { request: "nine", proposal: candidate },
+    { request: PROPOSAL, proposal: candidate },
+    { request: REQUEST },
+    { request: REQUEST, proposal: null },
+    { request: REQUEST, proposal: [candidate] },
+    { request: REQUEST, proposal: candidate, by: "ann" },
+  ];
+  for (const given of malformed) refusedWith(parseProposed(given), "arguments_malformed", JSON.stringify(given));
+});
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+test("an acceptance is read with the proposal it names and each of the three ways it is taken up", () => {
+  const ways = [
+    { uptake: "as_proposed" },
+    { uptake: "edited", content: candidate },
+    { uptake: "own_words", content: candidate },
+  ];
+  for (const taken of ways)
+    assert.deepEqual(value(parseAcceptance<Candidate>({ proposal: PROPOSAL, taken })), { proposal: PROPOSAL, taken });
+});
+
+test("an acceptance that names no proposal, or a way of taking up that is not one of the three, is refused", () => {
+  const taken = { uptake: "as_proposed" };
+  const malformed: unknown[] = [
+    null,
+    { taken },
+    { proposal: null, taken },
+    { proposal: REQUEST, taken },
+    { request: REQUEST, taken },
+    { proposal: PROPOSAL, taken, reason: "because" },
+    { proposal: PROPOSAL },
+    { proposal: PROPOSAL, taken: "as_proposed" },
+    { proposal: PROPOSAL, taken: { uptake: "shrug" } },
+    { proposal: PROPOSAL, taken: { uptake: "as_proposed", content: candidate } },
+    { proposal: PROPOSAL, taken: { uptake: "edited" } },
+    { proposal: PROPOSAL, taken: { uptake: "own_words", content: "mine" } },
+  ];
+  for (const given of malformed) refusedWith(parseAcceptance(given), "arguments_malformed", JSON.stringify(given));
+});

@@ -21,7 +21,8 @@ import {
   type Acceptance,
   declareWorkKind,
   type Proposed,
-  parseWorkRequestId,
+  parseAcceptance,
+  parseProposed,
   type WorkKind,
 } from "@civicsmith/kernel-work";
 import type { Page, PositionMalformed } from "@civicsmith/substrate-entities";
@@ -260,21 +261,6 @@ export const parseConnectionsOf = parser<ConnectionsOfArgs>({ of: "text", after:
 export const parseAsserted = parser<AssertedArgs>({ document: "text", limit: "number" });
 export const parseOverlaps = parser<OverlapsArgs>({ a: "text", b: "text", at: "text" });
 
-/** A proposal or an acceptance as it enters from outside: the request's id well formed, and the rest an object whose
- *  fields the receiving op judges. */
-function workParser<T>(field: "proposal" | "taken"): (input: unknown) => Outcome<T, ArgumentsMalformed> {
-  return (input) => {
-    if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== field))
-      return { ok: false, code: "arguments_malformed" };
-    if (!parseWorkRequestId(input.request).ok || !isObject(input[field]))
-      return { ok: false, code: "arguments_malformed" };
-    return { ok: true, value: input as T };
-  };
-}
-
-export const parsePropose = workParser<Proposed<ThemeProposal>>("proposal");
-export const parseAccept = workParser<Acceptance<ThemeProposal>>("taken");
-
 // ---- the ops ----
 
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
@@ -397,7 +383,7 @@ export const proposeForTheme: Op<
     target: null,
     dryRun: false,
     nature: "propose",
-    parse: parsePropose,
+    parse: parseProposed,
   }),
   "the op propose_for_theme",
 );
@@ -408,7 +394,7 @@ export const acceptThemeProposal: Op<
   Placement,
   ArgumentsMalformed | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode,
   "authored"
-> = authoredOp("accept_theme_proposal", parseAccept);
+> = authoredOp("accept_theme_proposal", parseAcceptance<ThemeProposal>);
 
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership

@@ -17,10 +17,12 @@ import type {
   WorkKindNotOwned,
   WorkKindTaken,
   WorkPackageBound,
+  WorkProposalId,
   WorkRequest,
   WorkRequestId,
 } from "../contract.ts";
-import { DeclaredKind, drawRequestId, parseWorkRequestId } from "./kinds.ts";
+import { drawProposalId, drawRequestId, parseWorkRequestId } from "./ids.ts";
+import { DeclaredKind } from "./kinds.ts";
 import { accept, refuse } from "./outcome.ts";
 
 type Owner = OpDescription["owner"];
@@ -36,15 +38,12 @@ export class Kernel {
   readonly #kinds: Map<WorkKindName, DeclaredKind> = new Map();
   #member: MemberRouteOffered | null = null;
   #assistant: AssistantRouteOffered | null = null;
-  /** The one hand-over, given to the member's route with every request. */
-  readonly #handOver: HandOver;
-  // Set at the first request, whatever its outcome: from then on the packages and routes are fixed for the kernel's
-  // life.
+  // Set at the first request, hand-over or proposal, whatever its outcome: from then on the packages and routes are
+  // fixed for the kernel's life. After a restart a hand-over or a proposal may well come before any request.
   #closed = false;
 
   constructor(randomness: { fill(bytes: Uint8Array): void }) {
     this.#randomness = randomness;
-    this.#handOver = (ctx, request) => this.#handOverTo(ctx, request);
     Object.freeze(this);
   }
 
@@ -54,12 +53,12 @@ export class Kernel {
     throw new TypeError("work: a work kernel is made only by createWork");
   }
 
-  /** Throws once the first request has been made: a package bound or a route registered after that is a defect, as
+  /** Throws once the kernel is in use: a package bound or a route registered after that is a defect, as
    *  the kernel outlives the request that would change it. */
   // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
   #assertOpen(): void {
     if (this.#closed)
-      throw new TypeError("work: packages are bound and routes registered only before the first request");
+      throw new TypeError("work: packages are bound and routes registered only before the kernel is used");
   }
 
   // Every check runs before anything is registered, so a refused binding leaves the kernel as it was.
@@ -82,10 +81,16 @@ export class Kernel {
     return accept(new Hold(this, own));
   }
 
+  // The hand-over is given at registration and never with a request, since the member's route keeps its requests
+  // durably and could keep no function beside them.
   register(route: Route): Outcome<true, RouteRegistered> {
     this.#assertOpen();
     if (route.route === "member") {
       if (this.#member !== null) return refuse("route_registered");
+      if (typeof route.registered !== "function")
+        throw new TypeError("work: the member's route takes the hand-over as it is registered");
+      const handOver: HandOver = (ctx, request) => this.#handOverTo(ctx, request);
+      route.registered(handOver);
       this.#member = route;
     } else if (route.route === "assistant") {
       if (this.#assistant !== null) return refuse("route_registered");
@@ -96,7 +101,7 @@ export class Kernel {
     return accept(true);
   }
 
-  /** Closes the kernel: called at the first request, before anything about it is checked. */
+  /** Closes the kernel: called as it is first used, before anything about the use is checked. */
   close(): void {
     this.#closed = true;
   }
@@ -109,20 +114,27 @@ export class Kernel {
     const member = this.#member;
     if (member === null) return refuse("route_absent");
     const made: WorkRequest = Object.freeze({ id: drawRequestId(this.#randomness), ...request });
-    const taken = await member.take(ctx, made, this.#handOver);
+    const taken = await member.take(ctx, made);
     if (!taken.ok) return refuse(taken.code);
     return accept(made.id);
   }
 
-  // The hand-over is not tied to one request: the member's route may keep a request durably and hand it over in a
-  // later call, through the hand-over given with any request. So it checks that the request is in the form work makes,
-  // of a bound kind and for that kind's receiving op; any other is a defect of the member's route.
+  /** Draws a new proposal's id. */
+  proposalId(): WorkProposalId {
+    this.close();
+    return drawProposalId(this.#randomness);
+  }
+
+  // The hand-over is not tied to one request: the member's route keeps a request durably and hands it over in a later
+  // call, after a restart too. So it checks that the request is in the form work makes, of a bound kind and for that
+  // kind's receiving op; any other is a defect of the member's route.
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
   // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
   async #handOverTo(
     ctx: CallContext,
     request: WorkRequest,
   ): Promise<Outcome<true, RunNotMembers | AssistantAbsent | ForeignCode>> {
+    this.close();
     const handed = this.#made(request);
     if (ctx.class !== "interface") return refuse("run_not_members");
     const assistant = this.#assistant;
@@ -171,6 +183,10 @@ export class Hold {
     throw new TypeError("work: a package's hold is made only by bindWorkPackage");
   }
 
+  proposalId(): WorkProposalId {
+    return this.#kernel.proposalId();
+  }
+
   // The kernel closes at the first request, even one refused: startup ends when asking begins.
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
   async ask(
@@ -200,6 +216,10 @@ export function bindWorkPackage(
 ): Outcome<WorkHold, WorkPackageBound | WorkKindNotOwned | WorkKindTaken, { readonly heldBy?: Owner }> {
   const bound = Kernel.of(work).bind(owner, kinds);
   return bound.ok ? accept(bound.value as unknown as WorkHold) : bound;
+}
+
+export function newProposalId(hold: WorkHold): WorkProposalId {
+  return Hold.of(hold).proposalId();
 }
 
 export function registerRoute(work: WorkKernel, route: Route): Outcome<true, RouteRegistered> {

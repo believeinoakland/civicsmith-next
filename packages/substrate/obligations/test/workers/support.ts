@@ -905,3 +905,6 @@ export async function declared(
 
 /** A request id in the form `kernel/work` makes. */
 export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as WorkRequestId;
+
+/** A proposal's id in the form work makes, under which nothing is held. */
+export const UNHELD_PROPOSAL = `proposal-${"0".repeat(32)}`;

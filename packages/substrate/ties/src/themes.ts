@@ -5,7 +5,13 @@ import type { Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, append, type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
-import { type Acceptance, judgeUptake, type Proposed } from "@civicsmith/kernel-work";
+import {
+  type Acceptance,
+  judgeUptake,
+  newProposalId,
+  type Proposed,
+  type WorkProposalId,
+} from "@civicsmith/kernel-work";
 import type { CitedPassage, Page, PositionMalformed } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
@@ -68,6 +74,7 @@ export function placementOf(row: Row): Placement {
     byHandle: text(member ? row.placed_by : row.proposed_by),
     note: textOrNull(member ? row.note : row.proposal_note),
     at: text(member ? row.placed_at : row.proposed_at) as Instant,
+    proposal: textOrNull(row.proposal) as WorkProposalId | null,
   };
 }
 
@@ -167,7 +174,8 @@ function proposalOf(value: unknown): ThemeProposal | null {
 }
 
 /** Holds a proposal as a hunch at its target, apart from membership: a membership standing there is answered as it
- *  is and never demoted; a hunch standing there is answered as it is. */
+ *  is and never demoted; a hunch standing there is answered as it is, under the proposal that
+ *  made it, so one target never shows two placements. */
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 export async function proposeRun(
@@ -185,7 +193,7 @@ export async function proposeRun(
     if (standing !== null) return accept(placementOf(standing));
     runIn(
       tx,
-      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, standing, proposed_by, proposed_at, proposal_note, request) VALUES (${proposal.theme}, ${targetKey}, ${JSON.stringify(proposal.target)}, ${proposal.target.document}, 'hunch', ${ctx.caller}, ${state.now()}, ${proposal.note}, ${args.request})`,
+      sql`INSERT INTO ${PLACEMENT} (theme, target_key, target, document, standing, proposed_by, proposed_at, proposal_note, proposal, request) VALUES (${proposal.theme}, ${targetKey}, ${JSON.stringify(proposal.target)}, ${proposal.target.document}, 'hunch', ${ctx.caller}, ${state.now()}, ${proposal.note}, ${newProposalId(state.work)}, ${args.request})`,
     );
     const held = standingAt(tx, proposal.theme, targetKey);
     if (held === null) throw new TypeError("ties: a hunch written was not read back");
@@ -210,7 +218,7 @@ export async function acceptRun(
   if (ctx.class !== "interface") return refuse("not_a_member");
   const judged = judgeUptake(THEME_PLACEMENT_WORK, args.taken);
   if (!judged.ok) return refuse(judged.code as ForeignCode);
-  const [proposed] = state.rows(sql`SELECT * FROM ${PLACEMENT} WHERE request = ${args.request} ORDER BY seq LIMIT 1`);
+  const [proposed] = state.rows(sql`SELECT * FROM ${PLACEMENT} WHERE proposal = ${args.proposal}`);
   if (proposed === undefined) return refuse("proposal_unknown");
   const placed: ThemeProposal = content ?? {
     theme: text(proposed.theme),
@@ -219,7 +227,7 @@ export async function acceptRun(
   };
   if (themeRow(state, placed.theme) === null) return refuse("theme_unknown");
   if (!state.sees(ctx, placed.target.document)) return refuse("passage_unknown");
-  const uptake: JsonValue = { request: args.request, uptake: String(taken.uptake) };
+  const uptake: JsonValue = { proposal: args.proposal, uptake: String(taken.uptake) };
   return transact(state.store, state.attribution(ctx), (tx) =>
     accept(placeIn(tx, state, ctx, placed.theme, placed.target, placed.note, uptake)),
   );

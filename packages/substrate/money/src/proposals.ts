@@ -4,10 +4,16 @@
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { judgeUptake } from "@civicsmith/kernel-work";
+import {
+  judgeUptake,
+  newProposalId,
+  parseAcceptance,
+  parseProposed,
+  type WorkProposalId,
+} from "@civicsmith/kernel-work";
 import type { MoneyFactId, MoneyProposal, MoneySetId } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
-import { MONEY_WORK_KINDS, parseAcceptance, parseProposed } from "./declare.ts";
+import { MONEY_WORK_KINDS } from "./declare.ts";
 import { seenRow } from "./facts.ts";
 import { holdFact, type JudgeCode, judgeFact } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -49,28 +55,31 @@ function judged(
   return "arguments_malformed";
 }
 
-/** Receives a proposal from the route that did the work, and holds it apart under its request, labeled as the
- *  proposer's, until a member takes it up; a request already taken up is not replaced. */
+/** Receives a proposal from the route that did the work, and holds it apart under its own new id, labeled as the
+ *  proposer's, until a member takes it up. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:g27nkw — The machine may propose trail inclusions, labeled
 export async function proposeToMoneyRun(
   state: MoneyState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly held: true }, "arguments_malformed" | "passage_unknown" | "set_unknown" | "fact_unknown"> {
-  const args = parseProposed(given);
+): Answer<
+  { readonly proposal: WorkProposalId },
+  "arguments_malformed" | "passage_unknown" | "set_unknown" | "fact_unknown"
+> {
+  const args = parseProposed<MoneyProposal>(given);
   if (!args.ok) return args;
   const proposal = judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
-  const request = args.value.request;
+  const id = newProposalId(state.work);
   const set = "inclusion" in proposal ? proposal.inclusion.set : null;
   const fact = "inclusion" in proposal ? proposal.inclusion.fact : null;
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (request, proposal, money_set, fact, proposer, made_at) VALUES (${request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${set}, ${fact}, ${ctx.caller}, ${state.now()}) ON CONFLICT (request) DO UPDATE SET proposal = excluded.proposal, money_set = excluded.money_set, fact = excluded.fact, proposer = excluded.proposer, made_at = excluded.made_at WHERE uptake IS NULL`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, money_set, fact, proposer, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${set}, ${fact}, ${ctx.caller}, ${state.now()})`,
     );
-    return accept({ held: true as const });
+    return accept({ proposal: id });
   });
 }
 
@@ -86,10 +95,10 @@ export async function acceptMoneyProposalRun(
   { readonly made: MoneyFactId | null },
   JudgeCode | "not_a_member" | "proposal_unknown" | "own_words_required" | "set_unknown" | "act_standing"
 > {
-  const args = parseAcceptance(given);
+  const args = parseAcceptance<MoneyProposal>(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const [row] = state.rows(sql`SELECT proposal, uptake FROM ${PROPOSAL} WHERE request = ${args.value.request}`);
+  const [row] = state.rows(sql`SELECT proposal, uptake FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
   const held = json<MoneyProposal>(row.proposal);
   const kind = "fact" in held ? MONEY_WORK_KINDS[0] : MONEY_WORK_KINDS[1];
@@ -131,11 +140,11 @@ export async function acceptMoneyProposalRun(
     // The reason taken up, as proposed or as the member edited it, is the member's own from this act on.
     holdAct(state, ctx, set, fact, "include", reason);
   }
-  const request = args.value.request;
+  const id = args.value.proposal;
   const kept = inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(uptake.value as unknown as JsonValue)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made} WHERE request = ${request}`,
+      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(uptake.value as unknown as JsonValue)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made} WHERE id = ${id}`,
     );
     return accept(true);
   });

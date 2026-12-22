@@ -4,12 +4,18 @@
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { judgeUptake } from "@civicsmith/kernel-work";
+import {
+  judgeUptake,
+  newProposalId,
+  parseAcceptance,
+  parseProposed,
+  type WorkProposalId,
+} from "@civicsmith/kernel-work";
 import type { AnalysisProposal, CalculationId, Column, SourceExtent, TableKey } from "../contract.ts";
 import { hypothesisFence } from "./acts.ts";
 import { createFrom } from "./calculations.ts";
 import { declareFrom, sourceExtent, tableRow } from "./datasets.ts";
-import { ANALYSIS_WORK_KINDS, parseAcceptance, parseProposed, parseSwitchSuggestions } from "./declare.ts";
+import { ANALYSIS_WORK_KINDS, parseSwitchSuggestions } from "./declare.ts";
 import { calculationRow, inputsOf, refSeen } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, shaKey, text } from "./shapes.ts";
@@ -77,9 +83,8 @@ async function judged(state: AnalysisState, ctx: CallContext, value: unknown, ma
   return "arguments_malformed";
 }
 
-/** Receives a proposal from the route that did the work, and holds it apart under its request, labeled as the
- *  proposer's, until a member takes it up; refused for a member who has not switched suggestions on. A request already
- *  taken up is not replaced. */
+/** Receives a proposal from the route that did the work, and holds it apart under its own new id, labeled as the
+ *  proposer's, until a member takes it up; refused for a member who has not switched suggestions on. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
 export async function proposeRun(
@@ -87,24 +92,24 @@ export async function proposeRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  { readonly held: true },
+  { readonly proposal: WorkProposalId },
   "arguments_malformed" | "suggestions_off" | "table_unknown" | "capture_unknown" | "workbook_unknown"
 > {
-  const args = parseProposed(given);
+  const args = parseProposed<AnalysisProposal>(given);
   if (!args.ok) return args;
   // A member's own call names the member; an assistant's names its credential, and its member is judged at uptake.
   const member = ctx.class === "interface" ? ctx.caller : null;
   if (member !== null && !suggestionsOn(state, member)) return refuse("suggestions_off");
   const proposal = await judged(state, ctx, args.value.proposal, true);
   if (typeof proposal === "string") return refuse(proposal);
-  const request = args.value.request;
+  const id = newProposalId(state.work);
   state.write(ctx, (tx) =>
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (request, proposal, proposer, member, made_at) VALUES (${request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${member}, ${state.now()}) ON CONFLICT (request) DO UPDATE SET proposal = excluded.proposal, proposer = excluded.proposer, member = excluded.member, made_at = excluded.made_at WHERE uptake IS NULL`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, member, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${member}, ${state.now()})`,
     ),
   );
-  return accept({ held: true as const });
+  return accept({ proposal: id });
 }
 
 /** The work kind a proposal is of. */
@@ -119,10 +124,10 @@ const kindOf = (proposal: AnalysisProposal) =>
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, given: unknown) {
-  const args = parseAcceptance(given);
+  const args = parseAcceptance<AnalysisProposal>(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE request = ${args.value.request}`);
+  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
   if ((row.member !== null && text(row.member) !== ctx.caller) || !suggestionsOn(state, ctx.caller))
     return refuse("proposal_unknown");
@@ -173,7 +178,7 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
   state.write(ctx, (tx) =>
     runIn(
       tx,
-      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(uptake.value as unknown as JsonValue)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made} WHERE request = ${args.value.request}`,
+      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(uptake.value as unknown as JsonValue)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made} WHERE id = ${args.value.proposal}`,
     ),
   );
   return accept({ made });

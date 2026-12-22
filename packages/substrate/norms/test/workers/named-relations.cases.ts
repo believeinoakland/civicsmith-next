@@ -223,10 +223,11 @@ export const Cases = casesObject({
       assert.deepEqual(value(await act(w, readProposal, { proposal: byEvent })).proposal, {
         relation: relationProposed(implementsKind, policy, law, doc, { when: lifted.id }).relation,
       });
-      // Proposed again under its request, the proposal is held with its new detail's parts.
-      value(await propose(3, { when: lifted.id }));
-      refusedWith(await act(w, readProposal, { proposal: open }, w.ctx.bo), "proposal_unknown", "proposed again");
-      assert.deepEqual(await listed(w.ctx.bo), []);
+      // Another proposal of the same request is held with its own detail's parts, and changes who sees neither.
+      const later = value(await propose(3, { when: lifted.id })).proposal;
+      refusedWith(await act(w, readProposal, { proposal: later }, w.ctx.bo), "proposal_unknown", "its own parts");
+      assert.deepEqual(await listed(w.ctx.bo), [open]);
+      assert.deepEqual(await listed(w.ctx.ann), [byEvent, byPassage, open, later]);
     },
 
   "a relation proposed is refused where its layer refuses its detail or it names a passage the proposer may not see":

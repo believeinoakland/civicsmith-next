@@ -7,11 +7,17 @@ import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { judgeUptake } from "@civicsmith/kernel-work";
+import {
+  judgeUptake,
+  newProposalId,
+  parseAcceptance,
+  parseProposed,
+  type WorkProposalId,
+} from "@civicsmith/kernel-work";
 import { type HeldProposal, type NormId, normOf, type ProposalId, readProposal } from "@civicsmith/substrate-norms";
 import type { ObligationId, ObligationsProposal } from "../contract.ts";
 import { holdObligation, judgeForWrite } from "./acts.ts";
-import { kindOf, parseAcceptance, parseProposed } from "./declare.ts";
+import { kindOf } from "./declare.ts";
 import { type FieldCode, judgeProposed } from "./fields.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
@@ -95,8 +101,8 @@ async function adoptedSource(
   return { ...content, fields: { ...content.fields, source: { kind, norm: adopted, path: pending.path } } };
 }
 
-/** Receives a proposal from the route that did the work, and holds it apart under its request, labeled as its
- *  proposer's, until a member takes it up; a request already taken up is not replaced. */
+/** Receives a proposal from the route that did the work, and holds it apart under its own new id, labeled as its
+ *  proposer's, until a member takes it up. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:9bkqg6 — The machine may propose obligations and powers from charters, codes, contracts, orders and budgets, and a proposal is never an obligation until a member adopts it
 export async function proposeRun(
@@ -104,21 +110,21 @@ export async function proposeRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  { readonly held: true },
+  { readonly proposal: WorkProposalId },
   "arguments_malformed" | "passage_unknown" | "norm_unknown" | "clause_unknown" | "entity_unknown"
 > {
-  const args = parseProposed(given);
+  const args = parseProposed<ObligationsProposal>(given);
   if (!args.ok) return args;
   const proposal = await judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
-  const request = args.value.request;
+  const id = newProposalId(state.work);
   const machine = ctx.class === "assistant" ? 1 : 0;
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (request, proposal, proposer, machine, made_at) VALUES (${request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${machine}, ${state.now()}) ON CONFLICT (request) DO UPDATE SET proposal = excluded.proposal, proposer = excluded.proposer, machine = excluded.machine, made_at = excluded.made_at WHERE uptake IS NULL`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${machine}, ${state.now()})`,
     );
-    return accept({ held: true as const });
+    return accept({ proposal: id });
   });
 }
 
@@ -131,15 +137,12 @@ export async function acceptRun(
   state: ObligationsState,
   ctx: CallContext,
   given: unknown,
-): Answer<
-  { readonly obligation: ObligationId },
-  FieldCode | "not_a_member" | "proposal_unknown" | "work_request_id_malformed"
-> {
-  const args = parseAcceptance(given);
+): Answer<{ readonly obligation: ObligationId }, FieldCode | "not_a_member" | "proposal_unknown"> {
+  const args = parseAcceptance<ObligationsProposal>(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const request = args.value.request;
-  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE request = ${request}`);
+  const id = args.value.proposal;
+  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`);
   if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
   const held = json<ObligationsProposal>(row.proposal);
   // Neither kind vouches, so every uptake is taken.
@@ -153,12 +156,12 @@ export async function acceptRun(
   if (passage(content.from) === null || memberText(content.why) === null) return refuse("arguments_malformed");
   const fields = await judgeForWrite(state, ctx, content.fields, [clause]);
   if (!fields.ok) return fields;
-  const from = { request, by: text(row.proposer), machine: Number(row.machine) === 1, why: textOrNull(held.why) };
+  const from = { id, by: text(row.proposer), machine: Number(row.machine) === 1, why: textOrNull(held.why) };
   const made = inTransaction(state, ctx, (tx) => {
     const obligation = holdObligation(state, tx, ctx, fields.value, clause, from);
     runIn(
       tx,
-      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(uptake as unknown as JsonValue)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${obligation} WHERE request = ${request}`,
+      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(uptake as unknown as JsonValue)}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${obligation} WHERE id = ${id}`,
     );
     return accept(obligation);
   });
