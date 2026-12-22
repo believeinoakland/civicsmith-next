@@ -1,7 +1,7 @@
 // Signing in to a subscription: in its provider's own program and with the keyholder. What the member is shown, what is
 // kept here of it, that no token ever is, and what ends it.
 import assert from "node:assert/strict";
-import type { ConnectionName, Receipt } from "@civicsmith/fleet-keyholder";
+import type { ConnectionName, ProgramReturned, Receipt } from "@civicsmith/fleet-keyholder";
 import { signOut } from "@civicsmith/kernel-credentials";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -44,7 +44,8 @@ async function passed(w: World, session: string, which: Which = pass(), way: Sig
 }
 async function seated(w: World, session: string, which: Which = seat()): Promise<Signed> {
   const { signIn } = await begun(w, session, which);
-  return w.done(session, finishSignIn, { signIn, code: "c" });
+  w.programs.gave();
+  return w.done(session, finishSignIn, { signIn });
 }
 const turnOn = (w: World, session: string, { account }: AiAccount) =>
   w.done(session, switchAccount, { account, on: true });
@@ -64,14 +65,20 @@ export const Cases = casesObject({
       const ann = await w.member("ann");
       const shown = await begun(w, ann);
       assert.deepEqual(
-        [shown.ends, shown.page, shown.codeToType, shown.give],
-        ["code_pasted", "https://north.example.com/sign-in", null, null],
+        [shown.ends, shown.page, shown.codeToType, shown.give?.action],
+        ["code_pasted", "https://north.example.com/sign-in", null, "https://keyholder.example.org/give"],
       );
       const { signIn } = shown;
-      refusedWith(await w.act(w.fay, finishSignIn, { signIn, code: "c" }), "sign_in_absent");
-      refusedWith(await w.act(ann, finishSignIn, { signIn, code: null }), "arguments_malformed");
-      const { account, before } = await w.done(ann, finishSignIn, { signIn, code: " the-code " });
-      assert.deepEqual(w.programs.heard, ["finish the-code"]);
+      // The browser comes back from the form with the program's own name for the sign-in, and no code.
+      const [inProgram = ""] = w.programs.signIns.keys();
+      const returned = { inProgram: inProgram as ProgramReturned["signIn"] };
+      for (const brought of [{ signIn }, returned]) {
+        refusedWith(await w.act(w.fay, finishSignIn, brought), "sign_in_absent");
+        refusedWith(await w.act(ann, finishSignIn, brought), "sign_in_waiting");
+      }
+      refusedWith(await w.act(ann, finishSignIn, { signIn, code: "the-code" } as never), "arguments_malformed");
+      w.programs.gave(inProgram);
+      const { account, before } = await w.done(ann, finishSignIn, returned);
       assert.deepEqual(
         [account.way, account.connection, account.place, account.on, before],
         ["program", "held", null, false, "nothing"],
@@ -80,8 +87,9 @@ export const Cases = casesObject({
         w.sealed().map(({ member, purpose }) => [member, purpose]),
         [["ann", "ai_program_sign_in"]],
       );
-      assert.ok(!w.everything().includes(PLANTED) && !w.everything().includes("the-code"));
-      refusedWith(await w.act(ann, finishSignIn, { signIn, code: "the-code" }), "sign_in_absent");
+      assert.ok(!w.everything().includes(PLANTED));
+      for (const brought of [{ signIn }, returned])
+        refusedWith(await w.act(ann, finishSignIn, brought), "sign_in_absent");
 
       await turnOn(w, ann, account);
       const [[id, held] = ["", undefined]] = [...w.programs.signIns];
@@ -105,11 +113,11 @@ export const Cases = casesObject({
     const typed = await begun(w, w.fay);
     assert.deepEqual([typed.ends, typed.codeToType], ["code_shown", "WXYZ-1234"]);
     const { signIn } = typed;
-    refusedWith(await w.act(w.fay, finishSignIn, { signIn, code: "c" }), "arguments_malformed");
+    assert.equal(typed.give, null);
     w.programs.does.finishes = { ok: false, code: "sign-in-waiting" };
-    refusedWith(await w.act(w.fay, finishSignIn, { signIn, code: null }), "sign_in_waiting");
+    refusedWith(await w.act(w.fay, finishSignIn, { signIn }), "sign_in_waiting");
     w.programs.does.finishes = null;
-    assert.equal((await w.done(w.fay, finishSignIn, { signIn, code: null })).account.connection, "held");
+    assert.equal((await w.done(w.fay, finishSignIn, { signIn })).account.connection, "held");
   },
 
   // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
@@ -124,7 +132,7 @@ export const Cases = casesObject({
       // Led into finishing Ann's sign-in, the founder has nothing of hers connected to theirs.
       refusedWith(await w.act(w.fay, finishSignIn, receipt), "sign_in_absent");
       refusedWith(await w.act(ann, finishSignIn, { ...receipt, receipt: "another" as Receipt }), "sign_in_absent");
-      refusedWith(await w.act(ann, finishSignIn, { signIn: shown.signIn, code: null }), "sign_in_absent");
+      refusedWith(await w.act(ann, finishSignIn, { signIn: shown.signIn }), "sign_in_absent");
       const { account } = await w.done(ann, finishSignIn, receipt);
       assert.deepEqual([account.way, account.connection], ["keyholder", "held"]);
       assert.deepEqual(w.sealed(), []);
@@ -163,7 +171,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state);
     const { signIn } = await begun(w, w.fay);
-    const finish = () => w.act(w.fay, finishSignIn, { signIn, code: "c" });
+    const finish = () => w.act(w.fay, finishSignIn, { signIn });
     for (const [code, as] of [
       ["sign-in-waiting", "sign_in_waiting"],
       ["busy", "provider_unavailable"],
@@ -189,7 +197,7 @@ export const Cases = casesObject({
       ["sign-in-unknown", "sign_in_absent"],
     ] as const) {
       const next = await begun(w, await w.signedIn("fay"));
-      const again = async () => w.act(await w.signedIn("fay"), finishSignIn, { signIn: next.signIn, code: "c" });
+      const again = async () => w.act(await w.signedIn("fay"), finishSignIn, { signIn: next.signIn });
       w.programs.does.finishes = { ok: false, code };
       refusedWith(await again(), as, code);
       w.programs.does.finishes = null;
@@ -221,7 +229,7 @@ export const Cases = casesObject({
     const [ref] = [...w.programs.signIns.values()];
     assert.ok(ref !== undefined);
     ref.isIn = true;
-    assert.equal((await w.done(w.fay, finishSignIn, { signIn, code: "c" })).account.connection, "held");
+    assert.equal((await w.done(w.fay, finishSignIn, { signIn })).account.connection, "held");
 
     await begun(w, w.fay, pass(), "keyholder");
     const receipt = w.receiptFor(connection(w));
@@ -303,10 +311,10 @@ export const Cases = casesObject({
       const { signIn } = await begun(w, w.fay);
       const again = await world(state, { sealKey: undefined, session: w.fay });
       refusedWith(await again.seam.credential(await again.admit(w.fay), hold), "seal_key_missing");
-      refusedWith(await again.act(w.fay, finishSignIn, { signIn, code: "c" }), "seal_key_missing");
+      refusedWith(await again.act(w.fay, finishSignIn, { signIn }), "seal_key_missing");
       w.spoil("sealed");
       refusedWith(await w.seam.credential(await w.admit(w.fay), hold), "secret_unreadable");
-      refusedWith(await w.act(w.fay, finishSignIn, { signIn, code: "c" }), "secret_unreadable");
+      refusedWith(await w.act(w.fay, finishSignIn, { signIn }), "secret_unreadable");
       assert.deepEqual(await w.look(w.fay, aiAttention, {}), []);
     },
 
@@ -321,9 +329,10 @@ export const Cases = casesObject({
     const retired = { standing: "retired", from: from<never>("2026-12-22T00:00:00Z"), because: "other" } as const;
     w.published.list = await w.key.sign({ ...withPlan(SEAT, { standing: retired }), number: 2 });
     await w.fire();
-    refusedWith(await w.act(w.fay, finishSignIn, { signIn: anew.signIn, code: "c" }), "plan_not_offered");
+    refusedWith(await w.act(w.fay, finishSignIn, { signIn: anew.signIn }), "plan_not_offered");
     refusedWith(await w.act(w.fay, beginSignIn, asked(seat(), "program")), "plan_not_offered");
-    const back = await w.done(w.fay, finishSignIn, { signIn: again.signIn, code: "c" });
+    w.programs.gave();
+    const back = await w.done(w.fay, finishSignIn, { signIn: again.signIn });
     assert.equal(back.account.account, account);
   },
 

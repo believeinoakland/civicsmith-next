@@ -45,8 +45,10 @@
 Two lines of `slice/ai-accounts`' test fixtures were changed so that it type-checks. Its tests were not run.
 
 ### What others must change
-- **`slice/ai-accounts`:** show `words` before connecting; for `code-pasted`, draw `give` and stop taking the code; on return, match `ProgramReturned.signIn` to its own row; pass no model where `modelTaken` is false. Until then those plans can't connect.
-- **The main program's return page:** reads `signIn` with `given` or `refused`.
+- **`slice/ai-accounts`: done with this branch** (see "Landing"). It passes no model, so `modelTaken` is `fleet/agent`'s to read.
+- **`fleet/agent`:** names no model where `modelTaken` is false.
+- **The main program's screens:** show `doubtfulWords` before a member connects, and draw `give`.
+- **The main program's return page:** reads `signIn` with `given` or `refused`, and calls `finishSignIn` with `{ inProgram: signIn }`.
 - **Distribution:** the bindings in `programsConfiguration`, and the keyholder's new class.
 - **Canon, not folded:** `3z91de` (the sealing key), `rkzt3a` and `sppjdb` (the keyholder now also serves these programs), `wrnn3d` ("for any other provider the keyholder is used").
 
@@ -60,7 +62,21 @@ Here: `n40d8k655`, `nnhh5q0p6`, `n659vdnww`, `n1rz20jnb`. Keyholder: `n9jb0z54d`
 4. **An ended sign-in the keyholder didn't erase is asked for again**, after a minute and then hourly.
 
 ### Question
-**Technical:** Mistral's and Tabnine's plans may be used "only while the person is present" (`PROVIDERS.md`). Nothing here knows whether anyone is. *Recommend* that `slice/ai-accounts` refuse them for unattended work.
+**Technical, for the coordinator:** Mistral's and Tabnine's plans may be used "only while the person is present" (`PROVIDERS.md`). Nothing here knows whether anyone is. *Recommend* that `slice/ai-accounts` refuse them for unattended work.
+
+### Landing (22 December 2026)
+`slice/ai-accounts` was changed with this branch, since without it no plan whose page gives a code could connect:
+
+| Item of its contract | Change |
+|---|---|
+| `SignInBrought` | A program's sign-in is finished by `{ signIn }`, or by `{ inProgram }`, the name the browser brings back from the form. `code` is gone, and a call that carries one is refused as malformed |
+| `SignInShown.give` | The keyholder's form, where the program's page gives a code. Until it came, `finishSignIn` answers `sign_in_waiting` |
+| `doubtfulWords` | New: a provider's own words that leave a doubt of a plan, for the screen |
+| table `sign_in` | Gains `in_program` |
+
+No other package uses these yet. Its tests pass (226), and the whole tree type-checks. The tests of this package and the keyholder were not run again, since `main` had changed neither. Notices met there: `nevkp6phh` (`mwzw51`) and `nz7chs4d8` (`wrnn3d`).
+
+**For Bob:** `FOR-BOB-provider-programs.md`, on "The limit that remains".
 
 ---
 
@@ -168,3 +184,7 @@ After the second blind verification (`provider-programs-verify.md`), on 22 Decem
 **Contract changes.** Here, words only: `ProgramFacts.words`, `sign-in-lapsed`, `code-by-form`. In the data: Cursor's row; `words` of Amp, Mistral, OpenAI and Tabnine. In `fleet/keyholder`: the data of `programReach`. No type changed. Used by `slice/ai-accounts` (`programCatalog`, `finishSignIn`), which needs no change for these.
 
 **For the installer:** no image is built for Cursor from a package any more; its file is supplied, as Devin's is. No image was built after these fixes.
+
+## Text for a harvest map §6 item
+
+**Providers' own programs, with no token in our hands, as built** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/port/provider-programs-port.md`). It carries out items 361 (a) to (c) and 365. (a) *The keyholder keeps the files of each program's sign-in and is the container's only way out;* the program host carries and opens none of it (`mwzw51`, `wrnn3d`). *Tradeoff:* the keyholder sees each request to these providers, prompts included, against a relay by name that could hold no path, so that Copilot's token would reach a member's repositories. (b) *Each program has a binding of its own to the keyholder.* *Tradeoff:* 19 bindings to install, against a caller that could say which program it is. (c) *A code that a provider's page gives goes from the browser to the keyholder by its form, and never through the main program,* since it may be the token itself (`dzdc69`). *Tradeoff:* the member leaves the screen for a moment. (d) *A sign-in's files are not kept if the keyholder fails to take them three times.* *Tradeoff:* the member signs in again, against files kept by us. (e) *Where a provider's own words leave a doubt, every screen shows them, and nothing is refused for them* (`wrnn3d`, `n9zdvd`). *Tradeoff:* a screen that forgets them is not stopped by the code. (f) *Cursor runs by its own command, never by a program of ours over its library.* *Tradeoff:* its options were not tried, so it is tried before an instance offers it. (g) *The container is run by the program host, not by the keyholder.* *Tradeoff:* that our host runs no command in it is a rule of our code and not a wall; put to Bob on `mwzw51`. (h) *A program is off until its installation names it and gives it its doors.* *Tradeoff:* none. *Not proved:* nothing is deployed; that Cloudflare hands a container's requests to another Worker's entrypoint with its `props` is its documentation's word; only Codex's image was built after the change; no real account was signed in; CodeBuddy's international terms were not read. *Folds owed:* `3z91de` (what is kept between runs is kept by the keyholder, not sealed by the program host), `rkzt3a` and `sppjdb` (the keyholder also keeps these sign-ins and is their one way to their providers); words for the first two are under V13 above.
