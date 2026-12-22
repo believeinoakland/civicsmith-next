@@ -50,7 +50,7 @@ export function changeState(
   { readonly citedBy?: readonly Id<string>[]; readonly findings?: readonly Finding[]; readonly live?: VersionKey }
 > {
   const hold = Hold.of(given);
-  const reach = writeReach(hold, tx);
+  const reach = writeReach(hold, tx, ctx);
   const live = liveOf(hold, reach, ctx, change.bundle);
   if (live === null) return refuse("bundle_unknown");
   const type = hold.pkg.types.get(live.row.type);

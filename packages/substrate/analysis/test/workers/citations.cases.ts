@@ -139,6 +139,19 @@ export const Cases = casesObject({
     }
   },
 
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  "a passage of a document nothing can be cited from yet is refused, saying so": async (s) => {
+    const w = await world(s);
+    const document = captured(w);
+    w.fakes.notCitable.add(document);
+    assert.deepEqual(await act(w, createCalculation, created(document)), {
+      ok: false,
+      code: "document_not_in_use",
+      items: [document],
+      heldFor: "not_citable_yet",
+    });
+  },
+
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   "until the record can say whether documents are released, or judge a passage, nothing captured is cited": async (
     s,

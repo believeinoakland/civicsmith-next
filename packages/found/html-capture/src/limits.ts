@@ -10,6 +10,10 @@ export const pageBounds: PageBounds = Object.freeze({
   bytes: Object.freeze({ bound: readBounds.scan.html_normalize.standard, key: readBounds.scan.html_normalize.key }),
   references: Object.freeze({ bound: readBounds.archive.members.standard, key: readBounds.archive.members.key }),
   links: Object.freeze({ bound: readBounds.archive.members.standard, key: readBounds.archive.members.key }),
+  sitemapEntries: Object.freeze({
+    bound: readBounds.following.sitemap_entries.standard,
+    key: readBounds.following.sitemap_entries.key,
+  }),
 });
 
 // The fetch count and the byte budget are appetite, chosen so an adversary's page naming thousands of addresses cannot

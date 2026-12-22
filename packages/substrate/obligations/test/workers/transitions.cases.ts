@@ -246,6 +246,36 @@ export const Cases = casesObject({
     refusedWith(overdueNoticed(w.obligations, w.ctx.ann, -1 as OverduePosition, 10), "position_malformed");
   },
 
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  // canon:e8d7zz — A recurrence is expanded within bounds: at most 24 months or 500 instances
+  "a recurring duty adopted years ago still derives its latest occurrences, and one overdue still reaches members":
+    async (s) => {
+      const w = await world(s);
+      at(w, "2026-03-01T16:00:00Z");
+      const [clerk, n] = [await entity(w), await norm(w)];
+      const recurring = (rrule: string) => {
+        const trigger = { kind: "recurrence", rrule, start: day("2026-01-15"), zone: "America/Halifax" };
+        return declared(w, fields(clerk, n, { trigger, due: { basis: "window", date: null } }));
+      };
+      const monthly = await recurring("FREQ=MONTHLY;BYMONTHDAY=15");
+      const daily = await recurring("FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR");
+      at(w, "2030-02-15T16:00:00Z");
+      const latest: (OccurrenceKey | undefined)[] = [];
+      for (const [id, from] of [
+        [monthly, "2028-02-17"],
+        [daily, "2029-02-15"],
+      ] as const) {
+        const asked = { obligation: id, asOf: "2030-02-15T16:00:00Z", from: null, to: null };
+        const read = await looked(w, occurrencesOf, asked);
+        assert.deepEqual([read.from, read.unread], [from, []]);
+        assert.equal(read.occurrences.at(-1)?.trigger.ref, "2030-02-15");
+        latest.push(read.occurrences.find((one) => one.trigger.ref === "2030-01-15")?.key);
+      }
+      await fireOnce(w);
+      const { items } = value(overdueNoticed(w.obligations, w.ctx.ann, null, 500));
+      assert.ok(items.some((one) => one.occurrence === latest[0]));
+    },
+
   // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
   "the live deadlines are the recorded occurrences left pending, overdue or undetermined, with what each is counted from":
     async (s) => {

@@ -1,8 +1,16 @@
 // The feed of cascades set off in a scope, and their replay in another scope, which the commit that set them off could
 // not reach.
 import assert from "node:assert/strict";
-import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
-import { askHold, type PackageStore, parseStoreName, purge, registerHoldCheck } from "@civicsmith/kernel-store";
+import type { Id, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
+import {
+  askHold,
+  type HoldAnswer,
+  type PackageStore,
+  parseStoreName,
+  purge,
+  registerHoldCheck,
+  type Transaction,
+} from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addressAnnotation,
@@ -18,17 +26,21 @@ import {
   type Promoted,
   promote,
   type RecordHold,
+  readBundle,
   recordReevaluation,
+  releaseRestriction,
   replayCascade,
   type StateName,
 } from "../../contract.ts";
 import {
   bindTerms,
   caseStore,
+  changesIn,
   cites,
   documentOf,
   inline,
   inTx,
+  PROJECT_A,
   PROJECT_B,
   refusedWith,
   value,
@@ -119,6 +131,130 @@ export const Cases = casesObject({
     assert.deepEqual(value(cascadesSetOff(w.notes, w.ctx.scheduler, "corpus", null, 0)), { cascades: [], next: null });
     assert.deepEqual(feedOf(w, "meaning"), [], "a scope in which no package is bound");
   },
+
+  // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
+  // canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
+  "a source the caller sees in another team-wide scope flags what cites it where the hold is; one they do not see is refused":
+    async (s) => {
+      const w = await world(s);
+      const terms = bindTerms(w);
+      const edition = value(writeNote(w)) as Promoted;
+      const secret = value(writeNote(w, { restrictedTo: [PROJECT_A] })) as Promoted;
+      const citer = citing(w, terms.store, terms.hold, "term", edition.bundle);
+      const beside = value(writeNote(w, { fields: { references: [cites(edition.bundle)] } })) as Promoted;
+      const onSecret = citing(w, terms.store, terms.hold, "term", secret.bundle);
+      const kase = citing(w, caseStore(w), w.cases, "case", edition.bundle);
+      const from = (store: PackageStore, hold: RecordHold, source: Id<string>, ctx = w.ctx.bo) =>
+        inTx(store, (tx) => cascade(hold, tx, ctx, { cause: "upstream_retraction", source }));
+      assert.deepEqual(value(from(terms.store, terms.hold, edition.bundle)), {
+        flagged: [citer.bundle],
+        unreached: [beside.bundle],
+        projectsRead: [],
+      });
+      const [flag] = flagsOf(w, terms.hold);
+      assert.deepEqual(flag?.event, { cause: "upstream_retraction", source: edition.bundle });
+      const feed = feedOf(w, "meaning");
+      assert.deepEqual([feed.map(({ event }) => event.source), feedOf(w)], [[edition.bundle], []]);
+      assert.deepEqual(replay(w, w.notesStore, w.notes, feed), [[beside.bundle]]);
+      refusedWith(from(terms.store, terms.hold, secret.bundle), "bundle_unknown", "out of bo's sight");
+      refusedWith(from(terms.store, terms.hold, kase.bundle, w.ctx.ann), "bundle_unknown", "in a project's scope");
+      assert.equal(feedOf(w, "meaning").length, 1, "a refused cascade is in no feed");
+      assert.deepEqual(value(from(terms.store, terms.hold, secret.bundle, w.ctx.ann)).flagged, [onSecret.bundle]);
+      assert.deepEqual(value(from(caseStore(w), w.cases, edition.bundle, w.ctx.ann)).flagged, [kase.bundle]);
+    },
+
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  "through a hold on a project the caller does not see, a source they do see is refused and nothing is flagged": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const edition = value(writeNote(w)) as Promoted;
+    const kase = citing(w, caseStore(w), w.cases, "case", edition.bundle);
+    const from = (ctx: World["ctx"]["bo"]) =>
+      inTx(caseStore(w), (tx) => cascade(w.cases, tx, ctx, { cause: "source_status", source: edition.bundle }));
+    const refused = from(w.ctx.bo);
+    refusedWith(refused, "bundle_unknown", "a team-wide note bo sees, through project A, which bo does not");
+    assert.ok(!JSON.stringify(refused).includes(PROJECT_A), "the refusal names no project");
+    assert.deepEqual(flagsOf(w, w.cases), []);
+    assert.deepEqual(value(from(w.ctx.ann)), { flagged: [kase.bundle], unreached: [], projectsRead: [PROJECT_A] });
+  },
+
+  // canon:jhfs3f — The outbox is delivered at least once, and each projection is idempotent, keyed by the message's id
+  // canon:aef3q8 — What sets off a cascade
+  "a cascade set off again is a new event: it flags once more what was re-evaluated since, and stands in a feed of its own":
+    async (s) => {
+      const w = await world(s);
+      const terms = bindTerms(w);
+      const source = value(writeNote(w)) as Promoted;
+      const beside = value(writeNote(w, { fields: { references: [cites(source.bundle)] } })) as Promoted;
+      const term = citing(w, terms.store, terms.hold, "term", source.bundle);
+      setOff(w, source.bundle);
+      assert.deepEqual(replay(w, terms.store, terms.hold, feedOf(w)), [[term.bundle]]);
+      value(
+        inTx(terms.store, (tx) =>
+          recordReevaluation(terms.hold, tx, w.ctx.ann, term.bundle, term.version, "It still holds."),
+        ),
+      );
+      assert.deepEqual(replay(w, terms.store, terms.hold, feedOf(w)), [[]], "replayed, it is the event known already");
+      assert.deepEqual(flagsOf(w, terms.hold), []);
+      const again = () =>
+        value(
+          inTx(terms.store, (tx) =>
+            cascade(terms.hold, tx, w.ctx.ann, { cause: "source_status", source: source.bundle }),
+          ),
+        );
+      assert.deepEqual(again(), { flagged: [term.bundle], unreached: [beside.bundle], projectsRead: [] });
+      w.clock.advance(1);
+      assert.deepEqual(again().flagged, [term.bundle], "one still flagged is answered, and gains the event");
+      assert.equal(flagsOf(w, terms.hold)[0]?.later.length, 1);
+      assert.deepEqual([feedOf(w).length, feedOf(w, "meaning").length], [1, 2]);
+      assert.deepEqual(replay(w, w.notesStore, w.notes, feedOf(w, "meaning")), [[beside.bundle], [beside.bundle]]);
+    },
+
+  // canon:xrdpye — A member's standing question that runs without a member's act only reads
+  "a member away reads as their session does, and a write of any kind under their context throws and changes nothing":
+    async (s) => {
+      const w = await world(s);
+      const landed = value(writeNote(w)) as Promoted;
+      const { bundle, version: base } = landed;
+      const pending = value(inTx(w.notesStore, (tx) => annotate(w.notes, tx, w.ctx.bo, bundle, "Is this so?")));
+      const away = w.ctx.away;
+      assert.deepEqual(readBundle(w.notes, away, bundle), readBundle(w.notes, w.ctx.ann, bundle));
+      setOff(w, value(writeNote(w)).bundle);
+      const [one] = feedOf(w);
+      if (one === undefined) assert.fail("the cascade is fed");
+      const before = changesIn(w);
+      const reason = "Nobody asked.";
+      const files = [inline("bundle.md", documentOf("note"))];
+      const writes: Readonly<Record<string, (tx: Transaction) => Outcome<unknown, string, object>>> = {
+        promote: (tx) =>
+          promote(w.notes, tx, away, {
+            target: { create: "note" as ObjectTypeName, year: 2026, slug: null },
+            writer: { writer: "authored" },
+            files,
+            resolves: [],
+          }),
+        changeState: (tx) => changeState(w.notes, tx, away, { bundle, base, to: "retired" as StateName, reason }),
+        deleteBundle: (tx) => deleteBundle(w.notes, tx, away, { bundle, base, reason }),
+        annotate: (tx) => annotate(w.notes, tx, away, bundle, "And this?"),
+        addressAnnotation: (tx) => addressAnnotation(w.notes, tx, away, pending.id, reason, false),
+        releaseRestriction: (tx) => releaseRestriction(w.notes, tx, away, { bundle, reason }),
+        cascade: (tx) => cascade(w.notes, tx, away, { cause: "source_status", source: bundle }),
+        replayCascade: (tx) => replayCascade(w.notes, tx, away, one),
+        recordReevaluation: (tx) => recordReevaluation(w.notes, tx, away, bundle, base, reason),
+        // Refused before what the hold's check answered is read, so none is asked.
+        expungeHistory: (tx) =>
+          expungeHistory(w.notes, tx, away, {
+            bundle,
+            versions: [base],
+            ground: { ground: "unlawful_to_hold" },
+            hold: undefined as unknown as HoldAnswer,
+          }),
+      };
+      for (const [name, act] of Object.entries(writes)) assert.throws(() => inTx(w.notesStore, act), /away/, name);
+      assert.deepEqual(changesIn(w), before);
+    },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "the feed and a replay are only for a call that sees every project, and a project's cascades are in no feed": async (
