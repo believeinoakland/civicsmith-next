@@ -1,0 +1,1512 @@
+// The contract of `slice/docket`: a published case's life afterwards. What others send about it waits in the inbox
+// until a member files it; what members file is the team's record, seen by members and never published by itself; and
+// what an owner of the case's project signs is placed on its public docket: responses, statements, reactions, what a
+// newer edition changed, late disclosures, outcomes, standing given to others, withdrawals, court orders, and the
+// deletion of an edition for cause. No act here changes a signed edition, and nothing on a docket is evidence.
+//
+// The public docket itself, its entries' form, their stamps and what an order withholds are `slice/publication`'s: this
+// package prepares the text an owner signs, hands the signed entry over, and keeps who signed it, which the public
+// record never says. Reading a docket without an account, and its feed, are `slice/public-read`'s. A correction is a
+// new edition, written and signed as every edition is, and only told of here. A re-evaluation, a plan's checkpoint and
+// a litigation hold are made by the packages that keep those, from the feed here.
+//
+// It lives in the meaning scope. A published case is public, so every member sees what was filed on it, whatever they
+// may see of its project; the project is named by its id alone, as the signed case names it. A filing that rests on a
+// document the call may not see answers as one that does not exist, and is in no count; one whose document is no longer
+// held is seen as that document last was. What only owners are told says so where it is declared.
+//
+// A case's newest standing edition, here, is its newest, where that is neither withdrawn, deleted nor withheld whole by
+// a court order; a case whose newest is one of these has none, and an older one never takes its place.
+
+import type {
+  Capturing,
+  FileStated,
+  FilesUnavailable,
+  InformationId,
+  WordsMalformed,
+} from "@civicsmith/intake-capture";
+import type { Fetching } from "@civicsmith/intake-fetch";
+import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
+import type {
+  ArrivalBounds,
+  BoundReached,
+  Handed,
+  InboxId,
+  KnockEmpty,
+  KnockTooLarge,
+  Removed,
+  Sources,
+} from "@civicsmith/intake-sources";
+import type {
+  ArgumentsMalformed,
+  CapabilityMissing,
+  ContributeReader,
+  CounselMatterReader,
+  NotAnOwner,
+  NotASession,
+  ProjectReader,
+} from "@civicsmith/kernel-authority";
+import type { Branded, GradeLetter, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
+import type {
+  CallContext,
+  DryRunMismatch,
+  ForeignCode,
+  Op,
+  OpNameTaken,
+  OpNotOwned,
+  PackageOps,
+  StandingCheckMismatch,
+} from "@civicsmith/kernel-ops";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
+import type {
+  Actor,
+  Clock,
+  ExpungeGround,
+  GroundIncomplete,
+  HoldInPlace,
+  HoldUnknown,
+  MeaningScope,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageStore,
+  Transaction,
+} from "@civicsmith/kernel-store";
+import type {
+  Acceptance,
+  DraftMark,
+  OpenProposal,
+  OpenProposalsAsked,
+  ProposalHeld,
+  ProposalSetAside,
+  Proposed,
+  SettingAside,
+  WorkHold,
+  WorkKind,
+} from "@civicsmith/kernel-work";
+import type { Contents, Survival } from "@civicsmith/slice-content";
+import type { CandidateId, Contradictions } from "@civicsmith/slice-contradiction";
+import type { Inquiries, PersonNamed } from "@civicsmith/slice-inquiry";
+import type {
+  CaseUnknown,
+  CourtOrder,
+  EditionRef,
+  EditionUnknown,
+  EntryBody,
+  EntryDay,
+  EntryFrom,
+  EntryRefusal,
+  FileNotCarried,
+  FilePlace,
+  KeyNotAccepted,
+  Publication,
+  SignatureRefused,
+  TeamDiffers,
+} from "@civicsmith/slice-publication";
+import type { TimelineSource } from "@civicsmith/substrate-time";
+
+// ---- binding ----
+
+/** What the docket declares to the store and to ops: its name, the meaning scope, its tables, its two id kinds and its
+ *  dependencies. Filings, what was done on each, and who signed each public entry are only added to and are exported;
+ *  so is that a member was told of a thing. The session that delivered an act travels for administrators only.
+ *  Proposals no member has decided on, and a signed entry whose placing is not done, never travel. */
+// canon:x5344y — Every package declares its scope, and the store hands out handles by scope
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+export declare const DOCKET_PACKAGE: PackageDeclaration<MeaningScope>;
+/** What the docket's rows name, for an export: documents by their ids, cases and entries by theirs, no file of its own,
+ *  and a filing's acts as its history. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export declare const DOCKET_READINGS: OwnerReadings;
+
+/** A filing's id kind: prefix `DFIL`, opaque. It is never published. */
+// canon:dcw5xt — An id carries no count and is never issued again
+// canon:a7ncz0 — The id grammar
+export declare const FILING_ID: IdKind<"DFIL">;
+/** A filing's id. */
+export type FilingId = Id<"DFIL">;
+/** The id kind of a placing: prefix `DPLC`, opaque. It is never published. */
+// canon:dcw5xt — An id carries no count and is never issued again
+export declare const PLACING_ID: IdKind<"DPLC">;
+/** A placing's id: one owner's act of signing an entry or a deletion. */
+export type PlacingId = Id<"DPLC">;
+
+/** The handle of the docket, given by the composition root to the packages above. */
+export type Docket = Branded<object, "Docket">;
+
+/** The kinds of lawful demand the team's active profiles list, as they stand at the moment asked. */
+// canon:sqnf2v — No jurisdiction in the product's code
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type DemandKindReader = () => readonly string[];
+/** Answers the local day it is where the team is. */
+export type TodayReader = () => EntryDay;
+
+/** What the docket is given at startup: its store handle; its holds on ops, the scheduler, work, bound with
+ *  `RESPONSE_WORK`, and items, bound with `DOCKET_ITEMS`; the handles of the inbox, of capture, of fetch, which knows a
+ *  capture's archive copy, of file safety, through which alone it reads a file, of content, which compares a cited part
+ *  with a newer copy, of inquiry, contradiction and the published record; authority's readers; the kinds of lawful
+ *  demand; the team's day; and the clock. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export type DocketStart = {
+  readonly store: PackageStore;
+  readonly ops: PackageOps;
+  readonly scheduler: SchedulerHold;
+  readonly work: WorkHold;
+  readonly items: ItemHold;
+  readonly sources: Sources;
+  readonly capturing: Capturing;
+  readonly fetching: Fetching;
+  readonly safety: FileSafety;
+  readonly contents: Contents;
+  readonly inquiries: Inquiries;
+  readonly contradictions: Contradictions;
+  readonly publication: Publication;
+  readonly contribute: ContributeReader;
+  readonly owners: ProjectReader;
+  readonly counselMatter: CounselMatterReader;
+  readonly demandKinds: DemandKindReader;
+  readonly today: TodayReader;
+  readonly clock: Clock;
+};
+
+/** A registration with another package was refused; the detail names the package and carries its code. */
+export type RegistrationRefused = "registration_refused";
+
+/** Takes what the docket is given; binds its two kinds of inbox item; registers its producer of items and its
+ *  consumers; provides every op below; and returns the handle, or refuses. Called once by the composition root, at
+ *  startup.
+ *
+ *  **Inbox kinds.** `docket_response` is what someone sends who says they are the subject, or hold the subject's
+ *  rights, and `docket_submission` what anyone else sends. Both are seen by every member. A member may discard the
+ *  second there (`intake/sources`' `discardItems`), and never the first, since each response of the subject's has to be
+ *  listed: it ends by `fileToDocket`, or by `setClaimAside`.
+ *
+ *  **Who may call.** Every look admits a member's session, and those that say so the assistant; every authored op
+ *  admits a session of a member who holds contribute, or, where it says so, of an owner of the case's project alone,
+ *  and never an administrator in an owner's place. `docketDoor` and `sendToDocket` admit a caller with no credential,
+ *  and nothing else here does.
+ *
+ *  **Consumers.** Each takes a bounded batch a firing, keeps its own position, does its work before it marks it done,
+ *  may run twice or be stopped at any instant, and wants no wake with nothing to do.
+ *  - `docket-placing` finishes each placing that the call that signed it did not: it carries the file on from where it
+ *    stood, places the entry, and then does what follows from it here. It does an act of an owner's already signed, and
+ *    never one of its own; it verifies the signature, the key and the ownership again before the entry is placed.
+ *  - `docket-cited` works out, for each document newer than one that a case's newest standing edition cites, whether
+ *    each passage quoted from it still stands there, and keeps only that the owners were told (`DOCKET_ITEMS`).
+ *  - `docket-late` keeps which findings of a newest standing edition may have a conflict found since it was signed, and
+ *    which published editions and entries carry a document since removed as unlawful to hold or by a court's order. */
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+// canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
+// canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
+// canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+// canon:18rb1g — The marker that says a piece of work is complete is written last
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+// canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
+export declare const startDocket: (
+  start: DocketStart,
+) => Outcome<
+  Docket,
+  RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
+  { readonly package?: string; readonly code?: string }
+>;
+
+// ---- shared by the ops ----
+
+/** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
+ *  number as 1. */
+export declare const DOCKET_PAGE_MAX: 200;
+/** One page of a read: its items, and the position to read the next page after, or `null` at the end. */
+export type DocketPageOf<T> = { readonly items: readonly T[]; readonly next: string | null };
+/** The position given is not one this read gave. */
+export type PositionMalformed = "position_malformed";
+
+/** The bounds of what is written here, in characters: a reason; a summary in the team's words, and what a disclosure,
+ *  an outcome or an order says; a name; where a document came from; and a note kept on the record. */
+// canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
+export declare const DOCKET_TEXT_MAX: {
+  readonly reason: 2000;
+  readonly summary: 600;
+  readonly says: 2000;
+  readonly name: 200;
+  readonly origin: 500;
+  readonly note: 2000;
+};
+/** A text is blank, longer than its bound, on more than one line where it is a name, or not one that can be kept as it
+ *  stands. It is never cut. */
+export type TextMalformed = "text_malformed";
+/** A day is no calendar day, is later than today where the team is, or is one the entry could not bear: earlier than
+ *  the edition was published, for a response to it. */
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+export type DayMalformed = "day_malformed";
+/** The document is not held, or the call may not see it; the two answer alike. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type DocumentUnknown = "document_unknown";
+
+/** Which editions of a case an act concerns: one; or every one from the first `through` the newest, stated by its
+ *  number, so that nobody acts on an edition they were not shown. */
+// canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
+export type EditionsNamed = number | { readonly through: number };
+
+// ---- what somebody outside sends ----
+
+/** Who a sender says they are: the subject the case names; someone the team gave the subject's rights; or anyone else.
+ *  It is a claim, and nothing is decided by it but who may discard what they sent. */
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+// canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
+export type SenderClaims = "subject" | "holder" | "other";
+
+/** The bounds on what is sent to dockets, counted apart from knocks and for each of the two kinds apart: so many from
+ *  one sender and in all, in any stretch of so many minutes. */
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+// canon:wphg6m — A limit the team publishes is a bound it holds, counted in the same transaction as the write
+export declare const SUBMISSION_BOUNDS: ArrivalBounds;
+/** The largest file sent here: 8 MiB. */
+export declare const SUBMISSION_BYTES_MAX: 8_388_608;
+
+/** What a sender is told before they send, each a fact of how a docket works:
+ *  - `listed_whole`: a response is public whole, under the name they give, or not on the docket at all; nothing is
+ *    listed in confidence, and nobody shortens it;
+ *  - `subject_is_listed`: a response from the subject, or from someone given the subject's rights, is listed;
+ *  - `team_decides`: any other is listed only if the team chooses;
+ *  - `only_you_redact`: only they may leave anything out, and the team may decline what comes with parts blacked out;
+ *  - `private_person`: a reply that names a private person is listed by its date alone, and may be sent again without
+ *    the name;
+ *  - `contact_stays`: how to reach them is seen by members and never published;
+ *  - `not_evidence`: a response changes no finding by itself. */
+// canon:yz1ber — There are no confidential docket entries
+// canon:yq4kcs — Only the submitter redacts its own material
+// canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
+// canon:3f6drk — A docket entry never makes anything evidence
+export type SenderTold =
+  | "listed_whole"
+  | "subject_is_listed"
+  | "team_decides"
+  | "only_you_redact"
+  | "private_person"
+  | "contact_stays"
+  | "not_evidence";
+
+/** Takes a published case, and answers what someone about to respond needs: its editions, those withdrawn, withheld by
+ *  an order or deleted included; who the newest one names, as `subjectsOf` says; what they are told; the largest file;
+ *  and the bounds. Admitted to a caller with no credential, and to a member's session. */
+// canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+export declare const docketDoor: Op<
+  { readonly case: string },
+  {
+    readonly editions: readonly number[];
+    readonly subjects: readonly string[];
+    readonly told: readonly SenderTold[];
+    readonly bytesMax: number;
+    readonly bounds: ArrivalBounds;
+  },
+  ArgumentsMalformed | CaseUnknown,
+  "look"
+>;
+
+/** Takes a published case and the edition responded to, who the sender says they are, the name their response is to be
+ *  listed under, what they hand over, a file or words, which are kept as a plain text file, and a contact or `null`;
+ *  and keeps it in the inbox, answering its receipt. It is material and no act: nothing of it is on the docket, public
+ *  or the team's, until a member files it. The name is kept with the item as the sender's own words, and the claim as a
+ *  claim. Admitted to a caller with no credential, and to a member's session. */
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+// canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
+// canon:y34vs4 — Only an authenticated member's act writes record state
+export declare const sendToDocket: Op<
+  {
+    readonly case: string;
+    readonly edition: number;
+    readonly as: SenderClaims;
+    readonly name: string;
+    readonly handed: Handed;
+    readonly contact: string | null;
+  },
+  { readonly receipt: InboxId; readonly received: Instant },
+  | ArgumentsMalformed
+  | CaseUnknown
+  | EditionUnknown
+  | TextMalformed
+  | KnockEmpty
+  | KnockTooLarge
+  | WordsMalformed
+  | BoundReached
+  | FilesUnavailable,
+  "authored"
+>;
+
+/** No item of the docket's kinds has that id. */
+export type SubmissionUnknown = "submission_unknown";
+/** The item was filed, set aside, discarded or expunged already. */
+export type SubmissionStanding = "submission_standing";
+/** The item claims no standing: any member discards it in the inbox. */
+export type NoClaimMade = "no_claim_made";
+
+/** Why something sent as the subject's, or a holder's, is not filed as a response: it is not from them; it is no
+ *  response to the case; or the same was sent and filed before. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+export type ClaimSetAsideFor = "not_from_them" | "no_response" | "sent_before";
+/** Takes an item that claims standing, why it is not a response of theirs, and a reason in the member's words, and
+ *  marks it handled without filing it; the words sent stay in the inbox as every handled item's do. Admitted to an
+ *  owner of the case's project, since a true response set aside would be one the docket owes and does not show. Rung:
+ *  reasoned. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
+export declare const setClaimAside: Op<
+  { readonly item: string; readonly because: ClaimSetAsideFor; readonly reason: string },
+  { readonly item: InboxId; readonly at: Instant },
+  ArgumentsMalformed | NotASession | SubmissionUnknown | NotAnOwner | NoClaimMade | SubmissionStanding | TextMalformed,
+  "authored"
+>;
+
+// ---- filing to the team's record ----
+
+/** What is filed. `response`: something its author sent to the team about the case. `statement`: something the subject,
+ *  or a holder of the subject's rights, said in public elsewhere. `reaction`: something anyone else said elsewhere.
+ *  `outcome`: what came of the matter. `disclosure`: something the case would have had to disclose when it was signed.
+ *  `court_order`: an order addressed to the team about the case. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
+// canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
+// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+export type FilingKind = "response" | "statement" | "reaction" | "outcome" | "disclosure" | "court_order";
+
+/** Where a member chooses that an outside response goes: on the team's record alone; on the public docket; or on both,
+ *  where `note` is what the team's record says of it and the public docket does not. Whatever is chosen, the filing is
+ *  the team's record. `null` is no choice to make: a kind that is not an outside response. */
+// canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+// canon:cn9keg — The docket has three shelves
+export type FiledWhere =
+  { readonly on: "record_only" } | { readonly on: "public" } | { readonly on: "both"; readonly note: string };
+
+/** What a member states of an outside response: who it is from; the day it came to the team, or was made public; where
+ *  it came from, as the public docket is to say it, or `null` for the address the document was captured at; whether it
+ *  contests the edition; whether it names a private person, by the member's own reading; and where it goes. */
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+// canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+// canon:3r4djs — How responses are found and placed after publication
+type FromOutside<From extends EntryFrom> = {
+  readonly from: From;
+  readonly received: EntryDay;
+  readonly origin: string | null;
+  readonly contests: boolean;
+  readonly namesPrivatePerson: boolean;
+  readonly where: FiledWhere;
+};
+
+/** What a filing states, by its kind, beside the case, the edition it concerns and why it is filed:
+ *  - a response also names the receipted filing it is sent in place of, or `null`;
+ *  - a reaction may have its summary, in the team's words, or `null` until someone writes one;
+ *  - an outcome states what came of the matter, the day, and what is said of it;
+ *  - a disclosure states what is to be disclosed;
+ *  - an order states the day it came and where from.
+ *
+ *  `drafted` marks words that began as a machine's draft. A reason never has one. */
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+// canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
+// canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+// canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+// canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
+export type FilingStated = {
+  readonly case: Id<"CASE">;
+  readonly edition: number;
+  readonly reason: string;
+} & (
+  | ({ readonly kind: "response"; readonly inPlaceOf: FilingId | null } & FromOutside<EntryFrom>)
+  | ({ readonly kind: "statement" } & FromOutside<Extract<EntryFrom, { who: "subject" | "holder" }>>)
+  | ({
+      readonly kind: "reaction";
+      readonly summary: { readonly words: string; readonly drafted: DraftMark | null } | null;
+    } & FromOutside<Extract<EntryFrom, { who: "other" }>>)
+  | {
+      readonly kind: "outcome";
+      readonly outcome: Extract<EntryBody, { kind: "outcome" }>["outcome"];
+      readonly on: EntryDay;
+      readonly says: string;
+      readonly drafted: DraftMark | null;
+    }
+  | { readonly kind: "disclosure"; readonly says: string; readonly drafted: DraftMark | null }
+  | { readonly kind: "court_order"; readonly received: EntryDay; readonly origin: string | null }
+);
+
+/** What a filing rests on, as an op is given it: a document the record holds; an item someone sent to the docket, with
+ *  how the member states and weighs it, which is filed as a document first; or `null`, for an outcome or a disclosure
+ *  alone. */
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+export type FilingRests =
+  | { readonly document: string }
+  | { readonly item: string; readonly stated: AsData<Pick<FileStated, "evidence" | "letter" | "weighing">> }
+  | null;
+
+/** The edition does not name whoever is said to be its subject, in the words given, as it is shown now. */
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+export type NotNamedInCase = "not_named_in_case";
+/** The docket has no such grant of standing to someone of that name, or it had ended before the day the response came.
+ *  */
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+export type NoStanding = "no_standing";
+/** A response or a statement of the subject's, or of someone with the subject's rights, is listed in public, as a court
+ *  order is, and never kept to the record alone. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+export type MustBeListed = "must_be_listed";
+/** A filing of that kind rests on a document, and none is given. */
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+export type DocumentMissing = "document_missing";
+/** The filing named in place of which this one stands was not listed as received without its text, or is another's. */
+// canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+export type NothingReplaced = "nothing_replaced";
+/** The same document is filed on that edition already, as the same kind and from the same, by a filing nobody has taken
+ *  back, on the record or in public; the detail names it. */
+export type FiledAlready = "filed_already";
+
+/** Why a filing is refused for what it states: its form alone, never whether it is right. */
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+export type StatedRefused =
+  | CaseUnknown
+  | EditionUnknown
+  | DocumentUnknown
+  | DocumentMissing
+  | NotNamedInCase
+  | NoStanding
+  | MustBeListed
+  | NothingReplaced
+  | DayMalformed
+  | TextMalformed;
+
+/** What filing answers: the filing, and how it stands. */
+export type Filed = { readonly filing: FilingId; readonly stands: FilingStands };
+
+/** Takes what a filing states and rests on, and files it on the team's record, answering it. It is on the record at
+ *  once, seen by every member, and in public only once an owner places it. The member vouches that it is what it says,
+ *  and for nothing in it. A document under a safety hold or limited to projects may be filed, and says what it waits
+ *  for (`PlacingBar`); the filing is then seen by who may see the document.
+ *
+ *  An item is first filed as a document, as received, its giver the sender by the name they gave, and then marked as
+ *  recorded in the inbox. Where the instance is stopped between these, the same call again goes on, and brings no
+ *  second document. An item already filed is answered as it was. Admitted to any member who holds contribute, whether
+ *  or not they have joined the case's project. Rung: reasoned. */
+// canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+// canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+// canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
+// canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
+// canon:3f6drk — A docket entry never makes anything evidence
+export declare const fileToDocket: Op<
+  { readonly states: AsData<FilingStated>; readonly rests: FilingRests },
+  Filed,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | StatedRefused
+  | FiledAlready
+  | SubmissionUnknown
+  | SubmissionStanding
+  | FilesUnavailable,
+  "authored"
+>;
+
+/** Takes the handle, the open transaction of a package of the meaning scope, which it joins, the context of a member's
+ *  own act, what a filing states and the document it rests on, and files it as `fileToDocket` does, so that a reply or
+ *  an outcome is on the docket in the commit that records it. It is for `slice/action` and the package that keeps
+ *  plans. */
+// canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
+// canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
+export declare const fileFor: (
+  docket: Docket,
+  tx: Transaction,
+  ctx: CallContext,
+  states: AsData<FilingStated>,
+  document: Id<string> | null,
+) => Outcome<Filed, NotASession | CapabilityMissing | StatedRefused | FiledAlready>;
+
+// ---- a filing as members see it ----
+
+/** Why a filing cannot be placed whole as things stand: its document is out of use, as one that waits for its safety
+ *  check is; is limited to projects, and so not public whole; is no longer held; came from a person who gave it and
+ *  whom nothing allows showing, or whose withdrawal waits in the inbox, for a statement or a reaction, which its author
+ *  did not send; names a private person, so that a receipt alone may be placed; has no copy in a public archive, or no
+ *  summary, for a reaction; or has nothing to say where it came from. A letter or an email has no archive copy, and a
+ *  response is listed without one. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:yz1ber — There are no confidential docket entries
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
+// canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+// canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
+// canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+export type PlacingBar =
+  | "document_not_in_use"
+  | "document_limited"
+  | "document_gone"
+  | "source_protected"
+  | "names_private_person"
+  | "archive_copy_missing"
+  | "summary_missing"
+  | "origin_missing";
+
+/** Why an owner declined to list a filing: it came with parts taken out, which the team may decline from anyone; the
+ *  case would not have had to disclose it, for a disclosure a member filed; or, for a reaction, an outcome or a
+ *  response from anyone without standing, the team does not list it. */
+// canon:yq4kcs — Only the submitter redacts its own material
+// canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
+export type DeclinedFor = "redacted" | "nothing_to_disclose" | "not_listed";
+
+/** How a filing stands: for an owner to place; kept to the record; being placed; placed, by its entry's number, and the
+ *  entry that took that back since, or `null`; listed as received without its text; declined; or taken back. */
+// canon:cn9keg — The docket has three shelves
+// canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+export type FilingStands =
+  | { readonly is: "to_place" }
+  | { readonly is: "record_only" }
+  | { readonly is: "placing"; readonly placing: PlacingId }
+  | { readonly is: "placed"; readonly entry: number; readonly takenBackBy: number | null }
+  | { readonly is: "received"; readonly entry: number; readonly takenBackBy: number | null }
+  | {
+      readonly is: "declined";
+      readonly because: DeclinedFor;
+      readonly reason: string;
+      readonly by: Actor;
+      readonly at: Instant;
+    }
+  | { readonly is: "taken_back"; readonly reason: string; readonly by: Actor; readonly at: Instant };
+
+/** The kinds of pressure a filing may be marked as: a legal threat, retaliation, an attempt to discredit, or another.
+ *  */
+// canon:3r4djs — How responses are found and placed after publication
+// canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
+export type PressureKind = "legal" | "retaliation" | "discrediting" | "other";
+/** That a member marked a filing as pressure: of what kind, with what note, who and when. */
+// canon:2ch1t7 — Pressure is evidence
+export type Pressure = {
+  readonly kind: PressureKind;
+  readonly note: string;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+
+/** How a filing came to the team's notice: someone sent it to the docket; a member found it; something the team watches
+ *  or sweeps brought its document in; or the assistant suggested it. */
+// canon:3r4djs — How responses are found and placed after publication
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export type FoundBy = "sent" | "member" | "watch" | "assistant";
+
+/** How a filing stood when it was read, opaque. It changes with every act on the filing and never comes back. */
+// canon:343836 — A write over a stale base is never silently applied
+export type FilingSeen = Branded<string, "FilingSeen">;
+
+/** A filing: its id; what it states, `null` where that was expunged, which `removed` then says; the document it rests
+ *  on, `null` for none; the item it was sent as, where its contact is; its capture's grade and archive copy, for one
+ *  with a document; how it was found; who filed it and when; how it stands, and what keeps it from being placed;
+ *  whether the docket owes it; its mark of pressure; the case's project, by its id; and how it stood when read. */
+// canon:cn9keg — The docket has three shelves
+// canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type FilingShown = {
+  readonly filing: FilingId;
+  readonly states: AsData<FilingStated> | null;
+  readonly removed: AsData<Removed> | null;
+  readonly document: InformationId | null;
+  readonly item: InboxId | null;
+  readonly grade: GradeLetter | null;
+  readonly archived: string | null;
+  readonly found: FoundBy;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly stands: FilingStands;
+  readonly bars: readonly PlacingBar[];
+  readonly owed: boolean;
+  readonly pressure: Pressure | null;
+  readonly project: Id<string>;
+  readonly seen: FilingSeen;
+};
+
+/** No filing has that id, or it rests on a document the call may not see; the two answer alike. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type FilingUnknown = "filing_unknown";
+
+/** Takes a case or `null` for every one, how filings stand or `null`, a position (or `null`) and a limit, and answers
+ *  the team's own shelf, newest first. The public shelves are read where anyone reads them (`slice/public-read`).
+ *  Admitted to a member's session and to the assistant. */
+// canon:cn9keg — The docket has three shelves
+export declare const filings: Op<
+  {
+    readonly case: string | null;
+    readonly stands: FilingStands["is"] | null;
+    readonly after: string | null;
+    readonly limit: number;
+  },
+  DocketPageOf<FilingShown>,
+  ArgumentsMalformed | CaseUnknown | PositionMalformed,
+  "look"
+>;
+
+/** One act on a filing: what, by whom, when, and why, where the act takes a reason. A member's name is told to members
+ *  alone. */
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+export type FilingAct = {
+  readonly did:
+    | "filed"
+    | "restated"
+    | "marked_pressure"
+    | "unmarked_pressure"
+    | "declined"
+    | "taken_back"
+    | "placed"
+    | "received"
+    | "expunged";
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string | null;
+};
+/** Takes a filing, and answers it with everything done on it, oldest first. Admitted to a member's session and to the
+ *  assistant. */
+export declare const readFiling: Op<
+  { readonly filing: string },
+  FilingShown & { readonly history: readonly FilingAct[] },
+  ArgumentsMalformed | FilingUnknown,
+  "look"
+>;
+
+// ---- acts on a filing ----
+
+/** The filing changed since the caller read it. Nothing is written: they read it again. */
+// canon:343836 — A write over a stale base is never silently applied
+export type FilingMoved = "filing_moved";
+/** The filing is placed, being placed, received, declined or taken back, and the act is for one that is not. What was
+ *  placed is taken back in public, by a later entry. */
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+export type FilingSettled = "filing_settled";
+
+/** Takes a filing, how it stood when read, what it is now to state, and why it is changed, and states it so. What it
+ *  stated before stays in the record. The case, the kind and the document cannot change: one filed wrongly is taken
+ *  back and filed again. Rung: reasoned. */
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+// canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
+// canon:343836 — A write over a stale base is never silently applied
+export declare const restateFiling: Op<
+  {
+    readonly filing: string;
+    readonly seen: string;
+    readonly states: AsData<FilingStated>;
+    readonly why: string;
+  },
+  Filed,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | FilingUnknown
+  | FilingMoved
+  | FilingSettled
+  | KindFixed
+  | StatedRefused,
+  "authored"
+>;
+/** What is stated is of another case or another kind than the filing. */
+export type KindFixed = "kind_fixed";
+
+/** The caller neither filed it nor owns the case's project. */
+export type NotTheFiler = "not_the_filer";
+/** Takes a filing and a reason, and takes it back: it stays on the record, marked, and is no longer owed or to be
+ *  placed. Admitted to who filed it and to an owner of the case's project. A response the docket owes is taken back
+ *  only as filed wrongly, and the reason says how. Rung: reasoned. */
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+export declare const takeBackFiling: Op<
+  { readonly filing: string; readonly seen: string; readonly reason: string },
+  Filed,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | FilingUnknown
+  | NotTheFiler
+  | FilingMoved
+  | FilingSettled
+  | TextMalformed,
+  "authored"
+>;
+
+/** Takes a filing, why it is declined and a reason, and declines to list it; it stays on the record. A response or a
+ *  statement the docket owes is declined only because parts of it were taken out, and a court order never. Admitted to
+ *  an owner of the case's project. Rung: reasoned. */
+// canon:yq4kcs — Only the submitter redacts its own material
+// canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+export declare const declineFiling: Op<
+  { readonly filing: string; readonly seen: string; readonly because: DeclinedFor; readonly reason: string },
+  Filed,
+  | ArgumentsMalformed
+  | NotASession
+  | FilingUnknown
+  | NotAnOwner
+  | FilingMoved
+  | FilingSettled
+  | MustBeListed
+  | TextMalformed,
+  "authored"
+>;
+
+/** Takes a filing and the pressure it is, with a note, or `null` to take the mark off with why; and marks it, whatever
+ *  became of it since. The mark is the team's own and never published. A later mark stands in place of an earlier one,
+ *  which stays in the record. Rung: reasoned. */
+// canon:3r4djs — How responses are found and placed after publication
+// canon:2ch1t7 — Pressure is evidence
+// canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
+export declare const markPressure: Op<
+  { readonly filing: string; readonly pressure: PressureKind | null; readonly note: string },
+  { readonly filing: FilingId; readonly pressure: Pressure | null },
+  ArgumentsMalformed | NotASession | CapabilityMissing | FilingUnknown | TextMalformed,
+  "authored"
+>;
+
+// ---- what the assistant may suggest ----
+
+/** A document the assistant takes to be a response, a statement or a reaction to an edition: which, from whom, why it
+ *  thinks so, and, for a reaction, a summary it drafted, or `null`. Whether it contests the case, whether it names a
+ *  private person, where it goes and why are the member's to say. */
+// canon:3r4djs — How responses are found and placed after publication
+// canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
+export type ResponseSuggestion = {
+  readonly case: string;
+  readonly edition: number;
+  readonly document: string;
+  readonly kind: "response" | "statement" | "reaction";
+  readonly from: AsData<EntryFrom>;
+  readonly why: string;
+  readonly summary: string | null;
+};
+/** The kind of work by which a member has responses to a case looked for among what the record holds. */
+// canon:3r4djs — How responses are found and placed after publication
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export declare const RESPONSE_WORK: WorkKind<{ readonly case: string }, ResponseSuggestion>;
+/** Takes a case, and asks for responses to it to be looked for: the request goes to the member, who may do it or hand
+ *  it to the assistant by starting a run. Rung: reversible. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export declare const askForResponses: Op<
+  { readonly case: string },
+  { readonly request: string },
+  ArgumentsMalformed | NotASession | CapabilityMissing | CaseUnknown | ForeignCode,
+  "authored"
+>;
+/** Takes a suggestion and holds it, labeled the machine's where the assistant sent it, until a member acts. Nothing is
+ *  filed by it. One made in a run over a hidden project is seen only by who sees that project. Admitted to the
+ *  assistant and to a member's session. */
+// canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
+// canon:3r4djs — How responses are found and placed after publication
+// canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+export declare const suggestResponse: Op<
+  Proposed<ResponseSuggestion>,
+  ProposalHeld,
+  | ArgumentsMalformed
+  | CaseUnknown
+  | EditionUnknown
+  | DocumentUnknown
+  | NotNamedInCase
+  | NoStanding
+  | FiledAlready
+  | TextMalformed,
+  "propose"
+>;
+/** Takes what `kernel/work` asks of such a read, and answers the suggestions no member has decided on, oldest first.
+ *  One whose document the caller may not see is left out. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export declare const openSuggestedResponses: Op<
+  OpenProposalsAsked,
+  readonly OpenProposal<ResponseSuggestion>[],
+  ArgumentsMalformed,
+  "look"
+>;
+/** No open suggestion has that id, or the caller may not see it. */
+export type SuggestionUnknown = "suggestion_unknown";
+/** What the member states is not of the document, the case or the edition suggested. */
+export type SuggestionOther = "suggestion_other";
+/** Takes a suggestion, how it is taken up, and what the filing states in the member's own statement, and files it as
+ *  `fileToDocket` does, found by the assistant. A summary the machine drafted keeps its mark. Rung: reasoned. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:3r4djs — How responses are found and placed after publication
+// canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
+export declare const takeUpResponse: Op<
+  Acceptance<ResponseSuggestion> & { readonly states: AsData<FilingStated> },
+  Filed,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | SuggestionUnknown
+  | SuggestionOther
+  | StatedRefused
+  | FiledAlready,
+  "authored"
+>;
+/** Takes a suggestion and why, or `null`, and sets it aside for good. Rung: terminal. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export declare const setResponseAside: Op<
+  SettingAside,
+  ProposalSetAside,
+  ArgumentsMalformed | NotASession | CapabilityMissing | SuggestionUnknown,
+  "authored"
+>;
+
+// ---- who has standing ----
+
+/** Takes a published case and an edition, and answers whom it names that a response can be from as its subject: each
+ *  office a finding is against, and each person it names, in its own words, once each. It is a help to who files, and
+ *  no list of parties: `NotNamedInCase` goes by the whole text. A name a court order withholds is not here. Admitted to
+ *  a member's session and to the assistant. */
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export declare const subjectsOf: Op<
+  { readonly case: string; readonly edition: number },
+  { readonly subjects: readonly string[] },
+  ArgumentsMalformed | CaseUnknown | EditionUnknown,
+  "look"
+>;
+
+/** Standing the team gave someone: the entry that gave it, by number; to whom, and why; the day; and the entry that
+ *  ended it and its day, or `null`. A response that came before it ended, that day included, keeps the rights it gave,
+ *  whenever it is filed or listed. */
+// canon:t3mrhk — Standing
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+export type StandingGiven = {
+  readonly grant: number;
+  readonly holder: string;
+  readonly reason: string;
+  readonly from: EntryDay;
+  readonly ended: { readonly by: number; readonly day: EntryDay } | null;
+};
+/** Takes a case, a position (or `null`) and a limit, and answers the standing given on its docket, oldest first, save
+ *  an entry a court order withholds. */
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+export declare const standingOf: Op<
+  { readonly case: string; readonly after: string | null; readonly limit: number },
+  DocketPageOf<StandingGiven>,
+  ArgumentsMalformed | CaseUnknown | PositionMalformed,
+  "look"
+>;
+
+// ---- what the docket owes ----
+
+/** Something the case would have had to disclose, as the package that knows it gives it: its own key for it, the same
+ *  each time; which code of that package's says what it is, with the values its words take; and since when. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+export type LateDisclosure = {
+  readonly key: string;
+  readonly code: ForeignCode;
+  readonly values: Readonly<Record<string, string | number | boolean | null>>;
+  readonly since: Instant;
+};
+/** Answers, for an owner's call and a case's newest standing edition, what a signing today would have to disclose of it
+ *  that it does not, contradictions left out, which the docket asks for itself; or `null` where that cannot be told. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+export type LateDisclosures = (ctx: CallContext, edition: EditionRef) => Promise<readonly LateDisclosure[] | null>;
+/** A reader of late disclosures is already registered. */
+export type LateDisclosuresRegistered = "late_disclosures_registered";
+/** Takes the handle and the reader the package that checks a case before it is signed offers
+ *  (`slice/case-preparation`), and registers it; there is one. Until it is, `docketOwes` says that these were not
+ *  looked for. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+export declare const registerLateDisclosures: (
+  docket: Docket,
+  reader: LateDisclosures,
+) => Outcome<true, LateDisclosuresRegistered>;
+
+/** One thing the first shelf owes, each until it is done:
+ *  - `filing`: a response from the subject or a holder, a statement of theirs, a disclosure a member filed, or an order
+ *    addressed to the team, not yet placed, received or declined;
+ *  - `new_edition`: a later edition that no entry quotes;
+ *  - `contradiction`: a conflict found since the newest standing edition was signed, unresolved, on what a finding of
+ *    it rests on, that no entry discloses; `candidate` is `null` where the owner may not see its other side, and one
+ *    entry then answers every such conflict of that finding;
+ *  - `late`: what `LateDisclosures` gave, that no entry discloses.
+ *
+ *  A withdrawal owes nothing: it is an entry itself. An outcome is never owed. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+// canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+export type Owed = { readonly case: Id<"CASE">; readonly since: Instant } & (
+  | {
+      readonly owes: "filing";
+      readonly filing: FilingId;
+      readonly kind: FilingKind;
+      readonly bars: readonly PlacingBar[];
+    }
+  | { readonly owes: "new_edition"; readonly newer: number }
+  | {
+      readonly owes: "contradiction";
+      readonly edition: number;
+      readonly finding: Id<"INQ">;
+      readonly candidate: CandidateId | null;
+    }
+  | { readonly owes: "late"; readonly edition: number; readonly late: LateDisclosure }
+);
+/** Takes a case or `null` for every one, a position (or `null`) and a limit, and answers what the public docket still
+ *  owes, for the cases the caller owns the project of and no other, with `untold`: what could not be looked for, never
+ *  read as nothing owed. A project that is a counsel matter owes all the same, and its entries wait (`CounselMatter`).
+ *  Admitted to a member's session. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:8ghvb1 — Undetermined is a first-class answer
+export declare const docketOwes: Op<
+  { readonly case: string | null; readonly after: string | null; readonly limit: number },
+  DocketPageOf<Owed> & { readonly untold: readonly ("contradictions" | "other_disclosures")[] },
+  ArgumentsMalformed | NotASession | CaseUnknown | NotAnOwner | PositionMalformed,
+  "look"
+>;
+
+// ---- an entry prepared ----
+
+/** An entry of the public docket that lists something, as an owner asks for it:
+ *  - `filing`: a filing, whole, on the shelf its kind goes to;
+ *  - `receipt`: a filing that names a private person, listed as received: its day, who it is from and why its text is
+ *    not shown. The owner asks its sender for one without the name, by their own means;
+ *  - `new_edition`: a later edition, quoting its statement of what changed, which is taken from it and never written
+ *    here;
+ *  - `disclosure`: something the case would have had to disclose, in the owner's words, with the document it rests on
+ *    or `null`, and what it answers in `docketOwes`, or `null`;
+ *  - `standing_granted` and `standing_withdrawn`;
+ *  - `take_back`: an earlier entry taken back. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+// canon:cn9keg — The docket has three shelves
+export type ListingAsked =
+  | { readonly place: "filing"; readonly filing: string }
+  | { readonly place: "receipt"; readonly filing: string; readonly reason: string }
+  | { readonly place: "new_edition"; readonly case: string; readonly newer: number }
+  | {
+      readonly place: "disclosure";
+      readonly case: string;
+      readonly edition: number;
+      readonly says: string;
+      readonly document: { readonly document: string; readonly origin: string | null } | null;
+      readonly answers:
+        | { readonly finding: string; readonly candidate: string | null }
+        | { readonly late: string }
+        | null;
+    }
+  | {
+      readonly place: "standing_granted";
+      readonly case: string;
+      readonly edition: number;
+      readonly holder: string;
+      readonly reason: string;
+    }
+  | { readonly place: "standing_withdrawn"; readonly case: string; readonly grant: number; readonly reason: string }
+  | { readonly place: "take_back"; readonly case: string; readonly entry: number; readonly reason: string };
+/** A withdrawal: the team no longer stands behind the editions named, for the reason published. */
+// canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
+// canon:02hqt0 — Withdrawal
+export type WithdrawalAsked = {
+  readonly place: "withdrawal";
+  readonly case: string;
+  readonly editions: EditionsNamed;
+  readonly reason: string;
+};
+/** A court order addressed to the team: the editions it concerns; the order as captured, with where it came from; what
+ *  it requires, a removal, a redaction, a sealing, or the end of an earlier order's hold; what is said of it, which
+ *  never repeats what it withholds; and the filing by which a member brought it, or `null`. */
+// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
+export type OrderAsked = {
+  readonly place: "court_order";
+  readonly case: string;
+  readonly editions: EditionsNamed;
+  readonly document: string;
+  readonly origin: string | null;
+  readonly order: AsData<CourtOrder>;
+  readonly says: string;
+  readonly filing: string | null;
+};
+
+/** What is deleted: editions of the case, whole; or one entry of its docket, its text and the captured copy it carries.
+ *  */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export type DeletedWhat = { readonly editions: EditionsNamed } | { readonly entry: number };
+/** Why: a court ordered it, by the entry of this docket that names the order; or it carries material that is unlawful
+ *  to possess. There is no other ground. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export type DeletionGround = { readonly courtOrder: number } | "unlawful_to_possess";
+/** A deletion for cause: what, on what ground, and the reason published, which never repeats what is deleted. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export type DeletionAsked = {
+  readonly place: "deletion";
+  readonly case: string;
+  readonly what: DeletedWhat;
+  readonly ground: DeletionGround;
+  readonly reason: string;
+};
+/** Whatever an owner signs here. */
+export type EntryAsked = ListingAsked | WithdrawalAsked | OrderAsked | DeletionAsked;
+
+/** The case's project is a counsel matter: nothing more of it is listed in public. A withdrawal, a court order, a
+ *  deletion and a taking back go on, since each says or shows less, or is required. */
+// canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+export type CounselMatter = "counsel_matter";
+/** The filing cannot be placed whole as things stand; `readFiling` says why. */
+// canon:yz1ber — There are no confidential docket entries
+export type FilingBarred = "filing_barred";
+/** What the entry rests on, a document of its own, cannot be published whole: it is out of use, limited to projects, or
+ *  given by a person nothing allows showing. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+// canon:yz1ber — There are no confidential docket entries
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export type DocumentBarred = "document_barred";
+/** A receipt is for a filing that names a private person, and this one is not said to. */
+// canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+export type NoPrivatePerson = "no_private_person";
+/** What the entry is to answer is not owed, or no longer. */
+export type NothingOwed = "nothing_owed";
+/** The entry named as the ground of a deletion is no court order that stands and concerns what is to be deleted. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export type OrderNotFitting = "order_not_fitting";
+/** What is named is deleted already. */
+export type AlreadyDeleted = "already_deleted";
+/** Another placing on that docket is still carrying its file. A withdrawal, an order and a deletion do not wait for it:
+ *  it then stops, to be signed again. */
+// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+export type PlacingGoesOn = "placing_goes_on";
+
+/** Why an entry cannot be prepared: what the owner states, or what stands on the docket. */
+export type PrepareRefused =
+  | CaseUnknown
+  | EntryRefusal
+  | FilingUnknown
+  | FilingSettled
+  | FilingBarred
+  | DocumentUnknown
+  | DocumentBarred
+  | NoPrivatePerson
+  | NothingOwed
+  | CounselMatter
+  | OrderNotFitting
+  | AlreadyDeleted
+  | PlacingGoesOn
+  | DayMalformed
+  | TextMalformed;
+
+/** What an owner is told of an entry before they sign it: the editions it stamps; for an order, every edition of
+ *  whatever case it withholds something from, `null` where that could not be worked out; whether it can never be taken
+ *  back, as a listing can and a withdrawal, an order, a deletion and standing given cannot; and the persons in no
+ *  public role whom the words the owner wrote may name, with whether more were possible than were looked for. None of
+ *  it refuses anything. */
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
+// canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+export type EntryTold = {
+  readonly stamps: readonly EditionRef[];
+  readonly reaches: readonly EditionRef[] | null;
+  readonly final: boolean;
+  readonly persons: readonly PersonNamed[];
+  readonly truncated: boolean;
+};
+/** An entry ready to sign: its text, exactly as it would be public; the digest of that; the statement the owner signs
+ *  in the docket's namespace with their registered key; and what they are told. */
+// canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
+// canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
+export type EntryPrepared = {
+  readonly text: string;
+  readonly sha256: Sha256Hex;
+  readonly statement: string;
+  readonly told: EntryTold;
+};
+/** Takes what an owner asks, and answers the entry as it would be published today, writing nothing, or refuses. The
+ *  same asked again on the same day gives the same text while nothing is placed between. Admitted to an owner of the
+ *  case's project, in their own session. */
+// canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+// canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
+export declare const prepareEntry: Op<
+  EntryAsked,
+  EntryPrepared,
+  ArgumentsMalformed | NotASession | NotAnOwner | PrepareRefused,
+  "look"
+>;
+
+// ---- placing it in public ----
+
+/** What an owner signed: what they asked, the text `prepareEntry` gave for it, and the armored signature over its
+ *  statement. */
+// canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
+export type Signed<Asked extends EntryAsked> = {
+  readonly asked: Asked;
+  readonly text: string;
+  readonly signature: string;
+};
+/** The text is not what is prepared for what was asked, on its own day: what it rests on has changed, or it was
+ *  altered. It is prepared and signed again. */
+export type EntryDiffers = "entry_differs";
+
+/** Why a signed entry is not placed. */
+export type PlaceRefused =
+  | PrepareRefused
+  | EntryDiffers
+  | SignatureRefused
+  | KeyNotAccepted
+  | TeamDiffers
+  | FileNotCarried
+  | FilesUnavailable
+  | ForeignCode;
+
+/** What placing answers: the placing, the case and the entry's number, and either that it is public, and since when, or
+ *  that its captured copy is still being carried and it goes on alone. Until it is public nothing of it is. */
+// canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export type Placed = { readonly placing: PlacingId; readonly case: Id<"CASE">; readonly entry: number } & (
+  | { readonly state: "placed"; readonly at: Instant }
+  | { readonly state: "going_on" }
+);
+
+/** Takes a listing an owner signed, and places it on the case's public docket, answering it. The signer is the caller,
+ *  and the record keeps both who signed and the session that delivered it; the public docket says only the key. A
+ *  filing placed says so. The same signed entry sent again is answered as it stands. Admitted to an owner of the case's
+ *  project, in their own session, and to no administrator in their place. Rung: attested; what is public is not unsaid
+ *  by taking it back (`effectOutside`). */
+// canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
+// canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+// canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
+// canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
+// canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
+export declare const placeEntry: Op<
+  Signed<ListingAsked>,
+  Placed,
+  ArgumentsMalformed | NotASession | NotAnOwner | PlaceRefused,
+  "authored"
+>;
+
+/** Takes a withdrawal an owner signed, and places it: each edition it names is stamped, stays readable, and is never
+ *  stood behind again. An edition published later is not withdrawn by it. What rests on a withdrawn edition is raised
+ *  for re-evaluation by whoever holds it, from the published record's moves. As `placeEntry` in all else. Rung:
+ *  attested, and never undone. */
+// canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
+// canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
+// canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
+// canon:47afa3 — A withdrawal is not a correction
+// canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
+export declare const withdrawEditions: Op<
+  Signed<WithdrawalAsked>,
+  Placed,
+  ArgumentsMalformed | NotASession | NotAnOwner | PlaceRefused,
+  "authored"
+>;
+
+/** Takes a court order's entry an owner signed, and places it: what it names is withheld from readers from that moment,
+ *  wherever the published record has it, and each edition reached says which order did it; or an earlier order's hold
+ *  ends, for the parts it names. The order's own document is public with it. Nothing is destroyed: where the order
+ *  requires that, `deleteForCause` follows, naming this entry. As `placeEntry` in all else. Rung: attested, and never
+ *  undone but by a later order. */
+// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
+export declare const enterCourtOrder: Op<
+  Signed<OrderAsked>,
+  Placed,
+  ArgumentsMalformed | NotASession | NotAnOwner | PlaceRefused,
+  "authored"
+>;
+
+/** A placing as members see it: the case and entry; what kind of thing was signed; who signed it and when; the session
+ *  it was delivered by being the signer's own always; and how it stands: carrying a file; placed; or stopped, with why,
+ *  when it is prepared and signed again. For a deletion, `destroyed` is when the last of what it removes was gone from
+ *  the team's store, `null` until it is. */
+// canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export type PlacingShown = {
+  readonly placing: PlacingId;
+  readonly case: Id<"CASE">;
+  readonly entry: number;
+  readonly place: EntryAsked["place"];
+  readonly filing: FilingId | null;
+  readonly by: Actor;
+  readonly signedAt: Instant;
+  readonly stands:
+    | { readonly is: "going_on" }
+    | { readonly is: "placed"; readonly at: Instant; readonly destroyed: Instant | null }
+    | { readonly is: "stopped"; readonly why: PlaceRefused | NotAnOwner; readonly at: Instant };
+};
+/** Takes a case, a position (or `null`) and a limit, and answers what was signed for its docket and by whom, newest
+ *  first. Members alone are told who; a placing whose filing the caller may not see is left out until it is public.
+ *  Admitted to a member's session. */
+// canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+// canon:xx89t3 — Every authored act is attributed
+export declare const placings: Op<
+  { readonly case: string; readonly after: string | null; readonly limit: number },
+  DocketPageOf<PlacingShown>,
+  ArgumentsMalformed | NotASession | CaseUnknown | PositionMalformed,
+  "look"
+>;
+
+// ---- deleting an edition for cause ----
+
+/** What `beforeDeletion` told, opaque: given back with the deletion, so that nobody deletes what they were not told of.
+ *  */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export type DeletionSeen = Branded<string, "DeletionSeen">;
+
+/** What an owner is told before a deletion:
+ *  - `goes`: how many files the team's copy would no longer hold;
+ *  - `stays`: each file named here that another published edition or docket entry of the team's carries too, and where:
+ *    it is destroyed only once the last of them is deleted, each by its own project's owner;
+ *  - `held`: the documents the caller may see that hold the same material in the team's record, which an expunging of
+ *    its own removes (`intake/capture`), and never this;
+ *  - `underHold`: whether a litigation hold stands, `null` where that could not be told. Neither ground waits for one,
+ *    and the act records it (`docketExpungedUnderHold`);
+ *  - `elsewhere`, always `true`: what was published may have been copied, brought in by other teams, or referred to in
+ *    other publications and filings, and none of that is reached. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export type DeletionTold = {
+  readonly goes: number;
+  readonly stays: readonly { readonly file: Sha256Hex; readonly at: readonly AsData<FilePlace>[] }[];
+  readonly held: readonly InformationId[];
+  readonly underHold: boolean | null;
+  readonly elsewhere: true;
+  readonly seen: DeletionSeen;
+};
+/** Takes a deletion as it would be asked, and answers what the owner is told before they act, writing nothing. For
+ *  material unlawful to possess, `stays` and `held` cover every file of what is deleted. Admitted to an owner of the
+ *  case's project, in their own session. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export declare const beforeDeletion: Op<
+  DeletionAsked,
+  DeletionTold,
+  ArgumentsMalformed | NotASession | NotAnOwner | PrepareRefused,
+  "look"
+>;
+/** What `beforeDeletion` told has changed since. It is read again. */
+export type DeletionMoved = "deletion_moved";
+/** Takes a deletion an owner signed and what they were told, and deletes: from the commit of its entry nobody is shown
+ *  what it names, and its files are then destroyed, again until they are gone. The number, the fingerprint and the
+ *  stamps stay, with one that says it was deleted and why; an entry of the docket keeps its place in the chain. A later
+ *  edition may be published without the material, and say why. What rests on a deleted edition keeps naming it, and is
+ *  raised for re-evaluation as on a withdrawal, by whoever holds it. As `placeEntry` in all else. Rung: irreversible.
+ *  */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+// canon:17htym — Publication is one-way
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:18rb1g — The marker that says a piece of work is complete is written last
+export declare const deleteForCause: Op<
+  Signed<DeletionAsked> & { readonly seen: string },
+  Placed,
+  ArgumentsMalformed | NotASession | NotAnOwner | PlaceRefused | DeletionMoved,
+  "authored"
+>;
+
+// ---- when a cited document changes ----
+
+/** A passage a case quotes that a newer copy of its document no longer holds, holds changed, or cannot be told to hold:
+ *  the edition; the document cited and the newer one; the words as the case quotes them; and how they stand there,
+ *  worked out afresh. */
+// canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
+// canon:vvqztt — Whether a cited passage survives into a newer capture is computed, never stored
+export type CitationMoved = {
+  readonly edition: number;
+  readonly document: Id<string>;
+  readonly newer: InformationId;
+  readonly quoted: string;
+  readonly survives: Survival;
+};
+/** Takes a case, a position (or `null`) and a limit, and answers the passages its newest standing edition quotes that
+ *  changed since, for an owner of the case's project alone: whoever else asks is refused alike whether or not any did.
+ *  A newer document the owner may not see is left out. The edition is neither marked nor altered by it. Admitted to
+ *  their session. */
+// canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
+// canon:17htym — Publication is one-way
+// canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
+export declare const citationsMoved: Op<
+  { readonly case: string; readonly after: string | null; readonly limit: number },
+  DocketPageOf<CitationMoved>,
+  ArgumentsMalformed | NotASession | CaseUnknown | NotAnOwner | PositionMalformed,
+  "look"
+>;
+
+// ---- what members are told ----
+
+/** What an item about something sent to a docket says: that a response waits that says it is the subject's or a
+ *  holder's; or that another's does. */
+export type SubmissionWaitsCode = "claimed_response_waits" | "submission_waits";
+/** What an item about the public docket says is to be done: list a response, a statement, a newer edition or a
+ *  disclosure the docket owes; enter a court order; disclose a contradiction or something else found since; or decide
+ *  on an outcome, or on something a member chose for the public docket. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+export type DocketOwesCode =
+  | "response_owed"
+  | "statement_owed"
+  | "edition_owed"
+  | "disclosure_owed"
+  | "order_to_enter"
+  | "contradiction_found"
+  | "late_disclosure"
+  | "listing_chosen";
+/** What an item about a placing that stopped says: that the entry is to be prepared and signed again. */
+export type PlacingStoppedCode = "sign_again";
+/** What an item about a published case's cited passage says: how it stands in the newer copy. */
+// canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
+export type PublishedCitationCode = "changed" | "not_found" | "undetermined" | "newer_copy" | "by_comparison";
+/** What an item about published material says: that the team's record removed it as unlawful to hold, or by a court's
+ *  order, and that a published edition or entry carries it still. */
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export type StillPublishedCode = "unlawful_still_published" | "ordered_still_published";
+
+/** The kinds of item the docket puts before members, for the composition root to bind to the catalog. Each addressed to
+ *  owners goes to the owners of the case's project as they stand when it is read, and is seen by them alone.
+ *
+ *  A To-do for each thing sent that waits, to the owners; any member who holds contribute may file it all the same. It
+ *  leaves by `fileToDocket`, `setClaimAside` or the inbox's `discardItems`.
+ *
+ *  A To-do for each thing `docketOwes` answers, and for each filing a member chose to have in public that is not owed,
+ *  to the owners. It leaves by `placeEntry`, `enterCourtOrder` or `declineFiling`, as fits, and by itself once it is no
+ *  longer owed.
+ *
+ *  A To-do for each placing that stopped, to who signed it and the owners; it leaves by an act that places the same, or
+ *  by the general "resolve".
+ *
+ *  A Noticed item for each passage and newer copy that `citationsMoved` answers, to the owners, once: worked out again
+ *  or not, the same pair never raises a second. It asks for nothing: a member may start the next edition. It leaves
+ *  when one is published. A project may set it aside.
+ *
+ *  A To-do for each published edition or docket entry that carries what the record removed as unlawful to hold, or by a
+ *  court's order, to the owners, naming the ground and the day and nothing else of the document removed. It offers
+ *  `beforeDeletion`, leaves by `deleteForCause` or by the general "resolve", since the edition may rightly stay under
+ *  an order that does not reach it. On the confidential ground nothing is said: what was published is public. */
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
+// canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
+// canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:ngdkqw — What has already crossed stays crossed
+// canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+export declare const DOCKET_ITEMS: readonly [
+  ItemKind<SubmissionWaitsCode>,
+  ItemKind<DocketOwesCode>,
+  ItemKind<PlacingStoppedCode>,
+  ItemKind<PublishedCitationCode>,
+  ItemKind<StillPublishedCode>,
+];
+
+// ---- removing what may not be held ----
+
+/** Something held here that may be expunged: all that a filing states and stated, and every reason given on it; the
+ *  note of a mark of pressure; or a suggestion. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type ExpungedPlace =
+  | { readonly at: "filing"; readonly filing: string }
+  | { readonly at: "pressure"; readonly filing: string }
+  | { readonly at: "suggestion"; readonly suggestion: string };
+/** Nothing is held at a place named, or the call may not see it. */
+export type NothingThere = "nothing_there";
+/** No active profile lists a lawful demand of the kind named. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type DemandKindUnlisted = "demand_kind_unlisted";
+/** Takes what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground, by whom
+ *  and when. A filing keeps its id, its case and how it stood. It reaches the team's record alone, never the public
+ *  docket, and not the document, which `intake/capture` expunges: where one is removed there that a public entry still
+ *  carries, the owners are told (`DOCKET_ITEMS`). It answers the inbox items that still hold the same words, which
+ *  `intake/sources` expunges. Under a litigation hold the confidential ground waits, and the other three go on. Rung:
+ *  irreversible. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+export declare const expungeFromDocket: Op<
+  {
+    readonly places: readonly ExpungedPlace[];
+    readonly ground: AsData<ExpungeGround>;
+    readonly reason: string;
+  },
+  { readonly stillInInbox: readonly InboxId[] },
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | NothingThere
+  | GroundIncomplete
+  | DemandKindUnlisted
+  | HoldInPlace
+  | HoldUnknown
+  | TextMalformed,
+  "authored"
+>;
+
+// ---- for the packages above ----
+
+/** A position in a feed of the docket's. Positions only increase. */
+export type DocketPosition = Branded<number, "DocketPosition">;
+
+/** Something done here that others act on: a filing contests an edition, or no longer does, having been restated or
+ *  taken back; or a filing is marked as pressure, or no longer is. With the case, its project, the edition and the
+ *  filing. It names no member. */
+// canon:3r4djs — How responses are found and placed after publication
+// canon:2ch1t7 — Pressure is evidence
+export type DocketMoved = {
+  readonly position: DocketPosition;
+  readonly at: Instant;
+  readonly case: Id<"CASE">;
+  readonly edition: number;
+  readonly project: Id<string>;
+  readonly filing: FilingId;
+} & (
+  | { readonly happened: "contests"; readonly stands: boolean }
+  | { readonly happened: "pressure"; readonly kind: PressureKind | null }
+);
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what was done since, in
+ *  order: by it `slice/understanding` raises the edition's findings for re-evaluation, and the package that keeps
+ *  litigation holds offers one. What an entry does in public, a withdrawal above all, is in the published record's own
+ *  feed. Internal: it applies no sight. */
+// canon:3r4djs — How responses are found and placed after publication
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+export declare const docketMovedAfter: (
+  docket: Docket,
+  after: DocketPosition | null,
+  limit: number,
+) => { readonly moved: readonly DocketMoved[]; readonly next: DocketPosition | null };
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what was expunged here,
+ *  and what was deleted from the published record, while a litigation hold covered it or could not be asked, in order,
+ *  for the package that keeps the holds. Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export declare const docketExpungedUnderHold: (
+  docket: Docket,
+  after: DocketPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly {
+    readonly position: DocketPosition;
+    readonly what: { readonly filing: FilingId } | { readonly placing: PlacingId };
+    readonly ground: ExpungeGround["ground"];
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly hold: "in_place" | "unknown";
+  }[];
+  readonly next: DocketPosition | null;
+};
+
+/** Takes the handle, and returns the published lane of the timeline (`registerTimelineSource`, under the name
+ *  `published`), in "what we did": each edition published of a case with a finding whose question, which the call may
+ *  see, is about something asked for; and each entry on such a case's public docket, on its day and, for one that lists
+ *  a response, on the day that came. An entry an order withholds, or that was deleted, is its number and day alone. It
+ *  gives nothing of the team's own shelf, and no item is evidence. */
+// canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
+// canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
+// canon:3f6drk — A docket entry never makes anything evidence
+export declare const publishedLane: (docket: Docket) => TimelineSource;
