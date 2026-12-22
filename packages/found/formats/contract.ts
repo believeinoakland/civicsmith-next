@@ -612,12 +612,16 @@ export type UnreadCode =
   | "part-partly-decoded"
   /** A part that may hold text and that this package does not open: a chart, a diagram, an embedded object. */
   | "part-not-opened"
-  /** A tag longer than `limit.xml.tag`, read as no markup; `count` is how many. */
+  /** A tag longer than `limit.xml.tag`, read as no markup; or, in a web page, by its first characters to that limit, so
+   * that a role, class or id after them did not tell whether it is furniture. `count` is how many. */
   | "tag-over-limit"
   /** Markup that never closes, or a part cut short; what stands before it was read, less the one cell, string, note or
    * shape it is cut in, which is not whole. In a delimited file, a quote that never closes: it was read as text that opens
    * nothing, `at` the row it is in. */
   | "markup-unterminated"
+  /** A web page of more tags and texts than are judged: it was read whole, its menus, banners and other furniture among
+   * its units. */
+  | "furniture-kept"
   /** A place whose only content is a picture, a field such as a slide's number aside; its text, if it has any, is
    * unread. */
   | "picture-unread"
@@ -678,7 +682,8 @@ export type DocumentOptions = { readonly charset?: string | null; readonly yield
 declare const unitsCursorBrand: unique symbol;
 /** Where the next piece of a document begins: a text of at most 2,000 characters a caller stores and hands back, and
  * reads nothing in. It holds the place in the file and what a reader must know there (an open quote, the grain of the
- * lines, the numbers reached), so a later piece reads its own bytes and not the file from its start. */
+ * lines, the numbers reached), so a later piece reads its own bytes and not the file from its start. What of a web page
+ * is its content is told by the whole of it, so a page opened again is gone over once more before its first piece. */
 export type UnitsCursor = string & { readonly [unitsCursorBrand]: true };
 
 /** The most one piece answers: units, and bytes of their text in UTF-8. Each absent is its ceiling in
@@ -687,8 +692,10 @@ export type UnitsCursor = string & { readonly [unitsCursorBrand]: true };
 export type PieceBudget = { readonly units?: number; readonly bytes?: number };
 
 /** What only the end of a document tells: its paragraphs, where the format counts them; the rows of a delimited file,
- * empty ones included; its words; the words of a web page's furniture, which are in no unit; and a delimited file's
- * dialect over all its windows and fields, for no other format. */
+ * empty ones included; its words; the words of a web page's furniture, which are in no unit; a delimited file's
+ * dialect over all its windows and fields, for no other format; and, for a plain text, JSON, XML and a web page, how the
+ * whole of it was decoded. The head tells that of the first window alone: a text that is ASCII so far, with nothing
+ * stating its encoding, is judged where it first is not. */
 export type DocumentTotals = {
   readonly paragraphs: number | null;
   readonly rows: number | null;
@@ -696,6 +703,7 @@ export type DocumentTotals = {
   readonly setAside: number;
   // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
   readonly dialect?: Dialect;
+  readonly encoding?: TextEncodingRead;
 };
 
 /** A piece of a document: its next units, in document order, the parts outside the body after the body and a slide's
@@ -723,8 +731,9 @@ export type TextEncodingRead = {
 
 /**
  * What is known of a document as it opens, before any unit is read: its format and variant; its title (a file's own
- * property, a web page's `<title>` or else its first heading, at most 200 characters; `null` for none); a delimited
- * file's dialect as its first window gives it, no field read yet (the whole file's is in its totals); how a text was decoded (`null` for a container, whose parts each state their own); and `head`, the
+ * property, a web page's `<title>` or else its first heading, within its first window, at most 200 characters; `null`
+ * for none); a delimited file's dialect as its first window gives it, no field read yet (the whole file's is in its
+ * totals); how a text was decoded (`null` for a container, whose parts each state their own); and `head`, the
  * decoded text of a text format's first window with its markup, which a recognizer of web pages is given (`null` for a
  * container and a delimited file).
  */
@@ -770,6 +779,10 @@ export interface OpenedDocument {
  *   less what a program puts in as it prints. A delimited file is one sheet named `csv`.
  * - `html`: the visible text of the page's `main`, else its `article`, else the page, with its furniture set aside.
  *   A script, a style, a template and a comment are no text; an unresolved template token is no passage.
+ *   A page of more than two million tags and texts is read whole, its furniture with it, and says so. Text that the
+ *   page hides by an attribute or a style is read as the rest and not told apart: whether it shows is its styles' and
+ *   its program's to say, and neither is run. A character reference by a name that is none of HTML 4's, `apos` or a
+ *   fraction's is left as written.
  * - `text`, `json`, `xml`: paragraphs between blank lines; or, where the text has none, its non-empty lines.
  */
 // canon:ggpyge — Every format entry answers the same questions
@@ -778,6 +791,7 @@ export interface OpenedDocument {
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
 // canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
 // canon:6zw72x — A document has three kinds of region: evidentiary, presentational and mechanical
+// canon:ctbwte — A paragraph of a captured web page is an indexed unit and can be cited
 // canon:m7p351 — A spreadsheet's date cells are read as dates, with the stored number kept beside
 export const openDocument: (
   source: Source,

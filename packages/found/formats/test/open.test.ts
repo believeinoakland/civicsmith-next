@@ -95,19 +95,6 @@ test("bytes that are not the format asked for are refused, with what they are", 
   }
 });
 
-// The formats the registry knows and this package has no reader for.
-const ABSENT: readonly C.DocumentFormat[] = ["html", "text", "json", "xml"];
-
-test("a format whose reader is not there is refused by code, never answered as an empty document", async () => {
-  for (const format of ABSENT) {
-    const bytes = fileOf(format);
-    assert.deepEqual(await C.openDocument(bytes, format), refusal("reader-absent", format));
-    const source = served(bytes);
-    assert.deepEqual(await C.openDocument(source, format), refusal("reader-absent", format));
-    if (isOffice(format)) assert.ok(source.asked.length > 0);
-  }
-});
-
 // ---- the document opened, whatever its reader ----
 
 const structure = async (): Promise<C.DocumentStructure> => assert.fail();
