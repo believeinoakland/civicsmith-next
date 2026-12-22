@@ -8,6 +8,7 @@ import {
   createOps,
   registerClassResolver,
   registerSightProducer,
+  type SessionId,
 } from "../contract.ts";
 import {
   actor,
@@ -143,5 +144,18 @@ test("a sight whose skeleton or whose kept-away projects share one with what it 
     value(registerClassResolver(ops, resolve));
     value(registerSightProducer(ops, () => ({ ok: true, value: sight })));
     await assert.rejects(admitCaller(ops, "session-ann"), TypeError, JSON.stringify(sight));
+  }
+});
+
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
+test("a member said to be away and signed in at once, or away in a class that is no member's, is a defect and throws", async () => {
+  for (const wrong of [
+    { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId, away: true },
+    { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null, away: true },
+  ] as const) {
+    const ops = createOps<ResolverCode, ProducerCode>(testClock());
+    value(registerClassResolver(ops, async () => ({ ok: true, value: wrong })));
+    value(registerSightProducer(ops, produce));
+    await assert.rejects(admitCaller(ops, "any"), TypeError, wrong.class);
   }
 });

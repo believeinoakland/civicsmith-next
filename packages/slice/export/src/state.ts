@@ -91,11 +91,11 @@ export class ExportState {
 }
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-function statedAs(scope: Scope, { owner, table, exportClass, key, derivedFrom }: ExportedTable): TableStated {
+function statedAs(scope: Scope, { owner, table, exportClass, step, key, derivedFrom }: ExportedTable): TableStated {
   const place = { scope, owner, table };
   if (exportClass === "never") return { ...place, carried: "none", class: exportClass };
   if (derivedFrom.length > 0) return { ...place, carried: "rule", class: exportClass, derivedFrom };
-  return { ...place, carried: "rows", class: exportClass, key };
+  return { ...place, carried: "rows", class: exportClass, step, key };
 }
 
 function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?: string }>): readonly Row[] {

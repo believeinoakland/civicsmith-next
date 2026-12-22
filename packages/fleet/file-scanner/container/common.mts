@@ -94,6 +94,18 @@ export function serve(port: number, routes: Routes, host = "0.0.0.0"): Promise<S
   return new Promise((resolve) => server.listen(port, host, () => resolve(server)));
 }
 
+/** Runs an image's server as the container's program, until the platform tells it to stop. */
+// canon:sppjdb — The ten fleet members: what each does, what it reads, and how it runs
+export async function runImage(start: (port: number) => Promise<Server>): Promise<void> {
+  const server = await start(Number(process.env.PORT ?? 8080));
+  // The platform puts a container to sleep, or replaces it, by this signal, which the first process of a container
+  // ignores unless it listens for it. An answer under way is finished first, and its connection not kept for another.
+  process.on("SIGTERM", () => {
+    server.keepAliveTimeout = 1;
+    server.close(() => process.exit(0));
+  });
+}
+
 /** Looks for any of `needles` in bytes handed over piece by piece, one split between pieces among them. */
 export function seeker(needles: readonly Buffer[]): (piece: Buffer) => boolean {
   const longest = Math.max(...needles.map((n) => n.length));

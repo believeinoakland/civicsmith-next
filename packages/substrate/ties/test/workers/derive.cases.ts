@@ -1,25 +1,29 @@
 // Connections derived between the documents that resolve to one entity: one per pair, graded by the weaker end's
 // strongest resolution, under a deterministic id; bounded by the pair rule; derived by the scheduler's consumer from
-// entities' feed; derived again by a checker; and a member's choice of the mention on one end.
+// entities' feed; derived again by a checker; a member's choice of the mention on one end; and one connection read from
+// one of its ends.
 import assert from "node:assert/strict";
 import { derivedRelationshipId } from "@civicsmith/kernel-dimension";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { fire } from "@civicsmith/kernel-scheduler";
-import { addIdentifier, resolve } from "@civicsmith/substrate-entities";
+import { addAlias, addIdentifier, markReferencesStale, resolve } from "@civicsmith/substrate-entities";
 import { verifyChain, walk } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   assertConnection,
   chooseMention,
+  connectionFrom,
   connectionKinds,
   connectionsOf,
   derivationsMade,
   deriveThrough,
   editSystemRule,
+  type Mention,
   PAIRS_DEFAULT,
   PAIRS_MAX,
+  withdrawConnection,
 } from "../../contract.ts";
-import { act, capture, entity, ref, refusedWith, value, type World, world } from "./support.ts";
+import { act, capture, entity, onPage, ref, refusedWith, UNCHECKED, value, type World, world } from "./support.ts";
 
 const AT = "2026-12-21T10:00:00Z" as Instant;
 
@@ -433,4 +437,190 @@ export const Cases = casesObject({
         "connection_unknown",
       );
     },
+
+  // canon:zgzxbd — A connection points at the specific mention in each document that established it
+  // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
+  // canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
+  "one connection read from one end tells its mentions: whose is on point, its place, a choice that lapsed, and the others":
+    async (state) => {
+      const w = await world(state);
+      const person = await pat(w);
+      const a = await naming(w, ["C12345", "Pat Lee", "PAT LEE"]);
+      const b = await naming(w, ["C12345"]);
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      const listed = async () =>
+        value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items[0] ?? assert.fail("none");
+      const { id: held } = await listed();
+      const from = (end: string, ctx = w.ctx.ann) => value(connectionFrom(w.ties, ctx, held, end));
+      const at = (end: string) => from(end).mentions ?? assert.fail("a derived connection has mentions");
+      const said = (one: Mention) => [one.reference.text, one.place, one.grade.letter];
+      const place = (page: number) => onPage(a, page).extent;
+      const other = at(b);
+      assert.deepEqual([other.by, other.lapsed, other.others, other.more], ["machine", null, [], false]);
+      const machine = at(a);
+      assert.deepEqual([machine.by, said(machine.onPoint)], ["machine", ["C12345", place(0), "A"]]);
+      assert.deepEqual(machine.machine, machine.onPoint);
+      const rest = [
+        ["Pat Lee", place(1), "C"],
+        ["PAT LEE", place(2), "C"],
+      ];
+      assert.deepEqual(machine.others.map(said).sort(), rest.sort());
+      assert.deepEqual(from(a).connection, await listed());
+      assert.deepEqual(from(a, w.ctx.scheduler).mentions, machine, "any caller may ask");
+
+      const end = from(a).end;
+      const choice = { connection: held, end, reference: ref(a, "Pat Lee", 1) };
+      value(await act(w, chooseMention, choice));
+      const chosen = at(a);
+      assert.deepEqual([chosen.by, said(chosen.onPoint)], ["member", ["Pat Lee", place(1), "C"]]);
+      assert.deepEqual(said(chosen.machine), ["C12345", place(0), "A"], "the machine's is kept beside it");
+      assert.deepEqual(chosen.others.map((one) => one.reference.text).sort(), ["C12345", "PAT LEE"]);
+      assert.deepEqual([from(b).connection.grade, at(b).by], [C, "machine"], "a choice is made for one end");
+
+      const gone = { document: a, references: [ref(a, "Pat Lee", 1)] };
+      value(await act(w, markReferencesStale, gone));
+      const lapsed = at(a);
+      assert.deepEqual([lapsed.by, said(lapsed.onPoint)], ["machine", ["C12345", place(0), "A"]]);
+      assert.deepEqual(lapsed.lapsed, ref(a, "Pat Lee", 1));
+      assert.deepEqual(
+        lapsed.others.map((one) => one.reference.text),
+        ["PAT LEE"],
+        "the same words elsewhere are not taken for it, and what no reading gives now is no other mention",
+      );
+      assert.deepEqual([(await listed()).grade, from(a).connection.grade], [A, A]);
+      refusedWith(await act(w, chooseMention, choice), "mention_unknown");
+      value(await act(w, resolve, { document: a, references: gone.references }));
+      assert.deepEqual([at(a).by, at(a).lapsed, (await listed()).grade], ["member", null, C], "read there again");
+
+      value(await act(w, markReferencesStale, { document: a, references: [ref(a, "C12345", 0)] }));
+      assert.ok(at(a).machine.stale !== undefined, "the machine's says that no reading gives it now");
+    },
+
+  // canon:r5ex3z — Grade is improvable
+  // canon:6vkgsg — Where the mention cannot be placed or the machine would choose among several, the portion's connection grade is undetermined
+  "a chosen mention counts at the grade it holds now, and one read of the document as a whole has no place": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const person = await pat(w);
+    const a = await naming(w, ["C12345"]);
+    await naming(w, ["C12345"]);
+    const extent = { kind: "document", ref: "the whole document" };
+    const whole = { ...ref(a, "Pat Lee", 0, "roll:7"), passage: { document: a, extent } };
+    value(await act(w, resolve, { document: a, references: [whole] }));
+    value(await act(w, deriveThrough, { entity: person, bound: null }));
+    const [held] = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items;
+    assert.ok(held !== undefined);
+    const { end } = value(connectionFrom(w.ties, w.ctx.ann, held.id, a));
+    value(await act(w, chooseMention, { connection: held.id, end, reference: whole }));
+    const read = () => value(connectionFrom(w.ties, w.ctx.ann, held.id, a));
+    assert.deepEqual([read().mentions?.onPoint.place, read().connection.grade], [null, C]);
+    value(await act(w, addAlias, { entity: person, alias: "roll:7" }));
+    value(await act(w, resolve, { document: a, references: [whole] }));
+    assert.equal(read().connection.grade.letter, "B");
+    assert.equal(read().mentions?.onPoint.grade.letter, "B");
+  },
+
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  "a connection is read from an end it has, where the call sees all of it; one that rests on no mention says so":
+    async (state) => {
+      const w = await world(state);
+      const person = await pat(w);
+      const [a, hidden] = [await naming(w, ["C12345"]), await naming(w, ["Pat Lee"], true)];
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      const [derived] = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items;
+      assert.ok(derived !== undefined);
+      const from = (id: string, end: string, ctx = w.ctx.ann) => connectionFrom(w.ties, ctx, id, end);
+      value(from(derived.id, a));
+      refusedWith(from(derived.id, a, w.ctx.bo), "connection_unknown");
+      refusedWith(from(derived.id, hidden, w.ctx.bo), "connection_unknown");
+      refusedWith(from(derived.id, person), "connection_unknown");
+      refusedWith(from("tie-404", a), "connection_unknown");
+      const target = capture(w);
+      const linking = capture(w, { links: [target] });
+      const link = `links_to:${linking}>${target}`;
+      const read = value(from(link, target));
+      assert.deepEqual([read.connection.kind, read.end, read.mentions], ["source_link", "to", null]);
+      assert.deepEqual(
+        [value(from(link, linking)).connection, value(from(link, linking)).end],
+        [read.connection, "from"],
+      );
+      const secret = capture(w, { links: [target], hidden: true });
+      value(from(`links_to:${secret}>${target}`, target));
+      refusedWith(from(`links_to:${secret}>${target}`, target, w.ctx.bo), "connection_unknown");
+      for (const other of [`${target}>${linking}`, `>${target}`, `${target}>`, `${target}>${target}`, target])
+        refusedWith(from(`links_to:${other}`, target), "connection_unknown");
+      refusedWith(from(link, a), "connection_unknown");
+      const args = { from: a, to: person, nature: "referential", basis: "I was told so." };
+      const asserted = value(await act(w, assertConnection, args)).written;
+      const said = value(from(asserted.id, person));
+      assert.deepEqual([said.connection, said.end, said.mentions], [asserted, "to", null]);
+      value(await act(w, withdrawConnection, { connection: asserted.id, reason: "I was wrong." }));
+      refusedWith(from(asserted.id, person), "connection_unknown");
+    },
+
+  // canon:6vkgsg — Where the mention cannot be placed or the machine would choose among several, the portion's connection grade is undetermined
+  "the other mentions are at most a hundred of those the readings give now, and there are more only where one is left out":
+    async (state) => {
+      const w = await world(state);
+      const person = await pat(w);
+      const a = await naming(w, ["C12345"]);
+      await naming(w, ["C12345"]);
+      const pages = Array.from({ length: 510 }, (_, n) => ref(a, "Pat Lee", n + 1));
+      const [first, rest] = [pages.slice(0, 400), pages.slice(400)];
+      for (const references of [first, rest]) value(await act(w, resolve, { document: a, references }));
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      const [held] = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items;
+      const at = () => {
+        const { mentions } = value(connectionFrom(w.ties, w.ctx.ann, held?.id ?? "", a));
+        return [mentions?.onPoint.reference.text, mentions?.others.length, mentions?.more];
+      };
+      assert.deepEqual(at(), ["C12345", 100, true]);
+      const unread = async (references: readonly unknown[]) =>
+        value(await act(w, markReferencesStale, { document: a, references }));
+      await unread(first);
+      assert.deepEqual(at(), ["C12345", 100, true]);
+      await unread(rest.slice(0, 10));
+      assert.deepEqual(at(), ["C12345", 100, false], "those no reading gives now are not counted");
+      await unread(rest.slice(10));
+      w.clock.advance(1000);
+      value(await act(w, resolve, { document: a, references: [ref(a, "PAT LEE", 600)] }));
+      assert.deepEqual(at(), ["C12345", 1, false], "one read since is not lost behind them");
+    },
+
+  // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  "a mention whose place could not be checked says so, on point and among the others": async (state) => {
+    const w = await world(state);
+    const person = await pat(w);
+    const a = capture(w);
+    w.passages.set(a, "untold");
+    value(await act(w, resolve, { document: a, references: [ref(a, "C12345", 0), ref(a, "Pat Lee", 1)] }));
+    const b = await naming(w, ["C12345"]);
+    value(await act(w, deriveThrough, { entity: person, bound: null }));
+    const [held] = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items;
+    const at = (end: string) => value(connectionFrom(w.ties, w.ctx.ann, held?.id ?? "", end)).mentions;
+    assert.deepEqual([at(a)?.onPoint.unchecked, at(a)?.others[0]?.unchecked], [UNCHECKED, UNCHECKED]);
+    assert.equal(at(b)?.onPoint.unchecked, undefined);
+  },
+
+  // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
+  "the id of an earlier derivation of a connection is unknown once it is derived again on another day": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const person = await pat(w);
+    const [a] = [await naming(w, ["Pat Lee"]), await naming(w, ["Pat Lee"])];
+    const derived = async () => {
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      return value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items[0]?.id ?? "";
+    };
+    const before = await derived();
+    value(connectionFrom(w.ties, w.ctx.ann, before, a));
+    w.clock.advance(86_400_000);
+    value(await act(w, resolve, { document: a, references: [ref(a, "C12345", 1)] }));
+    const after = await derived();
+    assert.notEqual(after, before);
+    value(connectionFrom(w.ties, w.ctx.ann, after, a));
+    refusedWith(connectionFrom(w.ties, w.ctx.ann, before, a), "connection_unknown");
+  },
 });

@@ -116,8 +116,8 @@ export type OtherFiguresReader = (
 export type FileKeyReader = (files: CapturedFiles | DerivedFiles, digest: Sha256Hex) => string;
 
 /** What file safety is given at startup: its store handle; capture's handle, and the captured files as they are, which
- *  no other package is given; the files the system derives (`kernel/store`'s `derived`), where views and copies are
- *  kept; the key of a file; the scanner's client, which answers `scanner-absent` where the team has none; its holds on
+ *  no other package is given; its own space of the files the system derives (`kernel/store`'s `derived`), where views
+ *  and copies are kept; the key of a file; the scanner's client, which answers `scanner-absent` where the team has none; its holds on
  *  ops, the record, the scheduler, the sealed secrets and the catalog of what is put before members, bound with
  *  `FILE_SAFETY_ITEMS`; provenance's handle; the readers of the contribute capability, of active members and of the
  *  figures other packages count (`null` for none); the clock and the randomness. */

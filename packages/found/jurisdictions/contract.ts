@@ -6,6 +6,7 @@ import { combine as combineImpl, governingZone as governingZoneImpl } from "./sr
 import { get as getImpl, list as listImpl } from "./src/held.ts";
 import { rereadDue as rereadDueImpl } from "./src/horizon.ts";
 import { languageWords as languageWordsImpl } from "./src/languages/words.ts";
+import { legislativeSystems as legislativeSystemsImpl } from "./src/legislative.ts";
 import * as lists from "./src/lists.ts";
 import { validate as validateImpl } from "./src/validate.ts";
 
@@ -199,7 +200,7 @@ export interface CombineFault {
 export type ConflictCode =
   /** A form of an id space, an enactment kind's coverage floor, or whether a space's identifiers are published. */
   | "spaces"
-  /** Which system a host and path publish. */
+  /** Which system a host and path publish, or how a legislative system's records are asked for. */
   | "systems"
   /** Whether a host serves many offices' publications or one system's. */
   | "mixed_hosts"
@@ -438,12 +439,24 @@ export const documentWordUses = lists.documentWordUses;
 export type DocumentWordKey = keyof typeof documentWordUses;
 
 /** The kinds of word in a language's shared list: the words of the language itself (month and weekday names, number
- *  words, function words, unit, scale and street words, currency signs), never a place's. Five are phrases, by which a
+ *  words, function words, unit, scale and street words, currency signs and names), never a place's. Five are phrases, by which a
  *  sentence about sources is read: it states a verdict on a source or speaker (`verdict_phrases`), sets how much
  *  support is enough (`threshold_phrases`), says what does not follow (`inference_block_phrases`), asks that something
  *  be checked (`scrutiny_phrases`) or claims a habit (`pattern_phrases`). A phrase found says the plain form is there
  *  and nothing of what was meant; none found says nothing. One sentence may hold several kinds, and which counts first
- *  is the reader's to say. */
+ *  is the reader's to say.
+ *
+ *  Amounts, dates, periods and requirements are read by thirteen more, which were measured on no documents and carry the
+ *  basis `UNMEASURED`: the number words that `numbers` lacks, which its
+ *  other readers were not measured with (`other_numbers`); a power of ten after a number (`magnitudes`); a currency's
+ *  name and its hundredth part's (`currency_words`, `currency_hundredths`); what makes an amount approximate
+ *  (`amount_qualifiers`); what joins the two ends of a range (`range_words`); what follows a day's number ("3rd",
+ *  `ordinal_suffixes`) and joins it to its month (`date_joiners`); what says that somebody shall or must do
+ *  something (`requirement_words`); what opens a range that "and" joins ("between", `range_openers`); and, beside the
+ *  kinds other readers were measured with, the article that stands for one before a magnitude ("a million",
+ *  `other_articles`), abbreviations a sentence does not end at (`other_abbreviations`), and limits before a length of
+ *  time (`other_time_limits`). */
+// canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
 export const languageWordKinds = lists.languageWordKinds;
@@ -457,8 +470,9 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
  *  is against one whole sentence.
  *
  *  The value is a month's or weekday's number (Monday 1), a number word's value, the unit a time word is (`minutes`,
- *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), or the part
- *  of a date a blank stands for (`any`, `day`, `month`, `year`). The basis is the shared list's for a word of the list,
+ *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), the part of a
+ *  date a blank stands for (`any`, `day`, `month`, `year`), the power of ten a magnitude is (2 for a hundred), or the
+ *  sign of the currency a name or a hundredth's name belongs to (`$`, `€`, `£`, `¥`). The basis is the shared list's for a word of the list,
  *  and the profile's for a word a profile adds. */
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
@@ -496,3 +510,41 @@ export type LanguageWordsResult =
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
 export const languageWords: (view: View) => LanguageWordsResult = languageWordsImpl;
+
+/** The programming interfaces of legislative systems that bodies' records are read through, a closed list, each one a
+ *  reader exists for. `legistar_web_api` is the Web API whose addresses `found/readers-civic` reads. */
+export const legislativeInterfaces = lists.legislativeInterfaces;
+/** A legislative system's programming interface. */
+export type LegislativeInterface = (typeof legislativeInterfaces)[number];
+
+/** One identifier scheme a legislative system issues: its key, the kinds of entity it names (`body`, `person`,
+ *  `office`), its id space, and its form there, `null` where the profile names none. */
+export interface IssuedScheme {
+  readonly scheme: string;
+  readonly entityKinds: readonly string[];
+  readonly space: IdSpace;
+  readonly form: string | null;
+}
+
+/** How the bodies of one legislative system are addressed: the system's origin in the profile; the interface that serves
+ *  its records; the name by which that interface knows this publisher among its clients; and the identifier schemes the
+ *  system issues. A body is asked for by its identifier in a scheme whose `entityKinds` hold `body`; where there is none,
+ *  no body of it can be. */
+export interface LegislativeSystem {
+  readonly origin: string;
+  readonly interface: LegislativeInterface;
+  readonly client: string;
+  readonly schemes: readonly IssuedScheme[];
+}
+
+/**
+ * The legislative systems of a view whose bodies' records can be asked for, in the view's order, one for each origin. A
+ * profile says it on an entry of `systems`, as `legislative: {interface, client, basis}`: a client is one part of an
+ * address (letters, digits, `.`, `_`, `-`), and two entries of one origin say the same. An origin whose profiles
+ * disagree is left out, and `combine` reports it. An origin that says nothing is left out too: the client is never
+ * worked out from a host. Never throws.
+ */
+// canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
+// canon:k6ra6a — Identifier schemes are profile data, and a scheme identifier resolves a reference at grade A
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+export const legislativeSystems: (view: View) => readonly LegislativeSystem[] = legislativeSystemsImpl;

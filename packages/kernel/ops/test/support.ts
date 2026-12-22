@@ -69,6 +69,7 @@ export const CREDENTIALS: Readonly<Record<string, ResolvedCaller>> = {
   "ai-ann": { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
   "scheduler-key": { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
   "operator-token": { caller: actor("operator"), class: "operator", actsFor: null, session: null },
+  "away-ann": { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   "sessionless-interface": { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   inactive: { caller: actor("dee"), class: "interface", actsFor: actor("dee"), session: "s-3" as SessionId },
   // A class no contract names yet, as one added later would reach the ops.

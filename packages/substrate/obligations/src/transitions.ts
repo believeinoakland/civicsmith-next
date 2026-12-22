@@ -82,12 +82,13 @@ function lastRecorded(
 async function recordFor(state: ObligationsState, ctx: CallContext, id: string, asOf: Instant): Promise<void> {
   const held = seenHeld(state, ctx, id);
   if (held === null || held.row.withdrawn_at !== null) return;
+  const today = dayOf(state, asOf);
   const derived = await deriveAll(
     state,
     ctx,
     held,
-    windowStart(state, held),
-    dayOf(state, asOf),
+    windowStart(state, held, today),
+    today,
     asOf,
     periodOf(state, ctx, fieldsOf(held)),
     "concerning",

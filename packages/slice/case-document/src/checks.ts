@@ -314,10 +314,17 @@ function couldGive({ settings }: RecipeCalculation, step: Step, made: Calculatio
   return true;
 }
 
-/** Whether a calculation says in words what it works out. */
+/** Whether a calculation says in words what it works out, and how where it has a note of that. */
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
-const saysWhat = ({ question, terms: { counts, population, definition } }: CaseCalculation): boolean =>
-  ![question, counts, population, definition].some((words) => words !== null && blank(words));
+// canon:zwwx4j — A method note states purpose, sources, steps and limitations, each required, and every note is kept
+const saysWhat = ({ question, terms, methodNote }: CaseCalculation): boolean => {
+  const { counts, population, definition } = terms;
+  const note =
+    methodNote === null || typeof methodNote === "string"
+      ? [methodNote]
+      : [methodNote.purpose, methodNote.sources, methodNote.steps, methodNote.limitations];
+  return ![question, counts, population, definition, ...note].some((words) => words !== null && blank(words));
+};
 
 // canon:fp4kz9 — What the case file holds
 function canBeMade(one: CaseCalculation): boolean {

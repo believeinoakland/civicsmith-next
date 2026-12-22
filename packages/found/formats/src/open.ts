@@ -11,10 +11,10 @@ import type {
   OpenedDocument,
   OverLimit,
   PieceBudget,
+  StructureCursor,
   UnitsCursor,
-  UnitsPiece,
 } from "../contract.ts";
-import { readCursor, writeCursor } from "./cursor.ts";
+import { type CursorState, readCursor, writeCursor } from "./cursor.ts";
 import { HEAD_BYTES, readHead, tellCompound, tellContainer } from "./detect.ts";
 import { openDoc } from "./doc/index.ts";
 import { openDocx } from "./docx/index.ts";
@@ -29,6 +29,7 @@ import type { CompoundReader, OfficeReader, TextOpened, TextPiece, TextReader } 
 import { rowOf } from "./registry.ts";
 import { openDelimited, openSheets } from "./rows/index.ts";
 import { containerOf, type FileSource, fileOf, sourceUnreadable } from "./source.ts";
+import { type StructureTaken, structureOf } from "./structure.ts";
 import { openText } from "./text/index.ts";
 import { refused } from "./units.ts";
 import { openXls } from "./xls/index.ts";
@@ -265,24 +266,51 @@ function document(
   reader: Pick<TextOpened, "units" | "structure">,
   markOf: () => Promise<string | null>,
 ): OpenedDocument {
-  const units = async (cursor: UnitsCursor | null, budget?: PieceBudget): Promise<UnitsPiece | DocumentRefusal> => {
-    let state: ReturnType<typeof readCursor> = null;
-    if (cursor !== null) {
+  // A cursor of the units and one of the structure hold states of one form, so each is marked for what it is of.
+  const pieces =
+    <P extends { readonly next: CursorState }, C extends UnitsCursor | StructureCursor>(
+      of: string,
+      ask: (
+        state: CursorState,
+        budget: PieceBudget | undefined,
+      ) => Promise<({ readonly ok: true } & P) | DocumentRefusal>,
+    ) =>
+    async (
+      cursor: C | null,
+      budget?: PieceBudget,
+    ): Promise<({ readonly ok: true } & Omit<P, "next"> & { readonly next: C | null }) | DocumentRefusal> => {
+      let state: CursorState = null;
+      if (cursor !== null) {
+        const mark = await markOf();
+        if (mark === null) return sourceUnreadable;
+        const read = readCursor(`${of} ${mark}`, cursor);
+        if (read === undefined || read === null) return refused("cursor-differs");
+        state = read;
+      }
+      const piece = await ask(state, budget);
+      if (!piece.ok) return piece;
+      if (piece.next === null) return { ...piece, next: null };
       const mark = await markOf();
-      if (mark === null) return sourceUnreadable;
-      state = readCursor(mark, cursor);
-      if (state === undefined || state === null) return refused("cursor-differs");
-    }
-    const piece: TextPiece | DocumentRefusal = await reader.units(state, budget);
-    if (!piece.ok) return piece;
-    if (piece.next === null) return { ...piece, next: null };
-    const mark = await markOf();
-    return mark === null ? sourceUnreadable : { ...piece, next: writeCursor(mark, piece.next) };
+      return mark === null ? sourceUnreadable : { ...piece, next: writeCursor<C>(`${of} ${mark}`, piece.next) };
+    };
+  const units = pieces<Omit<TextPiece, "ok">, UnitsCursor>("units", reader.units.bind(reader));
+  const beside = structureOf(reader.structure.bind(reader));
+  const structurePiece = pieces<Omit<StructureTaken, "ok">, StructureCursor>("structure", beside.piece);
+  // A reading keeps what it is at for the piece after it, and one alone may take all the memory there is: so of two
+  // asked for at once, the second begins when the first has ended.
+  // canon:pwc60v — A Worker has a 128 MB memory ceiling
+  let turn: Promise<void> = Promise.resolve();
+  const inTurn = <T>(read: () => Promise<T | DocumentRefusal>): Promise<T | DocumentRefusal> => {
+    const mine = turn.then(() => answered(read));
+    // Its answer is not kept for the one after it.
+    turn = mine.then(() => {});
+    return mine;
   };
   return {
     ok: true,
     head,
-    units: (cursor, budget) => answered(() => units(cursor, budget)),
-    structure: () => answered(() => reader.structure()),
+    units: (cursor, budget) => inTurn(() => units(cursor, budget)),
+    structurePiece: (cursor, budget) => inTurn(() => structurePiece(cursor, budget)),
+    structure: () => inTurn(beside.whole),
   };
 }

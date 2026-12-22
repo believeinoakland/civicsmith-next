@@ -209,6 +209,7 @@ export const oaklandAlameda: Profile = {
       name: "Legistar, the City of Oakland's legislative record",
       hosts: ["webapi.legistar.com"],
       path: { re: R`^\/v1\/oakland(\/|$)`, flags: "i" },
+      legislative: { interface: "legistar_web_api", client: "oakland", basis: "NOT_YET_REREAD" },
       basis: "NOT_YET_REREAD",
     },
 

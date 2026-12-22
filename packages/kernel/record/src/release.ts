@@ -81,7 +81,7 @@ export function releaseRestriction(
   BundleUnknown | TypeNotOwned | ReasonMissing | ReleaseUnrestricted | ReleaseNotOwner | ProjectsUnreadable
 > {
   const hold = Hold.of(given);
-  const reach = writeReach(hold, tx);
+  const reach = writeReach(hold, tx, ctx);
   const live = liveOf(hold, reach, ctx, release.bundle);
   if (live === null) return refuse("bundle_unknown");
   if (!hold.pkg.types.has(live.row.type)) return refuse("type_not_owned");

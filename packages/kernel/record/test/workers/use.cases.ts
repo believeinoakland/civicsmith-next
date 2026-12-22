@@ -7,6 +7,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type HeldBundle,
   heldAndVisible,
+  type PassageReader,
   type PassageRef,
   type Promoted,
   readBundle,
@@ -154,6 +155,39 @@ export const Cases = casesObject({
     const cited = value(await readPassage(w.notes, w.ctx.ann, whole(first.bundle), first.version));
     assert.deepEqual([cited.holds, cited.newer], [true, newer(second, null)]);
   },
+
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  // canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
+  "a document its reader says cannot be cited is refused with why, still naming a newer one; a newer one is named unjudged":
+    async (s) => {
+      const w = await world(s);
+      const answers = new Map<string, unknown>();
+      value(registerPassageReader(w.record, (at) => (answers.get(at.document) ?? INSIDE) as ReturnType<PassageReader>));
+      value(registerUseReader(w.record, () => RELEASED));
+      const { first, second } = recaptured(w);
+      for (const [answer, why] of [
+        [{ citable: false, why: "not_citable_yet" }, "not_citable_yet"],
+        [Promise.resolve({ citable: false, why: "observation_withdrawn" }), "observation_withdrawn"],
+        [{ citable: false, why: "a reason nobody listed" }, "not_citable_yet"],
+        [{ citable: false }, "not_citable_yet"],
+      ] as const) {
+        answers.set(first.bundle, answer);
+        for (const version of [null, first.version]) {
+          assert.deepEqual(await readPassage(w.notes, w.ctx.ann, whole(first.bundle), version), {
+            ok: false,
+            code: "document_not_in_use",
+            heldFor: why,
+            newer: newer(second, true),
+            historyRead: true,
+          });
+        }
+      }
+      assert.equal(seen(w, first.bundle).inUse, true, "the file itself is released");
+      answers.set(second.bundle, { citable: false, why: "not_citable_yet" });
+      answers.set(first.bundle, INSIDE);
+      const read = value(await readPassage(w.notes, w.ctx.ann, whole(first.bundle), null));
+      assert.deepEqual([read.holds, read.newer], [true, newer(second, null)]);
+    },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "a document the caller may not see reads as an unknown passage, and its use is not asked": async (s) => {

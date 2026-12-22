@@ -1,8 +1,9 @@
 // The words of English shared by every profile written in it: the language itself, never a place. Each entry is a
 // pattern a reader composes into its own (its flags apply where it is tested alone), and, for the kinds that carry
 // one, its value. The words are those the readers of civic documents were measured with, over the documents of the
-// first profile's jurisdictions and the captured corpora held as the readers' fixtures; a profile adds what its own
-// documents print beside them.
+// first profile's jurisdictions and the captured corpora held as the readers' fixtures, but for the kinds in
+// `unmeasured`, which are general English that was measured on nothing and say so; a profile adds what its own documents
+// print beside them.
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
 import type { LanguageWord, LanguageWordKind } from "../../contract.ts";
@@ -11,15 +12,31 @@ import { enPhrases } from "./en-phrases.ts";
 
 const R = String.raw;
 
-/** The shared list of English words, by kind, with its one basis: a shipped list whose sources (the documents it was
- *  measured on) have not yet been read again, which every word of it carries. */
+/** The shared list of English words, by kind. Its basis is that of a shipped list whose sources (the documents it was
+ *  measured on) have not yet been read again, which every word carries but those of the `unmeasured` kinds. */
 export const en: {
   readonly language: string;
   readonly basis: string;
+  readonly unmeasured: readonly LanguageWordKind[];
   readonly words: Readonly<Record<LanguageWordKind, readonly Omit<LanguageWord, "basis">[]>>;
 } = {
   language: "en",
   basis: notYetReread,
+  unmeasured: [
+    "other_numbers",
+    "magnitudes",
+    "currency_words",
+    "currency_hundredths",
+    "amount_qualifiers",
+    "range_words",
+    "ordinal_suffixes",
+    "date_joiners",
+    "requirement_words",
+    "other_articles",
+    "other_abbreviations",
+    "other_time_limits",
+    "range_openers",
+  ],
   words: {
     months: [
       { pattern: { re: R`January` }, value: 1 },
@@ -470,6 +487,119 @@ export const en: {
       { pattern: { re: R`MMM?` }, value: "month" },
       { pattern: { re: R`YY(?:YY)?` }, value: "year" },
     ],
+    // The number words that `numbers` lacks: a policy's time limits are read by that list as it was measured.
+    other_numbers: [
+      { pattern: { re: R`thirteen` }, value: 13 },
+      { pattern: { re: R`fourteen` }, value: 14 },
+      { pattern: { re: R`sixteen` }, value: 16 },
+      { pattern: { re: R`seventeen` }, value: 17 },
+      { pattern: { re: R`eighteen` }, value: 18 },
+      { pattern: { re: R`nineteen` }, value: 19 },
+      { pattern: { re: R`fifty` }, value: 50 },
+      { pattern: { re: R`seventy` }, value: 70 },
+      { pattern: { re: R`eighty` }, value: 80 },
+    ],
+    magnitudes: [
+      { pattern: { re: R`hundred` }, value: 2 },
+      { pattern: { re: R`thousands?` }, value: 3 },
+      { pattern: { re: R`millions?` }, value: 6 },
+      { pattern: { re: R`billions?` }, value: 9 },
+      { pattern: { re: R`trillions?` }, value: 12 },
+      { pattern: { re: R`K` }, value: 3 },
+      { pattern: { re: R`MM?` }, value: 6 },
+      { pattern: { re: R`BN?` }, value: 9 },
+    ],
+    currency_words: [
+      { pattern: { re: R`(?:U\.?S\.?\s+)?dollars?` }, value: "$" },
+      { pattern: { re: R`US\$` }, value: "$" },
+    ],
+    currency_hundredths: [{ pattern: { re: R`cents?` }, value: "$" }],
+    // Those `found/calc` reads as making a figure approximate; "at least" and "up to" are limits, and stay outside one.
+    amount_qualifiers: [
+      { pattern: { re: R`about` } },
+      { pattern: { re: R`approximately` } },
+      { pattern: { re: R`approx\.` } },
+      { pattern: { re: R`nearly` } },
+      // Not the end of a verb: what is handed over, carried over or left over is no more than itself.
+      {
+        pattern: {
+          re: R`(?<!\b(?:hand(?:s|ed|ing)?|carr(?:y|ies|ied|ying)|turn(?:s|ed|ing)?|roll(?:s|ed|ing)?|transfer(?:s|red|ring)?|sign(?:s|ed|ing)?|t(?:ake|akes|ook|aken|aking)|br(?:ing|ings|ought|inging)|left)[ \t]+)over`,
+        },
+      },
+    ],
+    range_words: [{ pattern: { re: R`to` } }],
+    ordinal_suffixes: [
+      { pattern: { re: R`st` } },
+      { pattern: { re: R`nd` } },
+      { pattern: { re: R`rd` } },
+      { pattern: { re: R`th` } },
+    ],
+    date_joiners: [{ pattern: { re: R`(?:day\s+)?of` } }],
+    // "Not required to" lays nothing on anybody, nor does "is never", "is not legally" or "shall not be" required to, or
+    // "no applicant is"; "not only required to" does.
+    requirement_words: [
+      { pattern: { re: R`shall(?!\s+not\s+be\s+(?:(?!only\b)[a-z]+\s+)?(?:required|obligated)\b)` } },
+      { pattern: { re: R`must(?!\s+not\s+be\s+(?:(?!only\b)[a-z]+\s+)?(?:required|obligated)\b)` } },
+      {
+        pattern: {
+          re: R`(?<!(?:\b(?:not|never|nor|nobody\s+is|in\s+no\s+(?:way|case|event))|n['\u2019]t|\bno\s+[a-z]+\s+(?:is|are|was|were|be))(?:\s+(?:be|been|otherwise|yet|(?!only\b)[a-z]+ly|in\s+any\s+way)){0,2}\s+)(?:required|obligated)\s+to`,
+        },
+      },
+    ],
+    // One of something, where a magnitude follows: "a million". Half of one is not one.
+    other_articles: [{ pattern: { re: R`(?<!\b(?:half|(?:quarter|third|tenth)[ \t]+of)[ \t]+)an?` } }],
+    // The abbreviations that `abbreviations` lacks: a law's sections are read by that list as it was measured.
+    other_abbreviations: [
+      { pattern: { re: R`approx` } },
+      { pattern: { re: R`Ord` } },
+      { pattern: { re: R`Res` } },
+      { pattern: { re: R`Reg` } },
+      { pattern: { re: R`Art` } },
+      { pattern: { re: R`Sec` } },
+      { pattern: { re: R`Ch` } },
+      { pattern: { re: R`Div` } },
+      { pattern: { re: R`Gov` } },
+      { pattern: { re: R`Dept` } },
+      { pattern: { re: R`Cal` } },
+      { pattern: { re: R`Co` } },
+      { pattern: { re: R`Corp` } },
+      { pattern: { re: R`Ltd` } },
+      { pattern: { re: R`Mrs` } },
+      { pattern: { re: R`Jr` } },
+      { pattern: { re: R`Sr` } },
+      { pattern: { re: R`Hon` } },
+      { pattern: { re: R`Prof` } },
+      { pattern: { re: R`Rev` } },
+      { pattern: { re: R`Sen` } },
+      { pattern: { re: R`Rep` } },
+      { pattern: { re: R`Gen` } },
+      { pattern: { re: R`Lt` } },
+      { pattern: { re: R`Sgt` } },
+      { pattern: { re: R`Capt` } },
+      { pattern: { re: R`Ave` } },
+      { pattern: { re: R`Blvd` } },
+      { pattern: { re: R`Rd` } },
+      { pattern: { re: R`Ln` } },
+      { pattern: { re: R`Ct` } },
+      { pattern: { re: R`Pkwy` } },
+      { pattern: { re: R`Hwy` } },
+      { pattern: { re: R`Ste` } },
+      { pattern: { re: R`Rm` } },
+      { pattern: { re: R`Apt` } },
+      { pattern: { re: R`Bldg` } },
+      { pattern: { re: R`[ap]\.m` } },
+    ],
+    // The limits that `time_limits` lacks: a policy's are read by that list as it was measured.
+    other_time_limits: [
+      { pattern: { re: R`within[ \t]+(?:any|each)` } },
+      { pattern: { re: R`not?[ \t]+(?:more|less|fewer|earlier|sooner)[ \t]+than` } },
+      { pattern: { re: R`not[ \t]+exceeding` } },
+      { pattern: { re: R`(?:more|less|fewer)[ \t]+than` } },
+      { pattern: { re: R`at[ \t]+most` } },
+      { pattern: { re: R`up[ \t]+to` } },
+      { pattern: { re: R`(?:minimum|maximum)[ \t]+of` } },
+    ],
+    range_openers: [{ pattern: { re: R`between` } }],
     ...enPhrases,
   },
 };

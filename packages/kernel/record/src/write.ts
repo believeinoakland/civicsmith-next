@@ -125,11 +125,14 @@ const RECORD_WRITTEN: readonly string[] = [
 
 // ---- reaching the record ----
 
-/** The reach of a write: the hold's place, through the caller's transaction joined with the record's handle there. */
+/** The reach of a write: the hold's place, through the caller's transaction joined with the record's handle there. A
+ *  write under the context of a member who is away is the calling package's defect, and throws. */
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
 // canon:qhey1v — The record's kernel promises a commit and an outbox, not a product-wide transaction
-export function writeReach(hold: Hold, tx: Transaction): Reach {
+export function writeReach(hold: Hold, tx: Transaction, ctx: CallContext): Reach {
   hold.kernel.serve();
+  if (ctx.away) throw new TypeError("record: nothing is written in a call made for a member who is away");
   const place = hold.writePlace;
   return { ...place, tx: joinTransaction(tx, place.store) };
 }
@@ -1180,7 +1183,7 @@ export function promote(
   write: Promotion,
 ): Outcome<Promoted | Diverged, PromoteCode, PromoteDetail> {
   const hold = Hold.of(given);
-  const reach = writeReach(hold, tx);
+  const reach = writeReach(hold, tx, ctx);
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
   const judged = prepare(hold, reach, false, ctx, write, at, null);
   if (!judged.ok) return judged;

@@ -46,7 +46,7 @@ const record =
 const PLACE = { scope: isScope, owner, table };
 
 const STATED: readonly Judge[] = [
-  record({ ...PLACE, carried: only("rows"), class: travels, key: list(text) }),
+  record({ ...PLACE, carried: only("rows"), class: travels, step: count, key: list(text) }),
   record({ ...PLACE, carried: only("rule"), class: travels, derivedFrom: list(text) }),
   record({ ...PLACE, carried: only("none"), class: only("never") }),
 ];
@@ -103,6 +103,7 @@ const MANIFEST = record({
   began: instant,
   made: instant,
   tables: list(isStated),
+  ids: list(record({ prefix: text, year: count, from: (value) => count(value) && value !== 0 })),
   counts: COUNTS,
   parts: list(record({ entries: count, fingerprint: digest })),
 });
@@ -142,4 +143,5 @@ export const isMarker = record({
   by: (value) => typeof value === "string" && value !== "",
   at: instant,
   exportClass: travels,
+  project: (value) => value === null || (typeof value === "string" && value !== ""),
 });

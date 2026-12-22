@@ -62,6 +62,7 @@ export type Story = {
   /** Where each paragraph ends, in order. */
   readonly ends: ArrayLike<number>;
   readonly tables: readonly TableRead[];
+  readonly tableCount: number;
   readonly changes: readonly Change[];
   readonly links: readonly Link[];
   readonly actions: readonly Action[];
@@ -82,7 +83,13 @@ export type Story = {
 
 /** A tracked change as it is read: its words so far, the paragraph the last of them is in, and, once it is ended with
  * words in it, the change as it is told. */
-type OpenChange = Omit<Change, "text"> & { readonly words: Kept; paragraph: number; told: Told | null };
+type OpenChange = Omit<Change, "text"> & {
+  /** Whether it is one asked for. */
+  readonly kept: boolean;
+  readonly words: Kept;
+  paragraph: number;
+  told: Told | null;
+};
 type Told = { -readonly [K in keyof Change]: Change[K] };
 /** Words that stand in a field's code, by the paragraph and the tracked change they are in and by what their run says of
  * hiding them. */
@@ -94,6 +101,8 @@ type Passed = {
 };
 type OpenField = {
   readonly at: number;
+  /** The paragraph it begins in. */
+  readonly paragraph: number;
   inCode: boolean;
   /** What stands in its code, which is the paragraphs' own text where the field proves to have no end. */
   readonly passed: Passed[];
@@ -136,6 +145,14 @@ const symbolOf = (code: number): string =>
  * one; it is then the taker's to count. */
 export type Taker = (para: number, one: Paragraph) => boolean;
 
+/** The paragraphs whose changes, links, actions and tables a reading keeps: from `from`, up to `to` and without it. A story
+ * may hold more of them than can be kept at once, and is then read again for each stretch of it. What stands in a table
+ * of the file's own, a picture or an object, is kept wherever it is shown, since such a table is held whole. */
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+export type Reach = { readonly from: number; readonly to: number };
+export const ALL: Reach = { from: 0, to: Number.POSITIVE_INFINITY };
+export const NONE: Reach = { from: 0, to: 0 };
+
 /** Reads one story. With a `taker`, `paragraphs` holds only those it was not yet given. */
 export class StoryReader {
   readonly paragraphs = new Paragraphs<Cell, Said>(alike);
@@ -143,6 +160,7 @@ export class StoryReader {
   private readonly styles: DocStyles;
   private readonly gathered: Gathered;
   private readonly sections: ReadonlySet<number>;
+  private readonly reach: Reach;
   private readonly tables: Tables;
   private ends = new Int32Array(1024);
   private count = 0;
@@ -178,12 +196,27 @@ export class StoryReader {
     gathered: Gathered,
     sections: ReadonlySet<number> = new Set(),
     taker: Taker | null = null,
+    reach: Reach = ALL,
   ) {
     this.styles = styles;
     this.gathered = gathered;
     this.taker = taker;
-    this.tables = new Tables(gathered);
+    this.tables = new Tables(gathered, () => {
+      const kept = this.keeps(this.count);
+      if (kept) this.holds();
+      return kept;
+    });
     this.sections = sections;
+    this.reach = reach;
+  }
+
+  /** The paragraph the reading has come to. */
+  get reached(): number {
+    return this.count;
+  }
+
+  private keeps(paragraph: number): boolean {
+    return paragraph >= this.reach.from && paragraph < this.reach.to;
   }
 
   async read(
@@ -204,6 +237,7 @@ export class StoryReader {
     return {
       ends: this.ends.subarray(0, this.count),
       tables: this.tables.all(),
+      tableCount: this.tables.count,
       changes: this.changes,
       links: this.links,
       actions: this.actions,
@@ -248,7 +282,7 @@ export class StoryReader {
       case FIELD_BEGIN:
         this.gathered.object();
         {
-          const field = { at: cp, inCode: true, passed: [], form: null, shown: false };
+          const field = { at: cp, paragraph: this.count, inCode: true, passed: [], form: null, shown: false };
           this.fields.push(field);
           this.coding.push(field);
         }
@@ -346,7 +380,12 @@ export class StoryReader {
       }
       return;
     }
-    if (change !== null) {
+    if (change !== null && !change.kept) {
+      if (change.change === "deletion") {
+        this.gathered.release(0, words.length);
+        return;
+      }
+    } else if (change !== null) {
       if (change.paragraph !== paragraph && !change.words.empty) change.words.add("\n");
       change.paragraph = paragraph;
       change.words.add(words);
@@ -368,8 +407,9 @@ export class StoryReader {
     const open = this.change;
     if (open !== null && open.change === kind && open.author === author && open.time === time) return;
     this.endChange();
-    if (kind !== null)
-      this.change = { change: kind, author, time, at: cp, words: new Kept(), paragraph: this.count, told: null };
+    if (kind === null) return;
+    const [paragraph, words] = [this.count, new Kept()];
+    this.change = { kept: this.keeps(paragraph), change: kind, author, time, at: cp, words, paragraph, told: null };
   }
 
   /** One with no words in it marks a paragraph's end or a picture, and changes no text. */
@@ -451,6 +491,7 @@ export class StoryReader {
   }
 
   private fresh(): void {
+    this.gathered.release(2 * this.marks.length, 0);
     this.words = new Kept();
     this.begun = false;
     this.shown = new Map();
@@ -472,7 +513,7 @@ export class StoryReader {
       // What a field is read with is let go with it; what is kept of it is counted by itself.
       this.gathered.release(2 * Math.max(0, field.passed.length - 1), code.length);
       field.passed.length = 0;
-      this.does(code, field.at);
+      this.does(code, field);
       // A list that shows its choice is told by its code; what else a form keeps beside its mark is no word.
       if (!/^\s*FORMDROPDOWN\b/i.test(code)) field.shown = true;
     }
@@ -483,7 +524,8 @@ export class StoryReader {
   }
 
   /** Takes what a field's code links to, and what it does as a program opens the document. */
-  private does(code: string, at: number): void {
+  private does(code: string, { at, paragraph }: OpenField): void {
+    if (!this.keeps(paragraph)) return;
     const link = linkOfField(code);
     const acts = link === null ? actionOfField(code) : null;
     if (acts !== null) {
@@ -507,7 +549,9 @@ export class StoryReader {
     const changed = new Map<OpenChange, Kept>();
     for (const { paragraph, change, run, words } of this.coding.flatMap((f) => f.passed)) {
       const said = words.text();
-      if (change !== null) {
+      if (change?.kept === false) {
+        if (change.change === "deletion") continue;
+      } else if (change !== null) {
         const kept = changed.get(change) ?? new Kept();
         changed.set(change, kept);
         if (change.paragraph !== paragraph && !(change.words.empty && kept.empty)) kept.add("\n");
