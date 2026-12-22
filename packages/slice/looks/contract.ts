@@ -7,7 +7,7 @@
 // it through the slots below. Team-wide, in the corpus scope.
 
 import type { SearchLevel } from "@civicsmith/kernel-dimension";
-import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, IdKind, Instant, InstantMalformed, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
   CallerClass,
@@ -37,11 +37,12 @@ import type {
 
 /** What looks declares to the store and to ops: its name, the corpus scope, its tables, the lead's id kind and its
  *  dependencies. The log's own rows are append-only and name no bundle, so only a purge of the whole store clears
- *  them. Leads, their shares, the looks made on them and the words of those looks are never exported; everything else
- *  is. */
+ *  them. No look is written into a bundle. Leads, their shares, the looks made on them and the words of those looks
+ *  are never exported; everything else is. */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 // canon:j617gs — The record and the observation log are separate, with different lifetimes
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
+// canon:82rer0 — The log is never written into a record item's own document
 // canon:cntv9f — A lead is readable by its author and those it was shared with
 export declare const LOOKS_PACKAGE: PackageDeclaration<CorpusScope>;
 
@@ -68,8 +69,8 @@ export type LooksStart = {
   readonly randomness: Randomness;
 };
 
-/** Takes what looks is given, opens the log where it is not open (`LogOpened`), provides every op below, and returns
- *  the handle, or refuses as `provideOp` does. Called once, at startup. */
+/** Takes what looks is given, opens the log where it was never opened (`LogOpened`), provides every op below, and
+ *  returns the handle, or refuses as `provideOp` does. Called once, at startup. */
 // canon:7zf3ds — `slice/looks`: the one log of where the record has looked
 // canon:kj10z9 — A hidden project's run never moves the earliest-look date
 export declare const startLooks: (
@@ -121,10 +122,14 @@ export type UnderDerivation = { readonly kind: "derivation"; readonly from: read
 // canon:p206m9 — A member's lead is an authority
 export type UnderLead = { readonly kind: "lead"; readonly lead: LeadId };
 
-/** Why a look was made. There is no authority for a member's own search, view or read, so none can be recorded. */
+/** Why a look was made. There is no authority for a member's own search, view or read, nor for a member's assessment
+ *  of how a document arrived, and a package never gives one as another authority's: a `request` is one kept as an act,
+ *  naming what to fetch or to read again, never words typed into a search; a `step` is one stated in its inquiry before
+ *  the look was made. A `run` is refused where a member's own session looked (`run_not_theirs`). */
 // canon:7senfn — Authority, for a look
 // canon:7mz2pk — An absence with no authority behind it is not recordable
 // canon:x2ecqv — A member's own search, view or read is not an observation
+// canon:40jnx4 — A member's assessment of how a document arrived belongs to its provenance, not to the log of looks
 export type LookAuthority =
   UnderAct | UnderLink | UnderCapture | UnderFailedCapture | UnderExtraction | UnderDerivation | UnderLead;
 
@@ -167,7 +172,9 @@ export type SubjectSeen =
 export declare const LOOK_WORDS_MAX: 2000;
 
 /** What a look found: a capture, new bytes at a changed address included; a passage of a held document; anything else
- *  the record holds, by its id; or an address where the thing is and nothing was captured. */
+ *  the record holds for the whole team, by its id, a row of a registered kind included; or an address where the thing
+ *  is and nothing was captured. A bundle kept in a project's own scope is not named: the log cannot reach it to ask who
+ *  may see it, so a look naming one would be seen by no one. */
 // canon:m8ym60 — A look recorded as present names what it found, or is refused
 // canon:raxyqd — A changed watched address is captured anew, and a watch never advances the baseline
 export type LookResult =
@@ -176,7 +183,8 @@ export type LookResult =
   | { readonly kind: "record"; readonly id: Id<string> }
   | { readonly kind: "address"; readonly address: string };
 
-/** A result as it is read: what the look found, or, for the row that sums up a run, the run's look it rests on. */
+/** A result as it is read: what the look found, or, for the row that sums up a run, the latest of the run's looks
+ *  the caller may see that found its subject present. */
 // canon:qxbc6a — A summary row over a run's looks reads present only if one of them did, and points at that look
 export type ResultSeen = LookResult | { readonly kind: "look"; readonly look: LookId };
 
@@ -188,7 +196,8 @@ export type SourceUnreachable = "source_unreachable";
 export type ApplicationShell = "application_shell";
 /** No text could be made out. */
 export type TextUndetermined = "text_undetermined";
-/** No reader is held for this kind of document, so nothing read it: never "the reader found nobody". */
+/** No reader is held for this kind of document, so nothing read it: never "the reader found nobody", which is
+ *  `looked_absent` with no condition. */
 // canon:6wqsfr — "No reader exists" and "the reader found nobody" cannot yet be told apart
 export type NoReader = "no_reader";
 /** The machine judged the thing present and could name nothing it found. Set by the log, never given to it. */
@@ -199,19 +208,24 @@ export type NothingNamed = "nothing_named";
 export type LookCondition =
   SourceUnreachable | ApplicationShell | TextUndetermined | NoReader | NothingNamed | ForeignCode;
 
-/** A bound that stopped a look short: its name, as the package that looked names it, and its size. */
-export type LookBound = { readonly bound: string; readonly limit: number };
+/** A bound that stopped a look short: its code, as the package that looked declares it, and its size. */
+export type LookBound = { readonly bound: ForeignCode; readonly limit: number };
 
-/** How a source stood against the last look at it: seen for the first time, the same, different, or no longer there. */
+/** How the subject stood against the last look at it: seen for the first time, the same, different, or no longer
+ *  there. */
 export type LookChange = "first" | "unchanged" | "changed" | "gone";
 
 /** What else the package that looked says of the look: a code of its own and the values that go with it, such as the
- *  pages read, the count found or the status a source answered. Never a sentence, and never what was said or read. */
+ *  pages read, the count found or the status a source answered. A value that is text is a code from a closed list of
+ *  that package's. Neither it nor a bound's code is ever a sentence, what was said or read, or the id, title, address
+ *  or name of a document, project, person or anything else: whoever sees the look reads it, and no sight is asked for
+ *  it. */
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 // canon:gnj4dd — The log is not a transcript, a measure of the system's cost, a capture, or a record of a member's browsing
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type LookDetail = {
   readonly code: ForeignCode;
-  readonly values: Readonly<Record<string, string | number | boolean | null>>;
+  readonly values: Readonly<Record<string, ForeignCode | number | boolean | null>>;
 };
 
 /** A look as it is given to the log. `at` is when it was made. `governed` says our own pacing held it back. `result`
@@ -238,9 +252,11 @@ export type LookGiven = {
 export type LookId = Branded<string, "LookId">;
 
 /** A recorded look as a caller may see it. `by` and `class` are who looked. `endsRun` marks the row that sums up a run
- *  at one level. `purged` lists each capture and each document the row names that has been purged since: the row is
- *  never rewritten for it. */
+ *  at one level (`endRunLooks`). `revisits` counts the routine revisits that repeated the row and wrote none of their
+ *  own, and `lastSeen` is when the latest of them was made, `null` when there were none. `purged` lists each capture
+ *  and each document the row names that has been purged since: the row is never rewritten for it. */
 // canon:5hfczm — What a row of the log carries
+// canon:5j76j9 — First looks and transitions are logged; a routine revisit that finds nothing changed writes no row
 // canon:arfayn — Purging one record item leaves its observations, and a reference to a purged capture reads as purged
 export type Look = {
   readonly id: LookId;
@@ -258,6 +274,8 @@ export type Look = {
   readonly result: ResultSeen | null;
   readonly change: LookChange | null;
   readonly detail: LookDetail | null;
+  readonly revisits: number;
+  readonly lastSeen: Instant | null;
   readonly purged: readonly string[];
 };
 
@@ -274,8 +292,10 @@ export type AuthorityRegistered = "authority_registered";
  *  A look is seen whole or not at all. It is seen when the call may see its authority (the act, by its reader; the
  *  lead, by `Lead`'s rule; the project of a capture that brought nothing in) and everything the record holds that the
  *  look names: the documents of its authority, its subject and its result, a capture's being the document that is its
- *  home, and for a run's summary the look it rests on. A document purged since counts as seen where it was open to the
- *  whole team when the look was recorded, and withholds the look where it was not. A stranger sees no look. A look a
+ *  home when the look was recorded. A row that sums up a run is seen when the call may see the run and one of its looks
+ *  at that level, and is read from those of them it may see. A document removed by a gated deletion counts as seen by a
+ *  call that may see its history. A purged one counts as seen where it was open to the whole team when it was purged,
+ *  and withholds the look where it was not. A stranger sees no look. A look a
  *  caller may not see is answered everywhere below as though it had not been recorded: every list, latest look, date,
  *  count and cause is computed from the looks the caller may see, and no read says that anything was left out. */
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
@@ -293,7 +313,9 @@ export declare const registerAuthority: (
 /** Why a look is not recorded. */
 export type LookRefused =
   /** A field is not of its shape: text that is blank or past its limit, a derivation from no document, a bound that is
-   *  not a positive number, an instant later than now; or the condition is `nothing_named`, which only the log sets. */
+   *  not a positive number, an instant later than now; a bound's code or a detail's code or text that is not 1 to 100
+   *  characters of `a-z`, `0-9`, `_`, `-`, `.` and `:`; or the condition is `nothing_named`, which only the log
+   *  sets. */
   | "look_malformed"
   /** The look names no authority, or one with a blank id. */
   // canon:7mz2pk — An absence with no authority behind it is not recordable
@@ -302,8 +324,10 @@ export type LookRefused =
    *  call is for. */
   // canon:xsbbax — A machine's look for a run is recorded under the run, and its "present" with nothing named is indeterminate
   | "run_owed"
-  /** The run's looks were already summed up (`endRunLooks`). */
-  | "run_ended"
+  /** The look is under a run, and neither the assistant made it nor the scheduler, which makes what a run asked for
+   *  once pacing allows. */
+  // canon:x2ecqv — A member's own search, view or read is not an observation
+  | "run_not_theirs"
   /** Our own pacing held the look back, and it is given as present or absent. */
   // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
   | "governed_definite"
@@ -312,6 +336,13 @@ export type LookRefused =
   // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present
   // canon:k02as2 — A shell's match never reads "unchanged"
   | "shell_misread"
+  /** The condition says the look could not tell and the look claims that it could: `source_unreachable` or `no_reader`
+   *  on any state but indeterminate, or `text_undetermined` on present or absent. */
+  // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
+  // canon:6wqsfr — "No reader exists" and "the reader found nobody" cannot yet be told apart
+  | "condition_misread"
+  /** The state and the change disagree: `gone` on any state but absent, or another change on absent. */
+  | "change_misread"
   /** The look is given as present and names nothing it found, and it is not the assistant's. */
   // canon:m8ym60 — A look recorded as present names what it found, or is refused
   | "present_unnamed"
@@ -332,7 +363,8 @@ export type LookCounted = { readonly logged: "counted"; readonly lastSeen: Insta
  *  and level under the same authority also found it present, is counted and writes no row; every other look writes
  *  one, so a first look, a change, a disappearance, an indeterminate result and a governed hold always do. A look
  *  never taken is not given. Whether what it names is held is not asked: a look naming a document the record does not
- *  hold is recorded and seen by no one. It works only when the caller's transaction is open in the corpus scope:
+ *  hold is recorded and seen by no one. A look under a run is taken after the run was summed up too, since what a run
+ *  asked for may be done after it ends. It works only when the caller's transaction is open in the corpus scope:
  *  passing any other is a defect and throws. */
 // canon:cxrek2 — One log, one shape for every level, and one place where a row is appended
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
@@ -370,15 +402,25 @@ export declare const carryLook: (
   look: LookGiven,
 ) => Outcome<LookLogged | LookCounted, LookRefused | MessageReused | MessageMalformed>;
 
+/** The rows that sum a run up, in the levels' order; and the bound given, where the run looked nowhere and so no row
+ *  keeps it, else `null`: the run's owner then states it in its own account of the run. */
+// canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
+export type RunSummed = { readonly rows: readonly LookId[]; readonly boundUnkept: LookBound | null };
+
 /** Takes the handle, a run, who ran it, when it ended and the bound that stopped it (or `null`), and writes the rows
- *  that sum the run's looks up, one for each level it looked at, in a transaction of its own; and returns their ids,
- *  in the levels' order: none when the run looked nowhere, which is never written as a look. A row reads `present`
- *  only when one of the run's looks at that level did, and points at the latest that did; else `partial` when one was;
- *  else `looked_indeterminate` when one was; and `looked_absent` only when every one was. Called again for the same
- *  run it writes nothing and returns the same ids. No look is recorded under the run afterwards, so its owner hands
- *  over every look first. A summary is no look at a subject: the frontier and every read of a subject pass it over. */
+ *  that sum the run's looks up, one for each level it looked at, in a transaction of its own, each with the bound; and
+ *  returns them: none when the run looked nowhere, which is never written as a look. Called again for the same run it
+ *  writes nothing and answers as it did the first time.
+ *
+ *  What a row says of the run's looks is worked out whenever it is read, from the looks at its level that the caller
+ *  may see, those recorded after the run ended included, and the row stored is never changed for it: `present` only
+ *  when one of them is, naming the latest that is; else `partial` when one is; else `looked_indeterminate` when one is;
+ *  and `looked_absent` only when every one is. A level the run first looked at after it was summed up has no such row.
+ *  A summary is no look at a subject: the frontier and every read of a subject pass it over. */
 // canon:qxbc6a — A summary row over a run's looks reads present only if one of them did, and points at that look
 // canon:rrzspw — "Never looked" is never stored; it is read
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 export declare const endRunLooks: (
   looks: Looks,
@@ -386,13 +428,13 @@ export declare const endRunLooks: (
   by: LookedBy,
   at: Instant,
   bound: LookBound | null,
-) => Outcome<readonly LookId[], "look_malformed">;
+) => Outcome<RunSummed, "look_malformed">;
 
 // ---- when no look is recorded ----
 
 /** When the log was opened: `first`, the first time looks started on this store, which nothing changes; and `since`,
- *  the first time it was opened after the last purge of the whole store, the same instant when there was none. Neither
- *  is moved by a look. */
+ *  when the last purge of the whole store cleared the log, as `kernel/store` keeps that instant, or `first` when there
+ *  was none. The log is open again from that very instant, with no restart. Neither is moved by a look. */
 // canon:kj10z9 — A hidden project's run never moves the earliest-look date
 // canon:jxz31e — The date of the first recorded look at a level is the same for every viewer
 export type LogOpened = { readonly first: Instant; readonly since: Instant };
@@ -402,11 +444,12 @@ export type LogOpened = { readonly first: Instant; readonly since: Instant };
 export declare const logOpened: (looks: Looks) => LogOpened;
 
 /** Why no look is recorded for a subject, in the order they are read: it was looked at before looks were recorded; the
- *  record of the look was purged; nobody looked. */
+ *  record of the look was purged; nobody looked, so far as the caller may know. */
 // canon:t3e882 — A subject with no recorded look has three possible causes, read in order
 export type MissingCause = "before_log" | "purged" | "nobody_looked";
 
-/** What an earlier look at a subject would have left in the record beside the log. `held`: a trace of one is held.
+/** What a look at a subject made before the log was open would have left in the record beside the log. `held`: a trace
+ *  is held, whoever made it and whenever, as a document held is a trace of its capture.
  *  `none`: a look leaves a trace whatever it finds, and none is held. `positive_only`: a look leaves a trace only when
  *  it finds something, and none is held, so the record can confirm that a look happened and never that none did. */
 // canon:b59qa5 — Where an earlier look would have left only a positive trace, the earlier period is undetermined
@@ -424,23 +467,26 @@ export type MissingLook = {
 
 /** Takes when the log was opened, the earliest instant the subject can have been looked for (when the record first
  *  held or named it; `null` when that cannot be said, as for a subject whose record was brought over from before the
- *  log) and what an earlier look would have left, and returns how the missing look is read. "After" is by more than
- *  the coarser precision of the two instants; a subject that came in within that precision of `first` or of `since` is
- *  `undetermined` and says so, naming all three causes, or the first two where a trace is `held`.
+ *  log) and what an earlier look would have left, and returns how the missing look is read. "After" and "before" are by
+ *  more than the coarser precision of the two instants, and a subject whose instant is `null` came in after neither.
  *
- *  Each cause is ruled out so, and what is left is the answer:
- *  - `nobody_looked`, where a trace is `held`;
+ *  Each cause is ruled out so, and every cause left is named:
  *  - `before_log`, where the subject came in after `first`; and, with a trace of `none`, where the whole store was
- *    never purged;
+ *    never purged, unless it came in within the precision of `first`;
  *  - `purged`, where the subject came in after `since`; and, with a trace of `held` or `none`, where the whole store
- *    was never purged.
- *  Where a trace is `held` and both of its causes would be ruled out, both are left. So a subject that came in after
- *  `since` with no trace held reads `nobody_looked`, and one that came in before `first`, and that a look would have
- *  left a trace of only by finding it, names all three. Pure. */
+ *    was never purged;
+ *  - `nobody_looked`, where a trace is `held` and the subject came in before `since` or its instant is `null`.
+ *  At least one is always left. One alone is the answer, and more are `undetermined`; a subject that came in within the
+ *  precision of `first` or of `since` always leaves two at least, and `atOpening` says so of it alone.
+ *
+ *  A subject that came in after `since` therefore reads `nobody_looked` whatever its trace. Every look since is in the
+ *  log, so a trace of one with no look to show is of a look this caller may not see, and any other answer would tell
+ *  them of it. Pure. */
 // canon:t3e882 — A subject with no recorded look has three possible causes, read in order
 // canon:ny4mmn — Where the causes cannot be excluded, the answer is undetermined and names them on the row
 // canon:b59qa5 — Where an earlier look would have left only a positive trace, the earlier period is undetermined
 // canon:ms7dgg — A subject entering within the stored precision of the first recorded look is undetermined, by name
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export declare const readMissing: (opened: LogOpened, entered: Instant | null, trace: EarlierTrace) => MissingLook;
 
 // ---- reading the log ----
@@ -484,13 +530,16 @@ export type SubjectAsked<S extends LookSubject = LookSubject> = {
 };
 
 /** A subject that was looked at. `latest` is the row of the latest look made: for a routine revisit, the row it
- *  repeats, so the state is the latest look's either way. `lastVerified` is when a look last found the subject
- *  present, routine revisits included, or `null`. `unreachableSince` is when the earliest indeterminate look after
- *  that was made, or the earliest of all where none found it present; `null` when there is none. A look our own pacing
- *  held back and one that met an application's shell are passed over there: neither says the source could not be
- *  reached. */
+ *  repeats, whose `lastSeen` is then when it was made; so the state is the latest look's either way. `lastVerified` is
+ *  when a look last found the subject present, routine revisits included, or `null`. `unreachableSince` is when the
+ *  earliest look after that whose condition is `source_unreachable` was made, or the earliest of all where none found
+ *  it present; `null` when there is none. An indeterminate look for any other reason says nothing of reaching the
+ *  source and is passed over there, as is one our own pacing held back. A latest look that could not tell leaves
+ *  `lastVerified` where it was, so a consumer that looks again by age never takes such a look's instant as the age of
+ *  what was found before it. */
 // canon:de8atk — "Last verified" and "source unreachable since" are read from the looks
 // canon:d42v49 — An unreachable source and a governed look are different facts, and a governed look takes no definite state
+// canon:qrmz9n — An indeterminate result never inherits a definite result's lifetime
 // canon:dwgd18 — The frontier at a level is the latest row for each subject, a view of the log
 export type SubjectLooked = {
   readonly looked: true;
@@ -519,9 +568,11 @@ export type IndexedWhole = { readonly state: "indexed_whole" };
 /** Part of a capture's text is indexed: some could not be read, or a bound stopped it, which is named (`null` when
  *  none did). */
 export type IndexedPart = { readonly state: "indexed_part"; readonly bound: LookBound | null };
+/** The capture holds no text. */
+export type NoText = "no_text";
 /** None of a capture's text is indexed: it holds none, or it could not be read or indexed, for the condition its look
  *  names (`null` when the look names none). */
-export type NotIndexed = { readonly state: "not_indexed"; readonly why: "no_text" | LookCondition | null };
+export type NotIndexed = { readonly state: "not_indexed"; readonly why: NoText | LookCondition | null };
 /** Nobody has tried to read the capture's text. */
 export type NotExtracted = { readonly state: "not_extracted" };
 /** The capture is held out of use, awaiting its safety check or by it: the code `kernel/record` gives. */
@@ -540,8 +591,13 @@ export type TextState = IndexedWhole | IndexedPart | NotIndexed | NotExtracted |
  *  the order asked, or `null` for a capture the caller may not see or the record does not hold; more than that is a
  *  defect and throws. A capture out of use reads `held`, whatever was read of it before. Otherwise the state is read
  *  from its latest content-level look under an extraction and its latest under a derivation, which is its indexing:
- *  whole when both found all, in part when either found part. */
+ *  whole when both found all, in part when either found part. Each of those looks says how the capture stands after it,
+ *  what earlier methods read included, so the latest is the whole answer whatever its method. A reading of text is
+ *  given to the log under `extraction` and its indexing under `derivation`, whoever asked for it, as the system's own
+ *  look: a look under any other authority is not read here. */
 // canon:emxbh9 — Every passage answer carries its level, the documents in scope and a tally of their captures by state
+// canon:arfq6z — What each level's looks record
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export declare const textStates: (
   looks: Looks,
@@ -566,12 +622,13 @@ export type AnsweredLook = {
   readonly foundAt: Instant;
 };
 
-/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the looks answered
- *  since, in the order they were, with the position to read the next page after (the one given, when none is
- *  returned). A look that found its subject absent or could not tell is answered once, by the first look recorded
- *  after it that was made later and found the same subject present at the same level, or, for an address looked for on
- *  the internet, among the documents. Internal: it applies no sight, for a consumer that keeps its own position and
- *  shows a member only what `readLook` answers that member. */
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the looks answered since,
+ *  in the order they were, with the position to read the next page after (the one given, when none is returned). A look
+ *  that found its subject absent or could not tell is answered once, by a look made later than it that found the same
+ *  subject present at the same level, or, for an address looked for on the internet, among the documents. Which of the
+ *  two was recorded first does not matter: it is answered as soon as both are, by the one made earliest of those then
+ *  recorded, a routine revisit being known by its row's `lastSeen` alone. Internal: it applies no sight, for a consumer
+ *  that keeps its own position and shows a member only what `readLook` answers that member. */
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 export declare const answeredAfter: (
   looks: Looks,
@@ -594,12 +651,13 @@ export declare const LEAD_TEXT_MAX: 100_000;
 /** The longest reason for sharing a lead, in characters. */
 export declare const SHARE_REASON_MAX: 2000;
 
-/** A lead shared with a project: the project, the author's reason, and when. */
-export type LeadShare = { readonly project: Id<string>; readonly reason: string; readonly at: Instant };
+/** A lead shared with a project: the project, the author's reason (`null` once expunged), and when. */
+export type LeadShare = { readonly project: Id<string>; readonly reason: string | null; readonly at: Instant };
 
 /** A lead: something a member was told or has reason to believe exists, in their own words; where they think it is, or
  *  `null`; who wrote it and when; the projects it was shared with that the caller may see, oldest first; and what the
- *  latest look on it the caller may see found, or `null` when nobody has looked. Its words and its locator read
+ *  look on it made latest that the caller may see found, or `null` when no member has recorded one: a run's own
+ *  searches for it are under the run and are not looks on it. Its words and its locator read
  *  `null`, and `expunged` is `true`, once they are expunged. Somewhere to look, never evidence.
  *
  *  A lead is read by its author, in their own session; by a member, in their own session, who has joined a project it
@@ -627,7 +685,8 @@ export type TextMalformed = "text_malformed";
 export type LeadUnknown = "lead_unknown";
 
 /** Takes a member's words and where they think the thing is (or `null`), and records the lead, private to them, as
- *  their act. It fetches nothing and records no look. Rung: reasoned, the words being the reason. */
+ *  their act. It fetches nothing and records no look. Admits the interface alone. Rung: reasoned, the words being the
+ *  reason. */
 // canon:na9nn6 — Lead, as somewhere to look
 // canon:0jk819 — The frontier has two sources: derived and authored
 export declare const recordLead: Op<
@@ -646,7 +705,7 @@ export type ProjectNotJoined = "project_not_joined";
 /** Takes a lead of the caller's, a project they have joined and why that project is told, and shares the lead with it,
  *  as their act, answering the lead. Its participants then read it, and may record looks on it. It acts on a lead.
  *  Shared with the same project again, it stands as first shared, with the first reason. A share is not withdrawn.
- *  Rung: reasoned. */
+ *  A lead whose words are expunged can still be shared. Admits the interface alone. Rung: reasoned. */
 // canon:cntv9f — A lead is readable by its author and those it was shared with
 export declare const shareLead: Op<
   { readonly lead: string; readonly project: string; readonly reason: string },
@@ -655,25 +714,29 @@ export declare const shareLead: Op<
   "authored"
 >;
 
-/** A look on a lead, with what the looker wrote: where they looked and what they found; `null` once expunged. */
-export type LeadLook = { readonly look: Look; readonly words: string | null };
+/** A look on a lead, with what the looker wrote, `null` once expunged: where they looked and what they found; and when
+ *  they recorded it, which the system stamps, beside the look's `at`, which is when they say they looked. */
+export type LeadLook = { readonly look: Look; readonly words: string | null; readonly recordedAt: Instant };
 
 /** The state is not one of `LOOK_STATES`. */
 export type StateUnknown = "state_unknown";
 /** The result is not of its shape, or names nothing the caller may see. */
 export type ResultUnknown = "result_unknown";
+/** The look is dated later than now. */
+export type LookAhead = "look_ahead";
 
-/** Takes a lead the caller may read, what the look found, what it names (or `null`) and the looker's words on where
- *  they looked and what they found, and records the look, as their act: at the internet level, under the lead, with
- *  the lead as its subject. A look that found nothing is a finding with the lead behind it. A document still awaiting
- *  its safety check may be named: naming it is no citation. It acts on a lead. Rung: reasoned, the words being the
- *  reason. */
+/** Takes a lead the caller may read, when they looked (`null` for now), what the look found, what it names (or `null`)
+ *  and the looker's words on where they looked and what they found, and records the look, as their act: at the internet
+ *  level, under the lead, with the lead as its subject. A look that found nothing is a finding with the lead behind it.
+ *  A document still awaiting its safety check may be named: naming it is no citation. It acts on a lead. Admits the
+ *  interface alone. Rung: reasoned, the words being the reason. */
 // canon:p206m9 — A member's lead is an authority
 // canon:arfq6z — What each level's looks record
 // canon:m8ym60 — A look recorded as present names what it found, or is refused
 export declare const recordLeadLook: Op<
   {
     readonly lead: string;
+    readonly at: string | null;
     readonly state: string;
     readonly result: unknown;
     readonly words: string;
@@ -681,6 +744,8 @@ export declare const recordLeadLook: Op<
   LeadLook,
   | ArgumentsMalformed
   | LeadUnknown
+  | InstantMalformed
+  | LookAhead
   | StateUnknown
   | ResultUnknown
   | TextMalformed
@@ -713,13 +778,14 @@ export declare const listLeads: Op<
  *  keeps in words, a described subject's or a looker's. */
 export type WordsItem = { readonly lead: string } | { readonly look: string };
 
-/** The look keeps no words, or they are expunged already; likewise the lead's. */
+/** The look keeps no words, or they are expunged already; likewise the lead's, its reasons for sharing included. */
 export type NothingToExpunge = "nothing_to_expunge";
 
-/** Takes a lead or a look the caller may read and a ground, and expunges its words through `kernel/store`, leaving a
- *  tombstone and never the words, as the act of a named member in their own session. The rows that say who looked,
- *  when, why and what the look found stay, since the log loses a row only to a purge of the whole store. Rung:
- *  irreversible. */
+/** Takes a lead or a look the caller may read and a ground, and expunges the words it then keeps through
+ *  `kernel/store`, leaving a tombstone and never the words, as the act of a named member in their own session. The rows
+ *  that say who looked, when, why and what the look found stay, since the log loses a row only to a purge of the whole
+ *  store. A reason for sharing written after a lead's words were expunged is expunged by calling again. Admits the
+ *  interface alone. Rung: irreversible. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
@@ -747,20 +813,33 @@ export type FrontierChannel = "link" | "mention" | "adjacency" | "held" | "propo
  *  `proposal`; content, `held`; meaning, `held` and `mention`. */
 export declare const FRONTIER_CHANNELS: Readonly<Record<SearchLevel, readonly FrontierChannel[]>>;
 
-/** A subject a channel knows of: the subject and what `readMissing` needs; the document or project it came from, or
- *  `null`; and whether it was reached through a hunch, which stays visible wherever the entry goes. */
+/** How a channel knows of a subject: the document or project it came from, or `null`; and whether it was reached
+ *  through a hunch, which stays visible wherever the entry goes, after the subject is looked at too. */
 // canon:2jc2b0 — A hunch stays visible in whatever builds a plan, and never lends a plan a grade
-export type KnownSubject = SubjectAsked & { readonly foundIn: Id<string> | null; readonly throughHunch: boolean };
+export type KnownHow = { readonly foundIn: Id<string> | null; readonly throughHunch: boolean };
 
-/** A channel's reader: takes the call's context, a position of its own to read after (`null` for the start) and a
- *  limit, and returns a page of the subjects it knows of and the caller may see, in an order that does not change
- *  between pages, looked at or not; or refuses with a code of its owner's. It applies the caller's sight itself. */
+/** A subject a channel knows of: the subject, what `readMissing` needs, and how it is known. */
+export type KnownSubject = SubjectAsked & KnownHow;
+
+/** A channel's reader. `page` takes the call's context, a position of its own to read after (`null` for the start) and
+ *  a limit, and returns a page of the subjects it knows of and the caller may see, in an order that does not change
+ *  between pages, looked at or not. `known` takes the context and subjects, and answers for each, in the order given,
+ *  how the channel knows of it, or `null` where it does not or the caller may not see that it does; a subject known in
+ *  several ways is answered with one that is through no hunch, where there is one. A subject stays known once it is
+ *  looked at. Each may refuse with a code of its owner's, and applies the caller's sight itself. */
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
-export type FrontierSource = (
-  ctx: CallContext,
-  after: string | null,
-  limit: number,
-) => Outcome<LooksPage<KnownSubject>, ForeignCode>;
+// canon:d8fea6 — A proposed area to explore is never indistinguishable from a member's lead
+export type FrontierSource = {
+  readonly page: (
+    ctx: CallContext,
+    after: string | null,
+    limit: number,
+  ) => Outcome<LooksPage<KnownSubject>, ForeignCode>;
+  readonly known: (
+    ctx: CallContext,
+    subjects: readonly LookSubject[],
+  ) => Outcome<readonly (KnownHow | null)[], ForeignCode>;
+};
 
 /** A reader is already registered for that channel at that level. */
 export type FrontierSourceRegistered = "frontier_source_registered";
@@ -799,22 +878,26 @@ export declare const registerRepairReader: (
 export type FrontierPart = "looked" | "candidates" | "not_looked";
 
 /** A subject that was looked at. It is a `candidate` when its latest look did not find it present, or it could now be
- *  read better (`repair`). How it came to be looked at is its latest look's authority. */
+ *  read better (`repair`). How it came to be looked at is its latest look's authority; `known` is each channel of the
+ *  level that knows of it, in the channels' order, and how, empty when none does; a described subject whose words are
+ *  expunged is not asked about. */
 // canon:9bva5m — Frontier
 // canon:wcnrqy — The frontier is the list of the next repairs
-export type FrontierLooked = SubjectLooked & { readonly candidate: boolean; readonly repair: ForeignCode | null };
+// canon:d8fea6 — A proposed area to explore is never indistinguishable from a member's lead
+// canon:2jc2b0 — A hunch stays visible in whatever builds a plan, and never lends a plan a grade
+export type FrontierLooked = SubjectLooked & {
+  readonly candidate: boolean;
+  readonly repair: ForeignCode | null;
+  readonly known: readonly (KnownHow & { readonly channel: FrontierChannel })[];
+};
 
 /** A subject known of that no look the caller may see was made at: the channel that knows of it, the document or
  *  project it came from, whether through a hunch, and how the missing look is read. */
 // canon:9bva5m — Frontier
 // canon:d8fea6 — A proposed area to explore is never indistinguishable from a member's lead
 // canon:ny4mmn — Where the causes cannot be excluded, the answer is undetermined and names them on the row
-export type FrontierNotLooked = SubjectNotLooked & {
-  readonly subject: SubjectSeen;
-  readonly channel: FrontierChannel;
-  readonly foundIn: Id<string> | null;
-  readonly throughHunch: boolean;
-};
+export type FrontierNotLooked = SubjectNotLooked &
+  KnownHow & { readonly subject: SubjectSeen; readonly channel: FrontierChannel };
 
 /** No reader is registered for the channel. */
 export type ChannelUnfilled = "channel_unfilled";
