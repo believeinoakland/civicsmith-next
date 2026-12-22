@@ -123,6 +123,18 @@
     },
     {
       "path": "packages/substrate/judgments/test"
+    },
+    {
+      "path": "packages/fleet/pdf-worker/test"
+    },
+    {
+      "path": "packages/fleet/ocr-worker/test"
+    },
+    {
+      "path": "packages/fleet/sheet-worker/test"
+    },
+    {
+      "path": "packages/fleet/file-scanner/test"
     }
   ]
 }
