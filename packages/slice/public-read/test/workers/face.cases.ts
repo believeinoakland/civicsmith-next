@@ -249,7 +249,7 @@ export const Cases = casesObject({
     const rendering = {
       bytes: new TextEncoder().encode("Dear Port of Oakland"),
       date: PREPARED,
-      author: { level: "name", name: "Ana Ruiz" },
+      author: { level: "name", name: "ana-ruiz" },
       bar: { capture: "B", connection: null },
       matterStake: null,
     } as const;

@@ -9,8 +9,12 @@ import {
   type ContradictionStanding,
   type DisclosedContradiction,
   gradingMethodText,
+  type HowTheyKnow,
   MANIFEST_PATH,
   type ManifestFaultCode,
+  type OpenedThinking,
+  type ReleasedFromHold,
+  type ShownGenuine,
   writeCaseDocument,
 } from "@civicsmith/slice-case-document";
 import { CHECKER_VERSIONS, caseFileSpecification } from "../contract.ts";
@@ -35,6 +39,15 @@ import {
   workbook,
 } from "./support.ts";
 
+/** What a document released from a hold and a project's opened thinking state. */
+const OPENED: readonly (ReleasedFromHold | OpenedThinking | ShownGenuine | HowTheyKnow)[] = [
+  { how: "members", found: [{ engine: "a", is: "warned", name: "b" }], reasons: ["c", "d"] },
+  { how: "second_engine", found: [], engine: "a" },
+  { is: "taken_back", text: "a", why: "b", by: { level: "team" }, at: instant() },
+  { is: "withheld", for: "limited_material" },
+  { by: "public_copy", who: "a", how: "b" },
+  { notSafeToSay: true },
+];
 const TEXT = caseFileSpecification("civicsmith-case/1");
 const says = (word: string): boolean => TEXT.includes(word);
 
@@ -129,6 +142,8 @@ test("it names every publication check, every departure of a manifest, and every
   };
   for (const standing of Object.keys(standings)) assert.ok(says(`\`${standing}\``), standing);
   walk(contradictions);
+  walk(OPENED);
+  for (const as of ["shownTheirs", "unconfirmed"]) assert.ok(says(as), as);
   for (const value of [doc, manifest, caseOf({ materials: [minutes(), photo()] }), unnamed, second, registerRow()])
     walk(value);
   // The names a recipe gives its own inputs are its writer's, and the engine's own step fields are the engine's.

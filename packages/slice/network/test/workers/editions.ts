@@ -114,7 +114,7 @@ function file(text: string): Sha256Hex {
 /** The digest of the paper's file as the case carries it. */
 const fileOf = (paper: Id<string>): Sha256Hex => file(`the file of ${paper}`);
 
-const ANA = { level: "name", name: "Ana Ruiz" } as const;
+const ANA = { level: "name", name: "ana-ruiz" } as const;
 const CLAIM = "The lease was approved without a vote";
 const said = (text: string): Sentence => ({ text, cites: [{ to: "finding", finding: "lease" }], as: "fact" });
 const own = (text: string): Sentence => ({ text, cites: [], as: "own_reason" });
@@ -155,6 +155,8 @@ const material = (paper: Id<string>, at: string): Material =>
     origin: `https://example.org/${paper}`,
     archivedCopy: null,
     attestations: [{ by: "project", at }],
+    selfAttested: { by: { level: "team" }, at, reason: "The page takes no archive" },
+    releases: [],
   }) as unknown as Material;
 
 /** What a case is about: its project, its one question, and the papers its finding rests on. */
@@ -190,6 +192,7 @@ function documentOf(w: World, of: Id<"CASE">, { project, question, papers }: Abo
     grounds: [],
     independence: { state: "not_asked", shared: [] },
     appliedToClaim: [],
+    concludedUnder: "in_force",
     dividedFrom: null,
   };
   const made: CaseDocument = {

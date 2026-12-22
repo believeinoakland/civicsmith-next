@@ -314,6 +314,7 @@ export const legOn = (inquiry: Id<"INQ">, over: Partial<CaseLeg> = {}): CaseLeg 
 export const MINUTES_ID = "INFO-2026-2b8d4k6m9p3r5t7w";
 export const LEASE_ID = "INFO-2026-0002-port-lease";
 export const PHOTO_ID = "INFO-2026-0003-gate-photo";
+export const ANA = { level: "name", name: "ana-ruiz" } as const;
 type Document = Extract<Material, { readonly source: NamedSource }>;
 export const material = (sha: Sha256Hex, id: string, over: Partial<Document> = {}): Material =>
   ({
@@ -329,6 +330,10 @@ export const material = (sha: Sha256Hex, id: string, over: Partial<Document> = {
     origin: `https://example.org/${id}`,
     archivedCopy: null,
     attestations: [{ by: "project", at: instant() }],
+    selfAttested: over.attestations?.some(({ by }) => by === "timestamp" || by === "archive")
+      ? null
+      : { by: ANA, at: instant(), reason: "The page takes no archive" },
+    releases: [],
     ...over,
   }) as Material;
 export const minutes = (over: Partial<Document> = {}): Material =>
@@ -404,11 +409,27 @@ export const unnamedMinutes = (
     author: { named: "City Clerk" },
     source: {
       ...withheld,
+      knows: { words: "They were in the room" },
+      genuine: null,
       receipts: receipts.map((on) => ({ fingerprint: digest(`a receipt of ${on}`), day: day(on) })),
     },
     origin: null,
     archivedCopy: null,
-    attestations,
+    // Whoever knows the source vouches for them, on the day the document came in or the last anything is known of it.
+    attestations: [
+      ...attestations,
+      {
+        by: "member",
+        day: day(receipts[0] ?? custody.findLast(([, on]) => on !== null)?.[1] ?? "2024-03-05"),
+        knowsSource: true,
+        credit: { level: "cover", name: "Heron" },
+        signed: null,
+      },
+    ],
+    selfAttested: attestations.some(({ by }) => by === "timestamp")
+      ? null
+      : { by: ANA, day: day("2026-09-01"), reason: "A timestamp would tell the hour" },
+    releases: [],
     earlierTimestamp,
   };
 };
@@ -427,7 +448,6 @@ export const photo = (over: Partial<Document> = {}): Material =>
 export const LEASED = "INQ-2026-0001-harbor-lease" as Id<"INQ">;
 export const DREDGED = "INQ-2026-0002-dredging-cost" as Id<"INQ">;
 export const LOCKED = "INQ-2026-0003-gate-locked" as Id<"INQ">;
-export const ANA = { level: "name", name: "Ana Ruiz" } as const;
 
 export const finding = (over: Partial<ChainFinding> = {}): ChainFinding => ({
   key: "lease",
@@ -441,6 +461,7 @@ export const finding = (over: Partial<ChainFinding> = {}): ChainFinding => ({
   grounds: [],
   independence: { state: "not_asked", shared: [] },
   appliedToClaim: [],
+  concludedUnder: "in_force",
   dividedFrom: null,
   ...over,
 });

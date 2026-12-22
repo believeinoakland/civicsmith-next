@@ -828,7 +828,8 @@ export type CourtOrder =
     };
 
 /** Why an edition is deleted: a court order requires it, named by the docket entry that names the order, whose effect is
- *  `delete` and which reaches the edition; or the edition carries material that is unlawful to possess, which is the
+ *  `delete` and which reaches something the edition carries as its own, and not only what it says again of the edition
+ *  before it, which the order withholds there; or the edition carries material that is unlawful to possess, which is the
  *  owner's judgment and needs no order. There is no other ground. */
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why

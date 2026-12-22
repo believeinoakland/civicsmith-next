@@ -210,7 +210,7 @@ export const CLAIM = "The lease was approved without a vote";
 export const QUOTED = "The Board approved the lease on March 3, 2024, for $4,200.";
 
 export const PREPARED = "2026-12-20T10:00:00Z" as Instant;
-const ANA = { level: "name", name: "Ana Ruiz" } as const;
+const ANA = { level: "name", name: "ana-ruiz" } as const;
 
 export const target = (given: object) => {
   const read = readLegTarget(given);
@@ -280,6 +280,8 @@ export const document = (sha: Sha256Hex, its: string, over: object = {}): Materi
     origin: `https://example.org/${its}`,
     archivedCopy: null,
     attestations: [{ by: "project", at: PREPARED }],
+    selfAttested: { by: { level: "team" }, at: PREPARED, reason: "The page takes no archive" },
+    releases: [],
     ...over,
   }) as unknown as Material;
 
@@ -295,6 +297,7 @@ export const finding = (over: Partial<ChainFinding> = {}): ChainFinding => ({
   grounds: [],
   independence: { state: "not_asked", shared: [] },
   appliedToClaim: [],
+  concludedUnder: "in_force",
   dividedFrom: null,
   ...over,
 });

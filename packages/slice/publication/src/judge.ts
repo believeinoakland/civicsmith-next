@@ -242,13 +242,14 @@ export function endedBy(
 const outOfConcern = (part: OrderedPart, concerned: readonly number[]): boolean =>
   (part.part === "file" || part.part === "field") && !concerned.includes(part.edition);
 
-/** Whether an order that stands now requires deletion of something it withholds from the edition. An order placed on
- *  another case's docket may. */
+/** Whether an order that stands now requires deletion of something the edition carries as its own. An order placed on
+ *  another case's docket may. What the edition only says again of the one before it is withheld there, and is no ground:
+ *  an edition stays whole that comes after one deleted. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 const requiresDeletion = (kernel: Kernel, order: OrderRef, { case: of, edition }: EditionRef): boolean =>
   kernel.one(
-    sql`SELECT 1 AS held FROM ${REACH} r JOIN ${HOLDS} h ON h.order_case = r.order_case AND h.order_entry = r.order_entry AND h.place = r.place WHERE r.order_case = ${order.case} AND r.order_entry = ${order.entry} AND r.case_id = ${of} AND r.edition = ${edition} AND h.effect = 'delete' AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) LIMIT 1`,
+    sql`SELECT 1 AS held FROM ${REACH} r JOIN ${HOLDS} h ON h.order_case = r.order_case AND h.order_entry = r.order_entry AND h.place = r.place WHERE r.order_case = ${order.case} AND r.order_entry = ${order.entry} AND r.case_id = ${of} AND r.edition = ${edition} AND h.effect = 'delete' AND (r.at IS NULL OR r.at NOT LIKE 'previous.%') AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) LIMIT 1`,
   ) !== null;
 
 /** What an entry does beyond being placed, found while it is judged: what its order reaches, or which of an earlier
