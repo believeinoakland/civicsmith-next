@@ -724,10 +724,11 @@ export type GroundIncomplete = "ground_incomplete";
 export type NothingToExpunge = "nothing_to_expunge";
 
 /** Takes a package's handle, what an act would expunge (the bundle its rows belong to, or the whole store for rows of
- *  no bundle) and the act's work, asks the registered hold check of it, and runs the work with the answer, in the turn
- *  the answer comes, so that nothing the storage object holds changes between the two; and returns what the work
- *  returned. The work opens its transaction itself and does not wait: once it returns, the answer is spent, and using
- *  it is a defect and throws. A check that is not registered, that fails, or that cannot tell answers `null`. */
+ *  no bundle) and the act's work, asks the registered hold check of it, and runs the work with the answer; and returns
+ *  what the work returned. Nothing written in the storage object lies between the asking and the work: where something
+ *  was, the check is asked again, and answers `null` when that goes on. The work opens its transaction itself and does
+ *  not wait: once it returns, the answer is spent, and using it is a defect and throws. A check that is not registered,
+ *  that fails, or that cannot tell answers `null`. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const askHold: <T>(
   store: PackageStore,
@@ -740,7 +741,9 @@ export const askHold: <T>(
  *  place; or refuses. While a hold stands, or it cannot be told whether one does, the confidential ground is refused;
  *  the other three proceed, and the tombstone keeps what was answered. An answer asked of one bundle covers only rows
  *  whose bundle column names it; giving it for any other row is a defect and throws, and rows of no bundle need the
- *  answer asked of the whole store. The key names some of the
+ *  answer asked of the whole store. It tells no one: when the ground is that the material is unlawful to hold and a hold
+ *  stood, whoever placed the hold and the administrators are owed word of it, which is given by the package that keeps
+ *  the holds, since only it knows who placed one; it finds such acts among the tombstones. The key names some of the
  *  table's declared key columns and its bundle column, and no other, so the tombstone never holds content; a table that
  *  declares neither cannot be expunged. The published scope's past editions are beyond expunging: there every table is
  *  unreachable. The tombstone is append-only and outlives every purge and every later expunging. The act is admitted as
@@ -781,7 +784,8 @@ export type OneBundle = { readonly form: "bundle"; readonly bundle: Id<string> }
 
 /** Asks whether a hold stands: for the whole store, whether any hold is in place; for one bundle, whether it is
  *  under a hold or its project cannot be determined. Answers `null` when it cannot tell. Asked by a purge and by an
- *  expunging. Registered by the package that owns holds. */
+ *  expunging, more than once where the storage object changes meanwhile, so it writes nothing. Registered by the
+ *  package that owns holds. */
 export type HoldCheck = (target: WholeStore | OneBundle) => Promise<boolean | null>;
 
 /** A hold check is already registered. */
@@ -896,8 +900,10 @@ export const exportRows: (
   limit: number,
 ) => Outcome<ExportedRows, TableUnknown | RowsWithheld | PositionMalformed | LimitMalformed> = exportRowsImpl;
 
-/** A tombstone as it travels, with the class of the table it stands in. */
-export type ExportedTombstone = Tombstone & { readonly exportClass: Exported | AdministratorsOnly };
+/** A tombstone as it travels, with the class of the table it stands in, and without what the litigation hold's check
+ *  answered: whoever reads the export may not see what the hold was placed on. */
+// canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
+export type ExportedTombstone = Omit<Tombstone, "hold"> & { readonly exportClass: Exported | AdministratorsOnly };
 
 /** One page of a scope's tombstones: those that travel, how many more the page passed over as withheld, and the position
  *  to read the next page after, or `null` when none remain. */
@@ -932,9 +938,10 @@ export type ExportedPurge = {
 /** Takes the exporter, a scope, a position to read after (0 for the start) and a limit, and returns the scope's next
  *  purges, at most 1,000, in the order they ran, with the position to read the next page after, which also tells a
  *  later purge from these. None remain once a page holds none. A purge of the whole store is given whether or not it
- *  cleared a row; one of a bundle only where it did. A table whose class is `never`, or that no bound package
- *  declares, is left out, since that its rows were cleared tells that it held some; so a purge may name no table. In
- *  the project scope it is of every project the storage object holds. */
+ *  cleared a row; one of a bundle only where it cleared a row of a table it names. A table whose class is `never`, or
+ *  that no bound package declares, is left out, since that its rows were cleared tells that it held some; so a purge of
+ *  the whole store may name no table, and one of a bundle that cleared rows of such tables alone is not given. In the
+ *  project scope it is of every project the storage object holds. */
 // canon:0c6kn6 — Purge
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export const exportPurges: (

@@ -67,7 +67,8 @@ export const PROVENANCE_PACKAGE: PackageDeclaration<CorpusScope> = PROVENANCE_PA
 
 /** What provenance's rows name, for an export: a row of the register, its capture as a captured file; a list of parts,
  *  the captured files its capture's bytes are held in. Its other tables name nothing a check follows: a receipt says
- *  that a giver or a directing act is withheld, and those tables never leave. The composition root registers it with
+ *  that a giver, what a member wrote of a record made or obtained in person, or a directing act is withheld, and those
+ *  tables never leave. The composition root registers it with
  *  the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
@@ -217,7 +218,7 @@ export type OwnBrowserMeans = "page" | "saved_file" | "browser_tool";
  *  act. When they began, by what means the bytes came, and whose account at the source the browser was signed in
  *  under, as the member says (`null` for none); the public cannot repeat a fetch that was signed in. The address is the
  *  observation's locator. */
-// canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 export type OwnBrowser = {
   readonly source: "own_browser";
   readonly began: Instant;
@@ -263,7 +264,7 @@ export type Uploaded = { readonly route: "upload"; readonly locator: Locator; re
 export type PulledKnock = { readonly route: "doorbell"; readonly locator: Locator; readonly source: UnnamedSender };
 /** The capture was received, not fetched by the system: the member whose own call this is fetched it in their own
  *  browser and handed it over. That the address served these bytes is their statement, bound by nothing. */
-// canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
 export type FetchedInOwnBrowser = {
   readonly route: "own_browser";
@@ -653,7 +654,9 @@ export type DocumentUnheld = "document_unheld";
  *  each table, which names the document alone; or refuses, and writes nothing. The caller's own op admits the act
  *  and asks the litigation hold of the document, inside whose answer it opens the transaction; an answer asked of
  *  another document is a defect and throws. Under a hold, or where it cannot be told whether one stands, the
- *  confidential ground is refused; the other three proceed, and each tombstone says what was answered. A file cut
+ *  confidential ground is refused; the other three proceed, and each tombstone says what was answered, from which the
+ *  package that keeps the holds tells those owed word of it (`kernel/store`'s `expunge`): neither this nor the caller's
+ *  op does. A file cut
  *  from the document as a container is a document of its own: its receipts, which state the container's hops and
  *  giver, go only when it is expunged itself, and the answer names it. A number a removed row held is given to no
  *  later one, so a reader of the pages and the feed misses nothing. It works only when the caller's transaction is

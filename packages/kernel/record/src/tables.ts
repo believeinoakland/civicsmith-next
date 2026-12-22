@@ -34,7 +34,7 @@ export const BUNDLES = table({
         // A bundle leaves the live record by a gated deletion, which writes `REMOVED` first, or by a purge, which
         // clears this table before those that hold its restriction and release.
         // canon:0c6kn6 — Purge
-        // canon:arfayn — Purging one record item leaves its observations, and a reference to a purged capture reads as purged
+        // canon:arfayn — Purging one record item leaves its observations, withheld from every member
         sql`CREATE TRIGGER ${t}_purged AFTER DELETE ON ${t} WHEN NOT EXISTS (SELECT 1 FROM ${REMOVED} AS r WHERE r.bundle = OLD.id) BEGIN INSERT INTO ${PURGED} (bundle, project, open) VALUES (OLD.id, OLD.project, OLD.project IS NULL AND (NOT EXISTS (SELECT 1 FROM ${RESTRICTIONS} AS s WHERE s.bundle = OLD.id) OR EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = OLD.id))); END`,
       ],
     },

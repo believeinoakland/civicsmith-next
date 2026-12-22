@@ -58,3 +58,24 @@ Why the readings moved: a kernel package cannot import from a slice.
 - `intake/capture`: record a `HandOver` as `own_browser`; expunge inside `askHold` on the document.
 - Every package above the kernel with a table still states its readings.
 - Not done, being no row here: tombstones read by table and key (`BELOW.md`).
+
+## Fixes
+From the blind check (`store-verify.md`): 8 fixed, none rejected. Where this section differs from what stands above, this section holds. Runner's counts now: store 155, record 178, provenance 95.
+
+- **V1, fixed.** Custody notes are withheld whoever brought the material, and of a record made or obtained in person so are the member's words on the setting and their attestation; its row keeps only that a member attested it. `givers` holds them (`name` may be null; new column `attested`), for files cut from such a container too. *Cost:* a copy lacks the custody `y8kt8x` asks for; `xvmk0h` outweighs it.
+- **V2, fixed.** A purge of one bundle that cleared only rows that never leave is not given; the page reads past it.
+- **V3, fixed.** The store compares the rows written in the storage object before the check is asked and when it answers. Where any was, it asks again, up to five times, then takes the answer as `null`. `purge` does the same. *Cost:* a confidential expunging or a purge may be refused as `hold_unknown` while the object is written without pause. A hold kept in another storage object can still be placed there after its answer.
+- **V4, fixed in the contracts.** The store's `expunge` says that word is owed, to whom, and that the package that keeps the holds gives it, reading the tombstones; the record, provenance and organisations point there. That package is not built, so no one is told yet.
+- **V5, fixed.** `purgedBundle` says that whatever names a purged bundle is withheld from every member, open to the team or not. `openToTeam` stays.
+- **V6, fixed.** `ExportedTombstone` leaves out `hold`, as `bundleHistory` does. *Cost:* a copy does not say that an expunging went ahead under a hold; the team's own tombstone does.
+- **V7, fixed.** Both titles rewritten, and `tm1shf`'s in provenance, which `canon stale` also named.
+- **V8, fixed.** The test asserts that there are tombstones and what each says.
+
+| Contract item | Change | Used by the contract of |
+|---|---|---|
+| store `ExportedTombstone` | no longer has `hold` (never on `main`) | `slice/export` |
+| store `askHold`, `expunge`, `HoldCheck`, `exportPurges`; record `purgedBundle`, `expungeHistory`; provenance `expungeDocument`, `PROVENANCE_READINGS`; organisations `expunge` | what they promise, in words; no type changed | none needs a change but `slice/looks`, below |
+
+For the coordinator:
+1. `slice/looks`' `registerAuthority` still says a purged document open to the team counts as seen; `arfayn` now withholds it from every member. Once that is changed, nothing needs `openToTeam`. Recommend dropping it then.
+2. The package that keeps the holds reads tombstones only in its own scope. To tell of an expunging in another, it needs a reader given by the composition root. Recommend settling that when its contract is written.

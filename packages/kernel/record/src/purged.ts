@@ -7,7 +7,7 @@ import { query } from "./rows.ts";
 import { PURGED, VERSIONS } from "./tables.ts";
 import { readReaches } from "./write.ts";
 
-// canon:arfayn — Purging one record item leaves its observations, and a reference to a purged capture reads as purged
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export function purgedBundle(given: RecordHold, bundle: Id<string>): PurgedBundle | null {
   const hold = Hold.of(given);
   hold.kernel.serve();

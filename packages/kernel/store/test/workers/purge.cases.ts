@@ -147,6 +147,21 @@ export const Cases = casesObject({
   },
 
   // canon:6v3f9w — Nothing named in a litigation hold is purged
+  "a hold placed while the check answers is seen by the purge": async (state) => {
+    const { store, app, notes } = setUp(state);
+    value(
+      registerHoldCheck(store, async () => {
+        const stands = count(app, notes) > 2;
+        if (!stands)
+          value(transact(app, attribution(), (tx) => run(tx, sql`INSERT INTO ${notes} (id) VALUES ('hold')`)));
+        return stands;
+      }),
+    );
+    refusedWith(await purge(store, STORE_NAME, { form: "whole" }), "hold_in_place");
+    assert.equal(count(app, notes), 3);
+  },
+
+  // canon:6v3f9w — Nothing named in a litigation hold is purged
   "a purge is refused when the hold cannot be asked: none is registered, it cannot tell, or it fails": async (
     state,
   ) => {

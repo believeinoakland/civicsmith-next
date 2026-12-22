@@ -374,6 +374,10 @@ export const Cases = casesObject({
       );
       assert.equal(page.withheld, 1);
       assert.ok(!JSON.stringify(page).includes("source_links"));
+      assert.ok(
+        page.tombstones.every((t) => !("hold" in t)),
+        "what the hold's check answered does not leave",
+      );
       assert.ok(!JSON.stringify(page).includes("removed words"));
       assert.equal(page.next, null, "none remain");
       const undeclared = storeOver(state);
@@ -460,8 +464,17 @@ export const Cases = casesObject({
       write(handle, sql`INSERT INTO ${notes} (id, bundle) VALUES ('n1', 'B1'), ('n2', 'B2')`);
       for (const table of [plain, links]) write(handle, sql`INSERT INTO ${table} (id) VALUES ('x')`);
       const one = { form: "bundle", bundle: "B1" as Id<string> } as const;
+      // canon:xvmk0h — A source's records are exempt from purge and never leak
+      write(handle, sql`INSERT INTO ${links} (id, bundle) VALUES ('p', 'B3')`);
+      value(await purge(store, STORE_NAME, { form: "bundle", bundle: "B3" as Id<string> }));
+      assert.deepEqual(
+        value(exportPurges(exporter, "corpus", 0, 10)).purges,
+        [],
+        "a purge that cleared only rows that never leave is not told",
+      );
       value(await purge(store, STORE_NAME, one));
       value(await purge(store, STORE_NAME, one));
+      assert.equal(value(exportPurges(exporter, "corpus", 0, 1)).purges.length, 1, "nor does it end a page early");
       const first = value(exportPurges(exporter, "corpus", 0, 10));
       const of = (table: string) => ({ owner: APP, table });
       assert.deepEqual(first.purges, [{ form: "bundle", at: "2026-12-22T08:00:00.000Z", tables: [of("notes")] }]);

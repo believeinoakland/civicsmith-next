@@ -1,5 +1,6 @@
 // What of provenance leaves in an export: what its rows name, and what a receipt's row withholds.
 import assert from "node:assert/strict";
+import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Exporter, exportRows, exportTables, nameExporter, type Row } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type Observation, PROVENANCE_READINGS, receiptsOf, registerActReader } from "../../contract.ts";
@@ -47,7 +48,7 @@ export const Cases = casesObject({
 
   // canon:xvmk0h — A source's records are exempt from purge and never leak
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-  "no row that leaves holds a giver, their custody notes or a directing act, and each receipt still reads whole":
+  "no row that leaves holds a giver, custody notes, a member's attestation or a directing act, and each receipt still reads whole":
     async (s) => {
       const w = await world(s);
       value(registerActReader(w.provenance, "sweep", () => true));
@@ -61,6 +62,14 @@ export const Cases = casesObject({
         capture(w, digest("packet"), uploaded("Dana Ortiz, city clerk")),
         capture(w, digest("letter"), { route: "unpacked", container: digest("packet"), innerPath: "letter.pdf" }),
         capture(w, digest("knock"), knock),
+        capture(w, digest("box"), {
+          route: "in_person",
+          locator: { locator: "in_hand", custody: "handed to me by Dana Ortiz behind city hall" },
+          madeAt: "2026-12-01T18:00:00Z" as Instant,
+          deviceOrSetting: "at the home of Ruth Bell",
+          attestation: "Dana Ortiz gave me this.",
+        }),
+        capture(w, digest("memo"), { route: "unpacked", container: digest("box"), innerPath: "memo.pdf" }),
         capture(
           w,
           digest("swept"),
@@ -68,10 +77,20 @@ export const Cases = casesObject({
         ),
       ];
       const leaving = JSON.stringify(Object.keys(PROVENANCE_READINGS.tables).map((table) => rowsOf(exporter, table)));
-      for (const word of ["Dana Ortiz", "council meeting", "KNOCK-77", "neighbour", "SWP-2026-0001", "sweep"]) {
+      for (const word of [
+        "Dana Ortiz",
+        "council meeting",
+        "KNOCK-77",
+        "neighbour",
+        "city hall",
+        "Ruth Bell",
+        "SWP-2026-0001",
+        "sweep",
+      ]) {
         assert.ok(!leaving.includes(word), word);
       }
-      for (const told of ["stated", "unnamed_sender", "standing_intent"]) assert.ok(leaving.includes(told), told);
+      for (const told of ["stated", "unnamed_sender", "member_attestation", "standing_intent"])
+        assert.ok(leaving.includes(told), told);
       for (const { receipt } of held) {
         assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, receipt.capture), [receipt]);
       }

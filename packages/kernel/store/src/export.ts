@@ -255,7 +255,8 @@ export function exportTombstones(
       .find((entry) => entry.name === tombstone.owner)
       ?.tables.find((declared) => declared.name === tombstone.table);
     if (table === undefined || table.exportClass === "never") return [];
-    return [{ ...tombstone, exportClass: table.exportClass }];
+    const { hold: _, ...told } = tombstone;
+    return [{ ...told, exportClass: table.exportClass }];
   });
   const withheld = page.tombstones.length - travelling.length;
   return accept({ tombstones: travelling, withheld, next: page.more ? page.next : null });
@@ -274,21 +275,24 @@ export function exportPurges(
   if (!Number.isSafeInteger(limit) || limit <= 0) return refuse("limit_malformed");
   prepare(state);
   const from = Number.isSafeInteger(after) && after > 0 ? after : 0;
-  const page = state.exec(
-    `SELECT position, form, at, cleared FROM ${purgesOf(scope)} WHERE position > ? ORDER BY position LIMIT ?`,
-    from,
-    Math.min(limit, PAGE_ROWS),
-  );
+  const most = Math.min(limit, PAGE_ROWS);
   const travels = ({ owner, table }: ExportedPurge["tables"][number]): boolean => {
     const declared = bound.find((entry) => entry.name === owner)?.tables.find((one) => one.name === table);
     return declared !== undefined && declared.exportClass !== "never";
   };
-  const purges = page.map(
-    (row): ExportedPurge => ({
-      form: String(row.form) as ExportedPurge["form"],
-      at: String(row.at) as ExportedPurge["at"],
-      tables: (JSON.parse(String(row.cleared)) as ExportedPurge["tables"]).filter(travels),
-    }),
-  );
-  return accept({ purges, next: Number(page.at(-1)?.position ?? from) });
+  const purges: ExportedPurge[] = [];
+  let next = from;
+  for (const row of state.engine.sql.exec(
+    `SELECT position, form, at, cleared FROM ${purgesOf(scope)} WHERE position > ? ORDER BY position`,
+    from,
+  )) {
+    const form = String(row.form) as ExportedPurge["form"];
+    const tables = (JSON.parse(String(row.cleared)) as ExportedPurge["tables"]).filter(travels);
+    // A purge of one bundle that names no table would tell that a table withheld held rows of it.
+    if (form === "bundle" && tables.length === 0) continue;
+    purges.push({ form, at: String(row.at) as ExportedPurge["at"], tables });
+    next = Number(row.position);
+    if (purges.length === most) break;
+  }
+  return accept({ purges, next });
 }

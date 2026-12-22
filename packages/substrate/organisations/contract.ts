@@ -1354,7 +1354,8 @@ export const sourceLinksOf: Op<
  *  their own session, the authority that releases and redacts; never a machine's. Expunging a member's declared tie
  *  expunges its disclosures and what the machine noticed of it. None of these belongs to one bundle, so the hold asked
  *  is any in place: while one is, or it cannot be told, the confidential ground is refused, and the other three
- *  proceed with that recorded. A correction is a withdrawal, not this. */
+ *  proceed with that recorded on the tombstone, from which the package that keeps the holds tells those owed word of it
+ *  (`kernel/store`'s `expunge`): this act tells no one. A correction is a withdrawal, not this. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

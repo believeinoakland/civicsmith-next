@@ -840,16 +840,18 @@ export const heldAndVisible: (
 ) => Outcome<HeldBundle | HeldRow, IdUnknown> = heldAndVisibleImpl;
 
 /** A bundle a purge cleared, and whether the whole team could see it then: it was recorded under no project, and was
- *  not restricted to projects or had been released. A gated deletion before the purge changes neither. */
-// canon:arfayn — Purging one record item leaves its observations, and a reference to a purged capture reads as purged
+ *  not restricted to projects or had been released. A gated deletion before the purge changes neither. No member is
+ *  told of the purge on the strength of it, one open to the team included. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type PurgedBundle = { readonly openToTeam: boolean };
 
 /** Takes a package's hold and an id, and answers what a purge left of the bundle, or `null` for an id no purge cleared
  *  a bundle of: one held, one deleted and not purged, one expunged, and one never held alike. It is looked for where
  *  the hold is and then in each team-wide scope, as `readBundle` looks, so another project's is `null` too. Internal:
- *  it takes no context and applies no sight, for a package that kept a reference of its own; whatever it shows for one
- *  not open to the team tells its reader that there was something they could not see. */
-// canon:arfayn — Purging one record item leaves its observations, and a reference to a purged capture reads as purged
+ *  it takes no context and applies no sight, for a package that kept a reference of its own. That package withholds
+ *  from every member whatever names a purged bundle, as it does a row about something hidden, whether or not the bundle
+ *  was open to the team; only a read with no member behind it marks the reference as purged. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
 // canon:0c6kn6 — Purge
 export const purgedBundle: (hold: RecordHold, bundle: Id<string>) => PurgedBundle | null = purgedBundleImpl;
 
@@ -1518,7 +1520,8 @@ export type EditionsStand = "editions_stand";
  *  not removed with one. The caller's own op admits the act and asks the litigation hold of the bundle, inside whose
  *  answer it opens the transaction; an answer asked of another bundle is a defect and throws. Under a hold, or where it
  *  cannot be told whether one stands, the confidential ground is refused; the other three proceed, and each tombstone
- *  says what was answered. What
+ *  says what was answered, from which the package that keeps the holds tells those owed word of it (`kernel/store`'s
+ *  `expunge`): neither this nor the caller's op does. What
  *  other packages hold of the bundle each expunges itself, in the same transaction where it is in the same scope. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

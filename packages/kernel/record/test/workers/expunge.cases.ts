@@ -353,10 +353,9 @@ export const Cases = casesObject({
       standing.now = true;
       value(await expunging(w, asked, w.ctx.ann, { ground: "court_order", order: "Order 14" }));
       const over = { form: "bundle", bundle: first.bundle };
-      assert.deepEqual(
-        tombstones(w.stores.corpus, 0, 10).tombstones.map((one) => one.hold),
-        tombstones(w.stores.corpus, 0, 10).tombstones.map(() => ({ over, stands: true })),
-      );
+      const kept = tombstones(w.stores.corpus, 0, 10).tombstones;
+      assert.ok(kept.length > 0);
+      for (const { hold } of kept) assert.deepEqual(hold, { over, stands: true });
       assert.equal(value(readBundle(w.notes, w.ctx.ann, first.bundle)).version, second.version);
     },
 });

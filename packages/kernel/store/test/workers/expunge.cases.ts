@@ -385,4 +385,48 @@ export const Cases = casesObject({
         /another store/,
       );
     },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "no hold placed between the check's answer and the expunging is passed, however the two calls fall": async (
+    state,
+  ) => {
+    const { store, handle, notes, entries } = setUp(state, null);
+    const holding = () => value(read(handle, sql`SELECT id FROM ${notes} WHERE body = 'hold'`)).length > 0;
+    value(registerHoldCheck(store, async () => holding()));
+    const writing = (statement: ReturnType<typeof sql>) =>
+      value(transact(handle, attribution(), (tx) => run(tx, statement)));
+    let stoodAtWork = false;
+    const asking = (entry: string) =>
+      askHold(handle, WHOLE, (hold) => {
+        stoodAtWork = holding();
+        return transact(handle, attribution(), (tx) =>
+          expunge(tx, entries, { bundle: "B9", entry }, confidential, ana, hold),
+        );
+      });
+    const refused: number[] = [];
+    for (let turns = 0; turns < 8; turns++) {
+      writing(sql`DELETE FROM ${notes} WHERE body = 'hold'`);
+      value(transact(handle, attribution(), (tx) => append(tx, entries, { bundle: "B9", entry: `t${turns}` })));
+      const going = asking(`t${turns}`);
+      for (let turn = 0; turn < turns; turn++) await null;
+      writing(sql`INSERT INTO ${notes} (id, body) VALUES ('h', 'hold')`);
+      const done = await going;
+      assert.equal(done.ok, !stoodAtWork, `the hold placed after ${turns} turns`);
+      if (!done.ok) refused.push(turns);
+    }
+    assert.ok(refused.includes(1), "a hold placed in the next turn is seen");
+  },
+
+  "a check under which the storage object never stops changing cannot tell": async (state) => {
+    const { handle, notes, entries, store } = setUp(state, null);
+    let asks = 0;
+    value(
+      registerHoldCheck(store, async () => {
+        asks++;
+        value(transact(handle, attribution(), (tx) => run(tx, sql`INSERT INTO ${notes} (id) VALUES (${`w${asks}`})`)));
+        return false;
+      }),
+    );
+    refusedWith(await expungeIn(handle, entries, { bundle: "B1" }), "hold_unknown");
+  },
 });

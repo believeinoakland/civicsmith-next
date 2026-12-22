@@ -79,8 +79,8 @@ export const PARTS = table(
  *  built (as JSON), how it was fetched and where received material came from (each as JSON, or `null`), the instant,
  *  the actor and its class, the kind of evidence, the content authority assigned at capture (as JSON, its status apart
  *  for reading), the address of the document it captures (or `null`), and how many containers it lies inside. So that
- *  it can be exported, it says that a giver or a directing act is withheld and never which: the name and the custody
- *  notes of what someone gave are in `GIVERS`, and the act in `DIRECTIONS`. */
+ *  it can be exported, it says that a giver, the words on a record made or obtained in person, or a directing act is
+ *  withheld and never which: the first two are in `GIVERS`, and the act in `DIRECTIONS`. */
 // canon:pspvfz — Provenance
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
@@ -98,16 +98,17 @@ export const RECEIPTS = table(
   ),
 );
 
-/** Who gave what a receipt records as received from someone, by the receipt's number: the giver as stated or the
- *  knock's receipt, and the custody notes of material held in hand (or `null`). A file cut from a container has a
- *  row of its own. */
+/** What a receipt holds that may name whoever gave the material, by the receipt's number, each `null` when it has none:
+ *  the giver as stated or the knock's receipt; the custody notes of material held in hand, whoever brought it; and, of a
+ *  record made or obtained in person, the evidence that holds the member's own words on its setting and their
+ *  attestation. A file cut from a container has a row of its own. */
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export const GIVERS = table(
   "givers",
   "never",
   ["seq"],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, document TEXT NOT NULL, name TEXT NOT NULL, custody TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, document TEXT NOT NULL, name TEXT, custody TEXT, attested TEXT)`,
   ]),
 );
 

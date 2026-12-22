@@ -54,7 +54,7 @@ async function written(s: DurableObjectState) {
 }
 
 export const Cases = casesObject({
-  // canon:arfayn — Purging one record item leaves its observations, and a reference to a purged capture reads as purged
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
   // canon:0c6kn6 — Purge
   "a purged bundle is told, with whether the whole team could see it, whichever way it left and by either purge":
     async (s) => {

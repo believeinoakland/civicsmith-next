@@ -197,7 +197,7 @@ export function buildChain(
     }
     // The member asserts that their browser was given these bytes at that address; that its host served them is only
     // their word, so the publisher is reached by a second hop, as through an archive.
-    // canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+    // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
     // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
     // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
     case "own_browser": {

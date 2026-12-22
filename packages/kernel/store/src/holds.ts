@@ -21,8 +21,32 @@ export function registerHoldCheck(store: Store, check: HoldCheck): Outcome<true,
   return accept(true);
 }
 
-/** Asks the registered check, answering `null` for no check, a check that fails, or any answer but a boolean. */
-export async function holdStands(state: StoreState, target: WholeStore | OneBundle): Promise<boolean | null> {
+// The rows ever written in the storage object, by whichever store over it, since it was opened.
+const written = (state: StoreState): number => Number(state.exec("SELECT total_changes() AS n")[0]?.n);
+
+// How many times the check is asked while the storage object keeps changing under it.
+const ASKS = 5;
+
+/** Asks the registered check and runs the work with its answer in the same turn: `null` for no check, a check that
+ *  fails, or any answer but a boolean. An answer is used only when nothing was written in the storage object since it
+ *  was asked for, since what was written may be a hold; else the check is asked again, and past `ASKS` times the
+ *  answer is `null`. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:6v3f9w — Nothing named in a litigation hold is purged
+export async function onAnswer<T>(
+  state: StoreState,
+  target: WholeStore | OneBundle,
+  work: (stands: boolean | null) => T,
+): Promise<T> {
+  for (let asks = 0; asks < ASKS; asks++) {
+    const before = written(state);
+    const stands = await ask(state, target);
+    if (written(state) === before) return work(stands);
+  }
+  return work(null);
+}
+
+async function ask(state: StoreState, target: WholeStore | OneBundle): Promise<boolean | null> {
   if (state.holdCheck === null) return null;
   try {
     const answer = await state.holdCheck(target);
@@ -73,12 +97,14 @@ export async function askHold<T>(
 ): Promise<T> {
   const state = Handle.of(store).store;
   const target = targetOf(over);
-  const answer = new Answer(state, target, await holdStands(state, target));
-  try {
-    return work(answer as unknown as HoldAnswer);
-  } finally {
-    answer.spend();
-  }
+  return onAnswer(state, target, (stands) => {
+    const answer = new Answer(state, target, stands);
+    try {
+      return work(answer as unknown as HoldAnswer);
+    } finally {
+      answer.spend();
+    }
+  });
 }
 
 /** What a purge or an expunging is over, by its own fields alone; any other value is a defect and throws. */

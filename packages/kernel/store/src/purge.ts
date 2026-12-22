@@ -1,5 +1,5 @@
 // Purge: clearing the rows of declared tables, confirmed by the store's name and refused under a hold.
-import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
+import { type Accepted, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type {
   HoldInPlace,
   HoldUnknown,
@@ -15,7 +15,7 @@ import type {
   WholeStore,
 } from "../contract.ts";
 import { fullTextOf, holdsOwnRows, makeAgain } from "./fulltext.ts";
-import { holdStands, targetOf } from "./holds.ts";
+import { onAnswer, targetOf } from "./holds.ts";
 import { accept, refuse } from "./outcome.ts";
 import { Handle, physicalName, prepare, purgesOf, SCOPES, StoreState, tableExists, withPermit } from "./state.ts";
 import { TableDecl } from "./tables.ts";
@@ -35,10 +35,14 @@ export async function purge(
   const state = StoreState.of(store);
   if (confirm !== state.name) return refuse("name_mismatch");
   const target = targetOf(given);
+  return onAnswer(state, target, (stands) => {
+    if (stands === null) return refuse("hold_unknown");
+    return stands ? refuse("hold_in_place") : clear(state, target);
+  });
+}
+
+function clear(state: StoreState, target: WholeStore | OneBundle): Accepted<PurgeReport> {
   const whole = target.form === "whole";
-  const held = await holdStands(state, target);
-  if (held === null) return refuse("hold_unknown");
-  if (held) return refuse("hold_in_place");
   const bundle = target.form === "bundle" ? target.bundle : null;
   prepare(state);
   const counts = state.engine.transactionSync(() => {
