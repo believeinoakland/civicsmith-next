@@ -71,6 +71,9 @@ const table: ReadBoundsTable = {
     directory: same(16 * mib, "archive", "directory"),
     name: same(4096, "archive", "name"),
     member_bytes: row(2 * gib, 256 * mib, 2 * gib, "limit.archive.member_bytes"),
+    // A window is never larger than what it unpacks, so the standard is the unpacked limit's. Inline, it holds the
+    // largest dictionary the usual tools choose unasked, and leaves an isolate room for one more while it grows.
+    window_bytes: row(2 * gib, 32 * mib, 2 * gib, "limit.archive.window_bytes"),
   },
   pdf: {
     bytes: heavy(24 * mib, mb100, "pdf", "bytes"),

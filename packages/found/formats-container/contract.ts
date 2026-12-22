@@ -1,8 +1,9 @@
 // The contract of `found/formats-container`: the ZIP container office and OpenDocument files share, read with no
 // outside dependency. It walks the central directory, reads members verified by length and CRC-32, tells a package's
 // flavour from its own parts against a table the caller gives, reads the package's relationships, core properties,
-// images and VBA project, decodes bytes to text, and lists and cuts the members of a plain ZIP archive. Pure: no
-// storage, no clock, no words. Every refusal is a returned code; nothing here throws on malformed input.
+// images and VBA project, decodes bytes to text, and lists and cuts the members of a plain ZIP archive. It lists and
+// cuts the files of the other archives too: TAR, 7z, and a file or a TAR compressed as gzip, bzip2, XZ or Zstandard.
+// Pure: no storage, no clock, no words. Every refusal is a returned code; nothing here throws on malformed input.
 
 import type { BoundKey } from "@civicsmith/found-runtime-limits";
 import * as archive from "./src/archive.ts";
@@ -10,6 +11,7 @@ import * as decode from "./src/decode.ts";
 import * as guard from "./src/guard.ts";
 import * as images from "./src/images.ts";
 import * as opc from "./src/opc.ts";
+import * as packed from "./src/packed/archive.ts";
 import * as vba from "./src/vba.ts";
 import * as zip from "./src/zip.ts";
 
@@ -794,6 +796,165 @@ export interface Sha256Hasher {
 
 /** A new hasher, for the content of a container this package does not open. */
 export const sha256Hasher: () => Sha256Hasher = archive.sha256Hasher;
+
+// ---- TAR, 7z and compressed files ----
+
+/** An archive's format other than ZIP, which the caller found by the file's leading bytes. The last four compress one
+ * content: a file, or a TAR, whose files are then the archive's. */
+// canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
+// canon:qxcxec — The beta reads the file standard's types and their close relatives, and holds rarer types whole and named
+export type PackedFormat = "tar" | "seven-zip" | "gzip" | "bzip2" | "xz" | "zstd";
+
+/** How much memory a decoder's window may take, in bytes: `limit.archive.window_bytes`' inline figure where it is left
+ * out, more where the caller has more. */
+export interface PackedOptions {
+  readonly windowBytes?: number;
+}
+
+/** An entry's verdict: whether its file can be cut, and if not, the first reason that applies. */
+export type PackedVerdict =
+  | Extract<RowVerdict, "ok" | "directory" | "symlink" | "member-encrypted" | "member-method-unsupported">
+  /** A second name for a file listed under another, never followed. */
+  | "hard-link"
+  /** A device, a pipe, a mark that a file is deleted, or a kind of entry this package does not know. */
+  | "special";
+
+/** One entry as the archive states it, with its verdict. `name` is null where the archive states none, as a compressed
+ * file may not; `nameRaw` is its bytes in hexadecimal; `nameEncoding` is UTF-16 where the format says so, and else read
+ * from the bytes; `nameShared` counts the rows of the same bytes; `pathUnsafe` is `ArchiveRow`'s. `size` is the file's
+ * bytes unpacked, 0 for an entry that is no file. `crc32` is what the cut is held to, null where the archive states
+ * none, as a TAR never does. `modified` is the time stated, in UTC. `offset` is where the file begins in the unpacked
+ * stream that holds it. A row is plain data, so a caller may keep it and give it back later. */
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+export interface PackedRow {
+  readonly index: number;
+  readonly nameRaw: string;
+  readonly name: string | null;
+  readonly nameEncoding: "utf-8" | "windows-1252" | "utf-16le" | null;
+  readonly nameShared: number;
+  readonly pathUnsafe: boolean;
+  readonly kind: "file" | "dir" | "symlink" | "hard-link" | "special";
+  readonly size: number;
+  readonly crc32: number | null;
+  readonly modified: string | null;
+  readonly offset: number;
+  readonly verdict: PackedVerdict;
+}
+
+/** How an archive is to be read again: its format, and whether its rows are those of a TAR. */
+export interface PackedArchive {
+  readonly format: PackedFormat;
+  readonly tar: boolean;
+}
+
+/** A listed archive: every entry in the archive's order and the total of its files' sizes. */
+export interface PackedListing extends PackedArchive {
+  readonly ok: true;
+  readonly entries: readonly PackedRow[];
+  readonly count: number;
+  readonly declaredTotal: number;
+}
+
+/** How an archive other than a ZIP is ambiguous: two tools could read it two ways. */
+export type PackedAmbiguity =
+  /** Something other than zeros follows the archive's end, which some tools read and some do not. */
+  | "data-after-end"
+  /** A TAR's header and its extended header state two sizes for one file. */
+  | "sizes-disagree"
+  /** A link, a folder or a device in a TAR says bytes follow it, which some tools pass over and some do not. */
+  | "entry-carries-data";
+
+/** Not read here, never refused: decoding needs a window of `declared` bytes and the caller allowed `bound`. The same
+ * archive is read where there is that much memory, so the answer is not final. */
+export interface PackedOverInline {
+  readonly ok: false;
+  readonly code: OverInlineCode;
+  readonly key: "limit.archive.window_bytes";
+  readonly bound: number;
+  readonly declared: number;
+}
+
+/** Why an archive could not be listed. */
+export type PackedRefusalCode =
+  /** The file does not begin as its format does. */
+  | "not-the-format"
+  /** The file ends before the archive does. */
+  | "archive-truncated"
+  /** A structure is not what the format allows, or data does not decode or match its checksum. */
+  | "archive-corrupt"
+  /** The archive's directory, or the whole of a compressed file, is stored by a method this package does not decode. */
+  | "archive-method-unsupported"
+  /** The archive's directory is encrypted, so not even its files' names can be read. */
+  | "archive-encrypted"
+  | Extract<StructureCode, "multi-disk-unsupported">
+  | SourceUnreadableCode;
+
+/** An archive that could not be listed. None of its files is cut. */
+export type PackedRefusal =
+  | { readonly ok: false; readonly code: PackedRefusalCode }
+  | { readonly ok: false; readonly code: "archive-ambiguous"; readonly detail: PackedAmbiguity }
+  | OverLimit<
+      "limit.archive.members" | "limit.archive.directory" | "limit.archive.name" | "limit.archive.unpacked_bytes"
+    >
+  | PackedOverInline;
+
+/**
+ * Lists an archive of `format`, whole or as a range source. A TAR and a 7z are listed from their structures alone. A
+ * compressed file is unpacked once to its end, held in windows and never whole, so its size is the file's own, every
+ * checksum over it has been met, and a TAR inside it is found. Anything two careful tools could read two ways is
+ * refused as ambiguous, and an archive over a limit is refused as soon as the limit is passed.
+ */
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+// canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
+export const listPacked: (
+  source: Source,
+  format: PackedFormat,
+  options?: PackedOptions,
+) => Promise<PackedListing | PackedRefusal> = packed.listPacked;
+
+/** Why a cut was refused: the row's own verdict, before anything is read, or one of these. */
+export type PackedCutCode =
+  | Exclude<PackedVerdict, "ok">
+  /** The row is not one a listing of this archive gave, or was asked for twice. */
+  | "row-invalid"
+  | SourceUnreadableCode;
+
+/** How a cut ended: the file whole; its bytes not the file (`decode-failed`: they do not decode, or end too soon); a
+ * window larger than allowed; or a refusal. */
+export type PackedCut =
+  | MemberCut
+  | {
+      readonly ok: false;
+      readonly code: MemberCorrupt["code"];
+      readonly detail: Extract<CorruptDetail, "crc-mismatch"> | "decode-failed";
+      readonly index: number;
+    }
+  | (PackedOverInline & { readonly index: number })
+  | { readonly ok: false; readonly code: PackedCutCode; readonly index: number | null };
+
+/** One file being cut. `chunks` yields its bytes in order, once; `done` settles with the cut's proof or refusal when
+ * they have been read to their end, when the caller asks for the next file or stops, or at once when the row is
+ * refused unread. It never rejects. */
+export interface PackedMember {
+  readonly row: PackedRow;
+  readonly chunks: AsyncIterable<Uint8Array>;
+  readonly done: Promise<PackedCut>;
+}
+
+/**
+ * Cuts the files of `rows`, from a listing of the same file, in the archive's order and in one pass, since most of these
+ * archives can only be read from the front. A file not asked for is passed over; what a caller leaves unread of one is
+ * read and verified unyielded when it asks for the next or stops. Each file is proved by its size, by the CRC-32 its row states,
+ * and by every checksum met on the way to it. A caller that stopped begins again with the rows it still wants.
+ */
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+// canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
+export const cutPacked: (
+  source: Source,
+  archive: PackedArchive,
+  rows: readonly PackedRow[],
+  options?: PackedOptions,
+) => AsyncIterable<PackedMember> = packed.cutPacked;
 
 // ---- VBA projects ----
 
