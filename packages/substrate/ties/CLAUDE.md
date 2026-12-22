@@ -26,6 +26,8 @@ The ties dimension. Connections (`Connection`, with its nature, author, earned g
 
 Export classes: every table is exported.
 
+What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
+
 ## Dependencies
 
 `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `kernel/scheduler`, `kernel/work`, `found/jurisdictions`, `found/id-spaces`, `substrate/entities`, `substrate/traverse`. No third-party dependency.

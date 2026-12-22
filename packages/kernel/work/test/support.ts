@@ -12,8 +12,10 @@ import {
   type Op,
   type OpDescription,
   type ResolvedCaller,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
+  shapes,
 } from "@civicsmith/kernel-ops";
 import {
   createWork,
@@ -60,6 +62,7 @@ export async function contexts(): Promise<Readonly<Record<CallerClass, CallConte
       return { ok: true, value: resolved };
     }),
   );
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(registerSightProducer(ops, () => ({ ok: true, value: { projects: [], skeleton: [], administers: false } })));
   const made: Partial<Record<CallerClass, CallContext>> = {};
   for (const callerClass of CLASSES) made[callerClass] = value(await admitCaller(ops, callerClass));
@@ -73,6 +76,9 @@ export type Candidate = { readonly text: string };
 /** What the test kinds ask: a question. */
 export type Question = { readonly question: string };
 
+/** What the test receivers tell a model. */
+export const RECEIVES = { purpose: "Propose a candidate.", args: shapes.record("The proposal.", {}) };
+
 /** Declares a receiving op of the owner's: one that proposes, admitting the member's and the assistant's classes. */
 export function receiver(owner: Owner, name: string): Op<Proposed<Candidate>, JsonValue, string, "propose"> {
   return value(
@@ -85,6 +91,7 @@ export function receiver(owner: Owner, name: string): Op<Proposed<Candidate>, Js
       target: null,
       dryRun: false,
       parse: (input) => ({ ok: true, value: input as Proposed<Candidate> }),
+      model: RECEIVES,
     }),
   );
 }

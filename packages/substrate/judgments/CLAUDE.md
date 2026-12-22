@@ -19,6 +19,8 @@ Judgments over the norms core: a court's decisions and orders, and a regulator's
 
 Export classes: every table is exported.
 
+What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
+
 ## Dependencies
 
 `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, `found/passages`, `found/court-citations`, `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`. No third-party dependency. Tests also use `kernel/record`, `kernel/scheduler`, `kernel/work`, `kernel/provenance`, `found/jurisdictions`, `substrate/money`, `substrate/traverse` and `tools/workers-test`.

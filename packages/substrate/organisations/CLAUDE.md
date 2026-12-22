@@ -22,6 +22,8 @@ The organizations and people dimension. Lines, from the closed list `LINE_KINDS`
 
 Export classes, by table: `line`, `line_withdrawal` and `person_fact` are never exported while they hold members' declared ties, addresses and contacts beside other rows; the ties' disclosures, what was noticed of them and the source links never; the interest checks' tables and the ties' attestations to administrators only; the rest are exported.
 
+What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
+
 ## Dependencies
 
 `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `kernel/scheduler`, `kernel/work`, `found/civil-time`, `substrate/entities`, `substrate/time`, `substrate/money`, `substrate/contracts`. No third-party dependency.

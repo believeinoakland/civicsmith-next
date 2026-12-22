@@ -20,6 +20,8 @@ The analysis dimension. Tables declared by members from captures (`declareTable`
 
 Export classes: every table is exported, save `pattern_result`, whose unmeasured results no member is shown, to administrators only.
 
+What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
+
 ## Dependencies
 
 `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `kernel/scheduler`, `kernel/work`, `found/calc`, `found/civil-time`, `found/passages`, `found/formats`, `found/runtime-limits` (table and workbook bounds), `substrate/entities`, `substrate/time`, `substrate/money`, `substrate/organisations`, `substrate/obligations`, `substrate/norms`, `substrate/policies`. No third-party dependency.

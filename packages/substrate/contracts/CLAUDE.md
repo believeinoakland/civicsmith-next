@@ -20,6 +20,8 @@ One record per contract entity, keyed by the entity and with no identity of its 
 
 Export classes: every table is exported.
 
+What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
+
 ## Dependencies
 
 `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `found/calc`, `found/civil-time`, `found/passages`, `substrate/entities`. No third-party dependency. The extent grammar, the test of coverage, the portion path and the instrument's key are `found/passages`' items (`readExtent`, `passageWithin`, `parsePortionPath`, `instrumentKey`); `src/passages.ts` holds only what contracts reads from outside with them (a passage, a text's passages, a clause's requirements) and whether a key not composed is "unpublished at source", found from the source `instrumentKey` names. Tests also use `found/jurisdictions` (the test profile) and `tools/workers-test`.

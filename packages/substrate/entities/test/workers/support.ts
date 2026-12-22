@@ -21,6 +21,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
 } from "@civicsmith/kernel-ops";
@@ -172,6 +173,7 @@ export async function world(state: DurableObjectState): Promise<World> {
       return { ok: true, value: found };
     }),
   );
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(registerSightProducer(ops, () => ({ ok: true, value: { projects: [], skeleton: [], administers: false } })));
   const entitiesOps = value(bindOpsPackage(ops, ENTITIES_PACKAGE));
   const caller = value(

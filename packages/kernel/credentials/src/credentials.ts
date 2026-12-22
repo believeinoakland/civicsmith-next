@@ -16,7 +16,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { SessionId } from "../contract.ts";
+import type { CredentialsRoot, QuestionCheck, SessionId } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type KeptPassword, prepare } from "./secrets.ts";
 import { AI_CREDENTIALS, PASSWORDS, PRODUCED_BY, RESET_LINKS, SESSIONS } from "./tables.ts";
@@ -31,12 +31,19 @@ export class Credentials {
   readonly ops: PackageOps;
   readonly clock: Clock;
   readonly randomness: Randomness;
+  questions: QuestionCheck | null = null;
 
   constructor(store: PackageStore, ops: PackageOps, clock: Clock, randomness: Randomness) {
     this.store = store;
     this.ops = ops;
     this.clock = clock;
     this.randomness = randomness;
+  }
+
+  /** Returns the value as credentials' hold, or throws: one not made by `startCredentials` is a defect. */
+  static of(root: CredentialsRoot): Credentials {
+    if (root instanceof Credentials) return root;
+    throw new TypeError("credentials: its hold is made only by startCredentials");
   }
 
   now(): Instant {

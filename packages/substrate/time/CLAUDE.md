@@ -22,6 +22,8 @@ The time and events dimension. Dated facts (`recordDatedFacts`, drawn only for a
 
 Export classes: every table is exported; `event_when` is derivable from the attestations, choices and dated facts and travels as that rule.
 
+What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
+
 ## Dependencies
 
 `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `kernel/scheduler`, `kernel/work`, `found/civil-time`, `found/jurisdictions` (`rereadDue`, in code only), `substrate/entities`, `substrate/traverse`. No third-party dependency.

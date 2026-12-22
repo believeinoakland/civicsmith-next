@@ -30,6 +30,20 @@ Runs a package's test cases inside workerd, the Workers runtime, through Minifla
 
 Each case runs in a fresh object, so no case sees another's storage. A case fails by throwing; the error, with `node:assert`'s diff, is reported on its subtest. The cases are bundled with esbuild, so they import the package's contract and its workspace dependencies as the package itself does.
 
+## What ops tell a model
+
+`@civicsmith/workers-test/shapes` holds the argument shapes a package's ops publish for the assistant to those ops' own parsers. A package with an op that admits the assistant has one `test/shapes.test.ts`, in plain Node:
+
+```ts
+import * as ops from "@civicsmith/kernel-ops";
+import { shapesSuite } from "@civicsmith/workers-test/shapes";
+import * as contract from "../contract.ts";
+
+shapesSuite(ops, contract.TIME_PACKAGE, contract, { zone: "America/Los_Angeles" });
+```
+
+Every form a shape allows (each word, each alternative, null, an empty list, each bound) is sent through the door, and the parser must take it. A shape says of a text only what it is, so where the parser holds a text to a form, give a sample by the field's name, or by `op_name.field`; any other text is an id. It does not find a parser that takes more than its shape states.
+
 ## Limits
 
 - Only a case's pass or failure crosses back to Node; assert inside the case.

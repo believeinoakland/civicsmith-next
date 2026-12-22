@@ -1,5 +1,6 @@
 // The handle of each of credentials' ops: who it admits, what it is and what it weighs, and the parser its arguments
 // enter by. The contract binds each; `startCredentials` provides their handlers.
+import { shapes } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import * as args from "./args.ts";
 import { authoredOp, lookOp, OWN_SETTINGS, proposeOp, WHO_MAY_ACT } from "./declare.ts";
@@ -123,6 +124,13 @@ export const keyStanding: typeof C.keyStanding = lookOp({
   name: "key_standing",
   classes: ["interface", "assistant", "scheduler", "operator"],
   parse: args.standingArgs,
+  model: {
+    purpose: "Check whether a signature under a member's signing key would be accepted as theirs now, and if not, why.",
+    args: shapes.record("The member and the key.", {
+      member: shapes.text("The member's handle."),
+      key: shapes.text("The bare base64 of the ssh-ed25519 public key."),
+    }),
+  },
 });
 
 // ---- AI credentials ----
@@ -150,16 +158,21 @@ export const aiCredentials: typeof C.aiCredentials = lookOp({
 
 // ---- runs ----
 
-export const openRun: typeof C.openRun = proposeOp({
+const YOUR_RUN = shapes.record("Your run.", { run: shapes.text("The run's id, 16 hexadecimal characters.") });
+
+// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+export const openRun: typeof C.openRun = authoredOp({
   name: "open_run",
-  classes: ["assistant"],
-  parse: args.contextArg,
+  classes: SESSION,
+  weight: WHO_MAY_ACT,
+  parse: args.openRunArgs,
 });
 
 export const runOf: typeof C.runOf = lookOp({
   name: "run_of",
   classes: ["interface", "assistant"],
   parse: args.runArg,
+  model: { purpose: "Read your own run: what it is over, when it opened and whether it is closed.", args: YOUR_RUN },
 });
 
 // canon:r5nsz0 — A run is driven and closed only by its principal
@@ -167,4 +180,5 @@ export const closeRun: typeof C.closeRun = proposeOp({
   name: "close_run",
   classes: ["interface", "assistant"],
   parse: args.runArg,
+  model: { purpose: "Close your own run when its work is done. Nothing more can be done under it.", args: YOUR_RUN },
 });

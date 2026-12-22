@@ -1,5 +1,5 @@
-// AI credentials and their runs: minting and revoking a credential for a member or the team, listing them, and opening,
-// reading and closing a run under one.
+// AI credentials and their runs: minting and revoking a credential for a member or the team, listing them, opening a
+// credential's one run in a member's call, issuing its bearers, and reading and closing it.
 import { projectStanding } from "@civicsmith/kernel-authority";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type PackageOps } from "@civicsmith/kernel-ops";
@@ -7,31 +7,35 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
   AiCredential,
   AiCredentialId,
-  AiSecret,
+  BearerIssued,
   ContextAbsent,
   ForTeam,
   NotJoinedParticipant,
-  ProjectContext,
+  QuestionsUnready,
   Run,
   RunAbsent,
+  RunBearer,
+  RunBearers,
+  RunClosed,
   RunContext,
+  RunCredentialEnded,
   RunId,
 } from "../contract.ts";
 import * as args from "./args.ts";
 import { type Credentials, DAY, exec } from "./credentials.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
-import { aiCredentialOf } from "./names.ts";
+import { aiCaller, aiCredentialOf } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { digestOf, drawHex } from "./secrets.ts";
-import { AI_CREDENTIALS, RUNS } from "./tables.ts";
+import { AI_CREDENTIALS, BEARERS, RUNS } from "./tables.ts";
 
 const TEAM: ForTeam = "team";
 
 /** The principal a row names: its member, or the team where it names none. */
 const principalOf = (value: unknown): Actor | ForTeam => (value === null ? TEAM : (value as Actor));
 
-// The record names the credential and its principal, never its secret or the secret's digest.
+// The record names the credential and its principal.
 // canon:fpr392 — An AI credential acts for the principal it was minted for: a member or the team
 // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
 function credentialOf(row: Row): AiCredential {
@@ -57,15 +61,23 @@ function runOfRow(row: Row): Run {
   };
 }
 
-/** Whether a project's run may be opened for the principal the assistant's credential acts for, asked of authority with
- *  the call's own context, whose sight is the principal's. A project the principal cannot see answers as absent. */
+/** Whether a run over the context may be opened for the caller, a member in their own call, under a credential for the
+ *  principal given. A project is asked of authority, a question of the registered check; one the caller cannot see
+ *  answers as absent, and so does any project for the team, which sees none. */
 // canon:4d7cme — A run names its context, a question or a project
-// canon:86wenk — An AI credential sees no more than the one it acts for
-async function projectOpen(
+// canon:388sqf — A run's context kind must match the item it names
+async function contextOpen(
   cr: Credentials,
   ctx: CallContext,
-  context: ProjectContext,
-): Promise<Outcome<true, ContextAbsent | NotJoinedParticipant>> {
+  context: RunContext,
+  principal: Actor | ForTeam,
+): Promise<Outcome<true, ContextAbsent | NotJoinedParticipant | QuestionsUnready>> {
+  if (context.kind === "question") {
+    if (cr.questions === null) return refuse("questions_unready");
+    return (await cr.questions(ctx, context.item)) === true ? accept(true) : refuse("context_absent");
+  }
+  // canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking
+  if (principal === TEAM) return refuse("context_absent");
   const standing = await call(cr.ops, ctx, projectStanding, { project: context.item });
   if (!standing.ok) {
     if (standing.code === "project_absent") return refuse("context_absent");
@@ -74,6 +86,65 @@ async function projectOpen(
   const { position } = standing.value;
   return position === "joined" || position === "owner" ? accept(true) : refuse("not_joined_participant");
 }
+
+/** Whether an AI credential may still be used: not revoked, within its term, and not from before its member's latest
+ *  deactivation. Not for use inside a transaction. */
+// canon:szpcqh — A member is never deleted
+function live(cr: Credentials, row: Row): boolean {
+  if (row.revoked_at !== null || cr.past(row.expires_at)) return false;
+  if (row.principal === null) return true;
+  const principal = String(row.principal);
+  return cr.stillActive(principal) && !cr.issuedBefore(principal, row.minted_at);
+}
+
+/** The credential the caller minted that a run may be opened under now, or `null`. Not for use inside a transaction. */
+function openable(cr: Credentials, ctx: CallContext, credential: AiCredentialId): Row | null {
+  const row = cr.one(
+    sql`SELECT * FROM ${AI_CREDENTIALS} WHERE credential = ${credential} AND minted_by = ${ctx.caller}`,
+  );
+  return row !== null && live(cr, row) ? row : null;
+}
+
+/** How long a bearer lasts at most: longer than one segment of a run is worked, and no more. */
+const BEARER_TERM = 3_600_000;
+
+/** Issues a bearer of a run's credential, in the place of the one before it. */
+// canon:fxhvg0 — A run is resumed only under the credential that opened it
+function issueBearer(cr: Credentials, run: RunId): Outcome<BearerIssued, RunAbsent | RunClosed | RunCredentialEnded> {
+  const held = cr.one(sql`SELECT credential, closed_at FROM ${RUNS} WHERE run = ${run}`);
+  if (held === null) return refuse("run_absent");
+  if (held.closed_at !== null) return refuse("run_closed");
+  const credential = String(held.credential);
+  const row = cr.one(sql`SELECT * FROM ${AI_CREDENTIALS} WHERE credential = ${credential}`);
+  if (row === null || !live(cr, row)) return refuse("run_credential_ended");
+  const bearer = `csa_${drawHex(cr.randomness, 32)}` as RunBearer;
+  const hour = cr.ahead(BEARER_TERM);
+  const term = row.expires_at as Instant;
+  const ends = Date.parse(term) < Date.parse(hour) ? term : hour;
+  return cr.write(aiCaller(credential), (tx) => {
+    exec(
+      tx,
+      sql`INSERT INTO ${BEARERS} (credential, digest, ends_at) VALUES (${credential}, ${digestOf(bearer)}, ${ends})
+        ON CONFLICT (credential) DO UPDATE SET digest = excluded.digest, ends_at = excluded.ends_at`,
+    );
+    return accept({ bearer, ends });
+  });
+}
+
+/** Ends the live bearer of a run's credential, if there is one, in place of waiting for its hour. */
+function endBearer(cr: Credentials, run: RunId): Outcome<true, RunAbsent> {
+  const held = cr.one(sql`SELECT credential FROM ${RUNS} WHERE run = ${run}`);
+  if (held === null) return refuse("run_absent");
+  const credential = String(held.credential);
+  return cr.write(aiCaller(credential), (tx) => {
+    exec(tx, sql`DELETE FROM ${BEARERS} WHERE credential = ${credential}`);
+    return accept(true);
+  });
+}
+
+/** The issuer and ender of runs' bearers. */
+export const bearersOf = (cr: Credentials): RunBearers =>
+  Object.freeze({ issue: (run) => issueBearer(cr, run), end: (run) => endBearer(cr, run) });
 
 /** A run the caller may read and drive: its principal's own session, or the credential that opened it. A run whose
  *  principal is the team has no member's session for its principal, so only its credential drives it. */
@@ -97,15 +168,14 @@ export function provideAi(cr: Credentials, ops: PackageOps): Unprovided | null {
       const session = principal === "team" ? cr.administrator(ctx) : cr.session(ctx);
       if (!session.ok) return session;
       const id = drawHex(cr.randomness, 8) as AiCredentialId;
-      const secret = `csa_${drawHex(cr.randomness, 32)}` as AiSecret;
       return cr.write(ctx.caller, (tx) => {
         const row = exec(
           tx,
-          sql`INSERT INTO ${AI_CREDENTIALS} (credential, digest, principal, minted_by, scope, minted_at, expires_at)
-            VALUES (${id}, ${digestOf(secret)}, ${principal === "team" ? null : ctx.caller}, ${ctx.caller}, ${scope},
+          sql`INSERT INTO ${AI_CREDENTIALS} (credential, principal, minted_by, scope, minted_at, expires_at)
+            VALUES (${id}, ${principal === "team" ? null : ctx.caller}, ${ctx.caller}, ${scope},
             ${cr.now()}, ${cr.ahead(days * DAY)}) RETURNING *`,
         )[0] as Row;
-        return accept({ credential: credentialOf(row), secret });
+        return accept(credentialOf(row));
       });
     }) ??
     provide(ops, H.revokeAiCredential, args.credentialArg, (ctx, { credential }) => {
@@ -134,28 +204,27 @@ export function provideAi(cr: Credentials, ops: PackageOps): Unprovided | null {
       );
       return accept(rows.map(credentialOf));
     }) ??
-    // canon:4d7cme — A run names its context, a question or a project
-    // canon:388sqf — A run's context kind must match the item it names
-    provide(ops, H.openRun, args.contextArg, async (ctx, { context }) => {
-      const credential = aiCredentialOf(ctx);
-      const minted =
-        credential === null
-          ? null
-          : cr.one(sql`SELECT principal FROM ${AI_CREDENTIALS} WHERE credential = ${credential}`);
-      if (credential === null || minted === null)
-        throw new Error("credentials: a run was opened under no AI credential");
-      if (context.kind === "project") {
-        const open = await projectOpen(cr, ctx, context);
-        if (!open.ok) return open;
-      }
+    // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+    provide(ops, H.openRun, args.openRunArgs, async (ctx, { credential, context }) => {
+      const session = cr.session(ctx);
+      if (!session.ok) return session;
+      const minted = openable(cr, ctx, credential);
+      if (minted === null) return refuse("ai_credential_absent");
+      const open = await contextOpen(cr, ctx, context, principalOf(minted.principal));
+      if (!open.ok) return open;
+      // The credential may have been revoked, or its member deactivated, while the context was judged.
+      if (openable(cr, ctx, credential) === null) return refuse("ai_credential_absent");
       const run = drawHex(cr.randomness, 8) as RunId;
       return cr.write(ctx.caller, (tx) => {
+        // The credential may have been given its run while the context was judged, so the table, which holds one run
+        // to a credential, decides.
         const opened = exec(
           tx,
           sql`INSERT INTO ${RUNS} (run, credential, principal, kind, item, opened_at) VALUES (${run}, ${credential},
-            ${minted.principal ?? null}, ${context.kind}, ${context.item as Id<string>}, ${cr.now()}) RETURNING *`,
-        );
-        return accept(runOfRow(opened[0] as Row));
+            ${minted.principal ?? null}, ${context.kind}, ${context.item as Id<string>}, ${cr.now()})
+            ON CONFLICT (credential) DO NOTHING RETURNING *`,
+        )[0];
+        return opened === undefined ? refuse("ai_credential_used") : accept(runOfRow(opened));
       });
     }) ??
     // canon:fxhvg0 — A run is resumed only under the credential that opened it

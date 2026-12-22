@@ -60,6 +60,7 @@ import type {
   ValueNotCaptured,
   VerdictUnknown,
 } from "../contract.ts";
+import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
 import { isObject } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
@@ -189,6 +190,7 @@ function lookOp<A, T extends JsonValue, C extends string>(
       dryRun: false,
       nature: "look",
       parse,
+      model: modelUses[name],
     }),
     `the op ${name}`,
   );
@@ -398,6 +400,7 @@ export const proposeForTheme: Op<
     dryRun: false,
     nature: "propose",
     parse: parsePropose,
+    model: modelUses.propose_for_theme,
   }),
   "the op propose_for_theme",
 );

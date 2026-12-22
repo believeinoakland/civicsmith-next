@@ -7,7 +7,6 @@ import {
   type KeyEntry,
   keyRoster,
   keyStanding,
-  mintAiCredential,
   registerMemberKey,
   registerOwnKey,
   revokeOwnKey,
@@ -201,7 +200,7 @@ export const Cases = casesObject({
       w.look(who, keyStanding, { member: actor(member), key });
     assert.deepEqual(await standing(ann), { accepted: false, why: "key_pending" });
     await w.done(fay, setKeyStatus, { member: actor("ann"), key: keyFor(1), status: "approved" });
-    const assistant = (await w.done(ann, mintAiCredential, { principal: "self", scope: "read", days: 1 })).secret;
+    const assistant = (await w.assistant(ann)).bearer;
     for (const who of [ann, fay, assistant, OPERATOR_TOKEN, w.started.scheduler])
       assert.deepEqual(await standing(who), { accepted: true, why: null });
     assert.deepEqual(await standing(fay, "fay"), { accepted: false, why: "key_absent" }, "another member's key");

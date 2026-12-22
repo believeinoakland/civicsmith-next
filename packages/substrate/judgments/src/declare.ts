@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { ArgumentsMalformed, NormKind } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
 import { isObject } from "./shapes.ts";
 
@@ -191,6 +192,7 @@ function lookOp<A, T extends JsonValue, Codes extends string>(
       dryRun: false,
       nature: "look",
       parse,
+      model: modelUses[name],
     }),
     `the op ${name}`,
   );

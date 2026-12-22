@@ -1,10 +1,17 @@
-// Starting credentials: its ops provided, and the resolver, the seam of member secrets and the scheduler's credential
-// given to the composition root.
+// Starting credentials: its ops provided, and its hold, the resolver, the seam of member secrets and the scheduler's
+// credential given to the composition root; the question check registered, and the issuer of bearers taken from it.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { DryRunMismatch, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { Clock, PackageStore, Randomness } from "@civicsmith/kernel-store";
-import type { CredentialsStarted, SchedulerCredential } from "../contract.ts";
-import { provideAi } from "./ai.ts";
+import type {
+  CredentialsRoot,
+  CredentialsStarted,
+  QuestionCheck,
+  QuestionCheckRegistered,
+  RunBearers,
+  SchedulerCredential,
+} from "../contract.ts";
+import { bearersOf, provideAi } from "./ai.ts";
 import { Credentials } from "./credentials.ts";
 import { provideKeys } from "./keys.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -23,6 +30,20 @@ export function startCredentials(
   operatorToken: unknown,
 ): Outcome<CredentialsStarted, OpNotOwned | OpNameTaken | DryRunMismatch> {
   return startJudgingTokens(store, ops, clock, randomness, operatorToken, liveToken);
+}
+
+export function registerQuestionCheck(
+  root: CredentialsRoot,
+  check: QuestionCheck,
+): Outcome<true, QuestionCheckRegistered> {
+  const cr = Credentials.of(root);
+  if (cr.questions !== null) return refuse("question_check_registered");
+  cr.questions = check;
+  return accept(true);
+}
+
+export function runBearers(root: CredentialsRoot): RunBearers {
+  return bearersOf(Credentials.of(root));
 }
 
 /** Starts credentials as `startCredentials` does, judging the operator's token by the live-token test given. */
@@ -47,7 +68,10 @@ export function startJudgingTokens(
   // The operator's token is read from the environment, so it passes the live-token test, and is held only as its
   // digest.
   const operator = live(operatorToken) ? digestOf(operatorToken as string) : null;
+  // The hold is credentials itself, branded as the root's: `Credentials.of` takes it back.
+  const hold: object = cr;
   return accept({
+    root: hold as CredentialsRoot,
     resolver: classResolver(cr, scheduler, operator),
     secrets: memberSecrets(cr),
     scheduler,

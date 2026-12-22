@@ -23,6 +23,8 @@ The core's bundle type is `NORM_BUNDLE` and its kind of work `NORMS_WORK_KIND`, 
 
 Export classes: every table is exported.
 
+What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
+
 ## Dependencies
 
 `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `kernel/work`, `kernel/provenance`, `found/calc`, `found/civil-time`, `found/jurisdictions`, `found/passages`, `substrate/contracts` (its `ContractInstrument` type only), `substrate/entities`, `substrate/time`. No third-party dependency. Tests also use `kernel/scheduler`, `substrate/traverse` and `tools/workers-test`.

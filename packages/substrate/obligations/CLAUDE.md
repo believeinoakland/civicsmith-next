@@ -20,6 +20,8 @@ The obligations dimension. The one obligation object, a duty, a prohibition or a
 
 Export classes: every table is exported.
 
+What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
+
 ## Dependencies
 
 `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `kernel/scheduler`, `kernel/work`, `found/civil-time`, `found/passages`, `found/calc` (relating a money fact's figure to a term's, for `setAgainst`), `substrate/entities`, `substrate/time`, `substrate/money`, `substrate/organisations`, `substrate/norms`, `substrate/contracts`. No third-party dependency.

@@ -1295,6 +1295,9 @@ importers:
         specifier: workspace:*
         version: link:../../kernel/store
     devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
       '@types/node':
         specifier: ^22
         version: 22.20.8

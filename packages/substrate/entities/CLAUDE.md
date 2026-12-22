@@ -22,6 +22,8 @@ The registry of entities, which is the one registry of subjects: `createEntity` 
 
 Export classes: every table is exported.
 
+What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
+
 ## Dependencies
 
 `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, `found/civil-time`, `found/jurisdictions`, `found/id-spaces`, `found/passages` (types only, in the contract). No third-party dependency.

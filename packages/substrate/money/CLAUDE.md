@@ -20,6 +20,8 @@ The money dimension. Money facts (`recordFact`, `withdrawFact`, `attestFigure`; 
 
 Export classes: every table is exported, save `detector_result`, whose unmeasured results no member is shown, to administrators only.
 
+What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
+
 ## Dependencies
 
 `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/dimension`, `kernel/scheduler`, `kernel/work`, `found/calc`, `found/civil-time`, `substrate/entities`, `substrate/time`, `substrate/traverse`, `substrate/contracts`. No third-party dependency.

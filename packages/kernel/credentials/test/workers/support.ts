@@ -14,11 +14,12 @@ import {
   joinProject,
   type ProjectId,
   type ProjectName,
+  registerKeepAway,
   registerMemberSecrets,
   type SightCode,
   startAuthority,
 } from "@civicsmith/kernel-authority";
-import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type Answer,
   admitCaller,
@@ -29,6 +30,7 @@ import {
   type DoorRequest,
   type Nature,
   type Op,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   registerSourceKey,
@@ -47,7 +49,19 @@ import {
   sql,
   type TableDeclaration,
 } from "@civicsmith/kernel-store";
-import { CREDENTIALS_PACKAGE, type ResolveCode, type SigningKey, signIn, startCredentials } from "../../contract.ts";
+import {
+  CREDENTIALS_PACKAGE,
+  mintAiCredential,
+  openRun,
+  type ResolveCode,
+  type RunContext,
+  type RunId,
+  registerQuestionCheck,
+  runBearers,
+  type SigningKey,
+  signIn,
+  startCredentials,
+} from "../../contract.ts";
 import { ATTEMPT_KEY, ATTEMPTS } from "../../src/tables.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
@@ -64,6 +78,9 @@ export function refusedWith<T, C extends string, D extends object>(
 }
 
 export const actor = (name: string): Actor => value(parseActor(name));
+
+/** A question's id, and whether the stand-in for the check of questions knows it: it knows this one, for everyone. */
+export const QUESTION = "QUES-2026-abcdefgh12345678" as Id<string>;
 
 export const DAY = 86_400_000;
 export const HOUR = 3_600_000;
@@ -93,8 +110,12 @@ export function keyFor(seed: number): SigningKey {
 }
 
 /** Authority and credentials bound over the case's own object and started, with ops' seams registered as the
- *  composition root registers them, and a dependent package bound. */
-export function world(state: DurableObjectState, options: { readonly operatorToken?: unknown } = {}) {
+ *  composition root registers them, nothing kept from AI and a gate that passes every call, and a dependent package
+ *  bound; `questions` false leaves the check of questions unregistered. */
+export function world(
+  state: DurableObjectState,
+  options: { readonly operatorToken?: unknown; readonly questions?: boolean } = {},
+) {
   const clock = testClock();
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
@@ -119,6 +140,10 @@ export function world(state: DurableObjectState, options: { readonly operatorTok
   value(registerSightProducer(ops, authority.sight));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(registerMemberSecrets(authority.root, started.secrets));
+  value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
+  if (options.questions !== false) value(registerQuestionCheck(started.root, async (_ctx, item) => item === QUESTION));
+  const bearers = runBearers(started.root);
 
   const admit = async (credential?: unknown): Promise<CallContext> => value(await admitCaller(ops, credential));
   /** Admits a credential and answers the outcome, refusal included. */
@@ -228,7 +253,26 @@ export function world(state: DurableObjectState, options: { readonly operatorTok
     if (join) await done(session, joinProject, { project });
   }
 
+  /** Mints a credential by the session given, opens its run (over the question unless said otherwise) and issues a
+   *  bearer of it. */
+  async function assistant(
+    session: string,
+    context: RunContext = { kind: "question", item: QUESTION },
+    principal: "self" | "team" = "self",
+    days = 30,
+  ) {
+    const credential = await done(session, mintAiCredential, { principal, scope: "assemble what is known", days });
+    const run = await done(session, openRun, { credential: credential.id, context });
+    return { credential, run, bearer: bearer(run.id) };
+  }
+
+  /** Issues a run's next bearer, failing the case on a refusal. */
+  const bearer = (run: RunId): string => value(bearers.issue(run)).bearer;
+
   return {
+    bearers,
+    bearer,
+    assistant,
     clock,
     store,
     ops,
