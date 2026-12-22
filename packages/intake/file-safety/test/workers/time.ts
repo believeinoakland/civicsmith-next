@@ -13,6 +13,10 @@ export const START = Date.UTC(2026, 11, 22, 9, 30, 0, 0);
 
 const later = globalThis.setTimeout.bind(globalThis);
 
+/** Waits in real time, for work that goes on past every wait the cases' clock knows of. */
+export const really = (milliseconds: number): Promise<void> =>
+  new Promise((resolve) => void later(resolve, milliseconds));
+
 export type TestClock = Clock & {
   advance(milliseconds: number): void;
   /** How long the platform's timers were asked to wait, in the order they ended. */

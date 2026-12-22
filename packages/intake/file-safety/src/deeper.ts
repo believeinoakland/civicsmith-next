@@ -143,10 +143,10 @@ export const checksDue = (state: SafetyState): number | null => {
 export async function runChecks(state: SafetyState, ctx: CallContext, until: number): Promise<boolean> {
   let did = false;
   while (state.now() < until) {
-    const claimed = claimDue(state, DEEPER, "deeper_no");
+    const claimed = claimDue(state, DEEPER, "deeper");
     if (claimed === null) break;
     did = true;
-    await state.within(`deeper ${String(claimed.row.deeper)}`, ANSWER_MS, () => runCheck(state, ctx, claimed.row));
+    await state.within(claimed.name, ANSWER_MS, () => runCheck(state, ctx, claimed.row));
   }
   while (state.now() < until) {
     const row = state.row(sql`SELECT * FROM ${SUBMITTED} WHERE due <= ${state.now()} ORDER BY due LIMIT 1`);

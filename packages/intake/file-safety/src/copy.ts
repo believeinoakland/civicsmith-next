@@ -143,11 +143,11 @@ export async function doCopies(
   while (state.now() < until) {
     const due = copiesDue(state, of);
     if (due === null || due > state.now()) break;
-    const claimed = claimDue(state, COPY, "copy_no", of);
+    const claimed = claimDue(state, COPY, "copy", of);
     if (claimed === null) break;
     did = true;
     const work = of === "waiting" ? makeCopy : scanAgain;
-    await state.within(`copy ${Number(claimed.row.copy_no)}`, ANSWER_MS, () => work(state, ctx, claimed));
+    await state.within(claimed.name, ANSWER_MS, () => work(state, ctx, claimed));
   }
   return did;
 }

@@ -12,8 +12,9 @@ import type { SafetyState } from "./state.ts";
 import { at, RUN_MS } from "./values.ts";
 import { makeViews, viewsDue } from "./view.ts";
 
-/** Files are scanned before anything is made of what came in, so that what is released goes on at the same firing. */
-const PHASE: Phase = must(parsePhase(1), "the phase of file safety's consumers");
+/** What arrived is taken up and scanned before anything else is done with it, here or by the packages above. */
+const SCAN: Phase = must(parsePhase(1), "the phase of the scan");
+const REST: Phase = must(parsePhase(2), "the phase of file safety's other consumers");
 
 type Run = (state: SafetyState, ctx: CallContext, until: number) => Promise<boolean>;
 
@@ -44,7 +45,7 @@ const CONSUMERS: readonly (readonly [string, (state: SafetyState) => number | nu
 export const consumersOf = (state: SafetyState): readonly ConsumerSpec[] =>
   CONSUMERS.map(([name, due, run]) => ({
     name,
-    phase: PHASE,
+    phase: run === scan ? SCAN : REST,
     holdsItself: false,
     wake: () => instantOf(due(state)),
     due: () => instantOf(due(state)),

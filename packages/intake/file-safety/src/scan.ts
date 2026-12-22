@@ -126,7 +126,7 @@ export async function scan(state: SafetyState, ctx: CallContext, until: number):
     const batch = claimBatch(state);
     if (batch === null) break;
     did = true;
-    await state.within(`scan ${batch.mark}`, ANSWER_MS, () => scanBatch(state, ctx, batch));
+    await state.within(scanName(batch.mark), ANSWER_MS, () => scanBatch(state, ctx, batch));
   }
   did = (await lookUpDue(state, ctx, until)) || did;
   did = (await doCopies(state, ctx, until, "made")) || did;
@@ -135,6 +135,8 @@ export async function scan(state: SafetyState, ctx: CallContext, until: number):
 }
 
 // ---- one batch ----
+
+const scanName = (mark: string): string => `scan ${mark}`;
 
 type Batch = { readonly mark: string; readonly files: readonly FileRow[] };
 
@@ -148,12 +150,18 @@ function claimBatch(state: SafetyState): Batch | null {
   );
   const files: FileRow[] = [];
   let bytes = 0;
-  for (const row of due.map(fileOf)) {
+  for (const held of due) {
+    const row = fileOf(held);
+    // One whose batch still goes on here is not asked for twice: what comes of it is taken under its own mark.
+    if (held.claim !== null && state.isGoing(scanName(String(held.claim)))) {
+      claimFiles(state, [row], String(held.claim));
+      continue;
+    }
     if (files.length > 0 && bytes + row.bytes > BATCH_BYTES) break;
     files.push(row);
     bytes += row.bytes;
   }
-  if (files.length === 0) return null;
+  if (files.length === 0) return due.length === 0 ? null : claimBatch(state);
   const mark = state.drawn("claim");
   claimFiles(state, files, mark);
   return { mark, files };

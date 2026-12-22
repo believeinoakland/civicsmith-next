@@ -197,12 +197,10 @@ type Made =
 export async function makeViews(state: SafetyState, ctx: CallContext, until: number): Promise<boolean> {
   let did = false;
   while (state.now() < until) {
-    const claimed = claimDue(state, VIEW, "view_no");
+    const claimed = claimDue(state, VIEW, "view");
     if (claimed === null) break;
     did = true;
-    await state.within(`view ${String(claimed.row.subject)}`, ANSWER_MS, () =>
-      makeOne(state, ctx, claimed.row, claimed.mark),
-    );
+    await state.within(claimed.name, ANSWER_MS, () => makeOne(state, ctx, claimed.row, claimed.mark));
   }
   return did;
 }
