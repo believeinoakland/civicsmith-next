@@ -8,7 +8,7 @@ export const ANSWERED_BY = "x-answered-by";
 
 export const PATHS = { start: "/start", read: "/read", stop: "/stop", version: "/version" } as const;
 
-/** What the Worker hands the container beside the test: where Civicsmith's service is and the key to seal to, each
+/** What the Worker hands the container beside the test: where Civicsmith's service is and what results are sealed to, each
  *  `null` where the tester was installed without. */
 export type Given = { readonly asked: TestAsked; readonly service: string | null; readonly sealTo: string | null };
 
@@ -25,6 +25,19 @@ export const NOTHING_SPENT: UseTotals = Object.freeze({
   callsWithoutMoney: 0,
 });
 
+/** On an answer that is not the AI's: what the keyholder said in its place, or that it said nothing. It is set by the
+ *  Worker alone, which takes it off what an AI answers. */
+export const KEY_SAYS = "x-key-says";
+export type KeySays =
+  /** The key is still to be given. */
+  | "awaited"
+  /** No key is held for the test any more. */
+  | "absent"
+  /** The keyholder did not answer, or takes no such request. */
+  | "unreachable"
+  /** The keyholder answered, and the AI did not. */
+  | "unanswered";
+
 export type Fields = { readonly [name: string]: unknown };
 export const isFields = (v: unknown): v is Fields => typeof v === "object" && v !== null && !Array.isArray(v);
 export const isText = (v: unknown): v is string => typeof v === "string";
@@ -37,6 +50,8 @@ export const ENDED_EARLY: { readonly [C in EndedEarly]: true } = {
   ceiling: true,
   key_refused: true,
   credit_spent: true,
+  key_absent: true,
+  keyholder_unreachable: true,
   model_unknown: true,
   provider_unreachable: true,
   out_of_time: true,

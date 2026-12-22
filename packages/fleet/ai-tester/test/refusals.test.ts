@@ -50,7 +50,7 @@ for (const [says, form, status, error, because] of ENDS)
     assert.deepEqual(pauses, []);
   });
 
-test("a redirect is not followed, so the key goes to the address given alone", async () => {
+test("a redirect is not followed, so what is asked goes to the address given alone", async () => {
   const moved = new Map([["location", "https://elsewhere.example/"]]);
   const { over, reached } = trying(() => new Response(null, { status: 307, headers: Object.fromEntries(moved) }));
   const state = await over();
@@ -310,14 +310,7 @@ test("an answer past what any item asks for is cut, so that no AI can keep its r
   );
 });
 
-test("a key too short to be a secret, as a server that asks for none is given, changes nothing in an answer", async () => {
-  const ai = provider("openai-chat", () => ({ text: "none of them" }));
-  const { tester, found } = world(ai);
-  await tester.start({ ...asked(ai.form), key: "none", own: small() });
-  assert.equal((await found()).holds?.runs[0]?.replies[0]?.text, "none of them");
-});
-
-test("a provider's words about a refusal, which may repeat the key, are nowhere", async () => {
+test("a provider's words about a refusal are nowhere", async () => {
   const { over, stored } = trying(() => refusal(401, { message: `Incorrect API key provided: ${KEY}` }));
   assert.equal(JSON.stringify([await over(), [...stored]]).includes(KEY), false);
 });

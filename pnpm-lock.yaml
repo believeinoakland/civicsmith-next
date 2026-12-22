@@ -59,6 +59,9 @@ importers:
 
   packages/fleet/ai-tester:
     dependencies:
+      '@civicsmith/fleet-keyholder':
+        specifier: workspace:*
+        version: link:../keyholder
       '@civicsmith/found-ai-gate':
         specifier: workspace:*
         version: link:../../found/ai-gate

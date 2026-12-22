@@ -76,7 +76,7 @@ class Test {
   #silent = 0;
 
   constructor(given: Given, deps: TestDeps) {
-    const { ai, key, ceiling, own } = given.asked;
+    const { ai, withKey, ceiling, own } = given.asked;
     this.#given = given;
     this.#deps = deps;
     this.#began = deps.now();
@@ -85,7 +85,7 @@ class Test {
     this.#caller = new Caller(
       ai,
       ADAPTERS[ai.adapter as keyof typeof ADAPTERS],
-      key,
+      withKey,
       own?.settings ?? null,
       this.#purse,
       { send, now, pause, limit, closing: this.#closing.signal, ending: this.#ending.signal },
@@ -145,7 +145,7 @@ class Test {
       service === null || isOwnSet
         ? null
         : await askChallenge(service, { send, pause, limit, ending: this.#ending.signal });
-    const isTold = asked.key === null || (await this.#disclose());
+    const isTold = !asked.withKey || (await this.#disclose());
     for (const part of AI_PARTS)
       if (isTold && this.#isOpen() && asked.parts.includes(part))
         await this.#ask(

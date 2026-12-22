@@ -1,13 +1,21 @@
 // One test, as the Worker holds it: what its container last said, kept in the object's own storage, since the container
-// keeps nothing and may be lost. The key and the set's secret go through to the container and are never stored.
+// keeps nothing and may be lost. The set's secret goes through to the container and is never stored; the AI's key never
+// comes here, and the keyholder is told when it is needed no more.
 
+import type { TestCalls, TestName } from "@civicsmith/fleet-keyholder";
 import { ANSWERED_BY, type Given, NOTHING_SPENT, PATHS, type Said, STATE, TESTER } from "./wire.ts";
+
+/** The hosts of a test: the AI's, and that of Civicsmith's service, `null` where the tester was given none. */
+export type Hosts = { readonly ai: string; readonly service: string | null };
+/** The way out of a container: `null` where there is none. With `key`, the calls to the AI go by the keyholder, under the
+ *  name of that test. */
+export type WayOut = { readonly hosts: Hosts; readonly key: string | null } | null;
 
 /** The container, as the class that runs it reaches it. */
 export type Machine = {
   readonly running: () => boolean;
   /** Lets the container reach these hosts and no other, from before it starts. They are kept until others are given. */
-  readonly allow: (hosts: readonly string[]) => Promise<void>;
+  readonly allow: (way: WayOut) => Promise<void>;
   /** Asks the container's program, starting the container where it does not run. */
   readonly ask: (path: string, init?: { readonly method: string; readonly body: string }) => Promise<Response>;
   readonly destroy: () => Promise<void>;
@@ -16,6 +24,7 @@ export type Machine = {
 export type HolderDeps = {
   readonly storage: Pick<DurableObjectStorage, "get" | "put" | "delete">;
   readonly machine: Machine;
+  readonly keys: Pick<TestCalls, "goesOn" | "end">;
   readonly now: () => number;
   /** Has `tend` called that many seconds from now. */
   readonly tendIn: (seconds: number) => Promise<void>;
@@ -25,6 +34,8 @@ export type HolderDeps = {
  *  as it takes. */
 type Kept = { readonly over: boolean; readonly heard: number; readonly pieces: number };
 const KEPT = "kept";
+/** The name under which the keyholder has the test's key, kept while it may have one. */
+const KEYED = "keyed";
 const piece = (n: number): string => `said:${n}`;
 /** One value holds two million bytes at most, and a character may take two. */
 const PIECE = 900_000;
@@ -71,24 +82,36 @@ export class Holder {
 
   readonly #kept = async (): Promise<Kept | null> => (await this.#deps.storage.get<Kept>(KEPT)) ?? null;
 
+  /** Has the keyholder destroy the test's key. Where it can't be told, it does so by itself, having heard nothing. */
+  async #dropKey(): Promise<void> {
+    const keyed = await this.#deps.storage.get<TestName>(KEYED);
+    if (keyed !== undefined && (await this.#deps.keys.end(keyed)).ok) await this.#deps.storage.delete([KEYED]);
+  }
+
   async #end(text: string): Promise<void> {
     await this.#keep(text, true);
     await this.#deps.machine.destroy();
+    await this.#dropKey();
     await this.#deps.tendIn(KEEP_SECONDS);
   }
 
   /** Starts the test, and answers whether it was. One stopped before it began was started all the same. */
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
-  async start(given: Given, hosts: readonly string[]): Promise<boolean> {
+  async start(given: Given, hosts: Hosts): Promise<boolean> {
     const { machine, tendIn } = this.#deps;
     if ((await this.#kept()) !== null) return true;
     this.#isStarting = true;
     let isHanded = false;
     try {
       // Written as one, so that a test is never kept with nothing to end it.
-      await Promise.all([this.#keep(JSON.stringify(START), false), tendIn(OVER_SECONDS)]);
-      await machine.allow(hosts);
-      // The container is up before it is given the key, which one that was stopped meanwhile never gets.
+      const key = given.asked.withKey ? given.asked.test : null;
+      await Promise.all([
+        this.#keep(JSON.stringify(START), false),
+        tendIn(OVER_SECONDS),
+        ...(key === null ? [] : [this.#deps.storage.put({ [KEYED]: key })]),
+      ]);
+      await machine.allow({ hosts, key });
+      // The container is up before it is given the test, which one that was stopped meanwhile never gets.
       const up = await machine.ask(PATHS.read);
       await up.body?.cancel();
       if (isOurs(up) && (await this.#kept())?.over === false) {
@@ -105,6 +128,7 @@ export class Holder {
     if (isHanded && !isStopped) return true;
     await machine.destroy();
     if (isStopped) return true;
+    await this.#dropKey();
     await this.#forget();
     return false;
   }
@@ -143,6 +167,9 @@ export class Holder {
         if ((await this.#kept())?.over !== false) return false;
         if (state === "running") {
           await this.#keep(text, false);
+          // A test may go long without a call, as while its AI is busy.
+          const keyed = await this.#deps.storage.get<TestName>(KEYED);
+          if (keyed !== undefined) await this.#deps.keys.goesOn(keyed);
           return true;
         }
         if (state === "found" || state === "failed") {
@@ -194,7 +221,7 @@ export class Holder {
   async #forget(): Promise<void> {
     const kept = await this.#kept();
     if (kept === null) return;
-    await this.#deps.machine.allow([]);
-    await this.#deps.storage.delete([KEPT, ...Array.from({ length: kept.pieces }, (_, n) => piece(n))]);
+    await this.#deps.machine.allow(null);
+    await this.#deps.storage.delete([KEPT, KEYED, ...Array.from({ length: kept.pieces }, (_, n) => piece(n))]);
   }
 }

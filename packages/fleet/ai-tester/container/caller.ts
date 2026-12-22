@@ -1,10 +1,11 @@
-// Sends one AI its requests: within the ceiling, tried again while it is busy, and with the key kept out of everything
-// that comes back.
+// Sends one AI its requests: within the ceiling, and tried again while it is busy. Where the AI asks for a key, each
+// goes by the keyholder, which adds the key and keeps it out of everything that comes back.
 
 import type { JsonValue, Message, Reply } from "@civicsmith/found-ai-gate";
 import type { AiTested, EndedEarly } from "../contract.ts";
-import { addressOf } from "../src/asked.ts";
-import { type Fields, isFields } from "../src/wire.ts";
+import type { AdapterName } from "../src/adapters.ts";
+import { addressOf, callsTo } from "../src/asked.ts";
+import { type Fields, isFields, KEY_SAYS, type KeySays } from "../src/wire.ts";
 import type { Adapter, Answered, Asking } from "./adapters/adapter.ts";
 import type { Purse } from "./money.ts";
 import { errorIn, meaningOf, type Refusal } from "./refusal.ts";
@@ -32,8 +33,8 @@ const WAIT_MOST_MS = 5 * 60_000;
 const ANSWER_MOST_BYTES = 8 * 1024 * 1024;
 /** Longer than any answer the gate asks for. What is past it is not taken, so that results stay of a size to send. */
 const TEXT_MOST = 20_000;
-/** Shorter than any provider's key. A server that asks for none is often given a common word, which its answers may hold. */
-const SECRET_LEAST = 12;
+/** How often it is asked whether the key has been given. */
+const KEY_ASKED_MS = 5_000;
 /** As deep as the gate reads a call's arguments. */
 const DEEPEST = 32;
 /** As deep as anything of an answer is taken. What is deeper is dropped, since it could not be written out again. */
@@ -60,7 +61,8 @@ type Tried =
   | "ceiling"
   | "closed"
   | { readonly answered: Answered; readonly ms: number }
-  | { readonly refused: Refusal; readonly wait: number | null };
+  | { readonly refused: Refusal; readonly wait: number | null }
+  | { readonly key: KeySays };
 /** What a request asks of the AI beside the conversation, which its refusals may change. */
 type Manner = { readonly writes: number; readonly extras: boolean; readonly limit: number };
 
@@ -69,12 +71,23 @@ const isDeeper = (value: JsonValue, most: number): boolean =>
   value !== null &&
   (most === 0 || Object.values(value).some((within: JsonValue) => isDeeper(within, most - 1)));
 
+const isKeySays = (given: string | null): given is KeySays =>
+  given === "awaited" || given === "absent" || given === "unreachable" || given === "unanswered";
+
 /** How long the provider asks to be left alone, or `null` where it does not say. */
 function waitOf(headers: Headers, now: number): number | null {
   const given = headers.get("retry-after");
   if (given === null) return null;
   const ms = /^\d+(\.\d+)?$/.test(given) ? Number(given) * 1000 : Date.parse(given) - now;
   return Number.isFinite(ms) ? Math.min(Math.max(ms, 0), WAIT_MOST_MS) : null;
+}
+
+/** A value as deep as it is taken. */
+function shortened(value: unknown, most: number): unknown {
+  if (typeof value !== "object" || value === null) return value;
+  if (most === 0) return null;
+  if (Array.isArray(value)) return value.map((within) => shortened(within, most - 1));
+  return Object.fromEntries(Object.entries(value).map(([name, within]) => [name, shortened(within, most - 1)]));
 }
 
 async function jsonOf(response: Response): Promise<unknown> {
@@ -107,7 +120,7 @@ export type CallerDeps = {
 export class Caller {
   readonly #adapter: Adapter;
   readonly #ai: AiTested;
-  readonly #key: string | null;
+  readonly #withKey: boolean;
   readonly #settings: { readonly [field: string]: JsonValue };
   readonly #purse: Purse;
   readonly #deps: CallerDeps;
@@ -122,22 +135,20 @@ export class Caller {
   constructor(
     ai: AiTested,
     adapter: Adapter,
-    key: string | null,
+    withKey: boolean,
     settings: { readonly [field: string]: JsonValue } | null,
     purse: Purse,
     deps: CallerDeps,
   ) {
     this.#ai = ai;
     this.#adapter = adapter;
-    this.#key = key;
+    this.#withKey = withKey;
     this.#settings = settings ?? {};
     this.#purse = purse;
     this.#deps = deps;
     const url = addressOf(ai.address);
     if (url === null) throw new TypeError("ai-tester: an address was taken that none may be sent to");
-    const path = url.pathname.replace(/\/+$/, "");
-    url.pathname = path.endsWith(adapter.path) ? path : `${path}${adapter.path}`;
-    this.#url = url.href;
+    this.#url = callsTo(url, ai.adapter as AdapterName);
   }
 
   /** Says the next thing in a conversation, which grows by it and by what is answered. */
@@ -155,6 +166,18 @@ export class Caller {
         if (!extras) this.#extras = false;
         talk.history.push(...got.answered.kept);
         return { ok: true, reply: this.#replyOf(got.answered, got.ms) };
+      }
+      if ("key" in got) {
+        if (got.key === "absent") return { ok: false, why: "key_absent" };
+        if (got.key === "awaited") {
+          await this.#deps.pause(KEY_ASKED_MS, this.#deps.closing);
+          continue;
+        }
+        tries += 1;
+        if (tries === TRIES)
+          return { ok: false, why: got.key === "unreachable" ? "keyholder_unreachable" : "unreached" };
+        await this.#deps.pause(Math.min(60_000, 1000 * 2 ** tries), this.#deps.closing);
+        continue;
       }
       const { refused } = got;
       const lower = WRITES.find((most) => most < writes);
@@ -216,14 +239,20 @@ export class Caller {
     try {
       const response = await this.#deps.send(this.#url, {
         method: "POST",
-        headers: { "content-type": "application/json", ...this.#adapter.headers(this.#key) },
+        headers: { "content-type": "application/json", ...this.#adapter.headers },
         body,
-        // The key goes to the address given and nowhere that address points.
+        // What is sent goes to the address given and nowhere that address points.
         redirect: "manual",
         signal: AbortSignal.any([ending, this.#deps.limit(CALL_MS)]),
       });
       const { status, headers } = response;
-      const given = this.#cleaned(await jsonOf(response));
+      const says = headers.get(KEY_SAYS);
+      if (this.#withKey && isKeySays(says)) {
+        // Only of a call whose key was held can the AI have been reached.
+        this.#purse.settle(held, says === "awaited" || says === "absent" ? "not_charged" : "unknown");
+        return { key: says };
+      }
+      const given = shortened(await jsonOf(response), ANSWER_DEEPEST);
       const read = status === 200 && isFields(given) ? this.#adapter.read(given as Fields) : null;
       if (read !== null && !("error" in read)) {
         this.#purse.settle(held, read.usage);
@@ -245,22 +274,6 @@ export class Caller {
       this.#purse.settle(held, UNSENT.has(String(cause?.code)) ? "not_charged" : "unknown");
       return { refused: "busy", wait: null };
     }
-  }
-
-  /** What came back as deep as it is taken, with the key taken out wherever it stands, since an address may answer with
-   *  what it was sent. */
-  #cleaned(given: unknown): unknown {
-    const key = this.#key;
-    const isSecret = key !== null && key.length >= SECRET_LEAST;
-    const words = (text: string): string => (isSecret ? text.replaceAll(key, "[key]") : text);
-    const clean = (value: unknown, most: number): unknown => {
-      if (typeof value === "string") return words(value);
-      if (typeof value !== "object" || value === null) return value;
-      if (most === 0) return null;
-      if (Array.isArray(value)) return value.map((within) => clean(within, most - 1));
-      return Object.fromEntries(Object.entries(value).map(([name, within]) => [words(name), clean(within, most - 1)]));
-    };
-    return clean(given, ANSWER_DEEPEST);
   }
 
   #replyOf({ text, calls, stopped, model, usage }: Answered, ms: number): Reply {

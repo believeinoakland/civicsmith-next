@@ -7,10 +7,11 @@ import type { Sender } from "../container/caller.ts";
 import { type Running, runTest } from "../container/run.ts";
 import { type AiTester, aiTester, type TestAsked, type TestFound, type TestState } from "../contract.ts";
 import { answerFor, handle } from "../src/handler.ts";
-import { Holder } from "../src/holder.ts";
+import { Holder, type WayOut } from "../src/holder.ts";
+import { sentWithKey } from "../src/keyed.ts";
 import { ANSWERED_BY, type Given, PATHS, type Said, STATE, TESTER } from "../src/wire.ts";
+import { keyholderOf } from "./keyholder.ts";
 import type { provider } from "./provider.ts";
-import { KEY } from "./provider.ts";
 
 export const SERVICE = "https://list.civicsmith.example";
 export const SECRET = "a secret of the tests' own, never one in use";
@@ -31,7 +32,7 @@ export const asked = (form: string, over: Partial<TestAsked> = {}): TestAsked =>
     host: "Provider, Inc.",
     prices: { known: true, value: PRICES },
   },
-  key: KEY,
+  withKey: true,
   parts: ["case_account"],
   ceiling: usd("1000"),
   ...over,
@@ -52,7 +53,11 @@ export type World = {
   readonly found: (test?: string) => Promise<TestFound>;
   /** Every address anything was sent to. */
   readonly reached: string[];
-  readonly allowed: string[][];
+  readonly allowed: WayOut[];
+  /** All that the container sent, as it left it. */
+  readonly asOut: { readonly url: string; readonly headers: object; readonly body: string }[];
+  /** The keyholder the tester is bound to. */
+  readonly keyholder: ReturnType<typeof keyholderOf>["made"];
   readonly pauses: number[];
   readonly stored: Map<string, unknown>;
   /** Lets that much time go by, in which every limit that falls comes. */
@@ -80,6 +85,11 @@ export function world(
     readonly comesUp?: Promise<void>;
     /** Whether the answer to a request the tester did take is lost on its way back. */
     readonly isLost?: (path: string) => boolean;
+    /** Whether the copy has a keyholder; and whether its form is sent as soon as it is there. */
+    readonly keyholder?: boolean;
+    readonly gives?: boolean;
+    /** Whether the tester's own Worker is bound to it, where the copy has one. */
+    readonly isBound?: boolean;
     /** In place of the stand-in pause. */
     readonly pause?: () => Promise<void>;
   } = {},
@@ -95,7 +105,14 @@ export function world(
   let calls: { at: number; holder: Holder }[] = [];
   const broken: unknown[] = [];
   const reached: string[] = [];
-  const allowed: string[][] = [];
+  const asOut: World["asOut"] = [];
+  const allowed: WayOut[] = [];
+  /** The AI as the keyholder reaches it. A request under way ends with the call it is for. */
+  const keys = keyholderOf(async (request) => {
+    const headers = Object.fromEntries(request.headers);
+    const { url, signal } = request;
+    return send(url, { method: "POST", headers, body: await request.text(), redirect: "manual", signal });
+  }, given.gives ?? true);
   const pauses: number[] = [];
   const stored = new Map<string, unknown>();
   const service: Sender =
@@ -111,7 +128,10 @@ export function world(
       {
         send: async (url, init) => {
           reached.push(url);
-          return url.startsWith(SERVICE) ? service(url, init) : send(url, init);
+          asOut.push({ url, headers: init.headers, body: init.body });
+          if (url.startsWith(SERVICE)) return service(url, init);
+          const key = allowed.at(-1)?.key ?? null;
+          return key === null ? send(url, init) : sentWithKey(keys.tester, key, new Request(url, init));
         },
         now: () => now,
         pause: async (ms) => {
@@ -145,7 +165,7 @@ export function world(
       } as never,
       machine: {
         running: () => machine !== null && machines.includes(machine),
-        allow: async (hosts) => void allowed.push([...hosts]),
+        allow: async (way) => void allowed.push(way),
         ask: async (path, init) => {
           if (machine === null || !machines.includes(machine)) {
             machine = { interrupted: new AbortController(), test: null };
@@ -166,6 +186,7 @@ export function world(
           machines = machines.filter((one) => one !== machine);
         },
       },
+      keys: keys.tester,
       now: () => now,
       tendIn: async (seconds) => void calls.push({ at: now + seconds * 1000, holder }),
     });
@@ -181,17 +202,21 @@ export function world(
             holders.set(id, holder);
             return { fetch: (request: Request) => answerFor(holder, request) };
           },
+    hasKeyholder: given.keyholder !== false && given.isBound !== false,
     service: given.service === null ? undefined : SERVICE,
     resultsKey: given.resultsKey,
     build: "build-3",
   };
-  const tester = aiTester({
-    async fetch(url, init) {
-      const answer = await handle(settings, new Request(url, init));
-      if (given.isLost?.(new URL(url).pathname)) throw new Error("the connection was lost");
-      return answer;
+  const tester = aiTester(
+    {
+      async fetch(url, init) {
+        const answer = await handle(settings, new Request(url, init));
+        if (given.isLost?.(new URL(url).pathname)) throw new Error("the connection was lost");
+        return answer;
+      },
     },
-  });
+    given.keyholder === false ? null : keys.main,
+  );
   const ended = async (test = "AITEST-1") => {
     await over;
     return tester.read(test);
@@ -206,6 +231,8 @@ export function world(
     },
     reached,
     allowed,
+    asOut,
+    keyholder: keys.made,
     pauses,
     stored,
     pass,
