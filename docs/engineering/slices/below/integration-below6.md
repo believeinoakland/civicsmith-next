@@ -52,5 +52,5 @@ For Bob to know, not to answer: 4, 5, 7 and 8 change what members see. No questi
 
 Those each report lists as ready to close, and no others open on these packages but:
 
-- `kernel/credentials`: `nwdqaaj8p`, which came after the reports; to be read at the last stage.
+- `kernel/credentials`: `nwdqaaj8p`, which came after the reports (`1yvbjm`, item 333: a member's AI sign-in stays with the provider's own program or the keyholder, never with the main program). The package seals such a secret today, so it needs work, with `claude/s-keyholder` and `claude/s-ai-accounts`.
 - `found/formats` `n6b10r2em` and `found/formats-pdf` `njb25z609`, for `claude/s-structure`.
