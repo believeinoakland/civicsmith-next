@@ -242,7 +242,7 @@ For each finding of the chain a checker answers one of three things. **Recreated
    - \`original_listed\`: the original, or the text, of something that does not travel whole is listed, or a workbook as it was supplied.
 3. **Signatures** hold, as section 6 says.
 4. **Passages** are where they are said to be, and each address is the passage's own.
-5. **Timestamps.** Each token is an RFC 3161 timestamp token over the digest of the original, and gives the time stated, or falls on the day stated where the source is withheld. \`openssl ts -verify -token_in\` checks that its authority signed it.
+5. **Timestamps.** Each token is an RFC 3161 timestamp token over the digest of the original, and gives the time stated, or, where the source is withheld, falls on the day stated, which is later than the first day of \`receipts\`: a timestamp of that day could tell the hour the document came in. \`openssl ts -verify -token_in\` checks that its authority signed it.
 6. **Calculations** made again give what is stated. One that the case itself says \`differs\` is said to differ, and is no fault of the findings on it.
 7. **Grades.** Each finding's strength, worked out by section 12 from the facts of the chain, is the one stated.
 8. **The publication checks** of section 11 find nothing.

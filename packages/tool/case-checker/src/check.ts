@@ -72,15 +72,19 @@ class Subject {
       const { pixels } = material.travels;
       return (bytes) => judgePicture(bytes, pixels);
     }
-    if (entry.is === "attestation" && material !== undefined)
+    if (entry.is === "attestation" && material !== undefined) {
+      const { source } = material;
+      const receipts = source !== null && "receipts" in source ? source.receipts : [];
+      const cameIn = receipts.map(({ day }) => day).sort()[0] ?? null;
       return (bytes) => ({
         is: "token",
         attestations: material.attestations.flatMap((one, at) =>
           one.by === "timestamp" && one.token === entry.sha256
-            ? [{ at, why: judgeToken(bytes, material.sha256, "day" in one ? { day: one.day } : one.at) }]
+            ? [{ at, why: judgeToken(bytes, material.sha256, "day" in one ? { day: one.day, cameIn } : one.at) }]
             : [],
         ),
       });
+    }
     return null;
   }
 }

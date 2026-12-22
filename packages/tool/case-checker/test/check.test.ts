@@ -430,7 +430,7 @@ test("a timestamp that cannot be read, is over other bytes or states another tim
 
 // canon:bas156 — Published case
 // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
-test("a timestamp on an unnamed source's document is held to the day stated, by UTC", async () => {
+test("a timestamp on an unnamed source's document is held to the day stated, by UTC, and is of a later day than it came in", async () => {
   const under = async (stamped: string, day: string) => {
     const token = tokenOver(MINUTES, stamped);
     const attestation = { by: "timestamp", authority: "An authority", day, token: digest(token) } as const;
@@ -439,9 +439,12 @@ test("a timestamp on an unnamed source's document is held to the day stated, by 
     });
     return of(check, "lease").differs.flatMap((one) => (one.code === "timestamp_differs" ? [one.why] : []));
   };
-  assert.deepEqual(await under("20240304000000Z", "2024-03-04"), []);
-  assert.deepEqual(await under("20240304235959.999Z", "2024-03-04"), []);
-  assert.deepEqual(await under("20240305000000Z", "2024-03-04"), ["other_time"]);
+  assert.deepEqual(await under("20240305000000Z", "2024-03-05"), []);
+  assert.deepEqual(await under("20240305235959.999Z", "2024-03-05"), []);
+  assert.deepEqual(await under("20240306000000Z", "2024-03-05"), ["other_time"]);
+  // The source handed it over on the 4th, so a timestamp of that day could tell the hour.
+  assert.deepEqual(await under("20240304235959.999Z", "2024-03-04"), ["tells_hour"]);
+  assert.deepEqual(await under("20240303120000Z", "2024-03-03"), ["tells_hour"]);
 });
 
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included

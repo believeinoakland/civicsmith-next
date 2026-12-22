@@ -340,6 +340,13 @@ export type CalculationParts =
   // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
   | { readonly on: "binding"; readonly sheet: string; readonly range: string; readonly cell: string };
 
+/** Why a timestamp does not hold: it cannot be read; it is for other bytes; it gives another time than the case states;
+ *  or, on a document whose source is withheld, it is of the first day the source handed the document over, or an
+ *  earlier one, and so could tell the hour it came in, which the case tells no one. */
+// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+// canon:bas156 — Published case
+export type TimestampFault = "malformed" | "other_bytes" | "other_time" | "tells_hour";
+
 /** Something of the case that is not as it is said to be. */
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
@@ -374,13 +381,13 @@ export type Difference =
   /** A photo's carried copy is a picture other than the one the case states, or is no picture that can be read. */
   // canon:fdjans — A published rendering that is an image is verified by its pixels
   | { readonly code: "picture_differs"; readonly material: Sha256Hex; readonly why: "other_pixels" | "not_a_picture" }
-  /** A timestamp is not one that can be read, is for other bytes, or gives another time than the case states. */
+  /** A timestamp does not hold, and why. */
   // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
   | {
       readonly code: "timestamp_differs";
       readonly material: Sha256Hex;
       readonly attestation: number;
-      readonly why: "malformed" | "other_bytes" | "other_time";
+      readonly why: TimestampFault;
     }
   /** A calculation does not recompute as the case states it. The case may state (`CaseCalculation.recomputed`) that it
    *  `differs`, which covers its results, the engine's refusal of it, or a binding that is itself stated not to agree;
