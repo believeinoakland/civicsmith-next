@@ -462,7 +462,8 @@ export type ImagesUnread =
   | { readonly code: "content-stream-undecodable"; readonly page: number }
   /** The page's content, each Form XObject counted every time it is painted, passes the page ceiling. */
   | { readonly code: "page-over-bound"; readonly page: number }
-  /** The reading's pages paint more images than one reading lists (65,536). */
+  /** The page, or the pages of a whole reading together, paint more images than one reading lists (65,536). A range ends
+   *  before the page that would pass that, so no page of a range is refused for those before it. */
   | { readonly code: "images-over-bound"; readonly page: number }
   /** The page's images could not be listed for a reason the reader did not foresee. */
   | { readonly code: "images-unreadable"; readonly page: number }
@@ -658,7 +659,8 @@ export interface PdfReading {
 export const readPdf: (bytes: unknown) => Promise<PdfReading | NotAPdf | TooLargeToRead | PdfUnreadable> = readPdfImpl;
 
 /** Which pages a range reads: from `from` (from zero), `count` pages (clamped to those left; all when absent), and, when
- *  `maxBytes` is a finite number above 0, no further once the pages' decoded content would pass it (at least one page). */
+ *  `maxBytes` is a finite number above 0, no further once the pages' decoded content would pass it; nor, ever, once they
+ *  would paint more images than one reading lists (65,536). At least one page is read. */
 export interface PageRange {
   readonly from?: number;
   readonly count?: number;
@@ -667,7 +669,7 @@ export interface PageRange {
 
 /** A range's reading: the document's page count, where it began and the pages built, those pages' text and markers,
  *  the open's notes then the range's own, the document's title and page boxes, the images on its pages (null with the
- *  reason when one cannot be walked), who made the document's text layer as the whole reading's `text.producer` states
+ *  reason when one cannot be walked, and then `imagesListed` holds those of every other page), who made the document's text layer as the whole reading's `text.producer` states
  *  it, and its pages' glyph and word counts. `final` when the document is encrypted: the reading ends here. */
 export interface PdfRangeReading {
   readonly ok: true;
@@ -684,6 +686,7 @@ export interface PdfRangeReading {
   readonly pageBoxes: PageBoxes | null;
   readonly images: readonly PdfImage[] | null;
   readonly imagesWhy?: ImagesUnread;
+  readonly imagesListed?: readonly PdfImage[];
   readonly producer: Producer;
   readonly textGlyphs: number;
   readonly wordsTotal: number;

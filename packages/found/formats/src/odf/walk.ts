@@ -8,7 +8,7 @@ import type { DocumentLink, ExternalLink, UnitKind, Unread } from "../../contrac
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
 import { isVisible, type Said, saidOf, symbolsIn } from "../units.ts";
-import { HIDDEN, HidingStyles, Standing, type Stretch } from "./hidden.ts";
+import { Backgrounds, HIDDEN, HidingStyles, Standing, type Stretch } from "./hidden.ts";
 import { Lists } from "./lists.ts";
 import type { TreeReader } from "./tree.ts";
 
@@ -142,10 +142,11 @@ const DECK_NO_TEXT: ReadonlySet<string> = new Set([...NO_TEXT, "text:page-number
 /** The frames open in a part, for the pictures in them. A frame may hold one picture in several forms, and beside an
  * object or a table a likeness of it, so a frame is asked once, when it closes. */
 export class Frames {
-  private readonly standing: { picture: boolean; object: boolean }[] = [];
-  enter(name: string): void {
+  private readonly standing: { picture: boolean; object: boolean; readonly behind: boolean }[] = [];
+  /** `behind` says that a picture stands behind the element. */
+  enter(name: string, behind = false): void {
     if (name === "draw:frame") {
-      this.standing.push({ picture: false, object: false });
+      this.standing.push({ picture: false, object: false, behind });
       return;
     }
     const frame = this.standing.at(-1);
@@ -153,11 +154,11 @@ export class Frames {
     if (name === "draw:image") frame.picture = true;
     else if (name === "draw:object" || name === "draw:object-ole" || name === "table:table") frame.object = true;
   }
-  /** An element closed: whether it was a frame that showed a picture of its own. */
+  /** An element closed: whether it was a frame that showed a picture of its own, or one behind it. */
   leave(name: string): boolean {
     if (name !== "draw:frame") return false;
     const frame = this.standing.pop();
-    return frame !== undefined && frame.picture && !frame.object;
+    return frame !== undefined && (frame.behind || (frame.picture && !frame.object));
   }
 }
 
@@ -204,6 +205,21 @@ export abstract class Walk implements TreeReader {
       stretch: standing?.stretch(this.styles, this.stretched) ?? null,
       piece,
     };
+  }
+
+  /** The parts whose styles this one uses besides its own. */
+  protected others: readonly HidingStyles[] = [];
+  // Made once the part's own text begins, before which its styles stand.
+  private backgrounds: Backgrounds | null = null;
+  /** Whether an element's style puts a picture behind it. */
+  protected behind(name: string, attrs: Attributes): boolean {
+    this.backgrounds ??= new Backgrounds([this.styles, ...this.others]);
+    return this.backgrounds.behind(name, attrs);
+  }
+
+  /** A picture stands in `holder`, behind this paragraph of it. */
+  protected shown(holder: Holder, _paragraph: Paragraph): void {
+    holder.picture = true;
   }
 
   /** An element opened, a paragraph included. */
@@ -272,7 +288,9 @@ export abstract class Walk implements TreeReader {
         this.numbers.push(number);
         if (holder !== null) {
           this.paragraphsOpen++;
-          holder.paragraphs.push(new Paragraph(attrs.get("style-name")));
+          const paragraph = new Paragraph(attrs.get("style-name"));
+          holder.paragraphs.push(paragraph);
+          if (this.behind(name, attrs)) this.shown(holder, paragraph);
         }
         return;
       }

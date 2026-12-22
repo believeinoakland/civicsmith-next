@@ -306,28 +306,32 @@ export interface ImagesListed {
   readonly why: ImagesUnread | null;
 }
 
-/** Lists the images of the `count` pages from `from`. An encrypted document's are not looked for, nor is any of its
- *  pages named: a reading of one has no page to mark. */
-export async function imagesOfPages(
-  doc: PdfDoc,
-  from: number,
-  count: number,
-  sl: Slicer | null = null,
-): Promise<ImagesListed> {
-  if (doc.isEncrypted()) return { images: [], unlisted: new Set(), why: { code: "encrypted" } };
-  const images: PdfImage[] = [];
-  const unlisted = new Set<number>();
-  let why: ImagesUnread | null = null;
-  const budget = placementBudget();
-  for (let idx = from; idx < from + count; idx++) {
-    const got = await placementsOf(doc, idx, sl, budget);
-    if (got.placements) for (const p of got.placements) images.push(p.image);
-    else {
-      unlisted.add(idx);
-      why ??= got.why;
-    }
+/** Lists the images of pages one after another, no more together than one reading lists. An encrypted document's are not
+ *  looked for, nor is any of its pages named: a reading of one has no page to mark. */
+export class ImageList implements ImagesListed {
+  readonly images: PdfImage[] = [];
+  readonly unlisted = new Set<number>();
+  why: ImagesUnread | null = null;
+  private readonly doc: PdfDoc;
+  private readonly sl: Slicer | null;
+  private readonly budget = placementBudget();
+  constructor(doc: PdfDoc, sl: Slicer | null = null) {
+    this.doc = doc;
+    this.sl = sl;
+    if (doc.isEncrypted()) this.why = { code: "encrypted" };
   }
-  return { images, unlisted, why };
+  /** Lists the page's, stating it unlisted where they cannot be. With `ends`, one whose images would pass what one
+   *  reading lists is left out instead, and the answer is false: the list ends before it. */
+  async add(idx: number, ends = false): Promise<boolean> {
+    const got = await placementsOf(this.doc, idx, this.sl, this.budget);
+    if (ends && got.why?.code === "images-over-bound") return false;
+    if (got.placements) for (const p of got.placements) this.images.push(p.image);
+    else {
+      this.unlisted.add(idx);
+      this.why ??= got.why;
+    }
+    return true;
+  }
 }
 
 /** The area the union of rectangles covers, each point once: a sweep across x over a tree of the y edges, so the work

@@ -612,6 +612,22 @@ test("what is not read is stated: a picture, alone or beside words, a chart, a d
     ["part-not-opened", "word/diagrams/data1.xml", "-", null],
   ]);
   assert.deepEqual((await hold(bytes)).unread, piece.unread);
+  // The likeness of an object the file holds is no picture beside the object; that of one kept elsewhere is. A picture
+  // may fill a shape or the page; one that repeats as a pattern is a hatching.
+  const ole = (more: string): string =>
+    `<w:r><w:object><v:shape xmlns:v="v"><v:imagedata r:id="rIdPic"/></v:shape><o:OLEObject xmlns:o="o"${more}/></w:object></w:r>`;
+  const fill = (type: string): string =>
+    `<w:r><w:pict><v:rect xmlns:v="v"><v:fill r:id="rIdPic" type="${type}"/></v:rect></w:pict></w:r>`;
+  const page =
+    '<w:background><v:background xmlns:v="v"><v:fill r:id="rIdPic" type="frame"/></v:background></w:background>';
+  const paragraphs = p(ole(' Type="Embed"')) + p(ole(' Type="Link"')) + p(fill("frame")) + p(fill("pattern"));
+  const shown = await read(
+    opc(DOCX_MAIN, "word/document.xml", [], documentOf(paragraphs).replace("<w:body>", `${page}<w:body>`)),
+  );
+  assert.deepEqual(
+    unreads(shown.unread),
+    ["-", "1", "2"].map((at) => ["picture-unread", "word/document.xml", at, null]),
+  );
   const many = readBounds.reading.piece_units.standard + 5;
   const pictures = await read(docx(p(picture).repeat(many) + p(r("end"))));
   assert.equal(pictures.unread.length, many - 4);

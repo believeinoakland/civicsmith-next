@@ -583,6 +583,14 @@ test("each picture a slide shows is said to be unread, whatever words stand besi
       },
     ],
   });
+  // The likeness of an object the file holds is no picture beside the object; that of one kept elsewhere is.
+  const object = (held: string): string =>
+    `<p:graphicFrame><a:graphicData><p:oleObj><p:${held}/>${picture("r1")}</p:oleObj></a:graphicData></p:graphicFrame>`;
+  const drawn = await whole({ slides: [{ file: "a.xml", shapes: object("embed") + object("link") }] });
+  assert.deepEqual(
+    drawn.unread.map((u) => [u.code, u.at]),
+    [["picture-unread", slide(1, 3)]],
+  );
   assert.deepEqual(piece.unread, [
     ...[slide(1), slide(1, 0), slide(1, 2)].map((at) => unread("picture-unread", { part: "ppt/slides/a.xml", at })),
     unread("picture-unread", { part: "ppt/slides/b.xml", at: slide(2, 0) }),

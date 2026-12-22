@@ -692,9 +692,14 @@ export type UnreadCode =
    * its units. */
   | "furniture-kept"
   /** A place that shows a picture, whether or not words stand beside it and whether or not the file hides it: the
-   * picture's own words, if it has any, are unread. In a workbook the place is the cell the picture's corner stands in,
-   * and for one behind the cells or in a printed header or footer the part alone, with `count` how many. A web page's
-   * pictures are documents of their own, and are not stated. */
+   * picture's own words, if it has any, are unread. A picture that fills a shape, or stands behind text, a table, a slide
+   * or a page, is one. In a workbook the place is the cell the picture's corner stands in, and for one behind the cells,
+   * inside a cell or in a printed header or footer the part alone, with `count` how many. Of a web page, whose served
+   * pictures are documents of their own, only those whose bytes stand in the page are stated: at their paragraph, with
+   * `count` where it holds several, and those in none by `count` alone; one of a single pixel shows nothing. Not stated
+   * either: a picture that is a list's mark; a picture repeated as a hatching; and the likeness of another program's
+   * object the file holds, which is itself stated as `part-not-opened` or read, but in an `xls` of Excel 5 or 95, which
+   * does not tell it from a picture. */
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
   | "picture-unread"
@@ -796,8 +801,10 @@ export type UnitsPiece = {
 
 /** How a text was decoded: its encoding; whether that was assumed (nothing in the file or its declared charset stated
  * it); the characters replaced so far; and the parts whose own bytes, read alone, say another encoding, each by the
- * byte it begins at. A part is `limit.reading.window_bytes` of the file, counted from its start; one that is ASCII
- * throughout says nothing. `null` where no part is so judged: UTF-16, which is told by its mark or its layout; a `doc`;
+ * byte it begins at. A part is 65,536 bytes of the file, counted from its start, as `decodeText` of
+ * `found/formats-container` takes them. In a text read as UTF-8 it is told where any byte of it is no UTF-8, and in one
+ * read as another encoding where it is UTF-8 throughout; one of ASCII alone says nothing. A file of one part is told
+ * by the same rule, where `decodeText` leaves it to the count of characters replaced. `null` where no part is so judged: UTF-16, which is told by its mark or its layout; a `doc`;
  * and a delimited file, whose dialect tells it. */
 // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 export type TextEncodingRead = {

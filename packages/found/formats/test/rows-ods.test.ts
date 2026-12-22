@@ -319,6 +319,30 @@ test("each picture a workbook shows is said to be unread, at its cell or in its 
     },
   ];
   const { unread } = await whole(ods(table("S", shapes + row(empty() + cell)), { extra }), "ods");
+  const styled = async (styles: string): Promise<readonly C.Unread[]> =>
+    (
+      await whole(
+        ods(table("S", row(empty())), {
+          extra: [
+            {
+              name: "styles.xml",
+              data: `<office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:draw="${DRAW}" xmlns:xlink="x">${styles}</office:document-styles>`,
+            },
+          ],
+        }),
+        "ods",
+      )
+    ).unread;
+  const masters = (inner: string, more = ""): string =>
+    `<office:master-styles><style:master-page style:name="Default"${more}>${inner}</style:master-page></office:master-styles>`;
+  // The likeness of an object in a header is none either, and a picture behind the pages is one.
+  const likeness = frame(`<draw:object xlink:href="./Object 9"/>${image}`);
+  assert.deepEqual(await styled(masters(`<style:header>${likeness}</style:header>`)), []);
+  const layout =
+    '<office:automatic-styles><style:page-layout style:name="pm1"><style:page-layout-properties><style:background-image xlink:href="Pictures/a.png"/></style:page-layout-properties></style:page-layout></office:automatic-styles>';
+  assert.deepEqual(await styled(layout + masters("", ' style:page-layout-name="pm1"')), [
+    unreadOf("picture-unread", { part: "styles.xml", count: 1 }),
+  ]);
   const at = { kind: "sheet-cell", ref: "S!B1", sheet: "S", cell: "B1" } as const;
   assert.deepEqual(unread, [
     unreadOf("picture-unread", { part: "content.xml" }),

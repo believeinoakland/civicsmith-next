@@ -596,3 +596,32 @@ test("a page whose bytes are lost is unreadable, and is read when they are given
   assert.ok(piece.ok && piece.units.length > 0 && piece.next !== null);
   assert.deepEqual(await doc.units("x" as C.UnitsCursor), { ok: false, code: "cursor-differs", detail: null });
 });
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a picture whose bytes stand in the page is said to be unread, once and at its paragraph, however the page is cut", async () => {
+  const picture = '<img alt="Map" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAABk">';
+  const unread = (at: C.Unread["at"], count: number | null): C.Unread => ({
+    ...{ code: "picture-unread", part: null, at, detail: null, count },
+  });
+  const para = (n: number): C.Unread["at"] => ({ kind: "doc-para", ref: `¶${n + 1}`, para: n });
+  const page =
+    `<nav><ul><li><a href="/">Home</a> <a href="/b">B</a>${picture}</li></ul></nav><main>` +
+    `<p>${picture}</p><p>${picture}</p><p>one ${picture} and ${picture}</p><p>two</p><p>${picture}</p>` +
+    `<p>three</p><p style="background: url(data:image/svg+xml,%3Csvg%3E)">four</p>` +
+    // An image served beside the page is a document of its own; one of a single pixel shows nothing.
+    '<p>five<img src="a.png"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></p>' +
+    '<p>six<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="data:image/jpeg;base64,/9j/"></p></main>';
+  const whole = await read(page, "html");
+  const want = [unread(null, 3), unread(para(0), 2), unread(null, 1), unread(null, 1), unread(para(5), null)];
+  assert.deepEqual(whole.last.unread, want);
+  const structure = await (await open(page, "html")).structure();
+  assert.deepEqual(structure.ok && structure.unread, want);
+  for (const again of [false, true]) {
+    const cut = await read(page, "html", { budget: { units: 1 }, again });
+    assert.deepEqual(
+      cut.pieces.flatMap((p) => p.unread),
+      want,
+    );
+    assert.deepEqual(cut.pieces[0]?.unread, want.slice(0, 2));
+  }
+});

@@ -527,7 +527,9 @@ test("each picture a workbook shows is said to be unread: at its cell, behind a 
     ) +
     at(4, `<xdr:sp><xdr:txBody><a:p><a:pPr><a:buBlip>${blip}</a:buBlip></a:pPr></a:p></xdr:txBody></xdr:sp>`) +
     at(6, `<xdr:sp><a:blipFill>${blip}</a:blipFill></xdr:sp>`);
-  const more = "<headerFooter><oddHeader>&amp;L&amp;G</oddHeader><oddFooter>&amp;&amp;G</oddFooter></headerFooter>";
+  const own = "<headerFooter><oddHeader>&amp;L&amp;G</oddHeader><oddFooter>&amp;&amp;G</oddFooter></headerFooter>";
+  // A person's own view of the sheet states its headers again.
+  const more = `<customSheetViews><customSheetView guid="{A}">${own}</customSheetView></customSheetViews>${own}`;
   const bytes = xlsx({
     sheets: [
       {
@@ -541,11 +543,25 @@ test("each picture a workbook shows is said to be unread: at its cell, behind a 
         name: "xl/drawings/drawing1.xml",
         data: `<xdr:wsDr xmlns:xdr="x" xmlns:a="a" xmlns:r="r">${drawing}</xdr:wsDr>`,
       },
+      { name: "xl/richData/richValueRel.xml", data: "<richValueRels/>" },
+      {
+        name: "xl/richData/_rels/richValueRel.xml.rels",
+        data: rels([
+          { id: "1", type: `${REL}/image`, target: "../media/a.png" },
+          { id: "2", type: `${REL}/image`, target: "../media/b.png" },
+        ]),
+      },
     ],
   });
-  const { unread } = await whole(bytes, "xlsx");
+  const read = await whole(bytes, "xlsx");
+  assert.deepEqual(told(read), [
+    ["sheet-rows", "S!A1:A1", "x"],
+    ["footer", "S footer", "&G"],
+  ]);
+  const { unread } = read;
   const part = "xl/drawings/drawing1.xml";
   assert.deepEqual(unread, [
+    unreadOf("picture-unread", { part: "xl/richData/richValueRel.xml", count: 2 }),
     unreadOf("picture-unread", { part: "xl/worksheets/sheet1.xml", count: 2 }),
     unreadOf("picture-unread", { part, at: cellAt("S", "B3") }),
     unreadOf("picture-unread", { part, at: cellAt("S", "B7") }),

@@ -298,6 +298,8 @@ export async function readDrawn(
   let told = false;
   // Whether the mark of a list is in hand.
   let mark = false;
+  // Whether another program's object that the file holds is in hand, whose likeness is no picture: the object is stated.
+  let object = false;
   const branch = oneBranch({
     open(name, attrs, empty) {
       told = true;
@@ -320,6 +322,9 @@ export async function readDrawn(
           described.push({ shape: standing, text });
         }
       }
+      if (name === "oleObj") object = !empty;
+      // One kept elsewhere has nothing but its likeness here.
+      else if (name === "link") object = false;
       if (name === "tc" || name === "AlternateContent") gathered.object();
       else if (name === "cNvPr" && standing !== null && isTrue(attrs.get("hidden"))) {
         gathered.object();
@@ -327,7 +332,7 @@ export async function readDrawn(
         hidden.push(standing.n);
       } else if (name === "cNvSpPr" && standing !== null && isTrue(attrs.get("txBox"))) standing.box = true;
       else if (name === "buBlip") mark = !empty;
-      else if ((name === "pic" || name === "blip") && !mark && !pictures.has(shape)) {
+      else if ((name === "pic" || name === "blip") && !mark && !object && !pictures.has(shape)) {
         gathered.object();
         pictures.add(shape);
       }
@@ -335,6 +340,7 @@ export async function readDrawn(
     close(name) {
       if (SHAPES.has(name)) paragraphs.end();
       if (name === "buBlip") mark = false;
+      else if (name === "oleObj") object = false;
       paragraphs.close(name);
       bullets.close(name);
       shapes.close(name);

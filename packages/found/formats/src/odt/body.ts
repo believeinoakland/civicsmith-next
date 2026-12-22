@@ -30,6 +30,8 @@ type Table = {
   column: number;
   /** The column of the cell open, `undefined` outside one. */
   cell: number | undefined;
+  /** Whether a picture stands behind it or a part of it. */
+  pictured: boolean;
 };
 
 /** The drawings that hold words of their own, as a text box does. */
@@ -111,7 +113,7 @@ export class TextBody extends Walk {
   ) {
     super(part, gathered, lists);
     this.window = window;
-    this.ofMasters = styles;
+    this.ofMasters = this.others = styles;
     this.placeOf = placeOf;
     this.changes = new Changes(gathered, this.holders, (kind, signed) => new Piece(kind, part, null, signed));
   }
@@ -216,7 +218,9 @@ export class TextBody extends Walk {
     }
     if (this.changes.declaring) {
       this.changes.enter(name, attrs);
+      this.frames.enter(name);
       const { holder } = this;
+      if (holder instanceof Piece && name.startsWith("draw:") && this.behind(name, attrs)) holder.picture = true;
       const href = name === "draw:object" || name === "draw:object-ole" ? attrs.get("href") : null;
       // What a deletion drew is at the paragraph it is marked at, known at the end.
       if (href !== null && holder instanceof Piece)
@@ -263,6 +267,10 @@ export class TextBody extends Walk {
       return;
     }
     if (this.changes.declaring) {
+      // A picture among deleted words is stated with them, wherever the change turns out to be marked.
+      const { holder } = this;
+      if (this.frames.leave(name) && holder instanceof Piece) holder.picture = true;
+      if (name === "text:deletion" && holder !== null) this.pictured(holder);
       this.changes.leave(name);
       return;
     }
@@ -306,6 +314,7 @@ export class TextBody extends Walk {
 
   private draws(name: string, attrs: Attributes): void {
     this.frames.enter(name);
+    if ((name.startsWith("draw:") || name === "text:section") && this.behind(name, attrs)) this.pictures();
     if (name === "draw:object" || name === "draw:object-ole") {
       const href = attrs.get("href");
       const at = this.place();
@@ -326,6 +335,10 @@ export class TextBody extends Walk {
     if (!this.objects.has(href)) this.objects.set(href, { at, cover: this.cover() });
   }
 
+  protected override shown(holder: Holder, paragraph: Paragraph): void {
+    (holder instanceof Piece ? holder : paragraph).picture = true;
+  }
+
   /** A picture stands here, in a paragraph, a piece or the body itself. */
   private pictures(): void {
     const { holder } = this;
@@ -338,7 +351,8 @@ export class TextBody extends Walk {
   /** A piece that shows a picture is stated, at the paragraph it hangs at. */
   private pictured(piece: Holder): void {
     if (!(piece instanceof Piece) || !piece.picture) return;
-    this.misses(piece.para === null ? null : paraPlace(piece.para));
+    this.gathered.object();
+    this.missed.push({ code: "picture-unread", at: () => (piece.para === null ? null : paraPlace(piece.para)) });
   }
 
   private misses(place: Element["place"] | null): void {
@@ -355,9 +369,25 @@ export class TextBody extends Walk {
   // ---- tables ----
 
   private tabled(name: string, attrs: Attributes): void {
+    this.tableOpens(name, attrs);
+    const table = this.openTables.at(-1);
+    if (table === undefined || table.pictured || !this.behind(name, attrs)) return;
+    table.pictured = true;
+    this.misses(tablePlace(table.index));
+  }
+
+  private tableOpens(name: string, attrs: Attributes): void {
     if (name === "table:table") {
       this.gathered.object();
-      const table: Table = { index: this.tables.length, rows: 0, columns: 0, row: 0, column: 0, cell: undefined };
+      const table: Table = {
+        index: this.tables.length,
+        rows: 0,
+        columns: 0,
+        row: 0,
+        column: 0,
+        cell: undefined,
+        pictured: false,
+      };
       const stated = attrs.get("name");
       if (stated !== null && !this.tableNames.has(stated)) {
         this.keeps(stated);

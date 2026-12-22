@@ -312,6 +312,20 @@ test("words of a drawing, a chart or a note that cannot be read or told apart ar
     picture,
     ...broken(1),
   ]);
+  // The likeness of an object the file holds is no picture beside the object; that of one kept elsewhere, and what a
+  // control shows, are.
+  const drawnBy = (flags: number, token: number): Uint8Array =>
+    rec(
+      0x005d,
+      ...[u16(0x15, 0x12, 8, 1), new Uint8Array(14), u16(8, 2, flags)],
+      ...[u16(9, 14, 12, 5), u32(0), [token, 0, 0, 0, 0, 0], u32(0)],
+    );
+  assert.deepEqual((await read([drawnBy(1, 2)])).unread, []);
+  assert.deepEqual((await read([drawnBy(1, 0x39), drawnBy(0x11, 2)])).unread, [picture, picture]);
+  // The picture behind a sheet's cells, whose bytes go on in a record after it.
+  assert.deepEqual((await read([rec(0x00e9, u16(9, 1), u32(9)), rec(0x003c, new Uint8Array(9))])).unread, [
+    unreadOf("picture-unread", { part: "Workbook/S", count: 1 }),
+  ]);
   const words = art(0x13, 0xf00b, 300_006, cat(u16(0xc381), u32(300_000)), new Uint8Array(300_000).fill(65));
   const long = await read([...cut(words, 8000), object(1, 8)]);
   assert.deepEqual([long.units, long.unread], [[], [picture, ...broken(1)]]);
@@ -617,7 +631,9 @@ test("of a workbook of Excel 5 or 95 the notes are read, and the shapes that may
     rec(0x001c, u16(0, 1, 23), X.latin(long1)),
     rec(0x001c, u16(0xffff, 0, 11), X.latin("second part")),
     rec(0x005d, u32(1), u16(6, 1), new Uint8Array(40)),
-    rec(0x005d, u32(1), u16(8, 2), new Uint8Array(40)),
+    // A picture's record holds its own anchor: its flags, then the column and the row of its corner, each with how far.
+    rec(0x005d, u32(1), u16(8, 2, 0, 3, 100, 5, 20), new Uint8Array(30)),
+    rec(0x005d, u32(1), u16(8, 3, 0, 300, 0, 5, 0), new Uint8Array(30)),
     rec(0x0017, [10, 1, 1], X.latin("D[b.xls]Z")),
   ];
   const image = [rec(0x007f, u16(9, 1), u32(9000), picture.subarray(0, 2000)), rec(0x003c, picture.subarray(2000))];
@@ -631,6 +647,7 @@ test("of a workbook of Excel 5 or 95 the notes are read, and the shapes that may
   ]);
   assert.deepEqual(read.unread, [
     unreadOf("part-not-opened", { part: "Book/S", count: 1 }),
+    unreadOf("picture-unread", { part: "Book/S", at: cellAt("S", "D6") }),
     unreadOf("picture-unread", { part: "Book/S" }),
   ]);
   const { images, active } = await structureOf(book(...image), "xls");

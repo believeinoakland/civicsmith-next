@@ -65,6 +65,9 @@ function notOpened(file: OfficeFile, relationships: Relationships): readonly str
 
 type NamedPlace = DocumentStructure["named"][number];
 
+/** The parts of the values a cell holds that are more than its text. */
+const IN_CELLS = /^xl\/richData\//i;
+
 const HYPERLINK = /\/hyperlink$/;
 
 /** A link as a sheet's markup states it. */
@@ -200,6 +203,8 @@ async function walkSheet(
   let header: { readonly name: string; text: string } | null = null;
   // The pictures the sheet's headers and footers show, and the one behind its cells.
   let pictures = 0;
+  // The headers and footers told, by their kinds and as written: a person's own view of the sheet states them again.
+  const stated = new Set<string>();
   const headerInHand = new Hand(taken);
   const reader = lenient({
     open(local, attrs, self, ns) {
@@ -209,9 +214,15 @@ async function walkSheet(
     },
     close(local, ns) {
       if (header !== null && header.name === local) {
-        const text = headerText(header.text);
-        if (headerPictured(header.text)) pictures++;
+        const written = kept(`${local} ${header.text}`);
+        const again = stated.has(written);
+        const text = again ? "" : headerText(header.text);
+        if (!again && headerPictured(header.text)) pictures++;
         headerInHand.empty();
+        if (!again) {
+          taken.keep(written);
+          stated.add(written);
+        }
         if (text !== "") {
           taken.keep(text);
           headers.push({ kind: local.endsWith("Header") ? "header" : "footer", text: kept(text) });
@@ -291,6 +302,11 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
   const graphics = graphicParts(file, relationships);
   const opening: Unread[] = [...scan.unread, ...linksUnread(relationships)];
   for (const part of notOpened(file, relationships)) opening.push(unread("part-not-opened", { part }));
+  // A picture placed inside a cell is a value of a newer form, whose own part lists the pictures by relationship.
+  for (const [part, list] of relationships.of) {
+    const pictures = IN_CELLS.test(part) ? list.filter((r) => /\/image$/.test(r.type ?? "")).length : 0;
+    if (pictures > 0) opening.push(unread("picture-unread", { part, count: pictures }));
+  }
 
   let shared: StringTable | null = null;
   if (hasPart(file, stringsPart)) {

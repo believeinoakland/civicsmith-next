@@ -312,7 +312,7 @@ function unreadBeside(beside: Beside, name: string, part: string): Unread[] {
       beside.pictures.map((at) => ({ part, at: cellOf(name, at) })),
     ),
   );
-  if (beside.headersPictured > 0) notes.push(unread("picture-unread", { part, count: beside.headersPictured }));
+  if (beside.aroundPictured > 0) notes.push(unread("picture-unread", { part, count: beside.aroundPictured }));
   const broken = beside.broken + beside.linksLost + lost;
   if (broken > 0) notes.push(unread("part-malformed", { part, count: broken }));
   return notes;

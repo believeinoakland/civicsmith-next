@@ -299,6 +299,30 @@ test("a slide's pictures are stated, each at its shape, whatever words the slide
     unread("part-not-opened", { at: slide(4) }),
     unread("picture-unread", { at: slide(5) }),
   ]);
+  // A picture may fill a shape, or stand behind a slide or its master.
+  const fills = (name: string, family: string, of: string): string =>
+    `<style:style style:name="${name}" style:family="${family}"><style:${of}-properties draw:fill="bitmap"/></style:style>`;
+  const filled = await read(
+    page(held("w"), 'draw:style-name="dp"') +
+      page('<draw:frame presentation:style-name="pr"/><draw:rect draw:style-name="gr"><text:p>r</text:p></draw:rect>'),
+    {
+      styles:
+        fills("dp", "drawing-page", "drawing-page") +
+        fills("pr", "presentation", "graphic") +
+        fills("gr", "graphic", "graphic"),
+      master: `${fills("Mdp", "drawing-page", "drawing-page")}<style:master-page style:name="M" draw:style-name="Mdp"/>`,
+    },
+  );
+  const master = "M (master)";
+  assert.deepEqual(filled.piece.unread, [
+    unread("picture-unread", { at: slide(1) }),
+    unread("picture-unread", { at: slide(2, 0) }),
+    unread("picture-unread", { at: slide(2, 1) }),
+    unread("picture-unread", {
+      part: "styles.xml",
+      at: { kind: "doc-part", ref: master, part: "styles.xml", element: master },
+    }),
+  ]);
   const broken = await read(`<draw:page><draw:g><draw:g>${held("kept")}</draw:page></draw:g>${page(held("next"))}`);
   assert.deepEqual(
     broken.piece.units.map((u) => [u.place, u.text]),

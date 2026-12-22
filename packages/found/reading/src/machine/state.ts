@@ -82,12 +82,13 @@ export interface OpenPicture extends LadderPage {
   readonly standing: boolean;
 }
 
-/** A range of pages in hand: each page as tier 1 read it, with its pictures' rectangles, and what its reader noted,
+/** A range of pages in hand: each page as tier 1 read it, with its pictures' rectangles (`null` where they could not be
+ *  listed), and what its reader noted,
  *  save of the first range, whose notes are the document's. */
 export interface Hand {
   readonly notes: readonly Note[];
   readonly pages: readonly LadderPage[];
-  readonly regions: readonly (readonly Rect[])[] | null;
+  readonly regions: readonly (readonly Rect[] | null)[] | null;
 }
 
 /** A page an engine read, waiting for its engine's calibration. */

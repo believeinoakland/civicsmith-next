@@ -1,7 +1,15 @@
 // The images a page paints at their rectangles, never a partial list, and the image-content markers.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { openPdf, pageFacts, pageImages, pageShowsText, readPdf, readPdfRange } from "./support/contract.ts";
+import {
+  openPdf,
+  openPdfRange,
+  pageFacts,
+  pageImages,
+  pageShowsText,
+  readPdf,
+  readPdfRange,
+} from "./support/contract.ts";
 
 import { bytesOf, doc, flate } from "./support/pdf.ts";
 
@@ -187,6 +195,36 @@ test("a page whose images cannot be listed says so, and costs no other page its 
     );
   }
   assert.deepEqual(whole.text.undetermined, range.text.undetermined);
+  assert.deepEqual(
+    range.imagesListed.map((im: any) => im.page),
+    [0, 3],
+  );
+});
+
+test("a range ends before the page that would pass what one reading lists, so each page is marked as it is alone", async () => {
+  const page = (images: number) => ({
+    content: { dict: "/Filter /FlateDecode", data: flate("q 30 0 0 40 0 0 cm /I Do Q\n".repeat(images)) },
+    resources: "/XObject << /I 20 0 R >>",
+  });
+  const counts = [30_000, 30_000, 10_000, 70_000, 5];
+  const opened = await openPdfRange(doc(counts.map(page), { objs: { 20: img() } }));
+  const ranges: any[] = [];
+  for (let from = 0; from < counts.length; from += ranges.at(-1).count) ranges.push(await opened.range({ from }));
+  assert.deepEqual(
+    ranges.map((r) => [r.from, r.count, r.images?.length ?? r.imagesWhy]),
+    [
+      [0, 2, 60_000],
+      [2, 1, 10_000],
+      [3, 1, { code: "images-over-bound", page: 3 }],
+      [4, 1, 5],
+    ],
+  );
+  const pages = ranges.flatMap((r) => r.text.pages);
+  const marks = pages.map((p) => [...new Set(p.undetermined.map((m: any) => m.reason))]);
+  assert.deepEqual(
+    marks.map((of) => of.includes("images-undetermined")),
+    [false, false, false, true, false],
+  );
 });
 
 // canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not

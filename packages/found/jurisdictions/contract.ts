@@ -222,7 +222,8 @@ export type ConflictCode =
   | "standard_sources"
   /** An office's oversight mark, hours, zone, identifiers, parent organization or body-variant key. */
   | "counterparties"
-  /** A kind's tier, venue, template, advisory note, evidence standard, shape, or a venue's fact or channel. */
+  /** A kind's tier, venue, template, advisory note, evidence standard, shape, whether it follows a procedure (`null` for
+   *  a profile that does not say it follows none), or a venue's fact or channel. */
   | "action_kinds"
   /** A field of a deadline. */
   | "deadlines"
@@ -418,8 +419,8 @@ export const legalFactTriggers = lists.legalFactTriggers;
 export type LegalFactTrigger = (typeof legalFactTriggers)[number];
 
 /** How a kind of action of a combined view stands to its procedure guide, which the view says of each in the `guide` of
- *  its `action_kinds` entry: the view holds one (`held`); its profiles disagree on it, so it is withheld and the
- *  conflict reported (`withheld`); the kind follows a procedure and no profile holds a guide for it yet (`missing`); or
+ *  its `action_kinds` entry: the view holds one (`held`); its profiles disagree on it, or on whether the kind follows a
+ *  procedure at all, so it is withheld and the conflict reported (`withheld`); the kind follows a procedure and no profile holds a guide for it yet (`missing`); or
  *  it follows none and needs no guide (`none`), which a profile says of a kind by `procedure: "none"`. A kind of which
  *  nothing is said follows one, so a guide nobody wrote is never taken for one nobody needs. */
 // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked

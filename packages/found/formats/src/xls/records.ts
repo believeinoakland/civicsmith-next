@@ -40,6 +40,7 @@ export const ID = {
   mulBlank: 0x00be,
   rString: 0x00d6,
   xf: 0x00e0,
+  bkHim: 0x00e9,
   drawingGroup: 0x00eb,
   drawing: 0x00ec,
   sst: 0x00fc,

@@ -22,7 +22,7 @@ import { activeChecked } from "./active.ts";
 import { getBound } from "./bounds.ts";
 import { loadPdf, loadPdfYielding, type PdfDoc, pdfVersion, tickOf } from "./document.ts";
 import { FontCache } from "./fonts.ts";
-import { type ImagesListed, imagesOfPages, type MarkablePage, markImages } from "./images.ts";
+import { ImageList, type ImagesListed, type MarkablePage, markImages } from "./images.ts";
 import { anchorOf, readLinks } from "./links.ts";
 import { readMetadata } from "./metadata.ts";
 import { toNotes } from "./notes.ts";
@@ -201,7 +201,8 @@ async function wholeReading(b: Uint8Array): Promise<PdfReading | TooLargeToRead>
   );
   placedOf.clear();
 
-  const listed = await imagesOfPages(doc, 0, doc.pageCount);
+  const listed = new ImageList(doc);
+  if (!doc.isEncrypted()) for (let idx = 0; idx < doc.pageCount; idx++) await listed.add(idx);
   const pages: MarkablePage[] = text.pages.map((p) => ({
     page: p.page,
     text: p.text,
@@ -262,6 +263,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
   const encrypted = doc.isEncrypted();
   const pages: PageText[] = [];
   const undetermined: Marker[] = [];
+  const listed = new ImageList(doc, sl);
   let chars = 0;
   if (encrypted && count > 0) {
     doc.note("encrypted");
@@ -271,13 +273,14 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     let spent = 0;
     for (let idx = from; idx < from + count; idx++) {
       const pageMap = doc.pageDict(idx);
+      const noted = { notes: doc.notes.length, trailing: new Set(doc.trailingNoted) };
+      let given: PageContent | null = null;
       let res: PageReading;
       if (!pageMap) res = unreadablePage(idx);
       else {
         try {
           // With `maxBytes` the page's decoded size is known before it is built, so the range stops before the page that
           // would pass it (after at least one) and a heavy page among light ones is a range of its own.
-          let given: PageContent | null = null;
           if (limited) {
             given = state.peek?.idx === idx ? state.peek.content : await pageContent(doc, pageMap);
             state.peek = null;
@@ -293,13 +296,19 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
           res = failedPage(doc, idx);
         }
       }
+      // The images of the range's own pages give their markers as the whole reading gives them. A page that would pass
+      // what one reading lists begins a range of its own, where nothing before it counts against it.
+      if (!(await listed.add(idx, pages.length > 0))) {
+        doc.notes.length = noted.notes;
+        doc.trailingNoted = noted.trailing;
+        if (given !== null) state.peek = { idx, content: given };
+        break;
+      }
       pages.push({ page: idx, text: res.text, undetermined: res.undetermined });
       undetermined.push(...res.undetermined);
       if (res.text.length) chars += (chars ? 1 : 0) + res.text.length;
     }
   }
-  // The images of the range's own pages give their markers as the whole reading gives them.
-  const listed = await imagesOfPages(doc, from, pages.length, sl);
   const markable: MarkablePage[] = pages.map((p) => ({
     page: p.page,
     text: p.text,
@@ -343,6 +352,7 @@ async function readRange(state: OpenState, range: PageRange, sl: Slicer | null):
     metadata: state.level.metadata,
     pageBoxes: state.level.pageBoxes,
     ...statedImages(listed),
+    ...(listed.why === null || encrypted ? {} : { imagesListed: listed.images }),
     producer: state.level.producer,
     textGlyphs: glyphs,
     wordsTotal: words,

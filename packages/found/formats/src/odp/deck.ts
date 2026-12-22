@@ -90,6 +90,8 @@ export type Slide = {
   readonly comments: Piece[];
   /** What is said of its pictures and those of what hangs on it. */
   readonly described: Described[];
+  /** Whether a picture stands behind it, or on it in no shape. */
+  pictured: boolean;
 };
 
 /** What the file says of a drawing: the numbered shape it is, or what of the slide it stands in. */
@@ -139,8 +141,15 @@ export class Deck extends Walk {
   private readonly ended: (slide: Slide) => void;
 
   /** `ended` is given each slide as it closes, whose shapes and their words are then let go. */
-  constructor(part: string, gathered: Gathered, placeOf: Deck["placeOf"], lists: Into["lists"], ended: Deck["ended"]) {
+  constructor(
+    part: string,
+    gathered: Gathered,
+    placeOf: Deck["placeOf"],
+    { styles, lists }: Pick<Into, "styles" | "lists">,
+    ended: Deck["ended"],
+  ) {
     super(part, gathered, lists, true);
+    this.others = styles;
     this.placeOf = placeOf;
     this.ended = ended;
   }
@@ -188,6 +197,7 @@ export class Deck extends Walk {
 
   protected override enter(name: string, attrs: Attributes): void {
     if (!this.inBody) {
+      this.styles.see(name, attrs, (chars) => this.gathered.text(chars));
       this.styled(name, attrs);
       return;
     }
@@ -216,10 +226,13 @@ export class Deck extends Walk {
     if (name === "presentation:notes") {
       this.gathered.object();
       slide.notes ??= new Notes("speaker-note", this.part, null);
+      if (this.behind(name, attrs)) slide.notes.picture = true;
       this.stands(slide.notes);
       return;
     }
     const { notes } = slide;
+    // A numbered shape is told what stands behind it as it begins.
+    if (!NUMBERED.has(name) && this.behind(name, attrs)) this.pictures(slide);
     if (name === "office:annotation") {
       this.gathered.object();
       const comment = new Piece("comment", this.part, null, unsigned());
@@ -234,6 +247,7 @@ export class Deck extends Walk {
     }
     // The shapes of a slide's notes have no number of the slide's; a box of them is a box of the notes.
     if (notes !== null && this.holders[0] === notes) {
+      if (NUMBERED.has(name) && this.behind(name, attrs)) this.pictures(slide);
       if (name === "draw:object" || name === "draw:object-ole") this.drawn(attrs.get("href"));
       if (name !== "draw:text-box") return;
       const box = new Holder();
@@ -341,6 +355,7 @@ export class Deck extends Walk {
       notes: null,
       comments: [],
       described: [],
+      pictured: this.behind("draw:page", attrs),
     };
     this.slides.push(slide);
     this.slide = slide;
@@ -354,7 +369,9 @@ export class Deck extends Walk {
   private turned(): void {
     const { slide } = this;
     if (slide === null) return;
-    for (const { picture, number } of slide.shapes) if (picture) this.misses(slide.number, number);
+    const shows = slide.shapes.filter((s) => s.picture);
+    if (slide.pictured || shows.some((s) => s.number === null)) this.misses(slide.number, null);
+    for (const { number } of shows) if (number !== null) this.misses(slide.number, number);
     if (slide.notes?.picture) this.misses(slide.number, null);
     this.remarks.length = 0;
     this.owners.length = 0;
@@ -389,6 +406,19 @@ export class Deck extends Walk {
     slide.shapes.length = slide.described.length = 0;
   }
 
+  protected override shown(holder: Holder): void {
+    if (this.slide === null) holder.picture = true;
+    else this.pictures(this.slide);
+  }
+
+  /** A picture stands here: in a comment, the notes, a shape, or on the slide itself. */
+  private pictures(slide: Slide): void {
+    const { notes } = slide;
+    const within = this.remarks.at(-1) ?? (notes !== null && this.holders[0] === notes ? notes : this.holder);
+    if (within === null) slide.pictured = true;
+    else within.picture = true;
+  }
+
   /** A place that shows a picture is stated. */
   private misses(slide: number, shape: number | null): void {
     const place = slidePlace(slide, shape);
@@ -419,6 +449,7 @@ export class Deck extends Walk {
       // What a hidden group holds is hidden with it.
       const hidden = marked || (within instanceof Shape && within.hidden);
       const shape = new Shape(number, name === "draw:frame" && attrs.get("class") === null, hidden);
+      shape.picture = this.behind(name, attrs);
       slide.shapes.push(shape);
       if (marked) slide.hiddenShapes.push(number);
       const named = attrs.get("name");

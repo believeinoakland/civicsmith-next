@@ -818,10 +818,27 @@ test("A view says of each kind of action whether it holds its guide, misses it, 
   const alone: any = combine([TEST]);
   assert.equal(guideOf(alone, "bylaw_complaint"), "held");
   assert.equal(guideOf(alone, "records_request"), "missing", "a kind of which nothing is said follows a procedure");
-  const without: any = against((b: any) => {
-    for (const k of b.action_kinds) if (k.kind !== "bylaw_complaint") k.procedure = "none";
-  });
-  assert.equal(guideOf(without, "records_request"), "none");
+  const none = (kind: string) => (b: any) => {
+    b.action_kinds.find((k: any) => k.kind === kind).procedure = "none";
+    b.procedure_guides = b.procedure_guides.filter((g: any) => g.kind !== kind);
+  };
+  const both: any = combine([
+    other(none("records_request")),
+    other((b: any) => {
+      none("records_request")(b);
+      b.id = "test-third";
+    }),
+  ]);
+  assert.equal(guideOf(both, "records_request"), "none");
+  // Whether a kind follows a procedure holds one value: a profile that says none differs from one that holds a guide,
+  // and from one that says nothing.
+  for (const kind of ["records_request", "bylaw_complaint"]) {
+    const differ: any = against(none(kind));
+    assert.equal(guideOf(differ, kind), "withheld", kind);
+    const said = differ.conflicts.filter((c: any) => JSON.stringify(c).includes(`action_kinds[${kind}].procedure`));
+    assert.equal(said.length, 1, kind);
+    assert.ok(!differ.view.procedure_guides.some((g: any) => g.kind === kind));
+  }
   const parted: any = against((b: any) => {
     b.procedure_guides[0].items.reverse();
   });

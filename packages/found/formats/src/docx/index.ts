@@ -261,7 +261,7 @@ export const openDocx: OfficeReader = async (file) => {
       ...symbolsUnread(file.mainPart, story.symbols),
       ...stating(
         "picture-unread",
-        story.pictures.map((p) => ({ part: file.mainPart, at: bodyPlace(p.at) })),
+        story.pictures.map(({ at }) => ({ part: file.mainPart, at: at.para < 0 ? null : bodyPlace(at) })),
       ),
       ...absent(file.mainPart, story, bodyPlace),
       ...stating(

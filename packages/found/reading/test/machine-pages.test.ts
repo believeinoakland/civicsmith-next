@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { PdfImage } from "@civicsmith/found-formats-pdf";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import { tiersEvidenced } from "@civicsmith/found-text-chain";
 import { nextStep } from "../contract.ts";
@@ -362,6 +363,42 @@ test("a reading that cannot tell which pictures a page shows is never whole, and
   assert.equal(finished.words.total, null);
   const [, second] = heldRecords(pieces);
   assert.deepEqual([second?.unread, second?.unreadPictures, second?.marks], [null, 0, [unlisted(1)]]);
+
+  // The other pages of its range keep the places of their pictures.
+  const area = [0, 0, 300, 400] as const;
+  const shown: MadePage[] = [
+    { text: "read", marks: [{ ...mark(0, "image-unread"), rect: area }] },
+    { text: "read too", marks: [unlisted(1)] },
+    { text: "none" },
+  ];
+  const image: PdfImage = {
+    kind: "image",
+    page: 0,
+    rect: [0, 0, 300, 400],
+    mime: null,
+    name: "I",
+    inline: false,
+    width: 1,
+    height: 1,
+    filters: [],
+    axisAligned: true,
+  };
+  const beside = await drive(
+    told(),
+    pdf(shown, {
+      images: null,
+      imagesWhy: { code: "xobject-unresolvable", page: 1, name: "Gone" },
+      imagesListed: [image],
+    }),
+  );
+  assert.deepEqual(
+    heldRecords(beside.pieces).map((page) => [page.pictures, page.unreadPictures]),
+    [
+      [[area], 1],
+      [null, 0],
+      [[], 0],
+    ],
+  );
 
   // It stays so where a later reading reads another page's picture.
   const held = heldOf(await drive(told({ workers: { pdf: true, ocr: false } }), pdf([...pages.slice(0, 2), scan(2)])));
