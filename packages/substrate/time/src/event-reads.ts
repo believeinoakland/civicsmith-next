@@ -208,7 +208,7 @@ export async function eventsForRun(
 /** The events concerning an entity, read synchronously for the packages above: those it takes part in through a
  *  participant the call may see, or that are said to concern it by an attestation the call may see, of the kinds
  *  asked, each as the call may see it, in the order of their whens (undated last), the limit's first, and whether
- *  more were cut; in a window, those whose when may lie in its days. Every candidate is placed in time, its
+ *  more were cut; in a window, those whose when may lie in its days, or those with none. Every candidate is placed in time, its
  *  attestations and when, so the order is exact; only the limit's first are read in full. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:vehp3e — Each participant cites the attestation that states it
@@ -226,11 +226,12 @@ export function eventsConcerningRun(
   if (kinds !== null && !kinds.every(isEventKind)) return refuse("vocabulary_unknown");
   const held = entityHeld(state, ctx, entity);
   if (held === null) return refuse("entity_unknown");
-  const range = days(window?.from ?? null, window?.to ?? null);
+  const undated = window !== null && "undated" in window;
+  const range = undated ? days(null, null) : days(window?.from ?? null, window?.to ?? null);
   if (range === undefined) return refuse("date_malformed");
   const zone = state.zone() ?? "UTC";
   const placed = placedInOrder(state, ctx, linkedEvents(state, ctx, held, kinds, null)).filter((event) =>
-    within(event.when, range, zone),
+    undated ? event.when === null : within(event.when, range, zone),
   );
   return accept({
     events: viewsOf(

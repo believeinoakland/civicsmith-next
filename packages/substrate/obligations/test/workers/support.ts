@@ -4,8 +4,10 @@
 // layers for laws, policies and judgments) started over them as the composition root would; obligations started over
 // them, its slots filled with fakes of their exact types; and the test jurisdiction Port Ellery, with a reply rule of
 // calendar days that rolls past no closure.
+
 import assert from "node:assert/strict";
 import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdictions";
+import type { Position } from "@civicsmith/kernel-authority";
 import {
   bindDimensionPackage,
   createDimensions,
@@ -323,6 +325,8 @@ export type Fakes = {
   /** Callers to whom the trigger source and the evidence source answer nothing, as a project's material they may not
    *  see. */
   readonly withheldFrom: Set<string>;
+  /** Each caller's position in a project, by `caller project`; where none is given, whoever sees it has joined it. */
+  readonly positions: Map<string, Position>;
   /** Documents the use reader holds out of use. */
   readonly notInUse: Set<string>;
   /** What the passage reader answers of a document's passages; `true` where none is given. */
@@ -551,12 +555,16 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     norms,
     contracts,
     jurisdiction: () => current,
+    position: (ctx, project) =>
+      fakes.positions.get(`${ctx.caller} ${project}`) ??
+      (ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project) ? "joined" : null),
     clock,
   };
   const obligations = value(startObligations(start));
   const fakes: Fakes = {
     hypotheses: new Set(),
     proceedings: new Map(),
+    positions: new Map(),
     requests: [],
     evidence: new Map(),
     withheldFrom: new Set(),

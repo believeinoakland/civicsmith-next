@@ -2,12 +2,15 @@
 import assert from "node:assert/strict";
 import { entitiesByAlias } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { acceptOrganisationsProposal,
+import {
+  acceptOrganisationsProposal,
   type Line,
   linesOf,
   openOrganisationsProposals,
   proposeToOrganisations,
-  readLine, setAsideOrganisationsProposal } from "../../contract.ts";
+  readLine,
+  setAsideOrganisationsProposal,
+} from "../../contract.ts";
 import {
   act,
   document,
@@ -189,7 +192,10 @@ export const Cases = casesObject({
       refusedWith(await aside(third, " "), "arguments_malformed");
       const kept = value(await aside(second, " Read wrong. ")).written;
       assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason: "Read wrong." });
-      refusedWith(await act(w, acceptOrganisationsProposal, { proposal: second, taken: { uptake: "as_proposed" } }), "proposal_unknown");
+      refusedWith(
+        await act(w, acceptOrganisationsProposal, { proposal: second, taken: { uptake: "as_proposed" } }),
+        "proposal_unknown",
+      );
       for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
       assert.deepEqual(await ids(null), [[again, third], null], "one set aside is no longer open");
     },

@@ -47,15 +47,12 @@ export type Judged = {
   readonly passagesUndetermined: readonly PassageUndetermined[];
 };
 
-/** What a revision revises: the version before, and its focus where the reviser may not see it. */
-type Before = { readonly version: ObligationVersion; readonly unseenFocus: string | null };
-
 /** The document the fields name as their matter, or `null`. */
 export const matterDocument = (fields: ObligationFields): string | null =>
   fields.matter !== null && "document" in fields.matter ? fields.matter.document : null;
 
 /** Judges the fields as a declaration holds them, the member's words beside them (a clause, a reason) naming no
- *  hypothesis; the focus: a project the member may see, or the focus a revision keeps unseen; and each citation the
+ *  hypothesis; the focus: a project the member has joined, or the one that stands; and each citation the
  *  version before does not hold already, asked of the record. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export async function judgeForWrite(
@@ -63,28 +60,29 @@ export async function judgeForWrite(
   ctx: CallContext,
   value: unknown,
   words: readonly string[],
-  before: Before | null = null,
+  before: ObligationVersion | null = null,
 ): Promise<Outcome<Judged, FieldCode | CitationCode, OffendingItems>> {
   const fence = hypothesisFence(state, words);
   if (fence !== null) return refuse(fence);
   const judged = await judgeFields(state, ctx, value);
   if (!judged.ok) return judged;
   const focus = judged.value.focus;
-  if (focus !== null && focus !== (before?.unseenFocus ?? null) && !seesProject(ctx, focus))
-    return refuse("arguments_malformed");
+  // Naming a project is an act on it, which custody's sight of it does not give; a focus that stands is not named anew.
+  if (focus !== null && focus !== (before?.fields.focus ?? null) && !state.joined(ctx, focus))
+    return refuse("focus_refused");
   const fields = judged.value;
   const cited = passagesCited(fields);
-  const already = new Set(before === null ? [] : passagesCited(before.version.fields).map(passageKey));
+  const already = new Set(before === null ? [] : passagesCited(before.fields).map(passageKey));
   const matter = matterDocument(fields);
   const asked = await judgeCitations(
     state,
     ctx,
     cited.filter((one) => !already.has(passageKey(one))),
-    before !== null && matterDocument(before.version.fields) === matter ? null : matter,
+    before !== null && matterDocument(before.fields) === matter ? null : matter,
   );
   if (!asked.ok) return asked;
   const standing = new Set(cited.map(passageKey));
-  const kept = (before?.version.passagesUndetermined ?? []).filter((one) => standing.has(passageKey(one.passage)));
+  const kept = (before?.passagesUndetermined ?? []).filter((one) => standing.has(passageKey(one.passage)));
   return accept({ fields, passagesUndetermined: [...kept, ...asked.value] });
 }
 
@@ -166,7 +164,7 @@ export async function reviseRun(
   const unseen = stored.focus !== null && !seesProject(ctx, stored.focus) ? stored.focus : null;
   const merged = { ...stored, ...changes, ...(unseen === null ? {} : { focus: unseen }) };
   const version = held.versions.at(-1) as ObligationVersion;
-  const judged = await judgeForWrite(state, ctx, merged, [reason], { version, unseenFocus: unseen });
+  const judged = await judgeForWrite(state, ctx, merged, [reason], version);
   if (!judged.ok) return judged;
   const { fields, passagesUndetermined } = judged.value;
   const id = text(held.row.id) as ObligationId;

@@ -1,7 +1,9 @@
 // Obligations' state, which its handle is: the store handle, the holds and handles it is given, the jurisdiction
 // reader, the clock, the names `kernel/dimension` gave its kinds, and the slots higher packages fill at startup. It
 // holds nothing read from storage, so nothing outlives a request.
+
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import type { PositionReader } from "@civicsmith/kernel-authority";
 import type { DimensionHold, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
@@ -64,6 +66,7 @@ export class ObligationsState {
   readonly norms: Norms;
   readonly contracts: Contracts;
   readonly #jurisdiction: () => Jurisdiction;
+  readonly #position: PositionReader;
   readonly #clock: Clock;
   kinds: KindNames | null = null;
   /** Whether obligations has served a call: from then on no slot is filled. */
@@ -83,6 +86,7 @@ export class ObligationsState {
     this.organisations = given.organisations;
     this.norms = given.norms;
     this.contracts = given.contracts;
+    this.#position = given.position;
     this.#jurisdiction = given.jurisdiction as unknown as () => Jurisdiction;
     this.#clock = given.clock;
   }
@@ -91,6 +95,13 @@ export class ObligationsState {
     if (!(value instanceof ObligationsState))
       throw new TypeError("obligations: the handle was not made by startObligations");
     return value;
+  }
+
+  /** Whether the call's caller has joined a project, whatever their sight of it: custody sees projects never joined. */
+  // canon:9vkpjy — Every act on a project checks the actor's own position
+  joined(ctx: CallContext, project: string): boolean {
+    const position = this.#position(ctx, project as Id<string>);
+    return position === "joined" || position === "owner";
   }
 
   /** Marks that obligations has served a call, closing every slot. */

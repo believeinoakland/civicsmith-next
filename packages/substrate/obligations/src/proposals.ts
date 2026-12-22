@@ -28,7 +28,7 @@ import { kindOf } from "./declare.ts";
 import { type FieldCode, judgeProposed, passagesCited } from "./fields.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, isObject, json, keysAre, memberText, passage, text, textOrNull } from "./shapes.ts";
-import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
+import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { putAside, type Taking, takeUp } from "./uptake.ts";
 
@@ -120,6 +120,15 @@ async function seen(state: ObligationsState, ctx: CallContext, held: Obligations
   return typeof read !== "string" || !UNSEEN.includes(read);
 }
 
+/** A held proposal as the call reads it and takes it up: the project it names as focus only to who may see it, so that
+ *  to any other it names none. */
+// canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
+// canon:m3nb22 — A count is a disclosure
+const asSeen = (ctx: CallContext, held: ObligationsProposal): ObligationsProposal =>
+  held.fields.focus === null || seesProject(ctx, held.fields.focus)
+    ? held
+    : { ...held, fields: { ...held.fields, focus: null } };
+
 /** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 const isMachine = (ctx: CallContext): 0 | 1 => (ctx.class === "interface" ? 0 : 1);
@@ -134,13 +143,14 @@ export async function proposeRun(
   given: unknown,
 ): Answer<
   { readonly proposal: WorkProposalId },
-  "arguments_malformed" | CitationCode | "norm_unknown" | "clause_unknown" | "entity_unknown"
+  "arguments_malformed" | CitationCode | "norm_unknown" | "clause_unknown" | "entity_unknown" | "focus_refused"
 > {
   const args = parseProposed<ObligationsProposal>(given);
   if (!args.ok) return args;
   const proposal = await judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
   const fields = proposal.fields as ObligationFields;
+  if (fields.focus !== null && !state.joined(ctx, fields.focus)) return refuse("focus_refused");
   const cited = await judgeCitations(state, ctx, [...passagesCited(fields), proposal.from], matterDocument(fields));
   if (!cited.ok) return cited;
   const id = newProposalId(state.work);
@@ -182,7 +192,7 @@ export async function openObligationsProposalsRun(
     items.push({
       id: text(row.id) as WorkProposalId,
       request: textOrNull(row.request) as WorkRequestId | null,
-      proposal: held,
+      proposal: asSeen(ctx, held),
       passagesUndetermined: json<OpenObligationsProposal["passagesUndetermined"]>(row.undetermined),
       by: text(row.proposer) as OpenProposal<ObligationsProposal>["by"],
       machine: Number(row.machine) === 1,
@@ -212,7 +222,7 @@ export async function acceptRun(
   if (!(await seen(state, ctx, held))) return refuse("proposal_unknown");
   // Neither kind vouches, so every uptake is taken.
   const uptake = must(judgeUptake(kindOf(held), args.value.taken), "an uptake");
-  const taken: unknown = uptake.uptake === "as_proposed" ? held : uptake.content;
+  const taken: unknown = uptake.uptake === "as_proposed" ? asSeen(ctx, held) : uptake.content;
   if (!isObject(taken) || !keysAre(taken, ["fields", "clause", "from", "why"])) return refuse("arguments_malformed");
   const content = await adoptedSource(state, ctx, taken);
   if (typeof content === "string") return refuse(content);

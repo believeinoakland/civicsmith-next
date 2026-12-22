@@ -270,6 +270,12 @@ export const Cases = casesObject({
     assert.deepEqual(read(null, "2026-01-13"), [[held.january], false]);
     assert.equal(value(eventsConcerning(w.time, w.ctx.ann, council, null, 10, null)).events.length, 5);
     assert.deepEqual(read(null, null)[0], [held.january, held.lastMinute, held.february, held.march, held.undated]);
+    const undated = eventsConcerning(w.time, w.ctx.ann, council, null, 10, { undated: true });
+    assert.deepEqual(
+      value(undated).events.map((one) => one.id),
+      [held.undated],
+      "those with no date are read apart",
+    );
     for (const window of [
       { from: "2026-02-31", to: null },
       { from: "2026-03-01", to: "2026-02-01" },

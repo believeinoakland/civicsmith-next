@@ -26,6 +26,7 @@ import {
   EVENTS_CONCERNING_MAX,
   type Event,
   type EventId,
+  type EventKind,
   eventOf,
   eventsConcerning,
   eventsFor,
@@ -110,11 +111,46 @@ function inWindow(when: AsJson<DateTime> | null, from: string, to: string): bool
  *  scheduler's consumer among them, which `eventsFor` does not admit. */
 export type EventsRead = "paged" | "concerning";
 
+/** The events of the kind concerning the entity whose whens may lie in the window's days, read through time's
+ *  synchronous read, `EVENTS_CONCERNING_MAX` at a time in the order of their whens. Where a read is cut, the next takes
+ *  up from the day the cut fell in. A day holding more than one read answers is itself cut, which is said, and the
+ *  reading goes on from the day after it, as it does past events so long that they lie in every window. */
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+function eventsByWindow(
+  state: ObligationsState,
+  ctx: CallContext,
+  entity: string,
+  kind: EventKind,
+  from: string,
+  to: string,
+): { readonly events: Iterable<Event>; readonly cut: SourceUnread | null } {
+  const found = new Map<string, Event>();
+  const truncated: SourceUnread = { source: "events", why: "truncated", code: null };
+  let cut: SourceUnread | null = null;
+  let start = from;
+  for (let page = 0; page < EVENT_PAGES_MAX; page++) {
+    const read = eventsConcerning(state.time, ctx, entity, [kind], EVENTS_CONCERNING_MAX, { from: start, to });
+    if (!read.ok)
+      return { events: found.values(), cut: { source: "events", why: "refused", code: read.code as ForeignCode } };
+    for (const event of read.value.events) found.set(event.id, event);
+    if (!read.value.truncated) return { events: found.values(), cut };
+    const when = read.value.events.at(-1)?.when ?? null;
+    const span = when === null ? null : bounds(when);
+    const reached = span === null || "refused" in span || span.earliest === null ? start : dayOf(state, span.earliest);
+    if (reached > start) start = reached;
+    else {
+      cut = truncated;
+      start = addDays(start, 1);
+      if (start > to) return { events: found.values(), cut };
+    }
+  }
+  return { events: found.values(), cut: truncated };
+}
+
 /** The instances of the obligation's trigger in the window, with the sources that could not answer. An event trigger's
  *  events are read as `events` says; either way only an event the call sees naming the trigger's entity starts an
- *  occurrence. The synchronous read is bounded: it reads the first `EVENTS_CONCERNING_MAX` events of the kind
- *  concerning the entity, ordered by their whens, undated last, and where more were held it says the read was
- *  truncated; an event past that cut starts no occurrence on that read. */
+ *  occurrence. Those with no date lie in no window, so they are read apart, at most `EVENTS_CONCERNING_MAX`, and
+ *  answered with a `null` when. */
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 export async function triggersOf(
   state: ObligationsState,
@@ -138,14 +174,11 @@ export async function triggersOf(
     governing.set(event.id, event.attestations.find((one) => one.governs)?.id ?? null);
   };
   if (t.kind === "event" && events === "concerning") {
-    const read = eventsConcerning(state.time, ctx, t.entity, [t.eventKind], EVENTS_CONCERNING_MAX);
-    if (!read.ok) unread.push({ source: "events", why: "refused", code: read.code as ForeignCode });
-    else {
-      const ids = entityIds(state, ctx, t.entity);
-      for (const event of read.value.events)
-        if (event.kind === t.eventKind && inWindow(event.when, from, to) && namesEntity(event, ids)) take(event);
-      if (read.value.truncated) unread.push({ source: "events", why: "truncated", code: null });
-    }
+    const read = eventsByWindow(state, ctx, t.entity, t.eventKind, from, to);
+    const ids = entityIds(state, ctx, t.entity);
+    for (const event of read.events)
+      if (event.kind === t.eventKind && inWindow(event.when, from, to) && namesEntity(event, ids)) take(event);
+    if (read.cut !== null) unread.push(read.cut);
   } else if (t.kind === "event") {
     const ids = entityIds(state, ctx, t.entity);
     let after: string | null = null;
@@ -204,6 +237,15 @@ export async function triggersOf(
         for (const one of read.value)
           if (inWindow(one.when, from, to))
             items.push({ kind: "source", ref: one.ref, when: one.when, label: one.label });
+    }
+  }
+  if (t.kind === "event" && !unread.some((one) => one.why === "refused")) {
+    const ids = entityIds(state, ctx, t.entity);
+    const read = eventsConcerning(state.time, ctx, t.entity, [t.eventKind], EVENTS_CONCERNING_MAX, { undated: true });
+    if (!read.ok) unread.push({ source: "events", why: "refused", code: read.code as ForeignCode });
+    else {
+      for (const event of read.value.events) if (namesEntity(event, ids)) take(event);
+      if (read.value.truncated && unread.length === 0) unread.push({ source: "events", why: "truncated", code: null });
     }
   }
   return { items, unread, governing };
@@ -641,13 +683,15 @@ export async function occurrencesRun(
   if (from > to) return refuse("date_malformed");
   const period = periodOf(state, ctx, fieldsOf(held));
   const derived = await deriveAll(state, ctx, held, from, to, asOf, period);
+  const undated = (one: Occurrence) => one.trigger.kind === "event" && one.trigger.when === null;
   return accept({
     obligation: text(held.row.id) as ObligationId,
     version: Number(held.row.version),
     asOf,
     from,
     to,
-    occurrences: derived.occurrences,
+    occurrences: derived.occurrences.filter((one) => !undated(one)),
+    undated: derived.occurrences.filter(undated),
     unread: [...derived.unread, ...consumerUnread(state, text(held.row.id), derived.occurrences)],
   });
 }

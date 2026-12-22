@@ -564,6 +564,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       norms,
       contracts,
       jurisdiction: () => current,
+      position: () => "joined",
       clock,
     }),
   );

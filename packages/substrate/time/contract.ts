@@ -1025,20 +1025,22 @@ export const eventsListed: (
  *  were held than the limit let through. */
 export type EventsConcerning = { readonly events: readonly Event[]; readonly truncated: boolean };
 
-/** Inclusive local days, in the jurisdiction's zone, each `null` at an open end. */
+/** Inclusive local days, in the jurisdiction's zone, each `null` at an open end; or, asked apart since they lie in no
+ *  days, the events with no date the call may see. */
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
-export type EventWindow = { readonly from: string | null; readonly to: string | null };
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type EventWindow = { readonly from: string | null; readonly to: string | null } | { readonly undated: true };
 
 /** The largest limit `eventsConcerning` takes. */
 export const EVENTS_CONCERNING_MAX: number = EVENTS_CONCERNING_MAXImpl;
 
 /** Takes the handle, the call's context, an entity's id from outside, the kinds wanted (or `null` for all), a limit (at
  *  most `EVENTS_CONCERNING_MAX`) and the window of days wanted (absent or `null` for any), and answers, synchronously,
- *  the events concerning the entity: those it
- *  takes part in through a participant the call may see, or that an attestation the call may see says concern it,
+ *  the events concerning the entity: those it takes part in through a participant the call may see, or that an attestation the call may see says concern it,
  *  each as the call may see it; an event the call may not see, or sees only through attestations that do not name the
  *  entity, is not answered. In a window, an event is answered where its when may lie in the days, and one with no when
- *  only where neither end is given: the cut then falls within the window, so a caller reads past it by a later one.
+ *  only where neither end is given, or where those with none are asked: the cut then falls within the window, so a
+ *  caller reads past it by a later one.
  *  Read by `substrate/organisations`' party reader, which looks for a contract's signatories in its signing events. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:vehp3e — Each participant cites the attestation that states it
