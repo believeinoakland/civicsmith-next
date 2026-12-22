@@ -1,0 +1,372 @@
+// The walk of an OpenDocument part that holds text, shared by the text documents, the decks and their master pages:
+// paragraphs with OpenDocument's white space, the holders whose words are their own (a note, a comment, a text box) and
+// never the paragraph's they stand in, what is no text, and what the part names to be fetched or run.
+
+import { normalizePartName, type PartName } from "@civicsmith/found-formats-container";
+import { readBounds } from "@civicsmith/found-runtime-limits";
+import type { DocumentLink, ExternalLink, UnitKind, Unread } from "../../contract.ts";
+import type { Gathered } from "../office/parts.ts";
+import type { Attributes } from "../office/scan.ts";
+import type { TreeReader } from "./tree.ts";
+
+/** One paragraph as its text comes. White space of the markup is read as OpenDocument has it: a run of it is one space,
+ * and none stands at the start; the spaces, tabs and line breaks a file means are elements. */
+export class Paragraph {
+  text = "";
+  /** Whether a picture stands in it, and whether a text box does. */
+  picture = false;
+  box = false;
+  private blank = true;
+  /** Adds character data, and answers what of it was kept. */
+  add(raw: string): string {
+    let kept = raw.replace(/[ \t\r\n]+/g, " ");
+    if (this.blank && kept.startsWith(" ")) kept = kept.slice(1);
+    if (kept !== "") {
+      this.text += kept;
+      this.blank = kept.endsWith(" ");
+    }
+    return kept;
+  }
+  /** Adds text the file means as it is. */
+  exact(text: string): void {
+    this.text += text;
+    this.blank = false;
+  }
+}
+
+/** What an author states of a comment or a change: each `null` where the file states none. */
+export type Signed = { author: string | null; date: string | null; initials: string | null };
+
+/** What holds paragraphs: the body, a slide's shape, or a piece of text outside the body. */
+export class Holder {
+  readonly lines: string[] = [];
+  /** The paragraphs open in it, the innermost last. */
+  readonly paragraphs: Paragraph[] = [];
+  /** Who made it, where that is stated within it. */
+  readonly signed: Signed | null;
+  /** The field of `signed` whose character data is passing. */
+  field: keyof Signed | null = null;
+  picture = false;
+  constructor(signed: Signed | null = null) {
+    this.signed = signed;
+  }
+  /** Its paragraphs, a line each. */
+  get text(): string {
+    return this.lines.join("\n");
+  }
+}
+
+/** A piece of text outside the body: its kind, its part, its words, and the name its part gives it. */
+export class Piece extends Holder {
+  readonly kind: UnitKind;
+  readonly part: string;
+  /** The body paragraph it hangs at, by its index from zero; `null` for none. */
+  para: number | null;
+  constructor(kind: UnitKind, part: string, para: number | null, signed: Signed | null = null) {
+    super(signed);
+    this.kind = kind;
+    this.part = part;
+    this.para = para;
+  }
+}
+
+export const unsigned = (): Signed => ({ author: null, date: null, initials: null });
+
+const SIGNATURE: ReadonlyMap<string, keyof Signed> = new Map([
+  ["dc:creator", "author"],
+  ["dc:date", "date"],
+  ["meta:creator-initials", "initials"],
+  ["loext:sender-initials", "initials"],
+]);
+
+/** The elements whose content is no text of the document: a note's own number, a drawing's title and description, a
+ * script, a picture's or an object's bytes or its own document. */
+const NO_TEXT: ReadonlySet<string> = new Set([
+  "text:note-citation",
+  "text:script",
+  "svg:title",
+  "svg:desc",
+  "office:binary-data",
+  "draw:object",
+  "draw:object-ole",
+  "draw:applet",
+  "draw:plugin",
+]);
+/** The same in a deck, whose page numbers the program fills in where a slide is shown: the file holds a placeholder. */
+export const DECK_NO_TEXT: ReadonlySet<string> = new Set([...NO_TEXT, "text:page-number"]);
+
+/** The frames open in a part, for the pictures in them. A frame may hold one picture in several forms, and beside an
+ * object or a table a likeness of it, so a frame is asked once, when it closes. */
+export class Frames {
+  private readonly standing: { picture: boolean; object: boolean }[] = [];
+  enter(name: string): void {
+    if (name === "draw:frame") {
+      this.standing.push({ picture: false, object: false });
+      return;
+    }
+    const frame = this.standing.at(-1);
+    if (frame === undefined) return;
+    if (name === "draw:image") frame.picture = true;
+    else if (name === "draw:object" || name === "draw:object-ole" || name === "table:table") frame.object = true;
+  }
+  /** An element closed: whether it was a frame that showed a picture of its own. */
+  leave(name: string): boolean {
+    if (name !== "draw:frame") return false;
+    const frame = this.standing.pop();
+    return frame !== undefined && frame.picture && !frame.object;
+  }
+}
+
+/** The base of every walk. A walk says where a paragraph goes (`paragraphOpens`, `paragraphCloses`) and what else it
+ * reads (`enter`, `leave`), told of every element but those within one that holds no text. */
+export abstract class Walk implements TreeReader {
+  readonly part: string;
+  /** What the part names to be fetched or run. */
+  readonly acts: Acts;
+  protected readonly gathered: Gathered;
+  protected readonly holders: Holder[] = [];
+  /** How many paragraphs are open, in every holder. */
+  protected paragraphsOpen = 0;
+  private skipped = 0;
+  private readonly noText: ReadonlySet<string>;
+  constructor(part: string, gathered: Gathered, noText: ReadonlySet<string> = NO_TEXT) {
+    this.noText = noText;
+    this.part = part;
+    this.gathered = gathered;
+    this.acts = new Acts(part, gathered);
+  }
+
+  /** An element opened, a paragraph included. */
+  protected abstract enter(name: string, attrs: Attributes): void;
+  /** The same element closed. */
+  protected abstract leave(name: string): void;
+  /** A paragraph opened, in no holder's care yet: the walk answers the holder it stands in, or `null` for text it does
+   * not read. */
+  protected abstract paragraphOpens(name: string, attrs: Attributes): Holder | null;
+  /** A paragraph closed, the last open one of its holder. */
+  protected abstract paragraphCloses(holder: Holder, paragraph: Paragraph): void;
+  /** Text a paragraph of `holder` took. */
+  protected took(_holder: Holder, _text: string): void {}
+
+  protected get holder(): Holder | null {
+    return this.holders.at(-1) ?? null;
+  }
+
+  private readonly within: (Holder | null)[] = [];
+
+  open(name: string, attrs: Attributes): void {
+    this.acts.see(name, attrs);
+    if (this.skipped > 0) {
+      this.skipped++;
+      return;
+    }
+    switch (name) {
+      case "text:p":
+      case "text:h": {
+        const holder = this.paragraphOpens(name, attrs);
+        this.within.push(holder);
+        if (holder !== null) {
+          this.paragraphsOpen++;
+          holder.paragraphs.push(new Paragraph());
+        }
+        return;
+      }
+      case "text:s": {
+        const count = /^\d+$/.exec(attrs.get("c") ?? "1");
+        this.exact(" ", count === null ? 1 : Math.max(1, Number(count[0])));
+        return;
+      }
+      case "text:tab":
+        this.exact("\t", 1);
+        return;
+      case "text:line-break":
+        this.exact("\n", 1);
+        return;
+    }
+    this.enter(name, attrs);
+    if (this.noText.has(name)) this.skipped = 1;
+    const field = SIGNATURE.get(name);
+    const holder = this.holder;
+    if (field !== undefined && holder?.signed && holder.paragraphs.length === 0) holder.field = field;
+  }
+
+  close(name: string): void {
+    if (this.skipped > 0 && --this.skipped > 0) return;
+    switch (name) {
+      case "text:p":
+      case "text:h": {
+        const holder = this.within.pop() ?? null;
+        const paragraph = holder?.paragraphs.pop();
+        if (holder === null || paragraph === undefined) return;
+        this.paragraphsOpen--;
+        this.paragraphCloses(holder, paragraph);
+        return;
+      }
+      case "text:s":
+      case "text:tab":
+      case "text:line-break":
+        return;
+      // A number a file writes into a heading or a list's paragraph stands apart from its words.
+      case "text:number":
+        this.text(" ");
+        break;
+    }
+    if (SIGNATURE.has(name) && this.holder !== null) this.holder.field = null;
+    this.leave(name);
+  }
+
+  text(text: string): void {
+    const holder = this.holder;
+    if (this.skipped > 0 || holder === null) return;
+    const paragraph = holder.paragraphs.at(-1);
+    if (paragraph !== undefined) {
+      const kept = paragraph.add(text);
+      if (kept === "") return;
+      this.gathered.text(kept.length);
+      this.took(holder, kept);
+    } else if (holder.field !== null && holder.signed !== null) {
+      this.gathered.text(text.length);
+      holder.signed[holder.field] = (holder.signed[holder.field] ?? "") + text;
+    }
+  }
+
+  private exact(text: string, times: number): void {
+    const holder = this.holder;
+    const paragraph = holder?.paragraphs.at(-1);
+    if (holder === null || paragraph === undefined) return;
+    // The spaces are counted before they are made: a file may state any number of them, and one past what a number
+    // holds exactly is no size to state.
+    if (!Number.isSafeInteger(times)) {
+      const { key, standard } = readBounds.office.decoded_chars;
+      this.gathered.refusal ??= { ok: false, code: "over-limit", key, limit: standard, size: null };
+      return;
+    }
+    this.gathered.text(times);
+    if (this.gathered.refusal !== null) return;
+    const made = text.repeat(times);
+    paragraph.exact(made);
+    this.took(holder, made);
+  }
+
+  /** Counts a name kept of the file. */
+  protected keeps(name: string): void {
+    this.gathered.object();
+    this.gathered.text(name.length);
+  }
+
+  /** A piece's paragraph, given its line where it opened, so one within another keeps the file's order. */
+  protected lineOf(holder: Holder): (text: string) => void {
+    this.gathered.object();
+    const at = holder.lines.push("") - 1;
+    return (text) => {
+      holder.lines[at] = text;
+    };
+  }
+}
+
+// ---- what a part names to be fetched or run ----
+
+/** The elements a document is full of, none of which names anything. */
+const QUIET: ReadonlySet<string> = new Set([
+  "",
+  "text:p",
+  "text:h",
+  "text:span",
+  "text:s",
+  "text:tab",
+  "text:line-break",
+  "text:list",
+  "text:list-item",
+  "draw:frame",
+  "draw:text-box",
+  "table:table",
+  "table:table-column",
+  "table:table-row",
+  "table:table-cell",
+  "table:covered-table-cell",
+]);
+
+/** The elements a person follows a link by: words, a shape, an area of a picture. */
+export const LINKS: ReadonlySet<string> = new Set([
+  "text:a",
+  "draw:a",
+  "draw:area-rectangle",
+  "draw:area-circle",
+  "draw:area-polygon",
+]);
+
+/** Whether an address leads out of the package: one with a scheme or a host, or a path up out of it or from the root.
+ * A `data:` address holds its own bytes, and an address within the package is a member's name. */
+export function leadsOut(href: string): boolean {
+  const address = href.trim();
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(address)?.[1]?.toLowerCase();
+  if (scheme !== undefined) return scheme !== "data";
+  return /^(?:[/\\]|\.\.(?:[/\\]|$))/.test(address);
+}
+
+/** A member's name as another part writes it: `./Object 1` is `Object 1`. */
+export const memberOf = (href: string): PartName => normalizePartName(href.trim().replace(/^(?:\.\/)+/, ""));
+
+/** What a part names that a program would fetch or run on opening the document: a script bound to an event, a program
+ * to start, a picture, a section or a table kept elsewhere, a live data link, a page to go on to. A link a person follows is none. */
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+export class Acts {
+  /** Whether the part binds a script or a program to an event, or holds a script. */
+  events = false;
+  readonly external: ExternalLink[] = [];
+  /** The members the part names as fonts its text is set in. */
+  readonly fonts = new Set<string>();
+  /** The part it is of. */
+  readonly part: string;
+  private readonly gathered: Gathered;
+  constructor(part: string, gathered: Gathered) {
+    this.part = part;
+    this.gathered = gathered;
+  }
+  see(name: string, attrs: Attributes): void {
+    // A form is sent, and a button pressed, by a person.
+    if (QUIET.has(name) || LINKS.has(name) || name.startsWith("form:")) return;
+    if (name === "script:event-listener") {
+      this.events = true;
+      return;
+    }
+    if (name === "presentation:event-listener") {
+      if (attrs.get("action") !== "execute") return;
+      this.events = true;
+      this.names("execute", attrs.get("href") ?? "");
+      return;
+    }
+    if (name === "text:script") this.events = true;
+    if (name === "text:dde-connection-decl" || name === "office:dde-source") {
+      const [application, topic, item] = ["dde-application", "dde-topic", "dde-item"].map((a) => attrs.get(a) ?? "");
+      this.names(name.slice(name.indexOf(":") + 1), `${application}|${topic}!${item}`);
+      return;
+    }
+    const href = attrs.get("href");
+    if (name === "draw:applet" && (href === null || !leadsOut(href))) {
+      const program = attrs.get("code") ?? href;
+      if (program !== null) this.names("applet", program);
+      return;
+    }
+    if (href === null) return;
+    if (leadsOut(href) || (name === "meta:auto-reload" && href.trim() !== ""))
+      this.names(name.slice(name.indexOf(":") + 1), href);
+    else if (name === "svg:font-face-uri" && !this.fonts.has(memberOf(href))) {
+      this.gathered.object();
+      this.gathered.text(href.length);
+      this.fonts.add(memberOf(href));
+    }
+  }
+  private names(type: string, target: string): void {
+    this.gathered.object();
+    this.gathered.text(target.length);
+    this.external.push({ part: this.part, type, target });
+  }
+}
+
+/** A link as a walk meets it: its address as written, and what gives the place it is made from once every piece has
+ * one. */
+export type Made = { readonly href: string; readonly from: () => DocumentLink["from"] };
+
+/** What a walk could not read, given its place once it has one. */
+export type Missed = { readonly code: Unread["code"]; readonly at: () => Unread["at"] };

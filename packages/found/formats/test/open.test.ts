@@ -96,18 +96,7 @@ test("bytes that are not the format asked for are refused, with what they are", 
 });
 
 // The formats the registry knows and this package has no reader for.
-const ABSENT: readonly C.DocumentFormat[] = [
-  "docx",
-  "odt",
-  "odp",
-  "xlsx",
-  "ods",
-  "delimited",
-  "html",
-  "text",
-  "json",
-  "xml",
-];
+const ABSENT: readonly C.DocumentFormat[] = ["xlsx", "ods", "delimited", "html", "text", "json", "xml"];
 
 test("a format whose reader is not there is refused by code, never answered as an empty document", async () => {
   for (const format of ABSENT) {
