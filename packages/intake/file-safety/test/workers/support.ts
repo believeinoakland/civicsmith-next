@@ -18,13 +18,7 @@ import {
   startCapture,
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-capture";
-import {
-  FETCH_PACKAGE,
-  registerMandateReader,
-  registerUnattendedGate,
-  SOURCE_LOGIN,
-  startFetch,
-} from "@civicsmith/intake-fetch";
+import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   AUTHORITY_PACKAGE,
   registerConfidentialReader,
@@ -133,6 +127,7 @@ import {
   useOf,
   useReader,
 } from "../../contract.ts";
+import { teamBrowser } from "./browser.ts";
 import { internet } from "./internet.ts";
 import { fakeScanner } from "./scanner.ts";
 import { keepTime, START, timeless } from "./time.ts";
@@ -244,6 +239,7 @@ const filesName = (state: DurableObjectState) => value(parseStoreName(`team-${st
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
   const clock = keepTime(options.startedAt ?? START);
   const net = internet(clock);
+  const team = teamBrowser(net, clock);
   const scanner = fakeScanner(clock);
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
@@ -369,15 +365,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: stores.fetch,
       ops: holds.fetch,
       scheduler: schedulerOf(FETCH_PACKAGE),
-      secrets: value(bindSecretsPackage(credentials.sealed, FETCH_PACKAGE.name, [SOURCE_LOGIN])),
       provenance,
       contribute,
       activeMember,
       memberContributes: (member) => !here.idle.has(member),
       ownHosts: () => ["team.example.org"],
       locale: () => null,
-      network: net.network,
-      browser: null,
+      ownNetwork: net.network,
+      browser: team.browser,
       signingKey: undefined,
       settings: { appetitePerMinute: 60 },
       clock,

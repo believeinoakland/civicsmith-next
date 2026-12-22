@@ -915,6 +915,9 @@ importers:
         specifier: workspace:*
         version: link:../../kernel/store
     devDependencies:
+      '@civicsmith/fleet-browser':
+        specifier: workspace:*
+        version: link:../../fleet/browser
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../../slice/looks
