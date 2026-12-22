@@ -21,10 +21,52 @@
 
 **Notices.** The package has none open, so none was taken.
 
-**Decisions.** Points 13 to 36 and structure 1 to 10 of `projects.md`, each with its tradeoff. Those that most deserve a second look: evidence as a kind of need (13); closing refuses nothing (15); a clone with no conclusion (28); who withdraws the words of a member who left (24); the count shown on leaving a project (26).
+**Decisions.** Points 13 to 36 (22a and 34a to 34c added after the blind check) and structure 1 to 10 of `projects.md`, each with its tradeoff. Those that most deserve a second look: evidence as a kind of need (13); closing refuses nothing (15); a clone with no conclusion (28); who withdraws the words of a member who left (24); the count shown on leaving a project (26).
 
 **Questions.** For Bob: none. Technical: T1 to T8, each recommendation followed meanwhile. T1 (the default bar is missing from the list of an administrator's powers) and T2 (where a stance is stored) are places where two entries disagree.
 
 **Not read.** The old sources and tests; behavior comes from the requirements of `investigation` and `project-stage`, whole, and of `intent` and `basis-versions` by the rules on projects, long ones cut. Harvest map items 309 to 359: 309 to 313, 357 and the end of 358 whole or in part, the rest by the sentences that speak of projects. `BELOW.md`, the integration files and the notes of `steps`, `contradiction`, `import` by search. Of the contracts it rests on, the parts used here. Bob's old rulings by search.
 
 **For the blind check, where a fault is likeliest:** what `withheld`, `earnedBy` and `StageRead` tell a colleague of a document they can't see; `closeProject` for `abandoned` cut short between the two writes; who reads what once `registerOpened` answers `team`; `ifTheyLeave` asked by an owner about a member of other hidden projects; whether `project-cascades` flags another package's bundle through this package's hold; `projectSkeleton` for a question limited to another project; and whether each cited entry, many read by title alone, says what it is cited for.
+
+## Fixes
+
+After the blind check (`projects-verify.md`), 22 December 2026. 29 findings: 28 fixed, 1 rejected (V14, whose cause, a sentence of the contract's header, is corrected). Each was read against the canon and the contracts first. There is no code, so no behavior could be tested; where a type can hold a fix, `test/contract-types.ts` holds it (V1, V2, V6, V11, V18, V19). The rest are promises for the code's tests.
+
+| Id | | Why, and how |
+|---|---|---|
+| V1 | fixed | `StanceListed.act` is the last act on the stance, whatever it was. `Milestone.act` likewise, which had the same fault |
+| V2 | fixed | `declareBar` and `applyInProject` take `was`; `ProjectShown.last` and `projectBar`'s `last` give the act that took a bar or a condition away, and the two acts answer their own |
+| V3 | fixed | What is withheld from the member stays as it was, and the answer says that something is (`Condition.withheld`, `Milestone.withheld`) |
+| V4 | fixed | Whatever `setMilestone` leaves out is taken off on the record, in `takenOff`, with its reason |
+| V5 | fixed | A claim quoted from an account loses its words when the account is withdrawn or expunged, whoever recorded it |
+| V6 | fixed | Both are bare strings; a type test holds every `reason` and `why` of every op to that |
+| V7 | fixed | The kept gaps are given to each reader under their own sight. What the closer could not see is not kept, and `withheld` says so |
+| V8 | fixed | The contract and point 15 say what goes on; `closeProject` answers it (`work`), and `readProject` tells it before. An assistant's run can't be told of from here, and that is said |
+| V9 | fixed | Deactivated there, it reads `abandoned`, whatever was closed here; `closeProject` on such a project makes good the gaps and the watches; `reopenProject` ends both. Asked of `slice/operations`: such a watch does not run while the project is closed |
+| V10 | fixed | The owner's words are never given to authority; those said to authority's own act are shown as authority's, and the limit is stated |
+| V11 | fixed | `FalsifierKept` has a form for words that are gone |
+| V12 | fixed | `flagsOn` shows the flags on the work, the selection and accounts, and `lookedAtFlag` records that they were looked at. It takes a stance not concluded too, which `lookedAgain` refuses |
+| V13 | fixed | A fifth kind of edge, `recounts`, from an account to what it names; `StatusReport.rests` has `gone` |
+| V14 | rejected | A document limited elsewhere is answered exactly as an absent one (`8vc2p7`, `jppjc8`, `wh3v52`), as `substrate/time` answers a stage, so a word that something is missing would disclose it. The header promised otherwise and is corrected; the screen says to every reader alike that this is worked out from what they may see. Where the project's own work names it, `withheld` is said, now of `WorkGoesOn` too, and `quietSince` is then `null` |
+| V15 | fixed | Every item, date and measurement is worked out again under its reader's sight, or left out whole. A stage that nothing they see earns can't be told while something is withheld, whether or not it was reached |
+| V16 | fixed | `undetermined` where something is withheld and nothing shown is stuck, however the unseen one stands |
+| V17 | fixed | `LookAgain.withheld`, said whether or not anything moved. A flag tells nothing unseen: a stance cites its question alone, and whoever may not see that is not given the stance |
+| V18 | fixed | Reports, shared notes, interviews and recalled claims are out of `thinkingOf` (`8c4vng`, `2nbsas`, `pkg7an`); they open to the team alone, where a later withdrawal still removes them. Point 34a and T5 |
+| V19 | fixed | `Written.gone` and a page's `sourceWithheld` carry the reason; `OpenedReader` says what would tell of a source, an unjudged thing taken as such; `thinkingOf` has no `withheld` of its own |
+| V20 | fixed | `behind` names each watch, named request and sweep; the contract says what each departure does to them |
+| V21 | fixed | Nothing of a stance is found by a search, nor a report on one question, which had the same fault. The claim is found with its question |
+| V22 | fixed | A stance's record holds every act on it (`StanceEntry`), and `StandsOn` has its `why` |
+| V23 | fixed | A draft's mark is kept; the caller gives one reason, which stands on each act that needs one; nobody else's is brought |
+| V24 | fixed | `remindersLeft`, for `slice/plans` to tell the owners once. The promise about owners is replaced: nothing here is told to owners alone |
+| V25 | fixed | An aspiration in force comes after an open gap, by `workServes` |
+| V26 | fixed | Said at `Interview` and in point 9: such an answer is recorded as testimony by `slice/content`'s `recordObservation`, and may be tied to a claim |
+| V27 | fixed | With no need left the watching ends. A closed project is not watched afresh (`project_closed`) |
+| V28 | fixed | A passage is given by its document. Actions are `slice/action`'s to answer, asked for in the notes |
+| V29 | fixed | The assertions that could not fail for their reason are gone; those on `was`, bare reasons, publication and gone words take their place, and range over every op |
+
+**Contract items changed, with the finding.** Inputs: `closeProject` (V6), `changeSelection` (V6), `declareBar` (V2), `applyInProject` (V2), `startFrom` (V23). Answers and types: `ProjectsPage`, `Written` (V19), `LeftUnknown` (V7), `Life` (V9, V10), `closeProject`, `WorkGoesOn` (V8, V14), `StageRead` (V15), `Condition`, `setCondition` (V2, V3), `NeedProgress` (V14), `declareBar`, `projectBar`, `ProjectShown` (V2, V12), `StandsOn`, `readStance` (V22), `ConclusionEntry` (V11), `LookAgain` (V17), `StanceListed` (V1), `applyInProject` (V2), `Milestone` (V1, V16), `StatusReport` (V13), `IfTheyLeave` (V20), `WordsKept`, `ProjectChanged` (V12, V22), `OpenedReader` (V19), `ThinkingOpened`, `thinkingOf` (V18, V19). Refusals: `declareBar`, `applyInProject` (`moved`), `watchWork` (`project_closed`), `startFrom` (`text_malformed`). New: `WordsGone`, `FalsifierKept`, `StanceEntry`, `FlagShown`, `flagsOn`, `lookedAtFlag`, `NotFlaggedHere`, `CauseWithheld`, `ProjectClosed`, `remindersLeft`. No package's contract uses this one yet, so nothing else is touched.
+
+**Checked.** The package's type-check and `biome check` pass. It has no test file to run: its tests are the type tests.
+
+**Asked of others, new.** `slice/operations`, `slice/action`, `slice/assistant`, `slice/case-signing` and `kernel/authority`: in the notes' tables. Questions for Bob: none.
