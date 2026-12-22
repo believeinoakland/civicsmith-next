@@ -319,8 +319,8 @@ export const registerKeepAway: (root: AuthorityRoot, reader: KeepAwayReader) => 
  *  member's own signed-in session and the member holds it (an administrator holds it always); `false` for every other
  *  caller, an assistant's credential, the scheduler's and the operator's classes and a stranger among them, since only
  *  a session holds capabilities. Read from the record at every call, never kept, so a capability withdrawn or a member
- *  deactivated reads as not held from the next call on. Whether the caller has joined a project is the call's sight,
- *  not this. The same shape as `substrate/money`'s `ContributeReader`, which authority does not import. */
+ *  deactivated reads as not held from the next call on. Whether the caller has joined a project is `PositionReader`'s
+ *  to answer: neither this nor the call's sight says it. The same shape as `substrate/money`'s `ContributeReader`, which authority does not import. */
 // canon:16bxxq — Capabilities gate a session, not a credential
 // canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
@@ -718,7 +718,9 @@ export const memberPauses: Op<
 export type PausesUnseen = "pauses_unseen";
 
 /** Takes a member, an optional reason and the value `memberPauses` answered, which may be left out when nothing
- *  pauses; deactivates the member: access ends, history stays; and answers what pauses with it. What could not be read
+ *  pauses; deactivates the member: access ends, history stays; and answers what pauses with it. What pauses is read
+ *  twice, and a change between the readings refuses; what begins only while the second is read pauses all the same, and
+ *  may be missing from the answer, since the packages that keep it answer from outside the write. What could not be read
  *  does not keep the member in, once the caller has been shown that it could not. Admitted to an administrator's
  *  session and to the operator's class, whose deactivation is recorded as the operator's; an administrator is refused
  *  to both, taking the removal vote, which the operator's class does not reach. */
@@ -1073,34 +1075,47 @@ export type NameTaken = "name_taken";
 /** The act was given a project id, which only the system assigns; answered alike whether it exists or not. */
 // canon:67dsks — The system assigns a project's id
 export type IdSupplied = "id_supplied";
-/** Takes a name and a sight setting or `null`, with no id; creates the project with the caller its sole first owner,
- *  hidden when no setting is given; and answers the assigned id. Admitted to a session holding create-projects. */
-// canon:fp47h3 — The creator of a project is its sole first owner
-// canon:vdfebq — A project's name is unique across the copy, in every state
-// canon:b7323f — Name uniqueness is enforced where the record is written
-// canon:fywx56 — With no setting, a project is hidden
-export const createProject: Op<
-  { readonly name: ProjectName; readonly sight: ProjectSight | null },
-  { readonly project: ProjectId },
-  ArgumentsMalformed | IdSupplied | NotASession | CapabilityMissing | NameTaken,
-  "authored"
-> = createProjectImpl;
-
 /** The project is, or would be, a counsel matter, which stays hidden while it is one. */
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 export type CounselMatterHidden = "counsel_matter_hidden";
 
-/** Takes a project the caller has joined, a new name and a sight setting or `null`; makes a clone with the caller its
- *  sole owner, no other participant, hidden when no setting is given, and a record of where it came from that
- *  discloses the original to nobody who could not see it; and answers the clone's id. The clone of a counsel matter is
- *  one too, marked as the caller's act, until a member lifts the mark; it takes no other mark of the original's.
- *  Admitted to a session holding create-projects. */
+/** Takes a name, a sight setting or `null`, and optionally the reason the project is a counsel matter, with no id;
+ *  creates the project with the caller its sole first owner, hidden when no setting is given, and marked a counsel
+ *  matter from the start when a reason is; and answers the assigned id. Admitted to a session holding
+ *  create-projects. */
+// canon:fp47h3 — The creator of a project is its sole first owner
+// canon:vdfebq — A project's name is unique across the copy, in every state
+// canon:b7323f — Name uniqueness is enforced where the record is written
+// canon:fywx56 — With no setting, a project is hidden
+// canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+export const createProject: Op<
+  { readonly name: ProjectName; readonly sight: ProjectSight | null; readonly counselMatter?: Remark | null },
+  { readonly project: ProjectId },
+  ArgumentsMalformed | IdSupplied | NotASession | CapabilityMissing | CounselMatterHidden | NameTaken,
+  "authored"
+> = createProjectImpl;
+
+/** The project to fork is a counsel matter, so its clone is one too, and the caller gave no reason for marking it. */
+// canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+export type CounselReasonMissing = "counsel_reason_missing";
+
+/** Takes a project the caller has joined, a new name, a sight setting or `null`, and the reason the clone is a counsel
+ *  matter, which is optional unless the original is one; makes a clone with the caller its sole owner, no other
+ *  participant, hidden when no setting is given, and a record of where it came from that discloses the original to
+ *  nobody who could not see it; and answers the clone's id. The clone of a counsel matter is one too, until the mark is
+ *  lifted; its marks read as those of a project created a counsel matter, with the reason in the caller's own words,
+ *  and it takes no other mark of the original's. Admitted to a session holding create-projects. */
 // canon:qywyxp — A joined participant with create-projects may fork a project
 // canon:8q1yq0 — A fork does not disclose the original
 // canon:fywx56 — With no setting, a project is hidden
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 export const forkProject: Op<
-  { readonly project: ProjectId; readonly name: ProjectName; readonly sight: ProjectSight | null },
+  {
+    readonly project: ProjectId;
+    readonly name: ProjectName;
+    readonly sight: ProjectSight | null;
+    readonly counselMatter?: Remark | null;
+  },
   { readonly project: ProjectId },
   | ArgumentsMalformed
   | NotASession
@@ -1109,6 +1124,7 @@ export const forkProject: Op<
   | NotAParticipant
   | NotJoined
   | CounselMatterHidden
+  | CounselReasonMissing
   | NameTaken,
   "authored"
 > = forkProjectImpl;
@@ -1158,13 +1174,21 @@ export type MarkUnchanged = "mark_unchanged";
 export type ProjectDiscoverable = "project_discoverable";
 
 /** Takes a project, whether it is a counsel matter and a reason, and marks it as one or lifts the mark, from now on;
- *  every setting is kept. Only a hidden project is marked. Admitted to a joined member's session, whatever
- *  capabilities they hold. */
+ *  every setting is kept. Only a hidden project is marked. Admitted to a joined member's session: to mark, whatever
+ *  capabilities they hold; to lift the mark, which opens the project to being shown and published, holding contribute. */
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+// canon:a1sssq — An invited member sees the skeleton; a joined one works
 export const setCounselMatter: Op<
   { readonly project: ProjectId; readonly counselMatter: boolean; readonly reason: Remark },
   { readonly project: ProjectId; readonly counselMatter: boolean },
-  ArgumentsMalformed | NotASession | ProjectAbsent | NotAParticipant | NotJoined | ProjectDiscoverable | MarkUnchanged,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | ProjectAbsent
+  | NotAParticipant
+  | NotJoined
+  | ProjectDiscoverable
+  | MarkUnchanged,
   "authored"
 > = setCounselMatterImpl;
 
@@ -1201,15 +1225,17 @@ export const declareStake: Op<
   "authored"
 > = declareStakeImpl;
 
-/** A member marked the project a counsel matter or lifted the mark, with the reason; `null` where a fork carried it. */
+/** A member marked the project a counsel matter, when it was created or since, or lifted the mark, with the reason. */
+// canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 export type CounselMatterEntry = {
   readonly kind: "counsel_matter";
   readonly counselMatter: boolean;
   readonly by: Actor;
   readonly at: Instant;
-  readonly reason: Remark | null;
+  readonly reason: Remark;
 };
 /** An owner declared the project's kinds of work. */
+// canon:1fheh6 — A project's declared kind of work shapes what the assistant suggests and nothing else
 export type KindsOfWorkEntry = {
   readonly kind: "kinds_of_work";
   readonly kinds: readonly KindOfWork[];

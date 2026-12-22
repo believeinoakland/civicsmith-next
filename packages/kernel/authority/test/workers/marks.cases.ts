@@ -2,10 +2,11 @@
 // the stake, and who reads them.
 import assert from "node:assert/strict";
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import { sql } from "@civicsmith/kernel-store";
+import { append, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   counselMatterReader,
+  createProject,
   declareKindsOfWork,
   declareStake,
   forkProject,
@@ -13,6 +14,7 @@ import {
   type KindOfWork,
   type ProjectId,
   type ProjectName,
+  projectHistory,
   projectMarks,
   projectStanding,
   type Remark,
@@ -20,8 +22,8 @@ import {
   setCounselMatter,
   setProjectSight,
 } from "../../contract.ts";
-import { MARKS } from "../../src/tables.ts";
-import { actor, refusedWith, world } from "./support.ts";
+import { AUTHORITY_PACKAGE, MARKS } from "../../src/tables.ts";
+import { actor, refusedWith, value, world } from "./support.ts";
 
 const NOWHERE = "PROJ-2026-zzzzzzzzzzzzzzzz" as ProjectId;
 const AT = "2026-12-21T09:30:00.000Z";
@@ -48,7 +50,8 @@ async function team(state: DurableObjectState) {
 
 export const Cases = casesObject({
   // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
-  "any joined member marks a hidden project a counsel matter with a reason, and lifts the mark, both kept": async (
+  // canon:a1sssq — An invited member sees the skeleton; a joined one works
+  "any joined member marks a hidden project a counsel matter, one who contributes lifts the mark, both kept": async (
     state,
   ) => {
     const { w, hidden, open } = await team(state);
@@ -60,7 +63,10 @@ export const Cases = casesObject({
     assert.equal(counsel(open), false);
     assert.equal(counsel(NOWHERE), true, "what names no project is withheld as a counsel matter's");
     const lifted = "counsel stood down" as Remark;
-    await w.done("session:bea", setCounselMatter, { project: hidden, counselMatter: false, reason: lifted });
+    const lift = { project: hidden, counselMatter: false, reason: lifted };
+    refusedWith(await w.act("session:dan", setCounselMatter, lift), "capability_missing");
+    assert.equal(counsel(hidden), true);
+    await w.done("session:bea", setCounselMatter, lift);
     assert.equal(counsel(hidden), false);
     assert.deepEqual(await w.look("session:ann", projectMarks, { project: hidden }), {
       project: hidden,
@@ -96,28 +102,66 @@ export const Cases = casesObject({
   },
 
   // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
-  "the clone of a counsel matter is one too and is not created discoverable; no other mark is carried": async (
-    state,
-  ) => {
+  // canon:8q1yq0 — A fork does not disclose the original
+  "the clone of a counsel matter is one too, hidden, and reads as a project created one; no other mark is carried":
+    async (state) => {
+      const { w, hidden } = await team(state);
+      await w.done("session:ann", declareStake, { project: hidden, stake: stake("We rent next door.") });
+      await w.done("session:ann", setCounselMatter, { project: hidden, counselMatter: true, reason: why });
+      const reason = "counsel advises on this one" as Remark;
+      const made = (name: string, sight: "hidden" | "discoverable", counselMatter: Remark | null) => ({
+        name: name as ProjectName,
+        sight,
+        counselMatter,
+      });
+      const fork = (name: string, sight: "hidden" | "discoverable", counselMatter: Remark | null) =>
+        w.act("session:ann", forkProject, { project: hidden, ...made(name, sight, counselMatter) });
+      refusedWith(await fork("Clone", "discoverable", reason), "counsel_matter_hidden");
+      refusedWith(await fork("Clone", "hidden", null), "counsel_reason_missing");
+      const clone = (await w.done("session:ann", forkProject, { project: hidden, ...made("Clone", "hidden", reason) }))
+        .project;
+      refusedWith(
+        await w.act("session:ann", createProject, made("Own", "discoverable", reason)),
+        "counsel_matter_hidden",
+      );
+      const own = (await w.done("session:ann", createProject, made("Own", "hidden", reason))).project;
+      assert.equal(counselMatterReader(w.root)(clone), true);
+      for (const project of [clone, own]) await w.joined(project, "ann", "cal");
+      const marks = await w.look("session:cal", projectMarks, { project: clone });
+      assert.deepEqual(marks, {
+        project: clone,
+        counselMatter: true,
+        kinds: [],
+        stake: null,
+        history: [{ kind: "counsel_matter", counselMatter: true, by: "ann", at: AT, reason }],
+      });
+      const created = await w.look("session:cal", projectMarks, { project: own });
+      assert.deepEqual({ ...marks, project: own }, created, "nothing tells the clone from a project of its own");
+      assert.deepEqual(
+        await w.look("session:cal", projectHistory, { project: clone }),
+        await w.look("session:cal", projectHistory, { project: own }),
+      );
+    },
+
+  // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+  "a counsel mark that cannot be read reads as a counsel matter": async (state) => {
     const { w, hidden } = await team(state);
-    await w.done("session:ann", declareStake, { project: hidden, stake: stake("We rent next door.") });
-    await w.done("session:ann", setCounselMatter, { project: hidden, counselMatter: true, reason: why });
-    const fork = (name: string, sight: "discoverable" | null) =>
-      w.act("session:ann", forkProject, { project: hidden, name: name as ProjectName, sight });
-    refusedWith(await fork("Clone", "discoverable"), "counsel_matter_hidden");
-    const { project: clone } = await w.done("session:ann", forkProject, {
-      project: hidden,
-      name: "Clone" as ProjectName,
-      sight: null,
-    });
-    assert.equal(counselMatterReader(w.root)(clone), true);
-    assert.deepEqual(await w.look("session:ann", projectMarks, { project: clone }), {
-      project: clone,
-      counselMatter: true,
-      kinds: [],
-      stake: null,
-      history: [{ kind: "counsel_matter", counselMatter: true, by: "ann", at: AT, reason: null }],
-    });
+    const kept = { producedBy: { component: AUTHORITY_PACKAGE.name, version: "test" }, actor: actor("ann") };
+    value(
+      transact(w.own, kept, (tx) =>
+        append(tx, MARKS, {
+          project: hidden,
+          entry: "unreadable",
+          kind: "counsel_matter",
+          value: null,
+          reason: why,
+          by: "ann",
+          at: AT,
+        }),
+      ),
+    );
+    assert.equal(counselMatterReader(w.root)(hidden), true);
+    assert.equal((await w.look("session:ann", projectMarks, { project: hidden })).counselMatter, true);
   },
 
   // canon:1fheh6 — A project's declared kind of work shapes what the assistant suggests and nothing else
@@ -172,10 +216,13 @@ export const Cases = casesObject({
 
   // canon:4f53bk — Sight is asked before position
   // canon:9vkpjy — Every act on a project checks the actor's own position
-  "each mark is refused to a caller who cannot see the project, takes no part, has not joined or has no session":
+  "each mark is refused to a caller who cannot see the project, takes no part, has not joined, has no session or is of another class":
     async (state) => {
       const { w, hidden, open, written } = await team(state);
-      const acts = (credential: string, project: ProjectId): readonly Promise<Outcome<unknown, string>>[] => [
+      const acts = (
+        credential: string | undefined,
+        project: ProjectId,
+      ): readonly Promise<Outcome<unknown, string>>[] => [
         w.act(credential, setCounselMatter, { project, counselMatter: true, reason: why }),
         w.act(credential, declareKindsOfWork, { project, kinds: ["legal"] }),
         w.act(credential, declareStake, { project, stake: stake("ours") }),
@@ -189,6 +236,9 @@ export const Cases = casesObject({
         ["bare:ann", hidden, "not_a_session"],
       ] as const)
         for (const act of acts(credential, project)) refusedWith(await act, code, `${credential} ${code}`);
+      for (const act of acts(`ai:ann:project:${hidden}`, hidden)) refusedWith(await act, "assistant_fenced");
+      for (const credential of ["operator", "scheduler", undefined])
+        for (const act of acts(credential, hidden)) refusedWith(await act, "class_refused", credential ?? "a stranger");
       const other = await w.project("ann", "Other", null);
       for (const act of acts("session:bea", other)) refusedWith(await act, "project_absent");
       assert.equal(written(), 0);
@@ -205,6 +255,8 @@ export const Cases = casesObject({
       { counselMatter: true, reason: why },
     ])
       await asked("set_counsel_matter", args);
+    await asked("create_project", { name: "Own", sight: null, counselMatter: "  " });
+    await asked("fork_project", { project, name: "Clone", sight: null, counselMatter: true });
     for (const kinds of [undefined, "legal", ["lobbying"], [null]])
       await asked("declare_kinds_of_work", { project, kinds });
     for (const given of [

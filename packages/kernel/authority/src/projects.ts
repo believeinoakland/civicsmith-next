@@ -56,8 +56,8 @@ export function recordHistory(
   });
 }
 
-/** Creates a project with the member its sole first owner, hidden when no setting is given; a fork names its original,
- *  which no read discloses, and is a counsel matter where the original is one. */
+/** Creates a project with the member its sole first owner, hidden when no setting is given, and a counsel matter when a
+ *  reason for it is; a fork names its original, which no read discloses. */
 // canon:fp47h3 — The creator of a project is its sole first owner
 // canon:fywx56 — With no setting, a project is hidden
 // canon:dcw5xt — An id carries no count and is never issued again
@@ -66,6 +66,7 @@ function create(
   member: Actor,
   name: ProjectName,
   sight: ProjectSight | null,
+  counselMatter: Remark | null,
   forkedFrom: ProjectId | null,
 ) {
   return auth.write(member, (tx) => {
@@ -88,7 +89,7 @@ function create(
     );
     if (sight !== null) recordHistory(auth, tx, project, { kind: "sight_set", by: member, sight, reason: null });
     // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
-    if (forkedFrom !== null && isCounselMatter(auth, forkedFrom)) markCounsel(auth, tx, project, true, member, null);
+    if (counselMatter !== null) markCounsel(auth, tx, project, true, member, counselMatter);
     return accept({ project });
   });
 }
@@ -155,13 +156,15 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
   const owner = standingOf(auth, "owner", null);
   return (
     // canon:67dsks — The system assigns a project's id
-    provide(pkg, H.createProject, args.createArgs, (ctx, { name, sight }) => {
+    provide(pkg, H.createProject, args.createArgs, (ctx, { name, sight, counselMatter = null }) => {
       const session = auth.session(ctx);
       if (!session.ok) return session;
       const held = auth.holds(session.value, "create_projects");
       if (!held.ok) return held;
+      // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+      if (sight === "discoverable" && counselMatter !== null) return refuse("counsel_matter_hidden");
       if (nameHeld(auth, name)) return refuse("name_taken");
-      return create(auth, session.value.member.member, name, sight, null);
+      return create(auth, session.value.member.member, name, sight, counselMatter, null);
     }) ??
     // canon:qywyxp — A joined participant with create-projects may fork a project
     // canon:8q1yq0 — A fork does not disclose the original
@@ -169,12 +172,16 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
       pkg,
       H.forkProject,
       args.forkArgs,
-      (ctx, { project, name, sight }) => {
+      (ctx, { project, name, sight, counselMatter = null }) => {
         const standing = fork.judge(ctx, project);
         if (!standing.ok) return standing;
-        if (sight === "discoverable" && isCounselMatter(auth, project)) return refuse("counsel_matter_hidden");
+        // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+        const carried = isCounselMatter(auth, project);
+        if (sight === "discoverable" && (carried || counselMatter !== null)) return refuse("counsel_matter_hidden");
+        // The forker gives the reason, as for any mark, since a mark without one would show the clone to be a fork.
+        if (carried && counselMatter === null) return refuse("counsel_reason_missing");
         if (nameHeld(auth, name)) return refuse("name_taken");
-        return create(auth, standing.value.session.member.member, name, sight, project);
+        return create(auth, standing.value.session.member.member, name, sight, counselMatter, project);
       },
       fork.check,
     ) ??

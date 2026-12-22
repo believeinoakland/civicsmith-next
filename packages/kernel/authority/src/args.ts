@@ -198,8 +198,10 @@ export function createArgs(input: unknown): Outcome<ArgsOf<typeof C.createProjec
   const name = projectNameOf(field("name"));
   const given = field("sight");
   const sight = given === null || given === undefined ? null : sightOf(given);
-  if (name === null || (sight === null && given !== null && given !== undefined)) return malformed();
-  return accept({ name, sight });
+  const counsel = optionalRemark(field("counselMatter"));
+  if (name === null || counsel === null || (sight === null && given !== null && given !== undefined))
+    return malformed();
+  return accept({ name, sight, counselMatter: counsel.remark });
 }
 
 export function forkArgs(input: unknown): Outcome<ArgsOf<typeof C.forkProject>, Malformed> {
@@ -208,9 +210,15 @@ export function forkArgs(input: unknown): Outcome<ArgsOf<typeof C.forkProject>, 
   const name = projectNameOf(field?.("name"));
   const given = field?.("sight");
   const sight = given === null || given === undefined ? null : sightOf(given);
-  if (project === null || name === null || (sight === null && given !== null && given !== undefined))
+  const counsel = optionalRemark(field?.("counselMatter"));
+  if (
+    project === null ||
+    name === null ||
+    counsel === null ||
+    (sight === null && given !== null && given !== undefined)
+  )
     return malformed();
-  return accept({ project, name, sight });
+  return accept({ project, name, sight, counselMatter: counsel.remark });
 }
 
 export function projectArg(input: unknown): Outcome<{ readonly project: C.ProjectId }, Malformed> {

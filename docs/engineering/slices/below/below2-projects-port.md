@@ -27,7 +27,8 @@ Added 22 cases: readers 7, marks 8, pauses 7. Old tests, by reading: from `scope
 |---|---|---|
 | `deactivateMember` | Optional argument `seen`; answers `pauses` too; codes `pauses_unready`, `pauses_unseen` | tests of `kernel/credentials` (7 case files) |
 | `setProjectSight` | Code `counsel_matter_hidden` | none |
-| `forkProject` | Code `counsel_matter_hidden`; the clone of a counsel matter is one | none |
+| `forkProject` | Optional argument `counselMatter`; codes `counsel_matter_hidden`, `counsel_reason_missing`; the clone of a counsel matter is one | none |
+| `createProject` | Optional argument `counselMatter`; code `counsel_matter_hidden` | none |
 
 Everything else is added. Notices taken: nc78gwx87 (`wtjztg`), nqt6y0q30 (`72kdx3`), n52rm1mm2 (`ec0aqr`), n6tb7mb4y (`kj10z9`). None is cited here or changes this package's code. They are not closed: that names the pull request.
 
@@ -44,9 +45,9 @@ Everything else is added. Notices taken: nc78gwx87 (`wtjztg`), nqt6y0q30 (`72kdx
 2. **An unreadable list does not block a deactivation once the caller is told it is unread; an unfilled slot does.** *Tradeoff:* something may pause unseen, against a departed or compromised member kept in because a slice is down.
 3. **What pauses in a project the caller cannot see in full is withheld under one flag**, with no id, project or count (`nvzqqy`, `m3nb22`). The value given back covers only what was shown.
 4. **A counsel matter must be hidden** (as the old code had it): custody sees every discoverable project in full (`cpep47`), and `k8qf1p` says only members see it. *Tradeoff:* an owner hides the project first.
-5. **Any joined member sets or lifts the counsel mark, whatever their capabilities**, with a reason (survey G C3, the old rule). The stake needs contribute (`a1sssq`). Kinds of work are an owner's (`6cqbcc`).
+5. **Any joined member sets the counsel mark, whatever their capabilities; lifting it needs contribute**, each with a reason (survey G C3; the lift changed under Fixes, V3). The stake needs contribute (`a1sssq`). Kinds of work are an owner's (`6cqbcc`).
 6. **An administrator who has not joined does not set the stake**, though the old code let one with full sight: `9vkpjy` asks the actor's own position.
-7. **The clone of a counsel matter carries the mark**, so forking is no way round it. *Tradeoff:* someone starting afresh lifts it, with a reason.
+7. **The clone of a counsel matter carries the mark**, so forking is no way round it. *Tradeoff:* someone starting afresh lifts it, with a reason. The forker gives the clone's reason (Fixes, V1).
 8. **An assistant finds a project kept from AI fenced even if discoverable.** *Tradeoff:* a team record made in that project is withheld from it too, the cautious reading of `c93069` with `hjk254`.
 9. `projectReader`, `custodyReader` and `counselMatterReader` judge no sight, for use in the scheduler's class; their holders show the answer to nobody.
 
@@ -56,3 +57,35 @@ Everything else is added. Notices taken: nc78gwx87 (`wtjztg`), nqt6y0q30 (`72kdx
 - `hcfewr` (technical): a publisher may open a hidden project's thinking to the team. The fence must then read that recorded choice; owed with `slice/case-signing`, as survey D says. Until then it stays fenced.
 - `m9mq7p` (technical): a question asked in a member's own private matter stays there. Authority keeps whether anyone but the creator ever joined, and offers no reader of it; nobody asked for one here. *Recommend* adding one with `slice/inquiry`'s contract.
 - Noted: `projectStanding` places a caller that is no member's session by its sight, as its contract says. No resolver makes an interface caller without a session, so nothing reaches the case where that would read custody as joined.
+
+## Fixes
+
+After the blind check (`below2-projects-verify.md`): seven fixed, one left as it is for architecture. The package's tests pass (102 reported), biome is clean, and `kernel/credentials` and `substrate/money` type-check.
+
+| Id | Result | Why |
+|---|---|---|
+| V1 | Fixed | The forker gives the reason the clone is a counsel matter (`counsel_reason_missing` without one), so no mark lacks a reason. `createProject` takes the same optional reason; without that, a mark made at the instant of creation would still show a fork. The test has an outsider read a clone and a project created as a counsel matter, and finds them alike |
+| V2 | Not changed | The tension is real, but `zk9t2b` is Bob's later ruling (22 December, item 310) and the code gives it the least it needs: one flag, no id, project or count. See the question below |
+| V3 | Fixed | Lifting the mark needs contribute (`a1sssq`, `n87k5b`); marking, which only closes, stays open to any joined member |
+| V4 | Fixed | `ContributeReader`'s comment names `PositionReader` as what answers whether the caller has joined |
+| V5 | Fixed | What pauses is read twice, and a difference refuses `pauses_unseen`. A change during the second reading can still be missed, since the readers answer from outside the write; the contract says so |
+| V6 | Fixed | A case with a kept mark that has no readable value |
+| V7 | Fixed | The three acts are refused to the assistant (`assistant_fenced`) and to the operator, the scheduler and a stranger (`class_refused`) |
+| V8 | Fixed | Both entries cite the canon |
+
+Contract changes made here, none to an item another package's contract uses:
+
+| Item | Change | Reason |
+|---|---|---|
+| `forkProject` | Optional argument `counselMatter`; code `counsel_reason_missing` | V1 |
+| `createProject` | Optional argument `counselMatter`; code `counsel_matter_hidden` | V1 |
+| `CounselMatterEntry.reason` | Never `null` | V1 |
+| `setCounselMatter` | Code `capability_missing`, on lifting only | V3 |
+| `ContributeReader`, `deactivateMember` | Comments only | V4, V5 |
+
+**Question for architecture (V2).** When a member stands behind a sweep in a hidden project, may an administrator outside it be told that something withheld will pause?
+
+- *Yes, as now:* they learn the member takes part in some hidden project; in a copy with a single hidden project, that names it.
+- *No:* nothing leaks and the deactivation goes through, but the administrator is not told that something will pause. Only the project's owners learn of it, from the To-do.
+
+*Recommend yes*, by recency, and that `zk9t2b` state it as an exception to `m3nb22` and `nvzqqy`.

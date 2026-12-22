@@ -56,7 +56,7 @@ export const markCounsel = (
   project: string,
   counselMatter: boolean,
   by: Actor,
-  reason: Remark | null,
+  reason: Remark,
 ): void => record(auth, tx, project, "counsel_matter", counselMatter ? "yes" : "no", by, reason);
 
 function entryOf(row: Row): ProjectMarks["history"][number] {
@@ -69,7 +69,7 @@ function entryOf(row: Row): ProjectMarks["history"][number] {
         counselMatter: row.value !== "no",
         by,
         at,
-        reason: (row.reason ?? null) as Remark | null,
+        reason: row.reason as Remark,
       };
     case "kinds_of_work":
       return { kind: "kinds_of_work", kinds: kindsIn(row.value), by, at };
@@ -105,6 +105,11 @@ export function provideMarks(auth: Authority, pkg: PackageOps): Unprovided | nul
       (ctx, { project, counselMatter, reason }) => {
         const standing = joined.judge(ctx, project);
         if (!standing.ok) return standing;
+        // canon:a1sssq — An invited member sees the skeleton; a joined one works
+        if (!counselMatter) {
+          const held = auth.holds(standing.value.session, "contribute");
+          if (!held.ok) return held;
+        }
         if (isCounselMatter(auth, project) === counselMatter) return refuse("mark_unchanged");
         if (counselMatter && standing.value.seen.project.sight !== "hidden") return refuse("project_discoverable");
         const by = standing.value.session.member.member;

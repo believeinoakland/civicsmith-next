@@ -427,9 +427,14 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
       };
       const before = judge();
       if (!before.ok) return before;
+      const first = await pausesOf(auth, ctx, member);
+      if (!first.ok) return first;
+      if (mustBeSeen(first.value) && seen !== first.value.seen) return refuse("pauses_unseen");
+      // The readers answer in turn, so what one keeps may change while the other answers: a second reading that agrees
+      // shows that nothing did.
       const pauses = await pausesOf(auth, ctx, member);
       if (!pauses.ok) return pauses;
-      if (mustBeSeen(pauses.value) && seen !== pauses.value.seen) return refuse("pauses_unseen");
+      if (pauses.value.seen !== first.value.seen) return refuse("pauses_unseen");
       // The caller and the member are judged again, since either may have changed while the readers answered.
       const by = judge();
       if (!by.ok) return by;

@@ -119,6 +119,20 @@ export const Cases = casesObject({
     assert.ok((await deactivate(shown.seen)).ok);
   },
 
+  // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+  "a watch that begins while the sweeps are read is shown before the member is deactivated": async (state) => {
+    const { w, deactivate, active } = await team(state);
+    w.behind.sweep = async () => {
+      w.behind.watch = async () => [{ ref: WATCH, project: null }];
+      return [];
+    };
+    refusedWith(await deactivate(), "pauses_unseen");
+    assert.equal(await active(), true);
+    const { seen } = await w.look("session:fay", memberPauses, { member });
+    const answer = await w.done("session:fay", deactivateMember, { member, reason: null, seen });
+    assert.deepEqual(answer.pauses.items, [{ kind: "watch", ref: WATCH, project: null }]);
+  },
+
   "a deactivation judges its caller and the member again after what pauses is read": async (state) => {
     const { w, deactivate, active } = await team(state);
     w.behind.watch = async () => {
