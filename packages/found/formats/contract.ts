@@ -570,7 +570,8 @@ export type Unit = {
   /** Its text, with at least one visible character. */
   readonly text: string;
   /** What stands before `text` and is not in it, for a search or a reader who needs it: the last words before the seam
-   * of a run after the first, or the sheet's first row before a later block of its rows; empty otherwise. */
+   * of a run after the first, or the sheet's first row before a later block of its rows, its first cells alone where it
+   * is longer than an eighth of a unit; empty otherwise. */
   readonly lead: string;
   /** The words the unit adds to the document's: a word a seam divides is counted once, and `lead` never. */
   readonly words: number;
@@ -583,7 +584,8 @@ export type Unit = {
   /** Where in the body a unit outside it hangs: a footnote's mark, a comment's paragraph, a note's slide or cell;
    * `null` for a body unit, and where the file ties it to no one place. */
   readonly anchor: Extent | null;
-  /** For `sheet-rows`, the row number of each line of `text`; else `null`. */
+  /** For `sheet-rows`, the row number of each line of `text`, a line that a break inside a cell begins being its row's;
+   * else `null`. */
   // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
   readonly lineRows: readonly number[] | null;
 };
@@ -610,7 +612,8 @@ export type UnreadCode =
   | "part-not-opened"
   /** A tag longer than `limit.xml.tag`, read as no markup; `count` is how many. */
   | "tag-over-limit"
-  /** Markup that never closes; what stands before it was read. */
+  /** Markup that never closes; what stands before it was read. In a delimited file, a quote that never closes: it was
+   * read as text that opens nothing, `at` the row it is in. */
   | "markup-unterminated"
   /** A place whose only content is a picture; its text, if it has any, is unread. */
   | "picture-unread"
@@ -679,12 +682,15 @@ export type UnitsCursor = string & { readonly [unitsCursorBrand]: true };
 export type PieceBudget = { readonly units?: number; readonly bytes?: number };
 
 /** What only the end of a document tells: its paragraphs, where the format counts them; the rows of a delimited file,
- * empty ones included; its words; and the words of a web page's furniture, which are in no unit. */
+ * empty ones included; its words; the words of a web page's furniture, which are in no unit; and a delimited file's
+ * dialect over all its windows and fields, for no other format. */
 export type DocumentTotals = {
   readonly paragraphs: number | null;
   readonly rows: number | null;
   readonly words: number;
   readonly setAside: number;
+  // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+  readonly dialect?: Dialect;
 };
 
 /** A piece of a document: its next units, in document order, the parts outside the body after the body; where the next
@@ -713,7 +719,7 @@ export type TextEncodingRead = {
 /**
  * What is known of a document as it opens, before any unit is read: its format and variant; its title (a file's own
  * property, a web page's `<title>` or else its first heading, at most 200 characters; `null` for none); a delimited
- * file's dialect; how a text was decoded (`null` for a container, whose parts each state their own); and `head`, the
+ * file's dialect as its first window gives it, no field read yet (the whole file's is in its totals); how a text was decoded (`null` for a container, whose parts each state their own); and `head`, the
  * decoded text of a text format's first window with its markup, which a recognizer of web pages is given (`null` for a
  * container and a delimited file).
  */
@@ -742,7 +748,8 @@ export interface OpenedDocument {
  * Opens a file as the format it was detected to be. A file over its format's published ceiling is refused with its size
  * and the limit before anything of it is read. The file is read through `source`: a plain text, JSON, XML, a web page
  * and a delimited file in windows of `limit.reading.window_bytes`, never held whole; a container by its directory and
- * the members a piece needs, each held to the office limits before it is inflated, a large body in pieces.
+ * the members a piece needs, each held to the office limits before it is inflated, a large body in pieces; a workbook's
+ * sheets to the archive limits then, and to `limit.office.decoded_chars` in the text they give.
  *
  * Per format:
  * - `docx`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes, endnotes,
@@ -752,7 +759,8 @@ export interface OpenedDocument {
  *   text boxes, the speaker notes and the master text, each a unit of its own. A shape that groups others gives their
  *   text once.
  * - `xlsx`, `ods`, `delimited`: each sheet's used range as `sheet-rows` in blocks of whole rows, dates as dates, a
- *   formula as its cached value; notes on cells. A delimited file is one sheet named `csv`.
+ *   formula as its cached value; then the notes on cells, the words of text boxes and the pages' headers and footers,
+ *   less what a program puts in as it prints. A delimited file is one sheet named `csv`.
  * - `html`: the visible text of the page's `main`, else its `article`, else the page, with its furniture set aside.
  *   A script, a style, a template and a comment are no text; an unresolved template token is no passage.
  * - `text`, `json`, `xml`: paragraphs between blank lines; or, where the text has none, its non-empty lines.

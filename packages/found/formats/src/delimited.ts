@@ -24,13 +24,14 @@ import { type Decoder, decoder } from "./platform.ts";
 import { BINARY_SIGNATURES } from "./registry.ts";
 
 /** The window a body is decided and walked in. */
-export const WINDOW_BYTES = 1 << 20;
+export const WINDOW_BYTES = readBounds.reading.window_bytes.standard;
 // How many complete records a window's delimiter decision examines.
 const DELIMITER_RECORDS = 1000;
 // How many windows past one that decided nothing are asked, so the first windows are not read as one column.
-const LOOKAHEAD_WINDOWS = 4;
+export const LOOKAHEAD_WINDOWS = 4;
 
-const DELIMITERS: readonly { readonly ch: number; readonly name: DelimiterName }[] = [
+/** The delimiters a file is read under, in the order they are asked. */
+export const DELIMITERS: readonly { readonly ch: number; readonly name: DelimiterName }[] = [
   { ch: 44, name: "comma" },
   { ch: 59, name: "semicolon" },
   { ch: 9, name: "tab" },
@@ -39,10 +40,11 @@ const DELIMITERS: readonly { readonly ch: number; readonly name: DelimiterName }
 
 // ---- the encoding ----
 
-type Bom = { readonly encoding: "utf-8" | "utf-16le" | "utf-16be"; readonly bytes: number };
+/** A byte-order mark: the encoding it names and its length. */
+export type Bom = { readonly encoding: "utf-8" | "utf-16le" | "utf-16be"; readonly bytes: number };
 
-// The byte-order mark, "utf-32" for one this reader does not decode, or null.
-function readBom(b: Uint8Array): Bom | "utf-32" | null {
+/** The byte-order mark, "utf-32" for one this reader does not decode, or null. */
+export function readBom(b: Uint8Array): Bom | "utf-32" | null {
   if (b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf) return { encoding: "utf-8", bytes: 3 };
   if (b[0] === 0xff && b[1] === 0xfe && b[2] === 0 && b[3] === 0) return "utf-32";
   if (b[0] === 0 && b[1] === 0 && b[2] === 0xfe && b[3] === 0xff) return "utf-32";
@@ -51,8 +53,8 @@ function readBom(b: Uint8Array): Bom | "utf-32" | null {
   return null;
 }
 
-// UTF-16 with no byte-order mark: the NULs of ASCII text sit at one parity.
-function sniffUtf16(head: Uint8Array): "utf-16le" | "utf-16be" | null {
+/** UTF-16 with no byte-order mark: the NULs of ASCII text sit at one parity. */
+export function sniffUtf16(head: Uint8Array): "utf-16le" | "utf-16be" | null {
   const n = Math.min(head.length, 8192) & ~1;
   if (n < 8) return null;
   let even = 0;
@@ -137,13 +139,15 @@ function classify(scan: Scan, legacy: string): string | null {
   return legacy;
 }
 
-// A legacy charset the source declared, when the platform decodes it; else windows-1252.
-function legacyLabel(declared: string | null | undefined): string {
-  if (typeof declared !== "string") return "windows-1252";
+/** A legacy charset the source declared, when it is one read here and the platform decodes it, else null. */
+export function legacyCharset(declared: string | null | undefined): string | null {
+  if (typeof declared !== "string") return null;
   const label = declared.trim().toLowerCase();
-  if (!/^(windows-125\d|iso-8859-\d+|latin1|koi8-[ru])$/.test(label)) return "windows-1252";
-  return decoder(label) === null ? "windows-1252" : label;
+  return /^(windows-125\d|iso-8859-\d+|latin1|koi8-[ru])$/.test(label) && decoder(label) !== null ? label : null;
 }
+
+/** The charset of text that is not UTF-8: the one its source declared, else windows-1252. */
+export const legacyLabel = (declared: string | null | undefined): string => legacyCharset(declared) ?? "windows-1252";
 
 // The byte transport: each byte one code unit U+0000-U+00FF, so the grid is found whatever the high bytes mean.
 function transport(b: Uint8Array): string {
@@ -160,7 +164,8 @@ function untransport(s: string): Uint8Array {
 
 // ---- the delimiter ----
 
-type Decision = {
+/** What one window says of the delimiter, from its complete records. */
+export type Decision = {
   readonly delimiter: number | null;
   readonly name: DelimiterName | null;
   readonly records: number;
@@ -219,8 +224,9 @@ function recordCounts(text: string, first: boolean): number[][] {
   return recs;
 }
 
-// One window's delimiter: the one candidate present on a majority of its records, the modal count breaking a tie.
-function decideDelimiter(text: string, first: boolean): Decision {
+/** One window's delimiter: the one candidate present on a majority of its records, the modal count breaking a tie.
+ * `first` says that the window begins a record. */
+export function decideDelimiter(text: string, first: boolean): Decision {
   const recs = recordCounts(text, first);
   const records = recs.length;
   if (records < 2) return { delimiter: null, name: null, records, undetermined: "delimiter-too-few-records" };
@@ -257,15 +263,109 @@ function decideDelimiter(text: string, first: boolean): Decision {
   };
 }
 
+/** One 8-bit window decided on its own bytes: its encoding (null when no legacy charset names them), its delimiter, and
+ * its text in the byte transport. `after` is the bytes that follow it, enough to finish a character it cuts. */
+export function decideWindow(
+  bytes: Uint8Array,
+  after: Uint8Array,
+  first: boolean,
+  legacy: string,
+): { readonly text: string; readonly encoding: string | null; readonly decision: Decision } {
+  const text = transport(bytes);
+  return { text, encoding: classify(scanBytes(bytes, first, after), legacy), decision: decideDelimiter(text, first) };
+}
+
+// ---- the file's dialect ----
+
+/** A window as it was decided: its byte offset, its encoding and its delimiter. */
+export type Decided = {
+  readonly at: number;
+  readonly encoding: string | null;
+  readonly decision: Omit<Decision, "name">;
+};
+
+/** The encodings of a body: the one its byte-order mark states, UTF-16 told by its layout or its declared charset, and
+ * the charset of what is not UTF-8, with whether its source declared that. */
+export type Encodings = {
+  readonly bom: Bom | null;
+  readonly utf16: string | null;
+  readonly legacy: string;
+  readonly legacyDeclared: boolean;
+};
+
+/** The file's dialect: the encoding by the majority of its non-ASCII windows, the delimiter by the majority of the
+ * windows that decided one. */
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+export function dialectOf(
+  windows: readonly Decided[],
+  { bom, utf16, legacy, legacyDeclared }: Encodings,
+): Omit<Dialect, "undecodable" | "undecodableShare"> {
+  let encoding: string | null;
+  let assumed = true;
+  if (bom !== null) {
+    encoding = bom.encoding;
+    assumed = false;
+  } else if (utf16 !== null) encoding = utf16;
+  else {
+    const tally = new Map<string | null, number>();
+    for (const w of windows) if (w.encoding !== "us-ascii") tally.set(w.encoding, (tally.get(w.encoding) ?? 0) + 1);
+    if (tally.size === 0) encoding = "us-ascii";
+    else {
+      let best: string | null = null;
+      let bestN = -1;
+      for (const e of ["utf-8", legacy, null]) {
+        const n = tally.get(e) ?? 0;
+        if (n > bestN) {
+          best = e;
+          bestN = n;
+        }
+      }
+      encoding = best;
+      if (legacyDeclared && best === legacy) assumed = false;
+    }
+  }
+  const delimTally = new Map<number, number>();
+  for (const w of windows)
+    if (w.decision.delimiter !== null)
+      delimTally.set(w.decision.delimiter, (delimTally.get(w.decision.delimiter) ?? 0) + 1);
+  let pick = windows[0];
+  if (delimTally.size > 0) {
+    let bestN = 0;
+    for (const w of windows) {
+      const d = w.decision.delimiter;
+      if (d !== null && (delimTally.get(d) ?? 0) > bestN) {
+        pick = w;
+        bestN = delimTally.get(d) ?? 0;
+      }
+    }
+  } else for (const w of windows) if (pick !== undefined && w.decision.records > pick.decision.records) pick = w;
+  const decided = pick?.decision ?? { delimiter: null, records: 0, undetermined: null };
+  const disagree: number[] = [];
+  for (const w of windows) {
+    const encDiffers = utf16 === null && w.encoding !== "us-ascii" && w.encoding !== encoding;
+    const delimDiffers =
+      decided.delimiter !== null && w.decision.delimiter !== null && w.decision.delimiter !== decided.delimiter;
+    if (encDiffers || delimDiffers) disagree.push(w.at);
+  }
+  return {
+    encoding,
+    assumed,
+    disagree,
+    delimiter: DELIMITERS.find((d) => d.ch === decided.delimiter)?.name ?? null,
+    delimiterUndetermined: decided.delimiter === null ? decided.undetermined : null,
+  };
+}
+
 // ---- the record walk ----
 
 type Record = { readonly fields: string[]; readonly window: number; readonly wide: number };
 
-/* RFC 4180 as producers write it, fed in pieces that may end anywhere: a quote opens only at the start of a field (so
-   `12" pipe` is an ordinary field); inside quotes `""` is one quote and CR, LF and the delimiter are literal; CR, LF
-   or CRLF outside quotes ends a record. While no delimiter is decided, a record is one field, and `wide` counts the
-   most fields any candidate would give it, so the column limit still judges it. */
-class RecordWalk {
+/** RFC 4180 as producers write it, fed in pieces that may end anywhere: a quote opens only at the start of a field (so
+ * `12" pipe` is an ordinary field); inside quotes `""` is one quote and CR, LF and the delimiter are literal; CR, LF
+ * or CRLF outside quotes ends a record. While no delimiter is decided, a record is one field, and `wide` counts the
+ * most fields any candidate would give it, so the column limit still judges it. Places are counted in the code units
+ * fed, from `start`; a quote at a place among `literal` opens nothing and is text. */
+export class RecordWalk {
   private delim = -1;
   private fields: string[] = [];
   private field = "";
@@ -277,9 +377,28 @@ class RecordWalk {
   private candidates = [0, 0, 0, 0];
   /** The record number the open quote began in, when the text ended inside quotes. */
   openAt: number | null = null;
-  private readonly onRecord: (fields: string[], wide: number) => void;
-  constructor(onRecord: (fields: string[], wide: number) => void) {
+  /** The place of the quote last opened. */
+  quoteAt = 0;
+  // The place of the text being fed.
+  private base: number;
+  private readonly onRecord: (fields: string[], wide: number, end: number) => void;
+  private readonly literal: ReadonlySet<number>;
+  /** `onRecord` is told each record's fields and the place after its terminator, less the LF of a CRLF that a piece's
+   * end divides. `afterCR` says that a CR ended the record before `start`. */
+  constructor(
+    onRecord: (fields: string[], wide: number, end: number) => void,
+    start = 0,
+    afterCR = false,
+    literal: ReadonlySet<number> = new Set(),
+  ) {
     this.onRecord = onRecord;
+    this.base = start;
+    this.skipLF = afterCR;
+    this.literal = literal;
+  }
+  /** Whether a quote is open. */
+  get open(): boolean {
+    return this.inQuotes && !this.quotePending;
   }
   setDelimiter(d: number | null): void {
     this.delim = d ?? -1;
@@ -288,7 +407,7 @@ class RecordWalk {
     this.fields.push(this.field);
     this.field = "";
   }
-  private endRecord(): void {
+  private endRecord(end: number): void {
     this.endField();
     const wide = this.delim < 0 ? Math.max(...this.candidates) + 1 : 0;
     const fields = this.fields;
@@ -296,9 +415,11 @@ class RecordWalk {
     this.candidates = [0, 0, 0, 0];
     this.started = false;
     this.atStart = true;
-    this.onRecord(fields, wide);
+    this.onRecord(fields, wide, end);
   }
   feed(text: string, recordNumber: () => number): void {
+    const base = this.base;
+    this.base += text.length;
     const n = text.length;
     let i = 0;
     let run = 0;
@@ -331,8 +452,9 @@ class RecordWalk {
         run = i + 1;
         continue;
       }
-      if (c === 34 && this.atStart) {
+      if (c === 34 && this.atStart && !this.literal.has(base + i)) {
         this.inQuotes = true;
+        this.quoteAt = base + i;
         this.openAt = recordNumber();
         this.atStart = false;
         this.started = true;
@@ -358,7 +480,7 @@ class RecordWalk {
           else if (text.charCodeAt(i + 1) === 10) i++;
         }
         run = i + 1;
-        this.endRecord();
+        this.endRecord(base + run);
         continue;
       }
       this.atStart = false;
@@ -367,23 +489,17 @@ class RecordWalk {
     if (run < n && !this.quotePending) this.field += text.slice(run, n);
   }
   /** Ends the walk: a trailing fragment with no terminator is a record; an empty one is the terminator before it.
-   * Answers false when a quote is still open. */
+   * A quote that is the text's last character closes its field. Answers false when a quote is still open. */
   end(): boolean {
-    if (this.inQuotes || this.quotePending) return false;
-    if (this.started || this.field !== "" || this.fields.length > 0) this.endRecord();
+    if (this.open) return false;
+    if (this.started || this.field !== "" || this.fields.length > 0) this.endRecord(this.base);
     return true;
   }
 }
 
 // ---- reading a body ----
 
-type Window = {
-  readonly at: number;
-  readonly end: number;
-  readonly encoding: string | null;
-  readonly decision: Decision;
-  used: number | null;
-};
+type Window = Decided & { used: number | null };
 
 /** Reads a delimited body whole, or refuses. */
 // canon:k7fhyb — A format with no identifying bytes is claimed from its declared type alone, and a CSV with none is undetermined
@@ -404,6 +520,7 @@ export function readDelimited(b: Uint8Array, charset: string | null | undefined)
   const sniffed = bom === null ? sniffUtf16(b.subarray(0, 8192)) : null;
   const utf16 = bom !== null && bom.encoding !== "utf-8" ? bom.encoding : sniffed;
   const legacy = legacyLabel(charset);
+  const encodings = { bom, utf16, legacy, legacyDeclared: legacyCharset(charset) !== null };
   const W = WINDOW_BYTES;
   const nWin = Math.max(1, Math.ceil((b.length - bomBytes) / W));
   const span = (k: number): [number, number] => [bomBytes + k * W, Math.min(b.length, bomBytes + (k + 1) * W)];
@@ -417,18 +534,15 @@ export function readDelimited(b: Uint8Array, charset: string | null | undefined)
   for (let k = 0; k < nWin; k++) {
     const [lo, hi] = span(k);
     const sub = b.subarray(lo, hi);
-    let text: string;
-    let encoding: string | null;
     if (stream !== null && utf16 !== null) {
-      text = stream.decode(sub, { stream: hi < b.length });
-      encoding = utf16;
+      const text = stream.decode(sub, { stream: hi < b.length });
+      windows.push({ at: lo, encoding: utf16, decision: decideDelimiter(text, k === 0), used: null });
+      texts.push(text);
     } else {
-      const scan = scanBytes(sub, k === 0, b.subarray(hi, hi + 3));
-      encoding = classify(scan, legacy);
-      text = transport(sub);
+      const { text, encoding, decision } = decideWindow(sub, b.subarray(hi, hi + 3), k === 0, legacy);
+      windows.push({ at: lo, encoding, decision, used: null });
+      texts.push(text);
     }
-    windows.push({ at: lo, end: hi, encoding, decision: decideDelimiter(text, k === 0), used: null });
-    texts.push(text);
   }
   let last: number | null = null;
   for (const [k, w] of windows.entries()) {
@@ -461,57 +575,9 @@ export function readDelimited(b: Uint8Array, charset: string | null | undefined)
   if (!walk.end()) return { ok: false, code: "quote-unclosed", at: walk.openAt, extent: null, sheets: null };
   if (refused !== null) return refused;
 
-  // The file's dialect: the encoding by the majority of its non-ASCII windows, the delimiter by the majority of the
-  // windows that decided one.
-  let encoding: string | null;
-  let assumed = true;
-  if (bom !== null) {
-    encoding = bom.encoding;
-    assumed = false;
-  } else if (utf16 !== null) encoding = utf16;
-  else {
-    const tally = new Map<string | null, number>();
-    for (const w of windows) if (w.encoding !== "us-ascii") tally.set(w.encoding, (tally.get(w.encoding) ?? 0) + 1);
-    if (tally.size === 0) encoding = "us-ascii";
-    else {
-      let best: string | null = null;
-      let bestN = -1;
-      for (const e of ["utf-8", legacy, null]) {
-        const n = tally.get(e) ?? 0;
-        if (n > bestN) {
-          best = e;
-          bestN = n;
-        }
-      }
-      encoding = best;
-      if (typeof charset === "string" && best === legacy && legacy === charset.trim().toLowerCase()) assumed = false;
-    }
-  }
-  const delimTally = new Map<number, number>();
-  for (const w of windows)
-    if (w.decision.delimiter !== null)
-      delimTally.set(w.decision.delimiter, (delimTally.get(w.decision.delimiter) ?? 0) + 1);
-  let pick = windows[0];
-  if (delimTally.size > 0) {
-    let bestN = 0;
-    for (const w of windows) {
-      const d = w.decision.delimiter;
-      if (d !== null && (delimTally.get(d) ?? 0) > bestN) {
-        pick = w;
-        bestN = delimTally.get(d) ?? 0;
-      }
-    }
-  } else for (const w of windows) if (pick !== undefined && w.decision.records > pick.decision.records) pick = w;
-  const decided = pick?.decision ?? { delimiter: null, name: null, records: 0, undetermined: null };
-  const disagree: number[] = [];
-  for (const w of windows) {
-    const encDiffers = utf16 === null && w.encoding !== "us-ascii" && w.encoding !== encoding;
-    const delimDiffers =
-      decided.delimiter !== null && w.decision.delimiter !== null && w.decision.delimiter !== decided.delimiter;
-    if (encDiffers || delimDiffers) disagree.push(w.at);
-  }
+  const found = dialectOf(windows, encodings);
   const readEncoding = (w: Window | undefined): string | null =>
-    utf16 ?? (w?.encoding !== null && w?.encoding !== "us-ascii" ? (w?.encoding ?? null) : (encoding ?? null));
+    utf16 ?? (w?.encoding !== null && w?.encoding !== "us-ascii" ? (w?.encoding ?? null) : found.encoding);
 
   // A UTF-16 body that is not valid UTF-16 spoils the fields holding a replacement character.
   let invalidUtf16 = false;
@@ -559,13 +625,9 @@ export function readDelimited(b: Uint8Array, charset: string | null | undefined)
     if (row.length > width) width = row.length;
   }
   const dialect: Dialect = {
-    encoding,
-    assumed,
+    ...found,
     undecodable: undetermined.length,
     undecodableShare: fieldsSeen === 0 ? 0 : undetermined.length / fieldsSeen,
-    disagree,
-    delimiter: decided.name,
-    delimiterUndetermined: decided.delimiter === null ? decided.undetermined : null,
   };
   return {
     ok: true,
@@ -582,8 +644,8 @@ export function readDelimited(b: Uint8Array, charset: string | null | undefined)
 
 const UTF8_FATAL = decoder("utf-8", true);
 
-// One field's text, or why it has none: transport code units for an 8-bit body, decoded text for UTF-16.
-function fieldValue(
+/** One field's text, or why it has none: transport code units for an 8-bit body, decoded text for UTF-16. */
+export function fieldValue(
   field: string,
   isUtf16: boolean,
   invalidUtf16: boolean,

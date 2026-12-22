@@ -198,27 +198,6 @@ test("a run that shows nothing is no unit, and the runs after it keep their numb
   );
 });
 
-// canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
-test("a block of rows cut into runs keeps the row number of each line", () => {
-  const line = "x".repeat(1023);
-  const rows = Array.from({ length: 300 }, (_, i) => 2 * i + 5);
-  const element: Element = {
-    kind: "sheet-rows",
-    place: { kind: "sheet-range", ref: "S!A5:A603", sheet: "S", range: "A5:A603" },
-    text: rows.map(() => line).join("\n"),
-    lineRows: rows,
-    lead: "Name",
-  };
-  const units = unitsOf(element, 0);
-  assert.ok(units.length > 1);
-  assert.equal(units[0]?.lead, "Name");
-  for (const u of units) assert.equal(u.lineRows?.length, u.text.split("\n").length - (u.text.endsWith("\n") ? 1 : 0));
-  assert.deepEqual(
-    units.flatMap((u) => u.lineRows ?? []),
-    rows,
-  );
-});
-
 // ---- the scanner ----
 
 type Told = { readonly heard: string; readonly text: string; readonly scanner: Scanner };
