@@ -68,7 +68,7 @@ Nothing is put off. The library is empty until Bob, or someone he names, approve
 ## Canon links and folds to make (the coordinator's)
 
 - `w68ndd` implements `0g18m6` and `vh1bas`; today `slice/filings` (`g137f4`) reaches them through the group `6r4a3r`. Its body should name procedure guides.
-- `t27grc` or a sibling: choices 2, 4 and 5 above, once Bob has seen them.
+- `t27grc` or a sibling: limits 2, 4 and 5 above, once Bob has seen them.
 
 ## Questions
 
