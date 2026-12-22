@@ -51,7 +51,7 @@ Those of `kernel/ops`, `kernel/record`, the grammar and the store's file kinds c
 - **`slice/inquiry`, `slice/import`:** a leg on an edition `deletedBy` says so; the move `deleted` raises re-evaluation as `withdrawn` does. **`slice/registers`:** `RowExtract` maps to `RegisterExtract`. **Whoever writes publication's `OwnerRebuild`** passes over deleted editions.
 
 ## Fixes
-After the blind verification (`case-format-verify.md`), 22 December 2026: 19 findings, all real. 18 are fixed whole, and V15 in part. Each has a test that fails without its fix, but V7, V13 and V19, which are of the contract's words or of the tests. The format and the checks stay version 1.
+After the blind verification (`case-format-verify.md`), 22 December 2026: 19 findings, all real. 18 are fixed whole, and V15 in part. The verifier's probes are now tests; they were not run against the older code again. V13 has only the test that every check is named, since the record judges it. The format and the checks stay version 1.
 
 - **V1, fixed.** A time in words is judged within a day of a day the material came in, since a writer and a device go by their own clock. An archive's address stays by UTC.
 - **V2, fixed.** The team's own words of what it did and chose are judged (`ownOf` lists them), as is a sentence whose time nothing it cites gives, and another document's title in the digits a device names a file by. What only a reader can judge is now listed in the contract: claims, questions, the case's title, a title in words, what others did, what a search asked.
