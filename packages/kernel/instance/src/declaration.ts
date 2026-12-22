@@ -34,6 +34,7 @@ export const TEAM_TABLE: TableDeclaration = settled(
     mode: "append-only",
     key: ["slot"],
     purge: "exempt",
+    exportClass: "exported",
     bundleColumn: null,
     migrations: [
       {
@@ -53,6 +54,7 @@ export const PROFILES_TABLE: TableDeclaration = settled(
     mode: "append-only",
     key: ["step"],
     purge: "exempt",
+    exportClass: "exported",
     bundleColumn: null,
     migrations: [
       {
@@ -72,6 +74,7 @@ export const ZONES_TABLE: TableDeclaration = settled(
     mode: "append-only",
     key: ["step"],
     purge: "exempt",
+    exportClass: "exported",
     bundleColumn: null,
     migrations: [
       {
@@ -92,6 +95,7 @@ export const FISCAL_YEARS_TABLE: TableDeclaration = settled(
     mode: "append-only",
     key: ["step"],
     purge: "exempt",
+    exportClass: "exported",
     bundleColumn: null,
     migrations: [
       {

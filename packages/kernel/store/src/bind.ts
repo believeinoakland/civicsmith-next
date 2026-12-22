@@ -17,11 +17,13 @@ import type {
   ProjectScopes,
   Randomness,
   Scope,
+  SourceUndeclared,
   Store,
   StoreName,
   TableDuplicated,
 } from "../contract.ts";
 import { asEngine } from "./engine.ts";
+import { canBeMadeAgain, fullTextOf, isVirtual } from "./fulltext.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   APPEND_ONLY_MARK,
@@ -51,18 +53,24 @@ export function openStore(
   return accept(new StoreState(engine, name, clock, randomness) as unknown as Store);
 }
 
-type BindRefusal = PackageBound | TableDuplicated | MigrationFailed | PrefixTaken;
+type BindRefusal = PackageBound | TableDuplicated | SourceUndeclared | MigrationFailed | PrefixTaken;
 type BindDetail = { readonly heldBy?: PackageName };
 
 // Thrown inside a binding's transaction to undo it when a migration fails.
 class MigrationRefused extends Error {}
 
-// Checks what binding a package asks against what is already bound: its name, its tables' names and its id prefixes.
+// Checks what binding a package asks against what is already bound: its name, its tables' names, what they are derived
+// from and its id prefixes.
 function admit(store: StoreState, entry: PackageEntry) {
   if (store.entry(entry.name) !== undefined) return refuse<BindRefusal, BindDetail>("package_bound");
   for (const table of entry.tables) TableDecl.of(table);
   const names = entry.tables.map((table) => table.name);
   if (new Set(names).size !== names.length) return refuse<BindRefusal, BindDetail>("table_duplicated");
+  const declared = (source: string, table: string): boolean =>
+    source.startsWith("@") ? source !== entry.name : source !== table && (names as readonly string[]).includes(source);
+  if (!entry.tables.every((table) => table.derivedFrom.every((source) => declared(source, table.name)))) {
+    return refuse<BindRefusal, BindDetail>("source_undeclared");
+  }
   const own = new Map<string, unknown>();
   for (const kind of entry.idKinds) {
     const heldBy = store.prefixes.get(kind.prefix);
@@ -159,17 +167,22 @@ function changedOnlyItsTable(
 // Runs a package's outstanding migrations in one scope, in order, each step once, and records them. A table whose
 // data is ahead of the steps declared, or a statement that is refused, fails or changes what is not its table's, ends
 // the binding. A migration holds no permit: it changes a table's shape, and an append-only table's rows stay as
-// written.
+// written. A table made a full-text index is judged once every table of the package has run, since an index may be
+// declared before the table whose rows it indexes.
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 function migrate(store: StoreState, entry: PackageEntry, scope: Scope): void {
+  const changed = new Map<string, TableDecl>();
   for (const declared of entry.tables) {
     const table = TableDecl.of(declared);
     const physical = physicalName(scope, entry.name, table.name);
     const appendOnly = table.mode === "append-only";
     const done = stepsRun(store, entry, scope, table.name);
     if (done > table.migrations.length) throw new MigrationRefused();
-    if (done < table.migrations.length) dropExposureViews(store, physical);
+    if (done < table.migrations.length) {
+      dropExposureViews(store, physical);
+      changed.set(physical, table);
+    }
     for (const migration of table.migrations.slice(done)) {
       const migrating = new MigratingToken(physical);
       try {
@@ -194,7 +207,14 @@ function migrate(store: StoreState, entry: PackageEntry, scope: Scope): void {
         migration.step,
       );
     }
-    if (table.mode === "append-only") guardAppendOnly(store, physical, table.key);
+    if (table.mode === "append-only") {
+      if (isVirtual(store, physical)) throw new MigrationRefused();
+      guardAppendOnly(store, physical, table.key);
+    }
+  }
+  for (const physical of fullTextOf(store, entry, scope)) {
+    const table = changed.get(physical);
+    if (table !== undefined && !canBeMadeAgain(store, entry, scope, table)) throw new MigrationRefused();
   }
 }
 

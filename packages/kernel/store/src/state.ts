@@ -49,6 +49,8 @@ export class StoreState {
   prepared = false;
   holdCheck: HoldCheck | null = null;
   memoryHolder: PackageName | null = null;
+  /** The package named to export the record, or `null` while none is. */
+  exporter: PackageName | null = null;
   /** The transaction open on this object, or `null`. */
   open: RootTransaction | null = null;
 
@@ -126,6 +128,8 @@ export class Unopened {
 export class RootTransaction {
   isOpen = true;
   wrote = false;
+  /** The full-text tables to make again before the transaction commits, since rows of their package were expunged. */
+  readonly remake = new Set<string>();
   readonly store: StoreState;
   readonly attribution: Attribution;
   readonly handle: Handle;
@@ -166,12 +170,14 @@ export const physicalName = (scope: Scope, pkg: string, table: string): string =
   `${scope}__${shortName(pkg)}__${table}`;
 
 /** The store's own tables: the migrations run, the permit that lets the store add to and remove from an append-only
- *  table, the id ledger and its counters in the head, and in each scope the leases, the tombstones and the commits. */
+ *  table, the id ledger and its counters in the head, and in each scope the leases, the claims, the tombstones and the
+ *  commits. */
 export const MIGRATIONS = "store__migrations";
 export const PERMIT = "store__permit";
 export const IDS = "store__head__ids";
 export const COUNTERS = "store__head__counters";
 export const leasesOf = (scope: Scope): string => `store__${scope}__leases`;
+export const claimsOf = (scope: Scope): string => `store__${scope}__claims`;
 export const tombstonesOf = (scope: Scope): string => `store__${scope}__tombstones`;
 export const commitsOf = (scope: Scope): string => `store__${scope}__commits`;
 
@@ -193,6 +199,9 @@ export function prepare(store: StoreState): void {
   for (const scope of SCOPES) {
     store.exec(
       `CREATE TABLE IF NOT EXISTS ${leasesOf(scope)} (bundle TEXT PRIMARY KEY, holder TEXT NOT NULL, expires INTEGER NOT NULL)`,
+    );
+    store.exec(
+      `CREATE TABLE IF NOT EXISTS ${claimsOf(scope)} (owner TEXT NOT NULL, project TEXT NOT NULL, claimed TEXT NOT NULL, holder TEXT NOT NULL, expires INTEGER NOT NULL, mark TEXT NOT NULL, PRIMARY KEY (owner, project, claimed))`,
     );
     const tombstones = tombstonesOf(scope);
     store.exec(

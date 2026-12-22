@@ -1,26 +1,34 @@
 // Organisations' tables in the meaning scope, under no project. Every row is team data a whole-store purge clears. A
 // line, a claim and a person fact are never changed in place but by their withdrawal, kept beside them; the tables an
 // expunging reaches declare the key it names, so its tombstone holds no content.
-import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
 const table = (
   name: string,
+  exportClass: ExportClass,
   mode: "mutable" | "append-only",
   key: readonly string[],
   migrations: readonly Migration[],
-) => must(declareTable({ name, mode, key, purge: "clear", bundleColumn: null, migrations }), `the table ${name}`);
+) =>
+  must(
+    declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn: null, migrations }),
+    `the table ${name}`,
+  );
 
 /** Every line, in the order recorded (`seq`, the position pages read after): its id, kind and ends (an entity, or the
  *  member's handle for a declared tie); role, capacity and title; validity (as JSON) with the events bounding it; its
  *  basis (as JSON) with its form, the document its passage lies in and the source row's key; its grade in two parts
  *  (as JSON); a declared tie's attribution; whether a rule wrote it; who recorded it and when. */
+// The table holds members' declared ties beside every other line, so its class, and its withdrawals', is the ties'.
+// canon:ttfbje — A member's ties are seen by that member and by administrators
 // canon:8b4704 — Line
 // canon:8wq35e — A line holds no amount; money given is a money fact
 export const LINE = table(
   "line",
+  "never",
   "mutable",
   ["id"],
   created((t) => [
@@ -35,6 +43,7 @@ export const LINE = table(
 /** Each line's withdrawal: who, when and why. The line itself stays. */
 export const LINE_WITHDRAWAL = table(
   "line_withdrawal",
+  "never",
   "append-only",
   ["line"],
   created((t) => [
@@ -46,6 +55,7 @@ export const LINE_WITHDRAWAL = table(
 // canon:kk7x03 — Every organization carries a sector from a closed list
 export const SECTOR = table(
   "sector",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -59,6 +69,7 @@ export const SECTOR = table(
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 export const SEEDED_OFFICE = table(
   "seeded_office",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -71,6 +82,7 @@ export const SEEDED_OFFICE = table(
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 export const TIE_ATTESTATION = table(
   "tie_attestation",
+  "administrators_only",
   "mutable",
   [],
   created((t) => [
@@ -83,6 +95,7 @@ export const TIE_ATTESTATION = table(
 // canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
 export const TIE_DISCLOSURE = table(
   "tie_disclosure",
+  "never",
   "mutable",
   ["tie", "project"],
   created((t) => [
@@ -98,6 +111,7 @@ export const TIE_DISCLOSURE = table(
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 export const TIE_NOTICED = table(
   "tie_noticed",
+  "never",
   "mutable",
   ["tie"],
   created((t) => [
@@ -110,6 +124,7 @@ export const TIE_NOTICED = table(
  *  pass under way (its number, and the last unit it finished, `null` between passes). */
 export const RUN = table(
   "run",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -123,6 +138,7 @@ export const RUN = table(
 // canon:dk21v7 — Identity claims link records and never merge them
 export const IDENTITY_CLAIM = table(
   "identity_claim",
+  "exported",
   "mutable",
   ["id"],
   created((t) => [
@@ -134,9 +150,11 @@ export const IDENTITY_CLAIM = table(
 
 /** Every person fact, in the order recorded (`seq`; its id is opaque): the person, kind and value as the document states it, its validity and citation (as JSON) with
  *  the cited document, who recorded it and when, and its withdrawal. */
+// The table holds addresses and contacts beside every other fact, so its class is theirs.
 // canon:b9k6ym — Person fact
 export const PERSON_FACT = table(
   "person_fact",
+  "never",
   "mutable",
   ["id"],
   created((t) => [
@@ -150,6 +168,7 @@ export const PERSON_FACT = table(
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 export const SOURCE_LINK = table(
   "source_link",
+  "never",
   "mutable",
   ["source", "person"],
   created((t) => [
@@ -161,6 +180,7 @@ export const SOURCE_LINK = table(
 /** The links a later link of the same pair replaced, kept with who replaced them and when; read by no one. */
 export const SOURCE_LINK_REPLACED = table(
   "source_link_replaced",
+  "never",
   "append-only",
   ["source", "person"],
   created((t) => [
@@ -173,6 +193,7 @@ export const SOURCE_LINK_REPLACED = table(
 // canon:k5rxdp — Interest check
 export const CHECK_VERSION = table(
   "check_version",
+  "administrators_only",
   "append-only",
   ["check_id", "version"],
   created((t) => [
@@ -184,6 +205,7 @@ export const CHECK_VERSION = table(
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 export const CHECK_SWITCH = table(
   "check_switch",
+  "administrators_only",
   "mutable",
   [],
   created((t) => [
@@ -196,6 +218,7 @@ export const CHECK_SWITCH = table(
 // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
 export const CHECK_GATE = table(
   "check_gate",
+  "administrators_only",
   "mutable",
   [],
   created((t) => [
@@ -211,6 +234,7 @@ export const CHECK_GATE = table(
 // canon:h98657 — A check's results go to their own table, never stored on the person
 export const CHECK_RESULT = table(
   "check_result",
+  "administrators_only",
   "mutable",
   [],
   created((t) => [
@@ -223,6 +247,7 @@ export const CHECK_RESULT = table(
  *  of the pass under way. */
 export const CHECK_COUNT = table(
   "check_count",
+  "administrators_only",
   "mutable",
   [],
   created((t) => [
@@ -235,6 +260,7 @@ export const CHECK_COUNT = table(
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
+  "exported",
   "mutable",
   [],
   created((t) => [

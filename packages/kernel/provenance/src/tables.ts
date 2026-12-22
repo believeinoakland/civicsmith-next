@@ -6,6 +6,7 @@ import {
   type Actor,
   type CorpusScope,
   declareTable,
+  type ExportClass,
   type Migration,
   type PackageDeclaration,
   parseActor,
@@ -24,9 +25,14 @@ const restricted = (first: readonly Migration[]): readonly Migration[] => [
   { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN restricted_to TEXT`] },
 ];
 
-const table = (name: string, key: readonly string[], migrations: readonly Migration[]): TableDeclaration =>
+const table = (
+  name: string,
+  exportClass: ExportClass,
+  key: readonly string[],
+  migrations: readonly Migration[],
+): TableDeclaration =>
   must(
-    declareTable({ name, mode: "append-only", key, purge: "clear", bundleColumn: "document", migrations }),
+    declareTable({ name, mode: "append-only", key, purge: "clear", exportClass, bundleColumn: "document", migrations }),
     `the table ${name}`,
   );
 
@@ -46,6 +52,7 @@ export const SYSTEM: Actor = must(parseActor(PACKAGE_NAME), "the system's name")
 // canon:h8jrre — A grade upgrade in a provenance register is an accretive add
 export const REGISTER = table(
   "register",
+  "exported",
   ["capture"],
   restricted(
     created((t) => [
@@ -60,6 +67,7 @@ export const REGISTER = table(
  *  is no home: two wholes may name a byte-equal part. */
 export const PARTS = table(
   "parts",
+  "exported",
   ["capture", "listing"],
   created((t) => [
     sql`CREATE TABLE ${t} (capture TEXT NOT NULL, listing INTEGER NOT NULL, parts TEXT NOT NULL, document TEXT NOT NULL)`,
@@ -73,6 +81,7 @@ export const PARTS = table(
 // canon:pspvfz — Provenance
 export const RECEIPTS = table(
   "receipts",
+  "exported",
   ["seq"],
   restricted(
     created((t) => [
@@ -89,6 +98,7 @@ export const RECEIPTS = table(
 // canon:svqks2 — Content authority is determined or undetermined, with a dated basis
 export const DETERMINATIONS = table(
   "determinations",
+  "exported",
   ["seq"],
   restricted(
     created((t) => [
@@ -103,6 +113,7 @@ export const DETERMINATIONS = table(
 // canon:y0cd3w — An undetermined authority raises a task
 export const RAISED = table(
   "raised",
+  "exported",
   ["position"],
   created((t) => [
     sql`CREATE TABLE ${t} (position INTEGER NOT NULL, capture TEXT NOT NULL, document TEXT NOT NULL, project TEXT, at TEXT NOT NULL)`,

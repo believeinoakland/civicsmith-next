@@ -1,0 +1,326 @@
+// The one reader of every declared table, for the package that exports the record.
+import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  append,
+  bindEveryScope,
+  bindPackage,
+  declareTable,
+  type ExportClass,
+  type ExportedRows,
+  type Exporter,
+  exportRows,
+  exportTables,
+  exportTombstones,
+  expunge,
+  nameExporter,
+  type PackageStore,
+  projectStore,
+  type Row,
+  run,
+  type Scope,
+  type Statement,
+  type Store,
+  sql,
+  type TableDeclaration,
+  transact,
+} from "../../contract.ts";
+import { actor, attribution, entriesTable, notesTable, pkg, refusedWith, storeOver, value } from "./support.ts";
+
+const APP = pkg("app-log");
+
+const classed = (name: string, exportClass: ExportClass, derivedFrom: readonly string[] = []): TableDeclaration =>
+  value(declareTable({ ...notesTable(name), exportClass, derivedFrom }));
+
+const made = (
+  name: string,
+  statement: (t: Parameters<TableDeclaration["migrations"][0]["statements"]>[0]) => Statement,
+  key: readonly string[] = [],
+) =>
+  value(
+    declareTable({
+      name,
+      mode: "mutable",
+      key,
+      purge: "clear",
+      exportClass: "exported",
+      bundleColumn: null,
+      migrations: [{ step: 1, statements: (t) => [statement(t)] }],
+    }),
+  );
+
+const bind = (store: Store, tables: readonly TableDeclaration[], scope: Exclude<Scope, "project"> = "corpus") =>
+  value(bindPackage(store, { name: APP, scope, tables, idKinds: [], dependsOn: [] })) as PackageStore;
+
+const write = (handle: PackageStore, statement: Statement) =>
+  value(transact(handle, attribution(), (tx) => run(tx, statement)));
+
+const exporterOf = (store: Store): Exporter => value(nameExporter(store, pkg("slice-export")));
+
+/** Every page of a table from the start, each read again alone from its position to show it answers the same. */
+function pagesOf(
+  exporter: Exporter,
+  table: string,
+  limit: number,
+  scope: Scope = "corpus",
+): readonly (readonly Row[])[] {
+  const pages: (readonly Row[])[] = [];
+  let after: string | null = null;
+  do {
+    const page: ExportedRows = value(exportRows(exporter, scope, APP, table, after, limit));
+    assert.deepEqual(value(exportRows(exporter, scope, APP, table, after, limit)), page);
+    pages.push(page.rows);
+    after = page.next;
+  } while (after !== null);
+  return pages;
+}
+
+export const Cases = casesObject({
+  // canon:5q5z28 — A package's tables are private by default; exposing one widens its interface and must be justified
+  "one package is named to export, once; the next is refused and told which holds it": (state) => {
+    const store = storeOver(state);
+    value(nameExporter(store, pkg("slice-export")));
+    const refused = nameExporter(store, pkg("app-other"));
+    refusedWith(refused, "exporter_named");
+    assert.equal(refused.ok ? null : refused.heldBy, "@civicsmith/slice-export");
+    assert.throws(() => exportTables({} as Exporter, "head"), TypeError);
+  },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "every declared table of a scope is named with its class and what it is rebuilt from, whether or not its rows travel":
+    (state) => {
+      const store = storeOver(state);
+      bind(store, [
+        classed("open", "exported"),
+        classed("audit", "administrators_only"),
+        classed("secrets", "never"),
+        classed("cache", "exported", ["open", "@civicsmith/kernel-record"]),
+        entriesTable(),
+      ]);
+      value(
+        bindEveryScope(store, {
+          name: pkg("kernel-record"),
+          tables: [notesTable("bundles")],
+          idKinds: [],
+          dependsOn: [],
+        }),
+      );
+      const exporter = exporterOf(store);
+      assert.deepEqual(
+        exportTables(exporter, "corpus").map((t) => [t.owner, t.table, t.exportClass, t.key, t.derivedFrom]),
+        [
+          [APP, "open", "exported", ["id"], []],
+          [APP, "audit", "administrators_only", ["id"], []],
+          [APP, "secrets", "never", ["id"], []],
+          [APP, "cache", "exported", ["id"], ["open", "@civicsmith/kernel-record"]],
+          [APP, "entries", "exported", ["bundle", "entry"], []],
+          ["@civicsmith/kernel-record", "bundles", "exported", ["id"], []],
+        ],
+      );
+      assert.deepEqual(
+        exportTables(exporter, "meaning").map((t) => t.table),
+        ["bundles"],
+      );
+    },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "the rows of a table never exported, or rebuilt by its rule, are withheld; an administrators' page says so": (
+    state,
+  ) => {
+    const store = storeOver(state);
+    const tables = [
+      classed("audit", "administrators_only"),
+      classed("secrets", "never"),
+      classed("cache", "exported", ["audit"]),
+    ];
+    const handle = bind(store, tables);
+    for (const table of tables) write(handle, sql`INSERT INTO ${table} (id, body) VALUES ('n1', 'x')`);
+    const exporter = exporterOf(store);
+    refusedWith(exportRows(exporter, "corpus", APP, "secrets", null, 10), "rows_withheld");
+    refusedWith(exportRows(exporter, "corpus", APP, "cache", null, 10), "rows_withheld");
+    assert.deepEqual(value(exportRows(exporter, "corpus", APP, "audit", null, 10)), {
+      exportClass: "administrators_only",
+      rows: [{ id: "n1", body: "x", bundle: null }],
+      next: null,
+    });
+    refusedWith(exportRows(exporter, "corpus", APP, "elsewhere", null, 10), "table_unknown");
+    refusedWith(exportRows(exporter, "corpus", pkg("app-other"), "audit", null, 10), "table_unknown");
+    refusedWith(exportRows(exporter, "head", APP, "audit", null, 10), "table_unknown");
+    for (const limit of [0, -1, 1.5, Number.NaN]) {
+      refusedWith(exportRows(exporter, "corpus", APP, "audit", null, limit), "limit_malformed");
+    }
+  },
+
+  // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+  "rows come in the order of their key, a page at a time, none lost or repeated, however the table is keyed": (
+    state,
+  ) => {
+    const store = storeOver(state);
+    const byPair = made("by_pair", (t) => sql`CREATE TABLE ${t} (a TEXT, b INTEGER, PRIMARY KEY (a, b)) WITHOUT ROWID`);
+    const nullable = made("nullable", (t) => sql`CREATE TABLE ${t} (a TEXT, b TEXT)`, ["a", "b"]);
+    const loose = made("loose", (t) => sql`CREATE TABLE ${t} (a TEXT)`);
+    const bytes = made("bytes", (t) => sql`CREATE TABLE ${t} (a BLOB PRIMARY KEY)`);
+    const entries = entriesTable();
+    const handle = bind(store, [byPair, nullable, loose, bytes, entries]);
+    write(handle, sql`INSERT INTO ${byPair} VALUES ('b', 1), ('a', 10), ('a', 2), ('c', 0), ('b', 0)`);
+    write(
+      handle,
+      sql`INSERT INTO ${nullable} VALUES ('x', 'q'), (NULL, 'p'), ('x', NULL), (NULL, NULL), ('x', NULL), (NULL, NULL), ('w', 'z')`,
+    );
+    write(handle, sql`INSERT INTO ${loose} VALUES ('z'), ('a'), ('z')`);
+    write(handle, sql`INSERT INTO ${bytes} VALUES (${new Uint8Array([2])}), (${new Uint8Array([1, 255])})`);
+    value(
+      transact(handle, attribution(), (tx) => {
+        value(append(tx, entries, { bundle: "B2", entry: "e1", body: "first" }));
+        return append(tx, entries, { bundle: "B1", entry: "e1", body: "second" });
+      }),
+    );
+    const exporter = exporterOf(store);
+    const expected: Record<string, readonly Row[]> = {
+      by_pair: [
+        { a: "a", b: 2 },
+        { a: "a", b: 10 },
+        { a: "b", b: 0 },
+        { a: "b", b: 1 },
+        { a: "c", b: 0 },
+      ],
+      nullable: [
+        { a: null, b: null },
+        { a: null, b: null },
+        { a: null, b: "p" },
+        { a: "w", b: "z" },
+        { a: "x", b: null },
+        { a: "x", b: null },
+        { a: "x", b: "q" },
+      ],
+      loose: [{ a: "z" }, { a: "a" }, { a: "z" }],
+      bytes: [{ a: new Uint8Array([1, 255]) }, { a: new Uint8Array([2]) }],
+      entries: [
+        { bundle: "B1", entry: "e1", body: "second", note: "none", write_order: 2 },
+        { bundle: "B2", entry: "e1", body: "first", note: "none", write_order: 1 },
+      ],
+    };
+    for (const [table, rows] of Object.entries(expected)) {
+      for (const limit of [1, 2, 100]) {
+        const pages = pagesOf(exporter, table, limit);
+        assert.deepEqual(pages.flat(), rows, `${table} by ${limit}`);
+        assert.ok(pages.every((page) => page.length <= limit));
+      }
+    }
+  },
+
+  // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+  "a page is bounded by its bytes and by a thousand rows; a row past the bound travels alone": (state) => {
+    const store = storeOver(state);
+    const notes = notesTable();
+    const marks = made("marks", (t) => sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY)`);
+    const handle = bind(store, [notes, marks]);
+    const large = "x".repeat(100 * 1024);
+    for (const [id, body] of [
+      ["n1", large],
+      ["n2", large],
+      ["n3", large],
+      ["n4", large.repeat(5)],
+      ["n5", "small"],
+    ] as const) {
+      write(handle, sql`INSERT INTO ${notes} (id, body) VALUES (${id}, ${body})`);
+    }
+    write(
+      handle,
+      sql`INSERT INTO ${marks} WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1001) SELECT i FROM n`,
+    );
+    const exporter = exporterOf(store);
+    assert.deepEqual(
+      pagesOf(exporter, "notes", 100).map((page) => page.map((row) => row.id)),
+      [["n1", "n2"], ["n3"], ["n4"], ["n5"]],
+    );
+    assert.deepEqual(
+      pagesOf(exporter, "marks", 5000).map((page) => page.length),
+      [1000, 1],
+    );
+  },
+
+  "a position is only one that table's page answered": (state) => {
+    const store = storeOver(state);
+    const notes = notesTable();
+    const others = notesTable("others");
+    const handle = bind(store, [notes, others]);
+    for (const table of [notes, others]) write(handle, sql`INSERT INTO ${table} (id) VALUES ('n1'), ('n2')`);
+    const exporter = exporterOf(store);
+    const { next } = value(exportRows(exporter, "corpus", APP, "notes", null, 1));
+    assert.ok(next !== null);
+    refusedWith(exportRows(exporter, "corpus", APP, "others", next, 1), "position_malformed");
+    for (const position of ["", "n1", "null", "{}", next.replace('"n1"', '"n1","n2"'), `${next} `]) {
+      refusedWith(exportRows(exporter, "corpus", APP, "notes", position, 1), "position_malformed", position);
+    }
+  },
+
+  // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
+  // canon:xvmk0h — A source's records are exempt from purge and never leak
+  "a removed row's tombstone travels with its table's class, and one whose key may tell what never leaves is withheld":
+    (state) => {
+      const store = storeOver(state);
+      const open = classed("open", "exported");
+      const audit = classed("audit", "administrators_only");
+      const links = classed("source_links", "never");
+      const handle = bind(store, [open, audit, links]);
+      for (const table of [open, links, audit]) {
+        write(handle, sql`INSERT INTO ${table} (id, body) VALUES ('person-7', 'removed words')`);
+        value(
+          transact(handle, attribution(), (tx) =>
+            expunge(tx, table, { id: "person-7" }, { ground: "unlawful_to_hold" }, actor("ana")),
+          ),
+        );
+      }
+      const exporter = exporterOf(store);
+      const page = exportTombstones(exporter, "corpus", 0, 10);
+      assert.deepEqual(
+        page.tombstones.map((t) => [t.table, t.exportClass, t.key, t.ground.ground]),
+        [
+          ["open", "exported", { id: "person-7" }, "unlawful_to_hold"],
+          ["audit", "administrators_only", { id: "person-7" }, "unlawful_to_hold"],
+        ],
+      );
+      assert.equal(page.withheld, 1);
+      assert.ok(!JSON.stringify(page).includes("source_links"));
+      assert.ok(!JSON.stringify(page).includes("removed words"));
+      assert.deepEqual(exportTombstones(exporter, "corpus", page.next, 10), {
+        tombstones: [],
+        withheld: 0,
+        next: page.next,
+      });
+      const undeclared = storeOver(state);
+      bind(undeclared, [open]);
+      assert.equal(exportTombstones(exporterOf(undeclared), "corpus", 0, 10).withheld, 2);
+    },
+
+  // canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
+  "the project scope's part holds every project's rows and tombstones": (state) => {
+    const store = storeOver(state);
+    const drafts = notesTable("drafts");
+    const scopes = value(
+      bindPackage(store, { name: APP, scope: "project", tables: [drafts], idKinds: [], dependsOn: [] }),
+    );
+    for (const n of [1, 2]) {
+      const handle = projectStore(scopes, `PROJ-2026-000${n}` as Id<"PROJ">);
+      write(handle, sql`INSERT INTO ${drafts} (id) VALUES (${`kept-${n}`}), (${`gone-${n}`})`);
+      value(
+        transact(handle, attribution(), (tx) =>
+          expunge(tx, drafts, { id: `gone-${n}` }, { ground: "confidential" }, actor("ana")),
+        ),
+      );
+    }
+    const exporter = exporterOf(store);
+    assert.deepEqual(
+      pagesOf(exporter, "drafts", 10, "project")
+        .flat()
+        .map((row) => row.id),
+      ["kept-1", "kept-2"],
+    );
+    assert.deepEqual(
+      exportTombstones(exporter, "project", 0, 10).tombstones.map((t) => t.key),
+      [{ id: "gone-1" }, { id: "gone-2" }],
+    );
+  },
+});

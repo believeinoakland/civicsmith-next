@@ -22,6 +22,7 @@ export const BUNDLES = table({
   mode: "mutable",
   key: ["id"],
   purge: "clear",
+  exportClass: "exported",
   bundleColumn: "id",
   migrations: [
     {
@@ -44,6 +45,7 @@ export const VERSIONS = table({
   mode: "append-only",
   key: ["bundle", "version"],
   purge: "clear",
+  exportClass: "exported",
   bundleColumn: "bundle",
   migrations: [
     {
@@ -61,6 +63,7 @@ export const TEXTS = table({
   mode: "append-only",
   key: ["bundle", "sha256"],
   purge: "clear",
+  exportClass: "exported",
   bundleColumn: "bundle",
   migrations: [
     {
@@ -78,6 +81,8 @@ export const EDGES = table({
   mode: "mutable",
   key: ["source", "position"],
   purge: "clear",
+  exportClass: "exported",
+  derivedFrom: ["bundles", "versions", "texts"],
   bundleColumn: "source",
   migrations: [
     {
@@ -97,6 +102,7 @@ export const ANNOTATIONS = table({
   mode: "append-only",
   key: ["id"],
   purge: "clear",
+  exportClass: "exported",
   bundleColumn: "bundle",
   migrations: [
     {
@@ -116,6 +122,7 @@ export const ADDRESSINGS = table({
   mode: "append-only",
   key: ["annotation"],
   purge: "clear",
+  exportClass: "exported",
   bundleColumn: "bundle",
   migrations: [
     {
@@ -134,6 +141,7 @@ export const DELETIONS = table({
   mode: "append-only",
   key: ["bundle"],
   purge: "clear",
+  exportClass: "exported",
   bundleColumn: "bundle",
   migrations: [
     {
@@ -154,6 +162,7 @@ export const RESTRICTIONS = table({
   mode: "append-only",
   key: ["bundle"],
   purge: "clear",
+  exportClass: "exported",
   bundleColumn: "bundle",
   migrations: [
     {
@@ -171,6 +180,7 @@ export const RELEASES = table({
   mode: "append-only",
   key: ["bundle"],
   purge: "clear",
+  exportClass: "exported",
   bundleColumn: "bundle",
   migrations: [
     {
@@ -191,6 +201,7 @@ export const FEED_KEYS = table({
   mode: "mutable",
   key: ["project"],
   purge: "clear",
+  exportClass: "never",
   bundleColumn: null,
   migrations: [
     {
@@ -208,6 +219,7 @@ export const FEED = table({
   mode: "append-only",
   key: ["bundle", "change", "entry"],
   purge: "clear",
+  exportClass: "exported",
   bundleColumn: "bundle",
   migrations: [
     {

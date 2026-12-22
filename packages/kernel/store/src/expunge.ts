@@ -10,6 +10,7 @@ import type {
   PackageStore,
   Row,
   RowMalformed,
+  Scope,
   SqlValue,
   TableDeclaration,
   TableName,
@@ -18,21 +19,23 @@ import type {
   Transaction,
 } from "../contract.ts";
 import { engineValue } from "./engine.ts";
+import { fullTextOf, holdsOwnRows } from "./fulltext.ts";
 import { isActor } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
-import { columnsOf, Handle, Tx, tombstonesOf, withPermit } from "./state.ts";
+import { columnsOf, Handle, type StoreState, Tx, tombstonesOf, withPermit } from "./state.ts";
 import { TableDecl } from "./tables.ts";
 import { rowFits } from "./transactions.ts";
 
-// A key's value as JSON: a bigint as its digits and bytes as hexadecimal, each under a tag naming what it was.
-function keyValueJson(value: SqlValue): JsonValue {
+/** A key's value as JSON: a bigint as its digits and bytes as hexadecimal, each under a tag naming what it was. */
+export function keyValueJson(value: SqlValue): JsonValue {
   if (typeof value === "bigint") return { bigint: value.toString() };
   if (value instanceof Uint8Array)
     return { bytes: [...value].map((byte) => byte.toString(16).padStart(2, "0")).join("") };
   return value;
 }
 
-function keyValueOf(json: JsonValue): SqlValue {
+/** The value `keyValueJson` wrote as the JSON given; any other JSON is a defect and throws. */
+export function keyValueOf(json: JsonValue): SqlValue {
   if (json === null || typeof json === "number" || typeof json === "string") return json;
   if (typeof json === "object" && !Array.isArray(json)) {
     const tagged = json as { readonly [key: string]: JsonValue };
@@ -41,7 +44,7 @@ function keyValueOf(json: JsonValue): SqlValue {
       return Uint8Array.from(tagged.bytes.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
     }
   }
-  throw new Error("a tombstone's key holds a value no key was written with");
+  throw new Error("a stored key holds a value no key was written with");
 }
 
 const said = (value: unknown): boolean => typeof value === "string" && value.trim() !== "";
@@ -101,6 +104,8 @@ export function expunge(
   const allowed = keyColumns(TableDecl.of(table)).filter((column) => columnsOf(state, physical).includes(column));
   if (columns.length === 0 || !rowFits(key, allowed)) return refuse("row_malformed");
   if (!groundComplete(ground)) return refuse("ground_incomplete");
+  const indexes = fullTextOf(state, handle.owner, handle.scope);
+  if (indexes.includes(physical) && !holdsOwnRows(state, physical)) return refuse("nothing_to_expunge");
   const where = columns.map((column) => `${column} IS ?`).join(" AND ");
   const values = columns.map((column) => engineValue(key[column] ?? null));
   const [found] = state.exec(`SELECT count(*) AS found FROM ${physical} WHERE ${where}`, ...values);
@@ -125,6 +130,7 @@ export function expunge(
     by,
     tombstone.at,
   );
+  for (const index of indexes) root.remake.add(index);
   root.wrote = true;
   return accept(tombstone);
 }
@@ -141,12 +147,23 @@ export function tombstones(
   limit: number,
 ): { readonly tombstones: readonly Tombstone[]; readonly next: number } {
   const handle = Handle.of(store);
+  return readTombstones(handle.store, handle.scope, { project: handle.project }, after, limit);
+}
+
+/** Reads a page of a scope's tombstones: one project's (`null` for a scope of none), or `every` one. */
+export function readTombstones(
+  state: StoreState,
+  scope: Scope,
+  whose: { readonly project: string | null } | "every",
+  after: number,
+  limit: number,
+): { readonly tombstones: readonly Tombstone[]; readonly next: number } {
   const from = Number.isSafeInteger(after) && after > 0 ? after : 0;
   if (!Number.isSafeInteger(limit) || limit <= 0) return { tombstones: [], next: from };
-  const rows = handle.store.exec(
-    `SELECT position, owner, table_name, key_json, ground_json, by_actor, at FROM ${tombstonesOf(handle.scope)} WHERE position > ? AND project IS ? ORDER BY position LIMIT ?`,
+  const rows = state.exec(
+    `SELECT position, owner, table_name, key_json, ground_json, by_actor, at FROM ${tombstonesOf(scope)} WHERE position > ?${whose === "every" ? "" : " AND project IS ?"} ORDER BY position LIMIT ?`,
     from,
-    handle.project,
+    ...(whose === "every" ? [] : [whose.project]),
     Math.min(limit, PAGE_LIMIT),
   );
   const read = rows.map(

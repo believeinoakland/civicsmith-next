@@ -1,0 +1,237 @@
+// Files held by digest in the runtime's bucket, which every case shares, so each writes files of its own.
+import assert from "node:assert/strict";
+import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  abandonFile,
+  beginFile,
+  completeFile,
+  deleteFile,
+  FILE_PART_MIN,
+  type FileStore,
+  type FileUpload,
+  fileKey,
+  fileSize,
+  hasFile,
+  openFiles,
+  parseFileUpload,
+  parseStoreName,
+  putFile,
+  putFilePart,
+  readFile,
+} from "../../contract.ts";
+import { refusedWith, STORE_NAME, value } from "./support.ts";
+
+const text = (words: string): { readonly bytes: Uint8Array; readonly digest: Sha256Hex } => {
+  const bytes = new TextEncoder().encode(words);
+  return { bytes, digest: sha256(bytes) };
+};
+
+const captured = (bucket: unknown) => value(openFiles(bucket, STORE_NAME, "captured"));
+
+/** A file of one full part and a short one, told from every other by its first byte. */
+function inParts(first: number) {
+  const bytes = new Uint8Array(FILE_PART_MIN + 10).fill(7);
+  bytes[0] = first;
+  const parts = [bytes.subarray(0, FILE_PART_MIN), bytes.subarray(FILE_PART_MIN)] as const;
+  return { bytes, parts, digest: sha256(bytes) };
+}
+
+/** Begins a file that is not held yet. */
+async function begun(files: FileStore, digest: Sha256Hex): Promise<FileUpload> {
+  const upload = value(await beginFile(files, digest));
+  return upload === "held" ? assert.fail("the file is already held") : upload;
+}
+
+/** The upload as its owner gives it back after keeping it as text. */
+const kept = (upload: FileUpload): FileUpload => value(parseFileUpload(JSON.parse(JSON.stringify(upload))));
+
+/** The bucket with some of its acts replaced. */
+const altered = (bucket: R2Bucket, acts: Record<string, unknown>) => ({
+  head: bucket.head.bind(bucket),
+  get: bucket.get.bind(bucket),
+  put: bucket.put.bind(bucket),
+  delete: bucket.delete.bind(bucket),
+  createMultipartUpload: bucket.createMultipartUpload.bind(bucket),
+  resumeMultipartUpload: bucket.resumeMultipartUpload.bind(bucket),
+  ...acts,
+});
+
+const fails = async () => {
+  throw new Error("We encountered an internal error. Please try again. (10001)");
+};
+
+export const Cases = casesObject({
+  "a binding that is not a bucket is refused": (_state, env) => {
+    for (const binding of [undefined, null, "FILES", {}, env.CASES, altered(env.FILES, { delete: undefined })]) {
+      refusedWith(openFiles(binding, STORE_NAME, "captured"), "binding_unusable");
+    }
+  },
+
+  // canon:ddhejm — Three storage roles: the record, blobs and bulk
+  "a file is put under its digest, held once, sized, and read back a range at a time": async (_state, env) => {
+    const files = captured(env.FILES);
+    const { bytes, digest } = text("the adopted budget");
+    assert.equal(await hasFile(files, digest), false);
+    refusedWith(await fileSize(files, digest), "file_absent");
+    refusedWith(await readFile(files, digest, { offset: 0, length: 1 }), "file_absent");
+    assert.equal(value(await putFile(files, digest, bytes)), "stored");
+    assert.equal(value(await putFile(files, digest, bytes)), "held");
+    assert.equal(await hasFile(files, digest), true);
+    assert.equal(value(await fileSize(files, digest)), 18);
+    const range = async (offset: number, length: number) => {
+      const read = value(await readFile(files, digest, { offset, length }));
+      return [new TextDecoder().decode(read.bytes), read.size];
+    };
+    assert.deepEqual(await range(4, 7), ["adopted", 18]);
+    assert.deepEqual(await range(12, 1000), ["budget", 18], "a range past the end is cut there");
+    for (const [offset, length] of [
+      [18, 1],
+      [-1, 2],
+      [0, 0],
+      [0.5, 1],
+      [0, Number.NaN],
+    ] as const) {
+      refusedWith(await readFile(files, digest, { offset, length }), "range_malformed", `${offset}, ${length}`);
+    }
+  },
+
+  "bytes that are not the digest's are refused, and nothing is held under it": async (_state, env) => {
+    const files = captured(env.FILES);
+    const { digest } = text("the bytes promised");
+    refusedWith(await putFile(files, digest, text("other bytes").bytes), "digest_mismatch");
+    assert.equal(await hasFile(files, digest), false);
+  },
+
+  // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
+  // canon:ye16js — No instance shares another's file stores
+  "captured and published files, and two teams' files, stay apart in one bucket, each under the key every program makes":
+    async (_state, env) => {
+      const files = captured(env.FILES);
+      const published = value(openFiles(env.FILES, STORE_NAME, "published"));
+      const another = value(openFiles(env.FILES, value(parseStoreName("another-team")), "captured"));
+      const { bytes, digest } = text("held by one of three");
+      value(await putFile(files, digest, bytes));
+      assert.deepEqual([await hasFile(published, digest), await hasFile(another, digest)], [false, false]);
+      assert.equal((await env.FILES.head(fileKey(STORE_NAME, "captured", digest)))?.size, bytes.byteLength);
+      const upload = await begun(files, inParts(1).digest);
+      refusedWith(await putFilePart(published, upload, inParts(1).parts[0]), "upload_lost");
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+  "a captured file is removed for an expunging, once; a published one stands": async (_state, env) => {
+    const files = captured(env.FILES);
+    const published = value(openFiles(env.FILES, STORE_NAME, "published"));
+    const { bytes, digest } = text("unlawful to hold");
+    for (const store of [files, published]) value(await putFile(store, digest, bytes));
+    assert.equal(value(await deleteFile(files, digest)), true);
+    assert.equal(value(await deleteFile(files, digest)), false);
+    assert.equal(await hasFile(files, digest), false);
+    refusedWith(await deleteFile(published, digest), "files_stand");
+    assert.equal(await hasFile(published, digest), true);
+  },
+
+  "a file put in parts, kept by its owner between them, is held whole only once completed": async (_state, env) => {
+    const { bytes, parts, digest } = inParts(2);
+    let upload = await begun(captured(env.FILES), digest);
+    for (const part of parts) upload = value(await putFilePart(captured(env.FILES), kept(upload), part));
+    assert.deepEqual(
+      [upload.digest, upload.size, upload.parts.map((part) => part.size)],
+      [digest, bytes.byteLength, [FILE_PART_MIN, 10]],
+    );
+    const files = captured(env.FILES);
+    assert.equal(await hasFile(files, digest), false);
+    assert.equal(value(await completeFile(files, kept(upload))), "stored");
+    const end = value(await readFile(files, digest, { offset: FILE_PART_MIN - 1, length: 100 }));
+    assert.deepEqual([end.bytes.byteLength, end.size], [11, bytes.byteLength]);
+    assert.equal(value(await completeFile(files, upload)), "held", "completing again finds it held");
+    assert.equal(value(await beginFile(files, digest)), "held");
+  },
+
+  "a part whose answer was lost is put again from the same upload": async (_state, env) => {
+    const files = captured(env.FILES);
+    const { parts, digest } = inParts(3);
+    const start = await begun(files, digest);
+    value(await putFilePart(files, start, parts[0]));
+    let upload = value(await putFilePart(files, start, parts[0]));
+    upload = value(await putFilePart(files, upload, parts[1]));
+    assert.equal(value(await completeFile(files, upload)), "stored");
+  },
+
+  "parts that are not the digest's bytes are never held under it, and their upload is dropped": async (_state, env) => {
+    const files = captured(env.FILES);
+    const { parts, digest } = inParts(4);
+    let upload = await begun(files, digest);
+    refusedWith(await completeFile(files, await begun(files, digest)), "digest_mismatch", "no part was put");
+    upload = value(await putFilePart(files, upload, inParts(5).parts[0]));
+    upload = value(await putFilePart(files, upload, parts[1]));
+    refusedWith(await completeFile(files, upload), "digest_mismatch");
+    assert.equal(await hasFile(files, digest), false);
+    refusedWith(await putFilePart(files, await firstPartOf(upload), parts[1]), "upload_lost");
+  },
+
+  "a part that cannot follow those put is refused before it is sent": async (_state, env) => {
+    const files = captured(env.FILES);
+    const start = await begun(files, inParts(6).digest);
+    refusedWith(await putFilePart(files, start, new Uint8Array(0)), "part_malformed", "empty");
+    const short = value(await putFilePart(files, start, new Uint8Array(10)));
+    refusedWith(await putFilePart(files, short, new Uint8Array(10)), "part_malformed", "after a short first part");
+    const full = value(await putFilePart(files, start, new Uint8Array(FILE_PART_MIN)));
+    refusedWith(
+      await putFilePart(files, full, new Uint8Array(FILE_PART_MIN + 1)),
+      "part_malformed",
+      "larger than the first",
+    );
+    const ended = value(await putFilePart(files, full, new Uint8Array(1)));
+    refusedWith(await putFilePart(files, ended, new Uint8Array(1)), "part_malformed", "after the file's last");
+  },
+
+  "an abandoned upload holds nothing, and is lost to the parts that follow": async (_state, env) => {
+    const files = captured(env.FILES);
+    const { parts, digest } = inParts(8);
+    const upload = value(await putFilePart(files, await begun(files, digest), parts[0]));
+    assert.equal(value(await abandonFile(files, upload)), true);
+    assert.equal(value(await abandonFile(files, upload)), true, "one already gone is accepted");
+    refusedWith(await putFilePart(files, upload, parts[1]), "upload_lost");
+    assert.equal(await hasFile(files, digest), false);
+  },
+
+  "a bucket that fails tells nothing of a file: it reads as neither held nor absent, and nothing is accepted": async (
+    _state,
+    env,
+  ) => {
+    const { bytes, digest } = text("a file the bucket lost sight of");
+    const upload = await begun(captured(env.FILES), digest);
+    const down = captured(
+      altered(env.FILES, {
+        head: fails,
+        get: fails,
+        put: fails,
+        delete: fails,
+        createMultipartUpload: fails,
+        resumeMultipartUpload: () => ({ uploadPart: fails, complete: fails, abort: fails }),
+      }),
+    );
+    assert.equal(await hasFile(down, digest), null);
+    refusedWith(await fileSize(down, digest), "files_unavailable");
+    refusedWith(await readFile(down, digest, { offset: 0, length: 1 }), "files_unavailable");
+    refusedWith(await putFile(down, digest, bytes), "files_unavailable");
+    refusedWith(await deleteFile(down, digest), "files_unavailable");
+    refusedWith(await beginFile(down, digest), "files_unavailable");
+    refusedWith(await putFilePart(down, upload, bytes), "files_unavailable");
+    refusedWith(await abandonFile(down, upload), "files_unavailable");
+    const whole = value(await putFilePart(captured(env.FILES), upload, bytes));
+    refusedWith(await completeFile(down, whole), "files_unavailable");
+    value(await putFile(captured(env.FILES), digest, bytes));
+    const cut = captured(
+      altered(env.FILES, { get: async () => ({ size: 31, arrayBuffer: async () => new ArrayBuffer(3) }) }),
+    );
+    refusedWith(await readFile(cut, digest, { offset: 0, length: 31 }), "files_unavailable", "a read cut short");
+  },
+});
+
+/** The upload as it stood after its first part. */
+async function firstPartOf(upload: FileUpload): Promise<FileUpload> {
+  return value(parseFileUpload({ ...upload, size: upload.parts[0]?.size, parts: upload.parts.slice(0, 1) }));
+}

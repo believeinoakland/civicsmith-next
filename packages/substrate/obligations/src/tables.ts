@@ -2,17 +2,22 @@
 // obligation's row holds the pointers its reads use (its current version, who adopted it, its withdrawal); its fields
 // are its versions', never rewritten. Matches, recorded changes of state and links of uses are appended, never changed,
 // so a later act corrects an earlier one beside it. No due date and no "in force" is stored anywhere.
-import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
 const table = (
   name: string,
+  exportClass: ExportClass,
   mode: "mutable" | "append-only",
   key: readonly string[],
   migrations: readonly Migration[],
-) => must(declareTable({ name, mode, key, purge: "clear", bundleColumn: null, migrations }), `the table ${name}`);
+) =>
+  must(
+    declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn: null, migrations }),
+    `the table ${name}`,
+  );
 
 /** Every obligation: its id; its current version; the columns its reads look it up by (modality, obligor, obligee,
  *  enforcer, the matter and the norm it commits its obligor to, kept to the current version); who adopted it, when and the clause they named; the
@@ -21,6 +26,7 @@ const table = (
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 export const OBLIGATION = table(
   "obligation",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -37,6 +43,7 @@ export const OBLIGATION = table(
  *  when. Version 1 is its adoption. */
 export const VERSION = table(
   "version",
+  "exported",
   "append-only",
   ["obligation", "version"],
   created((t) => [
@@ -50,6 +57,7 @@ export const VERSION = table(
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
 export const MATCH = table(
   "match",
+  "exported",
   "append-only",
   ["obligation", "seq"],
   created((t) => [
@@ -68,6 +76,7 @@ export const MATCH = table(
 // canon:3w3fb6 — A recorded change of state commits in the obligations' own scope, and a plan step reads it by date
 export const TRANSITION = table(
   "transition",
+  "exported",
   "append-only",
   ["obligation", "occurrence", "state", "as_of"],
   created((t) => [
@@ -82,6 +91,7 @@ export const TRANSITION = table(
 // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
 export const USE_LINK = table(
   "use_link",
+  "exported",
   "append-only",
   ["obligation", "seq"],
   created((t) => [
@@ -96,6 +106,7 @@ export const USE_LINK = table(
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -107,6 +118,7 @@ export const PROPOSAL = table(
  *  act marked another pass due, and when the last pass ended. One row. */
 export const RUN = table(
   "run",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -120,6 +132,7 @@ export const RUN = table(
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const EVENTS_UNREAD = table(
   "events_unread",
+  "exported",
   "mutable",
   [],
   created((t) => [

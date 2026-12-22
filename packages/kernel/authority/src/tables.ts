@@ -4,6 +4,7 @@ import { declareIdKind, type IdKind, type Outcome } from "@civicsmith/kernel-gra
 import {
   declareExposure,
   declareTable,
+  type ExportClass,
   type Exposure,
   type HeadScope,
   type Migration,
@@ -26,6 +27,7 @@ type Spec = {
   readonly mode: "mutable" | "append-only";
   readonly key: readonly string[];
   readonly purge: "clear" | "exempt";
+  readonly exportClass: ExportClass;
   readonly bundleColumn: string | null;
   readonly migrations: readonly Migration[];
 };
@@ -47,6 +49,7 @@ export const MEMBERS = table({
   mode: "mutable",
   key: ["member"],
   purge: "exempt",
+  exportClass: "exported",
   bundleColumn: null,
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (member TEXT PRIMARY KEY, active INTEGER NOT NULL, cover TEXT NOT NULL,
@@ -73,6 +76,7 @@ export const MEMBER_EVENTS = table({
   mode: "append-only",
   key: ["entry"],
   purge: "exempt",
+  exportClass: "administrators_only",
   bundleColumn: null,
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (entry TEXT NOT NULL, member TEXT NOT NULL, event TEXT NOT NULL, by TEXT NOT NULL,
@@ -87,6 +91,7 @@ export const INVITATIONS = table({
   mode: "mutable",
   key: ["invitation"],
   purge: "exempt",
+  exportClass: "never",
   bundleColumn: null,
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (invitation TEXT PRIMARY KEY, digest TEXT, cover TEXT NOT NULL, capabilities TEXT NOT NULL,
@@ -104,6 +109,7 @@ export const CLAIM = table({
   mode: "mutable",
   key: ["slot"],
   purge: "exempt",
+  exportClass: "never",
   bundleColumn: null,
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (slot INTEGER PRIMARY KEY, digest TEXT NOT NULL, spent INTEGER NOT NULL)`,
@@ -116,6 +122,7 @@ export const EXPERTISE = table({
   mode: "append-only",
   key: ["entry"],
   purge: "exempt",
+  exportClass: "exported",
   bundleColumn: null,
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (entry TEXT NOT NULL, member TEXT NOT NULL, label TEXT NOT NULL, label_key TEXT NOT NULL,
@@ -130,6 +137,7 @@ export const ADDITIONS = table({
   mode: "mutable",
   key: ["addition"],
   purge: "exempt",
+  exportClass: "administrators_only",
   bundleColumn: null,
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (addition TEXT PRIMARY KEY, member TEXT, cover TEXT, proposed_by TEXT NOT NULL,
@@ -142,6 +150,7 @@ export const ENDORSEMENTS = table({
   mode: "mutable",
   key: ["addition", "voter"],
   purge: "exempt",
+  exportClass: "administrators_only",
   bundleColumn: null,
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (addition TEXT NOT NULL, voter TEXT NOT NULL, at TEXT NOT NULL,
@@ -156,6 +165,7 @@ export const REMOVAL_VOTES = table({
   mode: "mutable",
   key: ["vote"],
   purge: "exempt",
+  exportClass: "administrators_only",
   bundleColumn: null,
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (vote TEXT PRIMARY KEY, target TEXT NOT NULL, voter TEXT NOT NULL, reason TEXT NOT NULL,
@@ -169,6 +179,7 @@ export const HOSTING = table({
   mode: "append-only",
   key: ["entry"],
   purge: "exempt",
+  exportClass: "exported",
   bundleColumn: null,
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (entry TEXT NOT NULL, holder TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL)`,
@@ -181,6 +192,7 @@ export const DOORS = table({
   mode: "mutable",
   key: ["door"],
   purge: "exempt",
+  exportClass: "never",
   bundleColumn: null,
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (door TEXT PRIMARY KEY, kind TEXT NOT NULL, digest TEXT NOT NULL, capabilities TEXT NOT NULL,
@@ -198,6 +210,7 @@ export const PROJECTS = table({
   mode: "mutable",
   key: ["project"],
   purge: "clear",
+  exportClass: "exported",
   bundleColumn: "project",
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (project TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, sight TEXT NOT NULL,
@@ -219,6 +232,7 @@ export const PARTICIPANTS = table({
   mode: "mutable",
   key: ["project", "member"],
   purge: "clear",
+  exportClass: "exported",
   bundleColumn: "project",
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (project TEXT NOT NULL, member TEXT NOT NULL, state TEXT NOT NULL, owner INTEGER NOT NULL,
@@ -236,6 +250,7 @@ export const HISTORY = table({
   mode: "append-only",
   key: ["project", "entry"],
   purge: "clear",
+  exportClass: "administrators_only",
   bundleColumn: "project",
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (project TEXT NOT NULL, entry TEXT NOT NULL, kind TEXT NOT NULL, member TEXT, by TEXT,
@@ -249,6 +264,7 @@ export const OWNER_VOTES = table({
   mode: "mutable",
   key: ["project", "kind", "target", "voter"],
   purge: "clear",
+  exportClass: "administrators_only",
   bundleColumn: "project",
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (project TEXT NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL, voter TEXT NOT NULL,
@@ -263,6 +279,7 @@ export const REQUESTS = table({
   mode: "mutable",
   key: ["request"],
   purge: "clear",
+  exportClass: "exported",
   bundleColumn: "project",
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, project TEXT NOT NULL, member TEXT NOT NULL, comment TEXT,
