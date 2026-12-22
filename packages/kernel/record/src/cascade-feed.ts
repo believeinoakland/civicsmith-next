@@ -73,7 +73,7 @@ export function replayCascade(
   cascade: CascadeSetOff,
 ): Outcome<{ readonly flagged: readonly Id<string>[] }, CascadesUnsighted | CascadeUnknown> {
   const hold = Hold.of(given);
-  const reach = writeReach(hold, tx);
+  const reach = writeReach(hold, tx, ctx);
   const from = feedReach(hold, cascade.scope);
   if (ctx.sight.projects !== "all") return refuse("cascades_unsighted");
   // The event is read from the feed, never taken from the caller, so nothing is flagged for a cascade never set off.

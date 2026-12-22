@@ -10,6 +10,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addParticipant,
   attest,
+  datedFactOf,
   datedFactsFor,
   eventDocuments,
   eventKinds,
@@ -145,6 +146,21 @@ export const Cases = casesObject({
       const secret = document(w, true);
       refusedWith(await act(w, markDatedFactsStale, { document: secret, facts: [] }, w.ctx.bo), "passage_unknown");
     },
+
+  // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "one dated fact is read by its id as its document's read gives it, where the call sees the document": async (s) => {
+    const w = await world(s);
+    const doc = document(w, true);
+    const { id } = await datedFact(w, doc, "2026-11-04");
+    await wrote(w, markDatedFactsStale, { document: doc, facts: [id] });
+    const [listed] = value(await act(w, datedFactsFor, { document: doc }));
+    assert.ok(listed?.stale !== undefined);
+    assert.deepEqual(datedFactOf(w.time, w.ctx.ann, id), listed);
+    assert.equal(datedFactOf(w.time, w.ctx.scheduler, id)?.grade.letter, "B", "whatever the call's class");
+    assert.equal(datedFactOf(w.time, w.ctx.bo, id), null);
+    assert.equal(datedFactOf(w.time, w.ctx.ann, "df-404" as typeof id), null);
+  },
 
   // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
   // canon:p80hn5 — A fact from a public document follows that document's visibility

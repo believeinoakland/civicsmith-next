@@ -280,7 +280,7 @@ const DEFAULT_REGION = { region: "body", basis: "default" } as const;
 // work, amortized: an adversary's page nests as deep as it likes, so the stack is never searched. Entries of one name
 // sit on their own stack, the body's entries in the order opened, and a closed entry leaves either list only when it
 // reaches the end that is read.
-function regionStack(work?: Work) {
+export function regionStack(work?: Work) {
   const stack: Entry[] = [];
   const bodies: Entry[] = [];
   let bodyHead = 0;

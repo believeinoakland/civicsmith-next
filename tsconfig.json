@@ -164,6 +164,9 @@
       "path": "packages/slice/export/test"
     },
     {
+      "path": "packages/slice/restore/test"
+    },
+    {
       "path": "packages/slice/ai-accounts/test"
     },
     {
@@ -183,6 +186,9 @@
     },
     {
       "path": "packages/fleet/file-scanner/test"
+    },
+    {
+      "path": "packages/fleet/archive-worker/test"
     },
     {
       "path": "packages/fleet/keyholder/test"
@@ -213,6 +219,9 @@
     },
     {
       "path": "packages/tool/case-checker/test"
+    },
+    {
+      "path": "packages/tool/team-copy/test"
     },
     {
       "path": "packages/slice/public-read/test"

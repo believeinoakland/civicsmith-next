@@ -10,12 +10,14 @@ import {
   FILE_PART_MIN,
   type FileStore,
   type FileUpload,
+  fileKeeperOf,
   fileKey,
   fileKindOf,
   fileSize,
   hasFile,
   openFiles,
   parseFileUpload,
+  parsePackageName,
   parseStoreName,
   putFile,
   putFilePart,
@@ -27,6 +29,10 @@ const text = (words: string): { readonly bytes: Uint8Array; readonly digest: Sha
   const bytes = new TextEncoder().encode(words);
   return { bytes, digest: sha256(bytes) };
 };
+
+/** Two packages that each keep files they derived. */
+const CAPTURE = value(parsePackageName("@civicsmith/intake-capture"));
+const CONTENT = value(parsePackageName("@civicsmith/slice-content"));
 
 const captured = (bucket: unknown) => value(openFiles(bucket, STORE_NAME, "captured"));
 
@@ -117,15 +123,16 @@ export const Cases = casesObject({
     async (_state, env) => {
       const files = captured(env.FILES);
       const published = value(openFiles(env.FILES, STORE_NAME, "published"));
-      const derived = value(openFiles(env.FILES, STORE_NAME, "derived"));
+      const derived = value(openFiles(env.FILES, STORE_NAME, "derived", CAPTURE));
       const another = value(openFiles(env.FILES, value(parseStoreName("another-team")), "captured"));
       assert.deepEqual([files, published, derived].map(fileKindOf), ["captured", "published", "derived"]);
+      assert.deepEqual([files, published, derived].map(fileKeeperOf), [null, null, CAPTURE]);
       const { bytes, digest } = text("held by one of four");
       value(await putFile(files, digest, bytes));
       const others = [published, derived, another];
       assert.deepEqual(await Promise.all(others.map((one) => hasFile(one, digest))), [false, false, false]);
       assert.equal(value(await putFile(derived, digest, bytes)), "stored", "a derived file is no capture's copy");
-      assert.notEqual(fileKey(STORE_NAME, "derived", digest), fileKey(STORE_NAME, "captured", digest));
+      assert.notEqual(fileKey(STORE_NAME, "derived", digest, CAPTURE), fileKey(STORE_NAME, "captured", digest));
       assert.equal((await env.FILES.head(fileKey(STORE_NAME, "captured", digest)))?.size, bytes.byteLength);
       const upload = await begun(files, inParts(1).digest);
       refusedWith(await putFilePart(published, upload, inParts(1).parts[0]), "upload_lost");
@@ -137,7 +144,7 @@ export const Cases = casesObject({
     const files = captured(env.FILES);
     const published = value(openFiles(env.FILES, STORE_NAME, "published"));
     const { bytes, digest } = text("unlawful to hold");
-    const derived = value(openFiles(env.FILES, STORE_NAME, "derived"));
+    const derived = value(openFiles(env.FILES, STORE_NAME, "derived", CAPTURE));
     for (const store of [files, derived, published]) value(await putFile(store, digest, bytes));
     for (const store of [files, derived]) {
       assert.equal(value(await deleteFile(store, digest)), true);
@@ -147,6 +154,21 @@ export const Cases = casesObject({
     refusedWith(await deleteFile(published, digest), "files_stand");
     assert.equal(await hasFile(published, digest), true);
   },
+
+  // canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
+  "a file two packages each derived stays for one when the other removes it; derived files opened for no package throw":
+    async (_state, env) => {
+      const [own, others] = [CAPTURE, CONTENT].map((keeper) =>
+        value(openFiles(env.FILES, STORE_NAME, "derived", keeper)),
+      ) as [FileStore, FileStore];
+      const { bytes, digest } = text("a copy two packages made alike");
+      for (const files of [own, others]) assert.equal(value(await putFile(files, digest, bytes)), "stored");
+      assert.equal(value(await deleteFile(own, digest)), true);
+      assert.deepEqual([await hasFile(own, digest), await hasFile(others, digest)], [false, true]);
+      const open = openFiles as (...given: unknown[]) => unknown;
+      assert.throws(() => open(env.FILES, STORE_NAME, "derived"), TypeError);
+      assert.throws(() => open(env.FILES, STORE_NAME, "captured", CAPTURE), TypeError);
+    },
 
   "a file put in parts, kept by its owner between them, is held whole only once completed": async (_state, env) => {
     const { bytes, parts, digest } = inParts(2);

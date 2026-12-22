@@ -151,6 +151,8 @@ export const TERMS = (): PackageDeclaration<"meaning"> => ({
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
   bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: "s-2" as SessionId },
+  // Ann, while she is away.
+  away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
   // An assistant whose run is over Ann's project, while Bo's keeps its material from AI.
   run: { caller: actor("ai-2"), class: "assistant", actsFor: actor("run"), session: null },
@@ -164,7 +166,9 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   run: { projects: [id("PRJ-2026-0001")], skeleton: [], administers: false, keptAway: [id("PRJ-2026-0002")] },
 };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "assistant" | "run" | "scheduler" | "operator", CallContext>>;
+export type Contexts = Readonly<
+  Record<"ann" | "bo" | "away" | "assistant" | "run" | "scheduler" | "operator", CallContext>
+>;
 
 /** Everything a case starts from. */
 export type World = {

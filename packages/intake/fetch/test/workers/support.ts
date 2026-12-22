@@ -224,6 +224,9 @@ export type Options = Partial<Pick<FetchStart, "browser" | "settings" | "signing
   readonly locale?: string | null;
   /** When it is started, for one made again over the same object: a restart. */
   readonly startedAt?: number;
+  /** Whether the gap after a request may be drawn short: else it is at least a minute's share of the host's figure, so
+   *  that no run of short ones spends the allowance and has a case's later request held. */
+  readonly shortGaps?: boolean;
 };
 
 export type World = Awaited<ReturnType<typeof world>>;
@@ -334,7 +337,13 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     signingKey: options.signingKey,
     settings: options.settings ?? {},
     clock,
-    randomness,
+    randomness: {
+      fill(bytes) {
+        randomness.fill(bytes);
+        // Four bytes are a chance drawn, the first the greatest part of it.
+        if (bytes.length === 4 && options.shortGaps !== true) bytes[0] = Number(bytes[0]) | 0x80;
+      },
+    },
   };
   const fetching = value(startFetch(start));
   for (const kind of ["request", "sweep", "follow", "run"] as const satisfies readonly DirectingActKind[])

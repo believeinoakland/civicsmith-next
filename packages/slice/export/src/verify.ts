@@ -22,18 +22,21 @@ import type {
   ExportManifest,
   ExportVerdict,
   FileEntry,
+  FormUnknown,
   ManifestEntry,
+  ManifestMalformed,
   MarkersEntry,
   PageEntry,
+  PartFault,
   RemarkCode,
   TableStated,
 } from "../contract.ts";
 import { EXPORT_FORM, FINDINGS_MAX, PART_ENTRIES } from "./constants.ts";
 import { accept, refuse } from "./outcome.ts";
 import { readMarkers, readPage } from "./page.ts";
-import { readingOf, saidBy } from "./said.ts";
+import { namesOf, readingOf } from "./said.ts";
 import { isManifest, readEntries, SCOPES } from "./shapes.ts";
-import { compareValues, isObject, writeRow } from "./values.ts";
+import { compareValues, isObject, readRow, writeRow } from "./values.ts";
 
 // Thrown to end the check where the copy could not be read, so that no verdict is given.
 class Unreadable extends Error {}
@@ -102,22 +105,91 @@ type Told = {
   readonly standsAt: string[];
 };
 
+/** What a row is told by from a later one: the values of its key, and the digest of the whole of it. */
+type Mark = { readonly key: Row; readonly row: Sha256Hex };
+
+const markOf = (key: readonly string[], row: Row): Mark => ({
+  key: Object.fromEntries(key.map((column) => [column, row[column] ?? null])),
+  row: sha256(canonicalJson(writeRow(row))),
+});
+
+// The mark a page before this one answered; any other text is the caller's defect.
+function readMark(text: string): Mark {
+  const { key, row } = JSON.parse(text) as { readonly key: unknown; readonly row: Sha256Hex };
+  const read = readRow(key);
+  if (read === null) throw new TypeError("export: a text given as a row's mark is none");
+  return { key: read, row };
+}
+
 /** Whether a row stands where the order of its table's key puts it: it holds every column of the key, comes no earlier
  *  than the row before it, and is not that row again. Two rows alike are one row given twice only where their key tells
  *  rows apart: neither null, nor an integer past the safe ones, which is read as the nearest number. */
-// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
-function isInPlace(row: Row, before: Row | undefined, key: readonly string[]): boolean {
-  if (!key.every((column) => Object.hasOwn(row, column))) return false;
-  if (before === undefined || key.length === 0) return true;
+function isInPlace(row: Row, before: { readonly key: Row; readonly digest: () => Sha256Hex }, key: readonly string[]) {
   for (const column of key) {
-    const order = compareValues(before[column] ?? null, row[column] ?? null);
+    const order = compareValues(before.key[column] ?? null, row[column] ?? null);
     if (order !== 0) return order < 0;
   }
   const isTold = key.every((column) => {
     const value = row[column] ?? null;
     return value !== null && !(typeof value === "number" && Math.abs(value) > Number.MAX_SAFE_INTEGER);
   });
-  return !isTold || canonicalJson(writeRow(row)) !== canonicalJson(writeRow(before));
+  return !isTold || markOf(key, row).row !== before.digest();
+}
+
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+export function rowsInOrder(
+  key: readonly string[],
+  rows: readonly Row[],
+  after: string | null,
+): { readonly misplaced: number; readonly last: string | null } {
+  let misplaced = 0;
+  const mark = after === null ? null : readMark(after);
+  let before = mark === null ? null : { key: mark.key, digest: () => mark.row };
+  for (const row of rows) {
+    const isKeyed = key.every((column) => Object.hasOwn(row, column));
+    if (!isKeyed || (before !== null && key.length > 0 && !isInPlace(row, before, key))) misplaced += 1;
+    before = { key: row, digest: () => markOf(key, row).row };
+  }
+  const last = rows.at(-1);
+  if (last === undefined) return { misplaced, last: after };
+  const { key: held, row } = markOf(key, last);
+  return { misplaced, last: canonicalJson({ key: writeRow(held), row }) };
+}
+
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export function readManifest(
+  given: unknown,
+): Outcome<
+  { readonly manifest: ExportManifest; readonly fingerprint: Sha256Hex },
+  ManifestMalformed | FormUnknown,
+  { readonly fingerprint?: Sha256Hex }
+> {
+  let read: unknown;
+  let text: string;
+  try {
+    // Taken as text once, so that what is judged is what is fingerprinted.
+    text = canonicalJson(given as JsonValue);
+    read = JSON.parse(text);
+  } catch {
+    return refuse("manifest_malformed");
+  }
+  if (isObject(read) && Number.isSafeInteger(read.form) && read.form !== EXPORT_FORM)
+    return { ok: false, code: "form_unknown", fingerprint: sha256(text) };
+  return isManifest(read) ? accept({ manifest: read, fingerprint: sha256(text) }) : refuse("manifest_malformed");
+}
+
+export function readManifestPart(
+  manifest: ExportManifest,
+  part: number,
+  body: unknown,
+): Outcome<readonly ManifestEntry[], PartFault> {
+  const listed = manifest.parts[part];
+  if (listed === undefined || typeof body !== "string" || sha256(body) !== listed.fingerprint)
+    return refuse("part_fault");
+  const entries = readEntries(body);
+  return entries === null || entries.length !== listed.entries || entries.length > PART_ENTRIES
+    ? refuse("part_fault")
+    : accept(entries);
 }
 
 class Check {
@@ -132,7 +204,7 @@ class Check {
   readonly #textsGone = new Set<string>();
   readonly #histories = new Map<string, Told>();
   readonly #historiesGone = new Set<string>();
-  readonly #lastRows = new Map<string, Row>();
+  readonly #lastRows = new Map<string, string | null>();
   /** Whether some row the copy should hold was not read, so that what it names is not known. */
   #isBlind = false;
 
@@ -146,25 +218,10 @@ class Check {
   /** The manifest and its fingerprint; the manifest is `null` where none of this form was read. */
   async manifest(): Promise<{ readonly manifest: ExportManifest | null; readonly fingerprint: Sha256Hex | null }> {
     const given = await asked(() => this.#copy.manifest(), isAnything);
-    let read: unknown;
-    let text: string;
-    try {
-      // Taken as text once, so that what is judged is what is fingerprinted.
-      text = canonicalJson(given as JsonValue);
-      read = JSON.parse(text);
-    } catch {
-      this.findings.add("manifest_malformed");
-      return { manifest: null, fingerprint: null };
-    }
-    if (isObject(read) && Number.isSafeInteger(read.form) && read.form !== EXPORT_FORM) {
-      this.findings.add("form_unknown");
-      return { manifest: null, fingerprint: sha256(text) };
-    }
-    if (!isManifest(read)) {
-      this.findings.add("manifest_malformed");
-      return { manifest: null, fingerprint: null };
-    }
-    return { manifest: read, fingerprint: sha256(text) };
+    const read = readManifest(given);
+    if (read.ok) return read.value;
+    this.findings.add(read.code);
+    return { manifest: null, fingerprint: read.fingerprint ?? null };
   }
 
   /** Every table stated, by its place, held against those expected. */
@@ -194,15 +251,14 @@ class Check {
   async entries(manifest: ExportManifest): Promise<readonly ManifestEntry[]> {
     const all: ManifestEntry[] = [];
     const files = new Set<string>();
-    for (const [index, part] of manifest.parts.entries()) {
-      const body = await asked(() => this.#copy.part(index), isText);
-      const entries = body === null || sha256(body) !== part.fingerprint ? null : readEntries(body);
-      if (entries === null || entries.length !== part.entries || entries.length > PART_ENTRIES) {
+    for (const index of manifest.parts.keys()) {
+      const entries = readManifestPart(manifest, index, await asked(() => this.#copy.part(index), isText));
+      if (!entries.ok) {
         this.#isBlind = true;
         this.findings.add("part_fault", { index });
         continue;
       }
-      for (const entry of entries) {
+      for (const entry of entries.value) {
         all.push(entry);
         if (entry.entry !== "file") continue;
         const key = fileKey(entry.files, entry.sha256);
@@ -294,7 +350,7 @@ class Check {
     }
     let unreadable = 0;
     for (const row of page.value.rows) {
-      const said = saidBy(reading, row, entry.scope);
+      const said = namesOf(reading, row, entry.scope);
       if (said === null) {
         unreadable += 1;
         this.#isBlind = true;
@@ -309,10 +365,9 @@ class Check {
   #order(table: TableStated | undefined, rows: readonly Row[], at: CheckPlace): void {
     if (table?.carried !== "rows") return;
     const place = tableKey(table);
-    for (const row of rows) {
-      if (!isInPlace(row, this.#lastRows.get(place), table.key)) this.findings.add("row_misplaced", at);
-      this.#lastRows.set(place, row);
-    }
+    const { misplaced, last } = rowsInOrder(table.key, rows, this.#lastRows.get(place) ?? null);
+    for (let i = 0; i < misplaced; i++) this.findings.add("row_misplaced", at);
+    this.#lastRows.set(place, last);
   }
 
   /** A marker stands only in a table whose rows are not withheld, and under its class. */
@@ -385,7 +440,7 @@ class Check {
   /** Every item's history is whole, or a marker accounts for what it lacks. */
   histories(): void {
     for (const [key, told] of this.#histories) {
-      if (this.#historiesGone.has(key) || isWhole(told)) continue;
+      if (this.#historiesGone.has(key) || isWholeHistory(told.entries, told.standsAt)) continue;
       const { index: _, ...table } = told.from;
       this.findings.add("history_broken", { ...table, item: told.item });
     }
@@ -446,10 +501,13 @@ class Check {
   }
 }
 
-// Whether an item's entries run from 1 without a gap or two in one place, each but the first written over an earlier
-// one held, and the item stands at one held.
+/** Whether an item's entries run from 1 without a gap or two in one place, each but the first written over an earlier
+ *  one held, and the item stands at one held. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
-function isWhole({ entries, standsAt }: Told): boolean {
+export function isWholeHistory(
+  entries: readonly Pick<HistoryEntry, "entry" | "place" | "base">[],
+  standsAt: readonly string[],
+): boolean {
   const places = new Map(entries.map((one) => [one.entry, one.place]));
   if (places.size !== entries.length || !standsAt.every((entry) => places.has(entry))) return false;
   const inOrder = [...entries].sort((a, b) => a.place - b.place);
@@ -461,9 +519,8 @@ function isWhole({ entries, standsAt }: Told): boolean {
   });
 }
 
-/** What a list of entries counts, with the tables stated. */
-export function countsOf(tables: number, entries: Iterable<ManifestEntry>): ExportCounts {
-  const counts = { tables, pages: 0, rows: 0, rowsUnread: 0, markers: 0, files: 0, filesAbsent: 0 };
+export function countEntries(entries: Iterable<ManifestEntry>): Omit<ExportCounts, "tables"> {
+  const counts = { pages: 0, rows: 0, rowsUnread: 0, markers: 0, files: 0, filesAbsent: 0 };
   for (const entry of entries) {
     if (entry.entry === "file") {
       counts.files += 1;
@@ -508,7 +565,7 @@ async function verdictOf(given: CheckGiven): Promise<ExportVerdict> {
     const unread = new Set<string>();
     for (const entry of check.pages(entries, stated)) await check.page(manifest.export, entry, stated, unread);
     for (const { scope, marker } of check.markers) check.marked(stated, scope, marker);
-    const counts = countsOf(manifest.tables.length, entries);
+    const counts: ExportCounts = { tables: manifest.tables.length, ...countEntries(entries) };
     for (const [item, count] of Object.entries(counts))
       if (manifest.counts[item as keyof ExportCounts] !== count) check.findings.add("counts_differ", { item });
     check.texts();

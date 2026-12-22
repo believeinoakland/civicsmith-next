@@ -1,11 +1,12 @@
-// The readers the composition root gives other packages: a project's fence, owners, counsel mark and hiding, the caller's
-// position and whether they are the founder, whether a member is active, contributes or has joined a project, every
-// project, for the scheduler or for no call, who keeps custody, and whether material may go to an AI. Each is read from
-// the record at every call.
+// The readers the composition root gives other packages: a project's fence, owners, counsel mark and hiding, whether it
+// is active or a member's own matter, the caller's position and whether they are the founder, whether a member is
+// active, contributes or has joined a project, every project, for the scheduler or for no call, who keeps custody, and
+// whether material may go to an AI. Each is read from the record at every call.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type {
   ActiveMemberReader,
+  ActiveProjectReader,
   AuthorityRoot,
   CounselMatterReader,
   CustodyReader,
@@ -15,6 +16,7 @@ import type {
   JoinedReader,
   MaterialForAi,
   MemberContributesReader,
+  OwnMatterReader,
   PositionReader,
   ProjectFence,
   ProjectId,
@@ -24,6 +26,7 @@ import type {
 import { Authority, capabilitiesOf } from "./authority.ts";
 import { isCounselMatter } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
+import { ownHidden } from "./participation.ts";
 import { ownersOf, participantRow, projectRow, seenBy } from "./seen.ts";
 import { MEMBERS, PROJECTS } from "./tables.ts";
 
@@ -73,6 +76,11 @@ export function positionReader(root: AuthorityRoot): PositionReader {
   return (ctx, project) => {
     switch (ctx.class) {
       case "interface": {
+        // canon:xrdpye — A member's standing question that runs without a member's act only reads
+        if (ctx.away) {
+          const member = auth.member(ctx.caller);
+          return member?.active === true ? (seenBy(auth, member, project)?.position ?? null) : null;
+        }
         const session = auth.session(ctx);
         return session.ok ? (seenBy(auth, session.value.member, project)?.position ?? null) : null;
       }
@@ -175,4 +183,18 @@ export function hiddenReader(root: AuthorityRoot): HiddenReader {
     if (row === null) return null;
     return { hidden: row.sight !== "discoverable", lastHidden: (row.hidden_at ?? null) as Instant | null };
   };
+}
+
+// canon:c8ww8a — Only owners deactivate and reactivate a project
+// canon:d43k4p — A sweep does not run while unratified, paused, its project closed, or held
+export function activeProjectReader(root: AuthorityRoot): ActiveProjectReader {
+  const auth = Authority.of(root);
+  return (project) => projectRow(auth, project)?.active === true;
+}
+
+// canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
+// canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
+export function ownMatterReader(root: AuthorityRoot): OwnMatterReader {
+  const auth = Authority.of(root);
+  return (project) => projectRow(auth, project) === null || ownHidden(auth, project);
 }
