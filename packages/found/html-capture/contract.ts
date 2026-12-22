@@ -129,17 +129,18 @@ export interface PageRefusal {
 // canon:07z5wt — Site furniture is a classification on a link, never a deletion
 /**
  * Reads a page's markup, decoded to text, for every reference it makes to a part it needs, and for the links its
- * furniture carries, as HTML's tokenizer reads it. Comments and the text of raw-text elements (scripts, styles,
- * titles, text areas) are not markup, and a template's content names no part; a reference to a bare `#fragment` names
- * a part of the page itself and is not a part. A `noscript` is raw text as HTML reads it where scripts run, and that
- * text is read once more as markup, as a browser without scripts reads it, for its parts and links alone: every
- * reference in it is a reference of the page (its `where` begins `noscript `), counted against the same bounds, and it
- * opens no region and sets no base. On an `<img>` or a `<source>`, each of `lazyImageAttributes` names a part as `src`
- * or `srcset` does (a `srcset`-form value a family of its own), unless its value is a switch (`true`, `lazy`); on any
- * element, each of `lazyBackgroundAttributes` names css-assets, as a `style` attribute does. A `srcset` family keeps its largest candidate and
- * marks the rest collapsed. Furniture is `<nav>`, `<header>`, `<footer>`, `<aside>` or a landmark role saying the same;
- * a role outranks an element's name, and inside `<article>` or `<main>` everything is the body's. Work is linear in the
- * page. A page over its size bound, or naming more parts or links than the bounds allow, is refused.
+ * furniture carries, as HTML's tokenizer reads it. Comments and the text of raw-text elements (scripts, styles, titles,
+ * text areas) are not markup, and a template's content names no part; a reference to a bare `#fragment` names a part of
+ * the page itself and is not a part. A `noscript` is raw text as HTML reads it where scripts run, and that text is read
+ * once more as markup, as a browser without scripts reads it, for its parts and links alone: every reference in it is a
+ * reference of the page (its `where` begins `noscript `), counted against the same bounds, and it opens no region and
+ * sets no base. On an `<img>` or a `<source>`, each of `lazyImageAttributes` names a part as `src` or `srcset` does (a
+ * `srcset`-form value a family of its own), unless its value names no address (a switch or a word, a number, a bare
+ * `#`, a `{{template}}` never filled in); on any element, a raw-text one too, each of `lazyBackgroundAttributes` names
+ * css-assets, as a `style` attribute does. A `srcset` family keeps its largest candidate and marks the rest collapsed.
+ * Furniture is `<nav>`, `<header>`, `<footer>`, `<aside>` or a landmark role saying the same; a role outranks an
+ * element's name, and inside `<article>` or `<main>` everything is the body's. Work is linear in the page. A page over
+ * its size bound, or naming more parts or links than the bounds allow, is refused.
  */
 export const scanPage: (html: string) => PageScan | PageRefusal = scanPageImpl;
 
@@ -147,17 +148,22 @@ export const scanPage: (html: string) => PageScan | PageRefusal = scanPageImpl;
 /** The attributes from which a lazy-loading script fills an `<img>`'s or a `<source>`'s `src` (form `src`) or `srcset`
  *  (form `srcset`) when the picture comes into view: `data-src`, `data-lazy-src`, `data-original`, `data-lazy`,
  *  `data-lazyload`, `data-echo`, `data-defer-src`, `data-actualsrc`; `data-srcset`, `data-lazy-srcset`,
- *  `data-original-srcset`, `data-lazyload-srcset`. The companion runs no script, so the capture reads them itself. The
+ *  `data-original-srcset`, `data-lazyload-srcset`. The companion runs no script, so the capture reads them itself. A
+ *  value names an address where it starts at a scheme or a `/`, `./` or `../`, ends in a file extension or carries a
+ *  query, or is a relative path (`photos/12`); a word, a number, a ratio, a bare `#` or a `{{template}}` names none. The
  *  native `loading="lazy"` needs nothing: its `src` names the picture. */
 export const lazyImageAttributes: Readonly<Record<string, "src" | "srcset">> = lazyImageAttributesImpl;
 
 // canon:vvhtje — Render companion
 /** The attributes from which a lazy-loading script fills any element's background image. Form `background`, one address
- *  or a CSS image value holding `url( … )`: `data-bg`, `data-bg-hidpi`, `data-bg-multi`, `data-bg-multi-hidpi`,
- *  `data-bg-src`, `data-background`, `data-background-image`, `data-lazy-bg`, `data-lazy-background`. Form `srcset`, a
- *  candidate list or an `image-set`'s, alternatives for other screens parted by ` | `, each a family of its own:
- *  `data-bgset`, `data-bg-set`, `data-background-image-set`. A value that is a word, a colour, a gradient or settings
- *  names no picture: outside `url( … )`, an address holds a `/` or ends in a file extension. */
+ *  or a CSS image value holding `url( … )` or `image-set( … )`: `data-bg`, `data-bg-hidpi`, `data-bg-multi`,
+ *  `data-bg-multi-hidpi`, `data-bg-src`, `data-background`, `data-background-image` (which may part several addresses
+ *  by commas), `data-lazy-bg`, `data-lazy-background`. Form `srcset`, a candidate list or an `image-set`'s, its
+ *  addresses in `url( … )` or quoted, alternatives for other screens parted by ` | `, each a family of its own:
+ *  `data-bgset`, `data-bg-set`, `data-background-image-set`. A value that is a word, a number, a colour, a gradient,
+ *  settings or a `{{template}}` never filled in names no picture: outside `url( … )` and `image-set( … )`, an address
+ *  starts at a scheme or a `/`, `./` or `../`, ends in a file extension, or carries a query. A relative path with none
+ *  of these (`banners/12`) is not read, since a theme's words look the same (`bg-black/50`). */
 export const lazyBackgroundAttributes: Readonly<Record<string, "background" | "srcset">> = lazyBackgroundAttributesImpl;
 
 /** The candidates of a `srcset` value by HTML's own rule: an address runs to whitespace, so it may hold commas, and
@@ -662,15 +668,17 @@ export interface FinishContext {
  * `<img>` or `<source>` with a `lazyImageAttributes` attribute or a class naming `lazy`, whose `src` (and `srcset`,
  * where written) is absent, empty or a `data:` placeholder, has those slots pointed at its first held lazy address,
  * else at the held first image of a `noscript` beside it (nothing but space and comments between), else at
- * `about:capture#unavailable`, never left a blank pixel, while the record of each address says why it is not held; a
- * slot naming a real address (a `/blank.gif`) is treated the same where a lazy attribute fills it (a `srcset` only a
- * `srcset`-form one), that address staying a reference of the page with its own record; an element with a
- * `lazyBackgroundAttributes` attribute given that background in its `style`, over what the page's styles leave there
- * until its loader runs: the first attribute with a held picture, else `about:capture#unavailable`;
- * the lazy attributes themselves rewritten as `src`, `srcset` and `style` are; and, after the
- * document's own `<head>` or at the start, a label naming it derived from `primarySha` at its instant and a content
- * security policy that lets it reach nothing. Every link is recorded, once per citation. `html` is the page the plan
- * began with. Callable again after `resumeCapture`.
+ * `about:capture#unavailable`, never left a blank pixel, while the record of each address says why it is not held, be
+ * it a failed fetch, a bound or the fetch policy; a slot naming a real address (a `/blank.gif`) is treated the same
+ * where a lazy attribute naming an address fills it (a `srcset` only a `srcset`-form one, unless it names nothing but
+ * the address in `src`), and an `<img>` with only the class gives way to a held `noscript` image beside it, that
+ * address staying a reference of the page with its own record; an element with a `lazyBackgroundAttributes` attribute
+ * given that background in its `style`, over what the page's styles, important or not, leave there until its loader
+ * runs: the first attribute with a held picture, else `about:capture#unavailable`, its pictures alone where its value
+ * is not one a browser would take for a `background-image`; the lazy attributes themselves rewritten as `src`, `srcset`
+ * and `style` are; and, after the document's own `<head>` or at the start, a label naming it derived from `primarySha`
+ * at its instant and a content security policy that lets it reach nothing. Every link is recorded, once per citation.
+ * `html` is the page the plan began with. Callable again after `resumeCapture`.
  */
 export const finishCapture: (plan: CapturePlan, html: string, context: FinishContext) => CaptureResult =
   finishCaptureImpl;

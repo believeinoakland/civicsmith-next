@@ -41,8 +41,30 @@ None open for `w8ehv1`, `mhmxys` or `hcyygp`.
 
 ## Limits that remain
 
-`data-src` or `data-original` on an element that is not an `<img>` or `<source>` (some jQuery loaders fill a background from it), lozad's comma-separated `data-background-image`, and a video's `<source data-src>` are not shown. A lazy background has no `noscript` fallback.
+`data-src` or `data-original` on an element that is not an `<img>` or `<source>` (some jQuery loaders fill a background from it), and a video's `<source data-src>` are not shown. A lazy background has no `noscript` fallback.
 
 ## Questions
 
 1. `vvhtje`, technical: should a held preview be shown, marked, where its lazy picture was not captured (decision 4)? Recommend keeping the mark: a preview shown alone reads as the picture. Followed meanwhile.
+
+## Fixes
+
+From the blind check (`owed-308-verify.md`): 11 fixed, 2 rejected. Where these differ from the sections above, these hold.
+
+- **V1 fixed.** The background is written after the page's last important `background`, `background-image` or `all`, and ahead of the rest of its style.
+- **V2 fixed.** A value is kept only where each layer is one image function whole; otherwise the pictures alone are written. A value with a gradient or an `image-set` has the pictures alone before it, for a browser that cannot read the function. One existing assertion changed to that exact output.
+- **V3 fixed.** Outside `url( … )`, a background's address starts at a scheme, `/`, `./` or `../`, ends in a file extension that starts with a letter, or carries a query. *Tradeoff:* a relative path with none of these (`banners/12`) is left as written, not fetched.
+- **V4 fixed.** Images take the same test, and a relative path (`photos/12`) as well. A value naming no address leaves a real `src` in place; a blank `data:` placeholder is still marked.
+- **V5 rejected.** The mark stays, and a test now holds it. A picture on another host behind a local `/blank.gif` is the common case, and showing the `src` would be the silent blank `vvhtje` and this work rule out; the address's record gives the reason (`third_party`, `refused_scheme`). The contract now says the reason may be the fetch policy. Goes with question 1.
+- **V6 fixed.** An `image-set`'s quoted addresses are read in both forms, bare or inside `image-set( … )`.
+- **V7 fixed.** `data-background-image` is parted at commas where each part can stand as an address; an address holding a comma stays whole. Stated in the contract.
+- **V8 fixed.** A value is no longer ignored for looking like a CSS function, so `photo(1).png` is read.
+- **V9 fixed.** A raw-text element's own `style`, `background` and lazy backgrounds are read.
+- **V10 fixed, by a contract change.** An `<img>` with only a class naming `lazy` gives way to a held `noscript` image beside it, and a `srcset` naming only the address in `src` gives way with it. *Tradeoff:* an unrelated held image in a `noscript` directly beside such an image would be shown in its place.
+- **V11 rejected.** §6 item 308 owes rows for ceilings, and the table's contract is "one reading ceiling" a row. The margin, the request already spent and the floor of two pages are not ceilings, and the contract states each as a default a caller may set; the reuse age is a ceiling, so it is a row.
+- **V12 fixed.** The reader follows 8 names, as the row says; a chain of 9 is `named-dest-unresolved`. It followed 9 before, as the old reader did.
+- **V13 fixed.** The test names the twelve attributes and their forms itself.
+
+Contract changes, all in `found/html-capture`, docs only, no type changed: `scanPage`, `lazyImageAttributes`, `lazyBackgroundAttributes`, `finishCapture`. No package uses this contract.
+
+Tests: html-capture 80, formats-pdf 192, all pass, run once each. `found/runtime-limits` did not change, so its tests were not run again. Comments were re-wrapped after the run.

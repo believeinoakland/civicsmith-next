@@ -1,7 +1,26 @@
 // The render companion: the page rewritten so it shows as it looked from held bytes alone, and reaches nothing else.
 
-import { attr, cssMatches, replaceCss, spend, type Tag, tokens, unescapeCssLetters, type Work } from "./markup.ts";
-import { backgroundAlternatives, type LazyBackground, lazyBackgroundsOf, lazyOf, srcsetCandidates } from "./scan.ts";
+import {
+  attr,
+  cssMatches,
+  pastImportantBackground,
+  replaceCss,
+  spend,
+  type Tag,
+  tokens,
+  unescapeCssLetters,
+  type Work,
+} from "./markup.ts";
+import {
+  asImageSet,
+  backgroundAlternatives,
+  IMAGE_SET,
+  isLazy,
+  type LazyBackground,
+  lazyBackgroundsOf,
+  lazyOf,
+  srcsetCandidates,
+} from "./scan.ts";
 
 /** What a held part's reference becomes. */
 export const placeholderFor = (sha256: string): string => `about:capture#${sha256}`;
@@ -94,33 +113,56 @@ function rewriteCss(css: string, resolve: (u: string) => string | null, quote: s
 
 /** What a lazy loader would have filled an image with: the held placeholder for `src` and the narrowed `srcset`
  *  (null where none is held), which slots it fills (`srcSlot`, `srcsetSlot`), its lazy attributes by name, and whether
- *  every slot the image has is one it fills. */
+ *  a held `noscript` image beside it would fill every slot the image has. */
 interface LazyFill {
   readonly src: string | null;
   readonly set: string | null;
   readonly srcSlot: boolean;
   readonly srcsetSlot: boolean;
   readonly forms: ReadonlyMap<string, "src" | "srcset">;
-  readonly whole: boolean;
+  readonly fillable: boolean;
 }
 // The address a lazy page leaves in a slot until its loader runs: none, or an inline `data:` image (a blank pixel).
 const isPlaceholder = (v: string | null): boolean => v === null || !v.trim() || /^\s*data:/i.test(v);
 const isPlaceholderSet = (v: string | null, work?: Work): boolean =>
   v === null || srcsetCandidates(v, work).every((c) => isPlaceholder(c.url));
 
-/** Whether `v` can stand as one `background-image` value: every bracket and quote closed, and nothing that ends the
- *  declaration. */
-function isImageValue(v: string): boolean {
-  if (!v.trim() || /[;{}!\\"]|\/\*/.test(v)) return false;
+const IMAGE_FUNCTION =
+  /^(?:url|image|(?:-webkit-)?(?:image-set|cross-fade)|(?:-(?:webkit|moz|o)-)?(?:repeating-)?(?:linear|radial|conic)-gradient)\(/i;
+const PLACED = /^url\('about:capture#[^']*'\)$/;
+
+/** Whether `v`, a value already rewritten, can stand as a `background-image` value, and is nothing but the pictures put
+ *  in it (`placed`). A browser drops a declaration it cannot read, so each layer is one image function whole or `none`,
+ *  nothing ends the declaration, and nothing waits on a variable that may not be there. */
+function imageValue(v: string): { stands: boolean; placed: boolean } {
+  const no = { stands: false, placed: false };
+  if (/[;{}!\\"]|\/\*|\b(?:var|env|attr)\(/i.test(v)) return no;
+  const layers: string[] = [];
   let depth = 0;
   let quoted = false;
-  for (const c of v) {
-    if (c === "'") quoted = !quoted;
+  let start = 0;
+  // Where the layer's one function closed; anything but space after it is a second value.
+  let closed = -1;
+  for (let i = 0; i <= v.length; i++) {
+    const c = v[i];
+    if (c === undefined || (c === "," && !quoted && depth === 0)) {
+      layers.push(v.slice(start, i).trim());
+      start = i + 1;
+      closed = -1;
+    } else if (closed !== -1 && !/\s/.test(c)) return no;
+    else if (c === "'") quoted = !quoted;
     else if (quoted) continue;
     else if (c === "(") depth++;
-    else if (c === ")" && --depth < 0) return false;
+    else if (c === ")") {
+      if (--depth < 0) return no;
+      if (depth === 0) closed = i;
+    }
   }
-  return depth === 0 && !quoted;
+  if (depth !== 0 || quoted) return no;
+  const stands = layers.every(
+    (l) => /^none$/i.test(l) || (/^url\(/i.test(l) ? PLACED.test(l) : IMAGE_FUNCTION.test(l) && l.endsWith(")")),
+  );
+  return { stands, placed: stands && layers.every((l) => PLACED.test(l)) };
 }
 
 const rewrites = (name: string): boolean =>
@@ -165,13 +207,14 @@ export function renderCompanion(
   // A slot naming a real address (a site's own blank picture, a blurred preview) is filled too where a lazy attribute
   // is there to fill it, held or not: what stands there cannot be told from a blank, and shown in place of a picture
   // that was not captured it would hide that. A real `srcset` is filled only by a `srcset`-form attribute, since a
-  // loader that sets `src` leaves it, and a browser prefers it. `fallback` is the held image of an adjacent `noscript`,
-  // used where no lazy address is held. Null for a tag no loader fills.
+  // loader that sets `src` leaves it, and a browser prefers it; but one naming nothing but what stands in `src` is the
+  // same placeholder, and gives way with it. `fallback` is the held image of an adjacent `noscript`, used where no
+  // lazy address is held; it stands in for a real `src` too, since a page writes it beside a lazy image to show the
+  // picture that `src` does not. Null for a tag no loader fills.
   const lazyFill = (t: Tag, fallback: string | null): LazyFill | null => {
     if (t.closing || (t.name !== "img" && t.name !== "source")) return null;
-    const lz = lazyOf(t.attrs);
-    const marked = lz.length > 0 || /lazy/i.test(attr(t.attrs, "class") ?? "");
-    if (!marked) return null;
+    if (!isLazy(t.attrs)) return null;
+    const lz = lazyOf(t.attrs, work);
     let src: string | null = null;
     let set: string | null = null;
     for (const a of lz) {
@@ -191,39 +234,50 @@ export function renderCompanion(
     // media source's src.
     const hasSrc = t.name === "img" || own !== null;
     const hasSrcset = ownSet !== null || (t.name === "source" && own === null);
-    const srcSlot = hasSrc && (lz.length > 0 || isPlaceholder(own));
-    const srcsetSlot = hasSrcset && (lz.some((a) => a.form === "srcset") || isPlaceholderSet(ownSet, work));
-    const whole = srcSlot === hasSrc && srcsetSlot === hasSrcset;
-    return { src, set, srcSlot, srcsetSlot, forms: new Map(lz.map((a) => [a.name, a.form])), whole };
+    const replaced = lz.length > 0 || (fallback !== null && t.name === "img");
+    const srcSlot = hasSrc && (replaced || isPlaceholder(own));
+    const blankSet = lz.some((a) => a.form === "srcset") || isPlaceholderSet(ownSet, work);
+    const sameSet = own !== null && srcsetCandidates(ownSet ?? "", work).every((c) => c.url === own.trim());
+    const srcsetSlot = hasSrcset && (blankSet || (sameSet && replaced));
+    const fillable = (t.name === "img" || srcSlot === hasSrc) && (!hasSrcset || blankSet || sameSet);
+    return { src, set, srcSlot, srcsetSlot, forms: new Map(lz.map((a) => [a.name, a.form])), fillable };
   };
 
   // canon:vvhtje — Render companion
   // The background image a lazy loader would have set: the first attribute with a held picture, else the first, whose
-  // pictures then say they are not held. Of alternatives for other screens, the one with no condition comes first.
-  const lazyBackground = (found: readonly LazyBackground[]): string | null => {
+  // pictures then say they are not held. Of alternatives for other screens, the one with no condition comes first. The
+  // values are written in order: the last a browser can read is the one it shows.
+  const lazyBackground = (found: readonly LazyBackground[]): readonly string[] | null => {
     const image = (u: string): string => `url('${resolve(u, "css-asset") ?? UNAVAILABLE}')`;
     const isHeld = (c: { url: string }): boolean => held(css(c.url)) !== null;
-    let missing: string | null = null;
+    let missing: readonly string[] | null = null;
     for (const b of found) {
       const all = b.pictures.flat();
-      let text: string;
+      let values: readonly string[];
       if (b.form === "srcset") {
         const conditional = (c: { descriptor: string }): boolean => c.descriptor.includes("[");
         const c = all.find((x) => isHeld(x) && !conditional(x)) ?? all.find(isHeld) ?? all[0];
-        text = c ? image(c.url) : `url('${UNAVAILABLE}')`;
+        values = [c ? image(c.url) : `url('${UNAVAILABLE}')`];
       } else {
-        // Its gradients are kept with its pictures, unless the value could end the declaration it is written into.
-        const v = b.css ? rewriteCss(b.value, css, "'", work) : "";
-        text = isImageValue(v) ? v : all.map((c) => image(c.url)).join(", ");
+        // Its gradients are kept with its pictures where the value can stand; its pictures alone go before it, for a
+        // browser that does not read one of its functions.
+        const v = b.css ? rewriteCss(b.value, css, "'", work).trim() : "";
+        const { stands, placed } = imageValue(v);
+        const alone = all.map((c) => image(c.url)).join(", ");
+        values = placed ? [v] : stands ? [alone, v] : [alone];
       }
-      if (all.some(isHeld)) return text;
-      missing ??= text;
+      if (all.some(isHeld)) return values;
+      missing ??= values;
     }
     return missing;
   };
   const rewriteBackground = (b: LazyBackground): string => {
+    if (b.css && b.form === "srcset") {
+      const set = asImageSet(b.value);
+      return rewriteCss(set, css, "'", work).slice(set === b.value ? 0 : IMAGE_SET.length);
+    }
     if (b.css) return rewriteCss(b.value, css, "'", work);
-    if (b.form === "background") return css(b.value) ?? b.value;
+    if (b.form === "background") return b.pictures.map((p) => p.map((c) => css(c.url) ?? c.url)).join(",");
     return backgroundAlternatives(b.value, work)
       .map((v) => narrow(v).text)
       .join(" | ");
@@ -313,11 +367,17 @@ export function renderCompanion(
     if (fill?.srcSlot && attr(t.attrs, "src") === null) kept.push(`src="${escAttr(fill.src ?? UNAVAILABLE)}"`);
     if (fill?.srcsetSlot && attr(t.attrs, "srcset") === null)
       kept.push(`srcset="${escAttr(fill.set ?? fill.src ?? UNAVAILABLE)}"`);
-    // Written first, so nothing left open in the page's own style can swallow it, and important, since a page keeps the
-    // slot blank until its loader has run (`.lazy:not(.loaded) { background-image: none !important }`).
+    // Important, since a page keeps the slot blank until its loader has run
+    // (`.lazy:not(.loaded) { background-image: none !important }`), and written ahead of the page's own style, so nothing
+    // left open there can swallow it, but after any declaration there that is as important, which would beat it.
     if (background !== null) {
       const own = rewriteCss(attr(t.attrs, "style") ?? "", css, "'", work);
-      kept.push(`style="${escAttr(`background-image:${background}!important${own.trim() ? `;${own}` : ""}`)}"`);
+      const cut = pastImportantBackground(own, work);
+      const before = own.slice(0, cut).trim();
+      const after = own.slice(cut);
+      const shown = background.map((v) => `background-image:${v}!important`).join(";");
+      const lead = before && !before.endsWith(";") ? `${before};` : before;
+      kept.push(`style="${escAttr(`${lead}${shown}${after.trim() ? `;${after}` : ""}`)}"`);
     }
     const all = [...marks, ...kept];
     return `<${tag}${all.length ? ` ${all.join(" ")}` : ""}${t.selfClose ? "/" : ""}>`;
@@ -393,7 +453,7 @@ export function renderCompanion(
       continue;
     }
     const fill = lazyFill(t, null);
-    const unfilled = fill !== null && fill.whole && fill.src === null;
+    const unfilled = fill !== null && fill.fillable && fill.src === null;
     const r = rewrite(t, unfilled ? ready : null);
     waiting = unfilled && !ready && r !== null ? { at: out.length, tag: t } : null;
     ready = null;

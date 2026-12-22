@@ -119,20 +119,47 @@ export const lazyImageAttributes: Readonly<Record<string, "src" | "srcset">> = O
 });
 const LAZY = new Map(Object.entries(lazyImageAttributes));
 
-// A lazy attribute's name also serves as a switch (`data-lazy="true"`): such a value names no picture, and reading it
-// as one would replace the picture the page does name.
-const SWITCH = /^\s*(?:true|false|yes|no|on|off|auto|lazy|eager|none|[01])\s*$/i;
+// A lazy attribute's name also serves for a word, a number, a colour, settings or a template never filled in
+// (`data-lazy="true"`, `data-bg="0.55"`, `data-src="{{image}}"`): read as an address, each would be a fetch the page
+// never asked for, and would cover the picture the page does show.
+const UNFILLED = /\{\{|\$\{|<%/;
+const ROOTED = /^(?:https?:|blob:|data:[a-z]+\/|\.{0,2}\/\S)/i;
+const EXTENSION = /\.[a-z][a-z0-9]{1,4}(?:[?#]|$)/i;
+const QUERY = /^[^\s?]*\?[^\s=]+=/;
+const namesAddress = (v: string): boolean => {
+  const t = v.trim();
+  if (/^[#{[]/.test(t) || UNFILLED.test(t)) return false;
+  return ROOTED.test(t) || EXTENSION.test(t) || QUERY.test(t);
+};
+// An image's lazy attributes carry no theme's class words, so a relative path with no extension (`photos/12`) is an
+// address there; a ratio, `n/a` and another scheme are not.
+const namesImage = (v: string): boolean => {
+  const t = v.trim();
+  if (namesAddress(t)) return true;
+  return (
+    /^[^\s/]+\/\S+$/.test(t) && !/^(?:n\/a$|[\d.]+\/[\d.]+$|[a-z][a-z0-9+.-]*:|[#{[])/i.test(t) && !UNFILLED.test(t)
+  );
+};
 
 /** The lazy-loading attributes of a tag that name an address, in the order written; the first of a name only, as HTML
  *  keeps. */
-export function lazyOf(as: readonly Attr[]): { name: string; form: "src" | "srcset"; value: string }[] {
+export function lazyOf(as: readonly Attr[], work?: Work): { name: string; form: "src" | "srcset"; value: string }[] {
   const out: { name: string; form: "src" | "srcset"; value: string }[] = [];
   for (const a of as) {
     const form = a.first ? LAZY.get(a.name) : undefined;
-    if (form && a.value.trim() && !SWITCH.test(a.value)) out.push({ name: a.name, form, value: a.value });
+    if (!form) continue;
+    const names = form === "src" ? namesImage(a.value) : srcsetCandidates(a.value, work).some((c) => namesImage(c.url));
+    if (names) out.push({ name: a.name, form, value: a.value });
   }
   return out;
 }
+
+const SWITCH = /^\s*(?:true|false|yes|no|on|off|auto|lazy|eager|none|[01])\s*$/i;
+/** Whether a tag is one a lazy loader fills: a class naming `lazy`, or a lazy attribute that is more than a switch,
+ *  whether or not it names an address. */
+export const isLazy = (as: readonly Attr[]): boolean =>
+  /lazy/i.test(attr(as, "class") ?? "") ||
+  as.some((a) => a.first && LAZY.has(a.name) && a.value.trim() !== "" && !SWITCH.test(a.value));
 
 // canon:vvhtje — Render companion
 /** The attributes on any element from which a lazy-loading script fills its background image: form `background`, one
@@ -157,13 +184,24 @@ export const lazyBackgroundAttributes: Readonly<Record<string, "background" | "s
 const LAZY_BACKGROUNDS = new Map(Object.entries(lazyBackgroundAttributes));
 
 const hasUrl = (v: string): boolean => /url\(/i.test(v);
-// The same names carry a theme's word, colour, gradient or settings (`data-bg="dark"`): read as an address, each would
-// be a fetch the page never asked for and a mark over a background the page does show.
-const namesAddress = (v: string): boolean => {
-  const t = v.trim();
-  if (/^(?:[#{[]|[a-z-]+\()/i.test(t)) return false;
-  return t.includes("/") || /\.[a-z0-9]{2,5}(?:[?#]|$)/i.test(t);
-};
+const hasImageSet = (v: string): boolean => /image-set\(/i.test(v);
+/** A `srcset`-form value written in CSS, as the whole `image-set` it is the inside of, left open at its end: only
+ *  within one is a bare string an address. */
+export const IMAGE_SET = "image-set(";
+export const asImageSet = (v: string): string => (hasImageSet(v) ? v : IMAGE_SET + v);
+
+// The addresses of lozad's `data-background-image`, which parts them by commas. An address may hold a comma itself
+// (`/w_100,h_50/a.png`), so the value is parted only where each part can stand as an address beside the one before.
+function commaParted(v: string): string[] {
+  const parts = v
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const parted =
+    !/^\s*data:/i.test(v) &&
+    parts.every((p, i) => namesAddress(p) && (i === 0 || ROOTED.test(p) || EXTENSION.test(parts[i - 1] ?? "")));
+  return parted ? parts : [v.trim()];
+}
 
 /** The alternatives of a `srcset`-form background, parted by a `|` with space beside it: an address may hold a bare
  *  one. */
@@ -196,18 +234,19 @@ export function lazyBackgroundsOf(as: readonly Attr[], work?: Work): LazyBackgro
   for (const a of as) {
     const form = a.first ? LAZY_BACKGROUNDS.get(a.name) : undefined;
     if (!form) continue;
-    const css = hasUrl(a.value);
+    const css = hasUrl(a.value) || hasImageSet(a.value) || (form === "srcset" && /^\s*["']/.test(a.value));
     let pictures: SrcsetCandidate[][];
     if (form === "background")
       pictures = css
         ? cssReferences(a.value, work).map((c) => [{ url: c.url, descriptor: "" }])
-        : namesAddress(a.value)
-          ? [[{ url: a.value.trim(), descriptor: "" }]]
-          : [];
+        : (a.name === "data-background-image" ? commaParted(a.value) : [a.value.trim()])
+            .filter(namesAddress)
+            .map((url) => [{ url, descriptor: "" }]);
     else
       pictures = backgroundAlternatives(a.value, work).map((v) => {
         if (!css) return srcsetCandidates(v, work).filter((c) => namesAddress(c.url));
-        const t = unescapeCssLetters(v, work);
+        const written = hasImageSet(v) ? v.replace(/\)\s*$/, "") : v;
+        const t = asImageSet(unescapeCssLetters(written, work));
         const found = cssMatches(t, work);
         return found.map((m, i) => ({
           url: m.url.trim(),
@@ -361,8 +400,22 @@ export function walkPage(
       if (pick) add(pick.url, kind, w, { size: cands.length, collapsed: false });
       for (const c of rest) add(c.url, kind, w, { size: cands.length, collapsed: true });
     };
+    // The addresses any element may carry, a raw-text one too.
+    const own = (): void => {
+      const inline = attr(as, "style");
+      if (inline) for (const c of cssReferences(inline, work)) add(c.url, c.kind, `${tag}[style]`);
+      const bg = attr(as, "background");
+      if (bg) add(bg, "image", `${tag}[background]`);
+      // canon:vvhtje — Render companion
+      // A loader moves a lazy background into the element's style, so it is read as an address written there is.
+      for (const b of lazyBackgroundsOf(as, work))
+        for (const p of b.pictures)
+          if (b.form === "srcset") addFamily(p, "css-asset", `${tag}[${b.name}]`);
+          else for (const c of p) add(c.url, "css-asset", `${tag}[${b.name}]`);
+    };
     // The text of a raw-text element is not markup: a tag inside a script's string is not a reference.
     if (m.raw) {
+      own();
       if (tag === "style")
         for (const c of cssReferences(text.slice(m.raw.start, m.raw.end), work)) add(c.url, c.kind, "style");
       else if (tag === "script") add(attr(as, "src"), "script", "script[src]");
@@ -370,10 +423,10 @@ export function walkPage(
       // A `noscript`'s text is what a browser without scripts shows, often the image a lazy loader would have put in
       // place: it is read as markup for its addresses alone, once, as such a browser reads it.
       else if (tag === "noscript" && !inner) {
-        const own = { template: 0 };
+        const within = { template: 0 };
         const body = text.slice(m.raw.start, m.raw.end);
         const ts = tokens(body, work, false);
-        for (let t = ts.next(); t; t = ts.next()) visit(t, body, own);
+        for (let t = ts.next(); t; t = ts.next()) visit(t, body, within);
       }
       return;
     }
@@ -387,16 +440,7 @@ export function walkPage(
       const r = region.here();
       if (href && tpl.template === 0 && r.region === "furniture" && !chrome.has(href)) chrome.set(href, r.basis);
     }
-    const inline = attr(as, "style");
-    if (inline) for (const c of cssReferences(inline, work)) add(c.url, c.kind, `${tag}[style]`);
-    const bg = attr(as, "background");
-    if (bg) add(bg, "image", `${tag}[background]`);
-    // canon:vvhtje — Render companion
-    // A loader moves a lazy background into the element's style, so it is read as an address written there is.
-    for (const b of lazyBackgroundsOf(as, work))
-      for (const p of b.pictures)
-        if (b.form === "srcset") addFamily(p, "css-asset", `${tag}[${b.name}]`);
-        else for (const c of p) add(c.url, "css-asset", `${tag}[${b.name}]`);
+    own();
 
     if (tag === "link") {
       const rel = (attr(as, "rel") ?? "").toLowerCase().split(/\s+/).filter(Boolean);
@@ -427,7 +471,7 @@ export function walkPage(
       tag === "use"
     ) {
       if (tag === "input" && (attr(as, "type") ?? "").toLowerCase() !== "image") return;
-      const lazy = tag === "img" || tag === "source" ? lazyOf(as) : [];
+      const lazy = tag === "img" || tag === "source" ? lazyOf(as, work) : [];
       // <source src> is a video's or audio's rendition; <source srcset> a picture's, as is one a lazy loader fills.
       const kind: PartKind =
         tag === "video" ||
