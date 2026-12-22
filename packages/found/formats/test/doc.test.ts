@@ -304,6 +304,117 @@ test("a field gives its result as text and its code as a link or an act, and one
 });
 
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
+// canon:vkfdk1 — What the envelope adds
+test("after a field nothing ends, words are still deleted, added or hidden as their runs say", async () => {
+  const at = D.time(2001, 1, 1, 1, 1);
+  const { bytes } = D.doc({
+    stories: {
+      body: [
+        p(
+          ["cut ", D.deletedBy(0, at)],
+          "Before",
+          ["\u0013", D.SPECIAL],
+          " code ",
+          ["GONE", D.deletedBy(0, at)],
+          ["SECRET", D.hidden()],
+          ...field(' HYPERLINK "http://x.org" ', " site"),
+        ),
+        p(["hidden para", D.hidden()]),
+        { runs: [["gone para", D.deletedBy(0, at)]], markProperties: D.deletedBy(0, at) },
+        p([" and on", D.deletedBy(0, at)], ["new", D.insertedBy(0, at)]),
+        p("last"),
+      ],
+    },
+    tables: { authors: D.texts("Ada") },
+  });
+  const { units } = await read(bytes, "doc");
+  assert.deepEqual(
+    units.map((u) => [line(u), u.hidden]),
+    [
+      ["body ¶1: Before code SECRET site", false],
+      ["body ¶2: hidden para", true],
+      ["body ¶4: new", false],
+      ["body ¶5: last", false],
+      ["tracked-deletion ¶1: cut ", false],
+      ["tracked-deletion ¶1 #2: GONE", false],
+      ["tracked-deletion ¶3: gone para\n and on", false],
+    ],
+  );
+  const { envelope } = await structureOf(bytes);
+  assert.deepEqual(
+    envelope.map((e) => ["change" in e ? e.change : "", e.author, e.text]),
+    [
+      ["deletion", "Ada", "cut "],
+      ["deletion", "Ada", "GONE"],
+      ["deletion", "Ada", "gone para\n and on"],
+      ["insertion", "Ada", "new"],
+    ],
+  );
+  // A deletion the field begins within is one still.
+  const within = p(["one ", D.DELETED], ["\u0013", [...D.SPECIAL, ...D.DELETED]], ["two", D.DELETED]);
+  assert.deepEqual(await linesOf(body(within).bytes), ["tracked-deletion ¶1: one two"]);
+});
+
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+test("fields that nothing ends take no more time for each word after them", async () => {
+  // Asked again for each tab, this many fields would take minutes.
+  const { bytes } = body(p(["\u0013\u0014".repeat(20_000), D.SPECIAL], "\t".repeat(200_000), "end"));
+  const begun = performance.now();
+  const { units } = await read(bytes, "doc");
+  assert.deepEqual(
+    units.map((u) => u.text.trim()),
+    ["end"],
+  );
+  assert.ok(performance.now() - begun < 20_000);
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("what a form's drop-down list shows is read as its field's text, and one that cannot be told is stated", async () => {
+  const text = (s: string): number[] => [...u16(s.length), ...wide(s), 0, 0];
+  const record = (choice: number, first: number, entries: string[]): number[] => {
+    const inside = [
+      ...u32(0xffffffff),
+      ...u16(2 | (choice << 2) | 0x8000, 0, 0),
+      ...text("Dropdown1"),
+      ...u16(first),
+      ...["", "Help", "", "", ""].flatMap(text),
+      ...u16(0xffff, entries.length, 0),
+      ...entries.flatMap((e) => [...u16(e.length), ...wide(e)]),
+    ];
+    return [...u32(68 + inside.length), ...u16(68), ...new Array(62).fill(0), ...inside];
+  };
+  const records = [record(1, 0, ["North", "South"]), record(25, 2, ["a", "b", "Third"]), record(9, 0, ["a"])];
+  const at = records.map((_, i) => records.slice(0, i).reduce((n, r) => n + r.length, 0));
+  const list = (offset: number): D.RunSpec[] => [
+    ["\u0013", D.SPECIAL],
+    " FORMDROPDOWN ",
+    ["\u0001", [...D.pictureAt(offset), ...sprm(0x0806, 1)]],
+    ["\u0014", D.SPECIAL],
+    ["\u0015", D.SPECIAL],
+  ];
+  const file = (...offsets: number[]): Uint8Array =>
+    D.doc({
+      stories: { body: offsets.map((o) => p("Choice: ", ...list(o), ".")) },
+      streams: { Data: Uint8Array.from([...records.flat(), ...new Array(4100).fill(0)]) },
+    }).bytes;
+  assert.deepEqual(await linesOf(file(at[0] ?? 0, at[1] ?? 0)), ["body ¶1: Choice: South.", "body ¶2: Choice: Third."]);
+  assert.deepEqual(await unreadOf(file(at[0] ?? 0, at[1] ?? 0)), []);
+  for (const damaged of [at[2] ?? 0, 3, 90_000]) {
+    assert.deepEqual(await linesOf(file(damaged)), ["body ¶1: Choice: ."]);
+    assert.deepEqual(await unreadOf(file(damaged)), ["part-malformed Data"]);
+  }
+  const old = D.doc({ old: old6(0x0409), stories: { body: [p(["\u0013", S6], "FORMDROPDOWN", ["\u0015", S6], "x")] } });
+  assert.deepEqual(await unreadOf(old.bytes), ["part-not-opened WordDocument"]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a story of macros, whose text is not read, is stated", async () => {
+  const { bytes } = D.doc({ stories: { body: [p("a")], macros: [p("MACRO STORY")] } });
+  assert.deepEqual(await linesOf(bytes), ["body ¶1: a"]);
+  assert.deepEqual(await unreadOf(bytes), ["part-not-opened WordDocument"]);
+});
+
+// canon:pzyr5w — Text from the envelope is never presented as the document's own text
 test("a tracked change is one, however many runs and paragraphs it takes, and deleted words are in no other unit", async () => {
   const [now, then] = [D.time(1999, 12, 31, 23, 59), D.time(2000, 1, 1, 0, 0)];
   const bold = sprm(0x0835, 1);
@@ -349,6 +460,7 @@ test("a tracked change is one, however many runs and paragraphs it takes, and de
   );
 });
 
+// canon:vkfdk1 — What the envelope adds
 test("a paragraph is hidden where every word of it is, by its runs' own word or by their styles'", async () => {
   const { bytes } = D.doc({
     stories: {
@@ -480,6 +592,10 @@ test("a paragraph's number in a list is what stands before it, and one that cann
         { ...p("by its style"), style: 1 },
         { ...inList(0, 0, "out of its style's"), style: 1 },
         inList(9, 0, "of no list"),
+        inList(0xf801, 0, "taken out of its list"),
+        // The list of the opposite number.
+        inList(0xffff, 0, "nine"),
+        inList(0xf802, 0, "of a list that is not there"),
       ],
     },
     levels,
@@ -493,11 +609,11 @@ test("a paragraph's number in a list is what stands before it, and one that cann
   const { units } = await read(bytes, "doc");
   assert.deepEqual(
     units.map((u) => u.lead),
-    ["1.", "(a)", "(b)", "1.1", "2.", "(a)", "", "7.", "8.", "", ""],
+    ["1.", "(a)", "(b)", "1.1", "2.", "(a)", "", "7.", "8.", "", "", "", "9.", ""],
   );
-  assert.deepEqual(await unreadOf(bytes), ["list-numbers-unread WordDocument 1"]);
+  assert.deepEqual(await unreadOf(bytes), ["list-numbers-unread WordDocument 2"]);
   const cut = D.doc({ ...spec, tables: { ...spec.tables, listUses: uses.slice(0, 50) } });
-  assert.deepEqual(await unreadOf(cut.bytes), ["part-malformed 1Table", "list-numbers-unread WordDocument 10"]);
+  assert.deepEqual(await unreadOf(cut.bytes), ["part-malformed 1Table", "list-numbers-unread WordDocument 12"]);
 });
 
 // ---- tables ----
@@ -585,12 +701,58 @@ test("a row's definition too long for its page is read where it stands, and one 
   const lost = D.doc({ stories: { body: row } });
   assert.deepEqual(await unreadOf(lost.bytes), ["part-malformed Data"]);
   assert.equal((await read(lost.bytes, "doc")).units.length, 30);
+
+  // A paragraph's whole list may stand there too, under either of its two codes.
+  const whole = [...sprm(0x2416, 1), ...sprm(0x2417, 1), ...D.definition([0, 500, 900])];
+  for (const code of [0x6646, 0x6645]) {
+    const { bytes } = D.doc({
+      stories: {
+        body: [cell(1, "a"), cell(1, "b"), { runs: [], mark: "\u0007", properties: sprm(code, ...u32(0)) }, p("after")],
+      },
+      streams: { Data: Uint8Array.from([...u16(whole.length), ...whole, ...new Array(4200).fill(0)]) },
+    });
+    assert.deepEqual(await linesOf(bytes), ["table-cell ¶1: a", "table-cell ¶2: b", "body ¶3: after"]);
+    assert.deepEqual(await unreadOf(bytes), []);
+    assert.deepEqual((await structureOf(bytes)).tables?.[0]?.columns, 2);
+  }
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("lists of changes that lead to one another are followed a few times and no more, and that is stated", async () => {
+  // Each of its changes leads to the list itself, as many as one may hold.
+  const n = 2700;
+  const list = Array.from({ length: n }, () => sprm(0x6646, ...u32(0))).flat();
+  const { bytes } = D.doc({
+    stories: { body: [{ ...p("Words"), properties: sprm(0x6646, ...u32(0)) }] },
+    streams: { Data: Uint8Array.from([...u16(list.length), ...list]) },
+  });
+  let yields = 0;
+  const doc = await C.openDocument(bytes, "doc", { yieldNow: () => yields++ });
+  assert.ok(doc.ok);
+  const piece = await doc.units(null);
+  assert.ok(piece.ok);
+  assert.deepEqual(piece.units.map(line), ["body ¶1: Words"]);
+  assert.deepEqual(
+    piece.unread.map((u) => [u.code, u.part]),
+    [["part-malformed", "Data"]],
+  );
+  assert.ok(yields < 100, `${yields}`);
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("words before a mark that ends a table's row are a paragraph all the same, and the damage is stated", async () => {
+  const { bytes } = body(p("a"), { ...p("LOST WORDS"), properties: [...sprm(0x2416, 1), ...sprm(0x2417, 1)] }, p("b"));
+  const { units, totals } = await read(bytes, "doc");
+  assert.deepEqual(units.map(line), ["body ¶1: a", "table-cell ¶2: LOST WORDS", "body ¶3: b"]);
+  assert.equal(totals.paragraphs, 3);
+  assert.deepEqual(await unreadOf(bytes), ["part-malformed WordDocument"]);
 });
 
 // ---- beside the body ----
 
 const lengthOf = (...paragraphs: D.ParaSpec[]): number => body(...paragraphs).text.length;
 
+// canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
 test("each section's own headers and footers are named by it, headers first, those it takes from the one before left out", async () => {
   const [first, second] = [{ ...p("One"), mark: "\u000c" }, p("Two")];
   const texts = [
@@ -599,7 +761,7 @@ test("each section's own headers and footers are named by it, headers first, tho
     [],
     [],
     [],
-    [],
+    ["more notes overleaf"],
     ["even h"],
     ["h1"],
     [],
@@ -631,6 +793,9 @@ test("each section's own headers and footers are named by it, headers first, tho
   assert.deepEqual(
     units.slice(2).map((u) => [line(u), refOf(u.anchor)]),
     [
+      // The words an author put for the line above the notes and for the notice that they go on.
+      ["footnote footnote separator: sep", null],
+      ["endnote endnote continuation notice: more notes overleaf", null],
       ["header section 1 even header: even h", "¶1"],
       ["header section 1 header: h1", "¶1"],
       ["header section 1 first header: first h", "¶1"],
@@ -641,6 +806,7 @@ test("each section's own headers and footers are named by it, headers first, tho
   );
 });
 
+// canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
 test("a deletion, a link and a picture in a note are told as the note's", async () => {
   const note = p(["\u0002", D.SPECIAL], "Note ", ["cut", D.DELETED], " ", ...field('HYPERLINK "http://x.org"', "x"));
   const pictured = p(["\u0001", D.pictureAt(0)]);
@@ -672,6 +838,7 @@ test("a deletion, a link and a picture in a note are told as the note's", async 
   );
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
 test("text beside the body whose places are damaged is read all the same, and the damage is stated", async () => {
   const stories: D.DocSpec["stories"] = {
     body: [p("Body")],
@@ -813,6 +980,92 @@ test("every picture is known by its hash, wherever the file keeps it, and a pack
   });
 });
 
+// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+test("one drawing that many marks point into is not read again for each, and one of too many shapes is refused", async () => {
+  const words = "w".repeat(20_000);
+  const drawn = shape(1, { words });
+  const marks = 300;
+  // Each head stands eight bytes after the last, and all lead to the one drawing after them.
+  const heads = Array.from({ length: marks }, (_, i) => {
+    const before = 8 * (marks - i);
+    return [...u32(before + drawn.length), ...u16(before, 0x64)];
+  });
+  const { bytes } = D.doc({
+    stories: { body: [p("a", ...heads.map((_, i): D.RunSpec => ["\u0001", D.pictureAt(8 * i)]))] },
+    streams: { Data: Uint8Array.from([...heads.flat(), ...drawn]) },
+  });
+  const { units, pieces } = await read(bytes, "doc");
+  assert.ok(units.reduce((n, u) => n + u.text.length, 0) < 3 * words.length);
+  assert.deepEqual(
+    pieces.flatMap((x) => x.unread).map((u) => [u.code, u.part]),
+    [["part-malformed", "Data"]],
+  );
+  const { images, unread } = await structureOf(bytes);
+  assert.deepEqual([images, unread.map((u) => u.code)], [null, ["part-malformed"]]);
+
+  // Shapes may be many in a few bytes each, and count as any other thing kept does.
+  const { standard, key } = readBounds.office.retained_objects;
+  const small = Uint8Array.from([...u16(0x000f, 0xf004), ...u32(0)]);
+  const many = new Uint8Array(68 + 8 + (standard + 1) * small.length);
+  many.set([...u32(many.length), ...u16(68, 0x64)]);
+  many.set([...u16(0x000f, 0xf003), ...u32((standard + 1) * small.length)], 68);
+  for (let i = 0; i <= standard; i++) many.set(small, 76 + i * small.length);
+  const crowded = D.doc({ stories: { body: [p("a", ["\u0001", D.pictureAt(0)])] }, streams: { Data: many } }).bytes;
+  const doc = await open(crowded, "doc");
+  const over = { ok: false, code: "over-limit", key, limit: standard, size: standard + 1 };
+  assert.deepEqual(await doc.units(null), over);
+  assert.deepEqual(await doc.structure(), over);
+});
+
+// canon:vf3zdg — Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
+test("a picture in a form that is not read leaves the images untold, and one that is a file's name is no image here", async () => {
+  const picture = (kind: number, flags = 0, bytes = [...noise(40)]): number[] => [
+    ...u32(68 + bytes.length),
+    ...u16(68, kind),
+    ...new Array(36).fill(0),
+    flags,
+    ...new Array(23).fill(0),
+    ...bytes,
+  ];
+  const held = async (...said: Parameters<typeof picture>) => {
+    const { images, imagesWhy } = await structureOf(
+      D.doc({
+        stories: { body: [p("a", ["\u0001", D.pictureAt(0)])] },
+        streams: { Data: Uint8Array.from([...picture(...said), ...new Array(4100).fill(0)]) },
+      }).bytes,
+    );
+    return images === null ? imagesWhy : images.map((i) => [i.part, i.mime]);
+  };
+  const untold = { code: "media-part-unreadable", name: "Data", cause: "size-mismatch" };
+  assert.deepEqual(await held(8, 0x20), untold);
+  assert.deepEqual(await held(70), untold);
+  assert.deepEqual(await held(0), untold);
+  assert.deepEqual(await held(1), [[sha(noise(40)), "image/wmf"]]);
+  assert.deepEqual(await held(94, 0, [5, 97, 46, 98, 109, 112]), []);
+  assert.deepEqual(await held(99, 0, [5, 97, 46, 116, 105, 102]), []);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a header that shows only a floating picture says that it is not read", async () => {
+  const header = [p(DRAWN), p("")];
+  const h = lengthOf(...header);
+  const { bytes } = D.doc({
+    stories: { body: [p("Body")], headers: [...header, p("")] },
+    tables: {
+      headerTexts: u32(0, 0, 0, 0, 0, 0, 0, 0, h, h, h, h, h, h + 1),
+      sections: plc([0, 5], new Array(12).fill(0xff)),
+      drawings: drawings([], [shape(1)], [shape(9), shape(10, { picture: true })]),
+      headerShapes: plc([0, h], mark(10)),
+    },
+  });
+  assert.deepEqual(await unreadOf(bytes), ["picture-unread WordDocument section 1 header"]);
+  assert.deepEqual(
+    (await structureOf(bytes)).unread.map((u) => [u.code, refOf(u.at)]),
+    [["picture-unread", "section 1 header"]],
+  );
+});
+
+// canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
 test("the words a watermark draws and those of each box are units of their own, at the place they hang from", async () => {
   const boxes = [p("Box one"), p(""), p("Box two"), p("")];
   const a = lengthOf(p("Box one"), p(""));
@@ -968,6 +1221,15 @@ test("a file's macros are read for their names, and a template it is fetched wit
     { kind: "external", link: { part: "WordDocument", type: "attachedTemplate", target: "\\\\host\\t.dot" } },
   ]);
   assert.equal((await open(spec("", {}), "doc")).head.variant, "dot");
+  // A stream of theirs is held to the limit of any small part, and is not asked for over it.
+  const { standard } = readBounds.office.structural_part_bytes;
+  const source = served(spec("", { VBA: { dir: new Uint8Array(standard + 1) } }));
+  const large = await (await open(source, "doc")).structure();
+  assert.ok(large.ok);
+  assert.deepEqual(large.active, [
+    { kind: "macros", part: "Macros", macros: { ...none, unread: [{ part: "Macros", code: "over-limit" }] } },
+  ]);
+  assert.ok(Math.max(...source.asked.map(([, n]) => n)) <= 256 * 1024);
 });
 
 // ---- Word 6 and 95 ----
@@ -978,6 +1240,7 @@ const old6 = (language: number, encode?: (s: string) => number[]): NonNullable<D
   ...(encode === undefined ? {} : { encode }),
 });
 
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
 test("a file Word 6 or 95 wrote is read as later ones are", async () => {
   const table = [24, 1];
   const stamp = (code: number, author: number, time: number): number[] => [
@@ -1011,7 +1274,8 @@ test("a file Word 6 or 95 wrote is read as later ones are", async () => {
           ["(", [...S6, 74, 3, 1, 0, 0xa8]],
         ),
         { ...p("Numbered"), properties: [13, 10] },
-        { ...p("End"), mark: "\u000c" },
+        { ...p("Numbered by its style"), style: 3 },
+        { ...p("End"), mark: "\u000c", style: 3, properties: [13, 0] },
         p("Next section"),
       ],
       footnotes: [p(ref, "Foot"), p("")],
@@ -1036,7 +1300,15 @@ test("a file Word 6 or 95 wrote is read as later ones are", async () => {
     ...spec,
     extra,
     tables: {
-      styles: D.styles([{ name: "Normal" }, { name: "Kop", id: 1 }], true),
+      styles: D.styles(
+        [
+          { name: "Normal" },
+          { name: "Kop", id: 1 },
+          { name: "Clause", paragraph: [13, 1] },
+          { name: "On it", basedOn: 2 },
+        ],
+        true,
+      ),
       footnoteMarks: plc([marks[0] ?? 0, text.length], u16(1)),
       footnoteTexts: u32(0, note, note + 1),
       endnoteMarks: plc([marks[1] ?? 0, text.length], u16(1)),
@@ -1069,11 +1341,13 @@ test("a file Word 6 or 95 wrote is read as later ones are", async () => {
       ["body ¶6: Kept new", null],
       ["body ¶7: caf\u00e9", null],
       ["body ¶8: Numbered", null],
-      ["body ¶9: End", null],
-      ["body ¶10: Next section", null],
+      ["body ¶9: Numbered by its style", null],
+      ["body ¶10: End", null],
+      ["body ¶11: Next section", null],
       ["footnote footnote 1: Foot", "¶2"],
+      ["footnote footnote separator: sep", null],
       ["endnote endnote 1: End note", "¶2"],
-      ["header section 1 header: Head", "¶9"],
+      ["header section 1 header: Head", "¶10"],
       ["comment comment 1: Remark", "¶2"],
       ["text-box text box 1: Boxed", null],
       ["tracked-deletion ¶6: old", "¶6"],
@@ -1083,9 +1357,17 @@ test("a file Word 6 or 95 wrote is read as later ones are", async () => {
     units.slice(2, 5).map((u) => u.cell?.ref),
     ["table 1, A1", "table 1, A1", "table 1, C1"],
   );
-  assert.deepEqual(await unreadOf(bytes), ["symbols-unread WordDocument 1", "list-numbers-unread WordDocument 1"]);
+  assert.deepEqual(await unreadOf(bytes), ["symbols-unread WordDocument 1", "list-numbers-unread WordDocument 2"]);
   const macros = D.doc({ ...spec, tables: { oldMacros: [1, 0] } });
   assert.ok((await unreadOf(macros.bytes)).includes("part-not-opened WordDocument"));
+  const seen = { parts: ["WordDocument"], modules: [], autoRun: [], suspicious: [], events: [] };
+  assert.deepEqual((await structureOf(macros.bytes)).active, [
+    {
+      kind: "macros",
+      part: "WordDocument",
+      macros: { ...seen, unread: [{ part: "WordDocument", code: "macro-not-read" }] },
+    },
+  ]);
   const { envelope, links } = await structureOf(bytes);
   assert.deepEqual(
     envelope.map((e) => [e.author, e.initials, e.date]),
@@ -1098,6 +1380,7 @@ test("a file Word 6 or 95 wrote is read as later ones are", async () => {
   assert.equal(links?.[0]?.partition, "deferred");
 });
 
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 test("a Word 6 file's text is read in the code page of its language", async () => {
   // Each of the two spells a word its own code page alone holds.
   const cyrillic = (s: string): number[] =>
@@ -1113,6 +1396,84 @@ test("a Word 6 file's text is read in the code page of its language", async () =
   assert.deepEqual((await linesOf(japanese.bytes)).slice(1), ["body ¶2: 化"]);
   const whole = D.doc({ old: old6(0x0411), stories: { body: [p("\u008b\u00b4 x"), p("\u0089\u00bb")] } });
   assert.deepEqual(await linesOf(whole.bytes), ["body ¶1: 橋 x", "body ¶2: 化"]);
+});
+
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+test("a Word 6 file's code page is told: the head's own character set, or its language's as assumed", async () => {
+  const file = (charset: number, language = 0x0409): Uint8Array =>
+    D.doc({ old: { ...old6(language), charset }, stories: { body: [p("caf\u008e")] } }).bytes;
+  const told = async (bytes: Uint8Array) => {
+    const { encoding } = (await open(bytes, "doc")).head;
+    return [encoding?.encoding, encoding?.assumed, ...(await linesOf(bytes))];
+  };
+  assert.deepEqual(await told(file(256)), ["macintosh", false, "body ¶1: café"]);
+  assert.deepEqual(await told(file(0)), ["windows-1252", true, "body ¶1: cafŽ"]);
+  assert.deepEqual(await told(file(0, 0x0419)), ["windows-1251", true, "body ¶1: cafЋ"]);
+  assert.deepEqual(await told(file(204)), ["windows-1251", false, "body ¶1: cafЋ"]);
+  // A later file states it of each piece of its text.
+  assert.equal((await open(body(p("x")).bytes, "doc")).head.encoding, null);
+});
+
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+test("a run in a font of another character set is read in that one, whoever names the font", async () => {
+  const most = "\u00cc\u00ee\u00f1\u00f2";
+  const font = (n: number): number[] => [93, ...u16(n)];
+  const { bytes } = D.doc({
+    old: old6(0x0409),
+    stories: {
+      body: [
+        p("caf\u00e9 ", [most, font(1)], " caf\u00e9"),
+        p([most, [80, ...u16(2)]]),
+        { ...p(most), style: 3 },
+        // One that says no more than the document does leaves it to the styles.
+        { ...p([most, font(0)]), style: 1 },
+        // A run's own character set goes before its font's.
+        p([most, [73, 1, 161, 0, ...font(1)]]),
+        p("tick ", ["\u00fc \u00a8", font(2)], " done"),
+      ],
+    },
+    tables: {
+      fonts: D.fonts(0, 204, 2),
+      styles: D.styles(
+        [
+          { name: "Normal" },
+          { name: "Cyr", run: font(1) },
+          { name: "Run", kind: 2, run: font(1) },
+          { name: "On it", basedOn: 1 },
+        ],
+        true,
+      ),
+    },
+  });
+  assert.deepEqual(await linesOf(bytes), [
+    "body ¶1: café Мост café",
+    "body ¶2: Мост",
+    "body ¶3: Мост",
+    "body ¶4: Мост",
+    "body ¶5: Μξρς",
+    "body ¶6: tick   done",
+  ]);
+  assert.deepEqual(await unreadOf(bytes), ["symbols-unread WordDocument 2"]);
+});
+
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("Word 95's text of two bytes a character is read in its code page, and stated where none is known", async () => {
+  // A character of two bytes has its first in the higher half; the others stand alone in the lower.
+  const pairs: Record<string, number> = { 橋: 0x8bb4, 化: 0x89bb };
+  const encode = (s: string): number[] => Array.from(s, (c) => u16(pairs[c] ?? c.charCodeAt(0))).flat();
+  const file = (language: number, more: Partial<D.DocSpec> = {}, pieces = false): Uint8Array =>
+    D.doc({
+      old: { language, encode, extended: true, pieces },
+      stories: { body: [p("橋 x化"), p("abc", ["化", [92, 1]])] },
+      ...more,
+    }).bytes;
+  const wanted = ["body ¶1: 橋 x化", "body ¶2: abc化"];
+  assert.deepEqual(await linesOf(file(0x0411)), wanted);
+  assert.deepEqual(await linesOf(file(0x0411, { pieces: [{ to: 3 }, { to: 9 }] }, true)), wanted);
+  assert.deepEqual(await linesOf(file(0x0409, { tables: { fonts: D.fonts(0, 128) } })), wanted);
+  assert.deepEqual(await linesOf(file(0x0409)), ["body ¶1: \ufffd x\ufffd", "body ¶2: abc\ufffd"]);
+  assert.deepEqual(await unreadOf(file(0x0409)), ["part-partly-decoded WordDocument 3"]);
 });
 
 // ---- refusals and damage ----
@@ -1186,6 +1547,7 @@ test("a file that cannot be read is refused by why", async () => {
   for (const [what, bytes, wanted] of cases) assert.deepEqual(await C.openDocument(bytes, "doc"), wanted, what);
 });
 
+// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 test("more paragraphs or more words kept than an office file may have are refused with the limit", async () => {
   const { standard, key } = readBounds.office.retained_objects;
   const { bytes } = body(p("\r".repeat(standard + 1)));
@@ -1195,6 +1557,8 @@ test("more paragraphs or more words kept than an office file may have are refuse
   assert.deepEqual(await doc.structure(), wanted);
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:2j973e — A container's extents have three states, and are never zero
 test("a text that runs past what the file holds is read to there and stated, and its paragraphs are not counted", async () => {
   const good = body(p("Words"), p("and more"));
   const main = good.main.slice();
@@ -1211,6 +1575,7 @@ test("a text that runs past what the file holds is read to there and stated, and
   assert.deepEqual([facts.paragraphs, facts.tables], [null, null]);
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
 test("pages of properties and tables that are damaged cost their properties and no words", async () => {
   const good = D.doc({
     stories: { body: [{ ...p("Words"), style: 1 }, cell(1, "in a cell"), rowEnd(1, D.definition([0, 9]))] },
@@ -1247,6 +1612,7 @@ test("pages of properties and tables that are damaged cost their properties and 
   assert.deepEqual(await unreadOf(lost), ["part-malformed WordDocument"]);
 });
 
+// canon:k0f1cb — An office document a public body published is a public record, and its envelope is surfaced, not redacted
 test("a file's own properties are read as it writes them, and where they are damaged that is stated", async () => {
   const property = (id: number, value: number[]) => ({ id, value });
   const set = (...all: { id: number; value: number[] }[]): Uint8Array => {
@@ -1291,6 +1657,21 @@ test("a file's own properties are read as it writes them, and where they are dam
     assert.equal((await structureOf(bytes)).properties, null);
     assert.deepEqual(await unreadOf(bytes), ["properties-unread \u0005SummaryInformation"]);
   }
+  // Of a text in a code page that is not read, what is not ASCII is not guessed at; the rest is given.
+  for (const page of [437, 10006, 10029, 37]) {
+    const bytes = file(
+      set(
+        property(1, [...u32(2), ...u16(page), 0, 0]),
+        property(4, said(0x4a, 0x8e, 0)),
+        property(9, [...u32(0x1f, 2), ...wide("3\0")]),
+      ),
+    );
+    assert.deepEqual((await structureOf(bytes)).properties, { ...none, title: null, creator: null, revision: "3" });
+    assert.deepEqual(await unreadOf(bytes), ["properties-unread \u0005SummaryInformation encoding-undetermined"]);
+  }
+  const plain = file(set(property(1, [...u32(2), ...u16(850), 0, 0]), property(4, said(0x4a, 0x6f, 0))));
+  assert.equal((await structureOf(plain)).properties?.creator, "Jo");
+  assert.deepEqual(await unreadOf(plain), []);
   const bare = await structureOf(body(p("x")).bytes);
   assert.deepEqual([bare.properties, bare.unread], [null, []]);
 });
@@ -1324,6 +1705,7 @@ test("a source lost at any time is unreadable, and never an exception or a short
   assert.deepEqual(await doc.structure(), lost);
 });
 
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 test("a file damaged anywhere is refused or read with its codes, and never throws", async () => {
   let refused = 0;
   for (let seed = 1; seed <= 240; seed++) {

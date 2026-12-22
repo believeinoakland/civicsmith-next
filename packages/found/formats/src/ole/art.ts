@@ -82,7 +82,8 @@ export function artOf(b: Uint8Array, gap = 0): Art | null {
       else if (PROPERTIES.has(type) && shape !== null) propertiesOf(b.subarray(from, end), head >>> 4, shape);
       else if (isBlip(type)) stored.push({ at: from - HEADER, length: end - from + HEADER, delayed: false, name: "" });
     }
-    open.push(...inside.reverse());
+    // One by one, since a file may hold more than a call takes arguments.
+    for (const one of inside.reverse()) open.push(one);
   }
   // A group is placed in the text by its first shape, which holds nothing itself.
   for (const { picture, group } of shapes) if (picture && group !== null) group.picture = true;
@@ -126,7 +127,7 @@ export async function artIn(
       const bytes = await read(from, next - from);
       const art = bytes === null ? null : artOf(bytes);
       if (art === null) return null;
-      shapes.push(...art.shapes);
+      for (const one of art.shapes) shapes.push(one);
       for (const one of art.stored) stored.push(one.delayed ? one : { ...one, at: from + one.at });
     } else return null;
     from = next;

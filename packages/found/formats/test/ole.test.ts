@@ -97,6 +97,7 @@ test("a damaged container is refused by the part that is damaged", async () => {
   for (const [what, damaged, refusal] of cases) assert.deepEqual(await openOle(damaged), refusal, what);
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
 test("a damaged stream is refused alone, and one whose sectors another takes with it", async () => {
   const file = ole({ A: noise(6000), B: noise(6000, 2), Small: SMALL, Other: noise(100) });
   const { bytes, fatAt, startOf, entryAt } = file;
@@ -138,6 +139,7 @@ test("a stream cut by the end of the file is refused, and one whose last sector 
   assert.deepEqual(await read(await opened(file.subarray(0, -1)), "A", 0, 10), truncated("A"));
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
 test("a directory whose links are broken says that entries may be missing", async () => {
   const file = ole(TREE);
   const broken = await opened(patched(file.bytes, [file.entryAt("Small") + 0x48, 900]));
@@ -147,6 +149,7 @@ test("a directory whose links are broken says that entries may be missing", asyn
   assert.equal(looped.partial, true);
 });
 
+// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 test("a directory of more entries than an office file may hold is refused with the limit", async () => {
   const { standard, key } = readBounds.office.entries;
   const file = ole({ A: new Uint8Array(0) });

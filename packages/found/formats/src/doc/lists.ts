@@ -29,18 +29,18 @@ function textsFrom(
 
 /** A list of texts; none for a file that has not the list. `oldExtra` is the bytes Word 6 puts after each of this list's
  * texts, which that form does not state. */
-export function textsOf(b: Uint8Array | null, { old, codePage }: Fib, oldExtra = 0): readonly string[] {
+export function textsOf(b: Uint8Array | null, { old, tablesPage }: Fib, oldExtra = 0): readonly string[] {
   if (b === null) return [];
   // Word 6 states the list's bytes, itself among them.
-  if (old) return textsFrom(b.subarray(0, u16(b, 0)), 2, false, codePage, oldExtra, Number.POSITIVE_INFINITY);
+  if (old) return textsFrom(b.subarray(0, u16(b, 0)), 2, false, tablesPage, oldExtra, Number.POSITIVE_INFINITY);
   const wide = u16(b, 0) === 0xffff;
   const at = wide ? 2 : 0;
-  return textsFrom(b, at + 4, wide, codePage, u16(b, at + 2), u16(b, at));
+  return textsFrom(b, at + 4, wide, tablesPage, u16(b, at + 2), u16(b, at));
 }
 
 /** The names of those who commented, which are written with no count before them. */
-export const ownersOf = (b: Uint8Array | null, { old, codePage }: Fib): readonly string[] =>
-  b === null ? [] : textsFrom(b, 0, !old, codePage, 0, Number.POSITIVE_INFINITY);
+export const ownersOf = (b: Uint8Array | null, { old, tablesPage }: Fib): readonly string[] =>
+  b === null ? [] : textsFrom(b, 0, !old, tablesPage, 0, Number.POSITIVE_INFINITY);
 
 const two = (n: number): string => String(n).padStart(2, "0");
 

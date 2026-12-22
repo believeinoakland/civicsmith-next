@@ -1,14 +1,19 @@
-// The styles of a Word file: which make a heading, which put a paragraph in a list, and which hide their text. A style is named by its place in the
-// table; the ones Word defines itself carry a number that is the same in every language.
+// The styles of a Word file: which make a heading, which put a paragraph in a list or number it, which hide their text,
+// and in what font it is. A style is named by its place in the table; the ones Word defines itself carry a number that
+// is the same in every language.
 
 import { type Heading, type ListIn, Styles } from "../docx/styles.ts";
 import { codePageDecoder } from "../ole/text.ts";
 import type { Fib } from "./fib.ts";
-import { SPRM, sprmsOf } from "./sprm.ts";
+import { isNumber, listOfChange, SPRM, sprmsOf } from "./sprm.ts";
 import type { Streams } from "./streams.ts";
 
 /** A style's own word on hiding its text, as a run's: 0x80 for what the one it is based on says, 0x81 its opposite. */
 type Hides = { readonly own: number | null; readonly basedOn: number | null };
+
+/** What a Word 6 file's style says of its text's font and character set and of its paragraphs' numbers, null for what it
+ * leaves to the style it is based on. */
+type Old = { font: number | null; charset: number | null; numbered: boolean | null };
 
 const NONE = 0xfff;
 const TITLE = 62;
@@ -20,6 +25,9 @@ const u16 = (b: Uint8Array, at: number): number => (b[at] ?? 0) | ((b[at + 1] ??
 export class DocStyles {
   private readonly paragraphs = new Styles();
   private readonly hides = new Map<number, Hides>();
+  private readonly old = new Map<number, Old>();
+  /** The font of text whose styles name none; null in a file that states it otherwise. */
+  font: number | null = null;
 
   static async read(streams: Streams, fib: Fib): Promise<DocStyles> {
     const styles = new DocStyles();
@@ -45,6 +53,25 @@ export class DocStyles {
     return run === 0x81 ? !styled : styled;
   }
 
+  /** The font and the character set a Word 6 file's style gives its runs. */
+  fontOf(style: number | null): { readonly font: number | null; readonly charset: number | null } {
+    return { font: this.stated(style, "font"), charset: this.stated(style, "charset") };
+  }
+
+  /** Whether a Word 6 file's style numbers its paragraphs. */
+  numbers(style: number): boolean {
+    return this.stated(style, "numbered") ?? false;
+  }
+
+  private stated<K extends keyof Old>(style: number | null, what: K): Old[K] | null {
+    for (let at = style, left = this.old.size; at !== null && left > 0; left--) {
+      const own = this.old.get(at)?.[what] ?? null;
+      if (own !== null) return own;
+      at = this.hides.get(at)?.basedOn ?? null;
+    }
+    return null;
+  }
+
   private styleHides(style: number): boolean {
     let turned = false;
     // Styles based on one another in a ring end when each has been asked.
@@ -61,10 +88,11 @@ export class DocStyles {
   /** Takes the table's styles; false where it is cut short. */
   private take(b: Uint8Array, fib: Fib): boolean {
     const { old } = fib;
-    const text = codePageDecoder(old ? fib.codePage : 1200);
+    const text = codePageDecoder(old ? fib.tablesPage : 1200);
     const head = u16(b, 0);
     const count = u16(b, 2);
     const fixed = u16(b, 4);
+    if (old && head >= 14) this.font = u16(b, 14);
     let at = 2 + head;
     for (let n = 0; n < count; n++) {
       if (at + 2 > b.length) return false;
@@ -91,6 +119,7 @@ export class DocStyles {
         lists.push(style.subarray(list + 2, list + 2 + bytes));
         list += 2 + bytes;
       }
+      const says: Old = { font: null, charset: null, numbered: null };
       if (kind === PARAGRAPH) {
         let outline: number | null = null;
         let inList: number | null = null;
@@ -98,8 +127,9 @@ export class DocStyles {
         const own = (lists[0] ?? new Uint8Array(0)).subarray(2);
         for (const { code, at: value } of sprmsOf(own, old))
           if (code === SPRM.outline) outline = own[value] ?? null;
-          else if (code === SPRM.list) inList = u16(own, value);
+          else if (code === SPRM.list) inList = listOfChange(u16(own, value));
           else if (code === SPRM.listLevel) level = own[value] ?? null;
+          else if (code === SPRM.numbered) says.numbered = isNumber(own[value] ?? 0);
         const name = builtIn >= 1 && builtIn <= 9 ? `heading ${builtIn}` : builtIn === TITLE ? "title" : stated;
         // What a style says of hiding may be the opposite of its base's word, so it is kept beside and not here.
         const style = {
@@ -115,8 +145,12 @@ export class DocStyles {
       const runs = lists[kind === PARAGRAPH ? 1 : 0];
       let own: number | null = null;
       if (runs !== undefined)
-        for (const { code, at: value } of sprmsOf(runs, old)) if (code === SPRM.hidden) own = runs[value] ?? null;
+        for (const { code, at: value } of sprmsOf(runs, old))
+          if (code === SPRM.hidden) own = runs[value] ?? null;
+          else if (code === SPRM.font) says.font = u16(runs, value);
+          else if (code === SPRM.charset) says.charset = (runs[value] ?? 0) === 0 ? null : (runs[value + 1] ?? 0);
       this.hides.set(n, { own, basedOn });
+      if (old) this.old.set(n, says);
     }
     return true;
   }

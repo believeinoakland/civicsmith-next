@@ -5,16 +5,18 @@
 // A place is a character's, counted from the document's beginning; a paragraph is told from one by where paragraphs
 // end. The mark that ends a table's row is no paragraph: Word shows none, and its newer format has none there.
 
-import type { TableRead } from "../../contract.ts";
+import type { TableRead, Unread } from "../../contract.ts";
 import { Kept } from "../docx/kept.ts";
 import { type Action, actionOfField, linkOfField } from "../docx/story.ts";
 import type { Gathered } from "../office/parts.ts";
 import { isVisible } from "../units.ts";
+import { NO_CHARACTER } from "./charset.ts";
 import type { Range } from "./fib.ts";
+import { MAIN_STREAM } from "./names.ts";
 import { stop } from "./stop.ts";
 import type { DocStyles } from "./styles.ts";
 import { type Cell, Tables } from "./tables.ts";
-import { type DocText, lastAtOrBefore, NO_CHARACTER, type Run, type Stretch } from "./text.ts";
+import { type DocText, lastAtOrBefore, type Run, type Stretch } from "./text.ts";
 
 /** A paragraph: where it ends, just past its mark, its words, and what its properties say. */
 export type Paragraph = {
@@ -23,10 +25,11 @@ export type Paragraph = {
   readonly style: number;
   readonly outline: number | null;
   readonly cell: Cell | null;
-  /** The list it states itself to be in, and its level there; and whether Word 6 numbers it. */
+  /** The list it states itself to be in, and its level there; and whether Word 6 numbers it, null where it says
+   * nothing of that itself. */
   readonly list: number | null;
   readonly level: number | null;
-  readonly numbered: boolean;
+  readonly numbered: boolean | null;
   /** Whether it has words and shows none of them, and whether its mark is hidden too: it then takes no number. */
   readonly hidden: boolean;
   readonly endHidden: boolean;
@@ -64,13 +67,27 @@ export type Story = {
   readonly held: { readonly objects: number; readonly chars: number };
 };
 
-type OpenChange = Omit<Change, "text"> & { readonly words: Kept; parted: boolean };
+/** A tracked change as it is read: its words so far, the paragraph the last of them is in, and, once it is ended with
+ * words in it, the change as it is told. */
+type OpenChange = Omit<Change, "text"> & { readonly words: Kept; paragraph: number; told: Told | null };
+type Told = { -readonly [K in keyof Change]: Change[K] };
+/** Words that stand in a field's code, by the paragraph and the tracked change they are in and by what their run says of
+ * hiding them. */
+type Passed = {
+  readonly paragraph: number;
+  readonly change: OpenChange | null;
+  readonly run: Pick<Run, "hidden" | "style">;
+  readonly words: Kept;
+};
 type OpenField = {
   readonly at: number;
-  readonly code: Kept;
   inCode: boolean;
-  /** What stood in its code by paragraph, for a field that proves to have no end. */
-  readonly passed: { readonly paragraph: number; readonly words: Kept }[];
+  /** What stands in its code, which is the paragraphs' own text where the field proves to have no end. */
+  readonly passed: Passed[];
+  /** Where the data stream keeps what a form's field shows, null for a field without it; and whether its text shows
+   * anything. */
+  form: number | null;
+  shown: boolean;
 };
 
 // Marks, by their numbers. The first four are such in a run that says it is special, and else show nothing.
@@ -106,11 +123,13 @@ export class StoryReader {
   private readonly sections: ReadonlySet<number>;
   private readonly tables = new Tables();
   private readonly ends: number[] = [];
-  private readonly changes: Change[] = [];
+  private readonly changes: Told[] = [];
   private change: OpenChange | null = null;
   private readonly links: Link[] = [];
   private readonly actions: Action[] = [];
+  /** The fields not ended, and those of them whose code is not, both from the outermost. */
   private readonly fields: OpenField[] = [];
+  private readonly coding: OpenField[] = [];
   private readonly unended: number[] = [];
   private symbols = 0;
   private readonly pictures = new Map<number, number>();
@@ -134,8 +153,12 @@ export class StoryReader {
     this.sections = sections;
   }
 
-  async read(text: DocText, range: Range, breathe: () => Promise<void>): Promise<Story> {
-    await text.read(range, breathe, async (stretch) => {
+  async read(
+    text: DocText,
+    range: Range,
+    breathe: () => Promise<void>,
+  ): Promise<Story & { readonly unread: readonly Unread[] }> {
+    const unread = await text.read(range, breathe, async (stretch) => {
       await this.take(text, stretch);
       if (this.gathered.refusal !== null) stop(this.gathered.refusal);
     });
@@ -156,6 +179,7 @@ export class StoryReader {
       unended: this.unended,
       symbols: this.symbols,
       held: this.held,
+      unread,
     };
   }
 
@@ -188,20 +212,29 @@ export class StoryReader {
         return;
       case FIELD_BEGIN:
         this.gathered.object();
-        this.fields.push({ at: cp, code: new Kept(), inCode: true, passed: [] });
+        {
+          const field = { at: cp, inCode: true, passed: [], form: null, shown: false };
+          this.fields.push(field);
+          this.coding.push(field);
+        }
         return;
       case FIELD_RESULT:
       case FIELD_END:
-        this.used(run, cp);
-        this.field(code);
+        if (run.object) this.used(run, cp);
+        await this.field(text, code, run);
         return;
       case PICTURE:
       case DRAWING:
         if (!run.special) return;
-        this.used(run, cp);
+        // A drawing is found by its own place, and what else its mark may lead to is no picture; so with a field's marks.
+        if (code === PICTURE || run.object) this.used(run, cp);
         if (code === DRAWING) this.drawings.push(cp);
         // The same mark carries what a form's field or a link holds beside its words.
         else if (!run.data) this.picture = true;
+        else {
+          const field = this.fields.at(-1);
+          if (field !== undefined) field.form = run.picture;
+        }
         return;
       case SYMBOL:
         if (run.symbol === null) return;
@@ -241,27 +274,41 @@ export class StoryReader {
   /** Text goes to the code of the field it stands in; else to the deletion it is of, and is then no part of what the
    * document says; else to its paragraph, and to the insertion it is of. */
   // canon:pzyr5w — Text from the envelope is never presented as the document's own text
-  private put(words: string, run: Run): void {
-    if (words === "") return;
+  private put(said: string, run: Run): void {
+    if (said === "") return;
     this.begun = true;
+    // What a font of symbols shows for a character is known to no one but the font.
+    const words = run.symbols ? said.replace(/\S/g, "") : said;
+    this.symbols += said.length - words.length;
+    if (words === "") return;
     this.gathered.text(words.length);
-    const inner = this.fields.findLast((f) => f.inCode);
-    if (inner !== undefined) {
-      inner.code.add(words);
-      const { passed } = this.fields.find((f) => f.inCode) ?? inner;
+    const { change } = this;
+    const paragraph = this.ends.length;
+    const field = this.fields.at(-1);
+    if (field !== undefined && !field.inCode && !field.shown) field.shown = isVisible(words);
+    const passed = this.coding.at(-1)?.passed;
+    if (passed !== undefined) {
       const last = passed.at(-1);
-      if (last?.paragraph === this.ends.length) last.words.add(words);
+      if (
+        last?.paragraph === paragraph &&
+        last.change === change &&
+        last.run.hidden === run.hidden &&
+        last.run.style === run.style
+      )
+        last.words.add(words);
       else {
-        const begun = new Kept();
-        begun.add(words);
-        passed.push({ paragraph: this.ends.length, words: begun });
+        // A code is most often of one run, and is let go with its field.
+        if (passed.length > 0) this.gathered.object();
+        const { hidden, style } = run;
+        const begun: Passed = { paragraph, change, run: { hidden, style }, words: new Kept() };
+        begun.words.add(words);
+        passed.push(begun);
       }
       return;
     }
-    const { change } = this;
     if (change !== null) {
-      if (change.parted && !change.words.empty) change.words.add("\n");
-      change.parted = false;
+      if (change.paragraph !== paragraph && !change.words.empty) change.words.add("\n");
+      change.paragraph = paragraph;
       change.words.add(words);
       if (change.change === "deletion") return;
       this.gathered.text(words.length);
@@ -280,7 +327,8 @@ export class StoryReader {
     const open = this.change;
     if (open !== null && open.change === kind && open.author === author && open.time === time) return;
     this.endChange();
-    if (kind !== null) this.change = { change: kind, author, time, at: cp, words: new Kept(), parted: false };
+    if (kind !== null)
+      this.change = { change: kind, author, time, at: cp, words: new Kept(), paragraph: this.ends.length, told: null };
   }
 
   /** One with no words in it marks a paragraph's end or a picture, and changes no text. */
@@ -292,7 +340,8 @@ export class StoryReader {
     this.holds();
     const text = words.text();
     this.held.chars += text.length;
-    this.changes.push({ change: kind, author, time, at, text });
+    change.told = { change: kind, author, time, at, text };
+    this.changes.push(change.told);
   }
 
   // ---- paragraphs ----
@@ -301,13 +350,18 @@ export class StoryReader {
     const marked = await text.paragraphAt(end - 1);
     if (mark === null) Object.assign(marked, { depth: 0, rowEnd: false });
     const depth = mark === CELL_END ? Math.max(1, marked.depth) : marked.depth;
-    if (marked.rowEnd && depth > 0) {
-      this.tables.endRow(depth, marked.row);
-      this.fresh();
-      return;
+    const endsRow = marked.rowEnd && depth > 0;
+    const words = this.words.text();
+    if (endsRow) {
+      if (!isVisible(words)) {
+        this.tables.endRow(depth, marked.row);
+        this.fresh();
+        return;
+      }
+      // The mark that ends a row has no words before it. Where it has, they are a paragraph's all the same.
+      text.broken(MAIN_STREAM);
     }
     this.gathered.object();
-    const words = this.words.text();
     const cell = this.tables.cellAt(depth);
     if (mark === CELL_END || marked.cellEnd) this.tables.endCell(depth);
     const { style, outline, list, level, numbered } = marked;
@@ -320,7 +374,7 @@ export class StoryReader {
       this.holds();
       this.pictured.push({ at: end - 1, drawings: this.picture ? null : this.drawings });
     }
-    if (this.change !== null) this.change.parted = true;
+    if (endsRow) this.tables.endRow(depth, marked.row);
     this.fresh();
   }
 
@@ -335,14 +389,21 @@ export class StoryReader {
   // ---- fields ----
 
   /** A field's code stands between its beginning and its result, or its end where it has none. */
-  private field(mark: number): void {
+  private async field(text: DocText, mark: number, run: Run): Promise<void> {
     const field = this.fields.at(-1);
     if (field === undefined) return;
     if (field.inCode) {
       field.inCode = false;
-      this.does(field.code.text(), field.at);
+      this.coding.pop();
+      const code = field.passed.map(({ words }) => words.text()).join("");
+      field.passed.length = 0;
+      this.does(code, field.at);
+      // A list that shows its choice is told by its code; what else a form keeps beside its mark is no word.
+      if (!/^\s*FORMDROPDOWN\b/i.test(code)) field.shown = true;
     }
-    if (mark === FIELD_END) this.fields.pop();
+    if (mark !== FIELD_END) return;
+    this.fields.pop();
+    if (!field.shown) this.put(await text.chosen(field.form), run);
   }
 
   /** Takes what a field's code links to, and what it does as a program opens the document. */
@@ -359,15 +420,52 @@ export class StoryReader {
     this.links.push({ at, url, anchor });
   }
 
-  /** Gives back to their paragraphs the words after the beginning of a field that nothing ends. */
+  /** Gives back to their paragraphs, and to the tracked changes they are of, the words after the beginning of a field
+   * that nothing ends. The code of a field inside it that has an end is still no text. */
+  // canon:pzyr5w — Text from the envelope is never presented as the document's own text
   private restore(): void {
-    const open = this.fields.find((f) => f.inCode);
+    const [open] = this.coding;
     if (open === undefined) return;
     this.unended.push(open.at);
-    for (const { paragraph, words } of open.passed) {
-      const known = this.paragraphs[paragraph];
-      if (known !== undefined) this.paragraphs[paragraph] = { ...known, text: known.text + words.text() };
+    const added = new Map<number, { readonly words: Kept; readonly shown: Pick<Run, "hidden" | "style">[] }>();
+    const changed = new Map<OpenChange, Kept>();
+    for (const { paragraph, change, run, words } of this.coding.flatMap((f) => f.passed)) {
+      const said = words.text();
+      if (change !== null) {
+        const kept = changed.get(change) ?? new Kept();
+        changed.set(change, kept);
+        if (change.paragraph !== paragraph && !(change.words.empty && kept.empty)) kept.add("\n");
+        change.paragraph = paragraph;
+        kept.add(said);
+        if (change.change === "deletion") continue;
+        this.gathered.text(said.length);
+      }
+      // Words after the last paragraph's mark are that one's.
+      const at = Math.min(paragraph, this.paragraphs.length - 1);
+      const more = added.get(at) ?? { words: new Kept(), shown: [] };
+      added.set(at, more);
+      more.words.add(said);
+      if (isVisible(said)) more.shown.push(run);
     }
+    for (const [at, { words, shown }] of added) {
+      const known = this.paragraphs[at];
+      if (known === undefined) continue;
+      const hides = shown.every((r) => this.styles.hidden(r.hidden, r.style, known.style));
+      const hidden = shown.length === 0 ? known.hidden : hides && (known.hidden || !isVisible(known.text));
+      this.paragraphs[at] = { ...known, text: known.text + words.text(), hidden };
+    }
+    for (const [change, kept] of changed) {
+      const { change: kind, author, time, at } = change;
+      const words = kept.text();
+      if (change.told === null) {
+        this.holds();
+        change.told = { change: kind, author, time, at, text: "" };
+        this.changes.push(change.told);
+      }
+      change.told.text += words;
+      this.held.chars += words.length;
+    }
+    this.changes.sort((a, b) => a.at - b.at);
   }
 }
 

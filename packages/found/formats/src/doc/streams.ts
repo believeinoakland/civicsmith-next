@@ -37,14 +37,17 @@ export function placesOf(b: Uint8Array | null, size: number): Places {
 export class Streams {
   readonly ole: Ole;
   readonly main: OleEntry;
+  /** Awaited between slices of long work. */
+  readonly breathe: () => Promise<void>;
   /** What could not be read of the tables a document stands without, each stated once. */
   readonly unread: Unread[] = [];
   private readonly told = new Set<string>();
   private noted: Unread[] | null = null;
 
-  constructor(ole: Ole, main: OleEntry) {
+  constructor(ole: Ole, main: OleEntry, breathe: () => Promise<void>) {
     this.ole = ole;
     this.main = main;
+    this.breathe = breathe;
   }
 
   /** The bytes of a stream, or its refusal; a source that did not give them ends the reading. */

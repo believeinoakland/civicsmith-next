@@ -39,7 +39,7 @@ export type Sides = {
   readonly sections: readonly number[];
   /** The drawings and the pictures' store; null where they could not be read. */
   readonly art: Art | null;
-  /** What stands at a drawing's mark in the body: whether it shows a picture; undefined for one not known. */
+  /** What stands at a drawing's mark in the body, a header or a footer: whether it shows a picture; undefined for one not known. */
   readonly pictureAt: (cp: number) => boolean | undefined;
 };
 
@@ -83,12 +83,12 @@ function ranges(streams: Streams, fib: Fib, count: number, cp: (n: number) => nu
 }
 
 async function commentsOf(streams: Streams, fib: Fib): Promise<readonly Side[]> {
-  const { old, codePage } = fib;
+  const { old, tablesPage } = fib;
   const marks = placesOf(await streams.table(fib, "commentMarks"), old ? 20 : 30);
   const text = placesOf(await streams.table(fib, "commentTexts"), 0);
   const owners = ownersOf(await streams.table(fib, "commentAuthors"), fib);
   const dates = await streams.table(fib, "commentDates");
-  const decoder = codePageDecoder(old ? codePage : 1200);
+  const decoder = codePageDecoder(old ? tablesPage : 1200);
   return ranges(streams, fib, text.count - 1, text.cp, fib.stories.comments).map((range, n): Side => {
     const mark = n < marks.count ? marks.record(n) : null;
     const bytes = mark === null ? new Uint8Array(0) : new Uint8Array(mark.buffer, mark.byteOffset, mark.byteLength);
@@ -109,14 +109,30 @@ async function commentsOf(streams: Streams, fib: Fib): Promise<readonly Side[]> 
 
 /** The headers and footers of a section, in the order their text stands. */
 const HEADERS = ["even header", "header", "even footer", "footer", "first header", "first footer"];
-/** The lines drawn above notes, which stand before them. */
-const SEPARATORS = 6;
+/** What stands before them: the line above the notes, the line above those that go on from the page before, and the
+ * words that say that they go on. A line is a mark and no text, unless its author wrote words for it. */
+const SEPARATORS: readonly { readonly kind: "footnote" | "endnote"; readonly name: string }[] = (
+  ["footnote", "endnote"] as const
+).flatMap((kind) =>
+  ["separator", "continuation separator", "continuation notice"].map((what) => ({ kind, name: `${kind} ${what}` })),
+);
 
-async function headersOf(streams: Streams, fib: Fib, sections: Uint8Array | null): Promise<readonly Side[]> {
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+async function headersOf(
+  streams: Streams,
+  fib: Fib,
+  sections: Uint8Array | null,
+): Promise<{ readonly headers: readonly Side[]; readonly separators: readonly Side[] }> {
   const text = placesOf(await streams.table(fib, "headerTexts"), 0);
   const ends = placesOf(sections, 12);
   const all = ranges(streams, fib, text.count - 1, text.cp, fib.stories.headers);
   const sides: Side[] = [];
+  const separators: Side[] = [];
+  const separator = (range: Range | undefined, which: number): void => {
+    const of = SEPARATORS[which];
+    if (range !== undefined && of !== undefined && range.to > range.from)
+      separators.push({ ...range, ...none, ...of, anchor: null });
+  };
   const add = (range: Range | undefined, section: number, which: number): void => {
     if (range === undefined || range.from === range.to) return;
     const word = HEADERS[which] ?? "header";
@@ -132,12 +148,16 @@ async function headersOf(streams: Streams, fib: Fib, sections: Uint8Array | null
   if (text.count === 0) {
     for (const range of all) sides.push({ ...range, ...none, kind: "header", name: "headers", anchor: null });
   } else if (!fib.old) {
-    for (let n = SEPARATORS; n < all.length; n++)
-      add(all[n], Math.floor((n - SEPARATORS) / HEADERS.length), (n - SEPARATORS) % HEADERS.length);
+    for (const [n, range] of all.entries()) {
+      const place = n - SEPARATORS.length;
+      if (place < 0) separator(range, n);
+      else add(range, Math.floor(place / HEADERS.length), place % HEADERS.length);
+    }
   } else {
     // Word 6 writes only those there are, and says which in the document's settings and in each section's.
     const settings = await streams.table(fib, "settings");
-    let n = bits(settings?.[1] ?? 0).length;
+    let n = 0;
+    for (const which of bits(settings?.[1] ?? 0)) separator(all[n++], which);
     for (let section = 0; section < ends.count; section++)
       for (const which of bits(await headerKinds(streams, ends.record(section).getUint32(2, true))))
         add(all[n++], section, which);
@@ -147,7 +167,8 @@ async function headersOf(streams: Streams, fib: Fib, sections: Uint8Array | null
     for (const range of left) sides.push({ ...range, ...none, kind: "header", name: "headers", anchor: null });
   }
   // Read in the order a page shows them: every header, then every footer.
-  return [...sides.filter((s) => s.kind === "header"), ...sides.filter((s) => s.kind === "footer")];
+  const headers = [...sides.filter((s) => s.kind === "header"), ...sides.filter((s) => s.kind === "footer")];
+  return { headers, separators };
 }
 
 const bits = (flags: number): number[] => HEADERS.flatMap((_, i) => ((flags >>> i) & 1 ? [i] : []));
@@ -185,7 +206,7 @@ export async function sidesOf(streams: Streams, fib: Fib): Promise<Sides> {
   const endnotes = await notesOf(streams, fib, "endnote", "endnoteMarks", "endnoteTexts", stories.endnotes);
   const comments = await commentsOf(streams, fib);
   const sectionTable = await streams.table(fib, "sections");
-  const headers = await headersOf(streams, fib, sectionTable);
+  const { headers, separators } = await headersOf(streams, fib, sectionTable);
   const ends = placesOf(sectionTable, 12);
 
   const bytes = await streams.table(fib, "drawings");
@@ -228,11 +249,11 @@ export async function sidesOf(streams: Streams, fib: Fib): Promise<Sides> {
     if (description !== null) described.push({ words: description, anchor, beside: headerOf(placed)?.name ?? null });
   }
 
-  const shapeAt = new Map([...inBody].map(([shape, cp]) => [cp, shape]));
+  const shapeAt = new Map([...inBody, ...inHeaders].map(([shape, cp]) => [cp, shape]));
   const shows = new Map((art?.shapes ?? []).map((s) => [s.id, s.picture]));
   return {
-    footnotes,
-    endnotes,
+    footnotes: [...footnotes, ...separators.filter((s) => s.kind === "footnote")],
+    endnotes: [...endnotes, ...separators.filter((s) => s.kind === "endnote")],
     comments,
     headers,
     boxes,

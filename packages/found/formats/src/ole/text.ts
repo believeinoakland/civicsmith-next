@@ -3,6 +3,7 @@
 import { type Decoder, decoder } from "../platform.ts";
 
 const LABELS: ReadonlyMap<number, string> = new Map([
+  [866, "ibm866"],
   [874, "windows-874"],
   [932, "shift_jis"],
   [936, "gbk"],
@@ -25,10 +26,28 @@ export function encodingOfCodePage(codePage: number): string | null {
   return LABELS.get(codePage) ?? null;
 }
 
-/** A decoder for a code page; windows-1252 for one the platform does not know. */
+/** Whether a code page the platform does not know writes the characters of ASCII as ASCII does: those of DOS, of the
+ * Macintosh, Korean's Johab and ASCII itself. */
+const holdsAscii = (codePage: number): boolean =>
+  (codePage >= 437 && codePage <= 869 && codePage !== 500) ||
+  (codePage > 10000 && codePage <= 10082) ||
+  codePage === 1361 ||
+  codePage === 20127;
+
+/** A decoder for a code page. In one the platform does not know, a character that cannot be told is the replacement
+ * character, and never a guess. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 export function codePageDecoder(codePage: number): Decoder {
   const known = encodingOfCodePage(codePage);
-  const made = (known === null ? null : decoder(known)) ?? decoder("windows-1252");
-  if (made === null) throw new Error("no decoder for windows-1252");
-  return made;
+  const made = known === null ? null : decoder(known);
+  if (made !== null) return made;
+  const ascii = holdsAscii(codePage);
+  return {
+    encoding: `code page ${codePage}`,
+    decode: (bytes = new Uint8Array(0)) =>
+      // Its bytes are first made ones that are no UTF-8, each of which is then one replacement character.
+      utf8.decode(bytes.map((b) => (ascii && b < 0x80 ? b : 0xff))),
+  };
 }
+const utf8 = decoder("utf-8") as Decoder;

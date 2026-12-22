@@ -59,3 +59,35 @@ Embedded objects (charts of that age are such) as `part-not-opened`; pictures; s
 2. `pkj8qz`: Word 6's macros are stated in `unread` alone; `active` has no code that fits them. *Recommend* a later unit that reads their names.
 3. `63h1kb`: a text over 67 million characters is refused though its file may be within 100 MB, as for DOCX. *Recommend* it follow `open-port.md`'s question 2.
 4. **For `readers3-open`:** in `src/docx/index.ts`, a document with no numbering part counts a paragraph that states list 0, which means none, as `list-numbers-unread`. *Recommend* that list 0 be asked before the numbering, as `src/doc/index.ts` does.
+
+## Fixes
+
+From the blind verification (`doc-verify.md`): 21 findings, 21 fixed; one part of V12 rejected. The published form itself could not be reached, so points of format were checked against three open readers' sources (LibreOffice, wv, Apache POI) read for facts only, and V6 and V7 by having LibreOffice open files made here.
+
+| Finding | | Why |
+|---|---|---|
+| V1 | fixed | A paragraph may lead to 4 long lists in all, each of at most 16,290 bytes (the format's own bound, from knowledge of it), one page's paragraphs to 256 KB; the host's yield is awaited at each. What is past that is stated as `part-malformed Data`. |
+| V2 | fixed | Words and shapes of drawings in the text count against the office limits, in units and structure alike. Drawings that together take more than twice their stream's bytes overlap, and are stated as damaged. A drawing of over about 120,000 shapes failed the reader (`reader-failed`); mended in `src/ole/art.ts`. |
+| V3 | fixed | The fields still in their code are kept apart, so each run of text asks one. |
+| V4 | fixed | Words after a field nothing ends keep their run's change and hiding, and go back to both. The code of a whole field inside it is no longer given as words. |
+| V5 | fixed | Such words are a paragraph in the row's last cell, and `part-malformed` is stated. |
+| V6 | fixed | Settled: two bytes a character of the code page, first byte in the higher half (LibreOffice and wv agree; LibreOffice reads the test's file the same). Where no East Asian page is known, `part-partly-decoded`. |
+| V7 | fixed | In order: the run's character set, its font's, its styles', then the head's (256 is the Macintosh's, by the format's description quoted in LibreOffice's header), then the language's. A symbol font's characters are counted in `symbols-unread`. |
+| V8 | fixed | `head.encoding` tells a Word 6 or 95 file's code page, `assumed` where only the language gave it. |
+| V9 | fixed | A code page not known is never read as another: what is not ASCII is `null` and `properties-unread` with `encoding-undetermined`; the other properties are still given. |
+| V10 | fixed | Each macro stream is held to `structural_part_bytes`, and all of them to a file's own limit; over it, `over-limit`. |
+| V11 | fixed | 0xF801 is in no list (Apache POI agrees); a higher number names the list of the opposite number. That second half is from knowledge of MS-DOC's `sprmPIlfo`: LibreOffice shows no number there. |
+| V12 | fixed, one part rejected | A bitmap or an unknown kind makes `images` null with why; kinds 1 to 7 are metafiles too. Rejected for kinds 94 and 99: they hold a file's name and no picture (LibreOffice), and the contract's `images` are those the container holds. |
+| V13 | fixed | `active` has a `macros` item with `macro-not-read`. Question 2 above is answered so; reading their names is still not done. |
+| V14 | fixed | Stated as `part-not-opened`. |
+| V15 | fixed | Words in the separators and notices are units of kind `footnote` or `endnote`, named for what they are. |
+| V16 | fixed | The headers' drawings are asked too. |
+| V17 | fixed | A style's own numbering is asked, through the styles it is based on. |
+| V18 | fixed | 0x6645 is read as 0x6646 (LibreOffice takes both). |
+| V19 | fixed | The chosen entry is read and given as the field's text; one that cannot be told, and Word 6's, are stated. |
+| V20 | fixed | A test for each of the above. |
+| V21 | fixed | Cited where a test proves a requirement; those that prove only a contract promise stay without. |
+
+**Contract changes** (wording only, no type changed; used by `found/reading`'s contract): `DocumentHead` (V8), `MacroUnreadCode` `macro-not-read` (V13), `UnreadCode` `properties-unread` (V9).
+
+**For the DOCX reader:** it still drops the words of note separators and notices, and says nothing of a form's drop-down list (V15, V19).

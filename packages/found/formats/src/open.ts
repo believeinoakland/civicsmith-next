@@ -206,7 +206,14 @@ async function openCompound(
     return mark;
   };
   return document(
-    { format, variant: opened.variant ?? null, title: opened.title, dialect: null, encoding: null, head: null },
+    {
+      format,
+      variant: opened.variant ?? null,
+      title: opened.title,
+      dialect: null,
+      encoding: opened.encoding ?? null,
+      head: null,
+    },
     { units: pagerOf(opened), structure: opened.structure },
     markOf,
   );

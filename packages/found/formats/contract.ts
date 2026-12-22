@@ -281,8 +281,8 @@ export type MacroUnreadCode =
   | VbaCode
   | VbaModuleCode
   | MemberRefusal["code"]
-  /** An OpenDocument Basic or script part: this package lists it and does not open it, so its modules, auto-run
-   * procedures and suspicious names are not looked for. */
+  /** An OpenDocument Basic or script part, or the macros of a Word 6 or 95 document: this package lists it and does not
+   * open it, so its modules, auto-run procedures and suspicious names are not looked for. */
   | "macro-not-read";
 
 /** A macro project or part that was found and not read: its part and why. */
@@ -662,7 +662,8 @@ export type UnreadCode =
   /** Links may be missing: a relationships part or a manifest could not be read, or the document holds more links than
    * `limit.office.retained_objects`, and then none of the part named is given. */
   | "links-unread"
-  /** The file's own properties could not be read. */
+  /** The file's own properties could not be read, or, with `detail` `encoding-undetermined`, those among them written in
+   * a code page this package does not read. */
   | "properties-unread"
   /** Cells whose text is undetermined; `count` is how many, and `detail` why the first is. */
   | "cells-undetermined";
@@ -764,7 +765,9 @@ export type TextEncodingRead = {
  * What is known of a document as it opens, before any unit is read: its format and variant; its title (a file's own
  * property, a web page's `<title>` or else its first heading, within its first window, at most 200 characters; `null`
  * for none); a delimited file's dialect as its first window gives it, no field read yet (the whole file's is in its
- * totals); how a text was decoded (`null` for a container, whose parts each state their own); and `head`, the
+ * totals); how a text was decoded (`null` for a container, whose parts each state their own; but for a `doc` of Word 6 or
+ * 95, whose text has one code page, assumed where the file gives only its language, and which a run's own font may set
+ * aside); and `head`, the
  * decoded text of a text format's first window with its markup, which a recognizer of web pages is given (`null` for a
  * container and a delimited file).
  */

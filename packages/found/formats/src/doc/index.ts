@@ -12,6 +12,7 @@ import type {
   DocumentRefusal,
   DocumentStructure,
   EnvelopeRead,
+  MacroUnread,
   Unread,
 } from "../../contract.ts";
 import { outsideLink } from "../office/links.ts";
@@ -43,7 +44,7 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
   const { ole } = file;
   const main = ole.find(MAIN_STREAM);
   if (main === null) return stop(malformed(MAIN_STREAM));
-  const streams = new Streams(ole, main);
+  const streams = new Streams(ole, main, () => file.breathe());
   const fib = fibOf(await streams.needed(main, 0, FIB_BYTES));
   if (fib === "older") return stop(refused("format-differs", "legacy-word"));
   if (fib.encrypted) return stop({ ok: false, code: "part-unreadable", part: MAIN_STREAM, detail: "member-encrypted" });
@@ -56,15 +57,16 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
       limit: readBounds.office.decoded_chars.standard,
       size: over.size,
     });
-  const text = await DocText.open(streams, fib);
   const styles = await DocStyles.read(streams, fib);
+  const text = await DocText.open(streams, fib, styles);
   const sides = await sidesOf(streams, fib);
   const summary = await readSummary(ole);
   if (!summary.ok) return stop(summary);
   if (ole.partial) streams.broken("directory");
   // A template's own second document, of the texts it keeps to insert, is not opened.
-  // Nor are Word 6's macros, which are in a form of their own.
-  if (fib.glossary || (fib.old && fib.at("oldMacros").length > 0))
+  // Nor are Word 6's macros, which are in a form of their own, or what its story of them holds.
+  const { macros } = fib.stories;
+  if (fib.glossary || hasOldMacros(fib) || macros.to > macros.from)
     streams.state(unread("part-not-opened", { part: MAIN_STREAM }));
   const doc = new Doc(file, streams, fib, text, styles, sides);
   // The tables are read as they are needed and what is wrong with them is gathered as they are, so two readings asked
@@ -80,11 +82,15 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
     ok: true,
     variant: fib.template ? "dot" : null,
     title: titleOf(summary.properties?.title ?? null),
+    encoding: fib.encoding,
     sections: doc.sections().map(({ bytes, read }) => ({ bytes, read: () => inTurn(read) })),
     unread: whole,
     structure: () => inTurn(() => doc.structure(summary.properties, whole)),
   };
 }
+
+/** Whether a file carries macros as Word 6 kept them. */
+const hasOldMacros = (fib: Fib): boolean => fib.old && fib.at("oldMacros").length > 0;
 
 type Read = { readonly story: Story; readonly paragraphs: readonly Paragraph[]; readonly unread: readonly Unread[] };
 
@@ -117,12 +123,9 @@ class Doc {
    * beginning, so a document read in pieces is refused where one read at once is. */
   private async read(range: Range, sections?: ReadonlySet<number>): Promise<Read> {
     const stated = this.streams.unread.length;
-    this.text.cut = false;
     const reader = new StoryReader(this.styles, new Gathered(), sections);
     const story = await reader.read(this.text, range, () => this.file.breathe());
-    const notes = this.settled(stated);
-    if (this.text.cut) notes.push(unread("markup-unterminated", { part: MAIN_STREAM }));
-    return { story, paragraphs: reader.paragraphs, unread: notes };
+    return { story, paragraphs: reader.paragraphs, unread: [...this.settled(stated), ...story.unread] };
   }
 
   /** Takes what was stated of the file's tables since there were `before` statements: it is said of what was read then,
@@ -220,7 +223,7 @@ class Doc {
       const named = hidden && endHidden ? null : this.styles.listOf(style, list, level);
       // The list of number 0 is none.
       const of = named?.list === "0" ? null : named;
-      const number = numbered ? null : of === null ? "" : (numbering?.next(of) ?? null);
+      const number = (numbered ?? this.styles.numbers(style)) ? null : of === null ? "" : (numbering?.next(of) ?? null);
       if (!isVisible(text)) continue;
       if (number === null) unnumbered++;
       // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
@@ -240,10 +243,12 @@ class Doc {
   // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
   private async sideSection(sides: readonly Side[]): Promise<SectionRead> {
     const { story: body } = await this.bodyKnown();
+    const stated = this.streams.unread.length;
     const elements: Element[] = [];
     const after: Element[] = [];
     const notes: Unread[] = [];
     const places = new PartPlaces();
+    const drawn = this.drawings();
     for (const side of sides) {
       const { name, kind, text, hidden, anchor, story, unread: here } = await this.side(side, body);
       const place = places.place(MAIN_STREAM, name);
@@ -256,7 +261,7 @@ class Doc {
             text: words,
             anchor,
           });
-      for (const { kind: of, words } of await this.inPictures(story))
+      for (const { kind: of, words } of await this.inPictures(story, drawn))
         after.push({
           kind: of,
           place: places.place(MAIN_STREAM, `${name} (${of === "text-box" ? "drawn text" : "picture"})`),
@@ -265,6 +270,7 @@ class Doc {
         });
       for (const one of here) notes.push(one);
     }
+    notes.push(...this.settled(stated));
     return { ok: true, elements: [...elements, ...after], unread: notes };
   }
 
@@ -284,17 +290,35 @@ class Doc {
     };
   }
 
-  /** The words that the pictures in a story's text draw, and what the file says of each, and where it stands. */
+  /** What one reading may take of the drawings in the text. */
+  private drawings(): Drawings {
+    // Each picture has bytes of its own, so together they take no more than the stream; a program's slip of some bytes
+    // is let pass. Those that take more point at one another's, and to read each would be to read one of them forever.
+    return { gathered: new Gathered(), bytes: 2 * (this.data()?.size ?? 0) };
+  }
+
+  /** The words that the pictures in a story's text draw, and what the file says of each, and where it stands. One that
+   * is damaged is stated. */
   private async inPictures(
     story: Story,
+    drawings: Drawings,
   ): Promise<readonly { readonly at: number; readonly kind: "text-box" | "picture-text"; readonly words: string }[]> {
     const found: { readonly at: number; readonly kind: "text-box" | "picture-text"; readonly words: string }[] = [];
-    for (const [offset, at] of story.pictures)
-      for (const { words, description } of (await this.inText(offset))?.shapes ?? []) {
+    for (const [offset, at] of story.pictures) {
+      const held = await this.inText(offset, drawings);
+      if (held === null) this.lostDrawing();
+      for (const { words, description } of held?.shapes ?? []) {
         if (words !== null) found.push({ at, kind: "text-box", words });
         if (description !== null) found.push({ at, kind: "picture-text", words: description });
       }
+    }
     return found;
+  }
+
+  private lostDrawing(): void {
+    if (this.data() === null)
+      this.streams.state(unread("part-unreadable", { part: DATA_STREAM, detail: "part-absent" }));
+    else this.streams.broken(this.fib.old ? MAIN_STREAM : DATA_STREAM);
   }
 
   /** What the body holds outside its running text: its deletions, the words its drawings draw, and what the file says of
@@ -302,6 +326,7 @@ class Doc {
   // canon:pzyr5w — Text from the envelope is never presented as the document's own text
   private async lastSection(): Promise<SectionRead> {
     const { story } = await this.bodyKnown();
+    const stated = this.streams.unread.length;
     const places = new PartPlaces();
     const deleted = story.changes.flatMap(({ change, at, text }): Element[] => {
       const para = paragraphAt(story.ends, at);
@@ -317,7 +342,7 @@ class Doc {
         anchor: this.bodyPlace(story, anchor),
       }),
     );
-    const pictured = (await this.inPictures(story)).map((p) => ({ ...p, anchor: p.at, beside: null }));
+    const pictured = (await this.inPictures(story, this.drawings())).map((p) => ({ ...p, anchor: p.at, beside: null }));
     const drawings = this.sides.described.map((d) => ({ ...d, kind: "picture-text" as const }));
     const described = [...pictured, ...drawings].map(({ kind, anchor, words, beside }): Element => {
       const at = this.bodyPlace(story, anchor);
@@ -326,7 +351,7 @@ class Doc {
       const what = kind === "text-box" ? "drawn text" : beside === null ? "picture" : "drawing";
       return { kind, place: places.place(MAIN_STREAM, `${name} (${what})`), text: words, anchor: at };
     });
-    return { ok: true, elements: [...deleted, ...drawn, ...described], unread: [] };
+    return { ok: true, elements: [...deleted, ...drawn, ...described], unread: this.settled(stated) };
   }
 
   // ---- what the document holds beside its text ----
@@ -441,9 +466,11 @@ class Doc {
         stored.delayed ? stored : { ...stored, at: offset + stored.at },
       );
     const data = this.data();
+    const drawings = this.drawings();
     for (const at of new Set(stories.flatMap((s) => [...s.pictures.keys()]))) {
-      const held = await this.inText(at);
-      if (held === null || data === null) {
+      const held = await this.inText(at, drawings);
+      if (held === null) this.lostDrawing();
+      if (held === null || held.unknown || data === null) {
         lost ??= data === null ? DATA_STREAM : pathOf(data);
         continue;
       }
@@ -465,32 +492,44 @@ class Doc {
     return this.fib.old ? this.streams.main : this.file.ole.find(DATA_STREAM);
   }
 
-  /** What stands at the place of a picture in the text: a drawing's shapes and pictures, or a bare metafile; null where
-   * it is damaged. */
-  private async inText(at: number): Promise<(Art & { readonly bare: Omit<Picture, "stream"> | null }) | null> {
+  /** What stands at the place of a picture in the text: a drawing's shapes and pictures, a bare metafile, or what is
+   * `unknown` here, a bitmap in no file's form among it; null where it is damaged. */
+  private async inText(at: number, drawings: Drawings): Promise<InText | null> {
     const data = this.data();
     if (data === null) return null;
     const read = async (offset: number, length: number): Promise<Uint8Array | null> => {
       const bytes = await this.streams.range(data, offset, length);
       return bytes instanceof Uint8Array ? bytes : null;
     };
-    const head = await read(at, 8);
+    const head = await read(at, PICTURE_BYTES);
     if (head === null || head.length < 8) return null;
     const v = new DataView(head.buffer, head.byteOffset, head.byteLength);
     const [length, before, kind] = [v.getUint32(0, true), v.getUint16(4, true), v.getUint16(6, true)];
     const [from, end] = [at + before, at + length];
     if (length < before || end > data.size) return null;
-    if (kind === METAFILE)
-      return {
-        shapes: [],
-        stored: [],
-        bare: from === end ? null : { at: from, length: end - from, kind: bareMetafile, unpacked: null, name: "" },
-      };
-    if (kind !== DRAWN && kind !== LINKED) return { shapes: [], stored: [], bare: null };
+    drawings.bytes -= length;
+    if (drawings.bytes < 0) return null;
+    await this.file.breathe();
+    const none = { shapes: [], stored: [], bare: null, unknown: false };
+    // One linked by its name alone is in another file.
+    if (from === end || NAMED.has(kind)) return none;
+    if (kind !== DRAWN && kind !== LINKED) {
+      const bitmap = before >= PICTURE_BYTES && ((head[BITMAP_AT] ?? 0) & BITMAP) !== 0;
+      if (bitmap || kind < 1 || kind > METAFILE) return { ...none, unknown: true };
+      return { ...none, bare: { at: from, length: end - from, kind: bareMetafile, unpacked: null, name: "" } };
+    }
     // The name of the file a picture is linked to stands before its drawing, behind its length.
     const name = kind === LINKED ? 1 + ((await read(from, 1))?.[0] ?? 0) : 0;
     const art = await artIn(read, from + name, end);
-    return art === null ? null : { ...art, bare: null };
+    if (art === null) return null;
+    // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+    const { gathered } = drawings;
+    for (const { words, description } of art.shapes) {
+      gathered.object();
+      gathered.text((words?.length ?? 0) + (description?.length ?? 0));
+    }
+    if (gathered.refusal !== null) stop(gathered.refusal);
+    return { ...none, ...art };
   }
 
   // canon:2c79mb — Every link is put in one of four partitions
@@ -550,23 +589,38 @@ class Doc {
 
   private async macros(): Promise<ActivePart | null> {
     const { ole } = this.file;
+    const none = (part: string) => ({ parts: [part], modules: [], autoRun: [], suspicious: [], events: [] });
+    if (hasOldMacros(this.fib))
+      return {
+        kind: "macros",
+        part: MAIN_STREAM,
+        macros: { ...none(MAIN_STREAM), unread: [{ part: MAIN_STREAM, code: "macro-not-read" }] },
+      };
     if (ole.find(MACROS) === null) return null;
+    const over: MacroUnread[] = [];
+    // Modules may name one stream many times over, and are read no further than a whole file's worth.
+    let left = readBounds.office.bytes.standard;
     const project = await readVbaStreams(MACROS, async (name) => {
       const stream = ole.find(`${MACROS}/VBA/${name}`);
       if (stream === null || stream.kind !== "stream") return null;
+      left -= stream.size;
+      if (stream.size > readBounds.office.structural_part_bytes.standard || left < 0) {
+        if (over.length === 0) over.push({ part: MACROS, code: "over-limit" });
+        return null;
+      }
+      await this.file.breathe();
       const read = await this.streams.range(stream, 0, stream.size);
       return read instanceof Uint8Array ? read : null;
     });
-    const none = { parts: [MACROS], modules: [], autoRun: [], suspicious: [], events: [] };
     const macros = project.ok
       ? {
-          ...none,
+          ...none(MACROS),
           modules: project.modules.flatMap((m) => (m.name === null ? [] : [m.name])),
           autoRun: project.autoRun,
           suspicious: project.suspicious,
-          unread: project.undetermined.map((u) => ({ part: MACROS, code: u.code })),
+          unread: [...over, ...project.undetermined.map((u) => ({ part: MACROS, code: u.code }))],
         }
-      : { ...none, unread: [{ part: MACROS, code: project.code }] };
+      : { ...none(MACROS), unread: over.length > 0 ? over : [{ part: MACROS, code: project.code }] };
     return { kind: "macros", part: MACROS, macros };
   }
 }
@@ -574,9 +628,19 @@ class Doc {
 /** Where, among the names of the files a document goes with, its template's is. */
 const TEMPLATE = 1;
 
-// What the head of a picture in the text says of what follows it: a metafile, a drawing, or a drawing after the name of
-// the file it is linked to.
+/** What one reading may still take of the drawings that stand in the text: what is kept of them, against the office
+ * limits, and the bytes they may be of. */
+type Drawings = { readonly gathered: Gathered; bytes: number };
+type InText = Art & { readonly bare: Omit<Picture, "stream"> | null; readonly unknown: boolean };
+
+// What the head of a picture in the text says of what follows it: a metafile by any of its ways to measure, this the
+// last of them; a drawing; a drawing after the name of the file it is linked to; or such a name alone.
 const METAFILE = 8;
+const NAMED: ReadonlySet<number> = new Set([94, 99]);
+// The bytes of the head asked for, and the one that says whether what follows is a bitmap.
+const PICTURE_BYTES = 46;
+const BITMAP_AT = 0x2c;
+const BITMAP = 0x20;
 const DRAWN = 0x64;
 const LINKED = 0x66;
 

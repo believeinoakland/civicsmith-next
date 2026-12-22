@@ -1,8 +1,11 @@
 // The head of a Word file: which Word wrote it, where its text's stories begin and end, and where each table is.
 //
 // Two forms are read. Word 97 and later keep two bytes or one a character and their tables in a stream of their own;
-// Word 6 and 95 keep one byte a character, in the code page of the document's language, and everything in one stream.
+// Word 6 and 95 keep everything in one stream and text in a code page, one byte a character, or two where the head says
+// so, as Word 95's East Asian forms do.
 
+import type { TextEncodingRead } from "../../contract.ts";
+import { encodingRead, pageOfHead } from "./charset.ts";
 import { MAIN_STREAM } from "./names.ts";
 import { malformed, stop } from "./stop.ts";
 
@@ -34,6 +37,7 @@ const TABLES = {
   headerTexts: [11, 0xb0],
   runPages: [12, 0xb8],
   paragraphPages: [13, 0xc0],
+  fonts: [15, 0xd0],
   bookmarkNames: [21, 0x100],
   bookmarkStarts: [22, 0x108],
   /** The macros of a Word 6 file, which later ones keep in a storage of their own. */
@@ -64,8 +68,13 @@ export type Fib = {
   readonly encrypted: boolean;
   /** Whether the file carries a second document, of the texts a template keeps to insert. */
   readonly glossary: boolean;
-  /** The code page of text kept one byte a character. */
+  /** The code page of a Word 6 file's text, and of the names and texts its tables hold. */
   readonly codePage: number;
+  readonly tablesPage: number;
+  /** How that text is decoded; null for a later file, which states it of each piece. */
+  readonly encoding: TextEncodingRead | null;
+  /** Whether a Word 6 file keeps each character of its text in two bytes. */
+  readonly extended: boolean;
   /** The stream its tables are in. */
   readonly tables: string;
   readonly stories: { readonly [S in StoryName]: Range };
@@ -83,33 +92,6 @@ export const FIB_BYTES = 0x9a + 8 * 183;
 
 /** What a file that is no Word file this reader knows is: Word before 6, or none. */
 export type NotRead = "older";
-
-// The code page Windows gives each language, by the language's number without its country. Every other is written in
-// windows-1252.
-const CODE_PAGES: ReadonlyMap<number, number> = new Map([
-  ...[0x05, 0x0e, 0x15, 0x18, 0x1a, 0x1b, 0x1c, 0x24].map((l): [number, number] => [l, 1250]),
-  ...[0x02, 0x19, 0x22, 0x23, 0x2f].map((l): [number, number] => [l, 1251]),
-  [0x08, 1253],
-  [0x1f, 1254],
-  [0x0d, 1255],
-  ...[0x01, 0x20, 0x29].map((l): [number, number] => [l, 1256]),
-  ...[0x25, 0x26, 0x27].map((l): [number, number] => [l, 1257]),
-  [0x2a, 1258],
-  [0x1e, 874],
-  [0x11, 932],
-  [0x12, 949],
-  [0x04, 936],
-]);
-const TRADITIONAL_CHINESE: ReadonlySet<number> = new Set([0x0404, 0x0c04, 0x1404]);
-// Serbian in its Latin letters shares its number with Croatian.
-const CYRILLIC_SERBIAN = 0x0c1a;
-
-/** The code page of a document's language. */
-function codePageOf(language: number): number {
-  if (TRADITIONAL_CHINESE.has(language)) return 950;
-  if (language === CYRILLIC_SERBIAN) return 1251;
-  return CODE_PAGES.get(language & 0x3ff) ?? 1252;
-}
 
 const OLDEST = 101;
 const FIRST_NEW = 106;
@@ -155,12 +137,17 @@ export function fibOf(head: Uint8Array): Fib | NotRead {
     first: v.getUint16(0x18a + n, true),
     count: v.getUint16(0x18e + n, true),
   });
+  const [language, charset] = [v.getUint16(6, true), v.getUint16(0x14, true)];
+  const codePage = old ? pageOfHead(charset, language) : 1252;
   return {
     old,
     template: (flags & 1) !== 0,
     encrypted: (flags & 0x100) !== 0,
     glossary: (flags & 1) !== 0 && v.getUint16(8, true) !== 0,
-    codePage: old ? codePageOf(v.getUint16(6, true)) : 1252,
+    codePage,
+    tablesPage: old ? pageOfHead(v.getUint16(0x16, true), language) : 1252,
+    encoding: old ? encodingRead(charset, codePage) : null,
+    extended: old && (flags & 0x1000) !== 0,
     tables: old ? MAIN_STREAM : (flags & 0x200) !== 0 ? "1Table" : "0Table",
     stories,
     textAt: v.getUint32(0x18, true),

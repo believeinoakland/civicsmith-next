@@ -14,6 +14,7 @@ import type {
   DocumentStructure,
   DocumentTotals,
   PieceBudget,
+  TextEncodingRead,
   UnitsPiece,
   Unread,
 } from "../contract.ts";
@@ -66,12 +67,14 @@ export interface Section {
   read(): Promise<SectionRead | DocumentRefusal>;
 }
 
-/** An office file opened: its variant, where its reader and not its container tells it, its title, its sections in the order their text is given, what of the whole file is known at
- * once to be unread, and what it holds beside its text. */
+/** An office file opened: its variant, where its reader and not its container tells it, its title, how its text is
+ * decoded where its parts do not state it, its sections in the order their text is given, what of the whole file is known
+ * at once to be unread, and what it holds beside its text. */
 export interface OfficeOpened {
   readonly ok: true;
   readonly variant?: string | null;
   readonly title: string | null;
+  readonly encoding?: TextEncodingRead | null;
   readonly sections: readonly Section[];
   readonly unread: readonly Unread[];
   structure(): Promise<DocumentStructure | DocumentRefusal>;

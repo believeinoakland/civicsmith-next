@@ -37,6 +37,7 @@ const TABLES = {
   headerTexts: [11, 0xb0],
   runPages: [12, 0xb8],
   paragraphPages: [13, 0xc0],
+  fonts: [15, 0xd0],
   bookmarkNames: [21, 0x100],
   bookmarkStarts: [22, 0x108],
   oldMacros: [26, 0x128],
@@ -69,7 +70,15 @@ export type DocSpec = {
   /** Lists of changes the pieces may name. */
   readonly lists?: readonly (readonly number[])[];
   /** Word 6's form: a byte a character, as `encode` gives them. */
-  readonly old?: { readonly language: number; readonly encode?: (text: string) => number[]; readonly pieces?: boolean };
+  readonly old?: {
+    readonly language: number;
+    readonly encode?: (text: string) => number[];
+    readonly pieces?: boolean;
+    /** The character set the head states of the text. */
+    readonly charset?: number;
+    /** Two bytes a character, as `encode` gives them. */
+    readonly extended?: boolean;
+  };
   /** What stands after the table of lists and is no part of its length: their levels. */
   readonly levels?: readonly number[];
   readonly flags?: number;
@@ -90,6 +99,12 @@ export const texts = (...all: readonly string[]): number[] => [
   ...u16(0xffff, all.length, 0),
   ...all.flatMap((t) => [...u16(t.length), ...wide(t)]),
 ];
+
+/** The fonts of a Word 6 file, by their character sets. */
+export const fonts = (...charsets: number[]): number[] => {
+  const all = charsets.flatMap((set, i) => [7, 4, ...u16(400), set, 0, 0x41 + i, 0]);
+  return [...u16(all.length + 2), ...all];
+};
 
 /** A style: the number Word gives its own, its kind (1 for paragraphs, 2 for characters), the one it is based on, its
  * name, its paragraphs' properties and its runs'. */
@@ -169,7 +184,7 @@ export function doc(spec: DocSpec): DocFile {
     for (const b of bytes) body.push(b);
     if (body.length % 2 === 1) body.push(0);
   }
-  const unit = (narrow: boolean | undefined): number => (old || narrow ? 1 : 2);
+  const unit = (narrow: boolean | undefined): number => (old?.extended ? 2 : old || narrow ? 1 : 2);
   const spread = (marks: readonly Mark[]): Mark[] =>
     placed
       .flatMap((piece) =>
@@ -261,7 +276,12 @@ export function doc(spec: DocSpec): DocFile {
   head.setUint16(0, old ? 0xa5dc : 0xa5ec, true);
   head.setUint16(2, spec.version ?? (old ? 101 : 193), true);
   head.setUint16(6, old?.language ?? 0x0409, true);
-  head.setUint16(0x0a, flags | (old ? 0 : 0x0200 | 0x1000) | (pieces.length > 1 ? 4 : 0), true);
+  head.setUint16(
+    0x0a,
+    flags | (old ? 0 : 0x0200) | (old && !old.extended ? 0 : 0x1000) | (pieces.length > 1 ? 4 : 0),
+    true,
+  );
+  head.setUint16(0x14, old?.charset ?? 0, true);
   head.setUint32(0x18, textAt, true);
   head.setUint32(0x1c, textAt + body.length, true);
   if (!old) {

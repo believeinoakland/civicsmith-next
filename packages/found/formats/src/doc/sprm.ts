@@ -13,6 +13,11 @@ export const SPRM = {
   special: 0x0855,
   embedded: 0x0856,
   characterStyle: 0x4a30,
+  /** The font of a run, by its place in the file's list of them, and the font of its East Asian characters. */
+  font: 0x4a4f,
+  eastFont: 0x4a50,
+  /** The character set of a run where it is not its font's. */
+  charset: 0xea08,
   insertedBy: 0x4804,
   deletedBy: 0x4863,
   insertedAt: 0x6805,
@@ -32,6 +37,8 @@ export const SPRM = {
   /** Word 6's own way to number a paragraph, which later ones keep beside theirs. */
   numbered: 0x2601,
   longParagraph: 0x6646,
+  /** The code the first files of Word 97's form give the same change. */
+  longParagraphOnce: 0x6645,
   longRow: 0x646b,
   row: 0xd608,
   mergeAcross: 0x5624,
@@ -91,17 +98,29 @@ const OLD_CODES: ReadonlyMap<number, number> = new Map([
   [69, SPRM.insertedBy],
   [70, SPRM.insertedAt],
   [71, SPRM.data],
+  [73, SPRM.charset],
   [74, SPRM.symbol],
   [75, SPRM.object],
   [80, SPRM.characterStyle],
   [83, SPRM.plain],
   [92, SPRM.hidden],
+  [93, SPRM.font],
+  [112, SPRM.eastFont],
   [117, SPRM.special],
   [118, SPRM.embedded],
   [153, SPRM.headerKinds],
   [190, SPRM.row],
   [197, SPRM.mergeAcross],
 ]);
+
+/** Whether Word 6's own way to number a paragraph gives it a number: 0 is none and 11 a bullet, which says none. */
+export const isNumber = (stated: number): boolean => stated !== 0 && stated !== 11;
+
+/** The number of the list a paragraph's change names, 0 for none. One below zero names the list of the opposite number,
+ * its paragraph keeping an indent of its own; the last such, of a list no file can hold, is none. */
+export const listOfChange = (stated: number): number =>
+  stated === NO_LIST ? 0 : stated > NO_LIST ? 0x1_0000 - stated : stated;
+const NO_LIST = 0xf801;
 
 /** The change a piece's own short form names, or null for one not read. */
 export const codeOfShort = (code: number): number | null => OLD_CODES.get(code) ?? null;

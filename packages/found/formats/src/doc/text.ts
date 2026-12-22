@@ -4,13 +4,16 @@
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { Unread } from "../../contract.ts";
-import { codePageDecoder } from "../ole/text.ts";
-import { decoder } from "../platform.ts";
+import { type Decoder, decoder } from "../platform.ts";
+import { unread } from "../units.ts";
+import { extended, isEastAsian, narrow, pageOfCharset, SYMBOLS } from "./charset.ts";
 import type { Fib, Range } from "./fib.ts";
+import { chosenEntry } from "./form.ts";
 import { DATA_STREAM, MAIN_STREAM } from "./names.ts";
-import { codeOfShort, SPRM, sprmsOf } from "./sprm.ts";
+import { codeOfShort, isNumber, listOfChange, SPRM, type Sprm, sprmsOf } from "./sprm.ts";
 import { malformed, stop } from "./stop.ts";
 import { neededTable, placesOf, type Streams } from "./streams.ts";
+import type { DocStyles } from "./styles.ts";
 import { mergeIn, type RowDefinition, rowOf } from "./tables.ts";
 
 /** What is asked of a run's properties. */
@@ -33,6 +36,13 @@ export type Run = {
   data: boolean;
   /** The character a symbol's font code names. */
   symbol: number | null;
+  /** In a Word 6 file, its font and that of its East Asian characters, by their places in the file's list, and its own
+   * character set. */
+  font: number | null;
+  eastFont: number | null;
+  charset: number | null;
+  /** Its characters are those of a font of symbols, and no text. */
+  symbols: boolean;
 };
 
 /** What is asked of a paragraph's properties. */
@@ -42,8 +52,8 @@ export type Marked = {
   /** The list it states itself to be in, by its number from one, 0 for none, and its level there. */
   list: number | null;
   level: number | null;
-  /** Whether Word 6 numbers it. */
-  numbered: boolean;
+  /** Whether Word 6 numbers it, null where it says nothing itself. */
+  numbered: boolean | null;
   /** How many tables it stands in. */
   depth: number;
   cellEnd: boolean;
@@ -54,16 +64,14 @@ export type Marked = {
 /** Characters that follow one another in the document and share a run: `text` has one for each place from `cp`. */
 export type Stretch = { readonly cp: number; readonly text: string; readonly run: Run };
 
-/** The value put for the second place of a character that takes two in the file's code page. */
-export const NO_CHARACTER = "\uffff";
-
 type Piece = {
   readonly from: number;
   readonly to: number;
   readonly at: number;
   readonly wide: boolean;
-  /** Changes this piece alone makes to its runs' and its paragraphs' properties. */
+  /** Changes this piece alone makes to its runs' and its paragraphs' properties, and those that settle a run's. */
   readonly changes: Uint8Array | null;
+  readonly ofRuns: readonly Sprm[];
   readonly short: { readonly code: number; readonly value: number } | null;
 };
 
@@ -81,6 +89,10 @@ const plain = (): Run => ({
   object: false,
   data: false,
   symbol: null,
+  font: null,
+  eastFont: null,
+  charset: null,
+  symbols: false,
 });
 
 const viewOf = (b: Uint8Array): DataView => new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -182,9 +194,17 @@ export class DocText {
   private readonly starts: readonly number[];
   private readonly runs: PropertyPages<Uint8Array | null>;
   private readonly paragraphs: PropertyPages<Marked>;
-  private readonly decode: (bytes: Uint8Array, last: boolean) => string;
+  private readonly styles: DocStyles;
+  /** The character set of each font a Word 6 file lists. */
+  private readonly charsets: readonly number[];
+  /** The first East Asian code page those fonts name, null for none. */
+  private readonly eastern: number | null;
+  private readonly decoders = new Map<string, OfRun>();
   /** Whether the text runs past what the file holds of it. */
-  cut = false;
+  private cut = false;
+  /** The characters read, and those of them put for bytes that are none in their code page. */
+  private characters = 0;
+  private replaced = 0;
 
   private constructor(
     streams: Streams,
@@ -192,6 +212,8 @@ export class DocText {
     pieces: readonly Piece[],
     runs: PropertyPages<Uint8Array | null>,
     paragraphs: PropertyPages<Marked>,
+    styles: DocStyles,
+    charsets: readonly number[],
   ) {
     this.streams = streams;
     this.fib = fib;
@@ -199,10 +221,12 @@ export class DocText {
     this.starts = pieces.map((p) => p.from);
     this.runs = runs;
     this.paragraphs = paragraphs;
-    this.decode = narrow(fib.codePage);
+    this.styles = styles;
+    this.charsets = charsets;
+    this.eastern = charsets.map(pageOfCharset).find((page) => page !== null && isEastAsian(page)) ?? null;
   }
 
-  static async open(streams: Streams, fib: Fib): Promise<DocText> {
+  static async open(streams: Streams, fib: Fib, styles: DocStyles): Promise<DocText> {
     const { old } = fib;
     const runs = await pagesOf(streams, fib, "runs");
     const paragraphs = await pagesOf(streams, fib, "paragraphs");
@@ -228,10 +252,13 @@ export class DocText {
           return page.slice(from + 1, from + 1 + length);
         });
         const entries: Entry<Marked>[] = [];
+        const room = { bytes: PAGE_LISTS };
         for (const { from, to, value } of lists)
-          entries.push({ from, to, value: await markedOf(streams, value ?? new Uint8Array(0), old) });
+          entries.push({ from, to, value: await markedOf(streams, value ?? new Uint8Array(0), old, room) });
         return entries;
       }),
+      styles,
+      old ? charsetsOf(await streams.table(fib, "fonts")) : [],
     );
   }
 
@@ -247,8 +274,16 @@ export class DocText {
     return from === to || to <= (this.pieces.at(-1)?.to ?? 0);
   }
 
-  /** Gives the characters of a range in order, in stretches, awaiting `breathe` between windows. */
-  async read(range: Range, breathe: () => Promise<void>, take: (stretch: Stretch) => Promise<void>): Promise<void> {
+  /** Gives the characters of a range in order, in stretches, awaiting `breathe` between windows; then states what of
+   * them could not be read. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  async read(
+    range: Range,
+    breathe: () => Promise<void>,
+    take: (stretch: Stretch) => Promise<void>,
+  ): Promise<readonly Unread[]> {
+    this.cut = false;
+    this.characters = this.replaced = 0;
     if (!this.reaches(range)) this.cut = true;
     for (let k = Math.max(0, lastAtOrBefore(this.starts, range.from)); k < this.pieces.length; k++) {
       const piece = this.pieces[k];
@@ -259,20 +294,44 @@ export class DocText {
         const offset = piece.at + (cp - piece.from) * unit;
         const want = Math.min(WINDOW, end - cp);
         const bytes = await this.streams.range(this.streams.main, offset, want * unit);
-        const text = !(bytes instanceof Uint8Array)
-          ? ""
-          : piece.wide
-            ? wide(bytes)
-            : this.decode(bytes, cp + want === end);
-        await this.stretches(piece, cp, offset, unit, text, take);
+        const given = bytes instanceof Uint8Array ? bytes : new Uint8Array(0);
+        const text = this.fib.old ? null : piece.wide ? wide(given) : cp1252.decode(given);
+        const taken = await this.stretches(piece, cp, offset, given, text, cp + want === end, take);
         await breathe();
-        cp += text.length;
-        if (text.length === 0 || (bytes instanceof Uint8Array && bytes.length < want * unit)) {
+        cp += taken;
+        if (taken === 0 || given.length < want * unit) {
           this.cut = true;
           break;
         }
       }
     }
+    const notes: Unread[] = [];
+    if (this.replaced > this.characters * PARTLY)
+      notes.push(unread("part-partly-decoded", { part: MAIN_STREAM, count: this.replaced }));
+    if (this.cut) notes.push(unread("markup-unterminated", { part: MAIN_STREAM }));
+    return notes;
+  }
+
+  /** States that a part of the file is not what its format allows. */
+  broken(part: string): void {
+    this.streams.broken(part);
+  }
+
+  /** What the drop-down list of a form shows, by where the data stream keeps it; empty for one that could not be told,
+   * which is stated. */
+  async chosen(at: number | null): Promise<string> {
+    if (this.fib.old) {
+      this.streams.state(unread("part-not-opened", { part: MAIN_STREAM }));
+      return "";
+    }
+    const data = this.streams.ole.find(DATA_STREAM);
+    const read = async (offset: number, length: number): Promise<Uint8Array | null> => {
+      const bytes = data === null ? null : await this.streams.range(data, offset, length);
+      return bytes instanceof Uint8Array ? bytes : null;
+    };
+    const entry = at === null ? null : await chosenEntry(read, at);
+    if (entry === null) this.streams.broken(DATA_STREAM);
+    return entry ?? "";
   }
 
   /** The properties of the paragraph that the mark at a place ends. */
@@ -283,30 +342,110 @@ export class DocText {
     const { value } = await this.paragraphs.at(piece.at + (cp - piece.from) * (piece.wide ? 2 : 1));
     if (piece.changes === null && piece.short === null) return value ?? none;
     const marked = { ...(value ?? none) };
-    if (piece.changes !== null) await change(this.streams, marked, piece.changes, this.fib.old);
-    if (piece.short !== null) await change(this.streams, marked, shortList(piece.short), false);
+    const room = { bytes: PAGE_LISTS };
+    if (piece.changes !== null) await change(this.streams, marked, piece.changes, this.fib.old, room);
+    if (piece.short !== null) await change(this.streams, marked, shortList(piece.short), false, room);
     return marked;
   }
 
+  /** Gives the characters of a window by their runs, and answers how many it gave. `text` is the window's, null where
+   * each run has a code page of its own; `last` says that no more of the piece follows. */
   private async stretches(
     piece: Piece,
     cp: number,
     offset: number,
-    unit: number,
-    text: string,
+    bytes: Uint8Array,
+    text: string | null,
+    last: boolean,
     take: (stretch: Stretch) => Promise<void>,
-  ): Promise<void> {
-    for (let i = 0; i < text.length; ) {
+  ): Promise<number> {
+    const unit = piece.wide ? 2 : 1;
+    const count = text?.length ?? Math.floor(bytes.length / unit);
+    let i = 0;
+    while (i < count) {
       const { to, value } = await this.runs.at(offset + i * unit);
-      const next = Math.min(text.length, Math.max(i + 1, Math.ceil((to - offset) / unit)));
+      let next = Math.min(count, Math.max(i + 1, Math.ceil((to - offset) / unit)));
       const run = plain();
-      if (value !== null) applyRun(run, value, this.fib.old);
-      if (piece.changes !== null) applyRun(run, piece.changes, this.fib.old);
-      if (piece.short !== null) applyRun(run, shortList(piece.short), false);
-      await take({ cp: cp + i, text: text.slice(i, next), run });
-      i = next;
+      if (value !== null) applyRun(run, value, sprmsOf(value, this.fib.old));
+      if (piece.changes !== null) applyRun(run, piece.changes, piece.ofRuns);
+      if (piece.short !== null) {
+        const list = shortList(piece.short);
+        applyRun(run, list, sprmsOf(list, false));
+      }
+      let words: string;
+      if (text !== null) words = text.slice(i, next);
+      else {
+        let style: number | null = null;
+        // A paragraph's style may name the font of its runs, so a run is then read a paragraph at a time.
+        if (this.charsets.length > 0) {
+          const from = offset + i * unit;
+          next = Math.min(next, Math.max(i + 1, Math.ceil(((await this.paragraphs.at(from)).to - offset) / unit)));
+          style = (await this.paragraphAt(cp + i)).style;
+        }
+        words = this.decoded(run, style, bytes.subarray(i * unit, next * unit), last || next < count);
+        this.characters += words.length;
+        for (let k = words.indexOf("\ufffd"); k >= 0; k = words.indexOf("\ufffd", k + 1)) this.replaced++;
+      }
+      await take({ cp: cp + i, text: words, run });
+      i += words.length;
+      // The first half of a character whose other half is in the next window is read again with it.
+      if (words.length < next - (i - words.length)) break;
     }
+    return i;
   }
+
+  /** The text of a run in a Word 6 file, in the code page of its own character set, its font's or those of its styles,
+   * else in the document's. */
+  // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+  private decoded(run: Run, paragraph: number | null, bytes: Uint8Array, last: boolean): string {
+    const key = `${run.charset} ${run.font} ${run.eastFont} ${run.style} ${paragraph}`;
+    let way = this.decoders.get(key);
+    if (way === undefined) {
+      way = this.wayOf(run, paragraph);
+      if (this.decoders.size === DECODERS) this.decoders.clear();
+      this.decoders.set(key, way);
+    }
+    run.symbols = way.symbols;
+    return way.decode(bytes, last);
+  }
+
+  private wayOf(run: Run, paragraph: number | null): OfRun {
+    const { charsets, fib, styles } = this;
+    const of = (font: number | null): number | null => (font === null ? null : (charsets[font] ?? null));
+    const stated = [
+      run.charset,
+      of(run.font),
+      ...[run.style, paragraph].flatMap((style) => {
+        const own = styles.fontOf(style);
+        return [own.charset, of(own.font)];
+      }),
+      of(styles.font),
+    ].filter((one) => one !== null);
+    const pages = stated.map(pageOfCharset).filter((one) => one !== null);
+    const one = pages[0] ?? fib.codePage;
+    const east = pageOfCharset(of(run.eastFont) ?? 0);
+    const two = [east, one, fib.codePage, ...pages].find((page) => page !== null && isEastAsian(page)) ?? this.eastern;
+    return { symbols: stated[0] === SYMBOLS, decode: fib.extended ? extended({ one, two }) : narrow(one) };
+  }
+}
+
+/** How the text of a run is read, and whether it is of symbols alone. */
+type OfRun = { readonly symbols: boolean; readonly decode: (bytes: Uint8Array, last: boolean) => string };
+
+/** The ways of reading a run that are kept. */
+const DECODERS = 256;
+/** The share of a text's characters that are none in their code page, above which it is said to be read in part. */
+const PARTLY = 0.005;
+
+const cp1252 = decoder("windows-1252") as Decoder;
+
+/** The character set of each font in a Word 6 file's list. */
+function charsetsOf(b: Uint8Array | null): readonly number[] {
+  const sets: number[] = [];
+  // The list states its own bytes first; each font states its bytes less one, and its character set in the fifth.
+  if (b !== null) for (let at = 2; at + 4 < b.length; at += (b[at] ?? 0) + 1) sets.push(b[at + 4] ?? 0);
+  // Where none says more than the head does, none need be asked.
+  return sets.some((set) => set === SYMBOLS || pageOfCharset(set) !== null) ? sets : [];
 }
 
 /** A piece's one change, written as a list of Word 97's. */
@@ -327,36 +466,22 @@ function wide(bytes: Uint8Array): string {
   return out;
 }
 
-/** Characters kept a byte each, or, in a code page of an East Asian language, some of them two. Every byte is one place:
- * the second of a character's two is given as no character. What `decode` leaves of its bytes begins a character. */
-function narrow(codePage: number): (bytes: Uint8Array, last: boolean) => string {
-  const text = codePageDecoder(codePage);
-  if (![932, 936, 949, 950].includes(codePage)) return (bytes) => text.decode(bytes);
-  const leads = (b: number): boolean => b >= 0x81 && b !== 0xff && !(codePage === 932 && b >= 0xa0 && b < 0xe0);
-  return (bytes, last) => {
-    const parts: string[] = [];
-    let from = 0;
-    let i = 0;
-    for (; i < bytes.length; i++) {
-      if (!leads(bytes[i] ?? 0)) continue;
-      if (i + 1 >= bytes.length && !last) break;
-      if (i > from) parts.push(text.decode(bytes.subarray(from, i)));
-      const two = text.decode(bytes.subarray(i, i + 2));
-      parts.push(
-        i + 1 < bytes.length ? two.charAt(0) + (two.length > 1 ? two.charAt(1) : NO_CHARACTER) : two.charAt(0),
-      );
-      from = ++i + 1;
-    }
-    if (i > from) parts.push(text.decode(bytes.subarray(from, i)));
-    return parts.join("");
-  };
-}
-
 const u16 = (b: Uint8Array, at: number): number => (b[at] ?? 0) | ((b[at + 1] ?? 0) << 8);
 const u32 = (b: Uint8Array, at: number): number => (u16(b, at) | (u16(b, at + 2) << 16)) >>> 0;
 
-function applyRun(run: Run, list: Uint8Array, old: boolean): void {
-  for (const { code, at, size } of sprmsOf(list, old)) {
+/** The changes of a list that settle a run's properties: the last of each kind, in their order. A piece's list may be
+ * long, and is asked for every run. */
+function settling(list: Uint8Array, old: boolean): readonly Sprm[] {
+  const last = new Map<number, Sprm>();
+  for (const sprm of sprmsOf(list, old)) {
+    last.delete(sprm.code);
+    last.set(sprm.code, sprm);
+  }
+  return [...last.values()];
+}
+
+function applyRun(run: Run, list: Uint8Array, changes: Iterable<Sprm>): void {
+  for (const { code, at, size } of changes) {
     const on = (list[at] ?? 0) !== 0;
     switch (code) {
       case SPRM.deleted:
@@ -384,7 +509,16 @@ function applyRun(run: Run, list: Uint8Array, old: boolean): void {
         run.style = u16(list, at);
         break;
       case SPRM.plain:
-        run.hidden = null;
+        run.hidden = run.font = run.eastFont = run.charset = null;
+        break;
+      case SPRM.font:
+        run.font = u16(list, at);
+        break;
+      case SPRM.eastFont:
+        run.eastFont = size < 2 ? null : u16(list, at);
+        break;
+      case SPRM.charset:
+        run.charset = on ? (list[at + 1] ?? 0) : null;
         break;
       case SPRM.special:
         run.special = on;
@@ -416,23 +550,36 @@ const unmarked = (style: number): Marked => ({
   outline: null,
   list: null,
   level: null,
-  numbered: false,
+  numbered: null,
   depth: 0,
   cellEnd: false,
   rowEnd: false,
   row: null,
 });
 
-async function markedOf(streams: Streams, list: Uint8Array, old: boolean): Promise<Marked> {
+/** The bytes of lists kept outside their page that may still be read for what is in hand. */
+type Room = { bytes: number };
+
+async function markedOf(streams: Streams, list: Uint8Array, old: boolean, room: Room): Promise<Marked> {
   const marked = unmarked(u16(list, 0));
-  await change(streams, marked, list.subarray(2), old);
+  await change(streams, marked, list.subarray(2), old, room);
   return marked;
 }
 
-/** The most lists of changes one list may lead to, one after another. */
-const HOPS = 4;
+/** The most lists of changes one list may lead to in all, and the most bytes of one. */
+const LISTS = 4;
+const LIST_BYTES = 0x3fa2;
+/** The most bytes of such lists the paragraphs of one page may lead to; the longest rows a page can hold need less. */
+const PAGE_LISTS = 256 * 1024;
 
-async function change(streams: Streams, marked: Marked, list: Uint8Array, old: boolean, hops = 0): Promise<void> {
+async function change(
+  streams: Streams,
+  marked: Marked,
+  list: Uint8Array,
+  old: boolean,
+  room: Room,
+  left = { lists: LISTS },
+): Promise<void> {
   for (const sprm of sprmsOf(list, old)) {
     const { code, at, size } = sprm;
     const on = (list[at] ?? 0) !== 0;
@@ -444,14 +591,13 @@ async function change(streams: Streams, marked: Marked, list: Uint8Array, old: b
         marked.outline = (list[at] ?? 9) <= 9 ? (list[at] ?? 9) : null;
         break;
       case SPRM.list:
-        marked.list = u16(list, at);
+        marked.list = listOfChange(u16(list, at));
         break;
       case SPRM.listLevel:
         marked.level = list[at] ?? 0;
         break;
       case SPRM.numbered:
-        // 11 is a bullet, which says no number.
-        marked.numbered = old && on && list[at] !== 11;
+        if (old) marked.numbered = isNumber(list[at] ?? 0);
         break;
       case SPRM.inTable:
         marked.depth = on ? Math.max(1, marked.depth) : 0;
@@ -477,10 +623,11 @@ async function change(streams: Streams, marked: Marked, list: Uint8Array, old: b
         if (marked.row !== null) mergeIn(marked.row, list, sprm);
         break;
       case SPRM.longParagraph:
+      case SPRM.longParagraphOnce:
       case SPRM.longRow: {
-        const long = hops < HOPS ? await longList(streams, u32(list, at)) : null;
+        const long = left.lists-- > 0 ? await longList(streams, u32(list, at), room) : null;
         if (long === null) streams.broken(DATA_STREAM);
-        else await change(streams, marked, long, old, hops + 1);
+        else await change(streams, marked, long, old, room, left);
         break;
       }
       default:
@@ -493,13 +640,17 @@ const DEEPEST = 64;
 const depthOf = (stated: number): number => Math.min(DEEPEST, Math.max(0, stated));
 
 /** A list of changes too long for its page, which the data stream holds behind its length. */
-async function longList(streams: Streams, at: number): Promise<Uint8Array | null> {
+async function longList(streams: Streams, at: number, room: Room): Promise<Uint8Array | null> {
   const stream = streams.ole.find(DATA_STREAM);
   if (stream === null || at + 2 > stream.size) return null;
   const head = await streams.range(stream, at, 2);
   if (!(head instanceof Uint8Array) || head.length < 2) return null;
-  const list = await streams.range(stream, at + 2, u16(head, 0));
-  return list instanceof Uint8Array && list.length === u16(head, 0) ? list : null;
+  const length = u16(head, 0);
+  if (length > LIST_BYTES || length > room.bytes) return null;
+  room.bytes -= length;
+  const list = await streams.range(stream, at + 2, length);
+  await streams.breathe();
+  return list instanceof Uint8Array && list.length === length ? list : null;
 }
 
 /** The entries of a page of properties: the places in the file each begins at, then for each a few bytes, the first of
@@ -554,13 +705,14 @@ async function piecesOf(streams: Streams, fib: Fib): Promise<readonly Piece[]> {
   const { old, textAt } = fib;
   const length = Math.max(...Object.values(fib.stories).map((s) => s.to));
   if (old && fib.at("pieces").length === 0)
-    return [{ from: 0, to: length, at: textAt, wide: false, changes: null, short: null }];
+    return [{ from: 0, to: length, at: textAt, wide: fib.extended, changes: null, ofRuns: [], short: null }];
   const b = await neededTable(streams, fib, "pieces");
-  const lists: Uint8Array[] = [];
+  const lists: { readonly changes: Uint8Array; readonly ofRuns: readonly Sprm[] }[] = [];
   let at = 0;
   while (b[at] === 1) {
     const size = u16(b, at + 1);
-    lists.push(b.subarray(at + 3, at + 3 + size));
+    const changes = b.subarray(at + 3, at + 3 + size);
+    lists.push({ changes, ofRuns: settling(changes, old) });
     at += 3 + size;
   }
   const size = u32(b, at + 1);
@@ -576,12 +728,14 @@ async function piecesOf(streams: Streams, fib: Fib): Promise<readonly Piece[]> {
     const narrowed = !old && (where & 0x40000000) !== 0;
     const property = v.getUint16(6, true);
     const short = codeOfShort((property >>> 1) & 0x7f);
+    const named = (property & 1) !== 0 ? lists[property >>> 1] : undefined;
     pieces.push({
       from,
       to,
       at: narrowed ? (where & 0x3fffffff) >>> 1 : where & 0x3fffffff,
-      wide: !old && !narrowed,
-      changes: (property & 1) !== 0 ? (lists[property >>> 1] ?? null) : null,
+      wide: old ? fib.extended : !narrowed,
+      changes: named?.changes ?? null,
+      ofRuns: named?.ofRuns ?? [],
       short: (property & 1) === 0 && property !== 0 && short !== null ? { code: short, value: property >>> 8 } : null,
     });
   }

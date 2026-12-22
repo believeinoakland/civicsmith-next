@@ -4,7 +4,7 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentProperties, DocumentRefusal, Unread } from "../../contract.ts";
 import { unread } from "../units.ts";
 import type { Ole } from "./index.ts";
-import { codePageDecoder } from "./text.ts";
+import { codePageDecoder, encodingOfCodePage } from "./text.ts";
 
 /** The stream that holds them, in the root of the file. */
 export const SUMMARY_STREAM = "\u0005SummaryInformation";
@@ -35,8 +35,9 @@ function timeOf(ticks: bigint): string | null {
   return new Date(ms).toISOString().replace(/\.000Z$/, "Z");
 }
 
-/** Reads a set's values; null where the bytes are no property set. */
-function setOf(b: Uint8Array): DocumentProperties | null {
+/** Reads a set's values, and whether each of its texts is in a code page that is read; null where the bytes are no
+ * property set. */
+function setOf(b: Uint8Array): { readonly properties: DocumentProperties; readonly told: boolean } | null {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
   if (b.length < 56 || v.getUint16(0, true) !== 0xfffe || v.getUint32(24, true) < 1) return null;
   const start = v.getUint32(44, true);
@@ -54,6 +55,7 @@ function setOf(b: Uint8Array): DocumentProperties | null {
   // The number is signed: 65001 is written as a negative.
   const codePage = page !== undefined && v.getUint16(page, true) === SHORT ? v.getUint16(page + 4, true) : 1252;
   let broken = false;
+  let told = true;
   const text = (id: number): string | null => {
     const from = at.get(id);
     if (from === undefined) return null;
@@ -67,7 +69,13 @@ function setOf(b: Uint8Array): DocumentProperties | null {
     const decoder = codePageDecoder(type === WIDE_TEXT ? 1200 : codePage);
     const read = decoder.decode(b.subarray(from + 8, from + 8 + length));
     const end = read.indexOf("\0");
-    return (end < 0 ? read : read.slice(0, end)) || null;
+    const words = end < 0 ? read : read.slice(0, end);
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    if (type === BYTES_TEXT && encodingOfCodePage(codePage) === null && words.includes("\ufffd")) {
+      told = false;
+      return null;
+    }
+    return words || null;
   };
   const time = (id: number): string | null => {
     const from = at.get(id);
@@ -82,11 +90,11 @@ function setOf(b: Uint8Array): DocumentProperties | null {
     title: text(TITLE),
     revision: text(REVISION),
   };
-  return broken ? null : read;
+  return broken ? null : { properties: read, told };
 }
 
 /** A legacy office file's own properties: `null` with nothing unread where it states none, `null` with why where they
- * could not be read. */
+ * could not be read, and those read with why where a text among them is in a code page that is not. */
 // canon:k0f1cb — An office document a public body published is a public record, and its envelope is surfaced, not redacted
 export async function readSummary(
   ole: Ole,
@@ -101,8 +109,10 @@ export async function readSummary(
   if (stream.size > readBounds.office.structural_part_bytes.standard) return lost("over-limit");
   const bytes = await ole.read(stream, 0, stream.size);
   if (!(bytes instanceof Uint8Array)) return bytes.code === "source-unreadable" ? bytes : lost(detailOf(bytes));
-  const properties = setOf(bytes);
-  return properties === null ? lost(null) : { ok: true, properties, unread: null };
+  const set = setOf(bytes);
+  if (set === null) return lost(null);
+  const { properties, told } = set;
+  return { ok: true, properties, unread: told ? null : lost("encoding-undetermined").unread };
 }
 
 const detailOf = (refusal: { readonly detail: unknown }): Unread["detail"] =>
