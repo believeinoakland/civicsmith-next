@@ -595,7 +595,7 @@ export declare const checkNow: Op<
 export declare const takeVersion: Op<
   { readonly act: string; readonly document: string },
   { readonly act: WatchId | NamedRequestId; readonly against: InformationId },
-  ArgumentsMalformed | NotASession | CapabilityMissing | NotJoined | ActUnknown | VersionUnknown,
+  ArgumentsMalformed | NotASession | CapabilityMissing | NotJoined | ActUnknown | VersionUnknown | DocumentLimited,
   "authored"
 >;
 /** No look of the act brought or met that document, or the call may not see it. */
@@ -712,9 +712,9 @@ export type NoPublicAddress = "no_public_address";
 // canon:068rfb — A watched address may be given an end date, after which it is never due
 export type DayRefused = "day_refused";
 
-/** The document is limited to projects, and the watch would be for none of them, so that its looks would name to others
- *  a document they may not see. Told only to a caller who sees the document. One limited afterward has no such watch
- *  either (`actsResting`). */
+/** The document is limited to projects, and the watch or request to be judged against it is for none of them, so that
+ *  its looks would name to others a document they may not see. Told only to a caller who sees the document. One limited
+ *  afterward has none that stands either (`actsResting`). */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type DocumentLimited = "document_limited";
 
@@ -1149,13 +1149,14 @@ export declare const changeSweep: Op<
 >;
 
 /** Takes a sweep and the version of it the caller read, and puts it in force as it then says: from then on the system
- *  fetches what it names, as that owner's own requests, at its cadence and within its budget, each document held for a
- *  member to look at. It is due at once. Admitted to a session of an owner of its project; what it fetches cannot be
- *  taken back outside the record. */
+ *  fetches what it names, as requests of the member behind it (`Behind`), who is that owner until another member takes
+ *  it over, at its cadence and within its budget, each document held for a member to look at. It is due at once.
+ *  Admitted to a session of an owner of its project; what it fetches cannot be taken back outside the record. */
 // canon:s58bp3 — A member who may write its record adds or changes an unratified sweep, and only a project owner ratifies one
 // canon:st3efy — Ratify
 // canon:pprf2c — A sweep's scope is ratified up front, and each document's standing is decided afterwards by a member
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export declare const ratifySweep: Op<
   { readonly sweep: string; readonly version: string },
   Sweep,
@@ -1315,7 +1316,14 @@ export declare const stopAct: Op<
 export declare const resumeRequest: Op<
   { readonly request: string },
   NamedRequest,
-  ArgumentsMalformed | NotASession | CapabilityMissing | ActUnknown | AddressClosed | NotJoined | ActStanding,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | ActUnknown
+  | AddressClosed
+  | DocumentLimited
+  | NotJoined
+  | ActStanding,
   "authored"
 >;
 
@@ -1811,9 +1819,16 @@ export declare const newsAfter: (
 export declare const actsResting: (operating: Operating) => LimitReader;
 
 /** The words of requests and sweeps as a search is told of them, one for each of the two types, in the shape
- *  `slice/find` asks (its `TeamText`), for the composition root to register there: the title, and as
- *  parts the title again and a request's description, each with whether it stands as a machine proposed it. Nothing else of either is found by its words: an
- *  address, a term or a document it names is not, and a watch has none. */
+ *  `slice/find` asks (its `TeamText`), for the composition root to register there: the title, and as parts the title
+ *  again and a request's description, each with whether it stands as a machine proposed it. Nothing else of either is
+ *  found by its words: an address, a term or a document it names is not, and a watch has none.
+ *
+ *  Of a stopped request `read` gives `null`. A search applies the act's own sight and is told of no document, and only
+ *  a stopped request may be judged against one that some who see the act may not (`DocumentLimited`, `actsResting`),
+ *  which every read answers them as not held (`ActUnknown`). Stopping one and setting it going are writes to it, so it
+ *  is read again at each. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export declare const OPERATIONS_TEAM_TEXTS: readonly {

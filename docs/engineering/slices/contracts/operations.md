@@ -47,7 +47,7 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.4, §
 36. **A list read only in part is watched for its substance alone,** and says so (`602wa6`), so that an entry nobody read isn't told as gone. *Tradeoff:* a new entry in a very long list may be reported as a difference nobody can name.
 37. **An address is open again by an act asked for after it was closed,** a member's own upload said to be from there included. *Tradeoff:* a capture asked for before the removal doesn't open it.
 38. **A document can't be limited to projects while a watch or request outside them is judged against it** (`72kdx3`). *Tradeoff:* the member stops those they see first, and of others is told only that something may rest on it. The other choice, stopping them in the same act, would end a colleague's watch with no word, since telling them would tell of the document.
-39. **A search finds a request by its title and description, and a sweep by its title,** where the reader sees the act. *Tradeoff:* its addresses and terms are found on its page alone.
+39. **A search finds a request by its title and description, and a sweep by its title,** save a stopped request. *Tradeoff:* a stopped one is found in the list of requests alone, as addresses and terms are on the act's page. A search knows who sees the act and not who sees its document, and only a stopped one may be judged against a document since limited. For the same reason a team request can't be set going again, nor be moved to compare with, a document limited to projects.
 
 **Truly Bob's:** none. The three questions this contract waited on are answered (5, 8, 10).
 

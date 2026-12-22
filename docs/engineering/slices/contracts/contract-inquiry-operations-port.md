@@ -7,7 +7,7 @@
 ## What was done
 1. **What understanding asked of inquiry, all four.** A leg's condition says what, since when and which move, with `concluded_anew`. `flagOf` and `settleFlag` read and clear the record's flag. `basesHeld` gives the live basis and accepted versions with their legs, to the scheduler's call too. A leg on a question keeps how that question then read (`LegShown.cited`).
 2. **A leg on a deleted edition is undetermined** and nothing newly cites that edition; the deletion flags what rests on it. An edition an order withholds has a condition of its own.
-3. **What contradiction asked:** a question opens with legs (`readyLegs`, `OpenedFor.legs`); projects' conclusions without sight, and a change of one in the feed; `in_tension_with` is never a leg. **Projects:** the questions asked in a project.
+3. **What contradiction asked:** a question opens with legs (`readyLegs`, `OpenedFor.legs`); projects' conclusions without sight, and a feed of their changes; `in_tension_with` is never a leg. **Projects:** the questions asked in a project.
 4. **Two promises that couldn't be kept.** `questionOf` and `concludeFor` answer at once, yet promised what became of each leg, and an occurrence is read only by waiting. They answer `ConclusionMade` now. `concludeFor` also gave no `seen`, which contradiction must answer.
 5. **Operations.** Any contributing member of its project takes a sweep over, and ratifies nothing by it (Bob, item 357). A redacted copy no longer closes an address. `http` is fetch's to judge. A watch or request outside the projects holds back limiting its document. The order of work is told what an act is over. A search is told the words of requests and sweeps.
 6. **A lawful demand no profile lists is refused** in inquiry's expunging too (item 350 (b)).
@@ -19,7 +19,7 @@
 | `LegShown.cited`, `CitedReading`, `LegMove`, `basesHeld`, `BasisHeld`, `flagOf`, `settleFlag` and their types | new | understanding, contradiction, by words |
 | `readyLegs`, `LegOpened`, `LegsReady`, `OpenedFor.legs`; `openFor` refuses `LegUncitable` | new | contradiction, understanding (`null` there) |
 | `ConclusionMade`; `Question.conclusion`; `concludeFor` answers `{seen, conclusion}` | changed | contradiction: `concludeCandidate`, changed here |
-| `projectsDrawing` (each with its drawing); `QuestionChanged.what` gains `drawing` | changed | steps, contradiction, case-drafts, by words |
+| `projectsDrawing` (each with its drawing); `drawingsMovedAfter`, `DrawingPosition` | changed; new | steps, contradiction, by words |
 | `questions` (`project` with `how`); `QuestionShown.publishedIn` gains `deleted` | changed | none |
 | `AcceptedFinding.since` | new | import: comment changed here |
 | `InquiryStart.demandKinds`, `DemandKindUnlisted`, `restingReader` | new | the root |
@@ -38,7 +38,7 @@ Read, and nothing to change: the registry's hold, positions, the export's group,
 
 ## What others owe
 - **`intake/fetch`** (on `claude/s-fetch-browser`): the fallback's figures; `http`. **`intake/acquisition`, `intake/file-safety`:** code. **`slice/content`:** code, and the law's notice beside a register's row. **`slice/basis`:** a withheld source's document shown to be genuine keeps its letter.
-- **`slice/following`:** `FollowOrder` says what a follow is over. **`slice/understanding`:** a cause for an edition deleted, which its notes foresaw.
+- **`slice/following`:** `FollowOrder` says what a follow is over.
 - **`hgsrwd`'s monthly figure** has no owner; `operations.md` says why it isn't here.
 
 ## Questions
@@ -49,3 +49,29 @@ All technical, each recommendation followed; none for Bob.
 - **`hgsrwd`:** an owner for the figure.
 
 **For the blind check, where a fault is likeliest:** a condition or `basesHeld` that tells of what the call can't see; `settleFlag` against events its caller wasn't shown; `readyLegs` against what moves before `openFor`; the refusal to limit a document where a hidden project watches it.
+
+## Fixes
+From the blind check (`contract-inquiry-operations-verify.md`): 9 findings, 9 fixed, V6 in part otherwise than asked. No test: neither package has code, so nothing runs that could catch one; the types stand in for it where a type changed.
+
+- **V1**, fixed. `InquiryStart.obligations`; `occurrenceAt` outside a transaction, `obligationOf` within one. `inquiry.md` says that the root gives the handle.
+- **V2**, fixed. `drawing` is gone from `QuestionChanged.what`. Drawings have a feed of their own, `drawingsMovedAfter`, for contradiction; case-drafts needs no change.
+- **V3**, fixed. The consumer's promise is what an edge can do: it flags every question citing the case. `FlagEvent.edition` says which edition moved and how, and `through` gives the legs on it alone. Understanding tells a flag that nothing else explains as the cause `record_flagged`, which a member closes like any other.
+- **V4**, fixed. Understanding's `edition_deleted` cause, beside `edition_withdrawn`.
+- **V5**, fixed. The choice is kept on its true ground: publication still gives the letters of a deleted edition, and inquiry doesn't count them. A withheld leg is undetermined where `EditionStanding.withheld` holds the whole edition, its text, that finding or its strength. Publication's comment on `findingAt` now leaves the judgment to its caller; its code is unchanged.
+- **V6**, fixed. `openFor` refuses `NotCitableNow` and `TargetLimited` too. Not `PlaceRefused`: a passage is marked before `readyLegs`, and its place never moves (`0ksj1k`). Legs made ready for another project, hold or call are the calling package's mistake, which no member can meet, so they throw (`19f91f`: "an exception means a defect") and have no code.
+- **V7**, fixed. A search is given no stopped request. A standing one is never judged against a document that some who see it may not, so `resumeRequest` and `takeVersion` now refuse `DocumentLimited`, as `watchDocument` did.
+- **V8**, fixed in words. For the live basis, `by` and `at` are of the newest act that `questionHistory` answers the same call.
+- **V9**, fixed, all three.
+
+**Contract changes, with who uses each**
+
+| Item | Change | Used by |
+|---|---|---|
+| inquiry `InquiryStart.obligations` | new | the root |
+| `QuestionChanged.what` | loses `drawing`, which no merged contract had | projects, case-drafts, contradiction, by words |
+| `drawingsMovedAfter`, `DrawingPosition` | new | contradiction, by words |
+| `FlagEvent.edition` | new | understanding (`record_flagged`) |
+| `openFor` | two codes more | contradiction, which folds them in `side_uncitable`; understanding gives no legs |
+| understanding `Cause` | `edition_deleted`, `record_flagged` new | its own `CauseCode`; no other contract names them |
+| operations `resumeRequest`, `takeVersion` | refuse `DocumentLimited` | none |
+| publication `findingAt` | comment | inquiry, by words |

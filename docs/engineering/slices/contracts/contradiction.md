@@ -72,13 +72,13 @@ How the machine's recommendations must score is his by `nyh9e4`, after the first
 
 ## What other packages must offer or change
 
-**Blocks part of the implementation** (the three of `slice/inquiry` are made in its contract: `readyLegs` and `OpenedFor.legs`; `basesHeld`; `projectsDrawing` with each drawing, and `drawing` in the feed. `kernel/authority`'s is `ownMatterReader`)
+**Blocks part of the implementation** (the three of `slice/inquiry` are made in its contract: `readyLegs` and `OpenedFor.legs`; `basesHeld`; `projectsDrawing` with each drawing, and `drawingsMovedAfter`, a feed of its own. `kernel/authority`'s is `ownMatterReader`)
 
 | Package | Change | For |
 |---|---|---|
 | `slice/inquiry` | `OpenedFor` takes legs (what each rests on, role, note, "limited" said knowingly), judged as `citeLeg`, in the one transaction | `takeUpCandidate`: `m71rfn` has both sides as legs, and `openFor` opens a question with none |
 | `slice/inquiry` | a typed read, for a call of the scheduler's too, of a question's accepted and shown versions that state a claim, with their digests and legs; `versionsOf` admits only a member and the assistant | the index; `same_subject`, `same_passage` |
-| `slice/inquiry` | projects' conclusions on a question with no sight applied, beside `projectsDrawing`, and a change of a drawing in `questionsChangedAfter` | `same_question`, whether a side is still held, who holds a side |
+| `slice/inquiry` | projects' conclusions on a question with no sight applied, beside `projectsDrawing`, and a feed of their changes (`drawingsMovedAfter`; in `questionsChangedAfter` it would tell others of a hidden project) | `same_question`, whether a side is still held, who holds a side |
 | `kernel/authority` | whether a project is a member's own private matter (`inquiry.md` asks the same) | 24 |
 | `slice/assistant` | fills `registerMeasured`; sends `MACHINE_INSTRUCTIONS` word for word; gives that part `pairsToJudge` and `proposeJudgment` alone (`qtt0qv`) | every judgment of the assistant's |
 
