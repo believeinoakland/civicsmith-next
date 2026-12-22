@@ -9,7 +9,7 @@ import { type Account, accountsBeyondTeam, liveAccounts, ownersList, servedBy } 
 import { askedToday } from "./acts.ts";
 import { type Catalog, catalogNow, hasEnded } from "./catalog.ts";
 import { DAY_MS, type Days, daysFor, instantOf } from "./days.ts";
-import { freeLeft, freeOf, isReached, limitKey, standingsOf } from "./limits.ts";
+import { freeLeft, freeOf, isReached, limitKey, loanStandingsOf, standingsOf } from "./limits.ts";
 import { objectionsTo } from "./openings.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, keyOf, ownerOf, ownersNow, TEAM } from "./owners.ts";
@@ -63,6 +63,9 @@ function* ofAccount(state: AiState, catalog: Catalog, days: Days, held: Account)
         };
     }
   }
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  for (const loan of loanStandingsOf(state, catalog, held, days))
+    if (loan.measurable && isReached(loan.limit, loan)) yield { about: "loan_limit", account, loan };
   // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
   const free = freeOf(state, catalog, held);
   if (free !== null && freeLeft(state, catalog, held)?.isReached === true)
@@ -121,7 +124,7 @@ function* ofList(state: AiState, catalog: Catalog, accounts: readonly Account[])
 function* ofOwner(state: AiState, owner: C.AccountOwner): Generator<C.AiAttention> {
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
   for (const { account, generation, opening } of objectionsTo(state, owner))
-    yield { about: "objection", item: itemOf(["objection", account, generation]), account, opening };
+    yield { about: "objection", item: itemOf(["objection", account, generation, opening.for]), account, opening };
   // Neither which account left, why nor when is said, and its name here is a digest.
   // canon:m8v6tg — A refusal never names a project the caller cannot see
   for (const left of ownersList(state, owner).left)

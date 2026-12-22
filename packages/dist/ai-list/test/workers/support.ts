@@ -1,17 +1,27 @@
 // The service over a case's own storage, reached as its callers reach it: every case speaks through the contract's
 // clients, with a clock it moves, a file store it can break, and a judge whose marks are the tests' own.
 import assert from "node:assert/strict";
+import {
+  type Ability,
+  AI_PARTS,
+  type AiPart,
+  type Mark,
+  type Measure,
+  PART_NEEDS,
+  type PassMarks,
+} from "@civicsmith/found-ai-gate";
 import { NS_AI_LIST, verifySshsig } from "@civicsmith/found-signatures";
 import { type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import {
   type AiId,
   type AiList,
-  type AiPart,
   type AiPlanId,
   type AiProviderId,
+  type CheckAnswer,
   type Day,
   type Fact,
   readAiList,
+  type SharedResult,
   type SignedList,
 } from "@civicsmith/slice-ai-accounts";
 import {
@@ -21,12 +31,10 @@ import {
   listActs,
   listSource,
   type PlanFacts,
-  type PublishedResult,
   type ResultGiven,
   type ServiceReach,
   sendToService,
 } from "../../contract.ts";
-import type { Judge } from "../../src/figures.ts";
 import { LIST_FILE } from "../../src/issue.ts";
 import { AiListService } from "../../src/service.ts";
 import { listKeyOf } from "../../src/sign.ts";
@@ -40,20 +48,8 @@ export const SOUTH = from<AiId>("south-one");
 export const KEYS = from<AiPlanId>("north-keys");
 export const VERSION = "north-large-2026-10-01";
 
-export const PARTS: readonly AiPart[] = [
-  "ask",
-  "draft",
-  "transcribe",
-  "check",
-  "interview",
-  "case_account",
-  "explain_rule",
-  "investigate",
-  "extract",
-  "explore",
-];
 export const each = <T>(value: T, given: { readonly [P in AiPart]?: T } = {}) =>
-  ({ ...Object.fromEntries(PARTS.map((part) => [part, value])), ...given }) as { [P in AiPart]: T };
+  ({ ...Object.fromEntries(AI_PARTS.map((part) => [part, value])), ...given }) as { [P in AiPart]: T };
 
 export function value<T, C extends string>(outcome: Outcome<T, C, object>): T {
   if (!outcome.ok) assert.fail(`refused with ${JSON.stringify(outcome)}`);
@@ -91,14 +87,15 @@ export async function keyFile(): Promise<string> {
 
 // ---- facts and results ----
 
-const stated = <T extends string | boolean>(held: T): Fact<T> => ({
+const stated = <T extends string | CheckAnswer>(held: T): Fact<T> => ({
   known: true,
   value: held,
   by: "provider",
   page: "https://north.example.com/terms",
   read: from("2026-12-01"),
-  quote: null,
+  quote: "as the page says",
 });
+const MET: CheckAnswer = { met: "yes", exceptions: [] };
 export const plan = (given: Partial<PlanFacts> = {}): PlanFacts => ({
   plan: KEYS,
   provider: from<AiProviderId>("north"),
@@ -127,13 +124,13 @@ export const ai = (given: Partial<AiFacts> = {}): AiFacts => ({
       plan: KEYS,
       prices: { known: false },
       checks: {
-        no_training: stated(true),
-        no_human_reading: stated(true),
-        retention_stated: stated(true),
-        place_and_law_stated: stated(true),
-        no_onward_passing: stated(true),
-        limits_and_notice_hold: stated(true),
-        developer_origin: stated(true),
+        no_training: stated(MET),
+        no_human_reading: stated(MET),
+        retention_stated: stated(MET),
+        place_and_law_stated: stated(MET),
+        no_onward_passing: stated(MET),
+        limits_and_notice_hold: stated(MET),
+        developer_origin: stated(MET),
       },
     },
   ],
@@ -150,35 +147,66 @@ export const facts = (given: Partial<ListFacts> = {}): ListFacts => ({
   ...given,
 });
 
-/** One group's figures: so many passed of so many. */
-export const did = (passed: number, tried: number, limits: readonly string[] = []) => ({
-  groups: [{ group: "restraint", passed, tried }],
-  limits,
-});
-export const own = (run: string, given: Partial<ResultGiven> = {}): ResultGiven => ({
-  source: { kind: "civicsmith", run },
-  ai: NORTH,
-  name: "North Large",
-  provider: from("north"),
-  host: from("north"),
-  model: VERSION,
-  day: from("2026-12-20"),
+/** How an AI did in a part: so many met of so many in every ability the part needs, and none in those it fell short in. */
+export type Did = { readonly met: number; readonly of: number; readonly short: readonly Ability[] };
+export const did = (met: number, of: number, short: readonly Ability[] = []): Did => ({ met, of, short });
+export type Tried = { readonly [P in AiPart]?: Did };
+
+/** What a test on one set measured. */
+export const measured = (set: string, tried: Tried, change: Partial<Measure> = {}): Measure => ({
   version: "gate-1",
-  team: null,
-  answeredAs: [VERSION],
-  parts: each<ResultGiven["parts"]["ask"]>(null, { ask: did(95, 100), draft: did(90, 100) }),
-  jobs: [],
-  typical: each(null),
-  ...given,
+  source: "invented",
+  partial: false,
+  parts: Object.fromEntries(
+    Object.entries(tried).map(([part, { met, of, short }]) => [
+      part,
+      {
+        sets: [{ name: set, each: 10 }],
+        figures: Object.fromEntries(
+          Object.keys(PART_NEEDS[part as AiPart]).map((ability) => [
+            ability,
+            { met: short.includes(ability as Ability) ? 0 : met, of, low: 0, high: 1 },
+          ]),
+        ),
+        ...{ asked: of, unfinished: 0, otherModel: 0, handedBack: 0 },
+        took: { over: 0, calls: null, tokens: null, ms: null },
+      },
+    ]),
+  ),
+  ...change,
 });
+
+/** A result with what a case changes: the parts tried and the gate's version are its measure's. */
+export type Changed = Partial<ResultGiven> & { readonly parts?: Tried; readonly version?: string };
+export function own(run: string, { parts, version, ...given }: Changed = {}): ResultGiven {
+  const tried = parts ?? { ask: did(95, 100), draft: did(90, 100) };
+  return {
+    source: { kind: "civicsmith", run },
+    ai: NORTH,
+    name: "North Large",
+    provider: from("north"),
+    host: from("north"),
+    model: VERSION,
+    day: from("2026-12-20"),
+    team: null,
+    answeredAs: [VERSION],
+    measure: measured(`set of ${run}`, tried, version === undefined ? {} : { version }),
+    jobs: [],
+    typical: each(null),
+    ...given,
+  };
+}
 
 // ---- the service ----
 
-/** Marks for the tests alone: a part passes at eight in ten, and `explore` has no mark. */
-const judge: Judge = (part, { groups, limits }) => {
-  if (part === "explore") return { verdict: "not_tested", limits };
-  const isGood = groups.every((group) => group.passed / group.tried >= 0.8);
-  return { verdict: !isGood ? "not_suitable" : limits.length > 0 ? "passes_with_limits" : "passes", limits };
+/** Marks for the tests alone: a part passes at eight in ten in all it needs, and `explore` has no mark. */
+const AT_EIGHTY: Mark = { atLeast: 80, by: "share" };
+export const allAtEighty = (part: AiPart): { readonly [A in Ability]?: Mark } =>
+  Object.fromEntries(Object.keys(PART_NEEDS[part]).map((ability) => [ability, AT_EIGHTY]));
+export const MARKS: PassMarks = {
+  version: "marks of the tests",
+  gate: Object.fromEntries(AI_PARTS.filter((part) => part !== "explore").map((part) => [part, allAtEighty(part)])),
+  matters: { draft: { grounding: AT_EIGHTY } },
 };
 
 export type Bench = {
@@ -201,14 +229,14 @@ export type Bench = {
   readonly files: Map<string, string>;
   readonly signed: () => Promise<SignedList>;
   readonly list: () => Promise<AiList>;
-  readonly results: () => Promise<readonly PublishedResult[]>;
+  readonly results: () => Promise<readonly SharedResult[]>;
   /** Sends sealed results and answers their receipt. */
   readonly send: (sealed: string) => Promise<ReturnType<typeof sha256>>;
 };
 
 export async function bench(
   state: DurableObjectState,
-  given: { readonly hasKey?: boolean; readonly isShipped?: boolean } = {},
+  given: { readonly hasKey?: boolean; readonly isShipped?: boolean; readonly marks?: PassMarks } = {},
 ): Promise<Bench> {
   const key = await listKeyOf(await keyFile());
   assert.ok(key !== null);
@@ -249,7 +277,7 @@ export async function bench(
     },
     key: given.hasKey === false ? "list_key_absent" : key,
     shippedKeys: given.isShipped === true ? [`${key.line} list`] : [],
-    judge,
+    marks: given.marks ?? MARKS,
     tellBob: async (mark) => {
       const { onTell, hears } = world;
       world.onTell = null;
@@ -291,7 +319,7 @@ export async function bench(
     files,
     signed,
     list,
-    results: async () => (JSON.parse((await signed()).text) as { results: PublishedResult[] }).results,
+    results: async () => (JSON.parse((await signed()).text) as { results: SharedResult[] }).results,
     send: async (sealed) => {
       assert.equal(await sendToService(reach)({ what: "test_results", sealed }), true);
       return sha256(sealed);
@@ -300,8 +328,8 @@ export async function bench(
 }
 
 /** The service with its facts set and North Large admitted by Bob. */
-export async function listing(state: DurableObjectState): Promise<Bench> {
-  const made = await bench(state);
+export async function listing(state: DurableObjectState, marks: PassMarks = MARKS): Promise<Bench> {
+  const made = await bench(state, { marks });
   value(await made.keeper.setFacts(facts()));
   value(await made.bob.admitAi({ ai: NORTH, model: VERSION }));
   return made;

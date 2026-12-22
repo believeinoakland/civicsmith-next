@@ -28,6 +28,9 @@ importers:
 
   packages/dist/ai-list:
     dependencies:
+      '@civicsmith/found-ai-gate':
+        specifier: workspace:*
+        version: link:../../found/ai-gate
       '@civicsmith/found-calc':
         specifier: workspace:*
         version: link:../../found/calc
@@ -1164,12 +1167,18 @@ importers:
 
   packages/slice/ai-accounts:
     dependencies:
+      '@civicsmith/fleet-ai-tester':
+        specifier: workspace:*
+        version: link:../../fleet/ai-tester
       '@civicsmith/fleet-keyholder':
         specifier: workspace:*
         version: link:../../fleet/keyholder
       '@civicsmith/fleet-provider-programs':
         specifier: workspace:*
         version: link:../../fleet/provider-programs
+      '@civicsmith/found-ai-gate':
+        specifier: workspace:*
+        version: link:../../found/ai-gate
       '@civicsmith/found-calc':
         specifier: workspace:*
         version: link:../../found/calc
