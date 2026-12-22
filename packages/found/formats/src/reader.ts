@@ -18,6 +18,7 @@ import type {
   Unread,
 } from "../contract.ts";
 import type { CursorState } from "./cursor.ts";
+import type { Ole } from "./ole/index.ts";
 import type { FileSource } from "./source.ts";
 import type { Element } from "./units.ts";
 
@@ -29,6 +30,14 @@ export interface OfficeFile {
   readonly source: Source;
   readonly container: Container;
   readonly mainPart: PartName;
+  breathe(): Promise<void>;
+}
+
+/** An office file from before 2007 as its reader is given it: the compound file it is, its directory read. `breathe` is
+ * as an office file's. */
+export interface CompoundFile {
+  readonly format: DocumentFormat;
+  readonly ole: Ole;
   breathe(): Promise<void>;
 }
 
@@ -57,10 +66,11 @@ export interface Section {
   read(): Promise<SectionRead | DocumentRefusal>;
 }
 
-/** An office file opened: its title, its sections in the order their text is given, what of the whole file is known at
+/** An office file opened: its variant, where its reader and not its container tells it, its title, its sections in the order their text is given, what of the whole file is known at
  * once to be unread, and what it holds beside its text. */
 export interface OfficeOpened {
   readonly ok: true;
+  readonly variant?: string | null;
   readonly title: string | null;
   readonly sections: readonly Section[];
   readonly unread: readonly Unread[];
@@ -84,5 +94,7 @@ export interface TextOpened {
 
 /** The reader of an office format. */
 export type OfficeReader = (file: OfficeFile) => Promise<OfficeOpened | DocumentRefusal>;
+/** The reader of an office format from before 2007. */
+export type CompoundReader = (file: CompoundFile) => Promise<OfficeOpened | DocumentRefusal>;
 /** The reader of a text format. */
 export type TextReader = (file: TextFile) => Promise<TextOpened | DocumentRefusal>;

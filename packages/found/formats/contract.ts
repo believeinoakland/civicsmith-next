@@ -434,11 +434,12 @@ export const formatRows: readonly FormatRow[] = formatRowsImpl;
  * same. */
 // canon:xjdx5a — A format the system cannot read is still captured, and the record says its content could not be inspected
 export type UnreadFormat =
-  /** The compound file of Office before 2007, told Word, Excel or PowerPoint by its declared type alone. */
+  /** Office before 2007: a compound file told Word, Excel or PowerPoint by what it holds, or, where it is too damaged to
+   * look into or older than that file, by its declared type. */
   | "legacy-word"
   | "legacy-excel"
   | "legacy-powerpoint"
-  /** A compound file declared as none of them: an older office file, a mail message, or an encrypted office file. */
+  /** A compound file that is none of them: an older office file, a mail message, or an encrypted office file. */
   | "legacy-office"
   | "rtf"
   | "email"
