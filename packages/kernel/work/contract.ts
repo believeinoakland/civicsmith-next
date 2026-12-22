@@ -290,7 +290,8 @@ export type DraftMark = { readonly draft: DraftId; readonly edited: boolean };
 export type DraftMarkMalformed = "draft_mark_malformed";
 
 /** Takes the mark sent beside a text and returns it, `null` stating that the text began as no machine's draft; or
- *  refuses it. A mark left out is refused, never read as `null`. */
+ *  refuses it. A mark left out is refused, never read as `null`. It judges the shape alone: that the draft exists, and
+ *  that the text differs from it, is for whoever can read the draft. */
 // canon:711200 — Whether a published case must say that AI was used
 export const parseDraftMark: (value: unknown) => Outcome<DraftMark | null, DraftMarkMalformed> = parseDraftMarkImpl;
 

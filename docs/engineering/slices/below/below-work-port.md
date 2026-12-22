@@ -26,11 +26,11 @@ No other package must change now. `slice/assistant` and the interface's member r
 
 ## Tests
 
-- `kernel/work`: 42 pass (33 before). None dropped; one reworded to cover both ids; nine added (envelopes, draft mark, hand-over at registration and after a restart, proposal ids).
+- `kernel/work`: 42 pass (31 before). None dropped; one reworded to cover both ids; eleven added (envelopes, draft mark, hand-over at registration and after a restart, proposal ids).
 - Receivers: all earlier cases kept, now naming proposals. Six cases added or rewritten and one extended (obligations): several proposals of one request, and one of none, each held and taken up apart.
 - Dropped assertions, all in norms, all of replacing a proposal by proposing again: the behavior U5 removes. The rewritten case still shows that a second proposer of a request learns nothing of a hidden project's proposal.
-- Run: the eight packages' tests once. Two assertions failed, in ties and time (test expectations not yet updated); those two case files were corrected and rerun alone, and pass. The policies case file that changed was run alone and passes. Every dependent of `kernel/work` type-checks; biome is clean.
-- The old code was not consulted: these envelopes are new to this repository, and no old test covers them.
+- Run: `kernel/work`'s tests twice, while working and when finished; the seven receivers' once. Two assertions failed, in ties and time (test expectations not yet updated); those two case files were corrected and rerun alone, and pass. The policies case file that changed was run alone and passes. Every dependent of `kernel/work` type-checks; biome is clean.
+- Old code read after the work, for the proposal tables and the draft mark; no old test was ported, since these envelopes have no counterpart there.
 
 ## Notices taken
 
@@ -44,6 +44,8 @@ None open.
 - **First use closes the work kernel**, whether a request, a hand-over or a proposal's id, since after a restart either of the last two may come first.
 - **A member may send a proposal with no request too.** The envelope does not depend on the caller's class; who may propose is the op's own.
 - The tables changed in place, with no migration step: nothing is installed.
+
+- **A draft mark is the sender's word.** The old case authoring looked the draft up and compared the two texts itself; `kernel/work` holds no draft, so it checks the shape only. `slice/publication` should have the draft's holder confirm it.
 
 ## Left open, for the coordinator
 
