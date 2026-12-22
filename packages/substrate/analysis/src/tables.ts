@@ -2,17 +2,22 @@
 // keeps the document whose sight it follows, or the records it rests on, so each read applies the call's sight; a
 // record is never changed in place but by what is written beside it (a supersession, a staling, an acceptance, a
 // withdrawal), and a visit, a note or a check is never changed at all.
-import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
 const table = (
   name: string,
+  exportClass: ExportClass,
   mode: "mutable" | "append-only",
   key: readonly string[],
   migrations: readonly Migration[],
-) => must(declareTable({ name, mode, key, purge: "clear", bundleColumn: null, migrations }), `the table ${name}`);
+) =>
+  must(
+    declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn: null, migrations }),
+    `the table ${name}`,
+  );
 
 /** Every declaration of a table, numbered in the order declared: its key; the capture and extent it was read from,
  *  the document whose sight it follows (`null` for a frozen table of uses, which follows its events) and the capture's
@@ -24,6 +29,7 @@ const table = (
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export const DATA_TABLE = table(
   "data_table",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -39,6 +45,7 @@ export const DATA_TABLE = table(
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
 export const TABLE_ROW = table(
   "table_row",
+  "exported",
   "append-only",
   ["data_table", "seq"],
   created((t) => [
@@ -51,6 +58,7 @@ export const TABLE_ROW = table(
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 export const MONEY_BINDING = table(
   "money_binding",
+  "exported",
   "append-only",
   ["key"],
   created((t) => [
@@ -64,6 +72,7 @@ export const MONEY_BINDING = table(
 // canon:r4txre — Rows that could not be written are listed with their reasons, and taking every row needs a stated reason
 export const INGEST = table(
   "ingest",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -76,6 +85,7 @@ export const INGEST = table(
 // canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
 export const INGEST_OUTCOME = table(
   "ingest_outcome",
+  "exported",
   "append-only",
   ["ingest", "seq"],
   created((t) => [sql`CREATE TABLE ${t} (ingest TEXT NOT NULL, seq INTEGER NOT NULL, outcome TEXT NOT NULL)`]),
@@ -88,6 +98,7 @@ export const INGEST_OUTCOME = table(
 // canon:37329b — A calculation is evaluated when it is created, and its results are stored under the result key
 export const CALCULATION = table(
   "calculation",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -100,6 +111,7 @@ export const CALCULATION = table(
  *  calculation, a set or a draw), so calculations are found by an input. */
 export const CALC_INPUT = table(
   "calc_input",
+  "exported",
   "append-only",
   ["calculation", "ref"],
   created((t) => [
@@ -112,6 +124,7 @@ export const CALC_INPUT = table(
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 export const CALC_EVIDENCE = table(
   "calc_evidence",
+  "exported",
   "append-only",
   ["calculation", "obligation", "occurrence"],
   created((t) => [
@@ -125,6 +138,7 @@ export const CALC_EVIDENCE = table(
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export const STALED = table(
   "staled",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -135,6 +149,7 @@ export const STALED = table(
 /** Where the staleness consumer's last pass stopped: the last calculation it read, and when the pass began. */
 export const STALENESS_CURSOR = table(
   "staleness_cursor",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -148,6 +163,7 @@ export const STALENESS_CURSOR = table(
 // canon:hrrzmc — Frozen set
 export const FROZEN_SET = table(
   "frozen_set",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -161,6 +177,7 @@ export const FROZEN_SET = table(
 // canon:prp5rz — Draw
 export const DRAW = table(
   "draw",
+  "exported",
   "append-only",
   ["key"],
   created((t) => [
@@ -173,6 +190,7 @@ export const DRAW = table(
 // canon:pygct7 — A visit is a member's own firsthand testimony about one drawn item, and is never changed or removed
 export const VISIT = table(
   "visit",
+  "exported",
   "append-only",
   ["draw", "seq"],
   created((t) => [
@@ -184,6 +202,7 @@ export const VISIT = table(
 // canon:v5ew0a — An administrator records a pattern's false-alarm rate
 export const PATTERN_GATE = table(
   "pattern_gate",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -196,6 +215,7 @@ export const PATTERN_GATE = table(
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 export const PATTERN_SWITCH = table(
   "pattern_switch",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -210,6 +230,7 @@ export const PATTERN_SWITCH = table(
 // canon:m659tj — A pattern's result is labeled the machine's, in the hypothesis layer, shown as "Noticed"; a pattern runs in every project unless a member taking part switches it off
 export const PATTERN_RESULT = table(
   "pattern_result",
+  "administrators_only",
   "mutable",
   [],
   created((t) => [
@@ -221,6 +242,7 @@ export const PATTERN_RESULT = table(
 /** When the patterns last ran. */
 export const PATTERNS_RUN = table(
   "patterns_run",
+  "exported",
   "mutable",
   [],
   created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), at TEXT NOT NULL)`]),
@@ -231,6 +253,7 @@ export const PATTERNS_RUN = table(
 // canon:wsb20m — Workbook
 export const WORKBOOK = table(
   "workbook",
+  "exported",
   "append-only",
   ["calculation"],
   created((t) => [
@@ -243,6 +266,7 @@ export const WORKBOOK = table(
 // canon:ttgdfy — Binding, of a workbook
 export const WORKBOOK_BINDING = table(
   "workbook_binding",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -254,6 +278,7 @@ export const WORKBOOK_BINDING = table(
 /** Every recompute of a workbook (as JSON), latest last. */
 export const RECOMPUTE = table(
   "recompute",
+  "exported",
   "append-only",
   ["calculation", "seq"],
   created((t) => [sql`CREATE TABLE ${t} (calculation TEXT NOT NULL, seq INTEGER NOT NULL, recompute TEXT NOT NULL)`]),
@@ -264,6 +289,7 @@ export const RECOMPUTE = table(
 // canon:zwwx4j — A method note states purpose, sources, steps and limitations, each required, and every note is kept
 export const WORKBOOK_NOTE = table(
   "workbook_note",
+  "exported",
   "append-only",
   ["calculation", "seq"],
   created((t) => [
@@ -277,6 +303,7 @@ export const WORKBOOK_NOTE = table(
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -288,6 +315,7 @@ export const PROPOSAL = table(
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 export const SUGGESTIONS = table(
   "suggestions",
+  "exported",
   "mutable",
   [],
   created((t) => [

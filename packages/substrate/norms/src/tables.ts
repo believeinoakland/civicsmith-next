@@ -2,18 +2,22 @@
 // norm table holds the same declaration's shared shape in named columns, and its kind's detail as one value, so the
 // reads need not open each bundle. Every fact about norms is a row of its own table, keyed by its `NRF` id and indexed
 // in the fact table; a withdrawal is a row beside it, never an edit. Proposals are held apart, in their own table.
-import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
 const table = (
   name: string,
+  exportClass: ExportClass,
   mode: "mutable" | "append-only",
   key: readonly string[],
   migrations: readonly Migration[],
 ): TableDeclaration =>
-  must(declareTable({ name, mode, key, purge: "clear", bundleColumn: null, migrations }), `the table ${name}`);
+  must(
+    declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn: null, migrations }),
+    `the table ${name}`,
+  );
 
 /** One row per norm, written with its bundle and never changed: the shared shape in named columns, structured values
  *  (issuer, source, held state, copy, period, version basis, detail) as canonical JSON, and the version of each text
@@ -21,6 +25,7 @@ const table = (
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 export const NORM = table(
   "norm",
+  "exported",
   "append-only",
   ["id"],
   created((t) => [
@@ -36,6 +41,7 @@ export const NORM = table(
  *  `known_through`) and the norm it is about, so a fact is found by its id alone. */
 export const FACT = table(
   "fact",
+  "exported",
   "append-only",
   ["id"],
   created((t) => [
@@ -48,6 +54,7 @@ export const FACT = table(
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
 export const PORTION = table(
   "portion",
+  "exported",
   "append-only",
   ["id"],
   created((t) => [
@@ -60,6 +67,7 @@ export const PORTION = table(
 // canon:kmy17w — Force is held per provision, never as one flag for a whole document
 export const FORCE = table(
   "force",
+  "exported",
   "append-only",
   ["id"],
   created((t) => [
@@ -72,6 +80,7 @@ export const FORCE = table(
 // canon:y2yw7h — Relations between norms are of two closed sets, never mixed in one list or one read
 export const RELATION = table(
   "relation",
+  "exported",
   "append-only",
   ["id"],
   created((t) => [
@@ -85,6 +94,7 @@ export const RELATION = table(
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 export const OVERRIDE = table(
   "override",
+  "exported",
   "append-only",
   ["id"],
   created((t) => [
@@ -97,6 +107,7 @@ export const OVERRIDE = table(
 // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
 export const ADOPTION = table(
   "adoption",
+  "exported",
   "append-only",
   ["id"],
   created((t) => [
@@ -109,6 +120,7 @@ export const ADOPTION = table(
 // canon:btmf2m — Imposition
 export const IMPOSITION = table(
   "imposition",
+  "exported",
   "append-only",
   ["id"],
   created((t) => [
@@ -121,6 +133,7 @@ export const IMPOSITION = table(
 // canon:1ghqrf — Benchmark
 export const BENCHMARK = table(
   "benchmark",
+  "exported",
   "append-only",
   ["id"],
   created((t) => [
@@ -133,6 +146,7 @@ export const BENCHMARK = table(
 // canon:zpzwpr — A member may record that a held version is known to be in force through a date
 export const KNOWN = table(
   "known_through",
+  "exported",
   "append-only",
   ["id"],
   created((t) => [
@@ -146,6 +160,7 @@ export const KNOWN = table(
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const DETAIL_NAMES = table(
   "detail_names",
+  "exported",
   "append-only",
   ["subject"],
   created((t) => [
@@ -158,6 +173,7 @@ export const DETAIL_NAMES = table(
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 export const WITHDRAWAL = table(
   "withdrawal",
+  "exported",
   "append-only",
   ["fact"],
   created((t) => [
@@ -173,6 +189,7 @@ export const WITHDRAWAL = table(
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const PROPOSAL = table(
   "proposal",
+  "exported",
   "mutable",
   [],
   [

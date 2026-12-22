@@ -627,6 +627,7 @@ export const Cases = casesObject({
             mode: "append-only",
             key: [key],
             purge: "exempt",
+            exportClass: "exported",
             bundleColumn: null,
             migrations: [{ step: 1, statements: (t) => [create(t)] }],
           }),

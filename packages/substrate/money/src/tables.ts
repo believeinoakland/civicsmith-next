@@ -1,17 +1,22 @@
 // Money's tables in the meaning scope, under no project. Every row is team data a whole-store purge clears; a fact is
 // never updated in place but by its withdrawal and its attestations, written beside it. A fact keeps the document whose
 // sight it follows (its passage's, or the root of the facts it rests on), so a read applies that sight at each call.
-import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
 const table = (
   name: string,
+  exportClass: ExportClass,
   mode: "mutable" | "append-only",
   key: readonly string[],
   migrations: readonly Migration[],
-) => must(declareTable({ name, mode, key, purge: "clear", bundleColumn: null, migrations }), `the table ${name}`);
+) =>
+  must(
+    declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn: null, migrations }),
+    `the table ${name}`,
+  );
 
 /** Every money fact: its id; its figure (as JSON, with its currency and the text it was read from); its axes; the fact
  *  it adjusts; its period (as JSON) with the first instant it covers and the first after it, and its fiscal label and
@@ -23,6 +28,7 @@ const table = (
 // canon:1cztmj — The team's money is never marked as the team's, and there is no separate ledger of it
 export const FACT = table(
   "fact",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -40,6 +46,7 @@ export const FACT = table(
 /** What each fact concerns: one row per event, entity or line named. */
 export const CONCERN = table(
   "concern",
+  "exported",
   "append-only",
   ["fact", "target"],
   created((t) => [
@@ -52,6 +59,7 @@ export const CONCERN = table(
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
 export const WITHDRAWAL = table(
   "withdrawal",
+  "exported",
   "append-only",
   ["fact"],
   created((t) => [
@@ -62,6 +70,7 @@ export const WITHDRAWAL = table(
 /** Every second member's attestation of a typed figure. */
 export const ATTESTATION = table(
   "attestation",
+  "exported",
   "append-only",
   ["fact", "author"],
   created((t) => [sql`CREATE TABLE ${t} (fact TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`]),
@@ -70,6 +79,7 @@ export const ATTESTATION = table(
 /** Every money set: its id, purpose, label, what it concerns, its focus, who made it and when. */
 export const MONEY_SET = table(
   "money_set",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -83,6 +93,7 @@ export const MONEY_SET = table(
 // canon:0htwma — Each payment counted toward a contract, or left out, is a member's act with a reason, and the latest act on a fact governs
 export const SET_ACT = table(
   "set_act",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -95,6 +106,7 @@ export const SET_ACT = table(
 // canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
 export const FUND_TYPE = table(
   "fund_type",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -108,6 +120,7 @@ export const FUND_TYPE = table(
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 export const CHECK_PARAMETER = table(
   "check_parameter",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -121,6 +134,7 @@ export const CHECK_PARAMETER = table(
 // canon:7078en — A detector is data-defined and carries its denominator and its cited derivation
 export const DETECTOR_VERSION = table(
   "detector_version",
+  "exported",
   "append-only",
   ["detector", "version"],
   created((t) => [
@@ -132,6 +146,7 @@ export const DETECTOR_VERSION = table(
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 export const DETECTOR_SWITCH = table(
   "detector_switch",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -144,6 +159,7 @@ export const DETECTOR_SWITCH = table(
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 export const DETECTOR_GATE = table(
   "detector_gate",
+  "exported",
   "mutable",
   [],
   created((t) => [
@@ -158,6 +174,7 @@ export const DETECTOR_GATE = table(
 // canon:9pp8x7 — A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
 export const DETECTOR_RESULT = table(
   "detector_result",
+  "administrators_only",
   "mutable",
   [],
   created((t) => [
@@ -169,6 +186,7 @@ export const DETECTOR_RESULT = table(
 /** Whether the detectors must run again: a row while any fact, set act, detector or switch changed since the last run. */
 export const DETECTORS_DUE = table(
   "detectors_due",
+  "exported",
   "mutable",
   [],
   created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), since TEXT NOT NULL)`]),
@@ -179,6 +197,7 @@ export const DETECTORS_DUE = table(
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
+  "exported",
   "mutable",
   [],
   created((t) => [

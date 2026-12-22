@@ -5,6 +5,7 @@ import { AUTHORITY_PACKAGE } from "@civicsmith/kernel-authority";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import {
   declareTable,
+  type ExportClass,
   type HeadScope,
   type Migration,
   type PackageDeclaration,
@@ -21,9 +22,23 @@ function must<T, C extends string>(outcome: Outcome<T, C>, what: string): T {
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
 // A credential is who may act, never the record's content, so purge keeps every one of these tables.
-const table = (name: string, key: readonly string[], statements: Migration["statements"]): TableDeclaration =>
+// Those that hold a secret, or a digest one could be guessed against, never leave; a new copy issues its own.
+const table = (
+  name: string,
+  exportClass: ExportClass,
+  key: readonly string[],
+  statements: Migration["statements"],
+): TableDeclaration =>
   must(
-    declareTable({ name, mode: "mutable", key, purge: "exempt", bundleColumn: null, migrations: created(statements) }),
+    declareTable({
+      name,
+      mode: "mutable",
+      key,
+      purge: "exempt",
+      exportClass,
+      bundleColumn: null,
+      migrations: created(statements),
+    }),
     `the table ${name}`,
   );
 
@@ -34,20 +49,20 @@ export const PACKAGE_NAME = must(parsePackageName("@civicsmith/kernel-credential
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 
 /** Each member's password, as a salted derivation; kept also for a handle about to become a member's. */
-export const PASSWORDS = table("passwords", ["member"], (t) => [
+export const PASSWORDS = table("passwords", "never", ["member"], (t) => [
   sql`CREATE TABLE ${t} (member TEXT PRIMARY KEY, salt TEXT NOT NULL, iterations INTEGER NOT NULL, hash TEXT NOT NULL,
     at TEXT NOT NULL)`,
 ]);
 
 /** Sessions by the digest of their secret; an ended session keeps its row, so presenting it again says so. */
-export const SESSIONS = table("sessions", ["session"], (t) => [
+export const SESSIONS = table("sessions", "never", ["session"], (t) => [
   sql`CREATE TABLE ${t} (session TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, member TEXT NOT NULL,
     issued_at TEXT NOT NULL, used_at TEXT NOT NULL, ends_at TEXT NOT NULL, ended_at TEXT)`,
   sql`CREATE INDEX ${t}_by_member ON ${t} (member, ended_at)`,
 ]);
 
 /** Reset links: each issued link's digest, its member, who issued it, when it lapses, and how it closed. */
-export const RESET_LINKS = table("reset_links", ["link"], (t) => [
+export const RESET_LINKS = table("reset_links", "never", ["link"], (t) => [
   sql`CREATE TABLE ${t} (link TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, member TEXT NOT NULL,
     issued_by TEXT NOT NULL, issued_at TEXT NOT NULL, lapses_at TEXT NOT NULL, state TEXT NOT NULL, closed_by TEXT,
     closed_at TEXT)`,
@@ -55,13 +70,13 @@ export const RESET_LINKS = table("reset_links", ["link"], (t) => [
 ]);
 
 /** Recovery codes by digest; a spent or voided code keeps its row and is never accepted again. */
-export const RECOVERY_CODES = table("recovery_codes", ["digest"], (t) => [
+export const RECOVERY_CODES = table("recovery_codes", "never", ["digest"], (t) => [
   sql`CREATE TABLE ${t} (digest TEXT PRIMARY KEY, member TEXT NOT NULL, issued_at TEXT NOT NULL, spent_at TEXT)`,
   sql`CREATE INDEX ${t}_by_member ON ${t} (member, spent_at)`,
 ]);
 
 /** Signing keys: each key once, to one member, with its status and who last set it. */
-export const KEYS = table("keys", ["signing_key"], (t) => [
+export const KEYS = table("keys", "administrators_only", ["signing_key"], (t) => [
   sql`CREATE TABLE ${t} (signing_key TEXT PRIMARY KEY, member TEXT NOT NULL, status TEXT NOT NULL, registered_by TEXT NOT NULL,
     at TEXT NOT NULL, status_by TEXT NOT NULL, status_at TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_member ON ${t} (member, at)`,
@@ -69,7 +84,7 @@ export const KEYS = table("keys", ["signing_key"], (t) => [
 
 /** AI credentials by the digest of their secret, with their principal (a member, or `NULL` for the team), minter,
  *  scope and term. */
-export const AI_CREDENTIALS = table("ai_credentials", ["credential"], (t) => [
+export const AI_CREDENTIALS = table("ai_credentials", "never", ["credential"], (t) => [
   sql`CREATE TABLE ${t} (credential TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, principal TEXT,
     minted_by TEXT NOT NULL, scope TEXT NOT NULL, minted_at TEXT NOT NULL, expires_at TEXT NOT NULL,
     revoked_by TEXT, revoked_at TEXT)`,
@@ -78,7 +93,7 @@ export const AI_CREDENTIALS = table("ai_credentials", ["credential"], (t) => [
 
 /** Runs: the credential that opened each, its principal (a member, or `NULL` for the team), its context, and when it
  *  closed. */
-export const RUNS = table("runs", ["run"], (t) => [
+export const RUNS = table("runs", "administrators_only", ["run"], (t) => [
   sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, credential TEXT NOT NULL, principal TEXT, kind TEXT NOT NULL,
     item TEXT NOT NULL, opened_at TEXT NOT NULL, closed_at TEXT)`,
 ]);
@@ -86,14 +101,14 @@ export const RUNS = table("runs", ["run"], (t) => [
 /** Refused attempts to sign in, recover or use a reset link: each counted under the keyed digest of its account or of
  *  its caller's source, never the handle or the source itself. An attempt is counted as it starts and taken back if it
  *  is accepted; a row that can no longer count is dropped by the next attempt judged. */
-export const ATTEMPTS = table("attempts", ["attempt"], (t) => [
+export const ATTEMPTS = table("attempts", "never", ["attempt"], (t) => [
   sql`CREATE TABLE ${t} (attempt TEXT PRIMARY KEY, bucket TEXT NOT NULL, at TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_bucket ON ${t} (bucket, at)`,
 ]);
 
 /** The key the attempts' digests are made under: drawn once, kept in one row, answered by no op. The one secret held
  *  that no one was issued. */
-export const ATTEMPT_KEY = table("attempt_key", ["slot"], (t) => [
+export const ATTEMPT_KEY = table("attempt_key", "never", ["slot"], (t) => [
   sql`CREATE TABLE ${t} (slot INTEGER PRIMARY KEY, secret TEXT NOT NULL)`,
 ]);
 
