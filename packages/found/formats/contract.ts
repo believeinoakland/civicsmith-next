@@ -840,7 +840,11 @@ export type ActivePart =
   | { readonly kind: "macros"; readonly part: string; readonly macros: Macros }
   | { readonly kind: "control" | "object" | "embedded-file" | "macro-sheet" | "script-event"; readonly part: string }
   | { readonly kind: "external"; readonly link: ExternalLink }
-  | { readonly kind: "unread"; readonly part: string; readonly code: PartDetail };
+  | {
+      readonly kind: "unread";
+      readonly part: string;
+      readonly code: PartDetail | Exclude<PartCode, "part-unreadable">;
+    };
 
 /**
  * What a document holds beside its text. `facts` is what a citation's place is judged against, each fact the reader did
