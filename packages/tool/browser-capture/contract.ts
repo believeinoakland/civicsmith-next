@@ -2,11 +2,12 @@
 // they are looking at. It has two sides, and both are here so that they agree on every word they exchange: the tool,
 // in the member's browser, which reads one page when pressed; and the receiving side of the team's own page, where the
 // member is signed in, sees what came, and files it as they file any upload.
-// The tool passes a copy from one tab to another inside the member's browser. It sends nothing over the network, holds
-// no credential, calls no op, and never learns who the member is. It runs only when pressed.
+// The tool passes a copy from one tab to another inside the member's browser, and sends nothing of it, or of the
+// member, anywhere else. All it asks of the network is the source, again, for the file a tab shows or a page's pictures
+// and styles. It holds no credential, calls no op, and never learns who the member is. It runs only when pressed.
 // It holds no words, and reaches the browser only through the host its entry gives it.
 
-import type { HandOverMeans, OwnBrowserCost } from "@civicsmith/intake-fetch";
+import type { AddressCode, HandOverMeans, OwnBrowserCost, OwnHost, readPublicAddress } from "@civicsmith/intake-fetch";
 import type { Branded, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { Clock, Randomness } from "@civicsmith/kernel-store";
 
@@ -23,22 +24,56 @@ export type ToolVersionMalformed = "tool_version_malformed";
 /** Reads a version from outside. */
 export declare const parseToolVersion: (value: unknown) => Outcome<ToolVersion, ToolVersionMalformed>;
 
-/** Everything the tool asks a browser for: `activeTab`, the tab the member pressed it on, until they leave that page;
- *  `scripting`, to read there; and `storage`, for the teams' addresses. It asks for no site, at installation or later,
- *  so it can read nothing it was not pressed on. */
+/** Everything the tool asks a browser for: `activeTab`, the tab the member pressed it on; `scripting`, to read there;
+ *  and `storage`, for the teams' addresses. It asks for no site, at installation or later. How far `activeTab` reaches
+ *  is the browser's: in Firefox and Safari to the one document, in Chrome and Edge to every page of that origin until
+ *  the tab leaves it. The tool holds itself to less than they allow: it runs in the pressed tab alone, and takes
+ *  nothing but from the document it looked at (`LookMark`). */
 export declare const TOOL_PERMISSIONS: readonly ["activeTab", "scripting", "storage"];
 
 /** Takes a browser and a version, and returns the manifest of the tool's build for it, its name and description being
- *  message keys. Every build is of manifest version 3 and names exactly `TOOL_PERMISSIONS`: no site and no optional
- *  permission, no script that a page is given by itself, no page of the tool's that a site may open or frame, and no
- *  site or tool that may send it messages. Its own pages may load nothing from outside the package and connect
- *  nowhere. It is off in private windows where the browser lets a tool say so (`private_window` covers the rest). For
- *  Firefox it declares that website content and browsing activity leave the browser, and the oldest version that shows
- *  that to a person installing it. */
+ *  the messages `ManifestWordKey` names. Every build is of manifest version 3 and names exactly `TOOL_PERMISSIONS`: no
+ *  site and no optional permission, no script that a page is given by itself, no page of the tool's that a site may
+ *  open or frame, and no site or tool that may send it messages. Its own pages may load nothing from outside the
+ *  package and connect nowhere. It is off in private windows where the browser lets a tool say so (`private_window`
+ *  covers the rest). For Firefox it declares that website content and browsing activity leave the browser, and the
+ *  oldest version that shows that to a person installing it. */
 export declare const toolManifest: (
   browser: ToolBrowser,
   version: ToolVersion,
 ) => { readonly [key: string]: JsonValue };
+
+// ---- what others state ----
+
+/** The most characters taken of each thing that a page, another window or the device's storage states: 8,192 of an
+ *  address, 1,000 of a title, 200 of a team's name or a file's, 255 of a media type; and 32 protocol versions. */
+export declare const STATED_LIMITS: {
+  readonly address: 8_192;
+  readonly title: 1_000;
+  readonly teamName: 200;
+  readonly fileName: 200;
+  readonly mediaType: 255;
+  readonly protocols: 32;
+};
+
+/** Takes text a page states and the most characters to keep, and returns it fit to be shown: without control characters
+ *  and those that change the direction of what is around them, each run of white space made one space, trimmed, and
+ *  cut. Every title and team's name in a view, an offer or the device's storage has been through it. */
+export declare const cleanStated: (stated: string, most: number) => string;
+
+// ---- how long each waits ----
+
+/** How long anything is waited for, in milliseconds. Neither side waits for the other without an end.
+ *  - `answer`, a minute: either side, for the other's next message, once one is owed.
+ *  - `copy`, ten minutes: the tool, for the copy to be made; the team's page allows a minute more for the offer.
+ *  - `sign_in`, half an hour: the tool, from the first `sign_in` until the page is `ready`, however often it loads.
+ *  - `unused`, an hour: the copy, in the source's page, since it was made or a piece was last asked for. */
+export declare const WAIT_LIMITS: {
+  readonly answer: 60_000;
+  readonly copy: 600_000;
+  readonly sign_in: 1_800_000;
+  readonly unused: 3_600_000;
+};
 
 // ---- the team's own site ----
 
@@ -65,27 +100,32 @@ export type TeamKept = { readonly origin: TeamOrigin; readonly name: string; rea
 
 /** What kind of copy a page gives. */
 export type CopyKind =
-  /** A file the tab shows, such as a PDF: its bytes as the source sent them. */
+  /** A file the tab shows, such as a PDF: the bytes the source sent when the tool asked for it again. */
   | "as_sent"
-  /** A web page: one HTML file made by the tool from what the page was showing, its styles and pictures written into it.
-   *  It is no copy of the bytes the source sent, and says so at its own head (`SAVED_PAGE_MARK`). */
+  /** A web page: one HTML file made by the tool from what the page was showing, its styles and pictures written into
+   *  it. It is no copy of the bytes the source sent, and says so at its own head (`SAVED_PAGE_MARK`). */
   | "as_shown";
 
-/** What the tool leaves out of a page it makes a copy of, each counted. */
+/** What the tool leaves out of a page it makes a copy of, each counted. The page and every frame and part of it that
+ *  the tool can read are held to the same rules. */
 export type LeftOutKind =
   /** Scripts, with whatever they hold, and every attribute that shows nothing. */
   | "scripts"
-  /** What stands in a field, typed or filled in, whatever its kind: a password, a search, a choice. The field stays,
-   *  empty. */
+  /** What stands in a field, typed or filled in, whatever its kind: a password, a search, a choice, and any part of the
+   *  page that can be typed in, such as an unsent message. The field stays, empty. */
   | "field_entries"
-  /** What the page holds and does not show, such as a closed menu or section, a hidden field or a comment. The member
-   *  opens a section first to have it taken. */
+  /** What the page holds and does not show, as the browser lays it out: what is given no room or marked not to be seen,
+   *  as a closed menu or section, a hidden field or a comment is; what is wholly transparent, or of size nought; and
+   *  what is cut to a point or placed where no scrolling reaches, as words for a screen reader alone are. What is only
+   *  covered by something else, or of the colour of its background, counts as shown: no browser says so reliably. The
+   *  member opens a section first to have it taken. */
   | "hidden"
-  /** A frame of another site. */
-  | "other_sites_frames"
+  /** A frame of another origin, or one the page keeps apart as if it were. The page's own frames are taken. */
+  | "other_origins_frames"
   /** Sound and moving pictures. */
   | "media"
-  /** A picture, style or drawing that the browser did not let the tool read, or that would pass the size limit. */
+  /** A picture, style, drawing or closed part that the browser did not let the tool read, as it mostly does not where a
+   *  page keeps its pictures on another host; or that would pass the size limit. */
   | "parts_unread";
 
 /** What was left out of one copy: each kind with how many, those with none not listed. Nothing of `as_sent`. */
@@ -94,34 +134,47 @@ export type LeftOut = readonly { readonly what: LeftOutKind; readonly count: num
 /** What the member is told is left, before they act: what a copy leaves out, and what the tool never reads at all: the
  *  browser's cookies, stored data and saved passwords; other tabs and windows; and what they visited before. */
 export type NeverTaken = LeftOutKind | "cookies_and_passwords" | "other_tabs" | "history";
-/** Every one, in the order shown. */
-export declare const NEVER_TAKEN: readonly NeverTaken[];
+/** Every one for each kind of copy, in the order shown. A file is taken whole, whatever it holds, so for `as_sent`
+ *  there is no `LeftOutKind` among them. */
+export declare const NEVER_TAKEN: Readonly<Record<CopyKind, readonly NeverTaken[]>>;
 
 /** What the member is told is taken, before they act. */
 export type AlwaysTaken =
   /** The page's address, whole: some addresses hold a key to an account. */
   | "address"
-  /** Everything the page shows, down to its end, their own name or messages included where the page shows them. For a
-   *  file, the whole file. */
-  | "everything_shown"
+  /** All the words the page shows, down to its end, their own name or messages included where the page shows them. */
+  | "words_shown"
+  /** The page's pictures and styles, so far as the browser lets the tool read them. Some may be missing. */
+  | "pictures_and_styles"
   /** The addresses its links lead to. */
-  | "link_addresses";
-/** Every one, in the order shown. */
-export declare const ALWAYS_TAKEN: readonly AlwaysTaken[];
+  | "link_addresses"
+  /** The whole file: what is filled in, noted or hidden in it too. */
+  | "whole_file";
+/** Every one for each kind of copy, in the order shown: `address` and `whole_file` for `as_sent`, and all but
+ *  `whole_file` for `as_shown`. */
+export declare const ALWAYS_TAKEN: Readonly<Record<CopyKind, readonly AlwaysTaken[]>>;
 
-/** What acting costs the member, each shown before they act: fetch's costs of using one's own browser; and that the
- *  browser may ask the source again for the file, or for a picture or style of the page, as reloading would. */
+/** What acting costs the member, each shown before they act: fetch's costs of using one's own browser, and two of the
+ *  tool's own. */
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
-export type GivingCost = OwnBrowserCost | "source_may_be_asked_again";
-/** Every such cost, in the order shown. It holds all of fetch's `OWN_BROWSER_COSTS`. */
+export type GivingCost =
+  | OwnBrowserCost
+  /** The browser may ask the source again for the file, or for a picture or style of the page, as reloading would. */
+  | "source_may_be_asked_again"
+  /** The file is what the source answers now, which may differ from what the tab shows: a report renewed each day, or
+   *  what a form led to. The tool cannot compare the two. */
+  | "file_may_differ";
+/** Every such cost for each kind of copy, in the order shown. Each holds all of fetch's `OWN_BROWSER_COSTS`;
+ *  `file_may_differ` is of `as_sent` alone. */
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
-export declare const GIVING_COSTS: readonly GivingCost[];
+export declare const GIVING_COSTS: Readonly<Record<CopyKind, readonly GivingCost[]>>;
 
-/** The largest copy the tool passes on, in bytes: 100 MiB, since it is held in the browser's memory. A member brings
- *  a larger file by saving it, up to capture's own limits. */
+/** Takes a copy's media type and answers the most bytes of it the tool passes on and the team's page takes: 50 MiB for
+ *  a picture or a table of values, capture's limits for those kinds, and 100 MiB for anything else, since a copy is
+ *  held in the browser's memory. Only an archive may be larger for capture, and a member brings one by saving it. */
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
-export declare const TOOL_LARGEST: 104_857_600;
+export declare const largestOf: (mediaType: string) => 52_428_800 | 104_857_600;
 
 /** The name of the `<meta>` element at the head of a page the tool made, its content the canonical JSON of
  *  `SavedPageStated`. It is a statement anyone could write, and evidence of nothing. */
@@ -153,24 +206,26 @@ export type PageSeen = {
   readonly file: boolean;
   readonly teamName: string | null;
 };
-/** Leaves the mark, and answers what a first look tells. It reads nothing else, asks the source nothing and changes
- *  nothing the page can see. */
-export declare const lookAtPage: (mark: LookMark) => PageSeen;
+/** Leaves the mark, and answers what a first look tells, each thing but the address cut to its limit. It reads nothing
+ *  else, asks the source nothing and changes nothing the page can see. */
+export declare const lookAtPage: (mark: LookMark, limits: typeof STATED_LIMITS) => PageSeen;
 
 /** The document the member was shown is gone: the tab moved on, or its address changed. Nothing was taken. */
 export type PageChanged = "page_changed";
 /** The copy would be over the largest allowed. */
 export type CopyTooLarge = "copy_too_large";
-/** The file could not be read again as the tab shows it: the source refused, sent another type, or led elsewhere. */
+/** The file could not be read again: the source refused, sent another type than the tab shows, or led elsewhere. */
 export type FileNotRead = "file_not_read";
 
 /** A copy made and waiting in the page: its kind, size, and what it leaves out. */
 export type PageTaken = { readonly copy: CopyKind; readonly bytes: number; readonly left: LeftOut };
-/** Takes the mark, the address the member was shown, the largest size and the head's other facts, and makes the copy,
- *  which it keeps in the tool's own world in the page. A web page's holds what the page shows and nothing of
- *  `LeftOutKind`: elements that are not shown are left whole, and of the others only the attributes that say how or
- *  what they show, or where a link leads. A file is asked for at its own address, from what the browser already holds
- *  where it can, and with the member's sign-in at that site, as the tab itself asked. */
+/** Takes the mark, the address the member was shown, the largest size, the head's other facts and how long an unused
+ *  copy is kept, and makes the copy, which it keeps in the tool's own world in the page and lets go by itself after
+ *  that long. A web page's holds what the page shows and nothing of `LeftOutKind`: elements that are not shown are left
+ *  whole, and of the others only the attributes that say how or what they show, or where a link leads. How each looks
+ *  is written as the browser worked it out, so a style kept on another host is not missed where its rules cannot be
+ *  read. A file is asked for at its own address, from what the browser already holds where it can, and with the
+ *  member's sign-in at that site, as the tab itself asked. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export declare const takePage: (order: {
   readonly mark: LookMark;
@@ -178,12 +233,13 @@ export declare const takePage: (order: {
   readonly largest: number;
   readonly takenAt: Instant;
   readonly tool: ToolVersion;
+  readonly keepFor: number;
 }) => Promise<Outcome<PageTaken, PageChanged | CopyTooLarge | FileNotRead>>;
 
 /** The size of each piece of a copy but its last: 4 MiB. */
 export declare const PIECE_BYTES: 4_194_304;
 /** Takes the mark and a piece's place from 0, and answers that piece in base64; `null` where there is no such piece or
- *  no copy. A place of -1 lets the copy go, and answers `null`. */
+ *  no copy. A place of -1 lets the copy go, one still being made too, and answers `null`. */
 export declare const pieceOfPage: (mark: LookMark, index: number) => string | null;
 
 // ---- what the tool and the team's page say to each other ----
@@ -192,6 +248,10 @@ export declare const pieceOfPage: (mark: LookMark, index: number) => string | nu
 // origin, so that the browser itself delivers it nowhere else, and hears only the window it opened, at that origin.
 // The page hears only the window that opened it, and only where that is a browser tool. Whatever does not read as one
 // of these is passed over in silence, whoever sent it.
+// Each loading of the team's page begins the exchange afresh with `here`, so signing in may load it again. The tool
+// answers each, and offers the same copy again from its first piece, until a page has said `have_it`. The browser keeps
+// the order of messages, and a page hears an offer only after its own `ready` and a piece only when it asked for that
+// one, so what was meant for the page before is passed over.
 
 /** The versions of this exchange the tool speaks, newest first. A team updates its Civicsmith when it chooses and a
  *  store updates the tool by itself, so the tool goes on speaking every version that a supported release speaks. */
@@ -202,7 +262,8 @@ export declare const TOOL_OLDEST: ToolVersion;
 
 /** What the tool states of the copy it offers: where it is from, the title or `null`, a file name made from them, its
  *  type, its kind and size, when it was taken by this device's clock, what it leaves out, and the tool's browser and
- *  release. All of it is what this browser says, as a saved file's facts would be. */
+ *  release. All of it is what this browser says, as a saved file's facts would be. The name holds no path, control or
+ *  direction-changing character, begins with no dot, and has the ending of its type where the type has one. */
 // canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
 export type Offered = {
   readonly address: string;
@@ -219,34 +280,42 @@ export type Offered = {
 
 /** What the tool says. */
 export type ToolSays =
-  /** It answers `here`, saying what it is and which versions it speaks. */
+  /** It answers each `here`, saying what it is and which versions it speaks. */
   | { readonly civicsmith: "hello"; readonly protocols: readonly number[]; readonly tool: ToolVersion }
   /** It offers a copy. Said only once the page is `ready`. */
   | { readonly civicsmith: "offer"; readonly protocol: number; readonly offered: Offered }
   /** A piece the page asked for. */
   | { readonly civicsmith: "piece"; readonly index: number; readonly bytes: Uint8Array }
-  /** There is no more to come: the member stopped, or the source's tab is gone. */
+  /** There is no more to come: the giving ended at the tool's side. */
   | { readonly civicsmith: "stopped" };
+
+/** This release of the tool is older than any the team's Civicsmith takes from (`TOOL_OLDEST`). */
+export type ToolTooOld = "tool_too_old";
+/** The team's Civicsmith is too old, or too new, to share a version with this release of the tool. */
+export type NoSharedProtocol = "no_shared_protocol";
+/** The team's Civicsmith takes no copy from that address. Its page says why. */
+export type AddressNotTaken = "address_not_taken";
 
 /** What the team's page says. Nothing in it tells who the member is. All but `here` is addressed to the browser tool
  *  that said `hello`, so that no website which opens the page learns whether a member is signed in on it. */
 export type PageSays =
-  /** It is there. Said to whatever window opened it, before anything is known of that window. */
+  /** It is there. Said each time it loads, to whatever window opened it, before anything is known of that window. */
   | { readonly civicsmith: "here" }
   /** A member has first to sign in on it. */
   | { readonly civicsmith: "sign_in" }
   /** A member is signed in on it, and it will take an offer in this version. */
   | { readonly civicsmith: "ready"; readonly protocol: number }
-  /** It takes nothing from this release of the tool, or shares no version with it. */
-  | { readonly civicsmith: "refused"; readonly why: "tool_too_old" | "no_shared_protocol" }
+  /** It takes nothing from this release of the tool, or not this copy. */
+  | { readonly civicsmith: "refused"; readonly why: ToolTooOld | NoSharedProtocol | AddressNotTaken }
   /** It asks for a piece. */
   | { readonly civicsmith: "next"; readonly index: number }
-  /** It has the whole copy. The member has still to file it. */
+  /** It has the whole copy, and the tool lets its own go. The member has still to file it. */
   | { readonly civicsmith: "have_it" }
   /** It takes no more of it. */
   | { readonly civicsmith: "stopped" };
 
-/** The message is none of these, or not in this shape. */
+/** The message is none of these or not in this shape, states more than `STATED_LIMITS` allows, names a kind twice in
+ *  what is left out, or holds a title or name that is not as its own promise says. */
 export type NotOurs = "not_ours";
 /** Reads what a window was sent, as the team's page reads the tool's. */
 export declare const readToolSays: (value: unknown) => Outcome<ToolSays, NotOurs>;
@@ -255,12 +324,24 @@ export declare const readPageSays: (value: unknown) => Outcome<PageSays, NotOurs
 
 // ---- the tool ----
 
-/** Why nothing can be taken here. A member can still save the page or file themselves and drop it in. */
+/** The browser lets no tool read this tab: one of its own pages, its store, or, in Firefox, a PDF. */
+export type ClosedToTools = "closed_to_tools";
+/** The tab the page was in was closed, or the browser took the access back. */
+export type PageGone = "page_gone";
+
+/** Why nothing can be taken here. An address that `beginOwnBrowserFetch` would refuse is told here, by fetch's own
+ *  reading of it (`ToolHost.readAddress`), so that the member learns it before they act. They can still save the
+ *  page or file themselves and drop it in. */
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export type CannotTake =
-  /** The browser lets no tool read this tab: one of its own pages, its store, or, in Firefox, a PDF. */
-  | "closed_to_tools"
+  | ClosedToTools
+  | AddressCode
   /** It is no `http` or `https` address, such as a file on this device. */
   | "no_web_address"
+  /** The address is longer than `STATED_LIMITS` allows. */
+  | "address_too_long"
+  /** It is a page of the only team the member keeps, and a team takes no copy of its own pages. */
+  | "teams_own_page"
   /** The window is a private one. */
   | "private_window";
 
@@ -269,27 +350,30 @@ export type GivingStopped =
   | PageChanged
   | CopyTooLarge
   | FileNotRead
-  /** The tab the page was in was closed, or the browser took the access back. */
-  | "page_gone"
+  | PageGone
+  | ToolTooOld
+  | NoSharedProtocol
+  | AddressNotTaken
+  /** The copy was not made within `WAIT_LIMITS.copy`. */
+  | "copy_too_slow"
   /** The browser did not let the tool open the team's page. */
   | "window_blocked"
-  /** The team's page did not answer within a minute: no Civicsmith is there, or this browser parts the two windows. */
+  /** The team's page said nothing within `WAIT_LIMITS.answer`, at any stage where it owed an answer: no Civicsmith is
+   *  there, the page went elsewhere or stopped working, or this browser parts the two windows. */
   | "team_silent"
-  /** The member closed the team's page, or it left the team's origin. */
+  /** No member signed in on the team's page within `WAIT_LIMITS.sign_in`. */
+  | "not_signed_in"
+  /** The browser says the team's page is closed. It says so too of a page that cut itself off from the tool. */
   | "window_gone"
-  /** This release of the tool is one the team's Civicsmith no longer takes from. */
-  | "tool_too_old"
-  /** The team's Civicsmith is too old, or too new, to speak with this release. */
-  | "no_shared_protocol"
   /** The team's page stopped taking it. */
   | "team_stopped"
   /** The member stopped it. */
   | "you_stopped";
 
-/** What the member is shown before they act: the address, title and type of this page; what kind of copy it gives; what
- *  is taken and what is not; each cost; and the teams they keep. `chosen` is the only one where they keep one, and
- *  `null` where they keep several, so that a team is always picked and never assumed. The screen shows a team's origin
- *  beside its name. */
+/** What the member is shown before they act: the address, title and type of this page; what kind of copy it gives, and
+ *  for that kind what is taken, what is not, each cost and the most bytes; and the teams they keep, but for one whose
+ *  own page this is. `chosen` is the only one where they keep one, and `null` where they keep several, so that a team
+ *  is always picked and never assumed. The screen shows a team's origin beside its name. */
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 export type BeforeGiving = {
@@ -300,38 +384,48 @@ export type BeforeGiving = {
   readonly takes: readonly AlwaysTaken[];
   readonly leaves: readonly NeverTaken[];
   readonly costs: readonly GivingCost[];
+  readonly largest: number;
   readonly teams: readonly TeamKept[];
   readonly chosen: TeamOrigin | null;
 };
 
-/** What the tool's page shows. */
+/** A page that says it is a team's Civicsmith, by `TEAM_MARK`. The member may keep it by a press of its own, having
+ *  been shown its origin and that any site can say so. `kept` is whether it is kept already, and may be forgotten here.
+ *  `others` are the teams kept at other origins, always shown before one more is kept, since a name can be made to look
+ *  like another's in ways no comparison finds; `alike` are those of them whose name is the same once case, width, white
+ *  space and characters that show nothing are set aside. */
+export type TeamFound = {
+  readonly origin: TeamOrigin;
+  readonly name: string;
+  readonly kept: boolean;
+  readonly others: readonly TeamKept[];
+  readonly alike: readonly TeamOrigin[];
+};
+
+/** What the tool's page shows. `found` is `null` where the page carries no mark, an empty one, or is not at an `https`
+ *  origin. It stands beside what the page gives and never in its place, so that no site can keep itself from being
+ *  given by carrying a mark. */
 export type ToolView =
   | { readonly at: "looking" }
-  /** Pressed on a page that says it is a team's Civicsmith. The member keeps it by a press of its own, having been
-   *  shown its origin and that any site can say so. `sameName` are teams kept under the same name at other origins;
-   *  `kept` is whether this one is kept already, and may be forgotten here. */
-  | {
-      readonly at: "team_found";
-      readonly origin: TeamOrigin;
-      readonly name: string;
-      readonly kept: boolean;
-      readonly sameName: readonly TeamOrigin[];
-    }
   /** Pressed on a page to give. With no team kept, the page says how to keep one, and nothing can be given yet. */
-  | { readonly at: "before"; readonly before: BeforeGiving }
-  | { readonly at: "cannot"; readonly why: CannotTake }
+  | { readonly at: "before"; readonly before: BeforeGiving; readonly found: TeamFound | null }
+  | { readonly at: "cannot"; readonly why: CannotTake; readonly found: TeamFound | null }
   /** The team's page was opened and has not answered, or waits for the member to sign in there. */
   | { readonly at: "waiting"; readonly team: TeamOrigin; readonly for: "team_page" | "sign_in" }
   | { readonly at: "giving"; readonly team: TeamOrigin; readonly passed: number; readonly bytes: number | null }
-  /** The team's page has the copy. It is in no record until the member files it there. */
+  /** The team's page has the copy, and the tool has let its own go. It is in no record until the member files it there,
+   *  and if that page is closed or loaded again first, the page has to be given again. */
   | { readonly at: "given"; readonly team: TeamOrigin; readonly left: LeftOut }
-  /** `savable`: a copy was made and is still here, and `saveCopy` writes it to this device to be dropped in by hand. */
+  /** `savable`: a copy was made and is still here, and `saveCopy` writes it to this device to be dropped in by hand. It
+   *  is let go once written, at `stop`, or after `WAIT_LIMITS.unused`. */
   | { readonly at: "stopped"; readonly why: GivingStopped; readonly savable: boolean };
 
-/** A window the tool opened on a team's page. */
+/** A window the tool opened on a team's page. The tool can tell that it closed, and never where it went. It can send
+ *  the tool's own tab to another address, as any opened window can: the giving then ends as at the tool's closing. */
 export type TeamWindow = {
   /** Says something to it, addressed to that origin and to no other. */
   readonly say: (says: ToolSays, to: TeamOrigin) => void;
+  /** Whether the browser says it is closed. The tool asks at least once in each `WAIT_LIMITS.answer`. */
   readonly closed: () => boolean;
 };
 
@@ -347,14 +441,19 @@ export type ToolHost = {
   readonly inPage: <A extends readonly unknown[], T>(
     run: (...given: A) => T | Promise<T>,
     given: A,
-  ) => Promise<Outcome<T, "closed_to_tools" | "page_gone">>;
+  ) => Promise<Outcome<T, ClosedToTools | PageGone>>;
+  /** Fetch's `readPublicAddress`, so that the tool and the team judge an address by one reading. */
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  readonly readAddress: typeof readPublicAddress;
   /** Opens a tab at an address, keeping hold of its window, or answers `null` where the browser did not. It is called
    *  within the member's press, before anything is awaited. */
   readonly open: (address: string) => TeamWindow | null;
-  /** Gives the listener each message that came from the window last opened, with the origin the browser says sent it. */
+  /** Gives the listener each message of the window last opened, with the origin the browser says sent it. */
   readonly onSaid: (listener: (said: unknown, origin: string) => void) => void;
-  /** The teams kept on this device as they were last written, `null` for none; and writing them, answering whether it
-   *  could. */
+  /** Calls the listener as the tool's own page is closed or left, where the browser says so. */
+  readonly onClosing: (listener: () => void) => void;
+  /** The teams kept on this device as they were last written, `null` for none, any that does not read as a `TeamKept`
+   *  being passed over; and writing them, answering whether it could. */
   readonly kept: () => Promise<unknown>;
   readonly keep: (teams: readonly TeamKept[]) => Promise<boolean>;
   /** Writes a file to this device by the browser's own download, answering whether it could. */
@@ -366,29 +465,41 @@ export type ToolHost = {
   readonly randomness: Randomness;
 };
 
+/** No page that says it is a team's is shown, or the one shown is kept already. */
+export type NoTeamToKeep = "no_team_to_keep";
+/** The device's storage did not take the list of teams, which is as it was. */
+export type TeamsNotWritten = "teams_not_written";
+/** There is no copy here to save, or no longer one. */
+export type NoCopy = "no_copy";
+/** The browser did not write the file. The copy is still here. */
+export type CopyNotWritten = "copy_not_written";
+
 /** The tool at work on one page. */
 export type Tool = {
   /** Looks at the page, once, and shows what it is. It takes nothing, and no team's page is opened. */
   readonly look: () => Promise<void>;
   /** The member's one act for this page. Takes a team they keep; opens its page, makes the copy, and passes it on once
    *  a member is signed in there and it asks. It does nothing unless `before` is shown and the team is one of those in
-   *  it, and is spent by being called: another copy, of this page or the next, takes another press of the tool. What is
-   *  taken is of the document `before` spoke of, or nothing is (`page_changed`). */
+   *  it, and is spent by being called: another copy, of this page or the next, takes another press of the tool. A web
+   *  page's copy is of the document `before` spoke of, or nothing is taken (`page_changed`). A file is what the source
+   *  answers at that document's address when it is asked again (`file_may_differ`). */
   // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
   // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
   readonly give: (team: TeamOrigin) => void;
-  /** Keeps the team `team_found` shows, or forgets one. Answers whether the device wrote it. Nothing keeps a team by
-   *  itself. */
-  readonly keepTeam: () => Promise<boolean>;
-  readonly forgetTeam: (team: TeamOrigin) => Promise<boolean>;
+  /** Keeps the team `found` shows, and shows the page anew with it. Nothing keeps a team by itself. */
+  readonly keepTeam: () => Promise<Outcome<true, NoTeamToKeep | TeamsNotWritten>>;
+  /** Takes a team and forgets it, and shows the page anew without it. One not kept is forgotten already. */
+  readonly forgetTeam: (team: TeamOrigin) => Promise<Outcome<true, TeamsNotWritten>>;
   /** Writes the copy to this device, where `stopped` says it can. */
-  readonly saveCopy: () => Promise<boolean>;
-  /** Stops, lets the copy go and tells the team's page. Closing the tool's page does the same. */
+  readonly saveCopy: () => Promise<Outcome<true, NoCopy | CopyNotWritten>>;
+  /** Stops, lets the copy go and tells the team's page. Closing the tool's page does the same where the browser says it
+   *  is closing (`onClosing`); where it does not, the page falls silent to the team's, and the copy goes by itself. */
   readonly stop: () => void;
 };
 
-/** Takes the host of one press and returns the tool for it. It begins nothing by itself, and nothing of a copy
- *  outlasts it. Never throws for what a page, a team's page or the device's storage holds. */
+/** Takes the host of one press and returns the tool for it. It begins nothing by itself, and holds a copy only until
+ *  the team's page has it, the member saves it or stops, or `WAIT_LIMITS.unused` is over. Never throws for what a page,
+ *  a team's page or the device's storage holds. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export declare const startTool: (host: ToolHost) => Tool;
 
@@ -400,11 +511,15 @@ export declare const startTool: (host: ToolHost) => Tool;
 export declare const isToolOrigin: (origin: string) => boolean;
 
 /** What the receiving side of the team's page is given: the window that opened it, `null` where none did, and what it
- *  says; and whether a member is signed in on this page now. */
+ *  says; whether a member is signed in on this page now; whether `beginOwnBrowserFetch` would take an address, or why
+ *  not; and a call back after so many milliseconds, unless what it answers is called first. */
 export type ReceivingHost = {
   readonly opener: { readonly say: (says: PageSays, to: string) => void } | null;
   readonly onSaid: (listener: (said: unknown, origin: string) => void) => void;
   readonly signedIn: () => boolean;
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  readonly takesAddress: (address: string) => Promise<Outcome<true, AddressCode | OwnHost>>;
+  readonly after: (milliseconds: number, then: () => void) => () => void;
   readonly show: (view: ReceivingView) => void;
 };
 
@@ -421,9 +536,24 @@ export type CopyReceived = {
   readonly means: Extract<HandOverMeans, "browser_tool">;
 };
 
+/** Why the receiving side ended without a copy: fetch's codes for an address it does not take among them. */
+export type ReceivingEnded =
+  | ToolTooOld
+  | NoSharedProtocol
+  | CopyTooLarge
+  | AddressCode
+  | OwnHost
+  /** The tool said there is no more to come. */
+  | "tool_stopped"
+  /** The tool owed an offer or a piece and none came in time: its page was closed or left, or stopped working. */
+  | "tool_silent"
+  /** What came was not what was offered: a piece missing, too long or too short. */
+  | "not_as_offered";
+
 /** What the receiving side shows. */
 export type ReceivingView =
-  /** No browser tool opened this page. It offers the ordinary upload. */
+  /** No window opened this page, or the one that did has not said `hello` as a browser tool within
+   *  `WAIT_LIMITS.answer`. It offers the ordinary upload. */
   | { readonly at: "alone" }
   | { readonly at: "sign_in" }
   | { readonly at: "waiting" }
@@ -435,12 +565,7 @@ export type ReceivingView =
   // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
   // canon:170x29 — An upload requires the member's statement of where the file came from
   | { readonly at: "received"; readonly copy: CopyReceived }
-  /** It ended without a copy: the tool stopped; its release is one no longer taken from; the two share no version; or
-   *  what came was not what was offered, or over `TOOL_LARGEST`. */
-  | {
-      readonly at: "ended";
-      readonly why: "tool_stopped" | "tool_too_old" | "no_shared_protocol" | "not_as_offered" | "copy_too_large";
-    };
+  | { readonly at: "ended"; readonly why: ReceivingEnded };
 
 /** The receiving side at work. */
 export type Receiving = {
@@ -451,16 +576,25 @@ export type Receiving = {
 };
 
 /** Takes what the page gives it, tells the window that opened the page that it is here, and takes one copy from it. It
- *  hears only messages of an origin `isToolOrigin` accepts, and answers only the one it first heard. It takes no offer until a member is signed in, one only,
- *  and never files anything. Never throws for what a window sends. */
+ *  hears only messages of an origin `isToolOrigin` accepts, and answers only the one it first heard. It takes no offer
+ *  until a member is signed in, and one only for each loading of the page; it asks `takesAddress` of the offer before
+ *  it asks for a piece; and it never files anything. Never throws for what a window sends.
+ *
+ *  The page can only be heard while the browser keeps the two windows joined: it, and every page that signing in passes
+ *  through in its tab, is served with a `Cross-Origin-Opener-Policy` of `unsafe-none`, or a member signs in without
+ *  leaving it. */
 export declare const receiveCopy: (host: ReceivingHost) => Receiving;
 
 // ---- its words ----
 
-/** The keys of the words the tool's own page shows, a closed list: every code it can meet. The team's page is
- *  Civicsmith's own, and its words are bound with that page's. */
+/** The messages of the manifest: the tool's name and what it does, as a store and a browser show them. */
+export type ManifestWordKey = "tool_name" | "tool_description";
+
+/** The keys of the words the tool's own page and manifest show, a closed list: every code it can meet. The team's page
+ *  is Civicsmith's own, and its words are bound with that page's. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type ToolWordKey =
+  | ManifestWordKey
   | `at.${ToolView["at"]}`
   | `waiting.${Extract<ToolView, { at: "waiting" }>["for"]}`
   | `copy.${CopyKind}`
@@ -470,10 +604,14 @@ export type ToolWordKey =
   | `cost.${GivingCost}`
   | `cannot.${CannotTake}`
   | `stopped.${GivingStopped}`
+  | `failed.${NoTeamToKeep | TeamsNotWritten | NoCopy | CopyNotWritten}`
+  | "largest"
+  | "team.found"
   | "team.keep"
   | "team.forget"
   | "team.none_kept"
-  | "team.same_name"
+  | "team.others_kept"
+  | "team.alike"
   | "team.any_site_can_say"
   | "act.give"
   | "act.stop"
