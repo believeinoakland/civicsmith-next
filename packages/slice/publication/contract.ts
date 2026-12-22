@@ -1329,13 +1329,13 @@ export const hasPublished: (publication: Publication, project: Id<string>) => bo
 
 // ---- findings ----
 
-/** A finding as one edition published it: the edition and its project; the question; the finding's own edition number and
- *  the digest of its signed text; its key in the document, its role, and its strength as frozen for that case, never
- *  joined with another case's; its claim, or `null` where an order withholds it or the edition is deleted; the digest of
- *  the case file's manifest; and how the edition stands. It is what a leg on a published case names and inherits. The
- *  role and the strength are given whatever an order withholds, and of a deleted edition too, since a leg is judged by
- *  them: a reader is shown them only from `publishedEdition`. Whether a new leg may rest on an edition deleted since,
- *  which nobody can check here any more, is its caller's to judge by `standing`. */
+/** A finding as one edition published it: the edition and its project; the question; the finding's own edition number
+ *  and the digest of its signed text; its key in the document, its role, and its strength as frozen for that case,
+ *  never joined with another case's; its claim, or `null` where an order withholds it or the edition is deleted; the
+ *  digest of the case file's manifest; and how the edition stands. It is what a leg on a published case names and
+ *  inherits. The role and the strength are given whatever an order withholds, and of a deleted edition too: a reader is
+ *  shown them only from `publishedEdition`. What a leg on such an edition counts for, and whether a new one may rest on
+ *  it, is its caller's to judge by `standing` (`slice/inquiry`'s `LegConditionCode`). */
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
 // canon:656z9m — A finding that rests on another finding or a published case inherits that strength as one leg
 // canon:5ph26k — A case has no strength of its own
