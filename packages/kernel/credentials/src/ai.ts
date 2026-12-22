@@ -1,15 +1,17 @@
 // AI credentials and their runs: minting and revoking a credential for a member or the team, listing them, opening a
-// credential's one run in a member's call, issuing its bearers, and reading and closing it.
+// credential's one run in a member's call, or for exploring in none, issuing its bearers, and reading and closing it.
 import { projectStanding } from "@civicsmith/kernel-authority";
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
-import { type CallContext, call, type PackageOps } from "@civicsmith/kernel-ops";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import { admitPackageCaller, type CallContext, call, type PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
   AiCredential,
   AiCredentialId,
   BearerIssued,
   ContextAbsent,
+  ExploringRuns,
   ForTeam,
+  MemberNotActive,
   NotJoinedParticipant,
   QuestionsUnready,
   Run,
@@ -20,12 +22,14 @@ import type {
   RunContext,
   RunCredentialEnded,
   RunId,
+  TermMalformed,
 } from "../contract.ts";
 import * as args from "./args.ts";
+import { awayFor } from "./away.ts";
 import { type Credentials, DAY, exec } from "./credentials.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
-import { aiCaller, aiCredentialOf } from "./names.ts";
+import { aiCaller, aiCredentialOf, CREDENTIALS } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { digestOf, drawHex } from "./secrets.ts";
 import { AI_CREDENTIALS, BEARERS, RUNS } from "./tables.ts";
@@ -49,13 +53,20 @@ function credentialOf(row: Row): AiCredential {
   };
 }
 
+/** The context a run's row names. */
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+export const contextOfRow = (row: Row): RunContext =>
+  row.kind === "record" ? { kind: "record" } : ({ kind: row.kind, item: row.item } as RunContext);
+
+/** The item a run's row keeps for a context: the empty text for the record, which names none. */
+const itemOf = (context: RunContext): string => (context.kind === "record" ? "" : context.item);
+
 function runOfRow(row: Row): Run {
-  const context = { kind: row.kind, item: row.item } as RunContext;
   return {
     id: row.run as RunId,
     credential: row.credential as AiCredentialId,
     principal: principalOf(row.principal),
-    context,
+    context: contextOfRow(row),
     opened: row.opened_at as Instant,
     closed: (row.closed_at ?? null) as Instant | null,
   };
@@ -64,7 +75,7 @@ function runOfRow(row: Row): Run {
 /** Whether a run over the context may be opened for the caller, a member in their own call, under a credential for the
  *  principal given. A project is asked of authority, a question of the registered check; one the caller cannot see
  *  answers as absent, and so does any project for the team, which sees none. */
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:388sqf — A run's context kind must match the item it names
 async function contextOpen(
   cr: Credentials,
@@ -72,6 +83,7 @@ async function contextOpen(
   context: RunContext,
   principal: Actor | ForTeam,
 ): Promise<Outcome<true, ContextAbsent | NotJoinedParticipant | QuestionsUnready>> {
+  if (context.kind === "record") return accept(true);
   if (context.kind === "question") {
     if (cr.questions === null) return refuse("questions_unready");
     return (await cr.questions(ctx, context.item)) === true ? accept(true) : refuse("context_absent");
@@ -145,6 +157,55 @@ function endBearer(cr: Credentials, run: RunId): Outcome<true, RunAbsent> {
 /** The issuer and ender of runs' bearers. */
 export const bearersOf = (cr: Credentials): RunBearers =>
   Object.freeze({ issue: (run) => issueBearer(cr, run), end: (run) => endBearer(cr, run) });
+
+/** The context in which the question of a run that explores is judged: that of the member it is for, away; or, for the
+ *  team, the scheduler's. */
+async function exploringContext(cr: Credentials, member: Actor | null): Promise<CallContext | null> {
+  const admitted = await admitPackageCaller(cr.ops, member === null ? cr.scheduler : awayFor(cr, member));
+  if (admitted.ok) return admitted.value;
+  if (member !== null && !cr.stillActive(member)) return null;
+  throw new Error(`credentials: no context to explore in was made (${admitted.code})`);
+}
+
+/** Opens a run that explores, with a credential of its own, for a member or the team, with no member's call. */
+// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+// canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
+async function openExploring(
+  cr: Credentials,
+  asked: Parameters<ExploringRuns["open"]>[0],
+): Promise<Outcome<Run, MemberNotActive | TermMalformed | QuestionsUnready | ContextAbsent>> {
+  if (!args.termKept(asked.days)) return refuse("term_malformed");
+  const [principal, mintedBy] =
+    "member" in asked.for ? [asked.for.member, asked.for.member] : [null, asked.for.switchedOnBy];
+  // `mintedBy` is, for a member's own, that member: it covers both.
+  if (!cr.stillActive(mintedBy)) return refuse("member_not_active");
+  const ctx = await exploringContext(cr, principal);
+  if (ctx === null) return refuse("member_not_active");
+  if (!args.questionArg(asked.question).ok) return refuse("context_absent");
+  if (cr.questions === null) return refuse("questions_unready");
+  if ((await cr.questions(ctx, asked.question)) !== true) return refuse("context_absent");
+  // The member may have been deactivated while the question was judged.
+  if (!cr.stillActive(mintedBy)) return refuse("member_not_active");
+  const credential = drawHex(cr.randomness, 8);
+  const run = drawHex(cr.randomness, 8);
+  return cr.write(CREDENTIALS, (tx) => {
+    exec(
+      tx,
+      sql`INSERT INTO ${AI_CREDENTIALS} (credential, principal, minted_by, scope, minted_at, expires_at)
+        VALUES (${credential}, ${principal}, ${mintedBy}, 'exploring', ${cr.now()}, ${cr.ahead(asked.days * DAY)})`,
+    );
+    const opened = exec(
+      tx,
+      sql`INSERT INTO ${RUNS} (run, credential, principal, kind, item, opened_at) VALUES (${run}, ${credential},
+        ${principal}, 'question', ${asked.question}, ${cr.now()}) RETURNING *`,
+    );
+    return accept(runOfRow(opened[0] as Row));
+  });
+}
+
+/** What opens the runs that explore. */
+export const exploringOf = (cr: Credentials): ExploringRuns =>
+  Object.freeze({ open: (asked) => openExploring(cr, asked) });
 
 /** A run the caller may read and drive: its principal's own session, or the credential that opened it. A run whose
  *  principal is the team has no member's session for its principal, so only its credential drives it. */
@@ -221,7 +282,7 @@ export function provideAi(cr: Credentials, ops: PackageOps): Unprovided | null {
         const opened = exec(
           tx,
           sql`INSERT INTO ${RUNS} (run, credential, principal, kind, item, opened_at) VALUES (${run}, ${credential},
-            ${minted.principal ?? null}, ${context.kind}, ${context.item as Id<string>}, ${cr.now()})
+            ${minted.principal ?? null}, ${context.kind}, ${itemOf(context)}, ${cr.now()})
             ON CONFLICT (credential) DO NOTHING RETURNING *`,
         )[0];
         return opened === undefined ? refuse("ai_credential_used") : accept(runOfRow(opened));

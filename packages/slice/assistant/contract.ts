@@ -11,9 +11,12 @@
 // named here.
 //
 // It lives in the head, beside the account and the credential it works by. What was said is not kept: a member's device
-// keeps the conversation, and what a run was asked and answered is gone from here a day after it ends, or, for a
-// standing question, a day after each reading; unless that member has judged the answer for the team to learn from, or
-// a litigation hold stands.
+// keeps the conversation. What a run was asked, found and answered is held here only while the run needs it, and is
+// gone as soon as that member's device has taken the answer (`answerTaken`). Where no device comes for it, a day after
+// the run ends, or after each reading for a standing question, is the longest it stays, but for a run over a project
+// under a litigation hold, whose copy stays until a device takes it. A copy in the team's account can be demanded of
+// the account's host without the team knowing; on a member's device a demand reaches the member. An answer its member
+// judges for the team to learn from is kept by that member's own act, once they were told where.
 //
 // **In whose call an account's sign-in is opened.** An account may present a member's own sign-in in a provider's
 // program, and what opens that is kept sealed to the member. For a run it is opened in the run's own call: the context
@@ -43,6 +46,7 @@ import type {
 import type {
   AiCredentialId,
   ContextAbsent,
+  ExploringRuns,
   NotJoinedParticipant,
   QuestionsUnready,
   RunAbsent,
@@ -120,6 +124,7 @@ import type { Guides, RulesCheck } from "@civicsmith/slice-guides";
 import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
 import type { FrontierSource, Look, Looks, LooksPage, PositionMalformed } from "@civicsmith/slice-looks";
 import type { InterviewQuestion, Projects } from "@civicsmith/slice-projects";
+import type { StandingNewsId, StandingReader } from "@civicsmith/slice-standing";
 import type { Steps } from "@civicsmith/slice-steps";
 import type { FalseAlarmReader } from "@civicsmith/slice-understanding";
 import type { Entities } from "@civicsmith/substrate-entities";
@@ -230,8 +235,8 @@ export type WebResult = { readonly address: string; readonly title: string; read
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 export type WebSearch = (words: string) => Promise<readonly WebResult[] | null>;
 
-/** What this package is given at startup: its holds; the door; the worker; the accounts; what issues a run's bearers
- *  and tells whether a session is live; authority's readers; whether a member's suggestions are on; what work serves;
+/** What this package is given at startup: its holds; the door; the worker; the accounts; what issues a run's bearers,
+ *  what opens the runs that explore, and what tells whether a session is live; authority's readers; whether a member's suggestions are on; what work serves;
  *  the handles of the packages it reads; the ops an AI may use; the kinds of work it takes; the fields it may draft
  *  for; the search of the open web, `null` where the copy has none; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -244,6 +249,7 @@ export type AssistantStart = {
   readonly agent: Agent;
   readonly accounts: AccountsForWork;
   readonly bearers: RunBearers;
+  readonly exploring: ExploringRuns;
   readonly sessionLive: SessionReader;
   readonly materialForAi: MaterialForAi;
   readonly contribute: ContributeReader;
@@ -296,18 +302,19 @@ export type AssistantConsumer =
    *  them, and goes on with each run that waited, once for each end, an expiry told to it as an end like any other. */
   // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
   | "assistant-wakes"
-  /** Has a member's standing question read, once its search found something new (`StandingReading`). */
+  /** Has a member's standing question read, once its search found something new (`standingReading`). */
   // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
   | "assistant-standing"
-  /** Explores a question, on an account whose owner switched it on. */
+  /** Explores a question, on an account whose owner switched it on: for that member where the account is a member's
+   *  own, else for the team, each time by a run opened with no session (`AssistantStart.exploring`). */
+  // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
   // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
   | "assistant-explore"
-  /** Deletes what a run was asked, found and answered, a day after it ended, but for an answer a member judged. Of a
-   *  run that reads for a standing question it deletes what each reading found and answered, a day after that reading.
-   *  While any litigation hold stands in the team, or none can be asked, it deletes nothing: a run belongs to nothing a
-   *  hold names, and may have read what one covers. */
+  /** Deletes what a run was asked, found and answered that no device took, a day after it ended; of a run that reads
+   *  for a standing question, what each reading found and answered, a day after that reading. A run belongs to what it
+   *  is over: one over a project that a litigation hold covers, or of which that cannot be asked, keeps its copy until a
+   *  device takes it. A hold reaches no other run. */
   // canon:7z23py — Transcripts are internal notes, never in the record
-  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   | "assistant-forgetting";
 
 /** A registration with another package was refused, or an op, a kind of work or a field given cannot be what it is
@@ -338,8 +345,8 @@ export declare const startAssistant: (
 /** What a run is over: a question, which consults no project; a project its member has joined; or the team's record,
  *  for what is asked outside any question and project, which sees what a run over a question sees and consults no
  *  project. */
-// canon:4d7cme — A run names its context, a question or a project
-export type RunOver = RunContext | { readonly kind: "record" };
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
+export type RunOver = RunContext;
 
 /** One turn of a conversation as the member's own device kept it: who said it, the words, and the run it was said in.
  *  It is told to the AI as what was said, and nothing in it counts as read or found.
@@ -349,7 +356,7 @@ export type RunOver = RunContext | { readonly kind: "record" };
  *  looks, may still be read in this one. Any other turn is left out, and `RunQuoted.leavesOut` says how many are. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 // canon:hjk254 — The assistant never reads material under a keep-away limit
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 export type SaidBefore = { readonly by: "member" | "assistant"; readonly words: string; readonly run: string };
 
 /** What a member asks for. Each is one part, by `ASKED_PARTS`, the field's own (`DraftField`) or its kind's
@@ -455,8 +462,6 @@ export type AssistantUnavailable = "assistant_unavailable";
 /** What is asked for cannot be done over that, or is not started so: an objective is a project's, a note is on a
  *  question, and a request's run is opened by handing it over. */
 export type AskedElsewhere = "asked_elsewhere";
-/** This copy opens no run over the team's record alone, since `kernel/credentials` knows none. */
-export type RecordUnready = "record_unready";
 /** What is asked about is not held, or the call may not see it, or a run over that would not. */
 export type SubjectAbsent = "subject_absent";
 /** No request of that id waits for the caller, or its kind is not one the assistant does. */
@@ -480,7 +485,6 @@ export type ShownChanged = "shown_changed";
 export type StartCode =
   | AssistantUnavailable
   | AskedElsewhere
-  | RecordUnready
   | SubjectAbsent
   | RequestAbsent
   | FieldNotDrafted
@@ -543,7 +547,9 @@ export type RunConditions = {
  *    the run moves by itself if it is still down.
  *  - `until`: a limit or a free amount ends then, or, where no instant is known, room is held by other steps.
  *  - `captures`: requests of the run's are still to be answered.
- *  - `login`: a source asks for a sign-in; only the member directs the run to use one (`directRunLogin`).
+ *  - `login`: a source asks for a sign-in. `directed` is the place the member directed the run to use, which their open
+ *    page then opens for it with no more asked of them (`openRunLogin`); `null` where they directed none
+ *    (`directRunLogin`).
  *  - `paused`: nobody waits for the run, and it goes on by itself once its provider answers. */
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
@@ -567,7 +573,7 @@ export type RunWait =
     }
   | { readonly for: "until"; readonly until: Instant | null }
   | { readonly for: "captures"; readonly until: Instant }
-  | { readonly for: "login"; readonly address: string }
+  | { readonly for: "login"; readonly address: string; readonly directed: SourcePlace | null }
   | { readonly for: "paused" };
 
 /** How a run ended: it did what it was asked; another pass would have added nothing; a bound stopped it, which it
@@ -651,7 +657,8 @@ export type RunShown = {
 /** What a run's own member is shown of it beside: what it is asked for, `null` once that is deleted; where it stands,
  *  in full; each bound, allowed and consumed, which for a run that reads for a standing question are its last
  *  reading's; what it cost so far, by who paid; each move to another account, and why; and when what it was asked and
- *  answered is deleted, `null` while it goes on or a litigation hold stands. */
+ *  answered is deleted if no device takes it first: `null` while it goes on, once it is deleted, and while a litigation
+ *  hold covers the project it is over. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
@@ -673,6 +680,12 @@ export type RunOwn = {
   }[];
   readonly forgottenAt: Instant | null;
 };
+
+/** Marks what a run was asked, understood and answered, so that what a member's device gives back later is known to be
+ *  what the run said (`judgeAnswer`). It is a keyed digest: whoever holds it reads nothing from it and cannot try a
+ *  guess against it, and none is kept here. */
+// canon:7z23py — Transcripts are internal notes, never in the record
+export type AnswerMark = Branded<string, "AnswerMark">;
 
 /** Takes a run, and answers it. */
 // canon:dgrs2v — Read a run: its log, lens, bar and bounds
@@ -713,7 +726,12 @@ export declare const runs: Op<
  *  looks, pages and proposals it has made, and what it came to, `null` until it has ended and once that is deleted.
  *  What it understood is there from the end of its first step, before anything is proposed, and is `null` until then,
  *  where the check withheld it and once it is deleted. Cheap, for a panel that asks every few seconds. Nothing
- *  unchecked is ever in it. */
+ *  unchecked is ever in it.
+ *
+ *  `mark` is there once the run has ended, whatever it came to, until the copy here is deleted: the member's device
+ *  keeps what it was given and says so by `answerTaken`. Of a run that reads for a standing question, what is answered
+ *  is the oldest reading no device has taken, `news` says which news it read, and the next is answered once that one is
+ *  taken; `news` is `null` for any other run. */
 // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
 // canon:jyarfw — The assistant panel
 export declare const runProgress: Op<
@@ -725,9 +743,27 @@ export declare const runProgress: Op<
     readonly pages: number;
     readonly proposals: number;
     readonly result: RunResult | null;
+    readonly news: StandingNewsId | null;
+    readonly mark: AnswerMark | null;
   },
   ArgumentsMalformed | NotASession | RunAbsent,
   "look"
+>;
+
+/** The mark is not one this run gave, or does not mark what is given back with it. */
+export type MarkUnknown = "mark_unknown";
+/** Takes a run of the caller's own and the mark `runProgress` gave, once the member's device keeps what came with it,
+ *  and deletes here what was asked, found and answered, under a litigation hold too, since the device then has it. Said
+ *  again it answers the same. What the run proposed stays where it is held; that a draft was made, and the run's
+ *  conditions, bounds and log, stay too. A later turn of the conversation is given back by the device (`SaidBefore`).
+ *  It carries no rung, on the ground of machinery. */
+// canon:7z23py — Transcripts are internal notes, never in the record
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+export declare const answerTaken: Op<
+  { readonly run: string; readonly mark: string },
+  { readonly run: RunId },
+  ArgumentsMalformed | NotASession | RunAbsent | MarkUnknown,
+  "authored"
 >;
 
 /** Takes a run of the caller's own, and ends it, at once and for good. What it proposed stays where it is held, and
@@ -764,16 +800,31 @@ export declare const answerWait: Op<
   "authored"
 >;
 
-/** The caller is not signed in at that place. */
+/** The caller is not signed in at that place, or may not use it. */
 export type LoginNotCallers = "login_not_callers";
-/** Takes a run of the caller's own and a place they are signed in at, by an account of their own or the team's, and directs
- *  the run to use that sign-in, or, with `use` false, no longer. It holds for that run and that place alone, while this session of the caller's is live.
+/** Takes a run of the caller's own and a place they are signed in at, by their own account or one of the team's, and
+ *  directs the run to use it, or, with `use` false, no longer. It holds for that run and that place alone, while this session of the caller's is live.
  *  Only this act directs it: nothing an AI, a page or a document says does. Rung: reversible. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export declare const directRunLogin: Op<
-  { readonly run: string; readonly login: SourcePlace; readonly use: boolean },
+  { readonly run: string; readonly place: SourcePlace; readonly use: boolean },
   RunShown,
   ArgumentsMalformed | NotASession | RunAbsent | RunClosed | LoginNotCallers,
+  "authored"
+>;
+/** Takes a run of the caller's own that waits for a sign-in at a place they directed it to use, and the secret their
+ *  page holds, and opens the place for that run through `intake/fetch` (`openSourceSignIn`), answering until when; or
+ *  refuses, a refusal of fetch's by its own code. The member's open page asks it when it finds the run waiting so, and
+ *  never on a timer or because it was opened: with no page open the run waits. Neither the secret nor the opening is in
+ *  any row, log, bearer or answer: the opening is held in memory for that run alone, and where it is lost or has ended
+ *  the page is asked again. It carries no rung, on the ground of machinery. */
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+export declare const openRunLogin: Op<
+  { readonly run: string; readonly place: SourcePlace; readonly secret: unknown },
+  { readonly until: Instant },
+  ArgumentsMalformed | NotASession | RunAbsent | RunClosed | NotWaited | LoginNotCallers | ForeignCode,
   "authored"
 >;
 
@@ -864,22 +915,37 @@ export type RunResult = { readonly withheld: readonly Withheld[] } & (
 // canon:vm8xj2 — Once the assistant answers what a charge or a rule means, its accuracy is measured over time and each wrong answer traced to its cause
 export type WrongBecause =
   "misread" | "wrong_rule" | "not_in_force" | "exception_missed" | "held_after_all" | "record_lacked" | "other";
-/** The run gave no answer, has not ended, or its answer is deleted already. */
+/** What a member's device kept of an answer: what was asked, how it was understood, and what was answered. */
+export type AnswerGiven = {
+  readonly asked: AskedAlone;
+  readonly understood: string | null;
+  readonly answered: RunResult;
+};
+/** The run gave no answer, or has not ended; the copy here is gone and none was given back; or it rests on a document
+ *  expunged since. */
 export type AnswerAbsent = "answer_absent";
-/** Takes a run of the caller's own that answered, and whether the answer was right, or what was wrong in it and, in the
- *  caller's words, how; and keeps that with what was asked and answered, which is then not deleted and is read by
- *  whoever sees what the run was over. What was said before it is not kept with it. A member is told so before they
- *  act. Said again, the later holds. Rung: reversible. */
+/** Takes a run of the caller's own that answered, the mark that came with the answer, the answer itself as the member's
+ *  device gives it back, or `null` where no device has taken it yet, and whether it was right, or what was wrong in it
+ *  and, in the caller's words, how. It keeps that with what was asked and answered, which is read by whoever sees what
+ *  the run was over; what was said before it is never kept with it. What is given back is taken only where the mark
+ *  shows that it is what this run was asked and answered.
+ *
+ *  Before the member acts they are told, first of all, that their question and the answer are then kept in the team's
+ *  Civicsmith, and no longer only on their device; and who will read them. Said again, the later holds. Rung:
+ *  reversible. */
+// canon:7z23py — Transcripts are internal notes, never in the record
 // canon:vm8xj2 — Once the assistant answers what a charge or a rule means, its accuracy is measured over time and each wrong answer traced to its cause
 export declare const judgeAnswer: Op<
   {
     readonly run: string;
+    readonly mark: string;
+    readonly answer: AnswerGiven | null;
     readonly right: boolean;
     readonly because: WrongBecause | null;
     readonly how: string | null;
   },
   { readonly run: RunId },
-  ArgumentsMalformed | NotASession | RunAbsent | AnswerAbsent | WordsMalformed,
+  ArgumentsMalformed | NotASession | RunAbsent | MarkUnknown | AnswerAbsent | WordsMalformed,
   "authored"
 >;
 /** What was asked, without the conversation before it. */
@@ -928,7 +994,9 @@ export type NothingThere = "nothing_there";
  *  judged and why it was set aside. It leaves a tombstone, and that a member judged an answer still counts. A run under
  *  way goes on with nothing of what it had found. What runs hold of a document goes with the document
  *  (`startAssistant`).
- *  While any litigation hold stands, or none can be asked, the confidential ground waits, and the other three go on.
+ *  The confidential ground waits, and the other three go on, while a litigation hold covers the project that the run,
+ *  or the one whose answer was judged, is over; for a find, which belongs to no project, while any stands; and for
+ *  either where that cannot be asked.
  *  Admitted to a session of a member who holds contribute. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -978,8 +1046,11 @@ export type SearchAbsent = "search_absent";
 /** The address is not one the run was shown, so it may be one an AI composed. */
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 export type AddressComposed = "address_composed";
-/** The address was shown by the record or by the run's member alone. A run directs a fetch only of what may be captured
- *  at its request (`runMandate`), and the one that fetches is not told that this would only be read. */
+/** The address was shown by the run's member alone, or in the record only by a confidential document: material limited
+ *  to projects, or from a source whose identity is withheld. A run directs a fetch only of what may be captured at its
+ *  request (`runMandate`), and the one that fetches is not told that this would only be read. Visiting an address that
+ *  only a confidential document holds could tell its owner who has it, so there the assistant names it and the member
+ *  decides. */
 export type AddressUndirected = "address_undirected";
 
 /** Takes words, and answers what a search of the open web gives for them, each address as the service gave it. The
@@ -1129,18 +1200,20 @@ export type NotRead =
   | "member_left"
   | "project_not_open"
   | "reading_ended";
-/** What the package that keeps standing questions asks here. That package searches again on the question's schedule,
- *  with no AI, for its member who is away, and tells them what is new.
+/** Takes the handle, and returns what fills the slot of `slice/standing`, which keeps standing questions: it searches
+ *  again on a question's schedule, with no AI, for its member who is away, and tells them what is new.
  *
- *  `allow` takes the context of the member's own act, a standing question's id, what it is over, its words and its last
- *  day, and opens the one run that will read for it until then. The account's owner must have switched standing
- *  questions on, and a member's own subscription is off for them until that member does. `read` takes the question and
- *  the ids of what is new, and has that run read them, at once or when what it waits for has come: given again for the
- *  same news, it reads once. `ended` is told each reading's answer once, or why there is none, and keeps it for its
- *  member alone. `end` closes the run.
+ *  `allow` opens the one run that will read for a question until its last day, or for a year, the longest a credential
+ *  lasts. The account's owner must have switched standing questions on, and a member's own subscription is off for them
+ *  until that member does. It refuses by a code of `StartCode`, or `words_malformed`. `read` has that run read what is
+ *  new, at once or when what it waits for has come; news given again is read once. What of it the run may not see it
+ *  leaves out. It refuses, and `ended` tells, by a code of `NotRead`. `ended` tells that a reading was made, and never
+ *  what it answered: that is read by `runProgress`, and goes from here as any answer does. No reading begins after the
+ *  last day: news still waiting then is told as `reading_ended`. `end` closes the run, and answers once it is closed.
  *
  *  Each reading is bounded by itself, by what is usual in the part: a reading that spends a bound ends, and the run
- *  stays open for the next. What a reading found and answered is deleted a day after it, as if the run had ended.
+ *  stays open for the next. What a reading found and answered is deleted once the member's device has taken it, or a
+ *  day after it. The question's own words, which `slice/standing` keeps as well, the run holds until it closes.
  *
  *  A run so opened only reads: its gate admits no op that proposes, and it asks for no capture. It works by its own
  *  credential, which its member minted by `allow`, and never as a member away. */
@@ -1150,23 +1223,7 @@ export type NotRead =
 // canon:fxhvg0 — A run is resumed only under the credential that opened it
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 // canon:7z23py — Transcripts are internal notes, never in the record
-export type StandingReading = {
-  readonly allow: (
-    ctx: CallContext,
-    asked: { readonly standing: Id<string>; readonly over: RunOver; readonly words: string; readonly until: string },
-  ) => Promise<Outcome<{ readonly run: RunId }, NotASession | WordsMalformed | StartCode>>;
-  readonly read: (standing: Id<string>, news: readonly Id<string>[]) => Promise<Outcome<true, NotRead>>;
-  readonly ended: (
-    tell: (
-      standing: Id<string>,
-      came: { readonly read: true; readonly result: RunResult } | { readonly read: false; readonly why: NotRead },
-    ) => Promise<void>,
-  ) => void;
-  readonly end: (standing: Id<string>) => void;
-};
-/** Takes the handle, and returns it, for the composition root to give that package alone. */
-// canon:s7qamn — Only when something new turns up does the assistant read it
-export declare const standingReading: (assistant: Assistant) => StandingReading;
+export declare const standingReading: (assistant: Assistant) => StandingReader;
 
 // ---- what it puts before members ----
 
@@ -1272,9 +1329,10 @@ export declare const runSeen: (assistant: Assistant) => ActReader;
 /** Takes the handle, and returns whose a run is, for `intake/capture`. */
 export declare const runMember: (assistant: Assistant) => RunReader;
 /** Takes the handle, and returns what a run directs, for `intake/fetch`: its member; an address that stands word for
- *  word in a search's result or a page the system fetched during the run, and no other, whatever `readWebPage` was
- *  asked, since a mandate is not told whether a fetch is to read or to capture; nothing that only finishes a member's
- *  act; and a login that its member directed, while their session is live. */
+ *  word in a search's result, in a page the system fetched during the run, or in what the run read of a held document
+ *  that isn't confidential (`AddressUndirected`), and no other, whatever `readWebPage` was asked, since a mandate is
+ *  not told whether a fetch is to read or to capture; nothing that only finishes a member's act; and a place its member
+ *  directed it to use, while their session is live. */
 // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export declare const runMandate: (assistant: Assistant) => MandateReader;

@@ -23,12 +23,15 @@ class Away {
 /** The member a presented value was made for by these credentials, or `null` when it is no such credential. */
 export const awayMember = (cr: Credentials, presented: unknown): Actor | null => Away.memberOf(cr, presented);
 
+/** The credential of a member away. */
+export const awayFor = (cr: Credentials, member: Actor): AwayCredential => {
+  const away: object = new Away(cr, member);
+  return away as AwayCredential;
+};
+
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 export function awayCredentials(root: CredentialsRoot): AwayCredentials {
   const cr = Credentials.of(root);
-  return (member) => {
-    const away: object = new Away(cr, member);
-    return away as AwayCredential;
-  };
+  return (member) => awayFor(cr, member);
 }
