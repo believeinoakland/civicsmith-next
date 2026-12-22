@@ -30,7 +30,8 @@ export const SYSTEM: Actor = must(parseActor(PACKAGE_NAME), "the package as an a
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
-/** A table of what was published: only added to, cleared by no purge, and exported. */
+/** A table of what was published: only added to, cleared by no purge, and exported. Rows leave one alone, `TEXTS`, and
+ *  only for an edition deleted for cause. */
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 const published = (name: string, key: readonly string[], statements: Migration["statements"]): TableDeclaration =>
   must(
@@ -106,7 +107,8 @@ export const ENTRIES = published("entries", ["case_id", "entry"], (t) => [
   sql`CREATE INDEX ${t}_by_captured ON ${t} (captured_sha256)`,
 ]);
 
-/** What an entry put on an edition: a withdrawal, or an order, whose parts are named by their places among its own. */
+/** What an entry put on an edition: a withdrawal; a deletion; or an order, whose parts are named by their places among its
+ *  own. */
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 export const STAMPS = published("stamps", ["case_id", "edition", "by_case", "by_entry"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, by_case TEXT NOT NULL, by_entry INTEGER NOT NULL, stamp TEXT NOT NULL, places TEXT NOT NULL, at TEXT NOT NULL)`,
@@ -169,6 +171,13 @@ export const ARCHIVED = published("archived", ["case_id", "edition"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, lost TEXT, at TEXT NOT NULL)`,
 ]);
 
+/** That everything an edition deleted for cause held is destroyed. A deleted one with no row here is still owed it. */
+// canon:18rb1g — The marker that says a piece of work is complete is written last
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export const DESTROYED = published("destroyed", ["case_id", "edition"], (t) => [
+  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, at TEXT NOT NULL)`,
+]);
+
 /** What each edition's text names, by id or by a capture's digest, and as what; `fingerprint` marks a document that
  *  does not travel at all, only its fingerprint or the passages relied on. */
 export const NAMINGS = derived("namings", ["editions", "texts"], (t) => [
@@ -194,6 +203,12 @@ export const ARCHIVING = derived("archiving", ["editions", "archived"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, due TEXT NOT NULL, worked_at TEXT NOT NULL, failures INTEGER NOT NULL, step TEXT, PRIMARY KEY (case_id, edition))`,
 ]);
 
+/** How far a deleted edition still owed has come: when its next run is due, its failures in a row, and the last of its
+ *  files destroyed. Without a row the work begins again. */
+export const DESTROYING = derived("destroying", ["stamps", "destroyed"], (t) => [
+  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, due TEXT NOT NULL, failures INTEGER NOT NULL, after TEXT NOT NULL, PRIMARY KEY (case_id, edition))`,
+]);
+
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
 export const PUBLICATION_PACKAGE: PackageDeclaration<PublishedScope> = Object.freeze({
   name: PACKAGE_NAME,
@@ -214,10 +229,12 @@ export const PUBLICATION_PACKAGE: PackageDeclaration<PublishedScope> = Object.fr
     MOVES,
     ARCHIVES,
     ARCHIVED,
+    DESTROYED,
     NAMINGS,
     RESTS,
     WORDS,
     ARCHIVING,
+    DESTROYING,
   ]),
   idKinds: Object.freeze([CASE_KIND]),
   dependsOn: Object.freeze([CREDENTIALS_PACKAGE.name]),

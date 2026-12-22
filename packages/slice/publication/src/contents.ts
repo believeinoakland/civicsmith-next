@@ -9,6 +9,7 @@ import {
   type ChainFinding,
   type Cite,
   caseEvidence,
+  recordsNamed,
   type Sentence,
   writeFinding,
 } from "@civicsmith/slice-case-document";
@@ -76,66 +77,23 @@ export function keysOf(document: CaseDocument, signedBy: SshPublicKey): readonly
 
 export type Named = { readonly name: string; readonly as: Naming["as"]; readonly fingerprint: boolean };
 
-/** Every id, and the digest of every capture, that the document names, once each, by the most it is there. */
+/** Every record the document names, and the digest of every capture, once each; and whether a document of it does not
+ *  travel at all. */
 // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
 export function namesOf(document: CaseDocument): readonly Named[] {
-  const names = new Map<string, Named>();
-  const name = (given: string, as: Naming["as"], fingerprint = false): void => {
-    if (!names.has(given)) names.set(given, { name: given, as, fingerprint });
-  };
-  const members = new Set(document.findings.map(({ key }) => key));
-  name(document.case, "case");
-  name(document.project, "project");
-  for (const { key, inquiry } of document.chain) if (members.has(key)) name(inquiry, "finding");
-  for (const { inquiry, dividedFrom, legs } of document.chain) {
-    name(inquiry, "question");
-    if (dividedFrom !== null) {
-      if (dividedFrom.parent !== "not_published") name(dividedFrom.parent, "question");
-      for (const sibling of dividedFrom.siblings) name(sibling, "question");
-    }
-    for (const { target } of legs) {
-      switch (target.kind) {
-        case "content":
-          break;
-        case "inquiry":
-          name(target.inquiry, "question");
-          break;
-        case "published_case":
-          name(target.case, "case");
-          name(target.finding, "question");
-          break;
-        case "imported_finding":
-          name(target.imported, "imported");
-          break;
-        case "standard":
-          name(target.norm, "standard");
-          break;
-        case "calculation":
-          name(target.calculation, "calculation");
-          break;
-        case "occurrence":
-          name(target.obligation, "obligation");
-          break;
-        case "derived_connection":
-          name(target.from, "entity");
-          name(target.to, "entity");
-      }
-    }
-  }
-  for (const { document: id, sha256: capture, travels } of document.materials) {
-    const only = travels.as === "fingerprint" || travels.as === "passages_only";
-    name(id, "document", only);
-    name(capture, "document", only);
-  }
-  for (const { calculation } of document.calculations) name(calculation, "calculation");
-  for (const one of document.previous?.findings ?? []) {
-    name(one.inquiry, "question");
-    for (const said of [one.claim, one.role, one.strength])
-      if (typeof said === "object" && "withheldBy" in said) name(said.withheldBy.case, "case");
-  }
-  const title = document.previous?.title;
-  if (typeof title === "object") name(title.withheldBy.case, "case");
-  return [...names.values()];
+  const only = new Set(
+    document.materials
+      .filter(({ travels }) => travels.as === "fingerprint" || travels.as === "passages_only")
+      .flatMap((one): readonly string[] => [one.document, one.sha256]),
+  );
+  return [
+    ...recordsNamed(document).map(({ id, as }) => ({ name: id, as, fingerprint: only.has(id) })),
+    ...document.materials.map(({ sha256: capture }) => ({
+      name: capture,
+      as: "document" as const,
+      fingerprint: only.has(capture),
+    })),
+  ];
 }
 
 // ---- what a finding rests on ----

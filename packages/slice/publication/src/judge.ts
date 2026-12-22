@@ -13,6 +13,7 @@ import { type Row, recordId, sql } from "@civicsmith/kernel-store";
 import { type CaseDocument, orderedWords, type PreviousEdition } from "@civicsmith/slice-case-document";
 import type {
   CourtOrder,
+  EditionRef,
   EditionRefusal,
   EntryRefusal,
   NextEdition,
@@ -22,6 +23,7 @@ import type {
   SignedAct,
 } from "../contract.ts";
 import type { EditionAct, EntryAct } from "./crossing.ts";
+import { beingDestroyed, deletedBy } from "./deletion.ts";
 import { type Kernel, text, whole } from "./kernel.ts";
 import {
   documentAt,
@@ -36,7 +38,7 @@ import {
 } from "./orders.ts";
 import { refuse } from "./outcome.ts";
 import { dayAt } from "./shape.ts";
-import { CASE_KIND, EDITIONS, ENDS, ENTRIES, FINDINGS, HOLDS, STAMPS, SYSTEM } from "./tables.ts";
+import { CASE_KIND, EDITIONS, ENDS, ENTRIES, FINDINGS, HOLDS, REACH, STAMPS, SYSTEM } from "./tables.ts";
 import { type Said, wordsDigest, wordsOfDocument, wordsOfEntry } from "./words.ts";
 
 /** A refusal as an act's judge gives it, or that the act may go on, or that it is published already. */
@@ -75,15 +77,18 @@ export function nextEdition(kernel: Kernel, of: Id<"CASE">): NextEdition {
   const edition = newestOf(kernel, of);
   if (edition === null) return { edition: 1, previous: null, withheld: [] };
   const ref = { case: of, edition };
-  const document = documentAt(kernel, ref);
   const row = kernel.one(sql`SELECT document FROM ${EDITIONS} WHERE case_id = ${of} AND edition = ${edition}`);
-  if (document === null || row === null) throw new Error("publication: its newest edition is not held");
+  if (row === null) throw new Error("publication: its newest edition is not held");
+  const digest = text(row, "document") as Sha256Hex;
   const standing = withheldFrom(kernel, ref);
-  return {
-    edition: edition + 1,
-    previous: statedAgain(document, text(row, "document") as Sha256Hex, standing),
-    withheld: standing.map(({ withholding }) => withholding),
-  };
+  const withheld = standing.map(({ withholding }) => withholding);
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  const gone = deletedBy(kernel, ref);
+  if (gone !== null)
+    return { edition: edition + 1, previous: { edition, document: digest, deletedBy: gone }, withheld };
+  const document = documentAt(kernel, ref);
+  if (document === null) throw new Error("publication: its newest edition is not held");
+  return { edition: edition + 1, previous: statedAgain(document, digest, standing), withheld };
 }
 
 // canon:6cn64k — A finding serves many cases, and a project may span several
@@ -136,8 +141,12 @@ export function judgeEdition(
     sql`SELECT edition, project, document, signing_key, published_at FROM ${EDITIONS} WHERE case_id = ${of} ORDER BY edition`,
   );
   const same = rows.find((row) => row["edition"] === document.edition);
-  if (same !== undefined)
+  if (same !== undefined) {
+    const gone = deletedBy(kernel, { case: of, edition: document.edition });
+    // Nothing of it is carried again, though the act is the one it was published by.
+    if (gone !== null) return no("edition_deleted", { order: gone });
     return same["document"] === signed.sha256 && same["signing_key"] === key ? "held" : no("edition_held");
+  }
 
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   const next = nextEdition(kernel, of);
@@ -160,10 +169,18 @@ export function judgeEdition(
   if (file !== null) return no("material_under_order", { file: files[file.place] as Sha256Hex, order: file.by });
   const again = saidAgain(kernel, wordsOfDocument(document));
   if (again !== null) return no("words_under_order", again);
+  const going = beingDestroyed(
+    kernel,
+    owed.map((one) => one.sha256),
+  );
+  if (going !== null) return no("file_being_destroyed", { file: going });
 
   if (!kernel.owns(signer, document.project)) return no("signer_not_owner");
   // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
-  const before = [document.preparedAt, ...(last === undefined ? [] : [text(last, "published_at") as Instant])];
+  // A case that states the day alone was prepared at some time on it.
+  const prepared =
+    document.preparedAt.length === 10 ? (`${document.preparedAt}T00:00:00Z` as Instant) : document.preparedAt;
+  const before = [prepared as Instant, ...(last === undefined ? [] : [text(last, "published_at") as Instant])];
   if (compareInstants(signedAt, kernel.now()) > 0 || before.some((one) => compareInstants(signedAt, one) < 0))
     return no("signing_misdated");
   return "clear";
@@ -222,6 +239,15 @@ export function endedBy(
 const outOfConcern = (part: OrderedPart, concerned: readonly number[]): boolean =>
   (part.part === "file" || part.part === "field") && !concerned.includes(part.edition);
 
+/** Whether an order that stands now requires deletion of something it withholds from the edition. An order placed on
+ *  another case's docket may. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+const requiresDeletion = (kernel: Kernel, order: OrderRef, { case: of, edition }: EditionRef): boolean =>
+  kernel.one(
+    sql`SELECT 1 AS held FROM ${REACH} r JOIN ${HOLDS} h ON h.order_case = r.order_case AND h.order_entry = r.order_entry AND h.place = r.place WHERE r.order_case = ${order.case} AND r.order_entry = ${order.entry} AND r.case_id = ${of} AND r.edition = ${edition} AND h.effect = 'delete' AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) LIMIT 1`,
+  ) !== null;
+
 /** What an entry does beyond being placed, found while it is judged: what its order reaches, or which of an earlier
  *  order's parts it ends. */
 export type Effects = { readonly reached: readonly Reached[]; readonly ended: readonly number[] };
@@ -276,6 +302,13 @@ export function judgeEntry(
     if (concerned.every((edition) => withdrawn.has(edition))) return no("already_withdrawn");
   }
 
+  if (body.kind === "deletion") {
+    const ref: EditionRef = { case: of, edition: through };
+    if (deletedBy(kernel, ref) !== null) return no("already_deleted");
+    if (body.ground.is === "court_order" && !requiresDeletion(kernel, body.ground.order, ref))
+      return no("order_unmatched");
+  }
+
   // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
   const grant =
     body.kind === "standing_withdrawn"
@@ -327,6 +360,7 @@ export function judgeEntry(
   if (captured !== null) {
     const by = own("file", captured) ? itself : (firstWithheld(kernel, "file", [captured])?.by ?? null);
     if (by !== null) return no("material_under_order", { file: captured, order: by });
+    if (beingDestroyed(kernel, [captured]) !== null) return no("file_being_destroyed", { file: captured });
   }
   const said = wordsOfEntry(entry);
   const itsOwn = said.find((one) => own("words", wordsDigest(one.text)));
@@ -341,6 +375,7 @@ export function judgeEntry(
 // canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
 const FINAL: ReadonlySet<string> = new Set([
   "withdrawal",
+  "deletion",
   "court_order",
   "standing_granted",
   "standing_withdrawn",

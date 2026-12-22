@@ -1,0 +1,460 @@
+// An edition deleted for cause: nothing it said is given from the commit on, what it held is destroyed after, what others
+// carry stays, and that it was published, and why it is gone, is said wherever it would have stood.
+import assert from "node:assert/strict";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { exportRows, exportTombstones, hasFile, type NamedBytes, nameExporter } from "@civicsmith/kernel-store";
+import { readCaseDocument, writeCaseDocument } from "@civicsmith/slice-case-document";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  anyFindingWithheld,
+  armCaseFiles,
+  caseFileOf,
+  docketOf,
+  type EntryRef,
+  editionAsSigned,
+  editionsNaming,
+  editionsOf,
+  editionsOfFinding,
+  findingAt,
+  findingEdition,
+  hasPublished,
+  linkPublished,
+  movesAfter,
+  nextEdition,
+  PUBLICATION_PACKAGE,
+  PUBLICATION_READINGS,
+  publishEdition,
+  publishedCases,
+  publishedEdition,
+  publishedFileSize,
+  readPublishedFile,
+  readyEdition,
+  restingDocuments,
+  signaturesOf,
+  signingKeys,
+  whereIs,
+} from "../../contract.ts";
+import {
+  ANA_M,
+  at,
+  CLAIM,
+  carry,
+  caseOf,
+  clearing,
+  clearingEntry,
+  contentLeg,
+  DREDGING_Q,
+  deletion,
+  document,
+  entryOf,
+  everyRow,
+  file,
+  finding,
+  json,
+  keyOf,
+  LEASE,
+  LEASE_Q,
+  LEASE_TEXT,
+  MINUTES,
+  MINUTES_TEXT,
+  newCase,
+  now,
+  order,
+  own,
+  PROJECT,
+  place,
+  publish,
+  QUOTED,
+  REPLY,
+  refused,
+  response,
+  revised,
+  runCaseFiles,
+  unseal,
+  value,
+  type World,
+  world,
+} from "./support.ts";
+
+const range = { offset: 0, length: 4_000_000 };
+const REASON = "It showed something nobody may hold.";
+const said = (reason: string) => new RegExp(reason);
+
+/** Every file the bucket holds for the world's team, by its digest. */
+async function held(w: World): Promise<ReadonlySet<string>> {
+  const { objects } = await w.env.FILES.list();
+  return new Set(
+    objects
+      .map(({ key }) => key)
+      .filter((key) => key.includes(w.name))
+      .map((key) => key.slice(-64)),
+  );
+}
+
+/** A case on a letter of its own, which no other case carries. */
+const LETTER = file("a letter only one case carries");
+const onLetter = (of: Id<"CASE">) =>
+  caseOf(
+    of,
+    {
+      title: "The letter nobody else has",
+      chain: [
+        finding({
+          key: "dredging",
+          inquiry: DREDGING_Q,
+          legs: [contentLeg(LETTER, "INFO-2026-0009-letter", "Skip it.")],
+        }),
+      ],
+      materials: [document(LETTER, "INFO-2026-0009-letter", { text: file("the letter, as text") })],
+      statements: { ...caseOf(of).statements, says: [own("It is about a letter.")] },
+      account: [],
+    },
+    [{ key: "dredging" }],
+  );
+
+export const Cases = casesObject({
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+  "a deleted edition gives nothing it said from the commit on, says that it was deleted and why, and is then destroyed":
+    async (state, env) => {
+      const w = await world(state, env);
+      const of = newCase(w);
+      const receipt = await publish(w, caseOf(of));
+      await place(w, of, response());
+      await runCaseFiles(w);
+      const { manifest, sha256: manifestDigest, archives } = value(caseFileOf(w.publication, at(of)));
+      assert.ok(archives.state === "written");
+      const digests = [
+        ...manifest.files.map((one) => one.sha256),
+        manifestDigest,
+        ...archives.parts.map((one) => one.sha256),
+      ];
+
+      const deletedBy: EntryRef = { case: of, entry: await place(w, of, deletion()) };
+      const stamp = { at: now(w), is: "deleted", entry: deletedBy.entry, ground: "unlawful_to_hold", reason: REASON };
+      const gone = async () => {
+        const edition = value(publishedEdition(w.publication, at(of)));
+        assert.deepEqual(edition.document, { shown: "deleted", by: deletedBy });
+        assert.deepEqual([edition.sha256, edition.edition, edition.links], [receipt.document, 1, []]);
+        assert.deepEqual(edition.standing.deletedBy, deletedBy);
+        assert.equal(edition.standing.stamps.length, 1);
+        for (const read of [signaturesOf, editionAsSigned, caseFileOf] as const)
+          refused(read(w.publication, at(of)), "edition_deleted", { order: deletedBy });
+        const [listed] = publishedCases(w.publication, null, null, 10).items;
+        assert.deepEqual([listed?.title, listed?.standing.deletedBy], [null, deletedBy]);
+        assert.deepEqual(
+          editionsOf(w.publication, of).map(({ edition: number, sha256 }) => [number, sha256]),
+          [[1, receipt.document]],
+        );
+        assert.equal(value(findingAt(w.publication, at(of), LEASE_Q)).claim, null);
+        assert.deepEqual(editionsNaming(w.publication, { id: LEASE_Q }, null, 10).items, []);
+        assert.deepEqual(restingDocuments(w.publication, null, 10).items, []);
+        // Whoever holds any file of it is told that it was published, and where it is no more.
+        for (const digest of digests) {
+          assert.deepEqual(value(whereIs(w.publication, digest))[0], { at: at(of), deletedBy });
+          refused(publishedFileSize(w.publication, digest), "file_deleted", { order: deletedBy });
+          refused(await readPublishedFile(w.publication, digest, range), "file_deleted", { order: deletedBy });
+        }
+        // Its key stays the team's, so that no one takes the case file they hold for a stranger's.
+        assert.deepEqual(signingKeys(w.publication), [keyOf(w, ANA_M).key]);
+      };
+      assert.deepEqual(value(publishedEdition(w.publication, at(of))).standing.stamps, [stamp]);
+      await gone();
+
+      assert.equal(await armCaseFiles(w.publication), stamp.at);
+      await runCaseFiles(w);
+      await gone();
+      const rows = everyRow(w);
+      for (const words of [CLAIM, "The harbor lease", QUOTED, "Title of", "Was the harbor lease put"])
+        assert.ok(!said(words).test(rows), words);
+      const left = await held(w);
+      for (const digest of digests) assert.ok(!left.has(digest), "no byte of it is held");
+      // What an entry of the docket carries is its own, and stays.
+      const { items } = value(docketOf(w.publication, of, null, 10));
+      assert.deepEqual(
+        items.map(({ kind }) => kind),
+        ["response", "deletion"],
+      );
+      assert.ok((await readPublishedFile(w.publication, file(REPLY), range)).ok);
+      assert.equal(await armCaseFiles(w.publication), null, "nothing is owed, its archives least of all");
+      assert.equal(hasPublished(w.publication, PROJECT), true);
+    },
+
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  "what another edition carries stays there, and goes with the last of them": async (state, env) => {
+    const w = await world(state, env);
+    const [one, two] = [newCase(w), newCase(w)];
+    await publish(w, caseOf(one));
+    await publish(w, caseOf(two, { title: "The same lease again" }));
+    const first = value(caseFileOf(w.publication, at(one))).manifest.files;
+    const deletedBy = { case: one, entry: await place(w, one, deletion()) };
+    await runCaseFiles(w);
+    for (const digest of [MINUTES, MINUTES_TEXT, LEASE]) {
+      assert.ok((await readPublishedFile(w.publication, digest, range)).ok);
+      const places = value(whereIs(w.publication, digest));
+      assert.equal(places.length, 2);
+      assert.deepEqual(places[0], { at: at(one), deletedBy });
+      assert.ok("path" in (places[1] ?? {}));
+    }
+    assert.equal(value(publishedEdition(w.publication, at(two))).document.shown, "whole");
+    // The finding's own text and its two signatures' are one in both cases, or are not, as the bytes are.
+    const text = first.find(({ path }) => path === "findings/lease/finding.json");
+    assert.ok(text !== undefined && (await readPublishedFile(w.publication, text.sha256, range)).ok);
+    const page = first.find(({ path }) => path === "case.md");
+    assert.ok(page !== undefined);
+    refused(await readPublishedFile(w.publication, page.sha256, range), "file_deleted", { order: deletedBy });
+
+    await place(w, two, deletion());
+    await runCaseFiles(w);
+    refused(await readPublishedFile(w.publication, MINUTES, range), "file_deleted", { order: deletedBy });
+    const left = await held(w);
+    for (const digest of [MINUTES, MINUTES_TEXT, LEASE, LEASE_TEXT]) assert.ok(!left.has(digest));
+    assert.ok(!said(CLAIM).test(everyRow(w)));
+  },
+
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  "an edition made ready before a file it carries was destroyed is not published over the gap": async (state, env) => {
+    const w = await world(state, env);
+    const [one, two] = [newCase(w), newCase(w)];
+    await publish(w, caseOf(one));
+    const cleared = value(await clearing(w, caseOf(two, { title: "The same lease again" })));
+    await carry(w, cleared);
+    const ready = value(await readyEdition(w.publication, w.ctx, cleared));
+    await place(w, one, deletion());
+    refused(publishEdition(w.publication, ready), "file_being_destroyed", { file: MINUTES });
+    await runCaseFiles(w);
+    refused(publishEdition(w.publication, ready), "file_being_destroyed");
+    // Cleared again, it carries the file anew.
+    await publish(w, caseOf(two, { title: "The same lease again" }));
+    assert.ok((await readPublishedFile(w.publication, MINUTES, range)).ok);
+  },
+
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:krb8v7 — A published case is revised only as a new edition
+  "the next edition states the deleted one by its fingerprint and the entry that says why, and one prepared before is stale":
+    async (state, env) => {
+      const w = await world(state, env);
+      const of = newCase(w);
+      const receipt = await publish(w, caseOf(of));
+      w.clock.advance(1_000);
+      const before = revised(w, of, {}, [{ key: "lease" }]);
+      const deletedBy = { case: of, entry: await place(w, of, deletion()) };
+      refused(await clearing(w, before), "edition_stale");
+      const next = nextEdition(w.publication, of);
+      assert.deepEqual(next, {
+        edition: 2,
+        previous: { edition: 1, document: receipt.document, deletedBy },
+        withheld: [],
+      });
+
+      const doc = {
+        ...onLetter(of),
+        edition: next.edition,
+        previous: next.previous,
+        preparedAt: now(w),
+        statements: {
+          ...onLetter(of).statements,
+          what_changed: [
+            own("The first edition carried a picture nobody may hold, so it was deleted. This one does without it."),
+          ],
+        },
+      };
+      // While the first is being destroyed, nothing that stood in it may come to be needed again.
+      refused(await clearing(w, revised(w, of, {}, [{ key: "lease" }])), "file_being_destroyed", { file: MINUTES });
+      await publish(w, doc);
+      const second = value(publishedEdition(w.publication, at(of, 2)));
+      assert.ok(second.document.shown === "whole" && second.document.text.includes(receipt.document));
+      assert.ok(readCaseDocument(writeCaseDocument(doc)).ok);
+      assert.equal(value(publishedEdition(w.publication, at(of))).standing.newest, 2);
+      // An order over the deleted edition has nothing left to withhold, and is placed all the same.
+      await place(w, of, order("seal", [{ part: "edition" }]));
+      refused(
+        await clearingEntry(w, entryOf(w, of, order("seal", [{ part: "field", edition: 1, at: "title" }]))),
+        "order_unmatched",
+        { part: 0 },
+      );
+      await runCaseFiles(w);
+      w.clock.advance(1_000);
+      // Its lawful evidence may be carried again once it is destroyed.
+      await publish(w, revised(w, of, {}, [{ key: "lease" }]));
+      assert.ok((await readPublishedFile(w.publication, MINUTES, range)).ok);
+    },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  "a court order is a ground only while it stands, requires deletion and reaches the edition, on whichever docket it is":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [one, two] = [newCase(w), newCase(w)];
+      await publish(w, caseOf(one));
+      await publish(w, caseOf(two, { title: "The same lease again" }));
+      const on = async (of: Id<"CASE">, by: EntryRef) =>
+        clearingEntry(w, entryOf(w, of, deletion({ is: "court_order", order: by }, "A judge ordered it.")));
+      const minutes = [{ part: "material", material: MINUTES }] as const;
+      const seal = { case: one, entry: await place(w, one, order("seal", minutes)) };
+      refused(await on(one, seal), "order_unmatched");
+      refused(await on(one, { case: one, entry: 9 }), "order_unmatched");
+      refused(await on(one, { case: newCase(w), entry: 1 }), "order_unmatched");
+
+      const ordered = { case: one, entry: await place(w, one, order("delete", minutes)) };
+      // It withholds at once, in both cases, and deletes nothing by itself.
+      for (const of of [one, two])
+        assert.equal(value(publishedEdition(w.publication, at(of))).document.shown, "in_part");
+      assert.ok((await on(two, ordered)).ok, "it reaches the other case too");
+      const ending = await place(w, one, unseal(ordered.entry));
+      refused(await on(one, ordered), "order_unmatched");
+      const again = { case: one, entry: await place(w, one, order("delete", [{ part: "edition" }])) };
+      assert.ok(again.entry > ending);
+      refused(await on(two, again), "order_unmatched");
+      const entry = await place(w, one, deletion({ is: "court_order", order: again }, "A judge ordered it."));
+      const { standing } = value(publishedEdition(w.publication, at(one)));
+      const stamp = standing.stamps.at(-1);
+      assert.ok(stamp?.is === "deleted");
+      assert.deepEqual([stamp.entry, stamp.ground, stamp.reason], [entry, "court_order", "A judge ordered it."]);
+      // The end of the order brings nothing back.
+      await place(w, one, unseal(again.entry));
+      assert.equal(value(publishedEdition(w.publication, at(one))).document.shown, "deleted");
+    },
+
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:17htym — Publication is one-way
+  "a deletion is of one published edition, once, and is never taken back, nor its edition published again": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const of = newCase(w);
+    const doc = caseOf(of);
+    await publish(w, doc);
+    refused(await clearingEntry(w, entryOf(w, of, deletion(), { edition: 2 })), "edition_unknown");
+    const entry = await place(w, of, deletion());
+    refused(await clearingEntry(w, entryOf(w, of, deletion())), "already_deleted");
+    const takeBack = { kind: "take_back", shelf: "listed", entry, reason: "It was a slip" } as const;
+    refused(await clearingEntry(w, entryOf(w, of, takeBack)), "entry_final");
+    refused(await clearing(w, doc), "edition_deleted", { order: { case: of, entry } });
+    // A withdrawal, and a response, may still concern it.
+    await place(w, of, { kind: "withdrawal", shelf: "listed", reason: "We were wrong" });
+    await place(w, of, response());
+    const { items } = movesAfter(w.publication, null, 50);
+    assert.ok(items.some((move) => move.happened === "deleted" && move.edition === 1 && move.entry === entry));
+  },
+
+  // canon:z7fmf4 — A published finding cannot be set down
+  // canon:zmshqf — A finding signed before its evidence is linked to it once that evidence is published
+  "a finding of a deleted edition stays one that was published, and a link to it says that it is gone": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [child, parent] = [newCase(w), newCase(w)];
+    const dividedFrom = { parent: "not_published", siblings: [], othersNotPublished: false } as const;
+    await publish(w, caseOf(child, { chain: [finding({ dividedFrom })] }));
+    await publish(w, onLetter(parent));
+    const to = { ...at(parent), finding: DREDGING_Q };
+    const link = { at: at(child), finding: LEASE_Q, as: "parent", to } as const;
+    value(linkPublished(w.publication, link));
+    assert.equal(anyFindingWithheld(w.publication), false);
+    const deletedBy = { case: parent, entry: await place(w, parent, deletion()) };
+    await runCaseFiles(w);
+    assert.equal(anyFindingWithheld(w.publication), true, "said on every answer alike");
+    const [published] = editionsOfFinding(w.publication, DREDGING_Q, null, null, 10).items;
+    assert.deepEqual([published?.at, published?.claim], [at(parent), null]);
+    assert.equal(findingEdition(w.publication, DREDGING_Q, "0".repeat(64) as Sha256Hex), 2);
+    assert.deepEqual(value(publishedEdition(w.publication, at(child))).links, [
+      { at: at(child), finding: LEASE_Q, as: "parent", deletedBy },
+    ]);
+    refused(linkPublished(w.publication, { ...link, at: at(parent), finding: DREDGING_Q }), "edition_deleted", {
+      order: deletedBy,
+    });
+    refused(linkPublished(w.publication, link), "link_unpublished");
+  },
+
+  // canon:18rb1g — The marker that says a piece of work is complete is written last
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "a bucket that fails is asked again until the last file is gone, an archive under way and its upload among them":
+    async (state, env) => {
+      let down = false;
+      // The bucket fails where a part is put, so that an archive's upload stays open, and later wherever a file is removed.
+      let parts = 0;
+      let aborted = 0;
+      const wrapUpload = (upload: R2MultipartUpload): R2MultipartUpload =>
+        new Proxy(upload, {
+          get: (its, name) => {
+            const found = Reflect.get(its, name) as unknown;
+            if (typeof found !== "function") return found;
+            return async (...given: unknown[]) => {
+              if (name === "uploadPart" && ++parts > 1) throw new Error("the bucket is down");
+              if (name === "abort") aborted++;
+              return (await Reflect.apply(found, its, given)) as unknown;
+            };
+          },
+        });
+      const bucket = new Proxy(env.FILES, {
+        get: (its, name) => {
+          const found = Reflect.get(its, name) as unknown;
+          if (typeof found !== "function") return found;
+          if (name === "resumeMultipartUpload")
+            return (key: string, id: string) => wrapUpload(its.resumeMultipartUpload(key, id));
+          return async (...given: unknown[]) => {
+            if (down && name === "delete") throw new Error("the bucket is down");
+            const answer = (await Reflect.apply(found, its, given)) as unknown;
+            return name === "createMultipartUpload" ? wrapUpload(answer as R2MultipartUpload) : answer;
+          };
+        },
+      });
+      const w = await world(state, env, bucket);
+      const of = newCase(w);
+      const big = file(`a file of megabytes ${"harbor ".repeat(1_700_000)}`);
+      await publish(
+        w,
+        caseOf(of, {
+          chain: [finding({ legs: [...finding().legs, contentLeg(big, "INFO-2026-0004-memo", "Skip the vote.")] })],
+          materials: [...caseOf(of).materials, document(big, "INFO-2026-0004-memo", { text: LEASE })],
+        }),
+      );
+      await runCaseFiles(w);
+      assert.ok(parts > 1, "an archive is under way");
+      assert.equal(value(caseFileOf(w.publication, at(of))).archives.state, "being_written");
+
+      down = true;
+      await place(w, of, deletion());
+      await runCaseFiles(w);
+      assert.ok(aborted > 0, "its upload is dropped");
+      assert.ok(await hasFile(w.files, big));
+      assert.notEqual(await armCaseFiles(w.publication), null, "it is still owed");
+      assert.ok(!said(CLAIM).test(everyRow(w)), "its texts are gone meanwhile");
+      down = false;
+      w.clock.advance(2 * 60 * 60_000);
+      await runCaseFiles(w);
+      const left = await held(w);
+      for (const digest of [big, MINUTES, LEASE]) assert.ok(!left.has(digest));
+      assert.equal(await armCaseFiles(w.publication), null);
+    },
+
+  // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
+  "an export of a copy that deleted an edition misses no text its markers don't account for": async (state, env) => {
+    const w = await world(state, env);
+    const of = newCase(w);
+    await publish(w, caseOf(of));
+    await place(w, of, deletion());
+    await runCaseFiles(w);
+    const exporter = value(nameExporter(w.store, PUBLICATION_PACKAGE.name));
+    const texts = new Set<string>();
+    const named: NamedBytes[] = [];
+    for (const [table, reading] of Object.entries(PUBLICATION_READINGS.tables)) {
+      const page = value(exportRows(exporter, "published", PUBLICATION_PACKAGE.name, table, null, 1_000));
+      for (const row of page.rows) {
+        const read = reading.read(row, "published");
+        assert.ok(read !== null, table);
+        named.push(...read.names);
+        for (const one of read.texts) texts.add(one.sha256);
+      }
+    }
+    const { tombstones: markers } = value(exportTombstones(exporter, "published", 0, 1_000));
+    const accounted = new Set(markers.flatMap((one): readonly string[] => PUBLICATION_READINGS.accounts(one).texts));
+    assert.ok(accounted.size > 0);
+    for (const one of named)
+      if (one.held === "text") assert.ok(texts.has(one.sha256) || accounted.has(one.sha256), one.sha256);
+    assert.ok(!json(markers).includes("harbor"), "a marker holds no word of it");
+  },
+});

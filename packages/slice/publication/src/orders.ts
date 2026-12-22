@@ -5,6 +5,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { type CaseDocument, caseFilePath, readCaseFilePath } from "@civicsmith/slice-case-document";
 import type { EditionRef, EditionStanding, OrderedPart, OrderRef, Stamp, Withholding } from "../contract.ts";
 import { figureFilesAt, findingText, givenFrom, inFindingText, namesAFinding, saidOfMaterial } from "./contents.ts";
+import { anyDeleted, deletedBy, deletionAt } from "./deletion.ts";
 import { inJson, type Kernel, text, textOrNull, whole, wholeOrNull } from "./kernel.ts";
 import { covers, valueAt } from "./paths.ts";
 import { EDITIONS, ENDS, ENTRIES, FILES, HOLDS, NAMINGS, REACH, STAMPS, WORDS } from "./tables.ts";
@@ -13,8 +14,9 @@ import { wordsDigest, wordsOfDocument } from "./words.ts";
 
 // ---- the editions ----
 
-/** The facts of a published edition as it was signed, or `null` for one not published. */
+/** The facts of a published edition as it was signed, or `null` for one not published, or deleted since. */
 export function documentAt(kernel: Kernel, { case: of, edition }: EditionRef): CaseDocument | null {
+  if (deletedBy(kernel, { case: of, edition }) !== null) return null;
   const row = kernel.one(sql`SELECT document FROM ${EDITIONS} WHERE case_id = ${of} AND edition = ${edition}`);
   return row === null ? null : factsOf(textOf(kernel, text(row, "document")));
 }
@@ -70,9 +72,10 @@ export function reachOf(
     return last.document;
   };
 
-  const isPublished = (ref: EditionRef): boolean =>
+  /** Whether an edition is published and stands, so that something of it can be withheld. */
+  const stands = (ref: EditionRef): boolean =>
     kernel.one(sql`SELECT 1 AS held FROM ${EDITIONS} WHERE case_id = ${ref.case} AND edition = ${ref.edition}`) !==
-    null;
+      null && deletedBy(kernel, ref) === null;
 
   /** A field, with each file that says what it says. */
   const field = (ref: EditionRef, at: string): void => {
@@ -142,8 +145,9 @@ export function reachOf(
     }
     for (const at of paths) field(ref, at);
     const next = { case: of, edition: edition + 1 };
-    if (restated.length > 0 && isPublished(next)) {
-      const stated = documentOf(next).previous?.findings ?? [];
+    if (restated.length > 0 && stands(next)) {
+      const before = documentOf(next).previous;
+      const stated = before === null || "deletedBy" in before ? [] : before.findings;
       // One already said to be withheld says no more than that.
       for (const { inquiry, at, of: said } of restated)
         for (const [j, one] of stated.entries())
@@ -156,9 +160,10 @@ export function reachOf(
   /** What the next edition says of one withheld whole, which is that one's own words again. */
   const saidByTheNext = (edition: number): void => {
     const next = { case: of, edition: edition + 1 };
-    if (!isPublished(next)) return;
+    if (!stands(next)) return;
     const stated = documentOf(next).previous;
     if (stated === null) throw new Error("publication: a later edition does not state the one before it");
+    if ("deletedBy" in stated) return;
     const said: (readonly [string, unknown])[] = [["title", stated.title]];
     for (const [i, { claim, role, strength }] of stated.findings.entries())
       for (const [name, given] of Object.entries({ claim, role, strength }))
@@ -168,6 +173,8 @@ export function reachOf(
       if (!(typeof given === "object" && given !== null && "withheldBy" in given)) field(next, `previous.${at}`);
   };
 
+  // An edition deleted has no file and no field left to name.
+  if ((part.part === "file" || part.part === "field") && !stands({ case: of, edition: part.edition })) return null;
   switch (part.part) {
     case "edition":
       for (const edition of concerned) {
@@ -221,12 +228,10 @@ export function reachOf(
         break;
       }
       const digest = text(file, "sha256") as Sha256Hex;
-      for (const row of kernel.rows(sql`SELECT case_id, edition FROM ${FILES} WHERE sha256 = ${digest}`))
-        reach({
-          reached: "file",
-          in: { case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") },
-          sha256: digest,
-        });
+      for (const row of kernel.rows(sql`SELECT case_id, edition FROM ${FILES} WHERE sha256 = ${digest}`)) {
+        const carrier = { case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") };
+        if (stands(carrier)) reach({ reached: "file", in: carrier, sha256: digest });
+      }
       if (entry.is === "finding") {
         // A finding's own text is stated in the case's text too, field by field.
         const document = documentOf(ref);
@@ -258,7 +263,7 @@ export function reachOf(
     reach({ reached: "file", in: null, sha256: digest });
     for (const row of kernel.rows(sql`SELECT DISTINCT case_id, edition FROM ${FILES} WHERE sha256 = ${digest}`)) {
       const ref = { case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") };
-      if (told.has(keyOf(ref))) continue;
+      if (told.has(keyOf(ref)) || !stands(ref)) continue;
       told.add(keyOf(ref));
       reach({ reached: "file", in: ref, sha256: digest });
     }
@@ -342,6 +347,7 @@ export function entryWithheldBy(kernel: Kernel, of: Id<"CASE">, entry: number): 
 
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export const anyFindingWithheld = (kernel: Kernel): boolean =>
+  anyDeleted(kernel) ||
   kernel.one(
     sql`SELECT 1 AS held FROM ${REACH} r WHERE r.names_finding = 1 AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) LIMIT 1`,
   ) !== null;
@@ -366,6 +372,17 @@ function stampOf(kernel: Kernel, row: Row): Stamp {
       is: "withdrawn",
       entry: by.entry,
       reason: withheld === null ? reasonOf(kernel, by.case, by.entry) : { withheld },
+    };
+  }
+  if (row["stamp"] === "deleted") {
+    const withheld = entryWithheldBy(kernel, by.case, by.entry);
+    const { ground, reason } = deletionAt(kernel, by);
+    return {
+      at,
+      is: "deleted",
+      entry: by.entry,
+      ground: ground.is,
+      reason: withheld === null ? reason : { withheld },
     };
   }
   const places = text(row, "places");
@@ -402,6 +419,7 @@ export function standingOf(
   return {
     newest: newest !== null && newest > ref.edition ? newest : null,
     withdrawn: stamps.some(({ is }) => is === "withdrawn"),
+    deletedBy: deletedBy(kernel, ref),
     stamps,
     withheld: standing.map(({ withholding }) => withholding),
   };
