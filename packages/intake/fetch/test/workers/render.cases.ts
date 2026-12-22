@@ -177,7 +177,7 @@ export const Cases = casesObject({
     assert.deepEqual(log.settings["page Emulation.setUserAgentOverride"], { userAgent: " " });
   },
 
-  // canon:f79d4s — Fetches are of public hosts over https only
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   "what a page would reach without a request the browser holds for it is kept from it": async (state) => {
     const { w, log } = await begun(state, {
       [PAGE]: {
@@ -202,7 +202,7 @@ export const Cases = casesObject({
     assert.deepEqual(log.settings.target, { url: "about:blank", browserContextId: "C" });
   },
 
-  // canon:f79d4s — Fetches are of public hosts over https only
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   "what a page asks of an address that is not public, or of the team's own hosts, is blocked and told": async (
     state,
   ) => {

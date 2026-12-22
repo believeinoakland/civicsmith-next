@@ -9,7 +9,7 @@ const read = (given: unknown): string => {
   return answer.ok ? answer.value : answer.code;
 };
 
-// canon:f79d4s — Fetches are of public hosts over https only
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 test("a public address keeps its text but for the case of its scheme and host, a dot that ends the host, a path that goes back and its fragment", () => {
   for (const [given, expected] of [
     ["https://Records.Example.GOV/Minutes?b=2&a=1#page=4", "https://records.example.gov/Minutes?b=2&a=1"],

@@ -1,5 +1,4 @@
-// Fetch's tables, in the corpus scope: what it learned of hosts and addresses, the entries of the logins it keeps
-// sealed, what is open for a short time, and what others can check a capture by. None holds a byte of a document.
+// Fetch's tables, in the corpus scope: what it learned of hosts and addresses, whose browser is whose, what is open for a short time, and what others can check a capture by. None holds a byte of a document.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -60,22 +59,87 @@ export const ALLOWANCE = table(
 
 // ---- members ----
 
-/** Each member's own browser identification as last read; `null` for a browser that presents none. */
+/** Each member's own browser identification as last read, `null` for a browser that presents none, and the hints it sent
+ *  beside it, as JSON. */
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
 export const BROWSER = table(
   "browser",
   { key: ["member"], exportClass: "never" },
-  created((t) => [sql`CREATE TABLE ${t} (member TEXT PRIMARY KEY, identification TEXT, read_at TEXT NOT NULL)`]),
+  created(
+    (t) => [sql`CREATE TABLE ${t} (member TEXT PRIMARY KEY, identification TEXT, read_at TEXT NOT NULL)`],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN hints TEXT NOT NULL DEFAULT '[]'`],
+  ),
 );
 
-/** Each login's entry: its host, the member whose own it is (`null` for the team's), its kind, its charge, who gave it
- *  and when, and when it was withdrawn. The secret itself is `kernel/credentials`' to keep, sealed. */
+/** The name of the browser kept for each member, drawn at random. */
+// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
+export const OWNER = table(
+  "owner",
+  { key: ["member"], exportClass: "never", purge: "exempt" },
+  created((t) => [
+    sql`CREATE TABLE ${t} (member TEXT PRIMARY KEY, owner TEXT NOT NULL UNIQUE, drawn_at TEXT NOT NULL)`,
+  ]),
+);
+
+/** Each place a member began to sign in at: the site and whose account; what the source charges, as they stated it; how
+ *  they are known there, once that was learned; and when they last began. What is remembered there is the browser's own
+ *  to keep, sealed, and to say. A login that was kept before by the main program opens nothing here, so its entry goes. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
+// canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
 export const LOGIN = table(
   "login",
-  { key: ["login"], exportClass: "never", purge: "exempt" },
+  { key: ["member", "site", "whose"], exportClass: "never", purge: "exempt" },
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (login TEXT PRIMARY KEY, host TEXT NOT NULL, member TEXT, kind TEXT NOT NULL, charge TEXT, given_by TEXT NOT NULL, given TEXT NOT NULL, withdrawn TEXT)`,
+    ],
+    (t) => [
+      sql`DROP TABLE ${t}`,
+      sql`CREATE TABLE ${t} (member TEXT NOT NULL, site TEXT NOT NULL, whose TEXT NOT NULL, charge TEXT, way TEXT, begun_at TEXT NOT NULL, PRIMARY KEY (member, site, whose))`,
+      sql`CREATE INDEX ${t}_by_site ON ${t} (site, whose)`,
+    ],
+  ),
+);
+
+/** Each sign-in under way, by its ticket's digest: the member and the session it was begun in, and until when it can be
+ *  joined. */
+export const SIGN_IN = table(
+  "sign_in",
+  { key: ["ticket"], exportClass: "never" },
   created((t) => [
-    sql`CREATE TABLE ${t} (login TEXT PRIMARY KEY, host TEXT NOT NULL, member TEXT, kind TEXT NOT NULL, charge TEXT, given_by TEXT NOT NULL, given TEXT NOT NULL, withdrawn TEXT)`,
+    sql`CREATE TABLE ${t} (ticket TEXT PRIMARY KEY, member TEXT NOT NULL, session TEXT NOT NULL, site TEXT NOT NULL, whose TEXT NOT NULL, until_ms INTEGER NOT NULL)`,
+  ]),
+);
+
+/** Each opening made for a run, by its digest: whose, where, for which run and until when. */
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+export const OPENING = table(
+  "opening",
+  { key: ["opening"], exportClass: "never" },
+  created((t) => [
+    sql`CREATE TABLE ${t} (opening TEXT PRIMARY KEY, member TEXT NOT NULL, site TEXT NOT NULL, whose TEXT NOT NULL, run TEXT NOT NULL, until_ms INTEGER NOT NULL)`,
+  ]),
+);
+
+/** What of a member's browser is to be destroyed and is not yet confirmed to be: one place, or, with no site, the
+ *  whole. `due` says when it is next asked for. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+export const FORGETTING = table(
+  "forgetting",
+  { key: ["owner", "site", "whose"], exportClass: "never", purge: "exempt" },
+  created((t) => [
+    sql`CREATE TABLE ${t} (owner TEXT NOT NULL, site TEXT NOT NULL, whose TEXT NOT NULL, due INTEGER NOT NULL, tries INTEGER NOT NULL, PRIMARY KEY (owner, site, whose))`,
+    sql`CREATE INDEX ${t}_by_due ON ${t} (due)`,
+  ]),
+);
+
+/** The place each document captured signed in came through, by which its expunging forgets it. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export const HELD_PLACE = table(
+  "held_place",
+  { key: ["document", "member", "site", "whose"], exportClass: "never", bundleColumn: "document" },
+  created((t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, member TEXT NOT NULL, site TEXT NOT NULL, whose TEXT NOT NULL, PRIMARY KEY (document, member, site, whose))`,
   ]),
 );
 
@@ -91,25 +155,22 @@ export const HAND_OVER = table(
 
 // ---- pages ----
 
-/** Each visit: the page's address, the member, until when, and, where an archive served the page, the instant and the
- *  address of its copy. */
+/** Each visit: the page's address, the member, until when, the address it was served from, which tells whether over a
+ *  protected connection, and, where an archive served the page, the instant and the address of its copy. */
 // canon:y0zxhv — How a fetch is admitted
 export const VISIT = table(
   "visit",
   { key: ["visit"], exportClass: "never" },
-  created((t) => [
-    sql`CREATE TABLE ${t} (visit TEXT PRIMARY KEY, address TEXT NOT NULL, member TEXT NOT NULL, until_ms INTEGER NOT NULL, copied TEXT, original TEXT)`,
-    sql`CREATE INDEX ${t}_by_end ON ${t} (until_ms)`,
-  ]),
-);
-
-/** Each rendering of the day: when it began, until when it holds a place, and the time it took, or may take. */
-export const RENDERING = table(
-  "rendering",
-  { key: ["rendering"], exportClass: "never" },
-  created((t) => [
-    sql`CREATE TABLE ${t} (rendering TEXT PRIMARY KEY, began INTEGER NOT NULL, until_ms INTEGER NOT NULL, spent INTEGER NOT NULL)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (visit TEXT PRIMARY KEY, address TEXT NOT NULL, member TEXT NOT NULL, until_ms INTEGER NOT NULL, copied TEXT, original TEXT)`,
+      sql`CREATE INDEX ${t}_by_end ON ${t} (until_ms)`,
+    ],
+    (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN served_from TEXT NOT NULL DEFAULT ''`,
+      sql`UPDATE ${t} SET served_from = address`,
+    ],
+  ),
 );
 
 // ---- what asking came to ----
@@ -195,7 +256,9 @@ export const SAVING = table(
 );
 
 /** What is wanted of each capture, for each document it came at, and how it stands: `owed`, `held`, `left` once the last
- *  try failed or while only a member's own act asks for it, or `ended` by the team's setting. `because` is `always` for
+ *  try failed or while only a member's own act asks for it, or `ended` by the team's setting. `kind` tells three
+ *  timestamps apart: `given_timestamp` for the coming in of material a person gave, `day_end_timestamp` for the end of
+ *  that day, and `timestamp` for every other arrival and for a member's own later act. `because` is `always` for
  *  a timestamp, `asked` where a member asked for the save, `setting` where the setting alone did. `since` orders what
  *  waits, and `due` says when it may next be asked for. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
@@ -203,11 +266,15 @@ export const SAVING = table(
 export const WANTED = table(
   "wanted",
   { key: ["capture", "kind", "document"], exportClass: "exported", bundleColumn: "document" },
-  created((t) => [
-    sql`CREATE TABLE ${t} (capture TEXT NOT NULL, kind TEXT NOT NULL, document TEXT NOT NULL, because TEXT NOT NULL, asked TEXT NOT NULL, state TEXT NOT NULL, since INTEGER NOT NULL, due INTEGER NOT NULL, tries INTEGER NOT NULL, ended TEXT, PRIMARY KEY (capture, kind, document))`,
-    sql`CREATE INDEX ${t}_by_due ON ${t} (state, due)`,
-    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (capture TEXT NOT NULL, kind TEXT NOT NULL, document TEXT NOT NULL, because TEXT NOT NULL, asked TEXT NOT NULL, state TEXT NOT NULL, since INTEGER NOT NULL, due INTEGER NOT NULL, tries INTEGER NOT NULL, ended TEXT, PRIMARY KEY (capture, kind, document))`,
+      sql`CREATE INDEX ${t}_by_due ON ${t} (state, due)`,
+      sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+    ],
+    // Which arrival an earlier one was for was not recorded, so it counts as a person's, which is never shown for theirs.
+    (t) => [sql`UPDATE ${t} SET kind = 'given_timestamp' WHERE kind = 'timestamp' AND asked = 'at_capture'`],
+  ),
 );
 
 /** Why no save was asked at the acts that captured something one could have been asked of: a member declined at one, or
@@ -221,16 +288,22 @@ export const UNSAVED = table(
   ]),
 );
 
-/** Every asking and how it came out. `token` is the timestamp's own bytes. */
+/** Every asking and how it came out. `token` is the timestamp's own bytes, and `arrival` whose coming in it was for. */
 // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
 export const ATTESTATION = table(
   "attestation",
   { key: ["attestation"], exportClass: "exported", bundleColumn: "document" },
-  created((t) => [
-    sql`CREATE TABLE ${t} (attestation INTEGER PRIMARY KEY AUTOINCREMENT, capture TEXT NOT NULL, document TEXT NOT NULL, kind TEXT NOT NULL, service TEXT NOT NULL, why TEXT, states TEXT, token_digest TEXT, token BLOB, copy TEXT, asked TEXT NOT NULL, at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
-    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (attestation INTEGER PRIMARY KEY AUTOINCREMENT, capture TEXT NOT NULL, document TEXT NOT NULL, kind TEXT NOT NULL, service TEXT NOT NULL, why TEXT, states TEXT, token_digest TEXT, token BLOB, copy TEXT, asked TEXT NOT NULL, at TEXT NOT NULL)`,
+      sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
+      sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+    ],
+    (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN arrival TEXT`,
+      sql`UPDATE ${t} SET arrival = 'given' WHERE kind = 'timestamp' AND asked = 'at_capture'`,
+    ],
+  ),
 );
 
 /** Each copy an archive served, and the team's receipt of it once signed: what was fetched, when and from where, by
@@ -260,10 +333,14 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   HOST,
   ALLOWANCE,
   BROWSER,
+  OWNER,
   LOGIN,
+  SIGN_IN,
+  OPENING,
+  FORGETTING,
+  HELD_PLACE,
   HAND_OVER,
   VISIT,
-  RENDERING,
   ATTEMPT,
   REACH,
   INDEX_ROW,

@@ -12,12 +12,13 @@ import {
   timestampInstant,
   timestampRequest,
 } from "@civicsmith/found-signatures";
-import { type Instant, parseInstant, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Instant, instantAt, parseInstant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { AttestFailure, IncomingAnswer, OutgoingRequest, PublicAddress, TimestampAddress } from "../contract.ts";
 import { dropBody, whole } from "./body.ts";
 import { ask } from "./exchange.ts";
 import { headerOf } from "./headers.ts";
 import { copyAt, filedAs, stampInstant } from "./memento.ts";
+import { restOf } from "./outlet.ts";
 import type { FetchState } from "./state.ts";
 
 /** How long a service may take to begin its answer; an archive copies the page before it answers. */
@@ -36,7 +37,7 @@ export type Copied = { readonly service: string; readonly at: Instant; readonly 
 export type Failure = { readonly service: string; readonly at: Instant; readonly why: AttestFailure };
 
 /** What asking came to: what was given, or `null`; each service that was asked and gave nothing; and, where some were
- *  held by the team's own pace, until when the first of them is. */
+ *  held by the team's own pace or could not be reached for want of its browser, until when the first of them is. */
 export type Asking<T> = {
   readonly given: T | null;
   readonly failures: readonly Failure[];
@@ -46,6 +47,7 @@ export type Asking<T> = {
 type Answered = Pick<IncomingAnswer, "status" | "headers" | "body"> & { readonly at: Instant };
 
 /** Sends one request, and answers what came back, until when the service is held, or that it did not answer. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 async function send(
   state: FetchState,
   request: OutgoingRequest,
@@ -54,8 +56,8 @@ async function send(
   const got = await ask(state, request, waitMs);
   if ("ok" in got) {
     if (got.code === "host_held") return { heldUntil: got.until };
-    // Nothing was sent: the platform allows this invocation no more, and a later one may ask at once.
-    if (got.code === "requests_spent") return { heldUntil: state.instant() };
+    if (got.code === "browser_down" || got.code === "browser_full")
+      return { heldUntil: instantAt(restOf(got, state.now()), "millisecond") };
     return { unreachedAt: state.instant() };
   }
   const { status, headers, body } = got.answer;

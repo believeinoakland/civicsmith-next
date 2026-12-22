@@ -21,6 +21,7 @@ import {
   readLinkWrapper as readLinkWrapperImpl,
 } from "./src/links.ts";
 import { linkTextMax as linkTextMaxImpl, readListing as readListingImpl } from "./src/listing.ts";
+import { asksPassword as asksPasswordImpl } from "./src/password.ts";
 import {
   beginCapture as beginCaptureImpl,
   finishCapture as finishCaptureImpl,
@@ -170,6 +171,14 @@ export const lazyBackgroundAttributes: Readonly<Record<string, "background" | "s
 /** The candidates of a `srcset` value by HTML's own rule: an address runs to whitespace, so it may hold commas, and
  *  only the descriptor after it ends at a comma outside parentheses. Empty addresses are left out. */
 export const srcsetCandidates: (value: string) => readonly SrcsetCandidate[] = srcsetCandidatesImpl;
+
+/** Takes a page's markup, decoded to text, and returns whether it has a field for a password, by which a page served in a
+ *  document's place is told for one that asks for a sign-in. It is read from the fields a browser would show, one in a
+ *  template or a `noscript` or marked `hidden` left out, and never from the page's words. A page that shows a field so
+ *  beside its own matter, as a site's furniture may, has one too, and a page that asks for the name first has none; what
+ *  a script would add is not seen. Work is linear in the page. */
+// canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
+export const asksPassword: (html: string) => boolean = asksPasswordImpl;
 
 // ---- addresses ----
 

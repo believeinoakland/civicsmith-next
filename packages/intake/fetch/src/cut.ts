@@ -73,6 +73,9 @@ export function cutAddress(fetching: Fetching, tx: Transaction, address: PublicA
   each(sql`SELECT DISTINCT address AS text FROM ${VISIT} WHERE instr(address, ${host}) > 0`, names, (text) => [
     sql`DELETE FROM ${VISIT} WHERE address = ${text}`,
   ]);
+  each(sql`SELECT DISTINCT served_from AS text FROM ${VISIT} WHERE instr(served_from, ${host}) > 0`, names, (text) => [
+    sql`DELETE FROM ${VISIT} WHERE served_from = ${text}`,
+  ]);
   each(
     sql`SELECT DISTINCT original AS text FROM ${VISIT} WHERE instr(lower(original), ${host}) > 0`,
     isFiled,

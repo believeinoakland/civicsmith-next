@@ -155,7 +155,7 @@ export const Cases = casesObject({
     assert.deepEqual(w.net.asked(), [PAGE, STYLE, FACE]);
   },
 
-  // canon:f79d4s — Fetches are of public hosts over https only
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   "no part is asked of an address that is not public or of the team's own hosts, as named or as led to": async (
     state,
   ) => {

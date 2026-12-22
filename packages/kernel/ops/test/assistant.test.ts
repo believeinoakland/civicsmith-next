@@ -228,3 +228,33 @@ test("the door carries the member's browser as the request gave it, for the inte
     assert.equal(await carried("session-ann", { browser: value }), null, "not cut, cleaned or refused");
   assert.equal((await contextOf(ops, "session-ann")).browser, null, "a call through no door");
 });
+
+// canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+test("what the member's browser sends beside its name is carried as given, each hint once and no other header", async () => {
+  const { ops, gate, contexts } = world();
+  gate("note_read");
+  const carried = async (credential: unknown, browserHints: unknown) => {
+    value(await serve(ops, request({ op: "note_read", args: { text: "a" }, credential, browserHints })));
+    return contexts.at(-1)?.browserHints;
+  };
+  const brand = '"Chromium";v="159", "Not A(Brand";v="8"';
+  const all = { "sec-ch-ua-platform": '"macOS"', "sec-ch-ua": brand, "sec-ch-ua-mobile": "?0", "sec-ch-ua-model": "x" };
+  assert.deepEqual(await carried("session-ann", all), [
+    { name: "sec-ch-ua", value: brand },
+    { name: "sec-ch-ua-mobile", value: "?0" },
+    { name: "sec-ch-ua-platform", value: '"macOS"' },
+  ]);
+  for (const credential of ["ai-ann", undefined, "scheduler-key", "operator-token"])
+    assert.deepEqual(await carried(credential, all), [], String(credential));
+  for (const given of [
+    undefined,
+    null,
+    7,
+    "x",
+    {},
+    { "sec-ch-ua": "a\r\nb" },
+    { "sec-ch-ua": 1 },
+    { "sec-ch-ua": " " },
+  ])
+    assert.deepEqual(await carried("session-ann", given), [], JSON.stringify(given));
+});

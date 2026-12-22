@@ -2,6 +2,7 @@
 // admitted and run, or an object's acts and what each needs answered.
 import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type {
+  BrowserHint,
   BrowserIdentification,
   CallerCountry,
   CallerSource,
@@ -64,8 +65,23 @@ function sourceOf(key: string, address: unknown): CallerSource | null {
 // carry as it stands is not cut or cleaned, since that would compose one.
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
 function browserOf(value: unknown): BrowserIdentification | null {
-  if (typeof value !== "string" || !/^[\x20-\x7e]{1,1000}$/.test(value) || value.trim() === "") return null;
-  return value as BrowserIdentification;
+  return isHeaderText(value) ? (value as BrowserIdentification) : null;
+}
+
+const isHeaderText = (value: unknown): value is string =>
+  typeof value === "string" && /^[\x20-\x7e]{1,1000}$/.test(value) && value.trim() !== "";
+
+const HINTS = ["sec-ch-ua", "sec-ch-ua-mobile", "sec-ch-ua-platform"] as const satisfies readonly BrowserHint["name"][];
+
+// canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+function hintsOf(carried: unknown): readonly BrowserHint[] {
+  if (typeof carried !== "object" || carried === null) return Object.freeze([]);
+  return Object.freeze(
+    HINTS.flatMap((name) => {
+      const value = own(carried, name);
+      return isHeaderText(value) ? [Object.freeze({ name, value })] : [];
+    }),
+  );
 }
 
 // The platform's label for a country it cannot tell.
@@ -92,6 +108,7 @@ export async function serve<R extends string, P extends string>(
   const admitted = await kernel.admit(own(request, "credential"), {
     source: sourceOf(kernel.sourceKey, own(request, "source")),
     browser: browserOf(own(request, "browser")),
+    browserHints: hintsOf(own(request, "browserHints")),
     country: parseCountry(own(request, "country")),
   });
   if (!admitted.ok) return refuse(admitted.code as R | P);

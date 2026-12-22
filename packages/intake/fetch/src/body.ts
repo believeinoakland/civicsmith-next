@@ -13,6 +13,7 @@ export class Arriving implements Body {
   readonly #pieces: AsyncIterator<Uint8Array> | null;
   readonly #limit: number;
   readonly #told: (end: BodyEnd) => void;
+  readonly #over: () => Promise<void>;
   #arrived: number;
   #ahead: Uint8Array | null = null;
   #ended: Ended | null = null;
@@ -21,12 +22,15 @@ export class Arriving implements Body {
     source: IncomingAnswer["body"],
     bound: { readonly begins: number; readonly limitBytes: number },
     told: (end: BodyEnd) => void = () => {},
+    /** Called once no more is read of it, by whatever way, before that is answered. */
+    over: () => Promise<void> = async () => {},
   ) {
     this.#pieces = source === null ? null : source[Symbol.asyncIterator]();
     this.begins = bound.begins;
     this.#arrived = bound.begins;
     this.#limit = bound.limitBytes;
     this.#told = told;
+    this.#over = over;
   }
 
   /** Reads ahead to the first piece that holds a byte, which `next` then answers: the piece, or `null` for a body that
@@ -50,12 +54,12 @@ export class Arriving implements Body {
     try {
       while (piece === null) {
         const read = this.#pieces === null ? null : await this.#pieces.next();
-        if (read === null || read.done === true) return this.#end(accept(null));
+        if (read === null || read.done === true) return await this.#end(accept(null));
         if (read.value.length > 0) piece = read.value;
       }
     } catch {
       if (tell) this.#told("body_interrupted");
-      return this.#end(refuse("body_interrupted" satisfies BodyInterrupted));
+      return await this.#end(refuse("body_interrupted" satisfies BodyInterrupted));
     }
     this.#arrived += piece.length;
     if (this.#arrived <= this.#limit) return accept(piece);
@@ -69,12 +73,13 @@ export class Arriving implements Body {
   async stop(): Promise<void> {
     this.#ahead = null;
     if (this.#ended !== null) return;
-    this.#ended = accept(null);
     await this.#drop();
+    await this.#end(accept(null));
   }
 
-  #end(ended: Ended): Ended {
+  async #end(ended: Ended): Promise<Ended> {
     this.#ended = ended;
+    await this.#over();
     return ended;
   }
 
