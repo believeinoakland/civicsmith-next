@@ -118,7 +118,7 @@ export const CALCULATION = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, engine TEXT NOT NULL, kind TEXT, question TEXT NOT NULL, terms TEXT NOT NULL, period TEXT NOT NULL, inputs TEXT NOT NULL, recipe TEXT, workbook TEXT, threshold TEXT, method TEXT NOT NULL, method_note TEXT, result_key TEXT NOT NULL, results TEXT NOT NULL, target TEXT, grade TEXT NOT NULL, passages_undetermined TEXT NOT NULL, computed_at TEXT NOT NULL, status TEXT NOT NULL, accepted_by TEXT, accepted_at TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, engine TEXT NOT NULL, kind TEXT, question TEXT NOT NULL, terms TEXT NOT NULL, period TEXT NOT NULL, inputs TEXT NOT NULL, recipe TEXT, workbook TEXT, threshold TEXT, method TEXT NOT NULL, method_note TEXT, result_key TEXT NOT NULL, results TEXT NOT NULL, target TEXT, grade TEXT NOT NULL, passages_undetermined TEXT NOT NULL, settings TEXT NOT NULL, computed_at TEXT NOT NULL, status TEXT NOT NULL, accepted_by TEXT, accepted_at TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_focus ON ${t} (focus, seq)`,
   ]),
 );

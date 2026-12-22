@@ -1,6 +1,7 @@
 // Workbooks: a member's captured spreadsheet held as a calculation whose engine is that file; its input cells bound to
 // their sources and compared with them; recomputed by the spreadsheet worker's pinned engine only at a member's act, or
 // recorded "not recomputed here"; its lint, method notes and second checks. Nothing about a workbook is a gate.
+
 import {
   addDecimals,
   compareDecimals,
@@ -47,6 +48,7 @@ import {
 } from "./declare.ts";
 import { calculationRow, figureOf, weakest } from "./inputs.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { NO_SETTINGS } from "./settings.ts";
 import { idText, isObject, json, keysAre, memberText, passage, shaKey, text } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
 import { CALC_INPUT, CALCULATION, DATA_TABLE, RECOMPUTE, WORKBOOK, WORKBOOK_BINDING, WORKBOOK_NOTE } from "./tables.ts";
@@ -61,7 +63,7 @@ const AGREE_WITHIN = 1e-9;
 
 /** A workbook as captured, as analysis keeps it. A formula's `stored` is the number behind a cached date, `null` for any
  *  other value. */
-type Envelope = {
+export type Envelope = {
   readonly sheets: readonly string[];
   readonly formulas: readonly {
     readonly sheet: string;
@@ -269,7 +271,7 @@ function lintOf(
 // ---- reading what is held ----
 
 /** A workbook held, when the call may see it whole. */
-function workbookRow(
+export function workbookRow(
   state: AnalysisState,
   ctx: CallContext,
   calculation: string,
@@ -291,7 +293,7 @@ const bindingOf = (row: Row): WorkbookBinding => ({
   withdrawn: row.withdrawn === null ? null : json<WorkbookBinding["withdrawn"]>(row.withdrawn),
 });
 
-const bindingsOf = (state: AnalysisState, calculation: string) =>
+export const bindingsOf = (state: AnalysisState, calculation: string) =>
   state.rows(sql`SELECT * FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation} ORDER BY seq`).map(bindingOf);
 
 /** The values a binding's source gives its cells, row by row: a table's range, its header as row 1; or a figure. */
@@ -328,7 +330,7 @@ function same(held: string, source: string): boolean {
 
 /** Each standing binding's cells compared with its source; one that differs is shown as differing, never corrected. */
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
-function comparisonsOf(
+export function comparisonsOf(
   state: AnalysisState,
   envelope: Envelope,
   bindings: readonly WorkbookBinding[],
@@ -504,7 +506,7 @@ export async function addWorkbookRun(
     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");
     runIn(
       tx,
-      sql`INSERT INTO ${CALCULATION} (id, engine, kind, question, terms, period, inputs, recipe, workbook, threshold, method, method_note, result_key, results, target, grade, passages_undetermined, computed_at, status, accepted_by, accepted_at, focus, author, made_at) VALUES (${made}, ${"workbook"}, ${null}, ${question}, ${JSON.stringify({ counts: question, population: null, definition: null, measuresOn: null })}, ${JSON.stringify(period)}, ${"[]"}, ${null}, ${capture}, ${null}, ${methodVersion}, ${null}, ${sha256(canonicalJson({ workbook: capture, method: methodVersion }))}, ${JSON.stringify(results)}, ${null}, ${JSON.stringify(grade)}, ${"[]"}, ${now}, ${"unchecked"}, ${null}, ${null}, ${focus}, ${ctx.caller}, ${now})`,
+      sql`INSERT INTO ${CALCULATION} (id, engine, kind, question, terms, period, inputs, recipe, workbook, threshold, method, method_note, result_key, results, target, grade, passages_undetermined, settings, computed_at, status, accepted_by, accepted_at, focus, author, made_at) VALUES (${made}, ${"workbook"}, ${null}, ${question}, ${JSON.stringify({ counts: question, population: null, definition: null, measuresOn: null })}, ${JSON.stringify(period)}, ${"[]"}, ${null}, ${capture}, ${null}, ${methodVersion}, ${null}, ${sha256(canonicalJson({ workbook: capture, method: methodVersion }))}, ${JSON.stringify(results)}, ${null}, ${JSON.stringify(grade)}, ${"[]"}, ${JSON.stringify(NO_SETTINGS)}, ${now}, ${"unchecked"}, ${null}, ${null}, ${focus}, ${ctx.caller}, ${now})`,
     );
     must(
       append(tx, WORKBOOK, {

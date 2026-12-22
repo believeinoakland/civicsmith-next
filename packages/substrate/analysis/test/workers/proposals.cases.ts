@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { acceptAnalysisProposal,
+import {
+  acceptAnalysisProposal,
   addWorkbook,
   calculationsOf,
   openAnalysisProposals,
@@ -11,7 +12,9 @@ import { acceptAnalysisProposal,
   readCalculation,
   readTable,
   readWorkbook,
-  registerSuggestionsReader, setAsideAnalysisProposal } from "../../contract.ts";
+  registerSuggestionsReader,
+  setAsideAnalysisProposal,
+} from "../../contract.ts";
 import {
   act,
   capture,

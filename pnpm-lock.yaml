@@ -1336,6 +1336,9 @@ importers:
       '@civicsmith/found-formats':
         specifier: workspace:*
         version: link:../../found/formats
+      '@civicsmith/found-id-spaces':
+        specifier: workspace:*
+        version: link:../../found/id-spaces
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages

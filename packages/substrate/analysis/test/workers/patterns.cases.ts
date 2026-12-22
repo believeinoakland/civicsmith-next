@@ -89,6 +89,43 @@ export const Cases = casesObject({
       assert.equal((await looked(w, patterns, {}))[0]?.gate?.falseAlarmRate, "0.1");
     },
 
+  // canon:m3nb22 — A count is a disclosure
+  // canon:n6sz2x — A pattern's result resting on a row the viewer may not see is withheld whole and not counted
+  "a page's position is that of a result the caller sees, and is the same whatever is withheld before it": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const { events } = await heldUses(w, ["waiver", "discretion"]);
+    await fireOnce(w);
+    const gate = { pattern: "waiver_share", goldSet: "2025 audit", falseAlarmRate: "0.1" };
+    await wrote(w, recordPatternGate, gate, w.ctx.ada);
+    // The one shipped pattern makes one result, so the others a page needs are written beside it.
+    const sql = s.storage.sql;
+    const [table] = sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%pattern_result'").toArray();
+    const beside = (key: string, seq: number, rest: string) =>
+      sql.exec(
+        `INSERT INTO "${table?.name}" SELECT ?, ?, pattern, version, result, ?, made_at FROM "${table?.name}" WHERE seq = 1`,
+        seq,
+        key,
+        JSON.stringify([rest]),
+      );
+    const [seen, unseen] = [events[0]?.id as string, "EVT-2026-nobody"];
+    beside("a".repeat(64), 7, seen);
+    const page = (after: string | null) =>
+      looked(w, patternResults, { project: PROJECT_A, pattern: null, after, limit: 1 });
+    const { next } = await page(null);
+    assert.ok(next !== null && /^[0-9a-f]{64}$/.test(next));
+    beside("b".repeat(64), 3, unseen);
+    beside("c".repeat(64), 9, unseen);
+    assert.equal((await page(null)).next, next);
+    const second = await page(next);
+    assert.deepEqual([second.items.length, second.next], [1, null], "nothing is said to follow that is withheld");
+    refusedWith(
+      await act(w, patternResults, { project: PROJECT_A, pattern: null, after: "b".repeat(64), limit: 1 }),
+      "position_malformed",
+    );
+  },
+
   "a pattern named, a gate and a page given are judged": async (s) => {
     const w = await world(s);
     refusedWith(

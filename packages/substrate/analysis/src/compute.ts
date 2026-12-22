@@ -1,6 +1,7 @@
 // The one computation behind creating, trying and accepting a calculation: its arguments read, its inputs bound, its
 // threshold judged, its recipe given or composed and checked, the evaluator run over the bound inputs, and the results,
 // the target's reading and the grade facts made from what the evaluator answered. Nothing here writes.
+
 import {
   type Bindings,
   checkRecipe,
@@ -47,6 +48,7 @@ import {
   weakest,
   weakestParties,
 } from "./inputs.ts";
+import { type HeldSettings, identifierKey, settingsOf } from "./settings.ts";
 import { asJson, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 
@@ -80,6 +82,7 @@ export type Computed = {
   readonly grade: GradeFacts;
   readonly resultKey: Sha256Hex;
   readonly refs: readonly string[];
+  readonly settings: HeldSettings;
 };
 
 export type ComputeCode =
@@ -528,7 +531,12 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
   if (threshold !== null && recipe.inputs.some((input) => input.name === THRESHOLD_NAME))
     bindings[THRESHOLD_NAME] = threshold.figure;
   const people = [...bound].filter(([, one]) => one.people).map(([name]) => name);
-  const evaluation = evaluate(recipe, bindings, { jurisdiction: state.jurisdiction(), peopleInputs: people });
+  const jurisdiction = state.jurisdiction();
+  const evaluation = evaluate(recipe, bindings, {
+    jurisdiction,
+    peopleInputs: people,
+    resolveId: (space, value) => identifierKey(jurisdiction, space, value),
+  });
   if (!evaluation.ok) {
     if (evaluation.code === "sort_not_quantity") return no("ranking_refused", { step: evaluation.step });
     return no("recipe_refused", {
@@ -580,6 +588,10 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
       method: methodVersion,
     },
     resultKey: resultKey(recipe, hashes, HASHING) as Sha256Hex,
+    settings: {
+      ...settingsOf(recipe, bindings, people, jurisdiction),
+      threshold: (threshold?.figure ?? null) as AsJson<Figure> | null,
+    },
     refs: [...new Set([...bound.values()].flatMap((one) => one.refs))],
   };
 }

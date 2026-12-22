@@ -16,9 +16,10 @@ import type {
   Figure,
   MethodVersion,
   Recipe,
+  TableField,
   TraceStep,
 } from "@civicsmith/found-calc";
-import type { DateTime, Validity } from "@civicsmith/found-civil-time";
+import type { DateTime, Validity, Weekday } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
 import type { DimensionHold, Grade } from "@civicsmith/kernel-dimension";
@@ -120,6 +121,7 @@ import {
 } from "./src/declare.ts";
 import {
   bindingResolver as bindingResolverImpl,
+  calculationForCase as calculationForCaseImpl,
   gradeFactsOf as gradeFactsOfImpl,
   occurrenceEvidence as occurrenceEvidenceImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
@@ -1053,6 +1055,89 @@ export const gradeFactsOf: (
   CalculationUnknown
 > = gradeFactsOfImpl;
 
+/** An input exactly as a calculation was computed over it, by its name in the recipe: a table's fields and its rows, each
+ *  row its cells by field as the evaluator was given them, or a figure. Money facts, a frozen set and a draw are
+ *  tables; another calculation is the figure it gave. The threshold is the input named `threshold`. */
+// canon:fp4kz9 — What the case file holds
+export type ComputedOver = { readonly name: string } & (
+  | { readonly table: { readonly fields: readonly TableField[]; readonly rows: readonly ComputedRow[] } }
+  | { readonly figure: AsJson<Figure> }
+);
+
+/** One row of a table as computed over: each field's cell, empty text for an empty one. */
+export type ComputedRow = { readonly [field: string]: JsonValue };
+
+/** What an evaluation read besides its inputs, as it stood when the calculation was made, each kept only where a step
+ *  read it: which inputs' rows are people, whom no composed value may order; for business days, the days that were not
+ *  working days; and each identifier space a join ran through, with the profiles it was read from and its version, the
+ *  digest of what they say of it.
+ *
+ *  Business days: `from` and `to` are the first and last year the inputs' dates fall in (`null` for none). `weekend` is
+ *  the days of the week closed (`null` where the profiles hold none, and then nothing was counted). `closures` are the
+ *  other closed days of those years, and `unsettled` each year whose closures the profiles do not settle, with
+ *  `found/civil-time`'s code for why: a span needing one is undetermined. `office` is the office whose closures
+ *  were counted: always `null`, since a calculation names none, and a closure of named offices alone is not counted. */
+// canon:fp4kz9 — What the case file holds
+export type EvaluationSettings = {
+  readonly people: readonly string[];
+  readonly businessDays: {
+    readonly office: null;
+    readonly weekend: readonly Weekday[] | null;
+    readonly from: number | null;
+    readonly to: number | null;
+    readonly closures: readonly { readonly day: string; readonly name: string | null }[];
+    readonly unsettled: readonly { readonly year: number; readonly why: string }[];
+  } | null;
+  readonly spaces: readonly {
+    readonly space: string;
+    readonly profiles: readonly string[];
+    readonly version: Sha256Hex;
+  }[];
+};
+
+/** A workbook as a case carries it: its capture's digest and document; each standing binding, with the rectangle bound,
+ *  the input it is tied to (named as in the inputs beside it: a table by its key, with the range taken, its header row
+ *  1; a figure by the binding's id, with the passage cited), and how many of its cells agree and differ; and what the
+ *  latest recompute found, with the engine, or `null` where none was asked for. */
+// canon:fp4kz9 — What the case file holds
+// canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+export type WorkbookForCase = {
+  readonly capture: Sha256Hex;
+  readonly document: DocumentId;
+  readonly bindings: readonly {
+    readonly binding: string;
+    readonly sheet: string;
+    readonly range: string;
+    readonly source: { readonly input: string; readonly range: string | null; readonly cites: CitedPassage | null };
+    readonly agree: number;
+    readonly differ: number;
+  }[];
+  readonly recompute: Recompute | null;
+};
+
+/** A calculation as a case carries it: the calculation as read, its inputs as computed over, what the evaluation read
+ *  besides them, and, for a workbook, what its cells are tied to (`null` for a recipe). */
+export type CalculationForCase = {
+  readonly calculation: Calculation;
+  readonly inputs: readonly ComputedOver[];
+  readonly settings: EvaluationSettings;
+  readonly workbook: WorkbookForCase | null;
+};
+
+/** An input of the calculation no longer reads as it was computed over, so its rows could not give its results. */
+export type CalculationStale = "calculation_stale";
+
+/** Takes the handle, the call's context and a calculation's id from outside, and answers it with everything needed to
+ *  make it again; one the call may not see whole is refused exactly as one not held. Read by the slice that prepares a
+ *  case. */
+// canon:fp4kz9 — What the case file holds
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+export const calculationForCase: (
+  analysis: Analysis,
+  ctx: CallContext,
+  id: unknown,
+) => Outcome<CalculationForCase, CalculationUnknown | CalculationStale> = calculationForCaseImpl;
+
 /** A position in the feed of calculations marked stale: opaque, telling nothing of how many were marked before it. Made
  *  only by `staleSince`. */
 // canon:m3nb22 — A count is a disclosure
@@ -1369,10 +1454,13 @@ export const switchPattern: Op<
 
 /** Takes a project, a pattern (or `null` for every one), a position and a limit (at most 500), and answers a page of
  *  results of the patterns switched on for it: only from a version whose recorded false-alarm rate is at most 20%, and
- *  only results resting on rows the call may see, every other withheld whole and not counted. A member's own recipe
+ *  only results resting on rows the call may see, every other withheld whole and not counted. A position is that of a
+ *  result the call may see, telling nothing of any withheld; once a run has replaced that result it is refused, and the
+ *  reader begins again. A member's own recipe
  *  over the same data is an ordinary calculation and is not gated. */
 // canon:8bpbsz — A pattern's results are answered only once an administrator records its false-alarm rate, on a gold set, at no more than 20%
 // canon:n6sz2x — A pattern's result resting on a row the viewer may not see is withheld whole and not counted
+// canon:m3nb22 — A count is a disclosure
 // canon:9wcqqv — A member's own recipe over the same data is an ordinary calculation and is not gated
 export const patternResults: Op<
   { readonly project: string; readonly pattern: string | null; readonly after: string | null; readonly limit: number },
