@@ -11,6 +11,9 @@
 // Everything is kept for a file of a document, never for bytes alone: two documents of the same bytes are judged apart,
 // and no answer about the one tells that the other is held, but to a reader who may see both (`verdictNotes`). A
 // document the call may not see answers exactly as one that is not held, in every item that takes a context.
+//
+// A call made for a member who is away may ask whether a file is in use and read one that is, and no more: what keeps
+// or sends anything here, or hands a file to a member, asks for a member's own session, which such a call has not.
 
 import type {
   AddressCode as AddressCheckCode,
@@ -36,7 +39,7 @@ import type {
   ToolKind,
   VerdictTool,
 } from "@civicsmith/fleet-file-scanner";
-import type { Capturing, DocumentNotInUse, FileAbsent, RawFiles } from "@civicsmith/intake-capture";
+import type { Capturing, DocumentNotInUse, FileAbsent, NotTheReceiver, RawFiles } from "@civicsmith/intake-capture";
 import type { ActiveMemberReader } from "@civicsmith/intake-fetch";
 import type {
   ArgumentsMalformed,
@@ -112,15 +115,15 @@ export type OtherFiguresReader = (
 
 /** Answers the key a file is held under in the team's bucket, by its digest, for a worker that is given a file to
  *  read: a captured one, one that waits in the inbox, or one this package derived. The shape of `kernel/store`'s
- *  `fileKey` with the team's store given. */
+ *  `fileKey` with the team's store given and, for a derived file, this package as its keeper. */
 export type FileKeyReader = (files: CapturedFiles | DerivedFiles, digest: Sha256Hex) => string;
 
 /** What file safety is given at startup: its store handle; capture's handle, and the captured files as they are, which
  *  no other package is given; its own space of the files the system derives (`kernel/store`'s `derived`), where views
- *  and copies are kept; the key of a file; the scanner's client, which answers `scanner-absent` where the team has none; its holds on
- *  ops, the record, the scheduler, the sealed secrets and the catalog of what is put before members, bound with
- *  `FILE_SAFETY_ITEMS`; provenance's handle; the readers of the contribute capability, of active members and of the
- *  figures other packages count (`null` for none); the clock and the randomness. */
+ *  and copies are kept; the key of a file; the scanner's client, which answers `scanner-absent` where the team has
+ *  none; its holds on ops, the record, the scheduler, the sealed secrets and the catalog of what is put before members,
+ *  bound with `FILE_SAFETY_ITEMS`; provenance's handle; the readers of the contribute capability, of active members and
+ *  of the figures other packages count (`null` for none); the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export type FileSafetyStart = {
@@ -275,7 +278,8 @@ export declare const HELD_WHYS: readonly HeldWhy[];
 export type UncheckedWhy = Exclude<HeldWhy, "scan_hold">;
 
 /** What could be done next about a held file: wait; ask for a deeper check, where another scanner is on, or where the
- *  tool of an engine whose warning alone holds the file is, which is then asked again; release the hold; ask for a copy
+ *  tool of an engine whose warning alone holds the file is, which is then asked again, the caller or, where it is not
+ *  theirs to ask, whoever `ToolsAsked` names; release the hold; ask for a copy
  *  without its password; ask the source for a readable copy; or tell an administrator, who can mend the scanner or add
  *  another. */
 // canon:h5ts2y — A file no scan can clear stays held: encrypted, unscannable and too large to scan are lasting states, never a clear verdict
@@ -398,7 +402,7 @@ export declare const readForUse: (
 /** Takes the handle, the call's context, a document and one of its files, and returns the file as a worker of the fleet
  *  is told of one: its key, size and digest; or refuses. It is for one call to a worker, made at once. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-// canon:sppjdb — The seven fleet members: what each does, what it reads, and how it runs
+// canon:sppjdb — The ten fleet members: what each does, what it reads, and how it runs
 export declare const objectForUse: (
   safety: FileSafety,
   ctx: CallContext,
@@ -509,9 +513,11 @@ export type VerdictNote = {
  *  A verdict is noted on the document it was made for. A finding or a warning alone is carried, with its hold, to
  *  another document of the same bytes, and only where every reader of that other may see the one it was made for: the
  *  one is open to the team, or is limited to at least every project the other is. It is judged as the two stand now,
- *  and anew when either is opened or another arrives, so one that arrives after a finding is told of it at once. Each
- *  hold is then released, or ends, by itself. Where it is not so, nothing is carried and nothing tells: the other is
- *  judged by its own scans.
+ *  and anew when either is opened to the team or limited, or another arrives, so one that arrives after a finding is
+ *  told of it at once. Each hold is then released, or ends, by itself. Where it is not so, nothing is carried and
+ *  nothing tells: the other is judged by its own scans. What was carried stays with its hold when the document it came
+ *  from is limited afterward; `carriedFrom` then names that one only to a call that may see it, and to any other the
+ *  note reads as the document's own.
  *
  *  None says who asked. One may show a scan made off its week, as one before an opening is, and never says why.
  *  Admitted to a member's session and to the assistant. */
@@ -758,7 +764,8 @@ export type OriginalWithheld =
 
 /** Everything said of one file's safety: the document and file; whether it is in use; how risky it is to open; its
  *  holds, newest first, released ones included; its latest scan by the built-in scanner; its latest deeper check; how
- *  its original opens; and what a deeper check and a safe copy would send where now (`ToolsAsked`). */
+ *  its original opens; and what a deeper check and a safe copy the caller asked for would send where now, or whom to
+ *  ask (`ToolsAsked`), the assistant being told what a member who may not ask is. */
 // canon:6ee1tw — Opening a file
 export type FileSafetyShown = {
   readonly document: Id<string>;
@@ -1091,10 +1098,29 @@ export type ToolAsked = {
   readonly handling: AsData<Handling>;
 };
 
-/** The tools an ask would send a file to now; or why none would: none of the kind is on, each has spent its budget for
- *  the month, or none takes a file of this size. */
-export type ToolsAsked =
-  { readonly tools: readonly [ToolAsked, ...ToolAsked[]] } | { readonly tools: null; readonly why: NoTool };
+/** Whom to ask for what is not the caller's to ask for: the member who brought the material in; or, once they have left
+ *  the team, an owner of one of these projects, each a project the caller sees; or that it cannot be told now. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
+export type AskOf = { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "cannot_be_told";
+
+/** The tools an ask of the caller's would send a file to now; or why none would: none of the kind is on, each has spent
+ *  its budget for the month, or none takes a file of this size; or every one that would take it is an outside
+ *  company's, and the material is limited to projects by somebody else (`not_the_receiver`).
+ *
+ *  A file of a document limited to projects is sent to an outside company only as its receiver asks: the member who
+ *  could open the document to the whole team now (`intake/capture`'s `openToTeam`). A tool is an outside company's
+ *  unless its statement says that it is on the organization's own servers and names no company that receives what it is
+ *  sent. To anyone else who sees the document such a tool is left out here, and `askInstead` says whom to ask; it is
+ *  `null` where nothing was left out for that. The team's own scanner, and a tool on the organization's own servers,
+ *  check the file as any other, whoever asks. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
+// canon:tn6g84 — Only the bytes leave the team for an outside tool, and only to a tool the team enabled
+export type ToolsAsked = (
+  | { readonly tools: readonly [ToolAsked, ...ToolAsked[]] }
+  | { readonly tools: null; readonly why: NoTool | NotTheReceiver }
+) & { readonly askInstead: AskOf | null };
 /** No outside tool would take the file: none of the kind is on; or every one that is has spent its budget for the
  *  month; or the file is over what they take. A tool's budget is one for the whole team, so that it is spent is told
  *  whoever spent it; nothing says on what. */
@@ -1111,11 +1137,14 @@ export type DeeperCheckId = Branded<string, "DeeperCheckId">;
 
 /** A deeper check: when it was asked for, and never by whom; whether it waits, runs or has ended, and when; how it
  *  ended; what each part said, `null` while it is awaited; and the tools that were on when it was asked for and were
- *  passed over, with why, `no_longer_on` for one off by the time the file would have been sent to it. `clean`:
+ *  passed over, with why, `no_longer_on` for one off by the time the file would have been sent to it, and
+ *  `limited_since` for an outside company's where the document was open when the check was asked for and was limited to
+ *  projects before the file was sent, when its receiver may ask anew. `clean`:
  *  everything that ran is clean, and an engine different from the built-in one agreed. `flagged`: a part found, warned
  *  or was flagged by the structure check. `incomplete`: neither, as when a part could not run. */
 // canon:7e07pa — A deeper check
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
+// canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 export type DeeperCheck = {
   readonly check: DeeperCheckId;
   readonly asked: Instant;
@@ -1128,12 +1157,14 @@ export type DeeperCheck = {
   }[];
   readonly passedOver: readonly {
     readonly tool: OfferedToolId;
-    readonly why: Exclude<NoTool, "no_tool_on"> | "no_longer_on";
+    readonly why: Exclude<NoTool, "no_tool_on"> | "no_longer_on" | "limited_since";
   }[];
 };
 
 /** Takes a file and the tools the member was shown it would be sent to, and asks for a deeper check, answering it, or
- *  the one already waiting or running, once the tools given are found to be those on now, for either. It runs the
+ *  the one already waiting or running, once the tools given are found to be those `ToolsAsked` gives this caller now,
+ *  for either. Where one of them is an outside company's and the document is limited to projects, only its receiver may
+ *  ask (`not_the_receiver`, judged first), and nothing is sent; whom to ask is in `ToolsAsked`. It runs the
  *  structure check, the built-in scanner, and every outside scanner and sandbox its asker gave that is still on and has
  *  budget left. The structure check flags a structure that cannot be read, encryption, and what acts outside the
  *  document, and not a form's scripts or automatic actions alone. Only the bytes are sent. What a part finds holds the
@@ -1143,11 +1174,12 @@ export type DeeperCheck = {
 // canon:tn6g84 — Only the bytes leave the team for an outside tool, and only to a tool the team enabled
 // canon:yp7jeh — Only a tool on the organization's own servers may scan every file routinely
 // canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent
+// canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
 export declare const askDeeperCheck: Op<
   FileAsked & { readonly tools: readonly string[] },
   DeeperCheck,
-  ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | NoTool | ToolsChanged,
+  ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | NotTheReceiver | NoTool | ToolsChanged,
   "authored"
 >;
 
@@ -1155,8 +1187,8 @@ export declare const askDeeperCheck: Op<
 
 /** Where a file's safe copy stands: it is being made; it is made, by which tool, with its digest, size, kind and what
  *  the tool names as removed (`removedInAll` how many); it was made and is kept back, since the first scan of it was
- *  not clean or could not be made, or a later one found, warned or met encryption; or it could not be made, and why. A
- *  copy is scanned again each week, as an original is. */
+ *  not clean or could not be made, or a later one found, warned or met encryption; or it could not be made, and why,
+ *  `limited_since` being as a deeper check's. A copy is scanned again each week, as an original is. */
 // canon:2g5qmf — Weekly re-scans, and a scan that cannot run said plainly
 // canon:3yfz11 — A safe view and a safe copy are never captures, and cases cite the original only
 export type SafeCopy = { readonly of: Sha256Hex } & (
@@ -1174,7 +1206,7 @@ export type SafeCopy = { readonly of: Sha256Hex } & (
   | { readonly copy: "kept_back"; readonly note: VerdictNote }
   | {
       readonly copy: "not_made";
-      readonly why: CallCode | "kind_not_rebuilt" | "file_unreadable" | "too_large" | "no_longer_on";
+      readonly why: CallCode | "kind_not_rebuilt" | "file_unreadable" | "too_large" | "no_longer_on" | "limited_since";
     }
 );
 
@@ -1186,18 +1218,20 @@ export type SafeCopy = { readonly of: Sha256Hex } & (
 export type NoVerdict = "no_verdict";
 
 /** Takes a file and the tools the member was shown it would be sent to, and asks for a copy rebuilt without the parts
- *  that act, answering how it stands. One made is answered as it is. For any other the tools given must be those on
- *  now: one being made is then answered as it is, and one that was not made or was kept back is tried again. The file
- *  is sent only to tools its asker gave that are still on. Who asked is not kept. Admitted to a member's session; what
- *  was sent cannot be taken back. */
+ *  that act, answering how it stands. One made is answered as it is. For any other the caller must be one who may ask
+ *  it of those tools, as for a deeper check (`not_the_receiver`), and the tools given must be those `ToolsAsked` gives
+ *  them now: one being made is then answered as it is, and one that was not made or was kept back is tried again. The
+ *  file is sent only to tools its asker gave that are still on. Who asked is not kept. Admitted to a member's session;
+ *  what was sent cannot be taken back. */
 // canon:a6888d — When the original of a file opens
 // canon:tn6g84 — Only the bytes leave the team for an outside tool, and only to a tool the team enabled
 // canon:yp7jeh — Only a tool on the organization's own servers may scan every file routinely
+// canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 // canon:dzsrsj — No record is kept of who opened, downloaded or asked about which file
 export declare const askSafeCopy: Op<
   FileAsked & { readonly tools: readonly string[] },
   SafeCopy,
-  ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | NoVerdict | NoTool | ToolsChanged,
+  ArgumentsMalformed | NotASession | DocumentUnknown | FileUnknown | NoVerdict | NotTheReceiver | NoTool | ToolsChanged,
   "authored"
 >;
 
