@@ -12,7 +12,7 @@ import {
   type Verdict,
 } from "../../contract.ts";
 import { LISTED, MACRO_DOCUMENT, type ToolWorld, toolWorld } from "./makers.ts";
-import { bytesOf, EICAR, emptied, holds, json, NOW, sha256, stored } from "./world.ts";
+import { bytesOf, EICAR, emptied, holds, json, NOW, passing, sha256, stored } from "./world.ts";
 
 const PLAIN = bytesOf("a plain file");
 const RECORD: CountsRecord = {
@@ -122,7 +122,14 @@ export const Cases = casesObject({
       return verdicts.map(saidOf);
     };
     const undecided = (said: string) => ({ code: "tool-undecided", said });
-    assert.deepEqual(await scan("scanii", "api-eu1.scanii.com", { id: "x" }), [["service-refused", 200]]);
+    const scanii = "api-eu1.scanii.com";
+    assert.deepEqual(await scan("scanii", scanii, { id: "x" }), [["service-refused", 200]]);
+    const names = ["content.image.nsfw.nudity", "content.en.language.nsfw.0", "content.partial.scan"];
+    assert.deepEqual(await scan("scanii", scanii, { findings: names }), ["suspicious"]);
+    assert.deepEqual(await scan("scanii", scanii, { findings: names.slice(0, 2) }), ["clean"]);
+    assert.deepEqual(await scan("scanii", scanii, { error: "engine timeout", findings: [] }), [
+      undecided("engine timeout"),
+    ]);
     const engines = (...codes: unknown[]) => ({
       data_id: "md",
       scan_results: {
@@ -151,6 +158,19 @@ export const Cases = casesObject({
       await scan("sophos-intelix", intelix, { jobId: "j", jobStatus: "SUCCESS", report: { score: 25 } }),
       ["suspicious"],
     );
+    for (const [score, said] of [
+      [19, "found"],
+      [20, "suspicious"],
+      [30, undecided("score 30")],
+      [69, undecided("score 69")],
+      [70, "clean"],
+      [100, "clean"],
+      [1000, undecided("score 1000")],
+      [-1, undecided("score -1")],
+    ] as const) {
+      const answer = { jobId: "j", jobStatus: "SUCCESS", report: { score } };
+      assert.deepEqual(await scan("sophos-intelix", intelix, answer), [said], String(score));
+    }
     const tag = "<Tag><Key>Malware Scanning scan result</Key><Value>SAM259203: too large</Value></Tag>";
     assert.deepEqual(await scan("defender-storage", "orgscans.blob.core.windows.net", tag), [
       undecided("SAM259203: too large"),
@@ -171,6 +191,22 @@ export const Cases = casesObject({
       assert.ok(answer.ok && answer.state === "done", `${tool}: ${JSON.stringify(answer)}`);
       assert.equal(answer.verdicts[0]?.result, "unknown", tool);
     }
+  },
+
+  // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
+  "a tool that answers before it took the whole file has not looked at it, whatever it says": async (_s, env) => {
+    const target = await stored(env.BUCKET, bytesOf("abc ".repeat(300_000)));
+    const early = (body: object) => toolWorld(env.BUCKET, { fetch: async () => json(body) });
+    const clean = await early({ id: "x", findings: [] });
+    assert.deepEqual((await verdictsBy(clean, "scanii", target)).map(saidOf), [["service-refused", 200]]);
+    const found = await early({ id: "x", findings: ["content.malicious.x"] });
+    assert.deepEqual((await verdictsBy(found, "scanii", target)).map(saidOf), ["found"]);
+    const { calls, scanner } = await early({
+      data: { submissions: [{ submission_id: 1 }], samples: [{ sample_id: 2 }] },
+    });
+    const refusal = { ok: false, code: "service-refused", status: 200 };
+    assert.deepEqual(await scanner.submitToSandbox({ target, tool: calls.vmray }), refusal);
+    assert.deepEqual(await scanner.rebuild({ target, tool: calls["glasswall-halo"] }), refusal);
   },
 
   // canon:tn6g84 — Only the bytes leave the team for an outside tool, and only to a tool the team enabled
@@ -250,6 +286,50 @@ export const Cases = casesObject({
     assert.deepEqual(logged, []);
   },
 
+  "a credential the tool repeats is taken out of what it said": async (_s, env) => {
+    const w = await toolWorld(await emptied(env.BUCKET));
+    const target = await stored(env.BUCKET, MACRO_DOCUMENT);
+    const key = "SECRET-cloud-api_key";
+    const said = `named ${key} here`;
+    w.mood.instead.set("api.metadefender.com", (r) =>
+      r.url.pathname.endsWith("/apikey/")
+        ? json({ paid_mode: true, private_scanning: true })
+        : json({
+            data_id: `md-${key}`,
+            scan_results: {
+              progress_percentage: 100,
+              scan_details: {
+                one: { scan_result_i: 1, threat_found: said, eng_version: key, def_time: key },
+                two: { scan_result_i: said },
+              },
+            },
+          }),
+    );
+    const [one, two] = await verdictsBy(w, "metadefender-cloud", target);
+    assert.deepEqual(one?.result === "found" && one.findings, ["named [withheld] here"]);
+    assert.deepEqual(saidOf(two), { code: "tool-undecided", said: "named [withheld] here" });
+    const halo = "SECRET-halo-api_token";
+    w.mood.instead.set("halo.example.org", () => {
+      const headers = { "content-type": `x/${halo}`, "x-sanitisation-items": JSON.stringify([btoa(halo)]) };
+      return new Response("rebuilt", { headers });
+    });
+    const rebuilt = await w.scanner.rebuild({ target, tool: w.calls["glasswall-halo"] });
+    assert.ok(rebuilt.ok);
+    await rebuilt.bytes.cancel();
+    assert.deepEqual(rebuilt.removed, ["[withheld]"]);
+    w.mood.instead.set("jbxcloud.joesecurity.org", (r) =>
+      json({ data: r.url.pathname.endsWith("/info") ? { type: "pro" } : { submission_id: "SECRET-joe-api_key" } }),
+    );
+    const sent = await w.scanner.submitToSandbox({ target, tool: w.calls["joe-sandbox"] });
+    assert.deepEqual(sent, { ok: false, code: "service-refused", status: 200 });
+    w.mood.instead.set("api.cloudflare.com", () =>
+      json({ success: true, result: { risk_types: [{ name: "SECRET-cloudflare-api_token" }] } }),
+    );
+    const about = await w.scanner.checkAddress({ address: "https://example.org/", tool: w.calls["cloudflare-intel"] });
+    assert.deepEqual(about.ok && about.risks, ["[withheld]"]);
+    for (const answer of w.answered) assert.ok(!answer.includes("SECRET"), answer.slice(0, 200));
+  },
+
   // canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent
   "a tool that requires a private mode is sent the file only in it, and gives no verdict when it leaves it": async (
     _s,
@@ -291,6 +371,20 @@ export const Cases = casesObject({
       left.mood.mode = "contradicted";
       assert.deepEqual(await run(left, tool), { ok: false, code: "private-mode-not-honored" }, tool);
     }
+    // An edition the maker does not state to be private is not taken for one.
+    for (const [type, taken] of [
+      ["Pro", true],
+      ["enterprise", true],
+      ["trial", false],
+      ["not light", false],
+    ] as const) {
+      const w = await toolWorld(env.BUCKET);
+      w.mood.instead.set("jbxcloud.joesecurity.org", (r) =>
+        json({ data: r.url.pathname.endsWith("/account/info") ? { type } : { submission_id: "1" } }),
+      );
+      assert.equal((await run(w, "joe-sandbox")).ok, taken, type);
+      assert.equal(sentFile(w), taken, type);
+    }
     const down = await toolWorld(env.BUCKET);
     down.mood.instead.set("api.metadefender.com", () => json({}, 500));
     const [v] = await verdictsBy(down, "metadefender-cloud", target);
@@ -301,6 +395,7 @@ export const Cases = casesObject({
     assert.ok(!w0.seen.some((r) => r.url.pathname.endsWith("/apikey/")), "a server of one's own needs no such mode");
   },
 
+  // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
   "a file that cannot be scanned by the tool is one verdict that says why": async (_s, env) => {
     const w = await toolWorld(env.BUCKET);
     const target = await stored(env.BUCKET, EICAR);
@@ -406,14 +501,26 @@ export const Cases = casesObject({
         name,
       );
     }
-    const names = Array.from({ length: 300 }, (_, i) => `lien n° ${i} ${"x".repeat(300)}`);
+    for (const result of ["Not allowed", "Not sanitized", "Unsuccessful"]) {
+      w.mood.instead.set("api.metadefender.com", (r) =>
+        r.url.pathname.endsWith("/apikey/")
+          ? json({ paid_mode: true, private_scanning: true })
+          : json({ data_id: "md", sanitized: { progress_percentage: 100, result } }),
+      );
+      const refusal = { ok: false, code: "service-refused", status: 422 };
+      assert.deepEqual(await w.scanner.rebuild({ target, tool: w.calls["opswat-deep-cdr"] }), refusal, result);
+    }
+    // The names together are longer than any header may be.
+    const names = Array.from({ length: 300 }, (_, i) => `文書 n° ${i} ${"文".repeat(300)}`);
     w.mood.instead.set("halo.example.org", () => {
       const headers = { "x-sanitisation-items": JSON.stringify(names.map(encodeURIComponent)) };
       return new Response("rebuilt", { headers });
     });
     const many = await w.scanner.rebuild({ target, tool: w.calls["glasswall-halo"] });
     assert.ok(many.ok);
-    await many.bytes.cancel();
+    assert.equal(await new Response(many.bytes).text(), "rebuilt");
+    assert.ok(w.answered.every((answer) => answer.slice(0, answer.indexOf("}")).length < 1000));
+    assert.equal(many.removed[0], encodeURIComponent(names[0] ?? "").slice(0, 200));
     assert.deepEqual([many.removed.length, many.removed[0]?.length, many.removedCount], [200, 200, 300]);
     assert.deepEqual(w.changed, []);
   },
@@ -438,6 +545,22 @@ export const Cases = casesObject({
     );
     const fine = await w.scanner.checkAddress({ address: "https://example.org/page", tool: cloudflare });
     assert.ok(fine.ok && !fine.listed);
+    const answers = (body: object) => {
+      w.mood.instead.set("api.cloudflare.com", () => json(body));
+      return w.scanner.checkAddress({ address: "https://example.org/page", tool: cloudflare });
+    };
+    // An answer that says nothing of the address is not that it has no risk.
+    for (const body of [
+      { success: false, errors: [{ code: 1000 }] },
+      {},
+      { success: true, result: null },
+      { success: true, result: { risk_types: "Malware" } },
+    ]) {
+      const refusal = { ok: false, code: "service-refused", status: 200 };
+      assert.deepEqual(await answers(body), refusal, JSON.stringify(body));
+    }
+    const unnamed = await answers({ success: true, result: { risk_types: [{ id: 117 }] } });
+    assert.deepEqual(unnamed.ok && unnamed.risks, ["117"], "a risk with no name is still a risk");
     const look = (address: string) => w.scanner.checkAddress({ address, tool: google });
     assert.deepEqual(await look(LISTED), { ok: false, code: "list-absent" });
     assert.equal((await w.scanner.refreshList(google)).ok, true);
@@ -479,11 +602,93 @@ export const Cases = casesObject({
       "https://user:pw@example.org/",
       "not an address",
       "https://printer/",
+      "http://nas.lan/",
+      "http://intranet.corp/",
+      "http://router.home/",
+      "http://x.onion./",
+      "http://198.18.0.1/",
+      "http://198.19.255.255/",
+      "http://192.0.0.8/",
+      "http://192.0.2.1/",
+      "http://172.31.0.1/",
+      "http://240.0.0.1/",
+      "http://[ff02::1]/",
+      "http://[100::1]/",
+      "http://[2001:db8::1]/",
+      "http://[2002:a00:1::]/",
+      "http://[::ffff:10.0.0.1]/",
     ]) {
       const answer = await w.scanner.checkAddress({ address, tool: w.calls["cloudflare-intel"] });
       assert.deepEqual(answer, { ok: false, code: "bad-address" }, address);
     }
     assert.equal(w.seen.length, 0);
+    const near = ["http://198.20.0.1/", "http://172.32.0.1/", "http://[2606:4700::1111]/", "http://[2002:808:808::]/"];
+    for (const address of near) {
+      const answer = await w.scanner.checkAddress({ address, tool: w.calls["cloudflare-intel"] });
+      assert.equal(answer.ok, true, address);
+    }
+  },
+
+  "a tool reached over the public network is not called at an address that is not public": async (_s, env) => {
+    const w = await toolWorld(env.BUCKET);
+    for (const host of [
+      "127.0.0.1",
+      "localhost",
+      "169.254.169.254",
+      "10.0.0.5:8443",
+      "[::1]",
+      "metadata.google.internal",
+      "2130706433",
+    ]) {
+      const tool = { ...w.calls["https-webhook"], host };
+      const answer = await w.scanner.forwardCounts({ record: RECORD, tool });
+      assert.deepEqual(answer, { ok: false, code: "host-not-public" }, host);
+    }
+    assert.equal(w.seen.length, 0);
+    const target = await stored(env.BUCKET, EICAR);
+    const own = await toolWorld(env.BUCKET, { tunnel: { fetch: async () => json({}, 401) } });
+    const tool = { ...own.calls["metadefender-core"], host: "10.0.0.5" };
+    const answer = await own.scanner.scanWith({ target, tool });
+    assert.equal(answer.ok, true, "a tool behind the private connection is");
+  },
+
+  "a call to a tool that stalls ends when its time does": async (_s, env) => {
+    const target = await stored(env.BUCKET, PLAIN);
+    let asked = 0;
+    const stalled = (says = ""): Partial<ToolWorld["deps"]> => ({
+      connect: () => {
+        asked++;
+        return {
+          // Says what it says, and then takes nothing and never ends.
+          readable: new ReadableStream<Uint8Array>({
+            start: (c) => (says === "" ? undefined : c.enqueue(bytesOf(says))),
+          }),
+          writable: new WritableStream<Uint8Array>({ write: () => new Promise<void>(() => {}) }),
+          close: () => new Promise<void>(() => {}),
+        };
+      },
+      fetch: () => {
+        asked++;
+        return new Promise<Response>(() => {});
+      },
+    });
+    const late = async <T>(over: Partial<ToolWorld["deps"]>, call: (w: ToolWorld) => Promise<T>): Promise<T> => {
+      const w = await toolWorld(env.BUCKET, over);
+      asked = 0;
+      const answer = call(w);
+      await passing(w, scannerLimits.toolCallMs, () => asked > 0);
+      return answer;
+    };
+    const scan = (tool: OfferedToolId) => (w: ToolWorld) => verdictsBy(w, tool, target);
+    const limit = ["time-limit", undefined];
+    assert.deepEqual((await late(stalled(), scan("icap"))).map(saidOf), [limit]);
+    assert.deepEqual((await late(stalled("ICAP/1.0 204 No Content\r\n\r\n"), scan("icap"))).map(saidOf), [limit]);
+    assert.deepEqual((await late(stalled(), scan("scanii"))).map(saidOf), [limit]);
+    const counts = (w: ToolWorld) => w.scanner.forwardCounts({ record: RECORD, tool: w.calls["syslog-tls"] });
+    assert.deepEqual(await late(stalled(), counts), { ok: false, code: "time-limit" });
+    // A finding needs no more of the server, which may stop reading once it has one.
+    const found = await toolWorld(env.BUCKET, stalled("ICAP/1.0 200 OK\r\nX-Virus-ID: Bad\r\n\r\n"));
+    assert.deepEqual((await verdictsBy(found, "icap", target)).map(saidOf), ["found"]);
   },
 
   "a list is replaced only by one that is whole and holds to its checksum": async (_s, env) => {
@@ -615,9 +820,18 @@ export const Cases = casesObject({
     assert.deepEqual(await failing("glasswall-halo", halo, () => new Response("x")), { outcome: "nothing-removed" });
     assert.deepEqual(await failing("glasswall-halo", halo, () => new Response("")), { outcome: "no-file-returned" });
     assert.deepEqual(await failing("glasswall-halo", halo, () => json({}, 415)), { outcome: "rebuild-unsupported" });
-    const nothing = () => json({ result: [] });
+    const nothing = () => json({ success: true, result: [] });
     assert.deepEqual(await failing("cloudflare-intel", "api.cloudflare.com", nothing), {
       outcome: "test-address-missed",
+    });
+    const azure = "orgscans.blob.core.windows.net";
+    const tag = "<Tag><Key>Malware Scanning scan result</Key><Value>Malicious</Value></Tag>";
+    const keeping = (r: { method: string }) => new Response(tag, { status: r.method === "DELETE" ? 403 : 200 });
+    w.mood.instead.set(azure, keeping);
+    assert.deepEqual(await w.scanner.testTool(w.calls["defender-storage"]), {
+      ok: true,
+      passed: false,
+      outcome: "copy-not-deleted",
     });
     w.mood.list = "bad-checksum";
     assert.deepEqual(await w.scanner.testTool(w.calls["google-web-risk"]), {
@@ -639,6 +853,7 @@ export const Cases = casesObject({
     });
   },
 
+  // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
   "an ICAP server is sent the file in chunks, over TLS when asked, and read by its status and headers": async (
     _s,
     env,
@@ -649,12 +864,17 @@ export const Cases = casesObject({
     const cases: [string, unknown, string[]?][] = [
       ["ICAP/1.0 204 No Content\r\n\r\n", "clean"],
       ["ICAP/1.0 200 OK\r\nEncapsulated: null-body=0\r\n\r\n", "clean"],
-      [blocked.replace("403 Forbidden", "200 OK"), "clean"],
+      [blocked.replace("403 Forbidden", "200 OK"), undecided("ICAP 200, HTTP 200")],
       [blocked, undecided("ICAP 200, HTTP 403")],
       ["ICAP/1.0 200 OK\r\nX-Infection-Found: Type=0; Resolution=2; Threat=Win.Test;\r\n\r\n", "found", ["Win.Test"]],
       ["ICAP/1.0 200 OK\r\nX-Virus-ID: Eicar-Signature\r\n\r\n", "found", ["Eicar-Signature"]],
       ["ICAP/1.0 500 Server Error\r\n\r\n", undecided("ICAP 500")],
       ["", ["service-unreachable", undefined]],
+      // Cut short, an answer has not said what it had to say.
+      ["ICAP/1.0 204", ["service-unreachable", undefined]],
+      ["ICAP/1.0 200 OK\r\nX-Infecti", ["service-unreachable", undefined]],
+      ["ICAP/1.0 200 OK\r\nEncapsulated: res-hdr=0, res-bo", ["service-unreachable", undefined]],
+      ["ICAP/1.0 200 OK\r\nEncapsulated: res-hdr=0, res-body=20\r\n\r\nHTTP/1.1 4", ["service-unreachable", undefined]],
     ];
     for (const [answer, said, findings] of cases) {
       const w = await toolWorld(env.BUCKET, {}, answer);
@@ -681,6 +901,7 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:qqk2mf — Every outside tool states its data handling before it is enabled
   "a file scanned in the organization's own Azure storage is written under a random name and deleted after": async (
     _s,
     env,
@@ -705,6 +926,26 @@ export const Cases = casesObject({
     const [v] = await verdictsBy(w, "defender-storage", target);
     assert.deepEqual(saidOf(v), ["time-limit", undefined]);
     assert.equal(w.seen.at(-1)?.method, "DELETE", "the copy is not left behind when the time runs out");
+    assert.equal(v?.copyLeft, undefined);
+    let deletes = 0;
+    const tag = "<Tag><Key>Malware Scanning scan result</Key><Value>Malicious</Value></Tag>";
+    const deleting = (allowedAt: number) => {
+      deletes = 0;
+      w.seen.length = 0;
+      w.mood.instead.set("orgscans.blob.core.windows.net", (r) => {
+        const kept = r.method === "DELETE" && ++deletes < allowedAt;
+        return new Response(tag, { status: kept ? 503 : 200 });
+      });
+      return verdictsBy(w, "defender-storage", target);
+    };
+    const [second] = await deleting(2);
+    assert.deepEqual([saidOf(second), second?.copyLeft, deletes], ["found", undefined, 2], "a delete is tried again");
+    const [never] = await deleting(Number.POSITIVE_INFINITY);
+    const copy = w.seen
+      .find((r) => r.method === "PUT")
+      ?.url.pathname.split("/")
+      .pop();
+    assert.deepEqual([saidOf(never), never?.copyLeft], ["found", copy], "and a copy that stays is named");
   },
 
   "a tool on the organization's own network is reached only through the private connection": async (_s, env) => {

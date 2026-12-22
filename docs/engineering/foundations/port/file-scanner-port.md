@@ -51,3 +51,43 @@ Entry `src/worker.ts` (external `cloudflare:*`, `node:*`; JSON imports); classes
 1. `vzbf9v`, for Bob: MetaDefender Cloud, Joe Sandbox, Cloudflare and Web Risk do not state where they process, or for how long they keep results; the old catalog held a tool back only for unstated sharing. Recommend keeping that, each unstated part shown as not stated. Followed.
 2. `mnm1vy`, technical: whether this catalog and the AI providers' share one contract. Recommend deciding when `fleet/agent` is written; nothing here assumes it.
 3. `77eh8j`, technical: this package keeps state in the file store and reads a clock, so it is not pure as `6dcx6m` has the tier. Recommend saying the fleet is in the tier for its dependencies, not its purity.
+
+## Fixes
+
+From the blind verification (`file-scanner-verify.md`): 31 findings, all fixed but for one of the tests V31 names. Each behavior fixed has a test, except where a line says otherwise.
+
+- **V1** fixed: an ICAP answer without its whole header, or without the inner response it announces, is `service-unreachable`; a finding already named stands.
+- **V2** fixed: any response sent in the file's place is undecided, whatever its status; the test that held the old reading now holds this one. *Tradeoff:* a server that never uses the 204 the call allows gives no clean word.
+- **V3** fixed as far as the image can see: a RAR anywhere in the file's bytes, in what a ZIP's members expand to, or in what a gzip file expands to is `unopenable`. One deeper, or in a 7z, xz or bzip2 archive, still has only ClamAV's word, which was not run.
+- **V4** fixed: a directory or member placed outside the file is no directory or member, and a look that fails is that one file's `engine-error`.
+- **V5** fixed: a package whose members come to more than the file they are in is converted as it came, and the copy stops at the render's deadline (the deadline itself has no test of its own).
+- **V6** fixed: a program runs in a process group of its own, killed whole at its time, and its pipes are not waited on.
+- **V7** fixed: the set in use is replaced only when it is still the one the run began from, and a mirror asked for while a run is at work is answered by that run.
+- **V8** fixed: every wait on a tool ends at the call's time, and closing the socket is not waited on.
+- **V9** fixed: every request to a container has a limit (its work's own figure and 5 minutes, or 15 minutes for hand-overs).
+- **V10** fixed: a Scanii error is undecided, and a finding that is neither malware nor about what a picture shows or a text says is `suspicious` under its own name.
+- **V11** fixed on the safe side: 30 to 69, and anything outside 0 to 100, is undecided. Sophos's page could not be reached from here (host not allowed), so the bands are still unconfirmed at their source.
+- **V12** fixed: a clean word, a sandbox's reference or a rebuilt file given before the file was read whole is `service-refused`.
+- **V13** fixed: only Cloudflare's stated success with a result is an answer; a risk without a name is given by its number.
+- **V14** fixed: only the editions `light`, `pro` and `enterprise` confirm the private mode. The exact words of the account's answer are an assumption.
+- **V15** fixed: the result must be the whole word.
+- **V16** fixed: a credential the tool repeats, plain, percent-encoded or in base64, is replaced by `[withheld]`; a sandbox reference that holds one is refused.
+- **V17** fixed: an answer that is not JSON is the platform's, `renderer-unavailable`, `again: true`.
+- **V18** fixed: a failure of the file store on the scanner's own objects is `store-unavailable`; a run without results is no run, and its copies are removed.
+- **V19** fixed: in a run stopped at its time, files it had ended keep their results, files it did not come to are `batch-budget`, and only the run's first file can be `ScanTime`, so sending the rest again always gets further.
+- **V20** fixed: a private, local or reserved address is `host-not-public` for a tool reached over the public network. A public name that resolves to a private address cannot be told by its form.
+- **V21** fixed: the reserved IPv4 and IPv6 ranges and private name endings are refused, by the same check as V20.
+- **V22** fixed: the client checks every reason, cause, outcome, privacy, tool, signature set, limit and list. A version may still name a tool of a later build, since it must always say which build answers.
+- **V23** fixed: a cause in no known form is that file's `engine-error`.
+- **V24** fixed: a run that puts its set in use removes every signature file the set does not name.
+- **V25** fixed: a file's particulars go at the start of the body, their length in a header.
+- **V26** fixed: the delete is tried three times, then the copy's name is in the verdict (`copyLeft`), and a tool's test fails with `copy-not-deleted`.
+- **V27** fixed: a ZIP that is neither Word, PowerPoint nor OpenDocument text or presentation, and an OLE2 file with neither a Word nor a PowerPoint stream, is `not-an-office-document`; a PowerPoint 97 file goes to the presentation program. The test's bare OLE2 document now has a Word stream. A workbook with a Word document inside it is still taken for Word.
+- **V28** fixed: `run-failed` is tested, and a file store failing at any step no longer throws out of the run.
+- **V29** fixed: `Deps.limit` is the one source of time limits; `wait` could not serve, since it is a pause that a test's clock takes at once.
+- **V30** fixed: the copy through `FixedLengthStream` is handed to `later`.
+- **V31** fixed for every test named but `tools.cases.ts:710` (a tool on the organization's own network): it proves the contract's `ToolEntry.reach`, no canon entry, so it cites none (`jjnbmj`).
+
+**Contract changes** (no package uses this contract yet): `StoreCode` gains `store-unavailable`, and `version` may answer it (V18); `ToolCode` gains `host-not-public` (V20); `Verdict` gains the optional `copyLeft` and `TestFailed` gains `copy-not-deleted` (V26); the comments on `batch-budget` (V19) and `defender-files` (V26) say what is now true.
+
+**Tests now**: 96, all passing: workerd scan 13, mirror 14, safe view 6, worker 4, tools 22, catalog 7; Node client 7, scanning image 11, renderer image 12.

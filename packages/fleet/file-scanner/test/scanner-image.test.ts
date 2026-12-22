@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { before, test } from "node:test";
+import { gzipSync } from "node:zlib";
 import { start } from "../container/scanner.mts";
 import type { RunLimits } from "../container/wire.mts";
 import { scannerLimits, type Verdict } from "../contract.ts";
@@ -30,7 +31,8 @@ const updates = standIn("freshclam", { PROGRAM_OFFICIAL: OFFICIAL });
 const store = memoryStore();
 let image: ContainerFetch;
 const jsonOf = async (path: string, method = "GET"): Promise<unknown> => (await image(path, { method })).json();
-const put = (path: string, text: string) => image(path, { method: "PUT", body: new Blob([text]).stream() });
+const put = (path: string, text: string) =>
+  image(path, { method: "PUT", body: new Blob([Buffer.from(text, "latin1")]).stream() });
 
 before(async () => {
   image = await serving({ start });
@@ -88,6 +90,48 @@ test("a file that is encrypted, of a type that cannot be opened, or past a limit
   assert.equal(verdicts[0]?.engineVersion, "1.4.3");
 });
 
+/** A ZIP whose record of its ZIP64 directory's place is `at`. */
+function astray(at: bigint): Buffer {
+  const zip = zipOf([{ name: "a.txt", data: "hello" }], true);
+  zip.writeBigUInt64LE(at, zip.length - 42 + 8);
+  return zip;
+}
+
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
+test("a RAR is never read as clean, wherever in the file it stands, though this ClamAV says OK of it", async () => {
+  const rar = "Rar!\x1a\x07\x01\x00 payload";
+  const old = "Rar!\x1a\x07\x00 payload";
+  const verdicts = await scanned(
+    zipOf([{ name: "inner.rar", data: rar }]),
+    zipOf(
+      [
+        { name: "a.txt", data: "a" },
+        { name: "holiday", data: old, deflated: true },
+      ],
+      true,
+    ),
+    zipOf([{ name: "b.zip", data: zipOf([{ name: "inner", data: rar }]).toString("latin1"), deflated: true }]),
+    `MZ a stub ${rar}`,
+    gzipSync(Buffer.from(`${"x".repeat(200_000)}${rar}`, "latin1")),
+    zipOf([{ name: "a.txt", data: "Rar! is how such a file begins", deflated: true }]),
+    zipOf([{ name: "x.rar", data: `${rar} FOUND:Win.One;` }]),
+  );
+  const unopenable = { code: "unopenable", type: "rar" };
+  assert.deepEqual(verdicts.map(saidOf), [...Array(5).fill(unopenable), "clean", "found"]);
+  const zip = zipOf([{ name: "a.txt", data: "x".repeat(10_000), deflated: true }]);
+  const wide = (await run([zip], { ...scannerLimits.clamav, totalBytes: 5000 }, "expanded")) as { results: unknown };
+  assert.deepEqual(wide.results, { 0: { result: "unknown", cause: limit("ExpandedBytes") } });
+});
+
+test("a file made to break the look at it costs no other file of its run its verdict", async () => {
+  const zip = zipOf([{ name: "a.txt", data: "hello" }], true);
+  // The member itself placed where no number reaches.
+  zip.writeBigUInt64LE(2n ** 62n, zip.lastIndexOf(Buffer.from("PK\x06\x06", "latin1")) - 8);
+  const verdicts = await scanned(astray(2n ** 63n - 1n), "an ordinary note", "FOUND:Win.One;", zip);
+  assert.deepEqual(verdicts.slice(1, 3).map(saidOf), ["clean", "found"]);
+  for (const v of [verdicts[0], verdicts[3]]) assert.notEqual(v?.result, "not-scanned");
+});
+
 test("what ClamAV finds stands whatever else is true of the file, each name once", async () => {
   const sealed = { name: "s", data: "sealed", encrypted: true };
   const [v, twice] = await scanned(
@@ -98,6 +142,7 @@ test("what ClamAV finds stands whatever else is true of the file, each name once
   assert.deepEqual(twice?.result === "found" && twice.findings, ["Win.One", "Win.Two"]);
 });
 
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 test("ClamAV is told every limit the scanner states, and to say when one is reached or a file is encrypted", async () => {
   writeFileSync(runs, "");
   await scanned("a note");
@@ -137,8 +182,17 @@ test("a run that leaves a limit out is refused, one past its time or its directo
   });
   process.env.KILL_GRACE_MS = "0";
   const late = (await run(["HANG"], { ...scannerLimits.clamav, scanMs: 1000 }, "late")) as { results: unknown };
-  delete process.env.KILL_GRACE_MS;
   assert.deepEqual(late.results, { 0: { result: "unknown", cause: limit("ScanTime") } });
+  // The files a run did not come to reached no limit of their own, and one it had ended with keeps its result.
+  const files = ["a note", "FOUND:Win.One;", "HANG", "another note"];
+  const cut = (await run(files, { ...scannerLimits.clamav, scanMs: 1000 }, "cut")) as { results: unknown };
+  delete process.env.KILL_GRACE_MS;
+  assert.deepEqual(cut.results, {
+    0: { result: "clean" },
+    1: { result: "found", findings: ["Win.One"] },
+    2: { result: "not-run" },
+    3: { result: "not-run" },
+  });
   const zip = zipOf([{ name: "a", data: "b" }]);
   const wide = (await run([zip], { ...scannerLimits.clamav, directoryBytes: 10 }, "wide")) as { results: unknown };
   assert.deepEqual(wide.results, { 0: { result: "unknown", cause: limit("ZipDirectory") } });

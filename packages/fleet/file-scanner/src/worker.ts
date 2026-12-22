@@ -78,6 +78,7 @@ const depsOf = (env: Env, ctx: ExecutionContext): Deps => ({
   tunnel: env.SECURITY_VPC ?? null,
   now: () => Date.now(),
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  limit: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   id: () => crypto.randomUUID(),
   build: env.VERSION ?? null,
   later: (work) => ctx.waitUntil(work),

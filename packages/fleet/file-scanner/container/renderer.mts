@@ -165,9 +165,16 @@ const u32 = (v: number): Buffer => {
  * Rewrites a package as a plain ZIP, its members copied as they are stored, in file order, with their sizes in their
  * own headers and no data descriptor or ZIP64 field: the pinned LibreOffice refuses to load the ZIP64 packages that
  * streaming writers make, and loads the same members written plain. Answers false when a value does not fit a plain
- * ZIP or a header is not where the directory says; the original is then converted as it is.
+ * ZIP, a header is not where the directory says, the members come to more than the file they are in, as they do only
+ * when they overlap, or the render's time is spent; the original is then converted as it is.
  */
-async function rewritePlain(from: string, size: number, entries: readonly ZipEntry[], to: string): Promise<boolean> {
+async function rewritePlain(
+  from: string,
+  size: number,
+  entries: readonly ZipEntry[],
+  to: string,
+  deadline: number,
+): Promise<boolean> {
   const members = [...entries].sort((a, b) => a.at - b.at);
   const over = (v: number): boolean => v >= 0xffffffff;
   if (members.length >= 0xffff || members.some((e) => over(e.compressed) || over(e.uncompressed) || over(e.at))) {
@@ -186,6 +193,7 @@ async function rewritePlain(from: string, size: number, entries: readonly ZipEnt
     for (const e of members) {
       const start = await dataStart(source, e);
       if (start === null || start.at + e.compressed > size) return false;
+      if (at + 30 + start.nameBytes + e.compressed > size) return false;
       const name = Buffer.alloc(start.nameBytes);
       await source.read(name, 0, name.length, e.at + 30);
       const sizes = [u32(e.crc), u32(e.compressed), u32(e.uncompressed), u16(name.length), u16(0)];
@@ -193,6 +201,7 @@ async function rewritePlain(from: string, size: number, entries: readonly ZipEnt
       const header = at;
       await put(Buffer.concat([u32(0x04034b50), ...common, name]));
       for (let copied = 0; copied < e.compressed; ) {
+        if (Date.now() > deadline) return false;
         const { bytesRead } = await source.read(
           piece,
           0,
@@ -220,9 +229,15 @@ async function rewritePlain(from: string, size: number, entries: readonly ZipEnt
   }
 }
 
+/** The streams that hold a Word 97 document's text and a PowerPoint 97 file's slides; a workbook has neither. */
+const WORD_STREAM = Buffer.from("WordDocument", "utf16le");
+const SLIDES_STREAM = Buffer.from("PowerPoint Document", "utf16le");
+
 /** What an office document says of itself without being unpacked. */
 interface Office {
   readonly app: "writer" | "impress";
+  /** The extension it is handed to LibreOffice under, which tells a package's kind by what is in it. */
+  readonly extension: "docx" | "doc" | "ppt" | "rtf";
   /** The pages it states, or null when it states none. */
   readonly pages: number | null;
   /** Its members, when it is a ZIP package. */
@@ -242,8 +257,14 @@ async function officeOf(
   kind: Exclude<Kind, "pdf">,
   figures: RenderFigures,
 ): Promise<Office | RenderRefused> {
-  if (kind === "ole2" && (await fileHolds(file, size, ENCRYPTED_PACKAGE))) return refuse.encrypted;
-  if (kind !== "zip") return { app: "writer", pages: null, entries: null };
+  const plain = { app: "writer", extension: kind === "rtf" ? "rtf" : "doc", pages: null, entries: null } as const;
+  if (kind === "rtf") return plain;
+  if (kind === "ole2") {
+    if (await fileHolds(file, size, ENCRYPTED_PACKAGE)) return refuse.encrypted;
+    if (await fileHolds(file, size, WORD_STREAM)) return plain;
+    if (await fileHolds(file, size, SLIDES_STREAM)) return { ...plain, app: "impress", extension: "ppt" };
+    return refuse.notRenderable("not-an-office-document");
+  }
   const directory = await zipDirectory(file, size, figures.entries, figures.directoryBytes);
   if (directory.over) return refuse.notRenderable("directory-over-limit");
   const { entries } = directory;
@@ -254,12 +275,16 @@ async function officeOf(
       entries.find((e) => e.name === name),
       cap,
     );
-  const type = await text("mimetype", 256);
+  const type = (await text("mimetype", 256)) ?? "";
+  const has = (folder: string): boolean => entries.some((e) => e.name.startsWith(folder));
+  const slides = has("ppt/") || /opendocument\.presentation/.test(type);
+  if (!slides && !has("word/") && !/opendocument\.text/.test(type)) {
+    return refuse.notRenderable("not-an-office-document");
+  }
   const properties = await text("docProps/app.xml", figures.directoryBytes);
   const meta = await text("meta.xml", figures.directoryBytes);
   const stated = /<Pages>(\d+)<\/Pages>/.exec(properties ?? "")?.[1] ?? /meta:page-count="(\d+)"/.exec(meta ?? "")?.[1];
-  const slides = entries.some((e) => e.name.startsWith("ppt/")) || (type ?? "").includes("presentation");
-  return { app: slides ? "impress" : "writer", pages: Number(stated ?? 0) || null, entries };
+  return { app: slides ? "impress" : "writer", extension: "docx", pages: Number(stated ?? 0) || null, entries };
 }
 
 /** A drawn view: its file, and what its headers say. */
@@ -308,9 +333,9 @@ async function draw(req: IncomingMessage, url: URL, folder: string): Promise<Dra
 
   let pdf = source;
   if (app !== null) {
-    const named = join(folder, `source.${kind === "rtf" ? "rtf" : kind === "ole2" ? "doc" : "docx"}`);
+    const named = join(folder, `source.${app.extension}`);
     await rename(source, named);
-    if (app.entries !== null && (await rewritePlain(named, size, app.entries, `${named}.plain`))) {
+    if (app.entries !== null && (await rewritePlain(named, size, app.entries, `${named}.plain`, deadline))) {
       await rename(`${named}.plain`, named);
     }
     // One page past the most shown is asked for, and no more: that page tells a longer document from one of exactly

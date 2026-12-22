@@ -17,11 +17,13 @@
 
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdir, open, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { type FileHandle, mkdir, open, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
+import { createGunzip, createInflateRaw } from "node:zlib";
 import {
+  dataStart,
   ENCRYPTED_PACKAGE,
   fileHolds,
   freshFolder,
@@ -32,7 +34,9 @@ import {
   receive,
   removeFolder,
   run,
+  seeker,
   serve,
+  type ZipEntry,
   zipDirectory,
 } from "./common.mts";
 import { type EngineResult, type FileVerified, LIMIT_NAMES, type RunLimits, type Updated } from "./wire.mts";
@@ -93,20 +97,35 @@ async function engineVersion(): Promise<string | null> {
   return /ClamAV\s+([0-9][0-9A-Za-z.+~-]*)/.exec(out)?.[1] ?? null;
 }
 
-type Seen = { ok: boolean; readonly found: Set<string>; limit: string | null; encrypted: string | null };
+type Seen = {
+  ok: boolean;
+  named: boolean;
+  readonly found: Set<string>;
+  limit: string | null;
+  encrypted: string | null;
+};
 
 /** Each file's result from what `clamscan` printed, one line per finding: a match, a limit it reached
  *  (`Heuristics.Limits.Exceeded.<name>`) or an encryption it met (`Heuristics.Encrypted.<type>`). A file no line
- *  names was not scanned to its end. */
-function readRun(out: string, files: readonly (readonly [number: string, path: string])[]): Map<string, EngineResult> {
+ *  names was not scanned to its end. ClamAV takes the files in order: in a run stopped at its time only the first can
+ *  have had the whole of it, and any other that is not named had its time taken by those before it. */
+function readRun(
+  out: string,
+  files: readonly (readonly [number: string, path: string])[],
+  stopped: boolean,
+): Map<string, EngineResult> {
   const byPath = new Map(
-    files.map(([, path]) => [path, { ok: false, found: new Set(), limit: null, encrypted: null } as Seen]),
+    files.map(([, path]) => [
+      path,
+      { ok: false, named: false, found: new Set(), limit: null, encrypted: null } as Seen,
+    ]),
   );
   for (const line of out.split("\n")) {
     const m = /^(.*): (.+?)(?: (FOUND|ERROR))?$/.exec(line);
     const seen = byPath.get(m?.[1] ?? "");
     const name = m?.[2];
     if (seen === undefined || name === undefined) continue;
+    seen.named = true;
     if (m?.[3] === undefined) {
       // ClamAV says this, and not OK, of a file of no bytes.
       if (name === "OK" || name === "Empty file") seen.ok = true;
@@ -120,55 +139,129 @@ function readRun(out: string, files: readonly (readonly [number: string, path: s
     else seen.found.add(name);
   }
   return new Map(
-    files.map(([number, path]): [string, EngineResult] => {
+    files.map(([number, path], i): [string, EngineResult] => {
       const seen = byPath.get(path) as Seen;
       if (seen.found.size > 0) return [number, { result: "found", findings: [...seen.found] }];
       if (seen.encrypted !== null) return [number, { result: "encrypted", type: seen.encrypted }];
       if (seen.limit !== null) return [number, limited(seen.limit)];
       if (seen.ok) return [number, { result: "clean" }];
-      return [number, { result: "unknown", cause: { code: "engine-error" } }];
+      if (stopped && !seen.named) return [number, i === 0 ? limited("ScanTime") : { result: "not-run" }];
+      return [number, engineError];
     }),
   );
 }
 
 const limited = (limit: string): EngineResult => ({ result: "unknown", cause: { code: "limit-reached", limit } });
 
-/** What the image can tell of a file beside ClamAV's word: a ZIP with an encrypted member, an encrypted Office document,
- *  a RAR, which this ClamAV cannot unpack, or a ZIP directory too large to look through. Null when there is nothing. */
-async function lookedAt(path: string, limits: RunLimits): Promise<EngineResult | null> {
-  const file = await open(path, "r");
+const unopenable: EngineResult = { result: "unknown", cause: { code: "unopenable", type: "rar" } };
+const engineError: EngineResult = { result: "unknown", cause: { code: "engine-error" } };
+
+/** How a RAR begins, in each of its two forms. */
+const RAR = [Buffer.from("Rar!\x1a\x07\x00", "latin1"), Buffer.from("Rar!\x1a\x07\x01\x00", "latin1")];
+
+/** Whether compressed bytes of the file, from `start` and before `end`, hold a RAR once expanded: null when they come to
+ *  more than `most` bytes, else that and how many bytes they came to. Bytes that do not expand are ClamAV's to judge. */
+async function expandedHolds(
+  path: string,
+  start: number,
+  end: number,
+  how: "deflate" | "gzip",
+  most: number,
+): Promise<{ readonly rar: boolean; readonly bytes: number } | null> {
+  if (end <= start) return { rar: false, bytes: 0 };
+  const source = createReadStream(path, { start, end: end - 1 });
+  const expanded = how === "gzip" ? createGunzip() : createInflateRaw();
+  const holds = seeker(RAR);
+  let bytes = 0;
   try {
-    const { size } = await file.stat();
-    const head = Buffer.alloc(Math.min(size, 8));
-    await file.read(head, 0, head.length, 0);
-    if (head.subarray(0, 6).equals(Buffer.from("Rar!\x1a\x07", "latin1"))) {
-      return { result: "unknown", cause: { code: "unopenable", type: "rar" } };
+    source.on("error", (e) => expanded.destroy(e));
+    for await (const piece of source.pipe(expanded)) {
+      bytes += (piece as Buffer).length;
+      if (holds(piece as Buffer)) return { rar: true, bytes };
+      if (bytes > most) return null;
     }
-    if (head[0] === 0x50 && head[1] === 0x4b) {
-      const directory = await zipDirectory(file, size, limits.files, limits.directoryBytes);
-      if (directory.over) return limited("ZipDirectory");
-      return directory.entries.some(isEncrypted) ? { result: "encrypted", type: "zip" } : null;
-    }
-    if (head.equals(OLE2) && (await fileHolds(file, size, ENCRYPTED_PACKAGE))) {
-      return { result: "encrypted", type: "office" };
-    }
-    return null;
+  } catch {
+    // What had expanded has been looked through.
   } finally {
-    await file.close();
+    source.destroy();
+    expanded.destroy();
   }
+  return { rar: false, bytes };
+}
+
+/** A RAR among a ZIP's compressed members, looked for within the bytes ClamAV is told it may expand. */
+async function rarInMembers(
+  path: string,
+  file: FileHandle,
+  size: number,
+  entries: readonly ZipEntry[],
+  limits: RunLimits,
+): Promise<EngineResult | null> {
+  let left = limits.totalBytes;
+  for (const e of entries) {
+    if (e.method !== 8) continue;
+    const data = await dataStart(file, e);
+    if (data === null) continue;
+    const looked = await expandedHolds(path, data.at, Math.min(size, data.at + e.compressed), "deflate", left);
+    if (looked === null) return limited("ExpandedBytes");
+    if (looked.rar) return unopenable;
+    left -= looked.bytes;
+  }
+  return null;
+}
+
+/** What the image can tell of a file beside ClamAV's word: a ZIP with an encrypted member, an encrypted Office document,
+ *  a RAR, which this ClamAV cannot unpack, wherever it stands in the file or in what a ZIP or gzip file expands to, or a
+ *  ZIP too large to look through. Null when there is nothing. A RAR inside another kind of compressed archive is not
+ *  seen here. */
+async function lookedAt(path: string, limits: RunLimits): Promise<EngineResult | null> {
+  try {
+    const file = await open(path, "r");
+    try {
+      return await lookedIn(path, file, limits);
+    } finally {
+      await file.close();
+    }
+  } catch {
+    // A file that cannot be looked at is not known to be clean, and its trouble is its own, not the run's.
+    return engineError;
+  }
+}
+
+async function lookedIn(path: string, file: FileHandle, limits: RunLimits): Promise<EngineResult | null> {
+  const { size } = await file.stat();
+  const head = Buffer.alloc(Math.min(size, 8));
+  await file.read(head, 0, head.length, 0);
+  let entries: readonly ZipEntry[] = [];
+  if (head[0] === 0x50 && head[1] === 0x4b) {
+    const directory = await zipDirectory(file, size, limits.files, limits.directoryBytes);
+    if (directory.over) return limited("ZipDirectory");
+    entries = directory.entries;
+    if (entries.some(isEncrypted)) return { result: "encrypted", type: "zip" };
+  }
+  if (head.equals(OLE2) && (await fileHolds(file, size, ENCRYPTED_PACKAGE))) {
+    return { result: "encrypted", type: "office" };
+  }
+  if (await fileHolds(file, size, ...RAR)) return unopenable;
+  if (head[0] === 0x1f && head[1] === 0x8b) {
+    const looked = await expandedHolds(path, 0, size, "gzip", limits.totalBytes);
+    if (looked === null) return limited("ExpandedBytes");
+    return looked.rar ? unopenable : null;
+  }
+  return rarInMembers(path, file, size, entries, limits);
 }
 
 // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 /** One file's result from the two: a finding stands, and otherwise what the image saw replaces a clean or an undecided
- *  word, though a directory too large never hides that ClamAV met something encrypted. */
+ *  word, though a look that itself came to nothing never hides what ClamAV did say. */
 function settled(engine: EngineResult, seen: EngineResult | null): EngineResult {
   if (seen === null || engine.result === "found" || engine.result === "encrypted") return engine;
-  const directoryOnly = seen.result === "unknown" && seen.cause.code === "limit-reached";
-  return directoryOnly && engine.result !== "clean" ? engine : seen;
+  const lookEnded = seen.result === "unknown" && seen.cause.code !== "unopenable";
+  return lookEnded && engine.result !== "clean" ? engine : seen;
 }
 
 async function scanFiles(folder: string, set: string, limits: RunLimits): Promise<Record<string, EngineResult>> {
-  const numbers = (await readdir(folder)).filter((n) => /^\d+$/.test(n));
+  const numbers = (await readdir(folder)).filter((n) => /^\d+$/.test(n)).sort((a, b) => Number(a) - Number(b));
   if (numbers.length === 0) return {};
   const files = numbers.map((n) => [n, join(folder, n)] as const);
   const flags = LIMIT_NAMES.flatMap((n) => (LIMIT_FLAGS[n] === undefined ? [] : [`--${LIMIT_FLAGS[n]}=${limits[n]}`]));
@@ -177,12 +270,11 @@ async function scanFiles(folder: string, set: string, limits: RunLimits): Promis
     [...FIXED_FLAGS, ...flags, `--database=${set}`, ...files.map(([, path]) => path)],
     limits.scanMs + killGraceMs(),
   );
-  const results = readRun(ran.out, files);
+  const results = readRun(ran.out, files, ran.timedOut);
   const out: Record<string, EngineResult> = {};
   for (const [number, path] of files) {
     const engine = results.get(number) as EngineResult;
-    const stopped = ran.timedOut && engine.result !== "found";
-    out[number] = settled(stopped ? limited("ScanTime") : engine, await lookedAt(path, limits));
+    out[number] = engine.result === "not-run" ? engine : settled(engine, await lookedAt(path, limits));
   }
   return out;
 }

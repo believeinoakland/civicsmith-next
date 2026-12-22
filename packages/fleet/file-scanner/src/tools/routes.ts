@@ -24,7 +24,15 @@ import { endedBy } from "../containers.ts";
 import type { Deps } from "../deps.ts";
 import { countKinds, scannerLimits } from "../limits.ts";
 import { heldTo } from "../safe-view.ts";
-import { measure, openTarget, parseTarget, type ReadOutcome, statedDigest, verifyTarget } from "../store.ts";
+import {
+  measure,
+  openTarget,
+  parseTarget,
+  type ReadOutcome,
+  statedDigest,
+  storeRefusal,
+  verifyTarget,
+} from "../store.ts";
 import { normalFamily } from "../verdicts.ts";
 import { isFields } from "../wire.ts";
 import type {
@@ -40,8 +48,9 @@ import type {
 import { TEST_ADDRESSES } from "./catalog.ts";
 import { type Cleared, clear } from "./check.ts";
 import { logs } from "./logs.ts";
-import { type AdapterRefusal, type FileToSend, NoAnswer, netOf } from "./net.ts";
+import { type AdapterRefusal, type FileToSend, NoAnswer, netOf, serviceRefused } from "./net.ts";
 import { macroDocument, testFile, zeroCounts } from "./probes.ts";
+import { isPublicHost } from "./public.ts";
 import { rebuilders } from "./rebuilders.ts";
 import { reputations } from "./reputation.ts";
 import { sandboxes } from "./sandboxes.ts";
@@ -68,6 +77,8 @@ type AdapterOf<Kind extends ToolKind> = (typeof adapters)[Kind][string];
 interface Ready<Kind extends ToolKind> {
   readonly adapter: AdapterOf<Kind>;
   readonly call: Call;
+  /** The name of a copy the call left in the organization's own storage, once it has ended. */
+  readonly copyLeft: () => string | null;
 }
 
 function ready<Kind extends ToolKind>(
@@ -80,7 +91,11 @@ function ready<Kind extends ToolKind>(
   if ("ok" in tool) return tool;
   const adapter = adapters[kind][tool.entry.tool] as AdapterOf<Kind> | undefined;
   if (adapter === undefined) throw new Error(`no adapter for ${tool.entry.tool}`);
-  return { adapter, call: { deps, tool, net: netOf(deps, tool) } };
+  let left: string | null = null;
+  const leftBehind = (copy: string): void => {
+    left = copy;
+  };
+  return { adapter, call: { deps, tool, net: netOf(deps, tool), leftBehind }, copyLeft: () => left };
 }
 
 /** An adapter's answer, or the refusal it ended in. A failure that is no refusal is a defect and passes through. */
@@ -103,12 +118,12 @@ async function inMode(call: Call, confirm: ConfirmMode | undefined): Promise<boo
 }
 
 // canon:w8k4kq — The file scanner reads a duplicate of the stored bytes, never changes a capture, and sends only to the tool named for the call
-/** A stored file read, checked and cleared to be sent. `changed` says, once it was sent, what was wrong with the bytes
- *  then read, which are read anew each time. */
+/** A stored file read, checked and cleared to be sent. `sent` says, once the tool has answered, what was wrong with the
+ *  bytes then read, which are read anew each time, or whether they were read whole. */
 interface Outgoing {
   readonly ok: true;
   readonly file: FileToSend;
-  changed(): Promise<TargetCode | null>;
+  sent(): Promise<TargetCode | "whole" | "unread">;
 }
 
 async function outgoing(
@@ -135,16 +150,21 @@ async function outgoing(
         return stream;
       },
     },
-    async changed() {
+    async sent() {
+      let whole = false;
       for (const outcome of read) {
-        // A sender that stopped early leaves its reading open; only one known to be wrong matters.
         const end = await endedBy(outcome, call.deps);
-        if (end !== "unread" && !end.ok && end.code !== "stopped") return end.code;
+        if (end === "unread") continue;
+        if (end.ok) whole = true;
+        else if (end.code !== "stopped") return end.code;
       }
-      return null;
+      return whole ? "whole" : "unread";
     },
   };
 }
+
+/** What a tool's word on a file it did not take whole comes to: an answer its interface does not state. */
+const HASTY = serviceRefused(200).refusal as Extract<CallRefused, { code: "service-refused" }>;
 
 const compact = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -161,24 +181,38 @@ function engineOf(
   return { engine, engineFamily: normalFamily([engine]) };
 }
 
+/** A result with no credential in the words the tool gave it. */
+function withheld({ withhold }: Cleared, result: VerdictResult): VerdictResult {
+  if (result.result === "found" || result.result === "suspicious") {
+    return { ...result, findings: result.findings.map(withhold) };
+  }
+  if (result.result === "unknown" && result.cause.code === "tool-undecided") {
+    return { ...result, cause: { ...result.cause, said: withhold(result.cause.said) } };
+  }
+  return result;
+}
+
 function verdictOf(
-  { deps, tool }: Call,
+  { call, copyLeft }: Pick<Ready<ToolKind>, "call" | "copyLeft">,
   started: number,
   digest: string | null,
   answer: EngineAnswer | Extract<VerdictResult, { result: "not-scanned" }>,
 ): Verdict {
+  const { deps, tool } = call;
   const { engine, engineVersion, definitionsAt, reference, digest: stated, ...result } = answer as EngineAnswer;
+  const copy = copyLeft();
   return {
-    ...(result as VerdictResult),
-    digest: digest ?? stated ?? null,
+    ...withheld(tool, result as VerdictResult),
+    digest: digest ?? tool.withhold(stated) ?? null,
     tool: tool.entry.tool,
     ...engineOf(tool, engine),
-    engineVersion: engineVersion ?? null,
+    engineVersion: tool.withhold(engineVersion) ?? null,
     signatures: null,
-    definitionsAt: definitionsAt ?? null,
+    definitionsAt: tool.withhold(definitionsAt) ?? null,
     scannedAt: new Date(deps.now()).toISOString(),
     latencyMs: Math.max(0, deps.now() - started),
-    reference: reference ?? null,
+    reference: tool.withhold(reference) ?? null,
+    ...(copy === null ? {} : { copyLeft: copy }),
   };
 }
 
@@ -199,16 +233,18 @@ export async function scanWith(deps: Deps, asked: Asked): Promise<Answer<"scanWi
   const digest = statedDigest(asked.target);
   const verdicts = (answers: readonly Parameters<typeof verdictOf>[3][]) => ({
     ok: true as const,
-    verdicts: answers.map((a) => verdictOf(tool.call, started, digest, a)),
+    verdicts: answers.map((a) => verdictOf(tool, started, digest, a)),
   });
   const out = await outgoing(tool, store, asked.target);
   if (!out.ok) return verdicts([notScanned(out)]);
   const answers = await answerOf(tool.adapter.scan(tool.call, out.file));
   if (isRefusal(answers) && answers.code === "private-mode-not-honored") return { ok: false, code: answers.code };
-  const changed = await out.changed();
-  if (changed !== null) return verdicts([notScanned({ ok: false, code: changed })]);
+  const sent = await out.sent();
+  if (sent !== "whole" && sent !== "unread") return verdicts([notScanned({ ok: false, code: sent })]);
   if (isRefusal(answers)) return verdicts([notScanned(answers)]);
-  return verdicts(answers.length > 0 ? answers : [{ result: "unknown", cause: { code: "no-engine-reported" } }]);
+  if (answers.length === 0) return verdicts([{ result: "unknown", cause: { code: "no-engine-reported" } }]);
+  // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
+  return verdicts(answers.map((a) => (a.result === "clean" && sent === "unread" ? notScanned(HASTY) : a)));
 }
 
 /** How long a sandbox is left before it is asked again. */
@@ -222,9 +258,11 @@ export async function submitToSandbox(deps: Deps, asked: Asked): Promise<Answer<
   const out = await outgoing(tool, store, asked.target);
   if (!out.ok) return out;
   const reference = await answerOf(tool.adapter.submit(tool.call, out.file));
-  const changed = await out.changed();
-  if (changed !== null) return { ok: false, code: changed };
+  const sent = await out.sent();
+  if (sent !== "whole" && sent !== "unread") return { ok: false, code: sent };
   if (typeof reference !== "string") return reference as CallRefused;
+  // A reference that repeats a credential cannot be answered, nor used without it.
+  if (sent === "unread" || tool.call.tool.withhold(reference) !== reference) return HASTY;
   return { ok: true, reference, pollAfterMs: SANDBOX_POLL_MS } satisfies Submitted;
 }
 
@@ -246,7 +284,7 @@ export async function sandboxResult(deps: Deps, asked: Asked): Promise<Answer<"s
   return {
     ok: true,
     state: "done",
-    verdicts: [{ ...verdictOf(tool.call, started, null, said), reference }],
+    verdicts: [{ ...verdictOf(tool, started, null, said), reference }],
   };
 }
 
@@ -260,45 +298,34 @@ export async function rebuild(deps: Deps, asked: Asked): Promise<Answer<"rebuild
   const out = await outgoing(tool, store, asked.target);
   if (!out.ok) return out;
   const answer = await answerOf(tool.adapter.rebuild(tool.call, out.file));
-  const changed = await out.changed();
+  const sent = await out.sent();
+  const changed = sent === "whole" || sent === "unread" ? null : sent;
   if (isRefusal(answer)) {
     return changed === null ? (answer as CallRefused | Refused<"rebuild-unsupported">) : { ok: false, code: changed };
   }
   const { response, removed } = answer;
-  if (changed !== null || response.body === null) {
+  if (sent !== "whole" || response.body === null) {
     await response.body?.cancel().catch(() => {});
     return changed === null
       ? { ok: false, code: "service-refused", status: response.status }
       : { ok: false, code: changed };
   }
+  const { withhold } = tool.call.tool;
   return {
     ok: true,
     bytes: heldTo(response.body as ReadableStream<Uint8Array>, scannerLimits.scanBytes),
-    contentType: response.headers.get("content-type") ?? "application/octet-stream",
-    removed: removed.slice(0, REMOVED_NAMES).map((name) => name.slice(0, REMOVED_NAMES)),
+    contentType: withhold(response.headers.get("content-type")) ?? "application/octet-stream",
+    removed: removed.slice(0, REMOVED_NAMES).map((name) => withhold(name).slice(0, REMOVED_NAMES)),
     removedCount: removed.length,
   } satisfies Rebuilt;
 }
 
-/** A public web address in its one normal spelling, or null: a name with a dot that is no local one, or an address
- *  outside the ranges kept for private and local networks. */
+/** A public web address in its one normal spelling, or null. */
 function publicAddress(v: unknown): string | null {
   if (typeof v !== "string" || v.length > 8192 || !URL.canParse(v)) return null;
   const url = new URL(v);
   if (!/^https?:$/.test(url.protocol) || url.username !== "" || url.password !== "") return null;
-  const host = url.hostname.replace(/\.$/, "");
-  if (host.startsWith("[")) return /^\[(::|f[cde]|64:ff9b)/.test(host) ? null : url.href;
-  if (!host.includes(".") || /(^|\.)(localhost|local|internal|arpa)$/.test(host)) return null;
-  const v4 = /^(\d+)\.(\d+)\.\d+\.\d+$/.exec(host);
-  if (v4 !== null) {
-    const [a, b] = [Number(v4[1]), Number(v4[2])];
-    const local = a === 0 || a === 10 || a === 127 || a >= 224;
-    const between = (first: number, low: number, high: number): boolean => a === first && b >= low && b <= high;
-    if (local || between(100, 64, 127) || between(169, 254, 254) || between(172, 16, 31) || between(192, 168, 168)) {
-      return null;
-    }
-  }
-  return url.href;
+  return isPublicHost(url.hostname) ? url.href : null;
 }
 
 export async function checkAddress(deps: Deps, asked: Asked): Promise<Answer<"checkAddress">> {
@@ -310,7 +337,14 @@ export async function checkAddress(deps: Deps, asked: Asked): Promise<Answer<"ch
   if (adapter.refresh !== undefined && deps.store === null) return noStore;
   const found = await answerOf(adapter.look(call, deps.store, address));
   if (isRefusal(found)) return found as CallRefused | Refused<AddressCode>;
-  return { ok: true, listed: found.risks.length > 0, ...found, privacy: adapter.privacy } satisfies AddressChecked;
+  const { withhold } = call.tool;
+  return {
+    ok: true,
+    listed: found.risks.length > 0,
+    categories: found.categories.map(withhold),
+    risks: found.risks.map(withhold),
+    privacy: adapter.privacy,
+  } satisfies AddressChecked;
 }
 
 export async function refreshList(deps: Deps, asked: Asked): Promise<Answer<"refreshList">> {
@@ -427,8 +461,16 @@ export async function testTool(deps: Deps, asked: Asked): Promise<Answer<"testTo
     if ("ok" in tool) return tool;
     const { confirmMode } = tool.adapter as { readonly confirmMode?: ConfirmMode };
     if (!(await inMode(tool.call, confirmMode))) return failed("private-mode-unconfirmed");
-    const tested = await answerOf(tests[kind](tool));
-    return isRefusal(tested) ? refusedIn(tested) : tested;
+    let tested: ToolTested | AdapterRefusal;
+    try {
+      tested = await answerOf(tests[kind](tool));
+    } catch (e) {
+      const refusal = storeRefusal(e);
+      if (refusal === null) throw e;
+      return failed(refusal.code);
+    }
+    if (isRefusal(tested)) return refusedIn(tested);
+    return tested.passed && tool.copyLeft() !== null ? failed("copy-not-deleted") : tested;
   };
   // A tool is tested by the first of the kinds it is offered for; a tool not offered is refused whatever the kind.
   for (const kind of ["scan", "sandbox", "rebuild", "web-reputation"] as const) {

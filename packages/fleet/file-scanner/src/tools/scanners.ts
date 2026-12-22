@@ -2,6 +2,7 @@
 // field unconfirmed the field read here is an assumption, held by the test's stand-in for the tool. An answer that does
 // not say the file is clean is never read as clean.
 
+import { within } from "../containers.ts";
 import { isTexts } from "../wire.ts";
 import { type Call, type EngineAnswer, named, type ScanAdapter, undecided } from "./adapter.ts";
 import { icap } from "./icap.ts";
@@ -23,7 +24,8 @@ import {
 } from "./net.ts";
 
 // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
-/** Scanii: one call, one list of findings, of which a malicious one says so in its name. */
+/** Scanii: one call, one list of findings. One of malware says so in its name; one of what a picture shows or a text
+ *  says is no word on the file's safety; any other is the maker's warning, under its own name. */
 const scanii: ScanAdapter = {
   async scan({ deps, tool, net }, file) {
     const { body, headers } = form(deps, {}, "file", file);
@@ -35,28 +37,55 @@ const scanii: ScanAdapter = {
     });
     const answer = await jsonOf(response);
     if (!isTexts(answer.findings)) throw serviceRefused(response.status);
-    const findings = answer.findings.filter((f) => /malicious|malware|virus|trojan|eicar/i.test(f));
+    const { findings, error } = answer;
     const reference = textOf(answer.id);
-    return [{ ...(findings.length > 0 ? named("found", findings, "malicious") : { result: "clean" }), reference }];
+    const malware = findings.filter((f) => /malicious|malware|virus|trojan|eicar/i.test(f));
+    if (malware.length > 0) return [{ ...named("found", malware, "malicious"), reference }];
+    if (error !== undefined && error !== null && error !== "") {
+      return [{ ...undecided(textOf(error) ?? "error"), reference }];
+    }
+    const warned = findings.filter((f) => !/^content\.(image|[a-z]{2}\.language)(\.|$)/.test(f));
+    if (warned.length > 0) return [{ ...named("suspicious", warned, "suspicious"), reference }];
+    return [{ result: "clean", reference }];
   },
 };
+
+const DELETE_TRIES = 3;
+const DELETE_MS = 10_000;
 
 /** Microsoft Defender for Storage: the file is written under a random name to the organization's own container, the
  *  tag the service leaves on it is read until present, and the file is deleted. */
 const defender: ScanAdapter = {
-  async scan({ deps, tool, net }, file) {
+  async scan({ deps, tool, net, leftBehind }, file) {
     const tenant = encodeURIComponent(tool.setting("tenant_id"));
     const token = await clientToken(net, `https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`, tool, {
       scope: "https://storage.azure.com/.default",
     });
     const server = `https://${tool.setting("storage_account")}.blob.core.windows.net`;
-    const url = `${server}/${tool.setting("container")}/${deps.id()}`;
+    const copy = deps.id();
+    const url = `${server}/${tool.setting("container")}/${copy}`;
     const auth = { authorization: `Bearer ${token}`, "x-ms-version": "2021-08-06" };
-    const { body, headers } = whole(file);
+    const { body, headers } = whole(deps, file);
+    // Whatever becomes of the call, the copy is not left behind, even when the call's own time is spent.
+    const deleted = async (): Promise<boolean> => {
+      for (let tries = 1; ; tries++) {
+        const asked = deps.fetch(new Request(url, { method: "DELETE", headers: auth })).catch(() => null);
+        const answer = await within(deps, DELETE_MS, asked);
+        await answer?.body?.cancel().catch(() => {});
+        if (answer !== null && (answer.ok || answer.status === 404)) return true;
+        if (tries === DELETE_TRIES) return false;
+        await deps.wait(1000);
+      }
+    };
+    let refused = false;
     try {
-      await accepted(
-        await net.http(url, { method: "PUT", headers: { ...headers, ...auth, "x-ms-blob-type": "BlockBlob" }, body }),
-      );
+      const put = await net.http(url, {
+        method: "PUT",
+        headers: { ...headers, ...auth, "x-ms-blob-type": "BlockBlob" },
+        body,
+      });
+      refused = !put.ok;
+      await accepted(put);
       for (;;) {
         const tags = await (await accepted(await net.http(`${url}?comp=tags`, { headers: auth }))).text();
         const tag = scanTag(tags);
@@ -66,9 +95,7 @@ const defender: ScanAdapter = {
         await net.pause();
       }
     } finally {
-      // Whatever became of the call, the copy is not left behind, even when the call's own time is spent.
-      const request = new Request(url, { method: "DELETE", headers: auth, signal: AbortSignal.timeout(10_000) });
-      await deps.fetch(request).catch(() => {});
+      if (!refused && !(await deleted())) leftBehind(copy);
     }
   },
 };
@@ -115,13 +142,16 @@ export const intelixReport = async (
 /** Whether a job ended with no report. */
 export const intelixFailed = (answer: Json): boolean => /^(error|failed)$/i.test(String(answer.jobStatus));
 
-/** A report's score runs from 0, the worst, to 100: under 20 is read as malicious and under 30 as suspicious. */
+/** A report's score runs from 0, the worst, to 100: under 20 is read as malicious, under 30 as suspicious, and from 70 as
+ *  clean. Between them the maker has seen too little to say, and an answer outside the scale says nothing. */
 export function intelixAnswer(report: Json): EngineAnswer {
   const { score } = report;
   const names = textsOf(report.malwareName ?? under(report, "detection").name);
   if (typeof score !== "number") return undecided("no score");
+  if (score < 0 || score > 100) return undecided(`score ${score}`);
   if (score < 20) return named("found", names, "malicious");
-  return score < 30 ? named("suspicious", names, "suspicious") : { result: "clean" };
+  if (score < 30) return named("suspicious", names, "suspicious");
+  return score < 70 ? undecided(`score ${score}`) : { result: "clean" };
 }
 
 const intelix: ScanAdapter = {

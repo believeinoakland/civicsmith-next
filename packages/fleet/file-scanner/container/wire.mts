@@ -36,7 +36,9 @@ export type EngineResult =
         | { readonly code: "limit-reached"; readonly limit: string }
         | { readonly code: "unopenable"; readonly type: string }
         | { readonly code: "engine-error" };
-    };
+    }
+  /** The run's time was spent on the files before it. */
+  | { readonly result: "not-run" };
 
 /** A finished run: ClamAV's version as it states it, null when it states none, and a result by each file's number. */
 export interface RunDone {

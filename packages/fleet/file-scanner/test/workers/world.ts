@@ -38,9 +38,9 @@ export function watched(store: R2Bucket, over: Partial<R2Bucket> = {}): { store:
     head: (key: string) => store.head(key),
     get: (key: string) => store.get(key),
     list: (options?: R2ListOptions) => store.list(options),
-    async put(key: string, value: ReadableStream | string) {
+    async put(key: string, value: ReadableStream | string, options?: R2PutOptions) {
       changed.push(key);
-      return store.put(key, value);
+      return store.put(key, value, options);
     },
     async delete(key: string) {
       changed.push(key);
@@ -171,9 +171,21 @@ export interface World {
   tick(): Promise<void>;
 }
 
-/** The scanner with `over` in place of what it is handed. Waiting moves the clock and takes no time. */
+/** The scanner with `over` in place of what it is handed. Waiting moves the clock and takes no time; a limit is reached
+ *  when the clock passes it, whoever moved it. */
 export function world(store: R2Bucket | null, over: Partial<Deps> = {}): World {
-  const clock = { at: NOW };
+  let now = NOW;
+  let limits: { readonly at: number; readonly reached: () => void }[] = [];
+  const clock = {
+    get at(): number {
+      return now;
+    },
+    set at(ms: number) {
+      now = ms;
+      for (const limit of limits) if (limit.at <= now) limit.reached();
+      limits = limits.filter((limit) => limit.at > now);
+    },
+  };
   const later: Promise<unknown>[] = [];
   const deps: Deps = {
     store,
@@ -190,6 +202,7 @@ export function world(store: R2Bucket | null, over: Partial<Deps> = {}): World {
       clock.at += ms;
       await new Promise((resolve) => setTimeout(resolve, 0));
     },
+    limit: (ms) => new Promise((reached) => limits.push({ at: now + ms, reached })),
     id: () => crypto.randomUUID(),
     build: "1.2.3",
     later: (work) => later.push(work),
@@ -202,6 +215,33 @@ export function world(store: R2Bucket | null, over: Partial<Deps> = {}): World {
     later,
     tick: () => mirrorTick(deps),
   };
+}
+
+/** Moves the clock past `ms` once `ready` says the work has come to where it hangs. */
+export async function passing(w: World, ms: number, ready: () => boolean): Promise<void> {
+  while (!ready()) await new Promise((resolve) => setTimeout(resolve, 1));
+  w.clock.at += ms + 1;
+}
+
+/** The store with every read, write and list of the keys `keys` matches failing, as a file store in trouble does. */
+export function failing(store: R2Bucket, keys: RegExp): R2Bucket {
+  const only =
+    <Args extends [string, ...unknown[]], T>(act: (...args: Args) => Promise<T>) =>
+    async (...args: Args): Promise<T> => {
+      if (keys.test(args[0])) throw new Error("internal error");
+      return act(...args);
+    };
+  const { store: over } = watched(store);
+  return {
+    head: only((key: string) => over.head(key)),
+    get: only((key: string) => over.get(key)),
+    put: only((key: string, value: string, options?: R2PutOptions) => over.put(key, value, options)),
+    delete: only((key: string) => over.delete(key)),
+    async list(options: R2ListOptions = {}) {
+      if (keys.test(options.prefix ?? "")) throw new Error("internal error");
+      return over.list(options);
+    },
+  } as unknown as R2Bucket;
 }
 
 /** A world whose signatures are mirrored. */

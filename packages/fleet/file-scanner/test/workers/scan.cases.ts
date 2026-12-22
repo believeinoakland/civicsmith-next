@@ -5,10 +5,12 @@ import {
   bytesOf,
   EICAR,
   emptied,
+  failing,
   HOUR,
   json,
   mirrored,
   NOW,
+  passing,
   scanningImage,
   sha256,
   stored,
@@ -105,6 +107,7 @@ export const Cases = casesObject({
     assert.deepEqual([saidOf(v), v?.signatures], ["signatures-stale", VERSIONS]);
   },
 
+  // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
   "a file that cannot be read is not scanned, says why, and fails no other": async (_s, env) => {
     const w0 = await mirrored(env.BUCKET);
     const good = await stored(env.BUCKET, bytesOf("a good file"));
@@ -174,6 +177,7 @@ export const Cases = casesObject({
     assert.deepEqual(await world(null).scanner.scan([target]), { ok: false, code: "store-not-bound" });
   },
 
+  // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
   "a container that is out of reach, or answers before it read the file, scans nothing": async (_s, env) => {
     const image = scanningImage();
     const target = async () => stored(env.BUCKET, bytesOf("a note ".repeat(40_000)));
@@ -193,11 +197,57 @@ export const Cases = casesObject({
     assert.equal(saidOf((await verdictsOf(lost.scanner.scan([await target()])))[0]), "engine-unavailable");
   },
 
+  "a container that never answers is given up on, and one that states no results has its copies removed": async (
+    _s,
+    env,
+  ) => {
+    const image = scanningImage();
+    await mirrored(env.BUCKET);
+    const target = await stored(env.BUCKET, bytesOf("a note"));
+    for (const hangs of [/^\/sigs$/, /^\/job\/[^/]+\/0$/, /\/scan\?/]) {
+      let hanging = false;
+      const w = world(env.BUCKET, {
+        scanner: (path, init) => {
+          if (!hangs.test(path)) return image.fetch(path, init);
+          hanging = true;
+          return new Promise<Response>(() => {});
+        },
+      });
+      const answer = w.scanner.scan([target, target]);
+      await passing(w, HOUR, () => hanging);
+      assert.deepEqual((await verdictsOf(answer)).map(saidOf), ["engine-unavailable", "engine-unavailable"]);
+    }
+    const empty = world(env.BUCKET, {
+      scanner: async (path, init) => (path.includes("/scan?") ? json({ ok: true }) : image.fetch(path, init)),
+    });
+    assert.deepEqual((await verdictsOf(empty.scanner.scan([target]))).map(saidOf), ["engine-unavailable"]);
+    assert.match(image.asked.at(-1) ?? "", /^DELETE \/job\/[^/]+$/);
+  },
+
+  "a file store that fails on the scanner's own objects is a refusal of the call": async (_s, env) => {
+    await mirrored(env.BUCKET);
+    const target = await stored(env.BUCKET, bytesOf("a note"));
+    const unavailable = { ok: false, code: "store-unavailable" };
+    const { scanner } = world(failing(env.BUCKET, /^clamav\//));
+    assert.deepEqual(await scanner.version(), unavailable);
+    assert.deepEqual(await scanner.startMirror(), unavailable);
+    assert.deepEqual(await scanner.scan([target]), unavailable);
+    const files = world(failing(env.BUCKET, /^clamav\/sets\//));
+    assert.deepEqual(await files.scanner.scan([target]), unavailable);
+    const lists = world(failing(env.BUCKET, /^reputation\//)).scanner;
+    assert.deepEqual(await lists.version(), unavailable);
+    const tool = { tool: "google-web-risk", id: "t1", credentials: { api_key: "k" } };
+    assert.deepEqual(await lists.checkAddress({ address: "https://example.org/", tool }), unavailable);
+    assert.deepEqual(await lists.refreshList(tool), unavailable);
+    const tested = await lists.testTool(tool);
+    assert.deepEqual(tested, { ok: true, passed: false, outcome: "store-unavailable" });
+  },
+
   // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
   "what the container leaves unsaid, or says in no known form, is unknown and never clean": async (_s, env) => {
     const image = scanningImage();
     await mirrored(env.BUCKET);
-    const targets = await Promise.all(["a", "b", "c", "d"].map((t) => stored(env.BUCKET, bytesOf(t))));
+    const targets = await Promise.all(["a", "b", "c", "d", "e", "f", "g"].map((t) => stored(env.BUCKET, bytesOf(t))));
     const w = world(env.BUCKET, {
       scanner: async (path, init) =>
         path.includes("/scan?")
@@ -208,6 +258,9 @@ export const Cases = casesObject({
                 0: { result: "unknown", cause: { code: "limit-reached", limit: "MaxFiles" } },
                 1: { result: "encrypted", type: "zip" },
                 2: { result: "splendid" },
+                4: { result: "unknown", cause: { code: "zzz" } },
+                5: { result: "unknown", cause: { code: "unopenable" } },
+                6: { result: "not-run" },
               },
             })
           : image.fetch(path, init),
@@ -225,8 +278,12 @@ export const Cases = casesObject({
         { result: "encrypted", type: "zip" },
         engineError,
         engineError,
+        engineError,
+        engineError,
+        { result: "not-scanned" },
       ],
     );
+    assert.equal(saidOf(verdicts[6]), "batch-budget", "a file the run did not come to is scanned in another call");
     assert.equal(verdicts[0]?.engineVersion, null);
   },
 

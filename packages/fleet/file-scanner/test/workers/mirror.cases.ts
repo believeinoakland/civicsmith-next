@@ -7,16 +7,19 @@ import {
   DATABASES,
   EICAR,
   emptied,
+  failing,
   HOUR,
   json,
   MINUTE,
   mirrored,
   NOW,
+  passing,
   scanningImage,
   stored,
   updaterImage,
   VERSIONS,
   type World,
+  watched,
   world,
 } from "./world.ts";
 
@@ -47,6 +50,7 @@ export const Cases = casesObject({
     assert.deepEqual(await setFiles(env.BUCKET), Object.keys(DATABASES));
   },
 
+  // canon:yb6yrq — The built-in scanner, the renderer and the catalog
   "a day later only what changed is fetched and stored, and the file it replaces is removed": async (_s, env) => {
     await mirrored(env.BUCKET);
     const updater = updaterImage(NEXT_DAILY);
@@ -84,6 +88,7 @@ export const Cases = casesObject({
     assert.equal((await stateOf(w)).lastError, null);
   },
 
+  // canon:bfzanq — The scanner uses only signatures mirrored into the team's own storage, and stale ones mean not scanned
   "a run that fails says why and leaves the last good set in use": async (_s, env) => {
     await mirrored(env.BUCKET);
     const forged = { ...DATABASES, "daily.cvd": "forged|27789|07 Oct 2026 04:21 -0400" };
@@ -95,6 +100,13 @@ export const Cases = casesObject({
     const next = updaterImage(NEXT_DAILY);
     const losing: ContainerFetch = async (path, init) =>
       path.endsWith("/daily.cvd") && init === undefined ? json({ ok: false }, 404) : next.fetch(path, init);
+    // The file store takes no signature file, though it lets one be deleted.
+    const refusesFiles = watched(env.BUCKET, {
+      async put(key: string, value: string, options?: R2PutOptions) {
+        if (key.startsWith("clamav/sets/")) throw new Error("internal error");
+        return env.BUCKET.put(key, value, options);
+      },
+    } as Partial<R2Bucket>).store;
     const failures: [Parameters<typeof world>[1], object][] = [
       [{ updater: refusing }, { code: "mirror-refused", said: "exit 58 | 403 Forbidden" }],
       [{ updater: down }, { code: "updater-unavailable" }],
@@ -105,6 +117,7 @@ export const Cases = casesObject({
         { updater: updaterImage(NEXT_DAILY).fetch, scanner: verifierDown },
         { code: "verifier-unavailable", file: "daily.cvd" },
       ],
+      [{ updater: updaterImage(NEXT_DAILY).fetch, store: refusesFiles }, { code: "run-failed" }],
     ];
     let at = NOW;
     for (const [over, error] of failures) {
@@ -184,6 +197,116 @@ export const Cases = casesObject({
     w.clock.at = NOW + 31 * MINUTE;
     await w.tick();
     assert.deepEqual((await stateOf(w)).versions, VERSIONS, "one whose stage is long past is taken up");
+  },
+
+  // canon:bfzanq — The scanner uses only signatures mirrored into the team's own storage, and stale ones mean not scanned
+  "of two runs that began from one set, the later to end changes nothing, and the set in use is whole": async (
+    _s,
+    env,
+  ) => {
+    for (const first of ["changed", "unchanged"]) {
+      await mirrored(env.BUCKET);
+      let release: () => void = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let waiting = false;
+      const [early, late] = first === "changed" ? [NEXT_DAILY, DATABASES] : [DATABASES, NEXT_DAILY];
+      const slow = updaterImage(late);
+      const second = world(env.BUCKET, {
+        updater: async (path, init) => {
+          if (init?.method === "DELETE") {
+            waiting = true;
+            await gate;
+          }
+          return slow.fetch(path, init);
+        },
+      });
+      // Each is a run of its own: the clock of the later one says the other's stage is long past.
+      second.clock.at = NOW + 24 * HOUR;
+      const slowRun = second.tick();
+      while (!waiting) await new Promise((resolve) => setTimeout(resolve, 1));
+      const w = world(env.BUCKET, { updater: updaterImage(early).fetch });
+      w.clock.at = NOW + 25 * HOUR;
+      await w.tick();
+      release();
+      await slowRun;
+      const state = await stateOf(w);
+      assert.deepEqual([state.versions?.daily, state.lastError], [first === "changed" ? 27789 : 27788, null], first);
+      assert.deepEqual(await setFiles(env.BUCKET), Object.keys(DATABASES), first);
+      const answer = await w.scanner.scan([await stored(env.BUCKET, EICAR)]);
+      assert.equal(answer.ok && answer.verdicts[0]?.result, "found", first);
+    }
+  },
+
+  "a mirror asked for while a run is at work is answered by that run": async (_s, env) => {
+    await emptied(env.BUCKET);
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const updater = updaterImage(DATABASES);
+    const w = world(env.BUCKET, {
+      updater: async (path, init) => {
+        await gate;
+        return updater.fetch(path, init);
+      },
+    });
+    const run = w.tick();
+    while ((await stateOf(w)).running === null);
+    assert.deepEqual(await w.scanner.startMirror(), { ok: true });
+    assert.deepEqual(await w.scanner.startMirror(), { ok: true });
+    assert.equal((await stateOf(w)).requestedAt, instant(NOW));
+    release();
+    await run;
+    await Promise.all(w.later);
+    const state = await stateOf(w);
+    assert.deepEqual([state.versions, state.requestedAt, updater.whole.length], [VERSIONS, null, 3]);
+  },
+
+  "the files a run cut short had stored are removed by the next that ends well": async (_s, env) => {
+    await emptied(env.BUCKET);
+    const image = scanningImage();
+    let verifying = false;
+    const cut = world(env.BUCKET, {
+      scanner: (path, init) => {
+        if (!path.startsWith("/verify")) return image.fetch(path, init);
+        verifying = true;
+        return new Promise<Response>(() => {});
+      },
+    });
+    void cut.tick();
+    while (!verifying) await new Promise((resolve) => setTimeout(resolve, 1));
+    assert.equal((await setFiles(env.BUCKET)).length, 3);
+    const w = world(env.BUCKET);
+    w.clock.at = NOW + 25 * MINUTE;
+    await w.tick();
+    assert.deepEqual((await stateOf(w)).versions, VERSIONS);
+    assert.deepEqual(await setFiles(env.BUCKET), Object.keys(DATABASES));
+  },
+
+  "an updater that never answers is given up on, and a file store that fails leaves the run to the schedule": async (
+    _s,
+    env,
+  ) => {
+    await emptied(env.BUCKET);
+    let hanging = false;
+    const w = world(env.BUCKET, {
+      updater: async (_path, init) => {
+        if (init?.method !== "POST") return json({ ok: true });
+        hanging = true;
+        return new Promise<Response>(() => {});
+      },
+    });
+    const run = w.tick();
+    await passing(w, 19 * MINUTE, () => hanging);
+    await run;
+    assert.deepEqual((await stateOf(w)).lastError, { code: "updater-unavailable" });
+    await world(failing(env.BUCKET, /^clamav\//)).tick();
+    const next = world(env.BUCKET);
+    next.clock.at = NOW + 24 * HOUR;
+    await next.tick();
+    assert.deepEqual((await stateOf(next)).versions, VERSIONS);
   },
 
   "the schedule mirrors once a day, and does nothing where no file store is bound": async (_s, env) => {

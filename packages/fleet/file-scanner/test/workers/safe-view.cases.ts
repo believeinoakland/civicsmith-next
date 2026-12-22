@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type SafeView, scannerLimits } from "../../contract.ts";
 import type { ContainerFetch } from "../../src/deps.ts";
-import { bytesOf, json, stored, world } from "./world.ts";
+import { bytesOf, HOUR, json, passing, stored, world } from "./world.ts";
 
 const MIB = 1 << 20;
 /** A renderer that reads the document whole and answers `mebibytes` of a view with the headers given. */
@@ -102,6 +102,14 @@ export const Cases = casesObject({
       [refusing(drawingFailed), { ...drawingFailed, again: false }],
       [refusing({ ok: false, code: "container-failed" }, 500), { ...drawingFailed, again: true }],
       [answering(1, { "x-pages": "none" }), { ...drawingFailed, again: false }],
+      ...[503, 500, 429].map((status): [ContainerFetch, object] => [
+        // As the platform says that no container could be had.
+        async (_path, init) => {
+          await new Response(init?.body ?? null).arrayBuffer();
+          return new Response("There is no Container instance available at this time.", { status });
+        },
+        { ...drawingFailed, cause: "renderer-unavailable", again: true },
+      ]),
       [() => Promise.reject(new Error("down")), { ...drawingFailed, cause: "renderer-unavailable", again: true }],
       [
         answering(1, { "content-length": String(scannerLimits.safeViewBytes + 1) }),
@@ -111,6 +119,17 @@ export const Cases = casesObject({
     for (const [renderer, refusal] of cases) {
       assert.deepEqual(await world(env.BUCKET, { renderer }).scanner.safeView({ target, route: "pdf" }), refusal);
     }
+    let hanging = false;
+    const w = world(env.BUCKET, {
+      renderer: async (_path, init) => {
+        await new Response(init?.body ?? null).arrayBuffer();
+        hanging = true;
+        return new Promise<Response>(() => {});
+      },
+    });
+    const never = w.scanner.safeView({ target, route: "pdf" });
+    await passing(w, HOUR, () => hanging);
+    assert.deepEqual(await never, { ok: false, code: "time-limit", again: true });
   },
 
   "a view that streams more than its most ends in an error, and one of exactly its most is whole": async (_s, env) => {
@@ -124,6 +143,7 @@ export const Cases = casesObject({
     assert.equal((await new Response(exact.pdf).arrayBuffer()).byteLength, scannerLimits.safeViewBytes);
   },
 
+  // canon:w8k4kq — The file scanner reads a duplicate of the stored bytes, never changes a capture, and sends only to the tool named for the call
   "a document that does not hold to its digest is never drawn, whatever the renderer answered": async (_s, env) => {
     const target = await stored(env.BUCKET, bytesOf("the document as captured"));
     await env.BUCKET.put(target.objects[0]?.key ?? "", "the document as tampered");

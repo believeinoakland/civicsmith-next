@@ -37,7 +37,7 @@ async function confirmMode(call: Call): Promise<boolean> {
 }
 
 async function upload(call: Call, file: FileToSend, rule: Record<string, string> = {}): Promise<string> {
-  const { body, headers } = whole(file);
+  const { body, headers } = whole(call.deps, file);
   const sent = await call.net.http(`${base(call)}/file`, {
     method: "POST",
     headers: { ...headers, ...auth(call), ...rule },
@@ -94,7 +94,8 @@ export const deepCdr: RebuildAdapter = {
     const id = await upload(call, file, { rule: "sanitize" });
     const done = await finished(call, id, "sanitized");
     const result = String(done.result);
-    if (!/allowed|sanitized|success/i.test(result)) {
+    // The whole word: a file "not allowed" was not rebuilt.
+    if (!/^\s*(allowed|sanitized|success)\s*$/i.test(result)) {
       const declined = /unsupported|not supported|file type/i.test(String(done.reason ?? result));
       throw declined ? noAnswer("rebuild-unsupported") : serviceRefused(422);
     }

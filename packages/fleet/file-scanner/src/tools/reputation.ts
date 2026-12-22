@@ -5,12 +5,33 @@
 import { createHash } from "node:crypto";
 import type { ListError, ListRefreshed, ListState } from "../../contract.ts";
 import { scannerLimits } from "../limits.ts";
-import { deleteOwn, type OwnKey, readOwn, writeOwn } from "../store.ts";
+import { deleteOwn, foldersIn, type OwnKey, readOwn, writeOwn } from "../store.ts";
+import { isFields } from "../wire.ts";
 import type { Call, ReputationAdapter } from "./adapter.ts";
-import { base64, fieldsOf, firstOf, type Json, jsonOf, NoAnswer, noAnswer, textOf, textsOf, under } from "./net.ts";
+import {
+  base64,
+  fieldsOf,
+  firstOf,
+  type Json,
+  jsonOf,
+  NoAnswer,
+  noAnswer,
+  serviceRefused,
+  textOf,
+  textsOf,
+  under,
+} from "./net.ts";
 
-const namesOf = (v: unknown): string[] =>
-  Array.isArray(v) ? textsOf(v.map((x) => (typeof x === "string" ? x : fieldsOf(x).name))) : [];
+/** The names in one of Cloudflare's lists, an entry without one by its number; none when the list is left out. */
+function namesOf(v: unknown): string[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v)) throw serviceRefused(200);
+  return v.map((x) => {
+    const name = textOf(x) ?? textOf(fieldsOf(x).name) ?? textOf(fieldsOf(x).id);
+    if (name === null) throw serviceRefused(200);
+    return name;
+  });
+}
 
 const cloudflare: ReputationAdapter = {
   privacy: "own-cloudflare-account",
@@ -21,7 +42,10 @@ const cloudflare: ReputationAdapter = {
     url.searchParams.set("url", address);
     const authorization = `Bearer ${tool.credential("api_token")}`;
     const answer = await jsonOf(await net.http(url.href, { headers: { authorization } }));
-    const about = Array.isArray(answer.result) ? firstOf(answer, "result") : under(answer, "result");
+    // An answer that is not the maker's success says nothing of the address, which is not that it has no risk.
+    const { success, result } = answer;
+    if (success !== true || !(Array.isArray(result) || isFields(result))) throw serviceRefused(200);
+    const about = Array.isArray(result) ? firstOf(answer, "result") : result;
     return { categories: namesOf(about.content_categories), risks: namesOf(about.risk_types) };
   },
 };
@@ -100,7 +124,7 @@ async function refresh(call: Call, store: R2Bucket): Promise<ListRefreshed | (Li
       const query = new URLSearchParams({ threatType: threat, "constraints.supportedCompressions": "RAW" });
       if (old?.token) query.set("versionToken", old.token);
       const answer = await jsonOf(await net.http(`${API}/threatLists:computeDiff?${query}`, { headers: auth(call) }));
-      const list: List = { token: textOf(answer.newVersionToken), prefixes: updated(old, answer) };
+      const list: List = { token: tool.withhold(textOf(answer.newVersionToken)), prefixes: updated(old, answer) };
       const key: OwnKey = `${folder}/${threat}.json`;
       stored.push(key);
       await writeOwn(store, key, JSON.stringify(list));
@@ -207,9 +231,7 @@ export const reputations = {
 export async function listStates(store: R2Bucket | null): Promise<ListState[]> {
   if (store === null) return [];
   const states: ListState[] = [];
-  const { delimitedPrefixes } = await store.list({ prefix: "reputation/", delimiter: "/" });
-  for (const prefix of delimitedPrefixes) {
-    const id = prefix.slice("reputation/".length, -1);
+  for (const id of await foldersIn(store, "reputation/")) {
     const kept = await readOwn<Kept>(store, keptKey(id));
     if (kept === null) continue;
     states.push({ id, version: kept.version, fetchedAt: kept.fetchedAt, lastError: kept.lastError });

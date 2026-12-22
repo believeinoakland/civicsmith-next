@@ -3,7 +3,7 @@
 
 import { type RenderFigures, type RenderRefused, VIEW_HEADERS } from "../container/wire.mts";
 import type { SafeView, SafeViewRefused } from "../contract.ts";
-import { endedBy } from "./containers.ts";
+import { endedBy, within } from "./containers.ts";
 import type { Deps } from "./deps.ts";
 import { scannerLimits } from "./limits.ts";
 import { measure, openTarget, parseTarget } from "./store.ts";
@@ -17,6 +17,9 @@ const FIGURES: RenderFigures = {
   entries: scannerLimits.clamav.files,
   directoryBytes: scannerLimits.clamav.directoryBytes,
 };
+
+/** What a render is given past the time the image itself ends it by: the document's way there, and a cold start. */
+const RENDER_OVER_MS = 5 * 60_000;
 
 /** The stream, ending in an error past `max` bytes. */
 export function heldTo(body: ReadableStream<Uint8Array>, max: number): ReadableStream<Uint8Array> {
@@ -40,7 +43,9 @@ const failed = (
 /** The image's refusal as the contract states it, saying whether a later try may succeed. */
 async function refusalOf(response: Response): Promise<SafeViewRefused> {
   const said: unknown = await response.json().catch(() => null);
-  if (!isFields(said)) return failed("drawing-failed", response.status >= 500);
+  // The image answers JSON whatever becomes of a request. Anything else is the platform's, saying in a sentence of its
+  // own that no container could be had.
+  if (!isFields(said)) return failed("renderer-unavailable", true);
   const refusal = said as unknown as RenderRefused;
   switch (refusal.code) {
     case "encrypted":
@@ -75,13 +80,15 @@ export async function safeView(
     route,
     ...Object.fromEntries(Object.entries(FIGURES).map(([name, v]) => [name, String(v)])),
   });
-  const response = await deps.renderer(`/render?${query}`, { method: "POST", body: stream }).catch(() => null);
+  const asking = deps.renderer(`/render?${query}`, { method: "POST", body: stream }).catch(() => "unreached" as const);
+  const response = await within(deps, scannerLimits.renderMs + RENDER_OVER_MS, asking);
   const end = await endedBy(outcome, deps);
   if (end !== "unread" && !end.ok && end.code !== "stopped") {
-    await response?.body?.cancel().catch(() => {});
+    if (response instanceof Response) await response.body?.cancel().catch(() => {});
     return { ok: false, code: end.code };
   }
-  if (response === null) return failed("renderer-unavailable", true);
+  if (response === null) return { ok: false, code: "time-limit", again: true };
+  if (response === "unreached") return failed("renderer-unavailable", true);
   if (response.status !== 200) return refusalOf(response);
   const { body, headers } = response;
   const digest = headers.get(VIEW_HEADERS.digest);

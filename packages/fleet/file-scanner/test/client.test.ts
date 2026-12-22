@@ -10,7 +10,7 @@ const hooks = registerHooks({
     return next(url, context);
   },
 });
-const { differentEngines, fileScanner } = await import("../contract.ts");
+const { differentEngines, fileScanner, scannerLimits } = await import("../contract.ts");
 hooks.deregister();
 
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status });
@@ -94,6 +94,13 @@ test("verdicts are taken only when each is one the contract states, for the file
     [{ ...VERDICT, result: "unknown" }],
     [{ ...VERDICT, result: "not-scanned", reason: "tired" }],
     [{ ...VERDICT, engineFamily: [] }],
+    [{ ...VERDICT, tool: "nonsense" }],
+    [{ ...VERDICT, signatures: {} }],
+    [{ ...VERDICT, scannedAt: "yesterday" }],
+    [{ ...VERDICT, latencyMs: undefined }],
+    [{ ...VERDICT, reference: undefined }],
+    [{ ...VERDICT, definitionsAt: undefined }],
+    [{ ...VERDICT, result: "unknown", cause: { code: "limit-reached" } }],
     [unsaid],
     [null],
   ]) {
@@ -102,6 +109,69 @@ test("verdicts are taken only when each is one the contract states, for the file
       const answer = await answering({ ok: true, verdicts: wrong }).scanWith({ target, tool });
       assert.deepEqual(answer, unreadable, JSON.stringify(wrong));
     }
+  }
+});
+
+test("an answer that names what this build does not know, or contradicts itself, is taken for nothing", async () => {
+  const unreadable = { ok: false, code: "scanner-answer-unreadable" };
+  const address = { ok: true, listed: true, categories: [], risks: ["X"], privacy: "hash-prefix" };
+  const check = (body: object) => answering(body).checkAddress({ address: "https://example.org/", tool });
+  assert.deepEqual(await check(address), address);
+  assert.deepEqual(await check({ ...address, listed: false }), unreadable);
+  assert.deepEqual(await check({ ...address, privacy: "told-everyone" }), unreadable);
+  for (const body of [
+    { ok: true, passed: true, outcome: "zzz" },
+    { ok: true, passed: true, outcome: "test-file-missed" },
+    { ok: true, passed: false, outcome: "test-file-found" },
+    { ok: false, code: "tool-refused", reason: "zzz" },
+  ]) {
+    assert.deepEqual(await answering(body).testTool(tool), unreadable, JSON.stringify(body));
+  }
+  for (const body of [
+    { ok: false, code: "not-renderable", cause: "zzz", again: false },
+    { ok: false, code: "render-failed", cause: "zzz", again: true },
+    { ok: false, code: "render-failed", cause: "drawing-failed" },
+    { ok: false, code: "encrypted", again: true },
+  ]) {
+    assert.deepEqual(await answering(body).safeView({ target, route: "pdf" }), unreadable, JSON.stringify(body));
+  }
+});
+
+test("a version is taken only whole, though it may name a tool of a later build", async () => {
+  const none = {
+    versions: null,
+    mirroredAt: null,
+    lastAttempt: null,
+    lastError: null,
+    running: null,
+    requestedAt: null,
+  };
+  const version = {
+    ok: true,
+    build: "2.0.0",
+    clamav: "1.4.3",
+    libreoffice: "7.4.7",
+    poppler: "22.12",
+    signatures: none,
+    lists: [],
+    catalogReadOn: "2026-10-06",
+    offered: ["a-tool-of-a-later-build"],
+    refused: [],
+    held: [],
+    limits: scannerLimits,
+  };
+  assert.deepEqual(await answering(version).version(), version);
+  const unreadable = { ok: false, code: "scanner-answer-unreadable" };
+  for (const wrong of [
+    { signatures: {} },
+    { signatures: { ...none, lastError: { code: "zzz" } } },
+    { limits: {} },
+    { limits: { ...scannerLimits, clamav: {} } },
+    { lists: undefined },
+    { lists: [{ id: "t1" }] },
+    { poppler: undefined },
+  ]) {
+    assert.deepEqual(await answering({ ...version, ...wrong }).version(), unreadable, JSON.stringify(wrong));
   }
 });
 

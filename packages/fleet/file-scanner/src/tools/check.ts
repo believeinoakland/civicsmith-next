@@ -13,6 +13,7 @@ import type { Deps } from "../deps.ts";
 import { normalFamily } from "../verdicts.ts";
 import { isFields } from "../wire.ts";
 import { catalog, PRIVATE_MODES } from "./catalog.ts";
+import { isPublicHost } from "./public.ts";
 
 /** A server's address as a team states it. */
 export interface Address {
@@ -33,6 +34,8 @@ export interface Cleared {
   /** The settings the entry names, with their fallbacks; any other was dropped. */
   readonly setting: (name: SettingName) => string;
   readonly credential: (name: CredentialName) => string;
+  /** What the tool wrote, with any credential of this call that it repeats taken out. */
+  readonly withhold: <Text extends string | null | undefined>(text: Text) => Text;
   /** What the private mode adds to each request; empty when none applies. */
   readonly mode: Readonly<Record<string, string>>;
 }
@@ -97,6 +100,20 @@ function statementOf(v: unknown): ToolStatement | ToolRefused {
   return v as unknown as ToolStatement;
 }
 
+/** Takes the credentials out of a text, as they are, as an address spells them, and as basic authentication does. */
+function withholding(credentials: readonly string[]): Cleared["withhold"] {
+  const secrets = [credentials.join(":"), ...credentials]
+    .filter((s) => s !== "")
+    .flatMap((s) => [s, s.trim(), encodeURIComponent(s), Buffer.from(s).toString("base64")])
+    .sort((a, b) => b.length - a.length);
+  return (text) => {
+    if (typeof text !== "string") return text;
+    let out: string = text;
+    for (const secret of secrets) out = out.replaceAll(secret, "[withheld]");
+    return out as typeof text;
+  };
+}
+
 /** Clears the tool a call names for `kind`, or says why not. `spends` is false for a call that asks nothing new of the
  *  tool, which the team's monthly budget does not stop. */
 export function clear(deps: Deps, asked: unknown, kind: ToolKind, spends = true): Cleared | ToolRefused {
@@ -129,6 +146,10 @@ export function clear(deps: Deps, asked: unknown, kind: ToolKind, spends = true)
       if (!isText(asked.host)) return refuse("host-missing");
       const address = addressOf(asked.host);
       if ("ok" in address) return address;
+      // Its one normal spelling is looked at, since an IPv4 address may be written as a single number.
+      const plain = `https://${address.hostname}`;
+      if (!URL.canParse(plain)) return refuse("host-malformed");
+      if (entry.reach === "public" && !isPublicHost(new URL(plain).hostname)) return refuse("host-not-public");
       server = address;
       continue;
     }
@@ -177,6 +198,7 @@ export function clear(deps: Deps, asked: unknown, kind: ToolKind, spends = true)
     engines: normalFamily(engines),
     setting: (name) => settings.get(name) ?? "",
     credential: (name) => String(credentials[name]),
+    withhold: withholding(entry.credentials.map((name) => String(credentials[name]))),
     // A tool on the organization's own server is private already.
     mode: entry.privateMode === null || onOwnServer ? {} : PRIVATE_MODES[entry.privateMode],
   };

@@ -11,9 +11,14 @@ import type {
   FileScanner,
   ListErrorCode,
   ListRefreshed,
+  MirrorErrorCode,
+  MirrorStage,
+  NotRenderableCause,
   NotScannedReason,
   Rebuilt,
   Refused,
+  RefusedToolReason,
+  RenderFailedCause,
   SafeView,
   SandboxResult,
   ScanCode,
@@ -22,14 +27,20 @@ import type {
   StoreCode,
   Submitted,
   TargetCode,
+  TestFailed,
+  TestPassed,
   ToolCatalog,
   ToolCode,
   ToolTested,
   UnknownCause,
   Verdict,
   VerdictResult,
+  VerdictTool,
 } from "../contract.ts";
-import { decodeParticulars, isFields, isTexts, PARTICULARS, PATHS, type Path } from "./wire.ts";
+import { scannerLimits } from "./limits.ts";
+import { isFields, isTexts, PARTICULARS, PATHS, type Path, splitParticulars } from "./wire.ts";
+
+type Fields = Readonly<Record<string, unknown>>;
 
 /** Codes a method answers. Each table names every member of its type, so a code added to the contract fails to compile
  *  here until the client knows it. */
@@ -42,7 +53,7 @@ const TARGET: Table<TargetCode> = {
   "digest-mismatch": true,
   "too-large": true,
 };
-const STORE: Table<StoreCode> = { "store-not-bound": true };
+const STORE: Table<StoreCode> = { "store-not-bound": true, "store-unavailable": true };
 const CALL: Table<CallCode> = {
   "service-refused": true,
   "service-unreachable": true,
@@ -61,6 +72,7 @@ const TOOL: Table<ToolCode> = {
   "host-missing": true,
   "host-malformed": true,
   "host-has-credential": true,
+  "host-not-public": true,
   "port-refused": true,
   "setting-missing": true,
   "setting-malformed": true,
@@ -99,6 +111,77 @@ const CAUSES: Table<UnknownCause["code"]> = {
   "no-engine-reported": true,
   "tool-undecided": true,
 };
+const REFUSED_FOR: Table<RefusedToolReason> = {
+  "shares-samples": true,
+  "not-confidential": true,
+  "address-would-leave": true,
+  "visits-the-address": true,
+  "names-requests": true,
+};
+const NOT_RENDERABLE: Table<NotRenderableCause> = {
+  "not-a-pdf": true,
+  "not-an-office-document": true,
+  "directory-over-limit": true,
+  "conversion-failed": true,
+  "no-pages": true,
+};
+const RENDER_FAILED: Table<RenderFailedCause> = {
+  "renderer-unavailable": true,
+  "first-page-over-limit": true,
+  "view-over-limit": true,
+  "drawing-failed": true,
+};
+const PASSED: Table<TestPassed> = {
+  "test-file-found": true,
+  "macro-removed": true,
+  "test-address-listed": true,
+  "counts-accepted": true,
+};
+const FAILED: Table<TestFailed> = {
+  ...CALL,
+  ...LIST,
+  ...STORE,
+  "rebuild-unsupported": true,
+  "test-file-missed": true,
+  "sandbox-still-running": true,
+  "nothing-removed": true,
+  "no-file-returned": true,
+  "copy-not-deleted": true,
+  "test-address-missed": true,
+};
+const PRIVACY: Table<AddressChecked["privacy"]> = { "hash-prefix": true, "own-cloudflare-account": true };
+const STAGES: Table<MirrorStage> = { seed: true, download: true, store: true, verify: true };
+const MIRROR: Table<MirrorErrorCode> = {
+  "updater-unavailable": true,
+  "mirror-refused": true,
+  "verifier-unavailable": true,
+  "signature-invalid": true,
+  "build-time-missing": true,
+  "run-failed": true,
+};
+const TOOLS: Table<VerdictTool> = {
+  clamav: true,
+  scanii: true,
+  "metadefender-cloud": true,
+  "metadefender-core": true,
+  icap: true,
+  "defender-storage": true,
+  "sophos-intelix": true,
+  "opswat-deep-cdr": true,
+  "glasswall-halo": true,
+  "joe-sandbox": true,
+  vmray: true,
+  "falcon-sandbox": true,
+  wildfire: true,
+  "cloudflare-intel": true,
+  "google-web-risk": true,
+  "splunk-hec": true,
+  sentinel: true,
+  "google-secops": true,
+  elastic: true,
+  "syslog-tls": true,
+  "https-webhook": true,
+};
 
 const has = <Code extends string>(table: Table<Code>, code: unknown): code is Code =>
   typeof code === "string" && Object.hasOwn(table, code);
@@ -108,11 +191,17 @@ const UNREADABLE = refused("scanner-answer-unreadable");
 
 const textOrNull = (v: unknown): boolean => v === null || typeof v === "string";
 const isStatus = (v: unknown): boolean => Number.isSafeInteger(v);
+const isInstant = (v: unknown): boolean => typeof v === "string" && Number.isFinite(Date.parse(v));
+const instantOrNull = (v: unknown): boolean => v === null || isInstant(v);
+const numberOrNull = (v: unknown): boolean => v === null || typeof v === "number";
+/** Whether a field that may be left out is, or passes the check. */
+const leftOutOr = (v: unknown, check: (v: unknown) => boolean): boolean => v === undefined || check(v);
+const isText = (v: unknown): boolean => typeof v === "string";
 
 /** The codes whose refusal carries a further field, with that field's check. */
 const CARRIES: Readonly<Record<string, readonly [field: string, check: (v: unknown) => boolean]>> = {
   "service-refused": ["status", isStatus],
-  "tool-refused": ["reason", (v) => typeof v === "string"],
+  "tool-refused": ["reason", (v) => has(REFUSED_FOR, v)],
   "setting-missing": ["field", (v) => typeof v === "string"],
   "setting-malformed": ["field", (v) => typeof v === "string"],
   "credential-missing": ["field", (v) => typeof v === "string"],
@@ -131,26 +220,83 @@ function isResult(v: Readonly<Record<string, unknown>>): boolean {
     case "encrypted":
       return typeof v.type === "string";
     case "unknown":
-      return isFields(v.cause) && has(CAUSES, v.cause.code);
+      return isCause(v.cause);
     case "not-scanned":
-      return has(REASONS, v.reason);
+      return has(REASONS, v.reason) && leftOutOr(v.status, isStatus);
   }
 }
+
+function isCause(v: unknown): boolean {
+  if (!isFields(v) || !has(CAUSES, v.code)) return false;
+  switch (v.code) {
+    case "limit-reached":
+      return isText(v.limit);
+    case "unopenable":
+      return isText(v.type);
+    case "tool-undecided":
+      return isText(v.said);
+    case "engine-error":
+    case "no-engine-reported":
+      return true;
+  }
+}
+
+const isSignatures = (v: unknown): boolean =>
+  isFields(v) && [v.main, v.daily, v.bytecode].every(numberOrNull) && isInstant(v.published);
 
 const isVerdict = (v: unknown): v is Verdict =>
   isFields(v) &&
   isResult(v) &&
   textOrNull(v.digest) &&
-  typeof v.tool === "string" &&
+  has(TOOLS, v.tool) &&
   typeof v.engine === "string" &&
   isTexts(v.engineFamily) &&
   v.engineFamily.length > 0 &&
   textOrNull(v.engineVersion) &&
-  typeof v.scannedAt === "string";
+  (v.signatures === null || isSignatures(v.signatures)) &&
+  textOrNull(v.definitionsAt) &&
+  isInstant(v.scannedAt) &&
+  typeof v.latencyMs === "number" &&
+  textOrNull(v.reference) &&
+  leftOutOr(v.copyLeft, isText);
+
+const isMirrorError = (v: unknown): boolean =>
+  v === null || (isFields(v) && has(MIRROR, v.code) && leftOutOr(v.file, isText) && leftOutOr(v.said, isText));
+
+const isMirror = (v: unknown): boolean =>
+  isFields(v) &&
+  (v.versions === null || isSignatures(v.versions)) &&
+  [v.mirroredAt, v.lastAttempt, v.requestedAt].every(instantOrNull) &&
+  isMirrorError(v.lastError) &&
+  (v.running === null || (isFields(v.running) && has(STAGES, v.running.stage) && isInstant(v.running.since)));
+
+const isListState = (v: unknown): boolean =>
+  isFields(v) &&
+  isText(v.id) &&
+  textOrNull(v.version) &&
+  instantOrNull(v.fetchedAt) &&
+  (v.lastError === null ||
+    (isFields(v.lastError) && has(LIST, v.lastError.code) && leftOutOr(v.lastError.status, isStatus)));
+
+/** Whether every figure of `known` is in `v`, as a number, and in the parts of it as well. */
+const statesFigures = (v: unknown, known: object): boolean =>
+  isFields(v) &&
+  Object.entries(known).every(([name, figure]) =>
+    typeof figure === "number" ? typeof v[name] === "number" : statesFigures(v[name], figure as object),
+  );
+
+/** A tool's id here is only text: a later build may offer a tool this one does not know, and what it answers must still
+ *  say which build it is. */
+const isVersion = (v: Fields): boolean =>
+  textOrNull(v.build) &&
+  [v.clamav, v.libreoffice, v.poppler, v.catalogReadOn].every(isText) &&
+  isMirror(v.signatures) &&
+  Array.isArray(v.lists) &&
+  v.lists.every(isListState) &&
+  [v.offered, v.refused, v.held].every(isTexts) &&
+  statesFigures(v.limits, scannerLimits);
 
 const areVerdicts = (v: unknown): v is readonly Verdict[] => Array.isArray(v) && v.every(isVerdict);
-
-type Fields = Readonly<Record<string, unknown>>;
 
 /** What came back, before any method reads it: a refusal the method knows, an answer, or no answer at all. */
 type Reply<Code extends string> =
@@ -187,8 +333,9 @@ async function ask<Code extends string>(
   }
   const particulars = response.headers.get(PARTICULARS);
   if (particulars !== null) {
-    fields = decodeParticulars(particulars);
-    file = response.body as ReadableStream<Uint8Array> | null;
+    const split = await splitParticulars(response.body as ReadableStream<Uint8Array> | null, Number(particulars));
+    fields = split?.fields;
+    file = split?.file ?? null;
   } else {
     try {
       fields = await response.json();
@@ -213,24 +360,21 @@ async function ask<Code extends string>(
 const taken = <T>(ok: boolean, fields: Fields): T | Refused<BindingCode> =>
   ok ? (fields as unknown as T) : UNREADABLE;
 
-const AGAIN = (v: unknown): boolean => typeof v === "boolean";
 const SAFE_VIEW_CARRIES: typeof CARRIES = {
-  encrypted: ["again", AGAIN],
-  "not-renderable": ["cause", (v) => typeof v === "string"],
-  "time-limit": ["again", AGAIN],
-  "render-failed": ["again", AGAIN],
+  encrypted: ["again", (v) => v === false],
+  "not-renderable": ["cause", (v) => has(NOT_RENDERABLE, v)],
+  "time-limit": ["again", (v) => v === true],
+  "render-failed": ["cause", (v) => has(RENDER_FAILED, v)],
 };
+/** Whether a refusal says if the same call may succeed later, where the contract has it say so. */
+const saysAgain = (refusal: Fields): boolean =>
+  !Object.hasOwn(SAFE_VIEW_CARRIES, String(refusal.code)) || typeof refusal.again === "boolean";
 
 export function fileScanner(binding: ScannerBinding | null | undefined): FileScanner {
   return {
     async version() {
-      const r = await ask(binding, PATHS.version, null, {});
-      if (r.kind === "refused") return r.refusal;
-      const f = r.fields;
-      return taken<ScannerVersion>(
-        textOrNull(f.build) && typeof f.clamav === "string" && isFields(f.signatures) && isFields(f.limits),
-        f,
-      );
+      const r = await ask(binding, PATHS.version, null, { "store-unavailable": true });
+      return r.kind === "refused" ? r.refusal : taken<ScannerVersion>(isVersion(r.fields), r.fields);
     },
 
     async scan(targets) {
@@ -265,7 +409,11 @@ export function fileScanner(binding: ScannerBinding | null | undefined): FileSca
         },
         SAFE_VIEW_CARRIES,
       );
-      if (r.kind === "refused") return r.refusal as Exclude<Awaited<ReturnType<FileScanner["safeView"]>>, SafeView>;
+      if (r.kind === "refused") {
+        return saysAgain(r.refusal as unknown as Fields)
+          ? (r.refusal as Exclude<Awaited<ReturnType<FileScanner["safeView"]>>, SafeView>)
+          : UNREADABLE;
+      }
       const f = r.fields;
       if (
         r.body === null ||
@@ -352,7 +500,10 @@ export function fileScanner(binding: ScannerBinding | null | undefined): FileSca
         return r.refusal as Exclude<Awaited<ReturnType<FileScanner["checkAddress"]>>, AddressChecked>;
       }
       const f = r.fields;
-      return taken<AddressChecked>(typeof f.listed === "boolean" && isTexts(f.categories) && isTexts(f.risks), f);
+      return taken<AddressChecked>(
+        isTexts(f.categories) && isTexts(f.risks) && f.listed === f.risks.length > 0 && has(PRIVACY, f.privacy),
+        f,
+      );
     },
 
     async refreshList(tool) {
@@ -361,7 +512,7 @@ export function fileScanner(binding: ScannerBinding | null | undefined): FileSca
         return r.refusal as Exclude<Awaited<ReturnType<FileScanner["refreshList"]>>, ListRefreshed>;
       }
       const f = r.fields;
-      return taken<ListRefreshed>(typeof f.version === "string" && typeof f.fetchedAt === "string", f);
+      return taken<ListRefreshed>(isText(f.version) && isInstant(f.fetchedAt), f);
     },
 
     async forwardCounts(request) {
@@ -376,7 +527,12 @@ export function fileScanner(binding: ScannerBinding | null | undefined): FileSca
       const r = await ask(binding, PATHS.test, { tool }, TOOL);
       if (r.kind === "refused") return r.refusal as Exclude<Awaited<ReturnType<FileScanner["testTool"]>>, { ok: true }>;
       const f = r.fields;
-      return taken<ToolTested>(typeof f.passed === "boolean" && typeof f.outcome === "string", f);
+      return taken<ToolTested>(
+        f.passed === true
+          ? has(PASSED, f.outcome)
+          : f.passed === false && has(FAILED, f.outcome) && leftOutOr(f.status, isStatus),
+        f,
+      );
     },
   };
 }

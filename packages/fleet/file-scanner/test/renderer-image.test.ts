@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { before, test } from "node:test";
 import { readContainer, readPart } from "@civicsmith/found-formats-container";
@@ -64,6 +64,9 @@ const docx = (says: string, stated = "", zip64 = false): Buffer =>
     ],
     zip64,
   );
+/** An OLE2 container that holds a stream of the name given. */
+const ole2 = (stream: string, says = ""): Buffer =>
+  Buffer.concat([Buffer.from("d0cf11e0a1b11ae1", "hex"), Buffer.from(stream, "utf16le"), Buffer.from(says)]);
 const MOST = scannerLimits.safeViewPages;
 
 // canon:mmht2j — Safe view
@@ -129,10 +132,8 @@ test("each kind of office document goes to the application that opens it", async
   assert.equal(await of(zipOf([{ name: "ppt/slide.xml", data: "PAGES:1;" }])), "source.docx pdf:impress");
   const odp = { name: "mimetype", data: "application/vnd.oasis.opendocument.presentation" };
   assert.equal(await of(zipOf([odp, { name: "content.xml", data: "PAGES:1;" }])), "source.docx pdf:impress");
-  assert.equal(
-    await of(Buffer.concat([Buffer.from("d0cf11e0a1b11ae1", "hex"), Buffer.from("PAGES:1;")])),
-    "source.doc pdf:writer",
-  );
+  assert.equal(await of(ole2("WordDocument", "PAGES:1;")), "source.doc pdf:writer");
+  assert.equal(await of(ole2("PowerPoint Document", "PAGES:1;")), "source.ppt pdf:impress");
   assert.equal(await of("{\\rtf1 PAGES:1;}"), "source.rtf pdf:writer");
 });
 
@@ -165,9 +166,9 @@ test("a package written as streams are, which the pinned converter cannot load, 
 test("an encrypted document is said to be so", async () => {
   const encrypted = { ok: false, code: "encrypted", again: false };
   const sealed = zipOf([{ name: "word/document.xml", data: "x", encrypted: true }]);
-  const ole2 = Buffer.concat([Buffer.from("d0cf11e0a1b11ae1", "hex"), Buffer.from("EncryptedPackage", "utf16le")]);
   assert.deepEqual(await draw(readFileSync(new URL("encrypted.pdf", import.meta.url)), "pdf"), encrypted);
-  for (const source of [sealed, ole2, docx("PASSWORD")]) assert.deepEqual(await draw(source, "office"), encrypted);
+  for (const source of [sealed, ole2("EncryptedPackage"), docx("PASSWORD")])
+    assert.deepEqual(await draw(source, "office"), encrypted);
 });
 
 test("a document that cannot be drawn is refused with why", async () => {
@@ -175,7 +176,17 @@ test("a document that cannot be drawn is refused with why", async () => {
   assert.deepEqual(await draw("just some text", "pdf"), no("not-a-pdf"));
   assert.deepEqual(await draw("", "pdf"), no("not-a-pdf"));
   assert.deepEqual(await draw("%PDF-1.4 with no pages", "pdf"), no("no-pages"));
-  for (const source of ["just some text", "%PDF-1.4 PAGES:1;"]) {
+  const workbook = zipOf([{ name: "xl/workbook.xml", data: "PAGES:1;" }]);
+  const astray = docx("PAGES:1;", "", true);
+  astray.writeBigUInt64LE(2n ** 63n - 1n, astray.length - 42 + 8);
+  for (const source of [
+    "just some text",
+    "%PDF-1.4 PAGES:1;",
+    workbook,
+    ole2("Workbook", "PAGES:1;"),
+    // Its directory is said to be where no number reaches.
+    astray,
+  ]) {
     assert.deepEqual(await draw(source, "office"), no("not-an-office-document"));
   }
   assert.deepEqual(await draw(docx("PAGES:0;"), "office"), no("conversion-failed"));
@@ -185,6 +196,36 @@ test("a document that cannot be drawn is refused with why", async () => {
     cause: "drawing-failed",
     again: false,
   });
+});
+
+test("a package whose members share the same bytes is not written out larger than it came", async () => {
+  const one = docx(`PAGES:1; ${"x".repeat(100_000)}`);
+  const start = one.readUInt32LE(one.length - 6);
+  const records = one.subarray(start, one.length - 22);
+  const last = Buffer.from(one.subarray(one.length - 22));
+  const times = 50;
+  last.writeUInt16LE(3 * times, 8);
+  last.writeUInt16LE(3 * times, 10);
+  last.writeUInt32LE(records.length * times, 12);
+  const source = Buffer.concat([one.subarray(0, start), ...Array<Buffer>(times).fill(records), last]);
+  await drawn(source, "office");
+  assert.ok(readFileSync(`${conversions}.document`).equals(source), "it is converted as it came");
+});
+
+test("a render ends at its time even when the converter has started a program of its own", async () => {
+  const converter = process.env.SOFFICE;
+  const parent = join(folder, "parent");
+  writeFileSync(parent, "#!/bin/sh\nsleep 120 &\nwait\n");
+  chmodSync(parent, 0o755);
+  process.env.SOFFICE = parent;
+  try {
+    const began = Date.now();
+    const answer = await draw(docx("PAGES:1;"), "office", asking("ms", "500"));
+    assert.deepEqual(answer, { ok: false, code: "time-limit", again: true });
+    assert.ok(Date.now() - began < 60_000, "it did not wait for the program to end");
+  } finally {
+    process.env.SOFFICE = converter;
+  }
 });
 
 /** The renderer asked with one of its figures changed. */

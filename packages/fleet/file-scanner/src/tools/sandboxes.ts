@@ -47,11 +47,14 @@ const joeAsk = async (call: Call, path: string, fields: Record<string, string> =
     "data",
   );
 
-/** Joe Sandbox Cloud, whose key travels in the body. Every edition but Basic keeps its analyses private. */
+/** The editions the maker states keep their analyses private. */
+const JOE_PRIVATE = ["light", "pro", "enterprise"];
+
+/** Joe Sandbox Cloud, whose key travels in the body. */
 const joe: SandboxAdapter = {
   async confirmMode(call) {
     const { type } = await joeAsk(call, "account/info");
-    return typeof type === "string" && type !== "" && !/basic/i.test(type);
+    return typeof type === "string" && JOE_PRIVATE.includes(type.trim().toLowerCase());
   },
   async submit(call, file) {
     const { deps, tool, net } = call;

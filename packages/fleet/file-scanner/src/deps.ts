@@ -37,6 +37,8 @@ export interface Deps {
   readonly tunnel: Tunnel | null;
   readonly now: () => number;
   readonly wait: (ms: number) => Promise<void>;
+  /** Resolves once `ms` have passed: the limit put on work that may never end, raced against it. */
+  readonly limit: (ms: number) => Promise<void>;
   /** A new random id, as a UUID. */
   readonly id: () => string;
   /** The build as installed. */

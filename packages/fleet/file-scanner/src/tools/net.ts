@@ -35,6 +35,8 @@ export interface FileToSend {
 }
 
 export interface Net {
+  /** The work's answer, or the call's end when its time passes first. */
+  within<T>(work: Promise<T>): Promise<T>;
   http(url: string, init?: RequestInit): Promise<Response>;
   tcp(port: number, tls: boolean): Promise<Wire>;
   /** Waits before asking again, or ends the call when its time would pass meanwhile. */
@@ -52,21 +54,30 @@ export function netOf(deps: Deps, tool: Cleared): Net {
   const started = deps.now();
   const left = (): number => scannerLimits.toolCallMs - (deps.now() - started);
   const tunneled = tool.entry.reach === "tunnel";
+  const cut = new AbortController();
+  const over = deps.limit(scannerLimits.toolCallMs).then(() => cut.abort());
+  const within = <T>(work: Promise<T>): Promise<T> =>
+    Promise.race([
+      work,
+      over.then((): never => {
+        throw noAnswer("time-limit");
+      }),
+    ]);
   return {
     left,
+    within,
     async http(url, init = {}) {
       const to = URL.canParse(url) ? new URL(url) : null;
       if (to === null || to.protocol !== "https:" || to.username !== "" || !allows(tool.hosts, to.hostname)) {
         throw noAnswer("host-not-allowed");
       }
       if (left() <= 0) throw noAnswer("time-limit");
-      const signal = AbortSignal.timeout(left());
       try {
         // A redirect is not followed: it could carry the file and the credential to a host nobody named.
-        const request = new Request(url, { ...init, signal, redirect: "manual" });
-        return await (tunneled ? (deps.tunnel?.fetch(request) as Promise<Response>) : deps.fetch(request));
+        const request = new Request(url, { ...init, signal: cut.signal, redirect: "manual" });
+        return await within(tunneled ? (deps.tunnel?.fetch(request) as Promise<Response>) : deps.fetch(request));
       } catch {
-        throw noAnswer(signal.aborted ? "time-limit" : "service-unreachable");
+        throw noAnswer(cut.signal.aborted ? "time-limit" : "service-unreachable");
       }
     },
     async tcp(port, tls) {
@@ -103,6 +114,7 @@ export async function accepted(response: Response): Promise<Response> {
 /** An answer's fields, for an adapter to look into one step at a time. */
 export type Json = Readonly<Record<string, unknown>>;
 
+/** The answer's JSON object. */
 export async function jsonOf(response: Response): Promise<Json> {
   const { status } = await accepted(response);
   const value: unknown = await response.json().catch(() => null);
@@ -132,8 +144,8 @@ export interface Sending {
 }
 
 /** The file alone as a body. */
-export const whole = (file: FileToSend): Sending => ({
-  body: sized(file.stream(), file.bytes),
+export const whole = (deps: Deps, file: FileToSend): Sending => ({
+  body: sized(deps, file.stream(), file.bytes),
   headers: { "content-type": "application/octet-stream", "content-length": String(file.bytes) },
 });
 
@@ -159,7 +171,7 @@ export function form(deps: Deps, fields: Readonly<Record<string, string>>, part:
     }),
   );
   return {
-    body: sized(body, bytes),
+    body: sized(deps, body, bytes),
     headers: { "content-type": `multipart/form-data; boundary=${boundary}`, "content-length": String(bytes) },
   };
 }

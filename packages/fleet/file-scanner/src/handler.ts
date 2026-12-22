@@ -8,6 +8,7 @@ import { scannerLimits } from "./limits.ts";
 import { mirrorState, startMirror } from "./mirror.ts";
 import { safeView } from "./safe-view.ts";
 import { scan } from "./scan.ts";
+import { storeRefusal } from "./store.ts";
 import { catalog } from "./tools/catalog.ts";
 import { listStates } from "./tools/reputation.ts";
 import {
@@ -20,7 +21,7 @@ import {
   submitToSandbox,
   testTool,
 } from "./tools/routes.ts";
-import { encodeParticulars, isFields, PARTICULARS, PATHS } from "./wire.ts";
+import { isFields, PARTICULARS, PATHS, withParticulars } from "./wire.ts";
 
 /** The version of a package an image is built with, as its own statement pins it. */
 function pinned(
@@ -81,8 +82,10 @@ const POSTS: Readonly<Record<string, Route>> = {
   [PATHS.test]: testTool,
 };
 
-const file = (body: ReadableStream<Uint8Array>, type: string, particulars: object): Response =>
-  new Response(body, { headers: { "content-type": type, [PARTICULARS]: encodeParticulars(particulars) } });
+function file(bytes: ReadableStream<Uint8Array>, type: string, particulars: object): Response {
+  const { body, length } = withParticulars(particulars, bytes);
+  return new Response(body, { headers: { "content-type": type, [PARTICULARS]: String(length) } });
+}
 
 const json = (body: object, status = 200): Response =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -93,6 +96,13 @@ export async function handle(deps: Deps, request: Request): Promise<Response> {
   const route = Object.hasOwn(routes, pathname) ? routes[pathname] : undefined;
   if (route === undefined) return json({ ok: false, code: "unknown" }, 404);
   const asked: unknown = request.method === "POST" ? await request.json().catch(() => null) : null;
-  const answer = await route(deps, isFields(asked) ? asked : {});
+  let answer: object;
+  try {
+    answer = await route(deps, isFields(asked) ? asked : {});
+  } catch (e) {
+    const refusal = storeRefusal(e);
+    if (refusal === null) throw e;
+    answer = refusal;
+  }
   return answer instanceof Response ? answer : json(answer);
 }

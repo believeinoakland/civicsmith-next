@@ -65,8 +65,12 @@ export type TargetCode =
   /** The file is over the most the scanner, or the tool named, takes; nothing was read. */
   | "too-large";
 
-/** The scanner has no binding to the team's file store. */
-export type StoreCode = "store-not-bound";
+/** Why the team's file store was not used. */
+export type StoreCode =
+  /** The scanner has no binding to it. */
+  | "store-not-bound"
+  /** It did not deliver or take one of the scanner's own objects; a later call may succeed. */
+  | "store-unavailable";
 
 // ---- verdicts ----
 
@@ -96,7 +100,7 @@ export type UnknownCause =
 export type NotScannedReason =
   | TargetCode
   | Exclude<CallCode, "private-mode-not-honored">
-  /** The targets before it filled what one run holds; sent again, in another call, it is scanned. */
+  /** The targets before it filled what one run holds, or the time it has; sent again, in another call, it is scanned. */
   | "batch-budget"
   /** No signatures are mirrored in the team's file store. */
   // canon:bfzanq — The scanner uses only signatures mirrored into the team's own storage, and stale ones mean not scanned
@@ -146,6 +150,10 @@ export type Verdict = VerdictResult & {
   readonly latencyMs: number;
   /** The outside tool's own reference for its result, never a file name. */
   readonly reference: string | null;
+  /** The random name of the copy the scanner wrote to the organization's own storage and could not delete, so that an
+   * administrator can; left out when no copy is left. */
+  // canon:qqk2mf — Every outside tool states its data handling before it is enabled
+  readonly copyLeft?: string;
 };
 
 // canon:a7gg5j — A hold is released by two different members, each with a reason
@@ -476,7 +484,8 @@ export type StatementCode =
   | "metadefender-results"
   /** In the storage account's region, where the content is read. */
   | "defender-region"
-  /** Not kept by the service; the scanner deletes the copy it wrote once the result is read. */
+  /** Not kept by the service; the scanner deletes the copy it wrote once the result is read, and names one it could
+   * not delete in the verdict. */
   | "defender-files"
   /** In the copy's index tag, deleted with it, and in alerts as the organization keeps them. */
   | "defender-results"
@@ -750,6 +759,8 @@ export type ToolCode =
   | "host-malformed"
   /** The address carries a user name or a password. */
   | "host-has-credential"
+  /** The tool is reached over the public network, and the address is one of a private, local or reserved network. */
+  | "host-not-public"
   /** The address names a port the platform does not let a Worker call. */
   | "port-refused"
   /** A setting the tool needs was not given; `field` names it. */
@@ -946,6 +957,8 @@ export type TestFailed =
   | "nothing-removed"
   /** No file came back. */
   | "no-file-returned"
+  /** The test passed, but the copy written to the organization's own storage could not be deleted. */
+  | "copy-not-deleted"
   /** The maker's test address was not listed. */
   | "test-address-missed";
 
@@ -960,7 +973,7 @@ export type ToolTested =
 /** The scanner, called. Every method answers a value; none throws for anything the scanner or a tool does. */
 export interface FileScanner {
   /** What answers now: its build, engines, signatures, catalog and limits. */
-  version(): Promise<ScannerVersion | Refused<BindingCode>>;
+  version(): Promise<ScannerVersion | Refused<BindingCode | "store-unavailable">>;
 
   // canon:bfzanq — The scanner uses only signatures mirrored into the team's own storage, and stale ones mean not scanned
   /**

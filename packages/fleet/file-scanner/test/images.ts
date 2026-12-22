@@ -53,6 +53,7 @@ export async function serving(image: {
 /** A file store in memory, of what the Worker's code asks of one. */
 export function memoryStore(): R2Bucket {
   const held = new Map<string, Uint8Array>();
+  const tags = new Map<string, string>();
   const store = {
     async head(key: string) {
       const bytes = held.get(key);
@@ -62,16 +63,28 @@ export function memoryStore(): R2Bucket {
       const bytes = held.get(key);
       return bytes === undefined
         ? null
-        : { size: bytes.length, body: new Blob([bytes]).stream(), text: async () => Buffer.from(bytes).toString() };
+        : {
+            size: bytes.length,
+            etag: tags.get(key),
+            body: new Blob([bytes]).stream(),
+            text: async () => Buffer.from(bytes).toString(),
+          };
     },
-    async put(key: string, value: ReadableStream | string | Uint8Array) {
-      held.set(key, new Uint8Array(await new Response(value as BodyInit).arrayBuffer()));
+    async put(key: string, value: ReadableStream | string | Uint8Array, options?: { onlyIf?: R2Conditional }) {
+      const bytes = new Uint8Array(await new Response(value as BodyInit).arrayBuffer());
+      const { etagMatches, etagDoesNotMatch } = options?.onlyIf ?? {};
+      if (etagMatches !== undefined && tags.get(key) !== etagMatches) return null;
+      if (etagDoesNotMatch === "*" && held.has(key)) return null;
+      held.set(key, bytes);
+      tags.set(key, crypto.randomUUID());
+      return {};
     },
     async delete(key: string) {
       held.delete(key);
     },
-    async list() {
-      return { delimitedPrefixes: [] };
+    async list({ prefix = "" }: R2ListOptions = {}) {
+      const objects = [...held.keys()].filter((key) => key.startsWith(prefix)).map((key) => ({ key }));
+      return { objects, truncated: false, delimitedPrefixes: [] };
     },
   };
   return store as unknown as R2Bucket;
@@ -100,6 +113,8 @@ export function depsOver(store: R2Bucket, images: Partial<Pick<Deps, "scanner" |
     tunnel: null,
     now: () => NOW,
     wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    // A limit does not keep the test process alive.
+    limit: (ms) => new Promise((resolve) => setTimeout(resolve, ms).unref()),
     id: () => crypto.randomUUID(),
     build: null,
     later: unreached,

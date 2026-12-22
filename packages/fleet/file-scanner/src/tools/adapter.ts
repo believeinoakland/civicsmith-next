@@ -11,6 +11,8 @@ export interface Call {
   readonly deps: Deps;
   readonly tool: Cleared;
   readonly net: Net;
+  /** Told the name of a copy the adapter wrote to the organization's own storage and could not delete. */
+  readonly leftBehind: (copy: string) => void;
 }
 
 /** What one engine of the tool said of a file. */

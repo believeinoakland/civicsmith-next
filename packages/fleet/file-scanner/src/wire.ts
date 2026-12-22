@@ -1,5 +1,5 @@
-// How the client and the Worker speak, which are two builds: JSON both ways, except a file, whose bytes are the
-// answer's body and whose particulars are one header.
+// How the client and the Worker speak, which are two builds: JSON both ways, except a file, whose particulars are JSON at
+// the start of the answer's body, before its bytes: they may be longer than a header may be.
 
 export const PATHS = {
   version: "/version",
@@ -19,17 +19,59 @@ export const PATHS = {
 
 export type Path = (typeof PATHS)[keyof typeof PATHS];
 
-/** The header holding a file's particulars, as percent-encoded JSON, since a header carries no text beyond Latin-1. */
-export const PARTICULARS = "x-file-scanner-answer";
+/** The header of an answer that carries a file: how many bytes of the body are the file's particulars. */
+export const PARTICULARS = "x-file-scanner-particulars";
 
-export const encodeParticulars = (value: object): string => encodeURIComponent(JSON.stringify(value));
+/** The most bytes a file's particulars take: over what the contract's longest can come to. */
+const PARTICULARS_MAX = 1 << 20;
 
-/** The particulars, or null when the header is absent or unreadable. */
-export function decodeParticulars(header: string | null): unknown {
-  if (header === null) return null;
+/** A file with its particulars before it, and how long they are. */
+export function withParticulars(
+  value: object,
+  file: ReadableStream<Uint8Array>,
+): { readonly body: ReadableStream<Uint8Array>; readonly length: number } {
+  const said = new TextEncoder().encode(JSON.stringify(value));
+  const body = file.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({ start: (c) => c.enqueue(said) }));
+  return { body, length: said.length };
+}
+
+/** The particulars and the file after them, or null when the body does not begin with `length` bytes of them. */
+export async function splitParticulars(
+  body: ReadableStream<Uint8Array> | null,
+  length: number,
+): Promise<{ readonly fields: unknown; readonly file: ReadableStream<Uint8Array> } | null> {
+  if (body === null) return null;
+  const reader = body.getReader();
   try {
-    return JSON.parse(decodeURIComponent(header));
+    if (!Number.isSafeInteger(length) || length <= 0 || length > PARTICULARS_MAX) throw new Error("no such length");
+    const said = new Uint8Array(length);
+    let had = 0;
+    let rest: Uint8Array | null = null;
+    while (had < length) {
+      const { done, value } = await reader.read();
+      if (done) throw new Error("cut short");
+      const taken = value.subarray(0, length - had);
+      said.set(taken, had);
+      had += taken.length;
+      if (taken.length < value.length) rest = value.subarray(taken.length);
+    }
+    const fields: unknown = JSON.parse(new TextDecoder().decode(said));
+    const file = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        if (rest !== null) {
+          controller.enqueue(rest);
+          rest = null;
+          return;
+        }
+        const { done, value } = await reader.read();
+        if (done) controller.close();
+        else controller.enqueue(value);
+      },
+      cancel: (reason) => reader.cancel(reason),
+    });
+    return { fields, file };
   } catch {
+    await reader.cancel().catch(() => {});
     return null;
   }
 }

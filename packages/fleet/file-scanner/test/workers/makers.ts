@@ -287,6 +287,7 @@ export function makers(mood: Mood): { readonly seen: Received[]; readonly fetch:
       if (!bearer(r, "SECRET-cloudflare-api_token")) return denied();
       const bad = (r.url.searchParams.get("url") ?? "").includes("testcategory.com");
       return json({
+        success: true,
         result: [
           {
             content_categories: [{ id: 1, name: bad ? "Security threats" : "Technology" }],

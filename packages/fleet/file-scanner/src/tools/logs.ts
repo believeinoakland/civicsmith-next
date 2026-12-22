@@ -9,6 +9,7 @@ import {
   clientToken,
   fieldsOf,
   jsonOf,
+  NoAnswer,
   noAnswer,
   postForm,
   serviceRefused,
@@ -120,16 +121,19 @@ function syslogFrame(record: CountsRecord): string {
 }
 
 const syslog: LogAdapter = {
-  async forward({ tool, net }, record) {
+  async forward({ deps, tool, net }, record) {
     const wire = await net.tcp(tool.server.port ?? 6514, true);
-    try {
+    const send = async (): Promise<void> => {
       const writer = wire.writable.getWriter();
       await writer.write(new TextEncoder().encode(syslogFrame(record)));
       await writer.close();
-    } catch {
-      throw noAnswer("service-unreachable");
+    };
+    try {
+      await net.within(send());
+    } catch (e) {
+      throw e instanceof NoAnswer ? e : noAnswer("service-unreachable");
     } finally {
-      await wire.close().catch(() => {});
+      deps.later(wire.close().catch(() => {}));
     }
   },
 };

@@ -27,7 +27,8 @@ export interface Ran {
   readonly timedOut: boolean;
 }
 
-/** Runs a program, collecting what it prints; past `ms` it is killed. A program that cannot start ends with code -1. */
+/** Runs a program, collecting what it prints; past `ms` it is killed, with every program it started. One that cannot
+ *  start ends with code -1. */
 export function run(command: string, args: readonly string[], ms: number, env?: NodeJS.ProcessEnv): Promise<Ran> {
   return new Promise((resolve) => {
     let out = "";
@@ -36,10 +37,19 @@ export function run(command: string, args: readonly string[], ms: number, env?: 
     const child = spawn(command, args, {
       env: env ?? { PATH: process.env.PATH, HOME: process.env.HOME ?? "/tmp" },
       stdio: ["ignore", "pipe", "pipe"],
+      // A process group of its own, so that what it starts can be killed with it.
+      detached: true,
     });
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill("SIGKILL");
+      try {
+        if (child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
+      } catch {
+        // The whole group has ended already.
+      }
+      // Its end waits for the pipes to close, which one that left the group may still hold.
+      child.stdout.destroy();
+      child.stderr.destroy();
     }, ms);
     const end = (code: number | null): void => {
       clearTimeout(timer);
@@ -84,16 +94,25 @@ export function serve(port: number, routes: Routes, host = "0.0.0.0"): Promise<S
   return new Promise((resolve) => server.listen(port, host, () => resolve(server)));
 }
 
-/** Whether the file holds `needle`, read in pieces that overlap by its length. */
-export async function fileHolds(file: FileHandle, size: number, needle: Buffer): Promise<boolean> {
-  const piece = Buffer.alloc(1 << 20);
+/** Looks for any of `needles` in bytes handed over piece by piece, one split between pieces among them. */
+export function seeker(needles: readonly Buffer[]): (piece: Buffer) => boolean {
+  const longest = Math.max(...needles.map((n) => n.length));
   let tail = Buffer.alloc(0);
+  return (piece) => {
+    const seen = Buffer.concat([tail, piece]);
+    tail = Buffer.from(seen.subarray(Math.max(0, seen.length - longest + 1)));
+    return needles.some((n) => seen.includes(n));
+  };
+}
+
+/** Whether the file holds any of `needles`. */
+export async function fileHolds(file: FileHandle, size: number, ...needles: readonly Buffer[]): Promise<boolean> {
+  const piece = Buffer.alloc(1 << 20);
+  const holds = seeker(needles);
   for (let at = 0; at < size; ) {
     const { bytesRead } = await file.read(piece, 0, piece.length, at);
     if (bytesRead === 0) break;
-    const seen = piece.subarray(0, bytesRead);
-    if (Buffer.concat([tail, seen]).includes(needle)) return true;
-    tail = Buffer.from(seen.subarray(Math.max(0, bytesRead - needle.length + 1)));
+    if (holds(piece.subarray(0, bytesRead))) return true;
     at += bytesRead;
   }
   return false;
@@ -161,7 +180,10 @@ export async function zipDirectory(
   let start = tail.readUInt32LE(end + 16);
   if (end >= 20 && tail.readUInt32LE(end - 20) === 0x07064b50) {
     const wide = Buffer.alloc(56);
-    await file.read(wide, 0, 56, Number(tail.readBigUInt64LE(end - 12)));
+    const at = Number(tail.readBigUInt64LE(end - 12));
+    // A place outside the file is no directory's, and one past what a number holds cannot even be asked for.
+    if (at + 56 > size) return none;
+    await file.read(wide, 0, 56, at);
     if (wide.readUInt32LE(0) === 0x06064b50) {
       count = Number(wide.readBigUInt64LE(32));
       bytes = Number(wide.readBigUInt64LE(40));
@@ -201,6 +223,7 @@ export async function dataStart(
   file: FileHandle,
   entry: ZipEntry,
 ): Promise<{ readonly at: number; readonly nameBytes: number; readonly time: Buffer } | null> {
+  if (!Number.isSafeInteger(entry.at)) return null;
   const header = Buffer.alloc(30);
   const { bytesRead } = await file.read(header, 0, 30, entry.at);
   if (bytesRead < 30 || header.readUInt32LE(0) !== 0x04034b50) return null;
