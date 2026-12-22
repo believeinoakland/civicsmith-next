@@ -40,7 +40,8 @@ function declares(tx: Tx, kind: IdKind<string>): boolean {
       (own.prefix === kind.prefix &&
         own.form === kind.form &&
         own.legacyForm === kind.legacyForm &&
-        own.slugged === kind.slugged),
+        own.slugged === kind.slugged &&
+        own.legacySlugged === kind.legacySlugged),
   );
 }
 

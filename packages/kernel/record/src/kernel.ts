@@ -199,7 +199,8 @@ export const sameKind = (one: IdKind<string>, other: IdKind<string>): boolean =>
   (one.prefix === other.prefix &&
     one.form === other.form &&
     one.legacyForm === other.legacyForm &&
-    one.slugged === other.slugged);
+    one.slugged === other.slugged &&
+    one.legacySlugged === other.legacySlugged);
 
 // Whether the package declared the kind to the store.
 const declaresKind = (declaration: PackageDeclaration, type: TypeValue): boolean =>

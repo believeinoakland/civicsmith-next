@@ -1,7 +1,7 @@
 // The readers the composition root gives other packages: a project's fence, owners, counsel mark and hiding, the caller's
 // position and whether they are the founder, whether a member is active, contributes or has joined a project, every
 // project, for the scheduler or for no call, and who keeps custody. Each is read from the record at every call.
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type {
   ActiveMemberReader,
@@ -12,6 +12,7 @@ import type {
   FounderReader,
   HiddenReader,
   JoinedReader,
+  MaterialForAi,
   MemberContributesReader,
   PositionReader,
   ProjectFence,
@@ -26,20 +27,29 @@ import { ownersOf, participantRow, projectRow, seenBy } from "./seen.ts";
 import { MEMBERS, PROJECTS } from "./tables.ts";
 
 // canon:hjk254 — The assistant never reads material under a keep-away limit
-function keptAway(auth: Authority, project: Id<string>): boolean {
-  const kept = auth.keepAway?.() ?? null;
-  return kept === null || kept.team || kept.projects.some((away) => away === project);
+// canon:50n2r8 — Keep-away binds every account
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+export function materialForAi(root: AuthorityRoot): MaterialForAi {
+  const auth = Authority.of(root);
+  return (projects) => {
+    if (auth.keepAway === null) return refuse("keep_away_unready");
+    const kept = auth.keepAway();
+    if (kept === null) return refuse("keep_away_unreadable");
+    if (kept.team) return refuse("team_kept_away");
+    return kept.projects.some((away) => projects.includes(away)) ? refuse("material_kept_away") : accept(true);
+  };
 }
 
 // canon:6c8cbn — A project is discoverable or hidden, and nothing else
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function projectFence(root: AuthorityRoot): ProjectFence {
   const auth = Authority.of(root);
+  const forAi = materialForAi(root);
   return (ctx, project) => {
     if (ctx.class === "stranger") return "fenced";
     const row = projectRow(auth, project);
     if (row === null) return "fenced";
-    if (ctx.class === "assistant" && keptAway(auth, project)) return "fenced";
+    if (ctx.class === "assistant" && !forAi([project]).ok) return "fenced";
     const { projects } = ctx.sight;
     return row.sight === "discoverable" || projects === "all" || projects.includes(project) ? "open" : "fenced";
   };

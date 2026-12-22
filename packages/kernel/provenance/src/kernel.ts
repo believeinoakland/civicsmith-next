@@ -119,17 +119,20 @@ const seesDocument = (kernel: Kernel, ctx: CallContext, document: Id<string>): b
 /** Whether the caller may see a row whose project its statement already applied sight to: a row about a team-wide
  *  document restricted to projects is seen when the caller sees every project or one of those recorded with the row,
  *  or may see the document (its restriction released, or recorded only as far as its writer saw it), which the
- *  record's history answers once the document is deleted, its versions expunged or not: a release outlives them. To any
- *  other caller the row is absent, as the record answers the document. Made per call; each document is read once. */
+ *  record's history answers once the document is deleted, its versions expunged or not: a release outlives them. For a
+ *  caller from whom some projects' material is kept away the document alone answers, since a row may name fewer
+ *  projects than limit it. To any other caller the row is absent, as the record answers the document. Made per call; each document is read once. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 export function seenBy(kernel: Kernel, ctx: CallContext): (row: Row) => boolean {
   const readable = new Map<string, boolean>();
   return (row) => {
     const restricted = restrictionOf(row);
     if (restricted === null || ctx.sight.projects === "all") return true;
     const sight = ctx.sight.projects;
-    if (restricted.some((project) => sight.includes(project as Id<string>))) return true;
+    const keptAway = (ctx.sight.keptAway ?? []).length > 0;
+    if (!keptAway && restricted.some((project) => sight.includes(project as Id<string>))) return true;
     const document = typeof row.document === "string" ? row.document : "";
     let seen = readable.get(document);
     if (seen === undefined) {

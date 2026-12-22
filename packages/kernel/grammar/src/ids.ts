@@ -36,9 +36,11 @@ export function declareIdKind<P extends string>(
   form: IdForm,
   legacyForm: IdForm | null,
   slugged: boolean,
+  legacySlugged?: boolean,
 ): Outcome<IdKind<P>, PrefixMalformed> {
   if (!PREFIX.test(prefix)) return refuse("prefix_malformed");
-  return accept(Object.freeze({ prefix, form, legacyForm, slugged }) as IdKind<P>);
+  const earlier = legacyForm === null ? slugged : (legacySlugged ?? slugged);
+  return accept(Object.freeze({ prefix, form, legacyForm, slugged, legacySlugged: earlier }) as IdKind<P>);
 }
 
 export function parseSlug(value: unknown): Outcome<Slug, SlugMalformed> {
@@ -70,9 +72,12 @@ export function parseId<P extends string>(kind: IdKind<P>, value: unknown): Outc
   const parts = splitId(value);
   if (parts === null) return refuse("id_malformed");
   if (parts.prefix !== kind.prefix) return refuse("id_other_kind");
-  const formRead =
-    CORE[kind.form].test(parts.core) || (kind.legacyForm !== null && CORE[kind.legacyForm].test(parts.core));
-  if (!formRead || (parts.slug !== null) !== kind.slugged) return refuse("id_malformed");
+  const { core } = parts;
+  const slugged = parts.slug !== null;
+  // A core of sixteen digits is written in either form, so each form is asked with its own slug.
+  const current = CORE[kind.form].test(core) && slugged === kind.slugged;
+  const earlier = kind.legacyForm !== null && CORE[kind.legacyForm].test(core) && slugged === kind.legacySlugged;
+  if (!current && !earlier) return refuse("id_malformed");
   return accept(value as Id<P>);
 }
 

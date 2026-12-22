@@ -142,7 +142,7 @@ export const Cases = casesObject({
   "a bundle's whole history is expunged in the transaction of its gated deletion, whose cascade flags what cites it":
     async (s) => {
       const w = await world(s);
-      value(registerFocusReader(w.notes, NOTE, () => ({ ok: true, value: PROJECT_A })));
+      value(registerFocusReader(w.notes, NOTE, () => ({ ok: true, value: [PROJECT_A] })));
       const first = value(
         writeNote(w, {
           fields: { title: "the secret title" },
@@ -194,7 +194,7 @@ export const Cases = casesObject({
         agedFlags(w.notes, w.ctx.ann, 0, 0, 10).flags.map((flag) => flag.bundle),
         [citer.bundle],
       );
-      assert.equal(value(focusOf(w.notes, first.bundle)), PROJECT_A, "a litigation hold still reaches it");
+      assert.deepEqual(value(focusOf(w.notes, first.bundle)), [PROJECT_A], "a litigation hold still reaches it");
       refusedWith(await expunging(w, { bundle: first.bundle, versions: "every" }), "version_unknown", "none is left");
     },
 

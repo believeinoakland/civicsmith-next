@@ -26,6 +26,7 @@ import {
   homed,
   id,
   inTx,
+  receive,
   refusedWith,
   uploaded,
   value,
@@ -132,6 +133,42 @@ export const Cases = casesObject({
         ),
       );
       assert.equal(cut("a second letter").ok, true, "a container the team may see limits nothing");
+    },
+
+  // canon:hjk254 — The assistant never reads material under a keep-away limit
+  // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+  "a document limited to a project whose material is kept from the caller is absent to it, though it sees another of its projects":
+    async (s) => {
+      const w = await world(s);
+      value(registerProjectReader(w.record, () => ({ owners: [actor("ann")] })));
+      const own = secret(w, "of Ann's project alone");
+      const both = capture(w, digest("of both projects"), uploaded(), {
+        ctx: w.ctx.scheduler,
+        broughtBy: "ann",
+        restrictedTo: [ANNS, id("PRJ-2026-0002")],
+      });
+      const asked = (bytes: string, ctx = w.ctx.run) => [
+        homesOf(w.provenance, ctx, digest(bytes)),
+        receiptsOf(w.provenance, ctx, digest(bytes)).length,
+        weightOf(w.provenance, ctx, digest(bytes), []).ok,
+      ];
+      assert.deepEqual(asked("of both projects", w.ctx.ann), [homed(both.document), 1, true]);
+      assert.deepEqual(asked("of both projects"), [{ home: "unregistered" }, 0, false]);
+      assert.deepEqual(asked("of Ann's project alone"), [homed(own.document), 1, true]);
+      // Ann adds a receipt, whose row names only the project of the two that she sees.
+      value(receive(w, digest("of both projects"), both.document, uploaded("the same giver")));
+      assert.equal(receiptsOf(w.provenance, w.ctx.ann, digest("of both projects")).length, 2);
+      assert.deepEqual(asked("of both projects"), [{ home: "unregistered" }, 0, false]);
+      value(
+        inTx(w.intakeStore, (tx) =>
+          releaseRestriction(w.intake, tx, w.ctx.ann, { bundle: both.document, reason: "Read into the minutes." }),
+        ),
+      );
+      assert.deepEqual(
+        asked("of both projects"),
+        [homed(both.document), 2, true],
+        "what the team sees is no project's",
+      );
     },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

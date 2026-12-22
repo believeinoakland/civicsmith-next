@@ -169,14 +169,15 @@ export const weakerGrade: <G extends Graded>(first: G, second: G) => G = weakerG
 export type IdForm = "sequential" | "opaque";
 
 /** A kind of id, declared by the package whose object it names: its prefix, its form, an earlier form still read as
- *  valid and never written, and whether the id ends in a slug. `P` is the prefix, so ids of two kinds are distinct
- *  types. */
+ *  valid and never written, whether the id ends in a slug, and whether one in the earlier form does (as `slugged` says,
+ *  for a kind with no earlier form). `P` is the prefix, so ids of two kinds are distinct types. */
 export type IdKind<P extends string> = Branded<
   {
     readonly prefix: P;
     readonly form: IdForm;
     readonly legacyForm: IdForm | null;
     readonly slugged: boolean;
+    readonly legacySlugged: boolean;
   },
   "IdKind"
 >;
@@ -223,15 +224,17 @@ export type CoreMalformed = "core_malformed";
 /** A kind that ends in a slug was given none, or a kind with none was given one. */
 export type SlugMismatch = "slug_mismatch";
 
-/** Takes a prefix, a form, an earlier form still read (or `null`) and whether the id ends in a slug, and returns the
- *  kind, or refuses a malformed prefix. A package declares each of its kinds once, in its contract; the store refuses a
- *  prefix two packages declare. */
+/** Takes a prefix, a form, an earlier form still read (or `null`), whether the id ends in a slug and, where an id in the
+ *  earlier form differs in that, whether it does; and returns the kind, or refuses a malformed prefix. So a kind once
+ *  written with a sequence and a slug, and now opaque with neither, still reads every id it was given. A package
+ *  declares each of its kinds once, in its contract; the store refuses a prefix two packages declare. */
 // canon:a7ncz0 — The id grammar
 export const declareIdKind: <P extends string>(
   prefix: P,
   form: IdForm,
   legacyForm: IdForm | null,
   slugged: boolean,
+  legacySlugged?: boolean,
 ) => Outcome<IdKind<P>, PrefixMalformed> = declareIdKindImpl;
 
 /** Takes a value from outside and returns it as a new slug, or refuses one that is not two to six words. Every new
@@ -246,7 +249,7 @@ export const parseSlug: (value: unknown) => Outcome<Slug, SlugMalformed> = parse
 export const parseReadSlug: (value: unknown) => Outcome<ReadSlug, ReadSlugMalformed> = parseReadSlugImpl;
 
 /** Takes a kind and a value from outside, and returns the value as an id of that kind, read in the kind's form or its
- *  earlier form, or refuses it. The slug of an id read is taken in the wider earlier form (`ReadSlug`): an id already
+ *  earlier form, each with a slug or without as the kind says of that form, or refuses it. The slug of an id read is taken in the wider earlier form (`ReadSlug`): an id already
  *  written is never refused for its slug's length. */
 // canon:a7ncz0 — The id grammar
 // canon:y3v11t — A canonical id is assigned at creation and never changes

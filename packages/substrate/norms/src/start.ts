@@ -71,9 +71,13 @@ export function startNorms(
   if (!row.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: row.code });
   const files = registerFileReferences(start.record, D.NORM_TYPE, normFileReferences(state));
   if (!files.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: files.code });
-  // A norm is about no project, even one kept to projects' sight.
+  // A norm is about no project, but one kept to projects' sight was captured from their confidential material, and
+  // still was once it is released.
   // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-  const focus = registerFocusReader(start.record, D.NORM_TYPE, () => ({ ok: true, value: null }));
+  const focus = registerFocusReader(start.record, D.NORM_TYPE, (_norm, restrictedTo) => ({
+    ok: true,
+    value: restrictedTo ?? [],
+  }));
   if (!focus.ok) return refuse("registration_refused", { kernel: "kernel/record", kernelCode: focus.code });
   const held: object = state;
   const norms = held as C.Norms;

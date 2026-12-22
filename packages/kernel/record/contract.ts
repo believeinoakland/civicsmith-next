@@ -870,7 +870,7 @@ export const purgedBundle: (hold: RecordHold, bundle: Id<string>) => boolean = p
 
 // ---- focus ----
 
-/** The owner cannot say now which project the bundle names as its focus: its reader refused, threw or gave no answer of
+/** The owner cannot say now which projects the bundle belongs to: its reader refused, threw or gave no answer of
  *  the shape promised; or the bundle's type is no longer held. Asked again, it may be said. Never read as naming none:
  *  a litigation hold's check then answers that it cannot tell, and nothing is purged. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
@@ -880,20 +880,26 @@ export type FocusUnknown = "focus_unknown";
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 export type FocusUnregistered = "focus_unregistered";
 
-/** Answers the project a team-wide bundle of its owner's names as its focus, `null` when it names none, or refuses when
- *  it cannot say. It is asked of every bundle of its type held and not purged, one removed by a gated deletion
- *  included, and reads its owner's own tables at each use. */
+/** Answers the projects a hold on which covers a team-wide bundle of its owner's, or refuses when it cannot say: the one
+ *  the bundle names as its focus, and each whose confidential material it was captured from; none where there is
+ *  neither. It is given, beside the bundle's id, the projects the bundle's sight was restricted to at its creation as
+ *  the record holds them, whether or not it was released since (`null` for one never restricted), so an owner whose
+ *  restricted bundles keep their material's sight answers those. It is asked of every bundle of its type held and not
+ *  purged, one removed by a gated deletion included, and reads its owner's own tables at each use. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-export type FocusReader = (bundle: Id<string>) => Outcome<Id<string> | null, FocusUnknown>;
+export type FocusReader = (
+  bundle: Id<string>,
+  restrictedTo: readonly Id<string>[] | null,
+) => Outcome<readonly Id<string>[], FocusUnknown>;
 
 /** A focus reader is already registered for that type. */
 export type FocusReaderRegistered = "focus_reader_registered";
 /** The hold's bundles are kept in a project's scope, where each is recorded under its project and names no other. */
 export type FocusMisplaced = "focus_misplaced";
 
-/** Takes the hold of a package whose bundles are team-wide, one of its own bundle types and the reader of the project
- *  each of that type's bundles names as its focus, and registers it; there is one for each type. Called at startup. An
- *  owner whose bundles never name a project registers a reader that answers `null`. */
+/** Takes the hold of a package whose bundles are team-wide, one of its own bundle types and the reader of the projects a
+ *  hold on which covers each of that type's bundles, and registers it; there is one for each type. Called at startup.
+ *  An owner whose bundles never belong to a project registers a reader that answers none. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 export const registerFocusReader: (
   hold: RecordHold,
@@ -901,9 +907,9 @@ export const registerFocusReader: (
   reader: FocusReader,
 ) => Outcome<true, TypeNotOwned | FocusReaderRegistered | FocusMisplaced> = registerFocusReaderImpl;
 
-/** Takes a package's hold and a bundle's id, and answers the project the bundle belongs to for a hold on that project:
- *  the one it is recorded under, or, for a team-wide bundle, the one its owner's reader says it names as its focus
- *  (`null` when none); or refuses. The bundle is looked for where the hold is and then in each team-wide scope, as
+/** Takes a package's hold and a bundle's id, and answers the projects the bundle belongs to, each once, so that a hold
+ *  on any of them covers it: the one it is recorded under, or, for a team-wide bundle, those its owner's reader says
+ *  (none for a bundle of no project); or refuses. The bundle is looked for where the hold is and then in each team-wide scope, as
  *  `readBundle` looks, and one removed by a gated deletion is answered too. Internal: it takes no context and applies
  *  no sight. It has two uses: the litigation hold's check, which is asked by a purge and by an expunging; and the
  *  weekly seal, which lists what a project's members worked on. It is never for what a member is shown. */
@@ -912,7 +918,7 @@ export const registerFocusReader: (
 export const focusOf: (
   hold: RecordHold,
   bundle: Id<string>,
-) => Outcome<Id<string> | null, BundleUnknown | FocusUnknown | FocusUnregistered> = focusOfImpl;
+) => Outcome<readonly Id<string>[], BundleUnknown | FocusUnknown | FocusUnregistered> = focusOfImpl;
 
 // ---- the gate: checks and their registration ----
 
@@ -1077,7 +1083,7 @@ export type GivenFile =
  *
  *  A restricted bundle, such as the norm bundle of a policy captured from a hidden project's confidential material,
  *  which keeps that material's sight, is seen only by a caller whose sight holds one of those projects, or every
- *  project; the creator must see each project it names. To any other caller it is answered exactly as an id not held,
+ *  project, and never by one from whom the material of any of them is kept away (`Sight.keptAway`); the creator must see each project it names. To any other caller it is answered exactly as an id not held,
  *  and is counted nowhere: in every read, its history and its dependents, the change feed read under a context, the
  *  flags and citations a write names, the gate's reader and its checks (an edge naming it does not resolve, as one
  *  naming an id not held), `judge`, and the audit read under a context. Nor is a write refused on its account: a
@@ -1098,6 +1104,7 @@ export type GivenFile =
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 export type Creation = {
   readonly create: ObjectTypeName;
   readonly year: number;
@@ -1927,7 +1934,7 @@ export type ChangeKind =
 /** One row of the change feed, written in the same commit as the change it reports: its position, the bundle, its type,
  *  what changed, the version, how it was written, the actor and the actor's class, the instant, and the projects the
  *  bundle's sight is restricted to as the read shows them (`null` for none, or once released), which whatever projects
- *  the row carries with it.
+ *  the row carries with it, and applies as `Creation` says of a restricted bundle's sight.
  *
  *  `version` is the version the change wrote: a creation's, a revision's, an accretive add's, a state change's, a
  *  re-evaluation's, or, for `diverged`, the kept branch's, which did not become live. A change that writes none (a

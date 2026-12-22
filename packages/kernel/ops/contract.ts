@@ -62,16 +62,21 @@ export type AllProjects = "all";
 
 /** What a caller may see: the projects they participate in (or every project); the projects they are invited to and
  *  have not joined, which they see only as a skeleton; and whether they administer. `skeleton` shares no project with
- *  `projects`, and is empty when `projects` is every project. Computed once at the start of a call and carried with
+ *  `projects`, and is empty when `projects` is every project. `keptAway` holds the projects whose material the caller may
+ *  never read whatever else it sees: material limited to several projects, one of them among these, is out of its sight
+ *  though it sees another. It is absent where nothing is kept so, shares no project with `projects`, and is absent when
+ *  `projects` is every project. Computed once at the start of a call and carried with
  *  it; each scope applies it in its own statements against the project recorded on each bundle. A scope that holds
  *  skeleton material shows only that material for a skeleton project; every other scope treats one as out of sight. A
  *  producer's sight that breaks these promises is a defect: admission throws. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:220rgy — The authority kernel produces the caller's sight as a value that travels with the call
+// canon:hjk254 — The assistant never reads material under a keep-away limit
 export type Sight = {
   readonly projects: AllProjects | readonly Id<string>[];
   readonly skeleton: readonly Id<string>[];
   readonly administers: boolean;
+  readonly keptAway?: readonly Id<string>[];
 };
 
 /** A run's id, as its credential's owner names it. */

@@ -195,9 +195,9 @@ export type RegistrationRefused = "registration_refused";
  *  with the record (a fact is held to a call only while the call may see its norms and the document its passage lies
  *  in, a restriction included), what the bundle's file `norm.json` names (every passage and event it rests on, the norm
  *  it supersedes and the inquiry it was declared from; the record gives the file only to a call that sees them all, and
- *  the core keeps it from one that may not read the norm's text or see its proposal), the reader of the project a norm
- *  names as its focus, which is none (a policy kept to confidential material's sight is limited to its projects, not
- *  about one), and its in-force read (`inForceResolver`) in time's slot `registerInForceResolver`; provides every op
+ *  the core keeps it from one that may not read the norm's text or see its proposal), the reader of the projects a
+ *  hold on which covers a norm, which are those whose confidential material it was captured from, released to the team
+ *  since or not (a norm names no project as its focus, so any other norm has none), and its in-force read (`inForceResolver`) in time's slot `registerInForceResolver`; provides every op
  *  below; and returns the handle, open for the layers' kinds, or refuses. Called once, at startup, before the layers
  *  start. The dimension is registered later, by `openNorms`, once every layer has registered. */
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link

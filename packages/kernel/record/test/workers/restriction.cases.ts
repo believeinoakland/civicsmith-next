@@ -187,6 +187,38 @@ export const Cases = casesObject({
       refusedWith(bundleHistory(terms.hold, w.ctx.bo, secret.bundle, 0, 10), "bundle_unknown");
     },
 
+  // canon:hjk254 — The assistant never reads material under a keep-away limit
+  // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+  "a bundle limited to a project whose material is kept from the caller is an id not held to it, whatever else it is limited to":
+    async (s) => {
+      const { w, terms } = await started(s);
+      const [ann, run] = [w.ctx.ann, w.ctx.run];
+      const cited = landed(term(w, terms));
+      const fields = { references: [cites(cited.bundle)] };
+      const own = landed(term(w, terms, [PROJECT_A], fields));
+      const both = landed(term(w, terms, [PROJECT_A, PROJECT_B], fields, w.ctx.scheduler));
+      const answers = (ctx: CallContext) => ({
+        read: [cited, own, both].map(({ bundle }) => readBundle(terms.hold, ctx, bundle).ok),
+        history: bundleHistory(terms.hold, ctx, both.bundle, 0, 10).ok,
+        dependents: value(dependentsOf(terms.hold, ctx, cited.bundle)).map(({ from }) => from),
+        changes: changesAfter(terms.hold, null, 10, ctx).changes.map(({ bundle }) => bundle),
+      });
+      const sorted = (ids: readonly string[]) => [...ids].sort();
+      const [member, assistant] = [answers(ann), answers(run)];
+      assert.deepEqual(
+        [member.read, assistant.read],
+        [
+          [true, true, true],
+          [true, true, false],
+        ],
+      );
+      assert.deepEqual([member.history, assistant.history], [true, false]);
+      assert.deepEqual(sorted(member.dependents), sorted([own.bundle, both.bundle]));
+      assert.deepEqual(assistant.dependents, [own.bundle]);
+      assert.deepEqual(member.changes, [cited.bundle, own.bundle, both.bundle]);
+      assert.deepEqual(assistant.changes, [cited.bundle, own.bundle]);
+    },
+
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "a restriction is kept: a revision keeps it, a replayed creation may carry it, and its history after a gated deletion is seen as the bundle was":
     async (s) => {
