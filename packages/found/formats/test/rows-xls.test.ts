@@ -55,7 +55,7 @@ const note = (row: number, column: number, id: number, author: string): Uint8Arr
 const NOTE = 0x19;
 const BOX = 6;
 
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 // canon:trjac3 — A workbook's sheet and a deck's speaker notes each have an indexed unit
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
 test("a workbook gives each sheet's rows, then its notes, text boxes, headers and footers, each at its own place", async () => {
@@ -380,7 +380,7 @@ test("a directory known in part, and names that cannot be read whole, are stated
   const lost = rec(0x0017, [9, 1, 1], X.latin("D"));
   const old = X.xls({
     biff5: true,
-    before: [rec(0x0042, u16(850))],
+    before: [rec(0x0042, u16(864))],
     sheets: [{ name: "S\xcf", records: [num(0, 0, 1), rec(0x0017, [4, 1, 1], X.latin("Dx\xcf"))] }],
     after: [name, lost],
   });

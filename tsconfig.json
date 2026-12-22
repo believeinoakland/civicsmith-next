@@ -273,6 +273,9 @@
     },
     {
       "path": "packages/slice/assistant/test"
+      },
+      {
+      "path": "packages/slice/case-preparation/test"
     }
   ]
 }

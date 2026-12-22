@@ -10,7 +10,13 @@
 # scripts are not run.
 FROM node:22-bookworm-slim@sha256:3f85f6ebae3420802287ac84c5d8f12390b5b594d1348c23940151ea59a2e3e6 AS node
 
+# Debian's `curl` with the libraries it needs. It carries a sign-in's files to the keyholder and back, so that nothing
+# here opens them.
+FROM buildpack-deps:bookworm-curl@sha256:b1d39bf198981718c83dfda02769a2c6797a98179373bf66f1483602551ae201 AS curl
+RUN mkdir /carried && cp --parents -L /usr/bin/curl $(ldd /usr/bin/curl | grep -o '/lib/[^ ]*/lib[^ ]*' | sed 's#^/lib/#/usr/lib/#') /carried
+
 FROM node AS host
+COPY --from=curl /carried/usr /usr
 # The user programs run as, who owns nothing else here; and a command that takes a page to open and opens none, since
 # some programs fail without one.
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin program \
@@ -29,7 +35,7 @@ FROM host AS npm
 ARG PROGRAM
 ENV PROGRAM=$PROGRAM
 COPY container/locks/$PROGRAM /opt/program/app
-COPY container/cursor-agent.mts container/link-npm.mts /opt/program/app/
+COPY container/link-npm.mts /opt/program/app/
 RUN cd /opt/program/app && npm ci --ignore-scripts --no-audit --no-fund && rm -rf /root/.npm && node link-npm.mts
 
 FROM python:3.12-slim-bookworm@sha256:139b4d7d7a59d354cc889099e972f4b3e1652b71ee03209024e74c76660d8ac7 AS python

@@ -6,6 +6,7 @@
 
 import type { TextEncodingRead } from "../../contract.ts";
 import { encodingRead, pageOfHead } from "./charset.ts";
+import type { Former } from "./former.ts";
 import { MAIN_STREAM } from "./names.ts";
 import { malformed, stop } from "./stop.ts";
 
@@ -84,8 +85,10 @@ export type Fib = {
   readonly at: (name: TableName) => { readonly offset: number; readonly length: number };
   /** In a Word 6 file, the first page of the properties of its runs and of its paragraphs, and how many follow it. */
   readonly pages: { readonly runs: PageRun; readonly paragraphs: PageRun } | null;
+  /** What a file from before Word 6 states, in Word 6's form; null for one of Word 6 or later. */
+  readonly former: Former | null;
 };
-type PageRun = { readonly first: number; readonly count: number };
+export type PageRun = { readonly first: number; readonly count: number };
 
 /** The bytes of the main stream that hold the longest head read. */
 export const FIB_BYTES = 0x9a + 8 * 183;
@@ -153,5 +156,17 @@ export function fibOf(head: Uint8Array): Fib | NotRead {
     textAt: v.getUint32(0x18, true),
     at,
     pages: old && head.length >= 0x192 ? { runs: page(0), paragraphs: page(2) } : null,
+    former: null,
   };
+}
+
+/** The index of the last of `sorted` that is not after `value`, -1 for none. */
+export function lastAtOrBefore(sorted: ArrayLike<number>, value: number): number {
+  let [low, high] = [0, sorted.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((sorted[middle] ?? 0) <= value) low = middle + 1;
+    else high = middle;
+  }
+  return low - 1;
 }

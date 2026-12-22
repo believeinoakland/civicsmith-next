@@ -11,7 +11,9 @@ import {
   readBundle,
   registerProjectReader,
   registerReleaseJudge,
+  registerRestrictionJudge,
   releaseRestriction,
+  restrictBundles,
 } from "@civicsmith/kernel-record";
 import { askHold } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -69,12 +71,25 @@ const open = (w: World, document: Id<string>) =>
     ),
   );
 
+const limitNow = (w: World, document: Id<string>, restrictedTo: readonly Id<string>[] = [ANNS], ctx = w.ctx.ann) =>
+  value(
+    inTx(w.intakeStore, (tx) =>
+      restrictBundles(w.intake, tx, ctx, {
+        bundles: [document],
+        restrictedTo,
+        projects: [ANNS, OTHER],
+        reason: "It was given in confidence.",
+      }),
+    ),
+  );
+
 const withProjects = async (s: DurableObjectState) => {
   const w = await world(s);
   value(
     registerProjectReader(w.record, (project) => ([ANNS, OTHER].includes(project) ? { owners: [actor("ann")] } : null)),
   );
   value(registerReleaseJudge(w.intake, "document" as ObjectTypeName, () => true));
+  value(registerRestrictionJudge(w.intake, "document" as ObjectTypeName, () => true));
   return w;
 };
 
@@ -132,6 +147,40 @@ export const Cases = casesObject({
       inTx(w.intakeStore, (tx) => registerBytes(w.provenance, tx, w.ctx.bo, PACKET, second.document, [])),
     );
     assert.deepEqual(live, { registered: "revision" });
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+  // canon:r6x1v0 — A capture may be published only with its route and authority stated
+  "a home limited since it was registered is told of to who may see it now, and leaves room for an open one": async (
+    s,
+  ) => {
+    const w = await withProjects(s);
+    const given = capture(w, PACKET, uploaded("a giver"));
+    limitNow(w, given.document);
+    const told = (ctx = w.ctx.bo) => [
+      homesOf(w.provenance, ctx, PACKET).home,
+      receiptsOf(w.provenance, ctx, PACKET).length,
+      captureUnstated(w.provenance, ctx, PACKET),
+    ];
+    assert.deepEqual(told(), ["unregistered", 0, null]);
+    assert.deepEqual(told(w.ctx.ann)[1], 1);
+    refusedWith(again(w, w.ctx.ann, [ANNS]), "home_held", "Ann limited it to that project already");
+    assert.deepEqual(value(again(w, w.ctx.scheduler, [ANNS], "bo")), { registered: "home" }, "Bo did not");
+    const found = capture(w, PACKET, direct(undefined, undefined, { onBehalfOf: actor("bo") }), { ctx: w.ctx.bo });
+    assert.deepEqual(homesOf(w.provenance, w.ctx.bo, PACKET), homed(found.document));
+    assert.equal(receiptsOf(w.provenance, w.ctx.bo, PACKET).length, 1);
+    const findings = async () =>
+      (await auditPage(w.record, w.ctx.scheduler, async () => true, [], 0, 50)).findings.map((one) => one.finding.code);
+    assert.deepEqual(await findings(), []);
+    // Limited to another project once it was opened, it is seen by that one's members alone, whatever its rows say.
+    open(w, given.document);
+    limitNow(w, given.document, [OTHER], w.ctx.cy);
+    const homes = (ctx = w.ctx.ann) => homesOf(w.provenance, ctx, PACKET);
+    const others = [homes(), homes(w.ctx.cy)].map(
+      (one) => one.home === "held" && one.documents.includes(given.document),
+    );
+    assert.deepEqual(others, [false, true]);
   },
 
   // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers

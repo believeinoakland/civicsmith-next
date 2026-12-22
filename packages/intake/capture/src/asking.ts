@@ -350,6 +350,7 @@ export async function captureUnder(
     begun: false,
     signed: false,
     look: order.look,
+    takes: { formats: order.formats, archives: order.archives },
     by: "act",
     act: directedBy,
   };

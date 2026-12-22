@@ -86,7 +86,7 @@ How the machine's recommendations must score is his by `nyh9e4`, after the first
 
 | Package | Change |
 |---|---|
-| `slice/case-document` | `DisclosedContradiction` has no place for how the conflict stands, nor for who acknowledged it and when (`kz6rn4`), nor for a side in conflict with a record not shown, as told apart from a document not carried (`w6sevv`). Before `slice/case-preparation` is built; the checker follows |
+| `slice/case-document` | `DisclosedContradiction` has no place for how the conflict stands, nor for who acknowledged it and when (`kz6rn4`), nor for a side in conflict with a record not shown, as told apart from a document not carried (`w6sevv`). Before `slice/case-preparation` is built; the checker follows. Done: `../port/disclosed-contradiction-port.md` |
 | `slice/basis`, `slice/inquiry` | (`CTD` among the ids that are never a leg, by the name "lead": done in `slice/basis`, which `slice/inquiry` reads a leg's target by.) A derived connection of the kind `in_tension_with` refused likewise (`gy0ky6`) |
 | `substrate/money` | a feed of facts recorded and withdrawn (`BELOW.md`'s B7), for `same_payment` and for whether a side is still held |
 | `substrate/time` | which of several dates a document states is its own; until then more than one reads undetermined |
@@ -96,7 +96,7 @@ How the machine's recommendations must score is his by `nyh9e4`, after the first
 
 **What the packages above do**
 - `slice/understanding`: reads `contradictionsChangedAfter`; tells those whose findings rest on a stale side (`1z5vwa`), and those who don't see the other side as `found_wrong_unseen` says it, and the project of a finding already published (`ar00xf`; DEC-84 (13) calls it a re-evaluation notice).
-- `slice/case-preparation`: `conflictsToDisclose`; reads every page; where `whole` is `false` reads again, and lets the case say that some could not be read rather than stop it; shows the marks of the finding's sides beside them, a side found wrong among them; states one with `otherLimited` as a record not shown; it keeps who acknowledged each.
+- `slice/case-preparation`: `conflictsToDisclose`; reads every page; where `whole` is `false` reads again, and holds the case back until all are read, since one that wasn't read is one not disclosed (`1a89rd`; `case-preparation.md`, T1); shows the marks of the finding's sides beside them, a side found wrong among them; states one with `otherLimited` as a record not shown; it keeps who acknowledged each.
 - `slice/determinations`: `contradictionOf`; cause and outcome are its own (`537qee`, `nh6ewp`).
 - `slice/docket`: the same feed. `slice/projects`: feeds inquiry's drawings, and nothing here directly.
 - The root: binds the opener with `bindQuestionOpener`, gives `contestedReader` to capture, names this package in `CaptureStart.forgetters`, binds `CONTRADICTION_WORK` and `CONTRADICTION_ITEMS`.

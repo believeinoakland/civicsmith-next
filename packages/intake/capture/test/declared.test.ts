@@ -40,17 +40,17 @@ test("an exported row of a held file names it, by its digest and size, as a capt
   assert.equal(read?.({ capture: null }, "corpus"), null);
 });
 
-test("a purge spares only the account of which files are held, by which those it orphans are found", () => {
+test("a purge spares only the account of which files are held, by which those it orphans are found, and what waits in the inbox", () => {
   assert.deepEqual(
     where(({ purge }) => purge === "exempt"),
-    ["file", "sweep"],
+    ["file", "sweep", "waiting_file"],
   );
 });
 
 // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
 // canon:08pw87 — Only an authenticated member releases an item, in their own signed-in session
 test("the assistant looks and proposes alone, no other machine calls, and a release is attested", () => {
-  assert.equal(ops.length, 46);
+  assert.equal(ops.length, 48);
   const open = (to: string) => ops.filter(({ classes }) => classes.includes(to as never));
   assert.deepEqual(
     open("assistant")

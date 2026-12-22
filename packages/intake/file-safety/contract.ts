@@ -39,7 +39,14 @@ import type {
   ToolKind,
   VerdictTool,
 } from "@civicsmith/fleet-file-scanner";
-import type { Capturing, DocumentNotInUse, FileAbsent, NotTheReceiver, RawFiles } from "@civicsmith/intake-capture";
+import type {
+  Capturing,
+  DocumentNotInUse,
+  FileAbsent,
+  MayOpen,
+  NotTheReceiver,
+  RawFiles,
+} from "@civicsmith/intake-capture";
 import type { ActiveMemberReader } from "@civicsmith/intake-fetch";
 import type {
   ArgumentsMalformed,
@@ -1102,11 +1109,13 @@ export type ToolAsked = {
   readonly handling: AsData<Handling>;
 };
 
-/** Whom to ask for what is not the caller's to ask for: the member who brought the material in; or, once they have left
- *  the team, an owner of one of these projects, each a project the caller sees; or that it cannot be told now. */
+/** Whom to ask for what is not the caller's to ask for, as `intake/capture`'s `whoMayOpen` answers it: the member who
+ *  holds the material now, since they brought it in or it was handed to them; or `nobody`, once that member has left
+ *  the team without handing it on, or where it is a file that the caller may not see. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
-export type AskOf = { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "cannot_be_told";
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+export type AskOf = MayOpen["ask"];
 
 /** The tools an ask of the caller's would send a file to now; or why none would: none of the kind is on, each has spent
  *  its budget for the month, or none takes a file of this size; or every one that would take it is an outside

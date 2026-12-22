@@ -21,6 +21,7 @@ import type {
   AuthorityRoot,
   Capability,
   CapabilityMissing,
+  ConfidentialReader,
   KeepAwayReader,
   MemberSecrets,
   NotAnAdministrator,
@@ -85,6 +86,7 @@ export class Authority {
   secrets: MemberSecrets | null = null;
   keepAway: KeepAwayReader | null = null;
   readonly pauseReaders = new Map<PauseKind, PauseReader>();
+  confidential: ConfidentialReader | null = null;
   /** The handles an enrollment or the claim holds while the seam keeps its password, so no other request in the same
    *  object can choose them meanwhile. Each is released when its request ends; nothing stays between requests. */
   private readonly pending = new Set<string>();

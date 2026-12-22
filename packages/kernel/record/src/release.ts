@@ -1,5 +1,5 @@
-// Releasing a restricted bundle to the team, with a reason, once and for good: by an owner of one of its projects, or
-// by whom the owner of the bundle's type says.
+// Releasing a restricted bundle to the team, with a reason: by an owner of one of its projects, or by whom the owner of
+// the bundle's type says.
 import { type Id, instantAt, type ObjectTypeName, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
@@ -20,7 +20,7 @@ import type {
 } from "../contract.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { restrictionOf, shownTo } from "./rows.ts";
+import { restrictionOf, restrictionTurn, shownTo, turnEntry } from "./rows.ts";
 import { RELEASES } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
 import { AUTHORED, add, feed, liveOf, writeReach } from "./write.ts";
@@ -92,8 +92,11 @@ export function releaseRestriction(
   if (!may.ok) return may;
   const { ownerOf } = may.value;
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
+  const turn = restrictionTurn(reach, release.bundle);
+  const { type, version } = live.row;
   add(reach, RELEASES, {
     bundle: release.bundle,
+    turn,
     project: reach.project,
     owner_of: ownerOf ?? "",
     by_actor: ctx.caller,
@@ -103,8 +106,8 @@ export function releaseRestriction(
   feed(
     reach,
     ctx,
-    { bundle: release.bundle, type: live.row.type, change: "released", entry: live.row.version, writer: AUTHORED },
-    live.row.version,
+    { bundle: release.bundle, type, change: "released", entry: turnEntry(version, turn), writer: AUTHORED },
+    version,
     at,
   );
   const entry: ReleaseEntry = Object.freeze({

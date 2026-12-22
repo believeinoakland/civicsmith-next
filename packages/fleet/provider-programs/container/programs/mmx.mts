@@ -10,7 +10,6 @@ import {
   pageIn,
   soon,
   useApart,
-  written,
 } from "../adapter.mts";
 
 const CONFIG = ".mmx/config.json";
@@ -50,7 +49,7 @@ export const adapter: Adapter = {
       finish: () =>
         soon(async () => {
           const ended = program.child.exitCode !== null;
-          if ((await written(run, CONFIG)) && (await run.read(CONFIG))?.includes('"oauth"') === true) return "done";
+          if ((await run.settled(CONFIG)) && (await run.holds(CONFIG, '"oauth"'))) return "done";
           return ended ? "refused" : "waiting";
         }),
     };

@@ -62,8 +62,27 @@ export type Beside = SheetLinks & {
 const NOTE = 0x19;
 const CHART = 5;
 const PICTURE = 8;
-// The older form's objects that may hold words: a text box, a button, and the controls of a dialog.
-const WORDED: ReadonlySet<number> = new Set([2, 3, 6, 7, 9, 11, 12, 13, 14, 15, 19, 20]);
+const TEXT_BOX = 6;
+const BUTTON = 7;
+// The older form's other objects that hold words: the controls of a dialog. A shape's record there has none.
+const WORDED: ReadonlySet<number> = new Set([11, 12, 13, 14, 15, 19, 20]);
+const HIDDEN = 0x0100;
+
+/** The words of a text box's or a button's record before Excel 97; null where it is cut or they cannot be decoded. What
+ * stands before them is as LibreOffice 4.0's import reads it (sc/source/filter/excel/xiescher.cxx, xlescher.cxx): the
+ * object's place and look, the sizes of its texts, from Excel 5 its name, and its macro. */
+function wordsIn(b: Uint8Array, { former, bytes }: Texts): string | null {
+  const sizes = former === null ? 44 : 40;
+  let at = sizes + (former === null ? 26 : 22);
+  if (b.length < at) return null;
+  // The name is behind its length once more, and ends on an even byte.
+  if (former === null && u16(b, 30) > 0) at += 1 + (b[at] ?? 0);
+  at += at % 2;
+  at += u16(b, 26);
+  if (former === 3) at += at % 2;
+  const end = at + u16(b, sizes);
+  return end > b.length ? null : bytes(b.subarray(at, end));
+}
 
 // The records whose drawing goes on after them.
 const DRAWN: ReadonlySet<number> = new Set([ID.drawing, ID.obj, ID.txO]);
@@ -160,7 +179,8 @@ class LinkRecords {
 }
 
 /** Walks a sheet for its links alone. */
-export async function linksOf(book: Book, sheet: XlsSheet, taken: Taken): Promise<SheetLinks | DocumentRefusal> {
+export async function linksOf(whole: Book, sheet: XlsSheet, taken: Taken): Promise<SheetLinks | DocumentRefusal> {
+  const book = whole.within(sheet);
   const linked = new LinkRecords(book.texts, taken);
   const walked = await walkSubstream(recordsOf(book, sheet), (r) =>
     taken.refusal === null ? linked.record(r) : false,
@@ -175,13 +195,14 @@ type PictureOf = ((extension: string) => PictureTaker) | null;
 /** Walks what stands beside a sheet's cells, each thing kept counted in `taken`. `picture` takes each picture the
  * sheet's records hold themselves, as the older of the two forms keeps one. */
 async function walkBeside(
-  book: Book,
+  whole: Book,
   sheet: XlsSheet,
   taken: Taken,
   reach: Reach,
   picture: PictureOf = null,
   breathe?: () => Promise<void>,
 ): Promise<Walked | DocumentRefusal> {
+  const book = whole.within(sheet);
   const { texts } = book;
   const { biff8 } = texts;
   const shapes: { kind: "text-box" | "picture-text"; text: string; at: At | null; hidden: boolean }[] = [];
@@ -199,6 +220,7 @@ async function walkBeside(
   const together = new Gathered();
   const endChart = (chart: Chart, on: Drawn): void => {
     broken += chart.broken;
+    if (chart.untold) unopened++;
     const text = chart.words(together);
     if (text === "" || !reach.rest) return;
     taken.keep(text);
@@ -313,7 +335,8 @@ async function walkBeside(
               shapes.push({ kind: "picture-text", text: said, at: anchor, hidden: gone });
             }
             said = null;
-          } else if (WORDED.has(u16(data, 4))) unopened++;
+          } else if (u16(data, 4) === TEXT_BOX || u16(data, 4) === BUTTON) return boxed(r);
+          else if (WORDED.has(u16(data, 4))) unopened++;
           return undefined;
         case ID.txO:
           return wordsOf(r).then((text) => {
@@ -390,6 +413,20 @@ async function walkBeside(
     ...{ marks, shapes, charts, pictures, headers, aroundPictured, tables, unopened, unnamed, broken },
   };
 
+  /** Takes the words of a text box or a button of the older form, which its own record holds. */
+  async function boxed(r: Records): Promise<undefined> {
+    const b = await r.entire();
+    if (r.lost !== null) return;
+    const words = wordsIn(b, texts);
+    if (words === null) unopened++;
+    else if (visible(words)) {
+      const at = onGrid(u16(b, 14), u16(b, 10));
+      if (!asks("text-box", at)) return;
+      taken.keep(words);
+      shapes.push({ kind: "text-box", text: lines(words).trimEnd(), at, hidden: (u16(b, 8) & HIDDEN) !== 0 });
+    }
+  }
+
   /** Hands on a picture as its records come. */
   async function pictureOf(r: Records): Promise<undefined> {
     const extension = PICTURE_FORMS[u16(r.data, 0)];
@@ -436,7 +473,7 @@ class NoteWords {
   /** The notes of these records, how many of them have words that cannot be told, and the objects whose words they are.
    * */
   notesOf(book: Book, sheet: XlsSheet, marks: readonly NoteMark[]) {
-    const { texts } = book;
+    const { texts } = book.within(sheet);
     const used = new Set<number>();
     let broken = 0;
     const notes = marks.map(({ row, column, object: id, author, parts }): SheetNote => {

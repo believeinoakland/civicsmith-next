@@ -11,9 +11,11 @@ import {
   CHECKS_VERSION,
   type ChainFinding,
   type CitedStandard,
+  type Credit,
   type CustodyHopByDay,
   chainFacts,
   checkCaseDocument,
+  type DisclosedContradiction,
   type DocumentCheck,
   lensFingerprint,
   type Material,
@@ -782,6 +784,8 @@ test("no words of a standard that is not free are quoted but those a finding of 
     contradictions: [
       {
         findings: ["lease"],
+        standing: "in_tension" as const,
+        acknowledged: { by: ANA, at: instant() },
         sides: [{ at: { to: "material", material: MEMO }, says }, { notCarried: true }] as const,
         publisherSays: null,
       },
@@ -1095,12 +1099,27 @@ test("a part the assistant drafted is listed once, and a finding listed is one o
 test("what a contradiction, a person's basis or the timeline names is in the document", () => {
   const side = { at: { to: "leg", finding: "lease", leg: 0 }, says: "Approved" } as const;
   const gone = { at: { to: "leg", finding: "lease", leg: 9 }, says: "Not" } as const;
-  const contradiction = (findings: string[], sides: CaseDocument["contradictions"][number]["sides"]) => ({
-    contradictions: [{ findings, sides, publisherSays: null }],
+  type Shown = Exclude<DisclosedContradiction, { readonly standing: "not_shown" }>;
+  const acknowledged = { by: ANA, at: instant() };
+  const contradiction = (findings: string[], sides: Shown["sides"], over: Partial<Shown> = {}) => ({
+    contradictions: [{ findings, standing: "in_tension", acknowledged, sides, publisherSays: null, ...over } as const],
   });
   clean("reference_unlisted", contradiction(["lease"], [side, { notCarried: true }]));
   has("reference_unlisted", contradiction(["other"], [side, side]), { finding: "other" });
   has("reference_unlisted", contradiction(["lease"], [gone, side]), {});
+  const notShown = (one: typeof side | typeof gone) => ({
+    contradictions: [
+      { findings: ["lease"], standing: "not_shown", acknowledged, sides: [one], publisherSays: null },
+    ] as const,
+  });
+  clean("reference_unlisted", notShown(side));
+  has("reference_unlisted", notShown(gone), {});
+  // canon:kz6rn4 — The disclosure is stated and attributed
+  has("reference_unlisted", contradiction([], [side, side]), {});
+  has("reference_unlisted", contradiction(["lease"], [side, { ...side, says: " " }]), {});
+  const under = (by: Credit) => contradiction(["lease"], [side, side], { acknowledged: { by, at: instant() } });
+  has("reference_unlisted", under({ level: "cover", name: " " }), {});
+  clean("reference_unlisted", under({ level: "team" }));
   has("reference_unlisted", { people: [{ name: "Bo Chen", basis: "act", cites: [gone.at] }] }, {});
   // canon:q9592d — A person outside any official, professional or public role is identified only where their documented act, tie or interest bears on the finding
   const person = (basis: CaseDocument["people"][number]["basis"], cites = [side.at], name = "Bo Chen") => ({
