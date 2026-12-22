@@ -1,6 +1,7 @@
 // What organisations' ops tell a model: each op's purpose and the shape its parser takes, by the op's name, in English no
 // member reads. An op that admits the assistant and has no entry here fails as it is declared.
-import { type ArgumentShape, type ModelUse, shapes } from "@civicsmith/kernel-ops";
+import { type ModelUse, shapes } from "@civicsmith/kernel-ops";
+import { openProposalsShape, proposedShape } from "@civicsmith/kernel-work";
 
 const { either, flag, json, list, orNull, record, text, whole, word } = shapes;
 
@@ -11,8 +12,6 @@ const passage = (description: string) =>
     document: text("The document's id."),
     extent: json("Where in it, exactly as a read answered the extent."),
   });
-const proposed = (description: string, proposal: ArgumentShape) =>
-  record(description, { request: text("The id of the work request this answers."), proposal });
 
 const entity = text("The entity's id.");
 const person = text("The person's entity id.");
@@ -125,11 +124,15 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
       person: orNull(text("The person's entity id; null where a source is given.")),
     }),
   },
+  open_organisations_proposals: {
+    purpose:
+      "List the proposals of people, lines and identity matches that no member has decided yet. None of them is held as fact.",
+    args: openProposalsShape,
+  },
   propose_to_organisations: {
     purpose:
       "Propose a person, a line or a possible identity match that a member asked for. It is held apart until a member takes it up.",
-    args: proposed(
-      "The proposal.",
+    args: proposedShape(
       either("One of these.", [
         record("A person a document names.", {
           person: record("The person.", {

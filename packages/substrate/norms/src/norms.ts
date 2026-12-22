@@ -185,7 +185,9 @@ export async function withNewer(state: NormsState, ctx: CallContext, row: Row, n
       { document: one.passage.document as Id<string>, extent: one.passage.extent as never },
       cited,
     );
-    passages.push({ ...one, newerCaptureHolds: read.ok && read.value.newer !== null ? read.value.newer.holds : null });
+    // A version withdrawn from use since it was cited is refused, and the refusal still names the newest later capture.
+    const newer = read.ok ? read.value.newer : (read.newer ?? null);
+    passages.push({ ...one, newerCaptureHolds: newer?.holds ?? null });
   }
   return { ...norm, passages };
 }

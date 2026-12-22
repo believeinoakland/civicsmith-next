@@ -1,6 +1,7 @@
 // What ties' ops tell a model: each op's purpose and the shape its parser takes, by the op's name, in English no
 // member reads. An op that admits the assistant and has no entry here fails as it is declared.
 import { type ModelUse, shapes } from "@civicsmith/kernel-ops";
+import { proposedShape } from "@civicsmith/kernel-work";
 
 const { json, orNull, record, text, whole } = shapes;
 
@@ -48,13 +49,12 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
   },
   propose_for_theme: {
     purpose: "Propose that a passage belongs to a theme. It is held as a hunch until a member places it.",
-    args: record("The proposal.", {
-      request: text("The id of the work request this answers."),
-      proposal: record("The placement.", {
+    args: proposedShape(
+      record("The placement.", {
         theme,
         target: passage("The passage that would be placed."),
         note: text("Why it belongs there."),
       }),
-    }),
+    ),
   },
 };

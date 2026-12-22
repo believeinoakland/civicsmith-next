@@ -1,6 +1,7 @@
 // What obligations' ops tell a model: each op's purpose and the shape its parser takes, by the op's name, in English no
 // member reads. An op that admits the assistant and has no entry here fails as it is declared.
-import { type ArgumentShape, type ModelUse, shapes } from "@civicsmith/kernel-ops";
+import { type ModelUse, shapes } from "@civicsmith/kernel-ops";
+import { openProposalsShape, proposedShape } from "@civicsmith/kernel-work";
 
 const { either, flag, json, list, orNull, record, text, whole, word } = shapes;
 
@@ -28,8 +29,6 @@ const period = (description: string) =>
       }),
     ),
   });
-const proposed = (description: string, proposal: ArgumentShape) =>
-  record(description, { request: text("The id of the work request this answers."), proposal });
 
 const obligation = text("The obligation's id.");
 const norm = text("The norm's id.");
@@ -124,11 +123,15 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
       source: text("The name of the trigger source that starts it."),
     }),
   },
+  open_obligations_proposals: {
+    purpose:
+      "List the proposals of obligations and powers that no member has decided yet. None of them is held as fact.",
+    args: openProposalsShape,
+  },
   propose_to_obligations: {
     purpose:
       "Propose an obligation or a power read from a charter, code, contract, order or budget. It is held apart until a member adopts it.",
-    args: proposed(
-      "The proposal.",
+    args: proposedShape(
       record("The obligation, and where it was read.", {
         fields: record("What the obligation states.", {
           modality: word("Which it is.", lists.modalities),

@@ -1359,7 +1359,8 @@ export type RuleDue = {
 };
 
 /** Takes a position and a limit, and answers an administrator a page of the time rules due for re-reading that the
- *  registered sources' live deadlines use, with what the sources answered. */
+ *  registered sources' live deadlines use, with what the sources answered. The assistant, which never administers,
+ *  is not admitted. */
 // canon:6gszzy — A time rule due for re-reading still applies, marked so, and administrators see which of their live deadlines rest on one
 export const rulesDue: Op<
   { readonly after: string | null; readonly limit: number },

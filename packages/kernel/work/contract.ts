@@ -6,12 +6,22 @@
 // a request lives in the route that took it.
 
 import type { Branded, Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext, ForeignCode, Op, OpDescription, OpName } from "@civicsmith/kernel-ops";
+import type {
+  ArgumentShape,
+  CallContext,
+  ForeignCode,
+  Op,
+  OpDescription,
+  OpName,
+  RecordShape,
+} from "@civicsmith/kernel-ops";
 import { newDraftId as newDraftIdImpl, parseDraftMark as parseDraftMarkImpl } from "./src/draft.ts";
 import {
+  openProposalsShape as openProposalsShapeImpl,
   parseAcceptance as parseAcceptanceImpl,
   parseOpenProposalsAsked as parseOpenProposalsAskedImpl,
   parseProposed as parseProposedImpl,
+  proposedShape as proposedShapeImpl,
 } from "./src/envelopes.ts";
 import { machineConnectionGrade as machineConnectionGradeImpl } from "./src/grade.ts";
 import {
@@ -88,6 +98,10 @@ export type ArgumentsMalformed = "arguments_malformed";
 export const parseProposed: <P extends JsonValue>(input: unknown) => Outcome<Proposed<P>, ArgumentsMalformed> =
   parseProposedImpl;
 
+/** Takes the shape of a receiving op's proposal, and returns what the op tells a model of its arguments: the envelope
+ *  `parseProposed` reads, about it. */
+export const proposedShape: (proposal: ArgumentShape) => RecordShape = proposedShapeImpl;
+
 // ---- the proposals still to be decided ----
 
 /** What is asked of a receiving package's read of its open proposals: those answering one request, or, for `null`,
@@ -118,6 +132,9 @@ export type OpenProposal<P extends JsonValue> = {
  *  makes, and a limit of 1 to 200. */
 export const parseOpenProposalsAsked: (input: unknown) => Outcome<OpenProposalsAsked, ArgumentsMalformed> =
   parseOpenProposalsAskedImpl;
+
+/** What a read of open proposals tells a model of its arguments, as `parseOpenProposalsAsked` takes them. */
+export const openProposalsShape: RecordShape = openProposalsShapeImpl;
 
 // ---- kinds of work ----
 

@@ -368,6 +368,8 @@ export type World = {
   readonly ctx: Contexts;
   /** Whether the passage reader answers that a newer capture holds a passage. */
   readonly passages: { holds: boolean | null };
+  /** The digests of captured files withdrawn from use. */
+  readonly withdrawn: Set<string>;
   readonly start: NormsStart;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
@@ -395,7 +397,14 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   const passages = { holds: true as boolean | null };
   value(registerPassageReader(kernel, () => passages.holds));
-  value(registerUseReader(kernel, () => ({ use: "released" })));
+  const withdrawn = new Set<string>();
+  value(
+    registerUseReader(kernel, (_document, files) =>
+      files.some((file) => withdrawn.has(file))
+        ? { use: "held", code: "threat_found" as ForeignCode }
+        : { use: "released" },
+    ),
+  );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
@@ -522,6 +531,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     inquiry: { store: inquiryStore, hold: inquiryHold },
     ctx,
     passages,
+    withdrawn,
     start,
     setJurisdiction(j) {
       current = j;

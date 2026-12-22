@@ -1,7 +1,15 @@
 // Reading what a receiving op and an accepting op are sent.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseAcceptance, parseOpenProposalsAsked, parseProposed } from "../contract.ts";
+import { shapes } from "@civicsmith/kernel-ops";
+import { samplesOf } from "@civicsmith/workers-test/shapes";
+import {
+  openProposalsShape,
+  parseAcceptance,
+  parseOpenProposalsAsked,
+  parseProposed,
+  proposedShape,
+} from "../contract.ts";
 import { type Candidate, refusedWith, value } from "./support.ts";
 
 const REQUEST = `work-${"0a".repeat(16)}`;
@@ -84,4 +92,14 @@ test("a read of open proposals states a request or none, where to read after, an
   ];
   for (const given of malformed)
     refusedWith(parseOpenProposalsAsked(given), "arguments_malformed", JSON.stringify(given));
+});
+
+// canon:4j877t — Every capability is an op, and the interface and the assistant are two clients of the same ops
+test("the shapes a model is told are the envelopes the parsers take, a request of null included", () => {
+  const texts = (field: string) => (field === "after" ? PROPOSAL : REQUEST);
+  const proposals = samplesOf(proposedShape(shapes.record("A candidate.", { text: shapes.text("Its text.") })), texts);
+  assert.equal(proposals.length, 2);
+  for (const given of proposals) assert.ok(parseProposed(given).ok, JSON.stringify(given));
+  for (const given of samplesOf(openProposalsShape, texts))
+    assert.ok(parseOpenProposalsAsked(given).ok, JSON.stringify(given));
 });

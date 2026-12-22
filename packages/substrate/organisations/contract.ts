@@ -26,6 +26,7 @@ import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
+  ExportClass,
   ExpungeGround,
   GroundIncomplete,
   MeaningScope,
@@ -1359,15 +1360,12 @@ export const expunge: Op<
   "authored"
 > = expungeImpl;
 
-/** How a kind of record this dimension holds may leave the team: exported, exported to administrators alone, or never.
- *  With sight and removal, export classes keep the record from becoming a dossier. */
-// canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
-export type ExportClass = "exported" | "administrators_only" | "never";
-
 /** The kinds of record this dimension holds, each with its export class: lines, identity claims and person facts
  *  but addresses and contacts are exported, each with its citation; addresses, contacts, members' declared ties, their
  *  disclosures and what the machine noticed of them, and source links never; interest checks, switches, gates and
- *  results to administrators alone. Read by the slice that exports or shares a pack. */
+ *  results to administrators alone. Read by the slice that exports or shares a pack. A table is exported under the
+ *  strictest class of what it holds, so while lines are kept in one table with members' declared ties, and person
+ *  facts with addresses and contacts, those tables travel with no rows and the export names them. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 // canon:gmza1f — Each fact about a person travels to another team with its citation
 // canon:ttfbje — A member's ties are seen by that member and by administrators

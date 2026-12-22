@@ -224,6 +224,7 @@ export const Cases = casesObject({
         mode: "append-only",
         key: ["fact"],
         purge: "clear",
+        exportClass: "exported",
         bundleColumn: null,
         migrations: [
           { step: 1, statements: (t) => [sql`CREATE TABLE ${t} (fact TEXT NOT NULL, words TEXT NOT NULL)`] },

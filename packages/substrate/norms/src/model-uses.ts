@@ -1,6 +1,7 @@
 // What norms' ops tell a model: each op's purpose and the shape its parser takes, by the op's name, in English no
 // member reads. An op that admits the assistant and has no entry here fails as it is declared.
-import { type ArgumentShape, type ModelUse, shapes } from "@civicsmith/kernel-ops";
+import { type ModelUse, shapes } from "@civicsmith/kernel-ops";
+import { proposedShape } from "@civicsmith/kernel-work";
 
 const { either, flag, json, list, orNull, record, text, whole, word } = shapes;
 
@@ -12,8 +13,6 @@ const passage = (description: string) =>
     document: text("The document's id."),
     extent: json("Where in it, exactly as a read answered the extent."),
   });
-const proposed = (description: string, proposal: ArgumentShape) =>
-  record(description, { request: text("The id of the work request this answers."), proposal });
 
 const norm = text("The norm's id.");
 const path = orNull(text("The portion's path; null for the whole norm."));
@@ -87,8 +86,7 @@ export const modelUses = (forces: readonly string[]): Readonly<Record<string, Mo
   propose_to_norms: {
     purpose:
       "Propose a norm, a portion's force, a relation between norms, an adoption or an imposition. It is held apart until a member adopts it.",
-    args: proposed(
-      "The proposal.",
+    args: proposedShape(
       either("One of these.", [
         record("A norm to hold.", {
           norm: record("The norm.", {

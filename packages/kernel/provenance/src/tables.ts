@@ -77,11 +77,14 @@ export const PARTS = table(
 /** Every arrival of a capture, numbered in the order recorded: its route, whether it was fetched, the hops the system
  *  built (as JSON), how it was fetched and where received material came from (each as JSON, or `null`), the instant,
  *  the actor and its class, the kind of evidence, the content authority assigned at capture (as JSON, its status apart
- *  for reading), the address of the document it captures (or `null`), and how many containers it lies inside. */
+ *  for reading), the address of the document it captures (or `null`), and how many containers it lies inside. It is
+ *  never exported while one row holds a giver's name, which is a source's detail, and the act that directed a fetch,
+ *  which only those who may see that act are told of. */
 // canon:pspvfz — Provenance
+// canon:xvmk0h — A source's records are exempt from purge and never leak
 export const RECEIPTS = table(
   "receipts",
-  "exported",
+  "never",
   ["seq"],
   restricted(
     created((t) => [

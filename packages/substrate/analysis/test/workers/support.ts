@@ -50,6 +50,7 @@ import {
   registerPassageReader,
   registerProjectReader,
   registerTeamReader,
+  registerUseReader,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -353,6 +354,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   const missingPassages = new Set<string>();
   value(registerPassageReader(kernel, (passage) => !missingPassages.has(JSON.stringify(passage.extent))));
+  value(registerUseReader(kernel, () => ({ use: "released" })));
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {

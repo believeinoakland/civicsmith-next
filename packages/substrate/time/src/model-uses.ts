@@ -1,6 +1,7 @@
 // What time's ops tell a model: each op's purpose and the shape its parser takes, by the op's name, in English no
 // member reads. An op that admits the assistant and has no entry here fails as it is declared.
-import { type ArgumentShape, type ModelUse, shapes } from "@civicsmith/kernel-ops";
+import { type ModelUse, shapes } from "@civicsmith/kernel-ops";
+import { openProposalsShape, proposedShape } from "@civicsmith/kernel-work";
 
 const { either, json, list, orNull, record, text, whole, word } = shapes;
 
@@ -18,8 +19,6 @@ const dateTime = (description: string) =>
     precision: word("How finely it is held.", ["day", "minute", "second", "edtf"]),
     zone: text("The IANA zone it is read in."),
   });
-const proposed = (description: string, proposal: ArgumentShape) =>
-  record(description, { request: text("The id of the work request this answers."), proposal });
 
 const event = text("The event's id.");
 const oneEvent = record("The event.", { event });
@@ -133,11 +132,6 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     purpose: "List the calendar facts live deadlines rest on that are due for a member to confirm.",
     args: record("Which page.", { after, limit: limit(500) }),
   },
-  rules_due: {
-    purpose:
-      "List the time rules live deadlines use that are due to be read again. Only an administrator is answered; the assistant is refused.",
-    args: record("Which page.", { after, limit: limit(500) }),
-  },
   read_progression: {
     purpose: "Read the definition of a progression: the stages something such as a permit or a budget passes through.",
     args: record("The progression.", {
@@ -160,11 +154,14 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
       limit: limit(500),
     }),
   },
+  open_time_proposals: {
+    purpose: "List the proposals of events and dates that no member has decided yet. None of them is held as fact.",
+    args: openProposalsShape,
+  },
   propose_to_time: {
     purpose:
       "Propose a dated fact, an event, a participant, a relation between events or a deadline read from a document. It is held apart until a member takes it up.",
-    args: proposed(
-      "The proposal.",
+    args: proposedShape(
       either("One of these.", [
         record("A date a document states of itself.", {
           datedFact: record("The dated fact.", {

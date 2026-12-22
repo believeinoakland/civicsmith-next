@@ -323,7 +323,7 @@ export const Cases = casesObject({
       refusedWith(await act(w, proposeToNorms, { request: refused, proposal: proposed }, w.ctx.ann), "detail_refused");
       const until = { date: "2013-01-01", cites: second };
       const request = `work-${"2".padStart(32, "0")}`;
-      value(
+      const { proposal } = value(
         await act(
           w,
           proposeToNorms,
@@ -331,7 +331,7 @@ export const Cases = casesObject({
           w.ctx.ann,
         ),
       );
-      const taken = { request, taken: { uptake: "as_proposed" }, declaration: null, reason: REASON };
+      const taken = { proposal, taken: { uptake: "as_proposed" }, declaration: null, reason: REASON };
       const stay = (await wrote(w, acceptNormsProposal, taken)).made;
       const details = async (ctx: World["ctx"][keyof World["ctx"]]) => {
         const asked = await ask(w, lower, "2012-06-01", null, ctx);

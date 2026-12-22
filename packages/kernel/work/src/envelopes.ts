@@ -1,6 +1,7 @@
 // Reading the envelopes every receiving package's ops share: a proposal sent, an acceptance, and what is asked of a read
-// of the proposals still open.
+// of the proposals still open; and the shapes of two of them, as an op tells a model.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { type ArgumentShape, type RecordShape, shapes } from "@civicsmith/kernel-ops";
 import type { Acceptance, ArgumentsMalformed, OpenProposalsAsked, Proposed, WorkRequestId } from "../contract.ts";
 import { parseWorkProposalId, parseWorkRequestId } from "./ids.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -19,6 +20,12 @@ export function parseProposed<P extends JsonValue>(input: unknown): Outcome<Prop
   }
   return accept({ request, proposal: input.proposal as unknown as P });
 }
+
+export const proposedShape = (proposal: ArgumentShape): RecordShape =>
+  shapes.record("The proposal.", {
+    request: shapes.orNull(shapes.text("The id of the work request this answers; null where none was asked for.")),
+    proposal,
+  });
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export function parseAcceptance<P extends JsonValue>(input: unknown): Outcome<Acceptance<P>, ArgumentsMalformed> {
@@ -52,3 +59,9 @@ export function parseOpenProposalsAsked(input: unknown): Outcome<OpenProposalsAs
     return refuse("arguments_malformed");
   return accept({ request: request as string | null, after: after as string | null, limit });
 }
+
+export const openProposalsShape: RecordShape = shapes.record("Which proposals.", {
+  request: shapes.orNull(shapes.text("The id of the work request they answer; null for every open proposal.")),
+  after: shapes.orNull(shapes.text("The position the page before answered as `next`, or null for the first page.")),
+  limit: shapes.whole("How many to answer at most.", { least: 1, most: OPEN_MAX }),
+});

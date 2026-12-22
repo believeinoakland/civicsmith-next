@@ -19,6 +19,7 @@ import {
   type JsonValue,
   type ObjectTypeName,
   type Outcome,
+  sha256,
   type TeamSlug,
   writeDocument,
 } from "@civicsmith/kernel-grammar";
@@ -435,6 +436,7 @@ export function promoteCapture(
   references: readonly EdgeEntry[],
   hidden = false,
   body = "The captured text.",
+  original = false,
 ) {
   const text = writeDocument(
     {
@@ -466,7 +468,10 @@ export function promoteCapture(
           ? { create: CAPTURE, year: 2026, slug: null, restrictedTo: [PROJECT_A] }
           : { create: CAPTURE, year: 2026, slug: null },
         writer: { writer: "authored" },
-        files: [{ held: "inline", path: "bundle.md", text, sha256: null }],
+        files: [
+          { held: "inline", path: "bundle.md", text, sha256: null },
+          ...(original ? [{ held: "large", path: "capture.bin", sha256: sha256(body), bytes: 1000 } as const] : []),
+        ],
         resolves: [],
       });
       return answer.ok ? { ok: true as const, value: null } : { ok: false as const, code: answer.code };
@@ -522,7 +527,12 @@ export function workingDocument(w: World, links: readonly string[]): string {
  *  asked; answers its id. */
 export function capture(
   w: World,
-  options: { readonly links?: readonly string[]; readonly hidden?: boolean; readonly text?: string } = {},
+  options: {
+    readonly links?: readonly string[];
+    readonly hidden?: boolean;
+    readonly text?: string;
+    readonly original?: boolean;
+  } = {},
 ) {
   const links = (options.links ?? []).map((target) => ({
     kind: "links_to",
@@ -530,7 +540,7 @@ export function capture(
     status: "confirmed",
     note: "linked in the source",
   }));
-  return (value(promoteCapture(w, links, options.hidden === true, options.text)) as Promoted).bundle;
+  return (value(promoteCapture(w, links, options.hidden === true, options.text, options.original)) as Promoted).bundle;
 }
 
 /** Registers an entity and answers its id. */

@@ -261,7 +261,7 @@ export const Cases = casesObject({
 
       const asSecond = await w.admit(second.bearer);
       const asThird = await w.admit(third.bearer);
-      await w.done(ann, closeRun, { run: third.run.id });
+      await w.look(ann, closeRun, { run: third.run.id });
       refusedWith(await openSecret(hold, asThird, entry.id), "secret_not_callers", "its run closed");
 
       const ctx = await w.admit(ann);

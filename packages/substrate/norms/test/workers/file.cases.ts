@@ -96,9 +96,9 @@ export const Cases = casesObject({
         project: PROJECT_A,
       },
     };
-    value(await act(w, proposeToNorms, { request: requestId(1), proposal }));
+    const held = value(await act(w, proposeToNorms, { request: requestId(1), proposal }));
     const { made } = await wrote(w, acceptNormsProposal, {
-      request: requestId(1),
+      proposal: held.proposal,
       taken: { uptake: "as_proposed" },
       declaration: null,
       reason: "We hold them to it.",

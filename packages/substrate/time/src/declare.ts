@@ -235,16 +235,17 @@ const MODEL_USES = modelUses({
   relationKinds: RELATION_KINDS,
 });
 
-/** Declares a look, which members in their session and the assistant reach. */
+/** Declares a look, which members in their session reach, and the assistant too unless the classes say otherwise. */
 function lookOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
+  classes: readonly CallerClass[] = ["interface", "assistant"],
 ): Op<A, T, Codes, LookNature> {
   return must(
     declareOp<A, "one", T, Codes, LookNature>({
       owner: PACKAGE_NAME,
       name,
-      classes: ["interface", "assistant"],
+      classes,
       applies: "one",
       target: null,
       dryRun: false,
@@ -466,7 +467,9 @@ export const localFact: typeof C.localFact = lookOp("local_fact", parseLocalFact
 
 export const parsePageArgs = parser<Args<typeof C.factsDue>>({ after: "text?", limit: "number" });
 export const factsDue: typeof C.factsDue = lookOp("facts_due", parsePageArgs);
-export const rulesDue: typeof C.rulesDue = lookOp("rules_due", parsePageArgs);
+// It answers administrators only, and the assistant never administers.
+// canon:74nses — An act the caller's class would be refused is not offered to that class
+export const rulesDue: typeof C.rulesDue = lookOp("rules_due", parsePageArgs, ["interface"]);
 
 // ---- recurrences ----
 

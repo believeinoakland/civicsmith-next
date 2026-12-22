@@ -1,6 +1,7 @@
 // What analysis' ops tell a model: each op's purpose and the shape its parser takes, by the op's name, in English no
 // member reads. An op that admits the assistant and has no entry here fails as it is declared.
-import { type ArgumentShape, type ModelUse, shapes } from "@civicsmith/kernel-ops";
+import { type ModelUse, shapes } from "@civicsmith/kernel-ops";
+import { openProposalsShape, proposedShape } from "@civicsmith/kernel-work";
 
 const { either, flag, json, list, orNull, record, text, whole, word } = shapes;
 
@@ -18,8 +19,6 @@ const dateTime = (description: string) =>
     precision: word("How finely it is held.", ["day", "minute", "second", "edtf"]),
     zone: text("The IANA zone it is read in."),
   });
-const proposed = (description: string, proposal: ArgumentShape) =>
-  record(description, { request: text("The id of the work request this answers."), proposal });
 
 const calculation = record("The calculation.", { calculation: text("The calculation's id.") });
 const terms = record("What is counted, pinned down first.", {
@@ -144,11 +143,15 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
       limit: limit(500),
     }),
   },
+  open_analysis_proposals: {
+    purpose:
+      "List the proposals of recipes, tables and transcriptions that no member has decided yet. None of them is held as fact.",
+    args: openProposalsShape,
+  },
   propose_to_analysis: {
     purpose:
       "Propose a recipe, a table's column types or its structure, or explain a lint finding. It is held apart until a member adopts it, and carries no figure of your own.",
-    args: proposed(
-      "The proposal.",
+    args: proposedShape(
       either("One of these.", [
         record("A recipe for a member's question.", {
           recipe: record("The recipe.", {
