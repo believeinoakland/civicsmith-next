@@ -12,6 +12,7 @@
   "dependencies": {
     "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-civil-time": "workspace:*",
+    "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
