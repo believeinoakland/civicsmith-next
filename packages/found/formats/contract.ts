@@ -514,7 +514,7 @@ export const detectFormat: (source: Source, declaredType: string | null) => Prom
 /** What a unit of text is in its document. */
 export type UnitKind =
   /** The document's own running text: a paragraph, a page, or a slide with its title and tables, outside its text
-   * boxes. */
+   * boxes; and apart from it, `hidden`, the words of a shape the slide hides. */
   | "body"
   /** A paragraph the file makes a heading, by its style, element or outline level. Never by its looks. */
   | "heading"
@@ -530,7 +530,7 @@ export type UnitKind =
   | "footer"
   /** The words of a text box, which are in no other unit. */
   | "text-box"
-  /** The text of a slide master, a slide layout or an OpenDocument master page. */
+  /** The text of a slide, notes or handout master, a slide layout or an OpenDocument master page. */
   | "master-text"
   /** A reviewer's comment, or an annotation. */
   | "comment"
@@ -550,9 +550,10 @@ export const unitKinds: { readonly [K in UnitKind]: { readonly says: "document" 
  * One unit of a document's text, the one shape every reader answers in.
  *
  * `place` is what a citation of the unit names: `doc-para` for a paragraph (of a word-processing document in body
- * order, tables included; of a plain text; of a web page's visible text), `slide-shape` for a slide, `sheet-range` for
- * rows, `pdf-page` for a page, and `doc-part` for text outside the body, its `element` naming that piece alone within
- * its part (`footnote 3`, `comment 12`). No two units share a place.
+ * order, tables included; of a plain text; of a web page's visible text), `slide-shape` for a slide or a hidden shape
+ * on it, `sheet-range` for rows, `pdf-page` for a page, and `doc-part` for text outside the body, its `element` naming
+ * that piece alone within its part (`footnote 3`, `comment 12`), and for a slide the deck's order gives no number. No
+ * two units share a place.
  *
  * `seq` is the place of the unit's element in the document, from zero, the same however the document was cut into
  * pieces. An element longer than `limit.reading.unit_chars` is several units with one `seq`, their places' `run`
@@ -574,7 +575,8 @@ export type Unit = {
   readonly lead: string;
   /** The words the unit adds to the document's: a word a seam divides is counted once, and `lead` never. */
   readonly words: number;
-  /** In a part the file hides: a hidden slide or sheet. Its text is read all the same. */
+  /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape or a
+   * hidden sheet. Its text is read all the same. */
   readonly hidden: boolean;
   /** A heading's level from 1, `null` where the file gives none and for every other kind. */
   readonly level: number | null;
@@ -612,11 +614,13 @@ export type UnreadCode =
   | "tag-over-limit"
   /** Markup that never closes; what stands before it was read. */
   | "markup-unterminated"
-  /** A place whose only content is a picture; its text, if it has any, is unread. */
+  /** A place whose only content is a picture, a field such as a slide's number aside; its text, if it has any, is
+   * unread. */
   | "picture-unread"
-  /** The deck's order could not be read, so its slides carry no numbers and their text no places. */
+  /** The deck's order could not be read, so its slides carry no numbers and each one's text is placed by its part. */
   | "slide-order-unread"
-  /** Links may be missing: a relationships part or a manifest could not be read. */
+  /** Links may be missing: a relationships part or a manifest could not be read, or the document holds more links than
+   * `limit.office.retained_objects`, and then none of the part named is given. */
   | "links-unread"
   /** The file's own properties could not be read. */
   | "properties-unread"
@@ -687,10 +691,10 @@ export type DocumentTotals = {
   readonly setAside: number;
 };
 
-/** A piece of a document: its next units, in document order, the parts outside the body after the body; where the next
- * piece begins, `null` when this is the last; how far the reading has come of what there is to read, in the file's
- * bytes; what this piece could not read; and, on the last piece, the totals. The units of all pieces are the units of
- * one reading with no budget, each once. */
+/** A piece of a document: its next units, in document order, the parts outside the body after the body and a slide's
+ * text boxes after the slide; where the next piece begins, `null` when this is the last; how far the reading has come
+ * of what there is to read, in the file's bytes; what this piece could not read; and, on the last piece, the totals.
+ * The units of all pieces are the units of one reading with no budget, each once. */
 export type UnitsPiece = {
   readonly ok: true;
   readonly units: readonly Unit[];
@@ -748,9 +752,9 @@ export interface OpenedDocument {
  * - `docx`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes, endnotes,
  *   headers, footers, comments, tracked deletions, text boxes. Inserted text is body text. Where a file writes one
  *   content twice for older programs, one branch is read, the producer's first.
- * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit; then its
- *   text boxes, the speaker notes and the master text, each a unit of its own. A shape that groups others gives their
- *   text once.
+ * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
+ *   its text boxes and the words of its hidden shapes, before the next slide; then the speaker notes, the comments
+ *   made on them and the master text, each a unit of its own. A shape that groups others gives their text once.
  * - `xlsx`, `ods`, `delimited`: each sheet's used range as `sheet-rows` in blocks of whole rows, dates as dates, a
  *   formula as its cached value; notes on cells. A delimited file is one sheet named `csv`.
  * - `html`: the visible text of the page's `main`, else its `article`, else the page, with its furniture set aside.
@@ -815,10 +819,10 @@ export type DocumentProperties = {
   readonly revision: string | null;
 };
 
-/** One item of the envelope: a tracked change with its text, a comment, a hidden slide, or a slide's notes. `place` is
- * the item as a citation names it (`null` for a hidden slide, which is cited as the slide), `at` where in the body it
- * is, and the author, date and initials as the file states them. Formulas and hidden rows, columns and sheets are
- * `readWorkbook`'s. */
+/** One item of the envelope: a tracked change with its text, a comment, a hidden slide or shape, or a slide's notes.
+ * `place` is the item as a citation names it (`null` for a hidden slide or shape, which is cited as itself), `at` where
+ * in the body it is, and the author, date and initials as the file states them. Formulas and hidden rows, columns and
+ * sheets are `readWorkbook`'s. */
 // canon:vkfdk1 — What the envelope adds
 export type EnvelopeRead = {
   readonly place: EnvelopeExtent | null;
@@ -829,7 +833,7 @@ export type EnvelopeRead = {
   readonly text: string | null;
 } & (
   | { readonly item: "tracked-change"; readonly change: "insertion" | "deletion" }
-  | { readonly item: "comment" | "speaker-note" | "hidden-slide" }
+  | { readonly item: "comment" | "speaker-note" | "hidden-slide" | "hidden-shape" }
 );
 
 /** A place an office file can act from when opened, found and never run. What it says is that the file can act, not
