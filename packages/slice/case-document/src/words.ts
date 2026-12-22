@@ -101,8 +101,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
 
   "credit.team": "a member, credited to the team",
   "credit.project": "a member, credited to the project",
-  "credit.cover": "{name}, the name a member chose to appear under",
   // canon:31kwke — Attribution level
+  "credit.cover": "{name}, the cover this team gave a member",
   "credit.name": "{name}, a member's handle",
 
   "recomputed.agrees": "Recomputed when this case was prepared, and the result agreed.",
@@ -188,7 +188,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "inert.hunch": "counts for nothing: it is a hunch",
   "inert.beneath_unrated": "counts for nothing here: the finding it rests on is unrated on this axis",
   "inert.uncorroborated":
-    "counts for nothing here: it is anonymous, or at the lowest grade from a source who is not named, and nothing independent bears it out",
+    "counts for nothing here: it rests on the word of a member credited only to the team or the project, or on a source not named for whom no member this case names vouches, and nothing independent bears it out",
   "inert.set_aside": "counts for nothing: a declared bias statement set it aside",
   "undetermined.depth_reached":
     "undetermined: the findings beneath it go too deep to follow, or rest on each other in a circle",
@@ -311,15 +311,22 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "source.genuine_not_shown":
     "Nothing independent shows this document to be genuine, so what rests on it is graded lower, as the grading method says.",
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
-  "capture.co_attested": "Something outside the team confirms how this copy was obtained.",
+  // canon:jnt858 — A co-attested Grade B is sufficient to publish
+  "capture.grade": "Capture grade: {grade}",
+  // canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+  "capture.co_attested_timestamp":
+    "Co-attested by a timestamp: an authority outside the team shows that this copy existed by then. It shows nothing of how the copy was obtained.",
+  "capture.co_attested_archive": "Co-attested by a public archive, which holds a copy it took itself.",
   "capture.self_attested_only":
-    "Self-attested only: this case can show nothing outside the team that confirms how this copy was obtained.",
+    "Self-attested only: this case can show neither a timestamp of this copy nor a public archive's own copy, so when and how it was obtained is the team's word.",
   "capture.self_attested_relied_on": "Relied on all the same by {credit} at {at}, because: {reason}",
   // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
-  "release.found": "A safety check once held this file back. {engine} reported {name}.",
-  "release.warned": "A safety check once held this file back. {engine} warned of {name}.",
-  "release.members": "Two members released it. One wrote: {first} The other wrote: {second}",
-  "release.second_engine": "It was released because {engine} found it clean.",
+  "release.found": "{engine} reported {name}.",
+  "release.warned": "{engine} warned of {name}.",
+  "release.members":
+    "A safety check once held this file back, and two members released it. One wrote: {first} The other wrote: {second}",
+  "release.second_engine":
+    "A safety check once held this file back, and it was released because {engine} found it clean.",
   // canon:mha29n — Hunch debt blocks ratification; bias debt is disclosed and blocks nothing
   "concluded.another":
     "This was concluded under another declared bias than the one this case prints, and has not been looked at again since.",
@@ -440,9 +447,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.grade": "{axis}: {grade}",
   "label.grade_against_bar": "{axis}: {grade}. The bar asks {bar} or better.",
   "label.meaning_capture":
-    "Capture says how faithfully what this rests on was taken in, so that someone else can check it is what it says. A is the strongest and C the weakest a capture can earn by itself. D is a grade lowered: because the source is not named, or by a declared bias statement. It does not say whether the finding is true.",
+    "Capture says how faithfully what this rests on was taken in, so that someone else can check it is what it says. A is the strongest and C the weakest a capture can earn by itself. D is a grade lowered: because the source is not named and nothing independent shows the document to be genuine, or by a declared bias statement. It does not say whether the finding is true.",
   "label.meaning_connection":
-    "Connection says how firmly what this rests on is tied to the claim, so that someone else can follow the link. A is the strongest and D the weakest. It does not say whether the finding is true.",
+    "Connection says how firmly what this rests on is tied to the claim, so that someone else can follow the link. A is the strongest and D the weakest, resting on a person's word alone. It does not say whether the finding is true.",
   "label.meaning_testimony":
     "Testimony is a member's own firsthand account. Its grade is D, stands beside the other two and is never combined with them.",
   "label.not_combined":
@@ -501,6 +508,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.leg_number": "leg {leg}",
   "label.counted": "{axis}: counts at {letter}",
   "label.not_counted": "{axis}: {why}",
+  // canon:4c74gj — A connection's grade states how it was established, and nothing else
+  "label.lowered_as_account": "no better, because it is a person's own account and rests on their word alone",
   "label.lowered_by_statement": "lowered by a declared bias statement",
   "label.sets_beneath": "set beneath it by {path}",
   "label.leg_of": "leg {leg} of finding {finding}",

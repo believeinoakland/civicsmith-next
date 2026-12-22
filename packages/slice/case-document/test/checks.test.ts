@@ -131,6 +131,7 @@ test("a sound case has no fault, and the faults of an unsound one come in the or
   assert.deepEqual(found, [
     "no_relied_on_finding",
     "evidence_unreached",
+    "self_attested_undisclosed",
     "machine_drafts_inconsistent",
     "metadata_missing",
     "tie_unattested",
@@ -154,7 +155,7 @@ const LISTED = `
   hunch_uncleared anonymous_uncorroborated independence_overstated material_unlisted passage_misstated
   material_not_presentable original_carried extract_differs standard_text_carried standard_passage_unrelied benchmark_called_violation
   office_finding_unsupported calculation_incomplete custody_incomplete withheld_source_unexplained self_attested_undisclosed
-  acceptance_incomplete hour_told calculation_undisclosed searched_inconsistent
+  capture_grade_differs acceptance_incomplete hour_told calculation_undisclosed searched_inconsistent
   lens_inconsistent machine_drafts_inconsistent reference_unlisted metadata_missing previous_edition_missing
   statement_missing tie_unattested sentence_framed sentence_unsupported sentence_fact_not_cited sentence_contradicted
   counsel_matter finding_moved contradiction_undisclosed material_not_in_use source_not_consented withheld_source_misstated
@@ -1031,11 +1032,52 @@ test("what is said of how an unnamed source knows, and of what shows their docum
   for (const source of on("\u200b")) has(check, from(source), { material: MEMO });
 });
 
+// canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+// canon:a7gg5j — A hold is released by two different members, each with a reason
+test("a release from a hold leaves no reason, engine or name for what was found blank", () => {
+  const check = "custody_incomplete";
+  const on = (say: string) => [
+    { how: "members", found: [], reasons: [say, "It is a form's own macro"] },
+    { how: "members", found: [], reasons: ["It is a form's own macro", say] },
+    { how: "members", found: [{ engine: say, is: "found", name: "Doc.Macro-7" }], reasons: ["a", "b"] },
+    { how: "second_engine", found: [{ engine: "scan-one", is: "warned", name: say }], engine: "scan-two" },
+    { how: "second_engine", found: [], engine: say },
+  ];
+  for (const one of on("so stated")) clean(check, { materials: withMemo({ releases: [one] }) });
+  for (const one of on("\u200b")) has(check, { materials: withMemo({ releases: [one] }) }, { material: MEMO });
+});
+
+// canon:jnt858 — A co-attested Grade B is sufficient to publish
+// canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
+test("an archived copy is given only where an archive's attestation names it", () => {
+  const check = "custody_incomplete";
+  const at = "https://archive.example/1";
+  const saved = (locator: string) => [{ by: "archive", locator, at: instant() }];
+  clean(check, { materials: withMemo({ archivedCopy: at, attestations: saved(at) }) });
+  clean(check, { materials: withMemo({ attestations: saved(at) }) });
+  has(check, { materials: withMemo({ archivedCopy: at }) }, { material: MEMO });
+  has(check, { materials: withMemo({ archivedCopy: at, attestations: saved(`${at}2`) }) }, { material: MEMO });
+});
+
+// canon:jnt858 — A co-attested Grade B is sufficient to publish
+test("a leg states the letter its document does for how that was captured", () => {
+  const check = "capture_grade_differs";
+  const on = (captureGrade: "A" | "B" | null) => ({
+    ...legs(minutesLeg, memoLeg()),
+    materials: withMemo({ captureGrade }),
+  });
+  clean(check, on("B"));
+  for (const other of ["A", null] as const) has(check, on(other), { finding: "lease", leg: 1 });
+});
+
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 test("a relied-on document nothing outside the team confirms says that an owner relies on it, and why, and no other does", () => {
   const check = "self_attested_undisclosed";
   const at = { material: MEMO };
-  const on = (over: Parameters<typeof document>[2]) => ({ ...legs(minutesLeg, memoLeg()), materials: withMemo(over) });
+  const on = (over: Parameters<typeof document>[2]) => ({
+    ...legs(minutesLeg, leaseLeg, memoLeg()),
+    materials: withMemo(over),
+  });
   clean(check, on({}));
   has(check, on({ selfAttested: null }), at);
   has(check, on({ selfAttested: { ...RELIED_ON, reason: " " } }), at);
@@ -1048,15 +1090,16 @@ test("a relied-on document nothing outside the team confirms says that an owner 
     clean(check, on({ attestations: [one] }));
     has(check, on({ attestations: [one], selfAttested: RELIED_ON }), at);
   }
-  // Under a supporting finding alone it need not be said, and an account is nobody's copy of anything.
+  // Under a supporting finding alone it is not said, since nobody relied on it, and an account is nobody's copy of anything.
   const beneath = { chain: [finding(), dredging({ legs: [memoLeg()] })], materials: withMemo({ selfAttested: null }) };
   const findings = [member(caseOf(beneath), "lease"), member(caseOf(beneath), "dredging", "supporting")];
   clean(check, { ...beneath, findings });
   has(check, { ...beneath, findings: findings.map((one) => ({ ...one, role: "relied_on" as const })) }, at);
+  has(check, { ...beneath, findings, materials: withMemo({}) }, at);
   const own = everyForm().materials.find(({ is }) => is === "observation");
   assert.ok(own !== undefined);
   clean(check, {
-    ...legs(minutesLeg, contentLeg(own.sha256, own.document, "The gate was locked.")),
+    ...legs(minutesLeg, leaseLeg, contentLeg(own.sha256, own.document, "The gate was locked.")),
     materials: [...base, own],
   });
 });
@@ -1238,6 +1281,27 @@ test("a case has a title, someone it is addressed to for something, an area of g
     act("\u3164"),
   ])
     has("metadata_missing", over, {});
+});
+
+// canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
+test("nothing that is opened of the project's thinking is blank", () => {
+  const cover = (name: string) => ({ level: "cover", name }) as const;
+  const one = {
+    is: "ruled_out",
+    text: "A slip",
+    why: "It was voted twice",
+    by: cover("Heron"),
+    at: instant(),
+  } as const;
+  clean("metadata_missing", { thinking: [one, { ...one, why: null }, { is: "question", text: "Who asked?" }] });
+  clean("metadata_missing", { thinking: [{ is: "withheld", for: "source" }] });
+  for (const blank of [
+    { ...one, text: " " },
+    { ...one, why: "" },
+    { ...one, by: cover("\u200b") },
+    { is: "question", text: "" } as const,
+  ])
+    has("metadata_missing", { thinking: [blank] }, {});
 });
 
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why

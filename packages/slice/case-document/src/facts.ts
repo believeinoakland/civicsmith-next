@@ -76,14 +76,15 @@ export function withheldDigests({ materials, calculations }: CaseDocument): Read
   return withheld;
 }
 
-/** Whether something outside the team confirms how it obtained a document. */
+/** Whether something outside the team vouches for its copy of a document: that the copy existed by a time, or that an
+ *  archive holds one of its own. */
 // canon:jnt858 — A co-attested Grade B is sufficient to publish
 export const isCoAttested = ({ attestations }: Material): boolean =>
   attestations.some(({ by }) => by === "timestamp" || by === "archive");
 
 /** What a document or account is where its source is withheld, or `null` where it is not. */
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
-function withheldAs({ is, source }: Material): WithheldAs | null {
+export function withheldAs({ is, source }: Material): WithheldAs | null {
   if (source === null || !("withheld" in source)) return null;
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
   return is === "observation"

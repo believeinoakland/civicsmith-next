@@ -415,6 +415,19 @@ function sentencesTelling(document: CaseDocument, days: ReadonlySet<string>): re
 // canon:a7ncz0 — The id grammar
 const isOpaque = (id: string): boolean => opaqueId(id.split("-")[0] ?? "")(id, "") === null;
 
+/** The words the case has of its own on how an unnamed source's material came and was kept, by their paths. Of these a
+ *  time of day is of a day it may have come in, unless the words name other days alone. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+const OF_ITS_COMING: ReadonlySet<string> = new Set([
+  "source.knows.words",
+  "source.reason",
+  "author.reason",
+  "author.basis",
+  "custody[].who.reason",
+  "selfAttested.reason",
+  "releases[].reasons[]",
+]);
+
 /** What of an unnamed source's own material tells the hour, or leaves nobody able to judge. */
 function* toldOfItself(material: Unnamed): Generator<HourToldBy> {
   const days = daysOf(material);
@@ -426,7 +439,7 @@ function* toldOfItself(material: Unnamed): Generator<HourToldBy> {
   for (const { pattern, text } of textsOf(material)) {
     // A digest and a signature are no words, and one may hold any run of digits.
     if (pattern === "attestations[].signed.signature" || /^[0-9a-f]{64}$/.test(text)) continue;
-    if (timesBeside(text, near).length > 0)
+    if (timesBeside(text, near).length > 0 || (OF_ITS_COMING.has(pattern) && timesFor(text, near).length > 0))
       yield pattern === "attestations[].signed.statement"
         ? "signed_account"
         : pattern === "source.knows.words" || pattern === "selfAttested.reason"

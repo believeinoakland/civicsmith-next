@@ -543,12 +543,14 @@ export type BoundKind =
 // canon:z92465 — A leg citing content may claim no more than the weaker of the capture grade and the derivation cap
 export type Bound = { readonly kind: BoundKind; readonly letter: GradeLetter | null };
 
-/** A strength as one letter per axis, as an edition froze it: graded with its letter, unrated, or undetermined. */
+/** A strength as one letter per axis, as an edition froze it: graded with its letter, and whether that rests on a source
+ *  the case withholds (`AxisReading`), which is said wherever the letter is; unrated; or undetermined. */
+// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
 // canon:fp5ec8 — Strength is one answer per axis, over two populations, reported side by side and never composed
 export type FrozenStrength = Readonly<
   Record<
     Axis,
-    | { readonly state: "graded"; readonly letter: GradeLetter }
+    | { readonly state: "graded"; readonly letter: GradeLetter; readonly sourceWithheld: boolean }
     | { readonly state: "unrated" | "undetermined"; readonly letter: null }
   >
 >;
@@ -651,12 +653,15 @@ export type UndeterminedWhy =
    *  finding, is one the record cannot tell. */
   | "bound_unknown";
 
-/** Why a counted leg reads lower than its bounds. */
-export type LoweredBy = "source_withheld" | "bias_statement";
+/** Why a counted leg reads lower than its bounds. `account`: it is a member's own account, whose connection to the claim
+ *  is their word alone, a D. */
+// canon:4c74gj — A connection's grade states how it was established, and nothing else
+export type LoweredBy = "source_withheld" | "account" | "bias_statement";
 
 /** One leg on one axis: counted at a letter, with what lowered it and, where the letter comes from beneath, the path
  *  down to the leg that sets it; inert, with why; or undetermined, with why. `sourceWithheld` is the mark that a letter
- *  taken from an unnamed source always carries, whether or not it lost one: whoever shows the letter shows it. */
+ *  taken from an unnamed source always carries, whether or not it lost one: whoever shows the letter shows it. A leg on
+ *  a finding or an edition has it where the letter there has it. */
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
 // canon:bxd3z6 — Every ungraded leg is named
 export type LegReading = {
@@ -685,8 +690,10 @@ export type SetReading =
   | { readonly state: "undetermined"; readonly letter: null; readonly undeterminedAt: readonly number[] };
 
 /** One axis: its answer; the legs every reading needs, read as one set (`null` where there are none); each ground
- *  read as its own set; and every leg on this axis, a leg that cuts against among them, whose letter is said here and
- *  enters no part of the answer. */
+ *  read as its own set; every leg on this axis, a leg that cuts against among them, whose letter is said here and
+ *  enters no part of the answer; and whether a leg the answer is read from, one that counts among the needed or in the
+ *  strongest ground, the first of equals, is from a withheld source. Where the axis is not graded that is false. */
+// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
 // canon:b9wq02 — A supporting leg in no ground is a necessary leg beside the grounds
 // canon:vpfkms — A leg that cuts against is in no part of the strength, and its grade is kept beside the answer
 // canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
@@ -694,6 +701,7 @@ export type AxisReading = SetReading & {
   readonly needed: SetReading | null;
   readonly grounds: readonly { readonly label: string; readonly reading: SetReading }[];
   readonly legs: readonly LegReading[];
+  readonly sourceWithheld: boolean;
 };
 
 /** What a claim is worth: one answer on each axis, side by side; the method version it was read under; how many legs
@@ -721,12 +729,15 @@ export type FindingNotGiven = "finding_not_given";
  *  nothing but its arguments. The record's reading and a stranger's recompute are this one call. Version 1:
  *
  *  1. A leg's own letter on capture and on connection is the weakest of its bounds there; its letter on testimony,
- *     where it is a member's own account, is D. A bound the record cannot tell leaves a content leg inert there, and
- *     a leg of any other kind undetermined there. A hunch counts nowhere.
+ *     where it is a member's own account, is D. Such an account is no document, so it has no letter on capture whatever
+ *     bound is given, and on connection, where it has a letter, that is D: it rests on a person's word alone. A bound
+ *     the record cannot tell leaves a content leg inert there, and a leg of any other kind undetermined there. A hunch
+ *     counts nowhere.
  *  2. Where the leg is taken from a withheld source's document that nothing independent shows to be genuine, each letter
  *     it has of its own is one below what the same facts earn from a named source: A becomes B, B becomes C, C becomes D,
- *     and D stands, there being no lower letter. A document shown to be genuine keeps its letters, and so does a person's
- *     spoken account, which is D on testimony whoever gave it. Either is marked as from a withheld source.
+ *     and D stands, there being no lower letter. A document shown to be genuine keeps its letters, and a person's spoken
+ *     account is D whoever gave it. Each is marked as from a withheld source, and so is every answer read from it, here
+ *     and in each finding that rests on this one.
  *  3. A leg on a finding takes that finding's answer on each axis by itself, worked out the same way or as its
  *     edition froze it: inert where that is unrated, undetermined where that is, and otherwise at that letter. On
  *     connection alone, the leg's own connection letter bounds it too: it counts at the weaker of the two, and is
@@ -752,6 +763,8 @@ export type FindingNotGiven = "finding_not_given";
 // canon:b9wq02 — A supporting leg in no ground is a necessary leg beside the grounds
 // canon:vpfkms — A leg that cuts against is in no part of the strength, and its grade is kept beside the answer
 // canon:656z9m — A finding that rests on another finding or a published case inherits that strength as one leg
+// canon:4c74gj — A connection's grade states how it was established, and nothing else
+// canon:55n1ah — Grade D rests on a person's word alone
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
 // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
 // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg

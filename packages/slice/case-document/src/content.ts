@@ -14,7 +14,10 @@ import {
   type Axis,
   type FrozenStrength,
   gradeChain,
+  gradeFinding,
+  type LegFacts,
   type LegReading,
+  type LoweredBy,
   type Strength,
 } from "@civicsmith/slice-basis";
 import type {
@@ -49,7 +52,7 @@ import type {
 } from "../contract.ts";
 import { figure as figureShape } from "./calculation-shape.ts";
 import { rowQuoted, rowsOf } from "./extracts.ts";
-import { chainFacts, isCoAttested, listsOf, materialsOf } from "./facts.ts";
+import { chainFacts, isCoAttested, listsOf, materialsOf, withheldAs } from "./facts.ts";
 import { isDayAlone, isUnnamed, statesDay } from "./hour.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { orderedWords, type Say, sayIn } from "./words.ts";
@@ -118,11 +121,19 @@ export const momentWords = (say: Say, at: CaseMoment): string =>
 // canon:bas156 — Published case
 const dayWords = (say: Say, day: CaseDay): string => say("label.day", { day });
 
+/** One axis of a strength: its letter, with the mark that it rests on a source the case withholds, or why it has none. */
+// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+const gradeWords = (say: Say, on: FrozenStrength[Axis]): string =>
+  on.state !== "graded"
+    ? say(`strength.${on.state}`)
+    : on.sourceWithheld
+      ? `${on.letter} (${say("source.marked")})`
+      : on.letter;
+
 export const strengthWords = (say: Say, strength: FrozenStrength): string =>
   GRADED_AXES.map((axis) => {
     const on = strength[axis];
-    const grade = on.state === "graded" ? on.letter : say(`strength.${on.state}`);
-    return say("label.grade", { axis: say(`axis.${axis}`), grade });
+    return say("label.grade", { axis: say(`axis.${axis}`), grade: gradeWords(say, on) });
   }).join("; ");
 
 export const appliedWords = (say: Say, { statement, effect }: AppliedStatement): string =>
@@ -498,8 +509,7 @@ function barBlocks({ doc, say }: Teller): readonly string[] {
 
 function gradesAgainstBar({ doc, say }: Teller, strength: FrozenStrength): readonly string[] {
   return GRADED_AXES.map((axis) => {
-    const on = strength[axis];
-    const grade = on.state === "graded" ? on.letter : say(`strength.${on.state}`);
+    const grade = gradeWords(say, strength[axis]);
     const asked = axis === "testimony" ? null : (doc.bar?.[axis] ?? null);
     const name = say(`axis.${axis}`);
     return asked === null
@@ -754,6 +764,14 @@ function legs(teller: Teller, finding: ChainFinding, strength: Strength | null):
   ];
 }
 
+const LOWERED: Readonly<
+  Record<LoweredBy, "source.lowered" | "label.lowered_as_account" | "label.lowered_by_statement">
+> = {
+  source_withheld: "source.lowered",
+  account: "label.lowered_as_account",
+  bias_statement: "label.lowered_by_statement",
+};
+
 function reading(say: Say, axis: Axis, leg: LegReading | undefined): string {
   const name = say(`axis.${axis}`);
   if (leg === undefined) return say("label.grade", { axis: name, grade: say("label.undetermined") });
@@ -763,7 +781,7 @@ function reading(say: Say, axis: Axis, leg: LegReading | undefined): string {
   const beside = [
     // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
     ...(leg.sourceWithheld ? [say("source.marked")] : []),
-    ...leg.loweredBy.map((by) => say(by === "source_withheld" ? "source.lowered" : "label.lowered_by_statement")),
+    ...leg.loweredBy.map((by) => say(LOWERED[by])),
     ...(leg.beneath.length === 0
       ? []
       : [
@@ -975,7 +993,8 @@ function attestation(say: Say, one: Attestation | AttestationByDay): string | It
 }
 
 /** By each document and account of an unnamed source, the legs that support it: those stated to be independent evidence
- *  beside a leg taken from it, in the same finding, that support the claim and count on some axis. */
+ *  beside a leg taken from it, in the same finding, that bear on the claim the same way and count on some axis. Evidence
+ *  for a claim that the source's own words cut against speaks against the source. */
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
 function supportOf(doc: CaseDocument): ReadonlyMap<Sha256Hex, readonly { finding: string; leg: number }[]> {
   const support = new Map<Sha256Hex, { finding: string; leg: number }[]>();
@@ -985,9 +1004,11 @@ function supportOf(doc: CaseDocument): ReadonlyMap<Sha256Hex, readonly { finding
   for (const { key: finding, legs: all } of doc.chain) {
     const read = strengths.ok ? strengths.value.get(finding) : undefined;
     const counts = (place: number): boolean =>
-      all[place]?.role === "supports" && GRADED_AXES.some((axis) => read?.axes[axis].legs[place]?.state === "counted");
+      GRADED_AXES.some((axis) => read?.axes[axis].legs[place]?.state === "counted");
     for (const [place, one] of all.entries()) {
-      const beside = one.facts.independentOf.filter((other) => other !== place && counts(other));
+      const beside = one.facts.independentOf.filter(
+        (other) => other !== place && all[other]?.role === one.role && counts(other),
+      );
       for (const material of materialsOf(lists, one)) {
         if (!isUnnamed(material)) continue;
         const held = support.get(material.sha256) ?? [];
@@ -1024,14 +1045,51 @@ function unnamedLines(
   ];
 }
 
-/** Whether anything outside the team confirms how it obtained a document, and who relied on it where nothing does. */
+/** How faithfully a document's copy was obtained, as the grading method counts it: a withheld source's is said with its
+ *  mark and, where nothing shows it genuine, one lower. */
+// canon:jnt858 — A co-attested Grade B is sufficient to publish
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+function captureGrade(say: Say, version: CaseDocument["method"]["grading"], material: Material): string {
+  if (material.is === "observation" || material.captureGrade === null)
+    return say("capture.grade", { grade: say("label.undetermined") });
+  const leg: LegFacts = {
+    kind: "content",
+    role: "supports",
+    ground: null,
+    hunch: false,
+    own: { capture: [{ kind: "document_capture", letter: material.captureGrade }], connection: [] },
+    testimony: false,
+    inherits: null,
+    credit: null,
+    sourceWithheld: withheldAs(material),
+    independentOf: [],
+    applied: [],
+  };
+  const read = gradeFinding(version, new Map([["it", [leg]]]), "it");
+  const on = read.ok ? read.value.axes.capture.legs[0] : undefined;
+  if (on?.state !== "counted") return say("capture.grade", { grade: material.captureGrade });
+  return [
+    say("capture.grade", { grade: on.letter }),
+    ...(on.sourceWithheld ? [say("source.marked")] : []),
+    ...on.loweredBy.map((by) => say(LOWERED[by])),
+  ].join("; ");
+}
+
+/** What outside the team vouches for its copy of a document, and no more than that shows; and who relied on it where
+ *  nothing does. */
+// canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
+// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
 // canon:jnt858 — A co-attested Grade B is sufficient to publish
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
-function captureLines(say: Say, material: Material): readonly string[] {
+function captureLines(say: Say, version: CaseDocument["method"]["grading"], material: Material): readonly string[] {
   if (material.is === "observation") return [];
-  const { selfAttested } = material;
+  const { selfAttested, attestations } = material;
   return [
-    say(isCoAttested(material) ? "capture.co_attested" : "capture.self_attested_only"),
+    captureGrade(say, version, material),
+    ...(["timestamp", "archive"] as const)
+      .filter((by) => attestations.some((one) => one.by === by))
+      .map((by) => say(`capture.co_attested_${by}`)),
+    ...(isCoAttested(material) ? [] : [say("capture.self_attested_only")]),
     ...(selfAttested === null
       ? []
       : [
@@ -1208,7 +1266,7 @@ function materials({ doc, say }: Teller): readonly Block[] {
       ),
       ...material.attestations.map((one) => attestation(say, one)),
       ...timestampLines(say, material),
-      ...captureLines(say, material),
+      ...captureLines(say, doc.method.grading, material),
       ...releaseLines(say, material),
     ]),
   ]);

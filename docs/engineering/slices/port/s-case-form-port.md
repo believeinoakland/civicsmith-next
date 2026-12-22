@@ -4,7 +4,7 @@
 
 ## What was done
 1. **`slice/case-document`.** A withheld source says why, how they know (`knows`) and, of a document, what shows it to be genuine (`genuine`). A member's word says whether they know the source (`knowsSource`). The page says who vouches, or that nobody does, and which legs support the source, or that nothing does. A document nothing outside the team confirms says which owner relied on it, when and why (`selfAttested`). A file released from a hold says what was found and why it was released, naming nobody (T5). Another team's finding says whether it is shown to be theirs and what was not confirmed. A finding says whether it was concluded under the bias printed. `CheckFault.hour` says what tells the hour.
-2. **`slice/basis` (367 (a)).** A withheld source's document loses a letter unless it is shown genuine; a D stays D and needs no support for that alone; an account is D on testimony, named or not. All are marked "source withheld". Where no member the case names vouches, every letter counts only beside independent evidence, so a relied-on finding is refused. The method's words, the checks and the checker's specification say the same.
+2. **`slice/basis` (367 (a)).** A withheld source's document loses a letter unless it is shown genuine; a D stays D and needs no support for that alone; an account is D on testimony, and by the fixes below on connection, named or not. All are marked "source withheld". Where no member the case names vouches, every letter counts only beside independent evidence, so a relied-on finding is refused. The method's words, the checks and the checker's specification say the same.
 3. **By name is by handle.** In DEC-102 Bob answered "A" to a question that says "'by name' publishes the member's handle, never a legal name"; items 368 and 371 keep it. The comment on `Credit` said the opposite. The reader now refuses a name that is not in a handle's form, and `exportReviewCopy` takes a level and no name.
 4. **A deletion with no court order** was already stated: `deletedBy.ground` is `unlawful_to_hold`, filled by `nextEdition`, on the page and tested. Nothing to add.
 5. **`requiresDeletion`** passes over what an edition only says again of the one before it. That stays withheld.
@@ -32,7 +32,7 @@ Run once at the end, all passing: basis 73, case-document 185, bias 100, publica
 
 ## Decisions, each with its tradeoff
 - **With nobody who knows the source vouching, the material counts as the team's word,** as a tip does. *Tradeoff:* a genuine letter left at the door carries nothing alone.
-- **An account loses no letter on connection either.** *Tradeoff:* the mark alone sets it apart.
+- **An account is a D on connection and has no capture grade** (V5; it was built first as losing no letter). *Tradeoff:* an account that is a needed leg brings the finding's connection to D, so a member who doesn't want that puts it in a set of reasons, or leaves the finding without it.
 - **Support is worked out from the legs, not stated.** So `independentOf` is filled for a withheld source's legs too. *Tradeoff:* evidence that is no leg of the same finding isn't told.
 - **"Self-attested only" means neither a timestamp nor an archive's copy,** and saying it beside either is a fault. *Tradeoff:* where a timestamp holds and an archive's copy failed, the acknowledgment isn't in the case.
 - **A release from a hold gives no date,** which could tell the hour.
@@ -51,4 +51,42 @@ Both stand in `slice/case-preparation`, not in `slice/case-drafts`, so they are 
 - **`slice/export`:** `listExported`, with the code of `slice/registers`.
 
 ## Questions
-None for Bob. Technical, recommendation followed: `mxjzg3` speaks of a Grade B, and a case doesn't say a document's grade apart from its legs. *Recommended and built:* asked of any document a relied-on finding rests on, as `slice/case-preparation` has it.
+None for Bob. Technical, recommendation followed: `mxjzg3` speaks of a Grade B. *Recommended and built:* the acknowledgment is asked of any document a relied-on finding rests on, as `slice/case-preparation` has it. A document's own grade is now stated (V9).
+
+## Fixes
+After the blind check (`s-case-form-verify.md`): 15 fixed, none rejected. Each has a test that fails without it, but for V8 and V14, which are promises in words.
+
+| | | |
+|---|---|---|
+| V1 | fixed | An order naming a field, a document or a finding's text is a ground wherever its words stand, in `previous` too. Only one naming the whole edition, or the whole of its text, still leaves the next edition out. The old case held the fault in place and now asserts the opposite for a field. |
+| V2 | fixed | Evidence supports a source only where it bears on the claim the same way as the source's own leg. |
+| V3 | fixed | A time of day alone is found in how the source knows, why a name is withheld, why the author is undetermined, the self-attested reason and a release's reasons, unless they name another day. |
+| V4 | fixed | A timestamp is said to show that the copy existed by then and nothing of how it was obtained; an archive's copy is said apart; "self-attested only" says what is lacking. |
+| V5 | fixed | In the grading method: an account has no capture grade, and its connection is a D (`4c74gj`: a person's word alone), named or not. `LoweredBy` says so. |
+| V6 | fixed | Both words now say the rule in force. |
+| V7 | fixed | Rule 6, `credit.cover`, the comment on `speakersOf`, and the specification on what `name` is at `cover`. |
+| V8 | fixed | A cover is free text an administrator gave, up to 120 characters, so no form can be asked of it. `Credit` now says that, and `person_without_basis` holds a credit to the member's choice, cover and handle. |
+| V9 | fixed | `Material.captureGrade`, on every page a document is told of, one lower and marked for a withheld source's. `capture_grade_differs` holds a leg's bound to it. |
+| V10 | fixed | The mark goes up: `AxisReading.sourceWithheld`, and `FrozenStrength` states it with each letter, so a finding's grade, a leg on it and another edition's stated strength all carry it. |
+| V11 | fixed | Blank reasons, engine or name in a release are `custody_incomplete`; blank words, reason or name in opened thinking are `metadata_missing`. The release line itself says that a check held the file. |
+| V12 | fixed | `selfAttested` on a document no relied-on finding rests on is a fault. |
+| V13 | fixed | An archived copy that no archive's attestation names is `custody_incomplete`. |
+| V14 | fixed | `ShownGenuine`, `withheld_source_misstated` and the specification say that no check judges independence and only a reader can. |
+| V15 | fixed | The sentence is whole again. |
+
+### Contract changes of the fixes
+| Package | Item | Reason | Contracts that use it |
+|---|---|---|---|
+| `basis` | `FrozenStrength`'s graded form gains `sourceWithheld` | V10 | case-document, case-checker, projects, inquiry, public-read, publication, case-preparation, understanding |
+| `basis` | `AxisReading.sourceWithheld`; `LoweredBy` gains `account` | V10, V5 | inquiry (`LoweredBy`) |
+| `case-document` | `Material.captureGrade`; check `capture_grade_differs` | V9 | case-drafts, case-preparation, publication, public-read, case-checker |
+| `case-document` | `FixedWordKey`: `capture.grade`, `capture.co_attested_timestamp` and `_archive` for `capture.co_attested`; `label.lowered_as_account` | V4, V5, V9 | none |
+| `case-document` | promises widened, no type changed: `custody_incomplete`, `self_attested_undisclosed`, `metadata_missing`, `hour_told`, `person_without_basis`, `Credit`, `ShownGenuine` | V3, V8, V11 to V14 | case-preparation |
+| `publication`, `public-read` | words only: `DeletionGround`; `StrengthShown` | V1, V10 | none |
+
+Type-checked with them: inquiry, projects, understanding, case-drafts, case-preparation, import, export.
+
+### Owed by others, by the fixes
+- **`slice/case-preparation`:** fill `captureGrade` from the record and `selfAttested` only for what a relied-on finding rests on; fill `archivedCopy` only with an attested address; judge credits under `person_without_basis`; add to `OnlyAReader` what is said to show a withheld source's document genuine.
+- **`slice/inquiry`:** its strength as shown says nothing yet of `sourceWithheld` on an axis. Inside the team no source is withheld, so nothing is lost until a case is prepared.
+- **The screens:** wherever a published letter is shown, "source withheld" beside it where `sourceWithheld` is true.

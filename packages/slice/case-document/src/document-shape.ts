@@ -134,7 +134,8 @@ const key: Shape<string> = matching(isFindingKey);
 
 // ---- who ----
 
-// A handle's form as the record keeps one, which no legal name has.
+// A handle's form as the record keeps one, which no legal name has. A cover is whatever an administrator gave, so its form
+// tells nothing.
 // canon:31kwke — Attribution level
 const handle: Shape<string> = matching((name) => /^[a-z0-9][a-z0-9-]{1,40}$/.test(name));
 const credit: Shape<Credit> = tagged<Credit, "level">("level", {
@@ -208,7 +209,7 @@ const role = oneOf<LegRole>({ supports: true, cuts_against: true });
 
 type OnAxis = FrozenStrength[Axis];
 const onAxis: Shape<OnAxis> = tagged<OnAxis, "state">("state", {
-  graded: object({ state: word("graded"), letter }),
+  graded: object({ state: word("graded"), letter, sourceWithheld: flag }),
   unrated: object({ state: word("unrated"), letter: none }),
   undetermined: object({ state: word("undetermined"), letter: none }),
 });
@@ -507,6 +508,8 @@ const documentFields = {
   ...materialFields,
   is: oneOf<Exclude<Material["is"], "observation">>({ document: true, photo: true, member_document: true }),
   releases: list(release),
+  // canon:jnt858 — A co-attested Grade B is sufficient to publish
+  captureGrade: orNull(oneOf<"A" | "B" | "C">({ A: true, B: true, C: true })),
 };
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 // canon:bas156 — Published case

@@ -548,6 +548,24 @@ test("a receipt's id is found anywhere in a case, since its fingerprint and the 
   assert.deepEqual(told(caseOf({ previous: { ...previous, title: `What ${id} told us` } })), []);
 });
 
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("a time of day is found in the words on how the material came and was kept, with no day beside it", () => {
+  const letter = unnamed(LETTER);
+  const { source } = letter;
+  const ways: Readonly<Record<string, (text: string) => Parameters<typeof withLetter>[0]>> = {
+    knows: (words) => ({ source: { ...source, knows: { words } } }),
+    reason: (reason) => ({ source: { ...source, reason } }),
+    author: (basis) => ({ author: { undetermined: true, day: NINTH, basis } }),
+    self_attested: (reason) => ({ attestations: [], selfAttested: { by: ANA, day: NINTH, reason } }),
+    release: (reason) => ({ releases: [{ how: "members", found: [], reasons: ["It is safe", reason] }] }),
+  };
+  for (const [name, on] of Object.entries(ways)) {
+    assert.deepEqual(told(withLetter(on("It was in our hands at 9:40 pm"))), [{ material: LETTER }], name);
+    assert.deepEqual(told(withLetter(on("It was in our hands that evening"))), [], name);
+    assert.deepEqual(told(withLetter(on("They sat in the meeting of April 2, 2024 at 7:00 pm"))), [], name);
+  }
+});
+
 /** A member's account that relays somebody who asked not to be named. */
 const relayed: Extract<Material, { is: "observation"; earlierTimestamp: unknown }> = {
   is: "observation",
@@ -581,7 +599,7 @@ test("an account that relays an unnamed source says so, is a D as any account is
     assert.ok(page.includes(words[said].split("}").at(-1) as string), said);
   assert.ok(page.includes("They hold the key"));
   const { strength } = on({}).findings[0] ?? assert.fail();
-  assert.deepEqual([strength.testimony.letter, strength.connection.letter], ["D", "B"], "nothing is lost");
+  assert.deepEqual([strength.testimony.letter, strength.connection.letter], ["D", "D"], "a person's word alone");
   assert.deepEqual(faultsOf(on({}), "anonymous_uncorroborated"), []);
   // Whoever wrote it down and does not know who spoke, or is not named, leaves nobody a reader could ask.
   const [written] = relayed.attestations;

@@ -44,6 +44,8 @@ type Letter =
       readonly loweredBy: readonly LoweredBy[];
       readonly beneath: readonly { readonly finding: string; readonly leg: number }[];
       readonly needsSupport: boolean;
+      /** Whether what lies beneath the leg rests on a withheld source. */
+      readonly withheldBeneath: boolean;
     }
   | { readonly state: "inert"; readonly why: InertWhy }
   | { readonly state: "undetermined"; readonly why: UndeterminedWhy };
@@ -65,14 +67,28 @@ function weakest(bounds: readonly Bound[]): GradeLetter | "none" | "unknown" {
 // canon:e4bb4x — A leg with no earned grade is inert, and where other legs are graded does not suspend the conclusion
 // canon:z92465 — A leg citing content may claim no more than the weaker of the capture grade and the derivation cap
 function ownLetter(leg: LegFacts, axis: Axis): Letter {
+  // On a leg on a finding a testimony letter refers to nothing.
+  const isAccount = leg.testimony && leg.kind === "content";
   // canon:6dyrxm — Testimony is the lowest grade and no other
-  const letter = axis === "testimony" ? (leg.testimony ? "D" : "none") : weakest(leg.own[axis]);
+  // canon:yps7gc — A grade is on one of three axes: capture, connection and testimony
+  const letter =
+    axis === "testimony"
+      ? leg.testimony
+        ? "D"
+        : "none"
+      : axis === "capture" && isAccount
+        ? "none"
+        : weakest(leg.own[axis]);
   if (letter === "none") return inert("no_grade");
   if (letter === "unknown") return leg.kind === "content" ? inert("not_established") : undetermined("bound_unknown");
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
   const counts = leg.sourceWithheld === "document" ? LOWER[letter] : letter;
-  const loweredBy = counts === letter ? [] : (["source_withheld"] as const);
-  return { state: "counted", letter: counts, loweredBy, beneath: [], needsSupport: false };
+  const loweredBy: LoweredBy[] = counts === letter ? [] : ["source_withheld"];
+  // canon:4c74gj — A connection's grade states how it was established, and nothing else
+  // canon:55n1ah — Grade D rests on a person's word alone
+  const least = isAccount ? "D" : counts;
+  if (least !== counts) loweredBy.push("account");
+  return { state: "counted", letter: least, loweredBy, beneath: [], needsSupport: false, withheldBeneath: false };
 }
 
 /** Step 3 on connection: the leg's own connection beside what lies beneath it. */
@@ -81,7 +97,7 @@ function bounded(beneath: Letter, own: Letter): Letter {
   if (beneath.state !== "counted" || own.state === "inert") return beneath;
   if (own.state === "undetermined") return own;
   // On equal letters the one beneath sets it: nothing the leg says of itself made it weaker.
-  return rank(beneath.letter) > rank(own.letter) ? own : beneath;
+  return rank(beneath.letter) > rank(own.letter) ? { ...own, withheldBeneath: beneath.withheldBeneath } : beneath;
 }
 
 /** Step 4: the statements applied to the leg. */
@@ -216,7 +232,11 @@ function readAxis(legs: LegSet): AxisReading {
   ];
   const parts = [needed, strongest].filter((part) => part !== null && part !== undefined).filter(isGraded);
   const answer = open.length > 0 ? undeterminedAt(open) : (chosen(parts, false) ?? UNRATED);
-  return { ...answer, needed, grounds, legs };
+  const strongestLabel = grounds.find(({ reading }) => reading === strongest)?.label;
+  const readFrom = [...necessary, ...(strongestLabel === undefined ? [] : (labeled.get(strongestLabel) ?? []))];
+  // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
+  const sourceWithheld = isGraded(answer) && readFrom.some((leg) => leg.state === "counted" && leg.sourceWithheld);
+  return { ...answer, needed, grounds, legs, sourceWithheld };
 }
 
 type Axes = Readonly<Record<Axis, AxisReading>>;
@@ -242,7 +262,14 @@ export function strengthReader(
       const frozen = inherits.strength[axis];
       if (frozen.state !== "graded")
         return frozen.state === "unrated" ? inert("beneath_unrated") : undetermined("inherited");
-      return { state: "counted", letter: frozen.letter, loweredBy: [], beneath: [], needsSupport: false };
+      return {
+        state: "counted",
+        letter: frozen.letter,
+        loweredBy: [],
+        beneath: [],
+        needsSupport: false,
+        withheldBeneath: frozen.sourceWithheld,
+      };
     }
     const { finding } = inherits;
     // canon:0fa375 — Derivation through nested inquiries has a depth bound, and reaching it is undetermined
@@ -267,6 +294,7 @@ export function strengthReader(
       loweredBy: [],
       beneath: [{ finding, leg: below.setBy }, ...further],
       needsSupport: false,
+      withheldBeneath: below.sourceWithheld,
     };
   };
 
@@ -306,11 +334,12 @@ export function strengthReader(
         letters.map((on, place): LegReading => {
           const { role, ground, sourceWithheld } = legs[place] as LegFacts;
           // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
-          const at = { leg: place, role, ground, sourceWithheld: sourceWithheld !== null };
           const letter = on[axis];
+          const isMarked = sourceWithheld !== null || (letter.state === "counted" && letter.withheldBeneath);
+          const at = { leg: place, role, ground, sourceWithheld: isMarked };
           if (letter.state !== "counted") return { ...at, ...letter };
           if (letter.needsSupport && supported[place] !== true) return { ...at, state: "inert", why: "uncorroborated" };
-          const { needsSupport: _, ...counted } = letter;
+          const { needsSupport: _, withheldBeneath: __, ...counted } = letter;
           return { ...at, ...counted };
         }),
       ),

@@ -3,7 +3,7 @@
 // version; a check whose name no function answers to does not compile.
 
 import type { Step } from "@civicsmith/found-calc";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
 import {
   type Axis,
   againstBar,
@@ -386,9 +386,10 @@ const inSentences =
 /** Names two sides may share though written apart by case or space. */
 const sameName = (name: string): string => plain(name).toLowerCase();
 
-/** The people whose word a leg is, by the names the document gives them: a member credited by a name, and a writer or
- *  a source that the case lists among the people it names. An office's name is no person's: two documents of one body
- *  may be separate evidence. */
+/** The names the document gives those whose word a leg is: a member's cover or handle, and a writer or a source that
+ *  the case lists among the people it names. Two credits alike are one speaker; that a cover or a handle is one of the
+ *  people named, or that a cover and a handle are one member, it cannot show. An office's name is no person's: two
+ *  documents of one body may be separate evidence. */
 // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
 function speakersOf(doc: CaseDocument, materials: readonly Material[]): ReadonlySet<string> {
   const people = new Set(doc.people.map(({ name }) => sameName(name)));
@@ -428,13 +429,16 @@ function outcomeOf({ subjects, looked, neverLooked, unidentified }: LevelSearche
   return neverLooked === subjects && unidentified === 0 ? "never_looked" : "undetermined";
 }
 
-/** Whether a document says all it must of where it came from: each hop and who made it, who wrote it, its source, and
- *  who vouches for it. A name withheld is said by its reason. */
+/** Whether a document says all it must of where it came from: each hop and who made it, who wrote it, its source, who
+ *  vouches for it, the archive that vouches for a copy it gives, and why its file was released from a hold. A name
+ *  withheld is said by its reason. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 // canon:8v01kw — An undetermined content author is stated, dated and carried into what the public reads
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-function saysWhence({ custody, author, source, attestations, travels }: Material): boolean {
+// canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
+function saysWhence(material: Material): boolean {
+  const { custody, author, source, attestations, travels, archivedCopy } = material;
   const said: string[] = travels.as === "passages_only" ? [travels.citedAs, travels.howToRead] : [];
   for (const { who, did } of custody) {
     if (who === "unrecorded") return false;
@@ -452,7 +456,13 @@ function saysWhence({ custody, author, source, attestations, travels }: Material
     if (one.by === "timestamp") said.push(one.authority);
     if (one.by === "archive") said.push(one.locator);
   }
-  return custody.length > 0 && !said.some(blank);
+  for (const { found, ...how } of material.is === "observation" ? [] : material.releases)
+    said.push(
+      ...found.flatMap(({ engine, name }) => [engine, name]),
+      ...(how.how === "members" ? how.reasons : [how.engine]),
+    );
+  const isArchived = attestations.some((one) => one.by === "archive" && one.locator === archivedCopy);
+  return custody.length > 0 && !said.some(blank) && (archivedCopy === null || isArchived);
 }
 
 // What a person may be named for that the case itself has to show.
@@ -474,9 +484,10 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     reading.doc.findings.flatMap(({ key, strength }) => {
       const read = reading.strengthOf(key);
       if (read === null) return [];
-      return AXES.filter(
-        (axis) => read[axis].state !== strength[axis].state || read[axis].letter !== strength[axis].letter,
-      ).map((axis) => ({ finding: key, axis }));
+      return AXES.filter((axis) => canonicalJson(read[axis]) !== canonicalJson(strength[axis])).map((axis) => ({
+        finding: key,
+        axis,
+      }));
     }),
 
   chain_incomplete: ({ doc, chain, lists, legs }) => [
@@ -814,10 +825,23 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         if (one.is === "observation") return false;
         const { selfAttested: said } = one;
         if (said === null) return relied.has(one) && !isCoAttested(one);
-        return isCoAttested(one) || blank(said.reason) || ("name" in said.by && blank(said.by.name));
+        return (
+          !relied.has(one) || isCoAttested(one) || blank(said.reason) || ("name" in said.by && blank(said.by.name))
+        );
       })
       .map(({ sha256: material }) => ({ material }));
   },
+
+  // canon:jnt858 — A co-attested Grade B is sufficient to publish
+  capture_grade_differs: ({ lists, legs }) =>
+    legs
+      .filter(({ leg }) => {
+        if (!("version" in leg)) return false;
+        const documents = materialsOf(lists, leg).filter((one) => one.is !== "observation");
+        const stated = leg.facts.own.capture.filter(({ kind }) => kind === "document_capture");
+        return documents.length > 0 && stated.some((one) => !documents.some((of) => of.captureGrade === one.letter));
+      })
+      .map((one) => at(one)),
 
   // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
   acceptance_incomplete: ({ legs }) =>
@@ -917,6 +941,12 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...[doc.title, doc.addressed.to, doc.addressed.for, doc.area],
       ...[doc.stakes.team, doc.stakes.matter].flatMap((stake) => (stake === null ? [] : [stake.says])),
       ...doc.actions.map(({ what }) => what),
+      // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
+      ...doc.thinking.flatMap((one) => {
+        if (one.is === "withheld") return [];
+        if (one.is === "question") return [one.text];
+        return [one.text, ...(one.why === null ? [] : [one.why]), ...("name" in one.by ? [one.by.name] : [])];
+      }),
     ].some(blank)
       ? [{}]
       : [],

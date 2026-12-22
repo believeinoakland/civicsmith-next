@@ -138,6 +138,7 @@ export const document = (
     archivedCopy: null,
     attestations: [{ by: "project", at: instant() }],
     selfAttested: confirmed ? null : RELIED_ON,
+    captureGrade: "B",
     releases: [],
     ...over,
   } as Documentary;
@@ -192,6 +193,7 @@ export const unnamed = (
     },
   ],
   selfAttested: null,
+  captureGrade: "B",
   releases: [],
   earlierTimestamp: "left_out",
   ...over,
@@ -467,8 +469,8 @@ export const standard = (over: Partial<CitedStandard> = {}): CitedStandard => ({
   ...over,
 });
 export const graded = (capture: "A" | "B" | "C", connection: "A" | "B" | "C" | "D"): FrozenStrength => ({
-  capture: { state: "graded", letter: capture },
-  connection: { state: "graded", letter: connection },
+  capture: { state: "graded", letter: capture, sourceWithheld: false },
+  connection: { state: "graded", letter: connection, sourceWithheld: false },
   testimony: { state: "unrated", letter: null },
 });
 

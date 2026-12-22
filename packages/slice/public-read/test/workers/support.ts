@@ -281,6 +281,7 @@ export const document = (sha: Sha256Hex, its: string, over: object = {}): Materi
     archivedCopy: null,
     attestations: [{ by: "project", at: PREPARED }],
     selfAttested: { by: { level: "team" }, at: PREPARED, reason: "The page takes no archive" },
+    captureGrade: "B",
     releases: [],
     ...over,
   }) as unknown as Material;
@@ -302,7 +303,7 @@ export const finding = (over: Partial<ChainFinding> = {}): ChainFinding => ({
   ...over,
 });
 
-/** A second finding, whose document was captured less well than the bar asks. */
+/** A second finding, whose words were read from its document less well than the bar asks. */
 export const TWO_FINDINGS: Partial<CaseDocument> = {
   chain: [
     finding(),
@@ -316,7 +317,10 @@ export const TWO_FINDINGS: Partial<CaseDocument> = {
           ...contentLeg(LEASE, LEASE_ID, "Signed for the Port of Oakland."),
           facts: {
             ...legFacts,
-            own: { capture: [{ kind: "document_capture", letter: "C" }], connection: [{ kind: "edge", letter: "B" }] },
+            own: {
+              capture: [...legFacts.own.capture, { kind: "text_derivation", letter: "C" }],
+              connection: [{ kind: "edge", letter: "B" }],
+            },
           },
         } as CaseLeg,
       ],

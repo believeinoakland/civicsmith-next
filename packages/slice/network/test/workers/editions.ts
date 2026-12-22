@@ -156,6 +156,7 @@ const material = (paper: Id<string>, at: string): Material =>
     archivedCopy: null,
     attestations: [{ by: "project", at }],
     selfAttested: { by: { level: "team" }, at, reason: "The page takes no archive" },
+    captureGrade: "B",
     releases: [],
   }) as unknown as Material;
 

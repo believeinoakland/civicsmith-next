@@ -152,6 +152,19 @@ test("it names every publication check, every departure of a manifest, and every
   assert.deepEqual(untold, []);
 });
 
+// canon:31kwke — Attribution level
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+// canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+test("it says what a credit's name is at each level, which legs support a source not named, and where every fact of a leg is taken from", () => {
+  for (const words of [
+    "At `cover` the name is the member's cover",
+    "At `name` it is the handle",
+    "has the same `role` as that leg and counts on some axis",
+    "from the documents it rests on; and what it inherits, from the finding or the edition it rests on. Of a source not named only",
+  ])
+    assert.ok(says(words), words);
+});
+
 test("its digests and statements, followed by hand, are those of a real case", async () => {
   const doc = caseOf();
   const { manifest, files } = await pack(doc);

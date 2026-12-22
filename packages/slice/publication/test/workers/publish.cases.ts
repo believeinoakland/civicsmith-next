@@ -499,7 +499,7 @@ export const Cases = casesObject({
               is: "photo",
               travels: { as: "photo_copy", copy, pixels: sha256("pixels"), covered: true },
             }),
-            document(memo, "INFO-2026-0004-memo", { travels: { as: "fingerprint" } }),
+            document(memo, "INFO-2026-0004-memo", { travels: { as: "fingerprint" }, selfAttested: null }),
           ],
         },
         [{ key: "lease" }, { key: "dredging", role: "supporting" }],
@@ -557,6 +557,7 @@ export const Cases = casesObject({
               genuine: null,
               receipts: [{ fingerprint: sha256("a receipt"), day: "2026-12-18" }],
             },
+            captureGrade: "B",
             selfAttested: null,
             origin: null,
             attestations: [

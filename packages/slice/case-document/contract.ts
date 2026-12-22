@@ -21,7 +21,16 @@ import type {
 import type { DateTime, Office, Weekday } from "@civicsmith/found-civil-time";
 import type { ContentAddress, EnvelopeItem, Extent } from "@civicsmith/found-passages";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
-import type { Branded, Id, Instant, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
+import type {
+  Branded,
+  GradeLetter,
+  Id,
+  Instant,
+  JsonValue,
+  Outcome,
+  Sha256Hex,
+  TeamSlug,
+} from "@civicsmith/kernel-grammar";
 import type {
   AppliedStatement,
   Axis,
@@ -129,8 +138,10 @@ export const dayOf: (at: Instant) => CaseDay = dayOfImpl;
 // ---- who, and what is withheld ----
 
 /** Who did something, as the case may show it: at the first two levels no member is named; at `cover`, their cover, as
- *  the team's roster has it; at `name`, their handle, as the record has it. It is never a legal name, nor one typed for
- *  the case: a name that is not of a handle's form is refused as malformed. */
+ *  the team's roster has it; at `name`, their handle, as the record has it. Neither is typed for the case, and a handle
+ *  is never a legal name: at `name`, one that is not of a handle's form is refused as malformed. A cover is whatever
+ *  words an administrator gave, so nothing in the case can tell that it is one: that, and that the member chose the
+ *  level, `person_without_basis` judges. */
 // canon:31kwke — Attribution level
 // canon:t9bwdt — The record shows handles
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
@@ -169,7 +180,8 @@ export type RelayedSource = WithheldSource & { readonly knows: HowTheyKnow };
 
 /** What shows, independently of the source and of the team, that a withheld source's document is genuine: the office
  *  that issued it, a copy from a public source, or something else; which one, by name or address; and how it shows it.
- *  That the document looks right, or that whoever handed it over says so, shows nothing. */
+ *  That the document looks right, or that whoever handed it over says so, shows nothing. No check can judge whether what
+ *  is said here is independent of both: the publisher reads it before signing, and every reader of the case after. */
 // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
 export type ShownGenuine = {
   readonly by: "issuer" | "public_copy" | "other";
@@ -715,7 +727,7 @@ export type ContentAuthorByDay =
   | WithheldSource
   | { readonly undetermined: true; readonly day: CaseDay; readonly basis: string };
 
-/** That nothing outside the team confirms how it obtained its copy of a document, and that an owner relies on it all the
+/** That neither a timestamp nor a public archive vouches for the team's copy of a document, and that an owner relies on it all the
  *  same: who, credited as they chose, when and why. The page marks the document "self-attested only". Of a withheld
  *  source's document it states the day alone. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
@@ -740,8 +752,11 @@ export type ReleasedFromHold = {
  *  its archived copy's. A withheld source has neither, but its receipts, and its document states every when by the day,
  *  and what is said of an earlier timestamp. It is a photo or a document a member supplied, since what this team's copy
  *  fetched has the site for its source: so its file travels only as a copy, without the dates inside the original.
- *  Every document states whether it is self-attested only, `null` where something outside the team confirms its capture
- *  or no relied-on finding rests on it; and every release of its file from a hold.
+ *  Every document states its capture grade, how faithfully its copy was obtained, by the record's own letter whoever its
+ *  source is, `null` where the record cannot tell it; the page says what it counts for, one lower for a withheld source's
+ *  not shown to be genuine. It states whether it is self-attested only, `null` where a timestamp or an archive vouches for
+ *  the copy or no relied-on finding rests on it; and every release of its file from a hold. An archived copy given by its
+ *  address is one that an archive's attestation names.
  *  An observation is a member's own account: the first to vouch for it is the member who wrote it, credited as they
  *  chose, and it has no other author. Its `source` is `null`, or withheld where the account relays somebody who asked not
  *  to be named, with why and how they know; it then states when, and of an earlier timestamp, as a withheld source's
@@ -775,6 +790,7 @@ export type Material = {
       readonly origin: string | null;
       readonly archivedCopy: string | null;
       readonly attestations: readonly Attestation[];
+      readonly captureGrade: Exclude<GradeLetter, "D"> | null;
       readonly selfAttested: SelfAttested | null;
       readonly releases: readonly ReleasedFromHold[];
     }
@@ -786,6 +802,7 @@ export type Material = {
       readonly origin: null;
       readonly archivedCopy: null;
       readonly attestations: readonly AttestationByDay[];
+      readonly captureGrade: Exclude<GradeLetter, "D"> | null;
       readonly selfAttested: ByDay<SelfAttested> | null;
       readonly releases: readonly ReleasedFromHold[];
       readonly earlierTimestamp: EarlierTimestamp;
@@ -1757,7 +1774,9 @@ export type DocumentCheck =
   | "calculation_incomplete"
   /** A capture states no custody, or who made a hop of it is not recorded; or a name, a reason for withholding one,
    *  what a hop did, the basis on which its author is undetermined, or where its source is already public is left
-   *  blank, or how a standard's text not included is cited or read. A name withheld, with its reason, is recorded. */
+   *  blank, or how a standard's text not included is cited or read; or, of a release from a hold, a reason, an engine or
+   *  its name for what it found; or an archived copy is given that no archive's attestation names. A name withheld, with
+   *  its reason, is recorded. */
   // canon:8v01kw — An undetermined content author is stated, dated and carried into what the public reads
   // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
   // canon:b89akp — The fence sits on the provenance chain, and every hop names who
@@ -1770,9 +1789,12 @@ export type DocumentCheck =
   | "withheld_source_unexplained"
   /** A document that a relied-on finding rests on has no timestamp and no archive's copy vouching for it, and it is not
    *  said that an owner relies on it all the same, or the reason or their name is blank; or that is said of one that has
-   *  either. */
+   *  either, or that no relied-on finding rests on. */
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   | "self_attested_undisclosed"
+  /** A leg on content states another letter for how its document was captured than the document itself does. */
+  // canon:jnt858 — A co-attested Grade B is sufficient to publish
+  | "capture_grade_differs"
   /** Another team's finding a leg rests on recreated only in part, and nothing is said to have been missing; or the reason
    *  it was accepted for, or one of the things missing, not confirmed or still open, is blank. */
   // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
@@ -1794,7 +1816,9 @@ export type DocumentCheck =
    *    project's record, and with neither by its custody or whoever vouches for it; or on a later day it came in again,
    *    but for the day right after another, where it may be the one asked once that other had ended;
    *  - in what the case says of the material, its title and a member's signed account of it included, such a day with a
-   *    time of day beside it, or a time of day in what a hop did;
+   *    time of day beside it; a time of day in what a hop did; or one, where no day but another is named, in how the
+   *    source knows, why a name is withheld, why its author is undetermined, why it was relied on though self-attested, or
+   *    why it was released from a hold;
    *  - in the team's own words of what it did and chose, such a day with a time of day beside it, or a time of day where
    *    the thing told of is itself dated within a day of one: its own acts, what came of a search, what a hop of other
    *    material did, a comment, an exclusion, a stake, a tie, a reason, a set of reasons' statement, what is disclosed of
@@ -1839,8 +1863,8 @@ export type DocumentCheck =
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
   | "reference_unlisted"
-  /** The title, whom the case is addressed to and for what, the area of government, the words of a stake declared, or
-   *  what an outward act was is empty. */
+  /** The title, whom the case is addressed to and for what, the area of government, the words of a stake declared, what
+   *  an outward act was, or the words, a reason stated or a name in what is opened of the project's thinking is empty. */
   // canon:2cw2bn — Every published work product carries the standard metadata
   // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
   | "metadata_missing"
@@ -1896,7 +1920,8 @@ export type RecordCheck =
   // canon:yt47r5 — A detail about a source is shown only by consent or if already public
   | "source_not_consented"
   /** What the case states of a source it withholds is not what the record holds: how they know, which member knows them,
-   *  or what shows their document to be genuine. */
+   *  or what shows their document to be genuine. That what shows it is independent of the source and of the team is not
+   *  judged here nor by any check, and only a reader can: the publisher is shown it before signing. */
   // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
   // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
   | "withheld_source_misstated"
@@ -1907,7 +1932,10 @@ export type RecordCheck =
   /** A withdrawal that names a source of the case waits in the inbox. */
   // canon:jp8djv — A withdrawal waiting in the inbox holds publication
   | "withdrawal_waiting"
-  /** Someone the case names, anywhere in it, has no recorded basis. */
+  /** Someone the case names, anywhere in it, has no recorded basis; or a member is credited at another level than the one
+   *  they chose for this case, or by anything but their cover or their handle at the levels that name them. */
+  // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
+  // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   // canon:0pq0q9 — The check covers every place a case names someone
   | "person_without_basis"
@@ -2399,6 +2427,7 @@ export type FixedLabel =
   | "level"
   | "look"
   | "looks"
+  | "lowered_as_account"
   | "lowered_by_statement"
   | "method_note"
   | "method_note_limitations"
@@ -2629,7 +2658,9 @@ export type FixedWordKey =
   | "source.genuine_not_shown"
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   // canon:jnt858 — A co-attested Grade B is sufficient to publish
-  | "capture.co_attested"
+  | "capture.grade"
+  | "capture.co_attested_timestamp"
+  | "capture.co_attested_archive"
   | "capture.self_attested_only"
   | "capture.self_attested_relied_on"
   // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
