@@ -10,7 +10,7 @@
 
 ## Tests
 
-All pass: `slice/looks` 103, `slice/export` 88, `slice/restore` 40, `tool/team-copy` 16. In `slice/export` 86 passed on the full run; two failed for the tests' own figures (one more op to set aside; an instant that was the end itself), and their two files were run again. Every package that depends on `slice/looks` type-checks; Biome is clean.
+All pass: `slice/looks` 103, `slice/export` 88, `slice/restore` 40, `tool/team-copy` 16. In `slice/export` two cases failed on the full run for the tests' own figures (one more op to set aside; an instant that was the end itself), and their two files were run again. Every package that depends on `slice/looks` type-checks; Biome is clean.
 
 - **The old code** left every lead out, so there was nothing to port: kept 0, dropped 0.
 - **Added 11:** 5 in `looks` (`leaving.cases.ts`), 5 in `export` (`left-out.cases.ts`), 1 for an event put off. **Assertions changed:** which tables never leave; two lists of markers, each now with the second row's; what the program prints; a manifest without `leftOut` is malformed.
