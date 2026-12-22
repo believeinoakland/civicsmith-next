@@ -124,9 +124,10 @@ export const ATTEMPT_COUNTS = table("attempt_counts", "never", ["kind", "hour", 
   sql`CREATE INDEX ${t}_by_hour ON ${t} (hour)`,
 ]);
 
-/** Counts of the tally whose country waits, an hour at most, for whether anybody gets into the account: which count,
- *  its country (`NULL` for none said), and the account's keyed digest (that of no name for an attempt that named
- *  none). */
+/** Counts of the tally whose country waits an hour for whether anybody gets into the account: which count, its country
+ *  (`NULL` for none said, or taken away as somebody got in), and the account's keyed digest (that of no name for an
+ *  attempt that named none). A row goes with the first count, renewal of a session or run of `attemptsWaiting` after its
+ *  hour. */
 // canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
 export const ATTEMPT_PLACES = table("attempt_places", "never", ["place"], (t) => [
   sql`CREATE TABLE ${t} (place TEXT PRIMARY KEY, kind TEXT NOT NULL, hour INTEGER NOT NULL, country TEXT,

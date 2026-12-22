@@ -2,12 +2,13 @@
 // audit's check that each registered capture's bytes are held, and the check that a published capture states its
 // route and authority. Each reads provenance's own tables through its handle.
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import type { AuditCheckSpec, CheckReader, CheckSpec, CheckSubject } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CaptureUnstated, Provenance } from "../contract.ts";
-import { Kernel, rows } from "./kernel.ts";
+import { Kernel, openNow, rows, seenBy, visible } from "./kernel.ts";
 import { lastListing, lastParts } from "./register.ts";
-import { text } from "./rows.ts";
+import { projectOf, text } from "./rows.ts";
 import { GIVERS, RECEIPTS, REGISTER } from "./tables.ts";
 
 type Judged<C extends string> = {
@@ -35,7 +36,7 @@ function openHome(homes: readonly Row[], read: CheckReader): "held" | "unresolve
  *  limited to projects, whose member it cannot know: `registerBytes` judges those, and a refusal here would tell of
  *  them. What is open is seen by every caller, so the check is fed the same input at the gate, under the writer's
  *  sight, and at the audit. */
-// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
@@ -99,25 +100,30 @@ export function bytesCheck(kernel: Kernel): AuditCheckSpec<"capture_absent" | "c
   };
 }
 
-/** What a capture's publication would leave unstated, or `null` when provenance holds nothing of those bytes: none when
- *  the record of one of its homes states it all, else all that theirs leave unstated. Homes registered open to the team
- *  are read alone where there is one. */
+/** What a capture's publication would leave unstated, given which of its homes' rows are open to the team now and which
+ *  may be read where none is: `null` when there is neither. One open home whose record states it all is enough; the
+ *  others must each state it. Else it is all that theirs leave unstated. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
-// canon:m3nb22 — A count is a disclosure
-function unstated(kernel: Kernel, capture: Sha256Hex): readonly CaptureUnstated[] | null {
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+function unstated(
+  kernel: Kernel,
+  capture: Sha256Hex,
+  isOpen: (row: Row) => boolean,
+  mayRead: (row: Row) => boolean,
+): readonly CaptureUnstated[] | null {
   const receipts = rows(
     kernel,
     sql`SELECT r.document AS document, r.project AS project, r.restricted_to AS restricted_to, r.hops AS hops, r.authority AS authority, g.name AS giver FROM ${RECEIPTS} AS r LEFT JOIN ${GIVERS} AS g ON g.seq = r.seq WHERE r.capture = ${capture}`,
   );
   const homes = rows(kernel, sql`SELECT document, project, restricted_to FROM ${REGISTER} WHERE capture = ${capture}`);
   const all = [...homes, ...receipts];
-  const open = all.filter((row) => row.project === null && row.restricted_to === null);
-  const documents = new Set((open.length > 0 ? open : all).map((row) => row.document));
+  const open = all.filter(isOpen);
+  const documents = new Set((open.length > 0 ? open : all.filter(mayRead)).map((row) => row.document));
   if (documents.size === 0) return null;
   const left = new Set<CaptureUnstated>();
   for (const document of documents) {
     const found = unstatedOf(receipts.filter((row) => row.document === document));
-    if (found.length === 0) return [];
+    if (found.length === 0 && open.length > 0) return [];
     for (const code of found) left.add(code);
   }
   return CODES.filter((code) => left.has(code));
@@ -136,12 +142,23 @@ function unstatedOf(receipts: readonly Row[]): readonly CaptureUnstated[] {
   return found;
 }
 
-export function captureUnstated(provenance: Provenance, capture: Sha256Hex): readonly CaptureUnstated[] | null {
-  return unstated(Kernel.of(provenance), capture);
+export function captureUnstated(
+  provenance: Provenance,
+  ctx: CallContext,
+  capture: Sha256Hex,
+): readonly CaptureUnstated[] | null {
+  const kernel = Kernel.of(provenance);
+  const seen = seenBy(kernel, ctx);
+  return unstated(
+    kernel,
+    capture,
+    (row) => openNow(kernel, ctx, row),
+    (row) => visible(ctx.sight, projectOf(row)) && seen(row),
+  );
 }
 
 /** The check of a published bundle, over each file whose bytes provenance holds as a capture (registered, or with a
- *  receipt): what it reads is in the corpus. */
+ *  receipt): what it reads is in the corpus. It knows no caller, so where no home is open it reads every limited one. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
 export function publishedCheck(kernel: Kernel): CheckSpec<CaptureUnstated> {
   return {
@@ -151,12 +168,16 @@ export function publishedCheck(kernel: Kernel): CheckSpec<CaptureUnstated> {
     scopes: ["published"],
     readsAcross: ["corpus"],
     codes: CODES,
-    judge: (subject) =>
-      subject.files.flatMap((file) =>
-        (unstated(kernel, file.sha256) ?? []).map(
+    judge: (subject, read) => {
+      const isOpen = (row: Row): boolean =>
+        row.project === null &&
+        (row.restricted_to === null || read(text(row, "document") as CheckSubject["id"])?.restrictedTo === null);
+      return subject.files.flatMap((file) =>
+        (unstated(kernel, file.sha256, isOpen, () => true) ?? []).map(
           (code): Judged<CaptureUnstated> => ({ code, severity: "error", path: file.path }),
         ),
-      ),
+      );
+    },
   };
 }
 

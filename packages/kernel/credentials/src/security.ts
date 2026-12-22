@@ -78,11 +78,17 @@ class Tally {
     return total > UNUSUAL_TIMES * (this.usual(hour).total || 1);
   }
 
-  // Whether the level of the day ending with the hour is high: attempts are above the usual then, or one got through
-  // that day.
+  /** Whether attempts are above the usual as the hour goes on: in it, or in the one before it. */
+  goesOn(hour: number): boolean {
+    return this.unusual(hour) || this.unusual(hour - 1);
+  }
+
+  // Whether the level of the day ending with the hour is high: attempts are above the usual then or in the hour before,
+  // or one got through that day.
+  // canon:a2kr29 — When the team's security level becomes high, administrators are told once, as Noticed
   high(hour: number): boolean {
     for (let back = 0; back < 24; back++) if (this.at(hour - back).through > 0) return true;
-    return this.unusual(hour);
+    return this.goesOn(hour);
   }
 }
 

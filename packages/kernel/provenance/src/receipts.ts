@@ -15,6 +15,7 @@ import type {
   ContainerUnregistered,
   DocumentUnknown,
   EvidenceClass,
+  Fetch,
   Observation,
   ObservationMalformed,
   ParentRestricted,
@@ -79,10 +80,13 @@ function within(document: DocumentSight, container: DocumentSight): boolean {
   return seers?.every((project) => allowed.includes(project)) ?? false;
 }
 
+// Whether a part served with either of two fetches made for one member would be recorded alike.
+const madeAlike = (one: Fetch, other: Fetch): boolean =>
+  one.signedInAs === other.signedInAs && canonicalJson(one.directedBy) === canonicalJson(other.directedBy);
+
 /** What an observation names that the capture was made from, checked, with its chain read from its receipts at the
  *  document named: of a container, a fetched receipt before one that was not, then the one inside the fewest
- *  containers, then the oldest; of a page, the oldest of a fetch from its source or an archive. An original is only
- *  checked. */
+ *  containers, then the oldest; of a page, that of the arrival named. An original is only checked. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:xqn32w — An uploaded archive is opened as a fetched one is, and its files take the upload's received grade
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
@@ -110,14 +114,21 @@ function parentOf(
   if (observed.route === "with_page") {
     const document = observed.pageDocument;
     const outer = documentProject(kernel, ctx, document);
-    for (const { fetch, receipt } of receiptsAtHome(kernel, own, ctx, observed.page, document)) {
+    const { by, at } = observed.pageArrival;
+    const arrivals = receiptsAtHome(kernel, own, ctx, observed.page, document).flatMap(({ fetch, receipt }) => {
       const { route } = receipt;
-      if (outer === null || fetch === null || (route !== "direct" && route !== "archive")) continue;
-      if (!within(seen, outer)) return refuse("parent_restricted");
-      if ((route === "archive") !== (observed.archivedAt !== null)) return refuse("observation_malformed");
-      return accept({ page: { through: route, fetch } });
-    }
-    return refuse("parent_unregistered");
+      if (fetch === null || (route !== "direct" && route !== "archive")) return [];
+      return fetch.onBehalfOf === by && receipt.at === at ? [{ through: route, fetch }] : [];
+    });
+    if (outer === null || arrivals.length === 0) return refuse("parent_unregistered");
+    if (!within(seen, outer)) return refuse("parent_restricted");
+    const [served, ...others] = arrivals.filter(
+      ({ through }) => (through === "archive") === (observed.archivedAt !== null),
+    );
+    if (served === undefined) return refuse("observation_malformed");
+    return others.every((other) => madeAlike(served.fetch, other.fetch))
+      ? accept({ page: served })
+      : refuse("parent_unregistered");
   }
   if (observed.route === "redacted") {
     if (observed.original === capture) return refuse("observation_malformed");
@@ -139,7 +150,7 @@ function receiptSeen(kernel: Kernel, ctx: CallContext): (held: Pick<HeldReceipt,
 // canon:q9dbj2 — A capture whose authority is undetermined creates a task automatically, at the moment of capture, through a queue
 // canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
 // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
-// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
 export function recordReceipt(
   provenance: Provenance,

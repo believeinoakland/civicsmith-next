@@ -2,7 +2,7 @@
 // row and answers from it alone, `null` for one it cannot read.
 import { parseSha256, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type OwnerReadings, type Row, type RowNames, SAYS_NOTHING, type TableReading } from "@civicsmith/kernel-store";
-import { DETERMINATIONS, PACKAGE_NAME, PARTS, RAISED, RECEIPTS, REGISTER } from "./tables.ts";
+import { DETERMINATIONS, DIRECTIONS, PACKAGE_NAME, PARTS, RAISED, RECEIPTS, REGISTER } from "./tables.ts";
 
 const names = (said: Partial<RowNames>): RowNames => ({
   names: [],
@@ -59,6 +59,7 @@ export const PROVENANCE_READINGS: OwnerReadings = Object.freeze({
     [REGISTER.name]: REGISTER_READING,
     [PARTS.name]: PARTS_READING,
     [RECEIPTS.name]: SAYS_NOTHING,
+    [DIRECTIONS.name]: SAYS_NOTHING,
     [DETERMINATIONS.name]: SAYS_NOTHING,
     [RAISED.name]: SAYS_NOTHING,
   }),

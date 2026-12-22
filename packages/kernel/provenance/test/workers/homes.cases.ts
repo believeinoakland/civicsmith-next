@@ -8,6 +8,7 @@ import {
   auditPage,
   deleteBundle,
   promote,
+  readBundle,
   registerProjectReader,
   registerReleaseJudge,
   releaseRestriction,
@@ -39,6 +40,7 @@ import {
   inline,
   inTx,
   large,
+  receive,
   refusedWith,
   uploaded,
   value,
@@ -78,7 +80,7 @@ const withProjects = async (s: DurableObjectState) => {
 
 export const Cases = casesObject({
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  // canon:jar177 — The register is keyed by the bytes, and a capture has one home
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
   "the same bytes have a home for each sight and, where limited, each member, and none is told of to who may not see it":
     async (s) => {
       const w = await withProjects(s);
@@ -131,6 +133,59 @@ export const Cases = casesObject({
     );
     assert.deepEqual(live, { registered: "revision" });
   },
+
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+  "a home opened to the team and deleted since still refuses a second open one": async (s) => {
+    const w = await withProjects(s);
+    const secret = limited(w, "ann", "a giver");
+    open(w, secret.document);
+    const { version } = value(readBundle(w.intake, w.ctx.ann, secret.document));
+    value(
+      inTx(w.intakeStore, (tx) =>
+        deleteBundle(w.intake, tx, w.ctx.ann, { bundle: secret.document, base: version, reason: "Not ours." }),
+      ),
+    );
+    assert.deepEqual(again(w, w.ctx.bo), { ok: false, code: "home_held" });
+    assert.deepEqual(value(again(w, w.ctx.ann, [ANNS])), { registered: "home" }, "a limited one is of another sight");
+  },
+
+  // canon:r6x1v0 — A capture may be published only with its route and authority stated
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+  "what the team may publish is judged by the homes open to it now, and no limited home's receipt stands in for theirs":
+    async (s) => {
+      const w = await withProjects(s);
+      const publish = () => {
+        const outcome = inTx(w.editionsStore, (tx) =>
+          promote(w.editions, tx, w.ctx.ann, {
+            target: { create: "edition" as ObjectTypeName, year: 2026, slug: null },
+            writer: { writer: "authored" },
+            files: [inline("bundle.md", documentOf("edition")), large("a.pdf", PACKET)],
+            resolves: [],
+          }),
+        );
+        return outcome.ok ? [] : (outcome.findings ?? []).map((found) => found.code);
+      };
+      const unstated = (ctx = w.ctx.ann) => captureUnstated(w.provenance, ctx, PACKET);
+      const bare = value(
+        inTx(w.intakeStore, (tx) => {
+          const made = createDocument(w, tx, [], w.ctx.ann, [ANNS]);
+          const registered = registerBytes(w.provenance, tx, w.ctx.ann, PACKET, made.bundle, []);
+          return registered.ok ? { ok: true as const, value: made.bundle } : registered;
+        }),
+      );
+      assert.deepEqual([unstated(), unstated(w.ctx.bo)], [["route_unrecorded"], null], "to Bo there is none");
+      limited(w, "bo", "a source in confidence");
+      assert.deepEqual(
+        [unstated(), publish()],
+        [["route_unrecorded"], ["route_unrecorded"]],
+        "each limited one counts",
+      );
+      open(w, bare);
+      for (const ctx of [w.ctx.ann, w.ctx.bo]) assert.deepEqual(unstated(ctx), ["route_unrecorded"]);
+      assert.deepEqual(publish(), ["route_unrecorded"]);
+      value(receive(w, PACKET, bare, uploaded()));
+      assert.deepEqual([unstated(w.ctx.bo), publish()], [[], []]);
+    },
 
   // canon:ep3cxn — Registering held bytes under a second document is refused by name
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -206,7 +261,7 @@ export const Cases = casesObject({
           return registerBytes(w.provenance, tx, w.ctx.ann, PACKET, made.bundle, []);
         }),
       );
-      assert.deepEqual(captureUnstated(w.provenance, PACKET), [], "the limited home has no receipt, unsaid");
+      assert.deepEqual(captureUnstated(w.provenance, w.ctx.bo, PACKET), [], "the limited home has no receipt, unsaid");
       const secret = limited(w, "bo", "a source in confidence");
       const weight = value(weightOf(w.provenance, w.ctx.ann, PACKET, []));
       assert.equal(weight.sourceAuthority.status, "determined");

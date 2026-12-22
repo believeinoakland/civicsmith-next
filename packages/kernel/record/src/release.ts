@@ -95,7 +95,7 @@ export function releaseRestriction(
   add(reach, RELEASES, {
     bundle: release.bundle,
     project: reach.project,
-    owner_of: ownerOf,
+    owner_of: ownerOf ?? "",
     by_actor: ctx.caller,
     at,
     reason: release.reason,

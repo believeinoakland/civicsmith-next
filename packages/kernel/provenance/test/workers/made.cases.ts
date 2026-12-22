@@ -24,6 +24,7 @@ import {
   direct,
   id,
   inTx,
+  receive,
   refusedWith,
   uploaded,
   value,
@@ -39,6 +40,7 @@ const partOf = (page: Captured, facts: Partial<ServedWithPage> = {}): ServedWith
   route: "with_page",
   page: page.receipt.capture,
   pageDocument: page.document,
+  pageArrival: { by: page.receipt.fetch?.onBehalfOf ?? actor("ann"), at: page.receipt.at },
   locator: { locator: "address", address: IMAGE },
   retrievedFrom: IMAGE,
   servedBy: "clerk.example.gov",
@@ -84,7 +86,7 @@ export const Cases = casesObject({
     assert.deepEqual(receipt.fetch, {
       retrievedFrom: IMAGE,
       onBehalfOf: "ann",
-      directedBy: { directed: "withheld" },
+      directedBy: { directed: "withheld", under: "standing_intent" },
       signedInAs: null,
     });
     assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("map"))[0]?.fetch?.directedBy, directedBy);
@@ -135,6 +137,43 @@ export const Cases = casesObject({
       assert.equal(authority.status, "undetermined");
       refusedWith(file(w, "logo", { ...part, archivedAt: null }), "observation_malformed");
     },
+
+  // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+  // canon:drdgpk — Supply your own source login so a refused capture can succeed
+  "a part of a page fetched more than once has the fetch it was served with, and none is guessed where two fit": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const bytes = digest("page");
+    const from = direct(PAGE);
+    if (from.route !== "direct") assert.fail("a direct fetch");
+    const archivedAt = "2024-03-01T12:00:00Z" as Instant;
+    const page = capture(w, bytes, {
+      route: "archive",
+      locator: from.locator,
+      fetch: { ...from.fetch, retrievedFrom: `https://web.archive.org/web/2024/${PAGE}` },
+      archive: "web.archive.org",
+      archivedAt,
+    });
+    w.clock.advance(1000);
+    const signedIn = direct(PAGE, undefined, { onBehalfOf: actor("bo"), signedInAs: "member" });
+    const later = { ...page, receipt: value(receive(w, bytes, page.document, signedIn, w.ctx.bo)) };
+    const fetched = value(file(w, "map", partOf(later))).fetch;
+    assert.deepEqual([fetched?.onBehalfOf, fetched?.signedInAs], ["bo", "member"], "the later fetch, and direct");
+    const replayed = value(file(w, "logo", partOf(page, { servedBy: "web.archive.org", archivedAt })));
+    assert.deepEqual([replayed.fetch?.onBehalfOf, replayed.fetch?.signedInAs], ["ann", null]);
+    refusedWith(file(w, "seal", partOf(page)), "observation_malformed", "an archive served that arrival");
+    for (const pageArrival of [
+      { by: actor("ann"), at: later.receipt.at },
+      { by: actor("bo"), at: page.receipt.at },
+    ])
+      refusedWith(file(w, "seal", partOf(page, { pageArrival })), "parent_unregistered", "no such arrival");
+    value(receive(w, bytes, page.document, signedIn, w.ctx.bo));
+    assert.equal(file(w, "seal", partOf(later)).ok, true, "two at one instant, made alike");
+    const open = direct(PAGE, undefined, { onBehalfOf: actor("bo") });
+    value(receive(w, bytes, page.document, open, w.ctx.bo));
+    refusedWith(file(w, "crest", partOf(later)), "parent_unregistered", "signed in or not cannot be told");
+  },
 
   // canon:wtjztg — The evidence stays shared, with named exceptions
   "a page's part is refused where its page was not fetched, is not the document's, or is seen by fewer": async (s) => {

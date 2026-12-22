@@ -48,7 +48,8 @@ export const Cases = casesObject({
 
   // canon:xvmk0h — A source's records are exempt from purge and never leak
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-  "no row that leaves holds a giver, custody notes, a member's attestation or a directing act, and each receipt still reads whole":
+  // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
+  "no row that leaves holds a giver, custody notes or a member's attestation, a directing act leaves for administrators only, and each receipt still reads whole":
     async (s) => {
       const w = await world(s);
       value(registerActReader(w.provenance, "sweep", () => true));
@@ -76,7 +77,19 @@ export const Cases = casesObject({
           direct(undefined, undefined, { directedBy: { directed: "act", kind: "sweep", act: id("SWP-2026-0001") } }),
         ),
       ];
-      const leaving = JSON.stringify(Object.keys(PROVENANCE_READINGS.tables).map((table) => rowsOf(exporter, table)));
+      const guarded = exportTables(exporter, "corpus")
+        .filter((one) => one.owner === PROVENANCE_READINGS.owner && one.exportClass === "administrators_only")
+        .map((one) => String(one.table));
+      assert.deepEqual(guarded, ["directions"]);
+      assert.deepEqual(
+        rowsOf(exporter, "directions").map((row) => [row.kind, row.act]),
+        [["sweep", "SWP-2026-0001"]],
+      );
+      const leaving = JSON.stringify(
+        Object.keys(PROVENANCE_READINGS.tables)
+          .filter((table) => !guarded.includes(table))
+          .map((table) => rowsOf(exporter, table)),
+      );
       for (const word of [
         "Dana Ortiz",
         "council meeting",
@@ -89,7 +102,13 @@ export const Cases = casesObject({
       ]) {
         assert.ok(!leaving.includes(word), word);
       }
-      for (const told of ["stated", "unnamed_sender", "member_attestation", 'directed\\":\\"withheld'])
+      for (const told of [
+        "stated",
+        "unnamed_sender",
+        "member_attestation",
+        'directed\\":\\"withheld',
+        "standing_intent",
+      ])
         assert.ok(leaving.includes(told), told);
       for (const { receipt } of held) {
         assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, receipt.capture), [receipt]);

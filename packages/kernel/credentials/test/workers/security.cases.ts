@@ -17,6 +17,7 @@ import {
   type AttemptKind,
   attemptCounter,
   attemptFigures,
+  attemptsWaiting,
   CREDENTIALS_PACKAGE,
   changePassword,
   issueRecoveryCodes,
@@ -174,6 +175,58 @@ export const Cases = casesObject({
       );
       assert.deepEqual(placed(picture), [{ RU: 11 }, 12], "Bo's attempts, once their hour passed, and none of Ann's");
     },
+
+  // canon:3xma62 — How hard the team is being tried: the security screen's level and hour grid
+  "a password given again in an open session leaves the pause to tell of whoever gets in after it, and unplaced":
+    async (state) => {
+      const w = world(state);
+      const fay = await w.founded();
+      const ann = await w.member("ann", fay);
+      await pause(w, "ann", "RU");
+      w.clock.advance(11 * MINUTE);
+      assert.equal(await w.code(ann, changePassword, { current: PASSWORD, password: OTHER_PASSWORD }), "accepted");
+      assert.equal((await period(w, fay, 2)).totals.counts.through, 0, "she held a session already");
+      w.clock.advance(MINUTE);
+      assert.equal(await signingIn(w, "ann", OTHER_PASSWORD, 12, "RU"), "accepted");
+      assert.equal(await signingIn(w, "ann", OTHER_PASSWORD, 13, "RU"), "accepted");
+      w.clock.advance(2 * HOUR);
+      const picture = await period(w, fay, 4);
+      assert.equal(picture.totals.counts.through, 1);
+      assert.deepEqual(placed(picture), [{}, 12]);
+    },
+
+  "of attempts on one account judged at once, each accepted is taken back": async (state) => {
+    const w = world(state);
+    const fay = await w.founded();
+    await w.member("ann", fay);
+    const both = await Promise.all([signingIn(w, "ann", PASSWORD, 1, "DE"), signingIn(w, "ann", PASSWORD, 2, "DE")]);
+    assert.deepEqual(both, ["accepted", "accepted"]);
+    assert.equal((await period(w, fay, 1)).totals.counts.signin, 0);
+  },
+
+  // canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
+  "the account of a refused attempt is forgotten from the alarm, an hour on, where nobody uses the site": async (
+    state,
+  ) => {
+    const w = world(state);
+    await w.founded();
+    const waiting = attemptsWaiting(w.started.root);
+    assert.equal(waiting.due(), null);
+    const made = w.clock.now();
+    await signingIn(w, "fay", WRONG, 1, "FR");
+    assert.equal(waiting.due(), instantAt(made + HOUR, "millisecond"));
+    w.clock.advance(HOUR - 1);
+    waiting.settle();
+    assert.equal(waiting.due(), instantAt(made + HOUR, "millisecond"), "not before its hour");
+    w.clock.advance(1);
+    waiting.settle();
+    assert.equal(waiting.due(), null);
+    assert.deepEqual(w.rows(sql`SELECT * FROM ${ATTEMPT_PLACES}`), []);
+    assert.deepEqual(
+      w.rows(sql`SELECT country, count FROM ${ATTEMPT_COUNTS}`).map((row) => [row.country, row.count]),
+      [["FR", 1]],
+    );
+  },
 
   // canon:pe24m0 — Security
   "a period is read by an administrator's session alone, and is sound, of whole hours, within what is kept": async (
@@ -371,12 +424,14 @@ export const Cases = casesObject({
       return reading?.answered === true ? reading.items : assert.fail(JSON.stringify(reading));
     };
     assert.deepEqual(await told(fay), []);
-    lay(w, "signin", 3, 30);
-    lay(w, "signin", 2, 20);
+    lay(w, "signin", 5, 30);
+    lay(w, "signin", 3, 20);
     const [first, ...none] = await told(fay);
-    const began = at((hourNow(w) - 3) * HOUR);
+    const began = at((hourNow(w) - 5) * HOUR);
     const ended = at((hourNow(w) - 1) * HOUR);
-    assert.deepEqual(none, []);
+    assert.deepEqual(none, [], "the hour between them ends nothing");
+    for (const endedAgo of [4, 3, 2])
+      assert.equal((await period(w, fay, 24, endedAgo)).level === "ordinary", false, `${endedAgo} hours ago`);
     assert.deepEqual(
       [first?.kind.class, first?.kind.setAside, first?.case, first?.addressed, first?.raised],
       ["noticed", false, "installation", [{ to: "administrators" }], { at: began }],

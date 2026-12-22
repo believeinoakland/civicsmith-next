@@ -49,8 +49,9 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
 export const SYSTEM: Actor = must(parseActor(PACKAGE_NAME), "the system's name");
 
 /** The register: one row for each home of a byte sequence, keyed by its digest and the document that is the home. A
- *  home limited to projects names the member who brought the bytes in, as each such member has a home of their own. */
-// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+ *  home limited to projects names the member who brought the bytes in, as each such member has a home of their own; a
+ *  row written before the third step names none, and `broughtIn` reads it from the home's receipt. */
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:h8jrre — A grade upgrade in a provenance register is an accretive add
 export const REGISTER = table(
@@ -90,9 +91,10 @@ export const PARTS = table(
  *  built (as JSON), how it was fetched and where received material came from (each as JSON, or `null`), the instant,
  *  the actor and its class, the kind of evidence, the content authority assigned at capture (as JSON, its status apart
  *  for reading), the address of the document it captures (or `null`), how many containers it lies inside, and the
- *  documents of those containers, as a JSON list from the innermost out (or `null` for none). So that
- *  it can be exported, it says that a giver, the words on a record made or obtained in person, or a directing act is
- *  withheld and never which: the first two are in `GIVERS`, and the act in `DIRECTIONS`. */
+ *  documents of those containers, as a JSON list from the innermost out (or `null` for none; a row written before the
+ *  third step, or cut from what such a row holds, lists fewer than its depth). So that it can be exported, it says that
+ *  a giver, the words on a record made or obtained in person, or a directing act is withheld and never which: the first
+ *  two are in `GIVERS`, and the act in `DIRECTIONS`. */
 // canon:pspvfz — Provenance
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
@@ -128,12 +130,12 @@ export const GIVERS = table(
 );
 
 /** The act that directed a receipt's fetch, by the receipt's number: its kind and its id. A fetch no act directed has
- *  no row. */
+ *  no row. An export carries it for administrators only. */
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export const DIRECTIONS = table(
   "directions",
-  "never",
+  "administrators_only",
   ["seq"],
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, document TEXT NOT NULL, kind TEXT NOT NULL, act TEXT NOT NULL)`,

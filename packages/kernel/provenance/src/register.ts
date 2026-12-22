@@ -33,7 +33,7 @@ import type {
 import { documentProject, Kernel, limitedTo, must, openNow, rows, runIn, seenBy, visible } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { listingOf } from "./rows.ts";
-import { PARTS, REGISTER } from "./tables.ts";
+import { PARTS, RECEIPTS, REGISTER } from "./tables.ts";
 
 /** The most bytes read to verify one part: the platform's bound for verifying a part. */
 export const PART_VERIFY_BYTES: number = boundOf("provenance", "part_verify_bytes");
@@ -78,23 +78,36 @@ function broughtInBy(ctx: CallContext, named: Actor | undefined): Actor {
   throw new TypeError("provenance: a document limited to projects is registered for the member who brought it in");
 }
 
+// The member a limited home was registered for; for a row that names none, the member whose own call its first receipt
+// was recorded in, or `null` where there is no such receipt.
+// canon:h6t7f0 — Every change to a package's tables ships with its migration
+function broughtIn(own: Transaction, row: Row): unknown {
+  if (row.brought_by !== null) return row.brought_by;
+  const [first] = runIn(
+    own,
+    sql`SELECT by_actor FROM ${RECEIPTS} WHERE capture = ${row.capture as string} AND document = ${row.document as string} AND class = 'interface' ORDER BY seq LIMIT 1`,
+  );
+  return first?.by_actor ?? null;
+}
+
 // Whether a home's row is of the sight given: open to the team now, as the document registering is; or limited still,
 // to the same projects and for the same member.
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 function ofSight(
   kernel: Kernel,
+  own: Transaction,
   ctx: CallContext,
   row: Row,
   limited: readonly string[] | null,
   broughtBy: Actor | null,
 ): boolean {
   if (limited === null) return openNow(kernel, ctx, row);
-  if (row.brought_by !== broughtBy) return false;
   const held = limitedTo({
     project: row.project as Id<string> | null,
     restrictedTo: row.restricted_to as string | null,
   });
-  return held !== null && canonicalJson(held) === canonicalJson(limited) && !openNow(kernel, ctx, row);
+  if (held === null || canonicalJson(held) !== canonicalJson(limited) || openNow(kernel, ctx, row)) return false;
+  return broughtIn(own, row) === broughtBy;
 }
 
 // A row of the same sight naming any other document refuses, whether or not that document still resolves. A home's own
@@ -102,7 +115,7 @@ function ofSight(
 // it stated.
 // canon:h8jrre — A grade upgrade in a provenance register is an accretive add
 // canon:p832q6 — No transaction spans two scopes
-// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:tm1shf — Registering the same document again is not refused, a purged home registers afresh, and only proven moves are repaired
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 export function registerBytes(
@@ -125,7 +138,7 @@ export function registerBytes(
   if (!known) {
     const limited = limitedTo(seen);
     const member = limited === null ? null : broughtInBy(ctx, broughtBy);
-    const held = homes.find((row) => ofSight(kernel, ctx, row, limited, member));
+    const held = homes.find((row) => ofSight(kernel, own, ctx, row, limited, member));
     if (held !== undefined) return homeHeld(kernel, ctx, held);
     must(
       append(own, REGISTER, {
@@ -166,7 +179,7 @@ function homeHeld(
 
 const textOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
 
-// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export function homesOf(
@@ -182,11 +195,14 @@ export function homesOf(
   const unresolved: HomeUndetermined["reason"][] = [];
   for (const row of found.value) {
     const { document, project, restricted_to: restricted } = row;
+    // A row of a home the call may not see is not told of, whether or not it reads.
+    if (!visible(ctx.sight, project as string | null) || !seen(row)) continue;
     if (typeof document !== "string" || document === "" || !textOrNull(project) || !textOrNull(restricted)) {
       unresolved.push("row_unreadable");
-    } else if (visible(ctx.sight, project) && seen(row)) {
-      if (documentProject(kernel, ctx, document as Id<string>) === null) unresolved.push("home_unresolved");
-      else documents.push(document as Id<string>);
+    } else if (documentProject(kernel, ctx, document as Id<string>) === null) {
+      unresolved.push("home_unresolved");
+    } else {
+      documents.push(document as Id<string>);
     }
   }
   const [first, ...rest] = documents;

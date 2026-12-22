@@ -56,3 +56,37 @@ Final counts, all passing: provenance 109, record 184, credentials 127, ops 72, 
 - **Technical, `a48ekq`:** the thresholds (ten attempts, five times the usual, the median of 28 days) are the old program's, which the canon doesn't state. *Recommend:* fold them. They stand in `credentials/src/security.ts`, and `SecurityLevel` states them.
 - **For Bob to know, not to answer:** decisions 9 and 10 change what administrators see.
 - **Waiting on Bob:** nothing here rests on his open questions. If he answers question 1 with B or C, `kernel/record` must be able to limit an open document, which it still can't.
+
+## Fixes
+After the blind check (`b5-kernel-verify.md`). Eleven fixed, one rejected (V9), one left for a decision (V7). This section replaces decisions 4 and 12 above, and the counts: provenance 115, credentials 130, record 184, all passing.
+
+- **V1, fixed.** `captureUnstated` and the published check read the homes open to the team now, opened ones included. Where none is open, each limited home must state everything. `captureUnstated` takes the call's context, so it reads only limited homes the call may see. *Cost:* the published check knows no caller, so there it still reads every limited home, and a refusal can tell a publisher that the bytes are held elsewhere. Letting them out unstated is the worse error.
+- **V2, fixed.** A page's part names its arrival: the member the fetch presented as and the instant of its receipt, the pair capture's `Arrived` already gives. If two receipts fit and differ, it is refused, not guessed.
+- **V3, fixed.** The item counts an hour as high as the screen does: that hour or the one before it is unusual. The old case's first stretch was laid anew, since its end is now an hour later.
+- **V4, fixed.** A password given again in a session takes the country from the waiting counts and leaves the pause waiting.
+- **V5, fixed.** No acceptance removes another attempt's place, so each takes its own count back.
+- **V6, fixed.** `attemptsWaiting` says when the oldest waiting country has had its hour, and clears it. The composition root must run it from the alarm; the comments say so.
+- **V7, left for a decision:** see the questions below. Neither contract's words were changed.
+- **V8, fixed.** Sight is applied before a register row is judged readable.
+- **V9, rejected.** `jar177` says "within one circle of readers a capture has one home", and two sets of projects are two circles, so the code keeps the rule. Its next sentence, "one more for each member", is the narrower one and needs the words.
+- **V10, fixed.** Each of the four has a case.
+- **V11, fixed.** `releases.owner_of` is `NOT NULL` again, and holds the empty text where a judge let the member release: the store lets no migration drop or rename a column of an append-only table. For the same reason provenance's older rows cannot be filled in, so they are read from their receipts: who brought a limited home in, and what a file was cut from. A new case (`migrations`) binds the earlier tables, writes rows, and opens the store under this release.
+- **V12, fixed.** Stale titles rewritten in provenance and credentials, and in the capture and sources contracts, which this branch also changes. `y1p6hn` changed what is answered: a sweep that may not be seen is said to be standing intent, and the acts that directed fetches leave in an export for administrators only. That table also holds runs, requests and follows.
+- **V13, fixed.**
+
+Notices taken here: `nf80vgy30`, `nj4srk0e2`, `n1g2g7y5a` (provenance), `navgbwebr`, `nk8p12p0h` (credentials). Still open: `nwv1k69w1` and `n97hnwsrq` (record), and those of 22 December on the intake contracts.
+
+### Contract changes
+| Item | Change | Why | Users |
+|---|---|---|---|
+| provenance `captureUnstated` | takes the call's context; what it reads | V1 | no contract yet; `slice/case-preparation` will |
+| provenance `ServedWithPage` | gains `pageArrival`; words of `ParentUnregistered`, `ObservationMalformed` | V2 | no contract names it; capture will build it |
+| provenance `ActWithheld` | gains `under` (`StandingIntent`, new) | V12 | no contract names it |
+| provenance `PROVENANCE_READINGS` | names `directions` too | V12 | composition root |
+| credentials `attemptsWaiting`, `AttemptsWaiting` | new | V6 | composition root |
+
+Every package that depends on provenance or credentials still type-checks.
+
+### Questions
+- **V7: what may an item say of bytes removed elsewhere?** `jar177` says no home tells of another to a caller who may not see it; `25dvvb` and `etn4a5` ask for word where material may not be held. *Recommend:* on the confidential ground, tell only who could see the removed document; on the other three, say the ground and when, and nothing else. `documentsGone` would then have to say what the removed document was limited to, for sources. It changes what members see.
+- **V9: the words of `jar177`.** *Recommend:* "and one more for each member and each set of named projects they limited them to".

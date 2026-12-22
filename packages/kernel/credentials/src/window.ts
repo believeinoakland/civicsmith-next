@@ -51,7 +51,7 @@ const bucketOf = (key: string, kind: "account" | "caller", text: string): string
  *  no source counts with every other that carries none. The security tally counts the attempt too, or its pause. Rows
  *  that can no longer count are dropped here, by the next attempt judged after they lapse. */
 // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
-// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+// canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 export function claim(cr: Credentials, ctx: CallContext, account: string | null): Claim {
   const key = keyOf(cr);
   const caller = bucketOf(key, "caller", ctx.source ?? "");

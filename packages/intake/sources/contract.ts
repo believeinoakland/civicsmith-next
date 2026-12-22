@@ -129,7 +129,7 @@ export type SecretKeyMalformed = "secret_key_malformed";
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:vgf406 — A source's firmer identity reaches the findings on their material as a notice to re-evaluate
 export declare const startSources: (
   start: SourcesStart,
@@ -357,7 +357,7 @@ export declare const receiveItem: (
  *  an upload's is (`recordGiver`), by the member who recorded it. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:p832q6 — No transaction spans two scopes
 // canon:rmtktn — The consequences of a change are written before the record of the change
 export declare const itemRecorded: (
@@ -388,7 +388,7 @@ export type GatekeeperReason =
 
 /** The last thing done with an item: what; by whom, or that the gatekeeper did it, which is machine work, and why;
  *  when; and the member's reason, `null` for the gatekeeper's. */
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:zs2kg2 — Inbox
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type ItemHandled = {
@@ -518,7 +518,7 @@ export declare const knocksTurnedAway: Op<
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 // canon:hpw9ba — The capturing member is never recorded as the source
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:5jebps — The member reads the inbox and moves the material into the record, or discards it, with a reason
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export declare const pullItem: Op<
@@ -553,7 +553,7 @@ export declare const DISCARDS_KEPT_DAYS: 7;
 /** Takes items and one reason, and discards each, answering each by itself. One stays in the inbox, with the reason,
  *  until it is cleared. A source's withdrawal cannot be discarded, nor can one a kind's owner alone ends. Admitted to a
  *  session of a member who holds contribute. */
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export declare const discardItems: Op<
@@ -565,7 +565,7 @@ export declare const discardItems: Op<
 
 /** Takes a discarded item and a reason, and returns it to new. Admitted to a session of a member who holds
  *  contribute. */
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:tyc11w — Move a knock into the record, or discard it
 export declare const returnItem: Op<
   { readonly item: string; readonly reason: string },

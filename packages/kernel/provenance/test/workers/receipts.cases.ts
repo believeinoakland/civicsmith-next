@@ -240,7 +240,7 @@ export const Cases = casesObject({
     assert.deepEqual(undeterminedRaised(w.provenance, null, 10).raised, []);
   },
 
-  // canon:jar177 — The register is keyed by the bytes, and a capture has one home
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
   // canon:pspvfz — Provenance
   "a receipt is recorded only under the capture's home: bytes homed elsewhere, or not registered, are refused": async (
     s,

@@ -118,7 +118,7 @@ export const Cases = casesObject({
     },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-  // canon:jar177 — The register is keyed by the bytes, and a capture has one home
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "an expunging is a member's own, of a document held no more in the live record, on a whole ground": async (s) => {
     const w = await world(s);

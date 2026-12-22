@@ -204,7 +204,7 @@ export function releaseOf(reach: Reach, bundle: string, sight: Sight | null): Re
   return Object.freeze({
     bundle: bundle as Id<string>,
     restrictedTo: shownTo(sight, held) ?? [],
-    ownerOf: row.owner_of === null ? null : (String(row.owner_of) as Id<string>),
+    ownerOf: row.owner_of === "" ? null : (String(row.owner_of) as Id<string>),
     by: String(row.by_actor) as Actor,
     at: String(row.at) as Instant,
     reason: String(row.reason),

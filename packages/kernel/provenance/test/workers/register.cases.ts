@@ -6,6 +6,7 @@ import { parseStoreName, purge, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { homesOf, type Part, partsHeld, registerBytes } from "../../contract.ts";
 import {
+  ANNS,
   attribution,
   capture,
   createDocument,
@@ -46,7 +47,7 @@ function deleted(w: World, document: ReturnType<typeof id>, version: string): vo
 }
 
 export const Cases = casesObject({
-  // canon:jar177 — The register is keyed by the bytes, and a capture has one home
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
   "bytes registered with a document have it as their one home, and a revision under it is answered, not refused":
     async (s) => {
       const w = await world(s);
@@ -168,6 +169,24 @@ export const Cases = casesObject({
     const bytes = digest("damaged");
     damaged(w, "register", { capture: bytes, document: "", project: null, at: "x" });
     assert.deepEqual(homesOf(w.provenance, w.ctx.ann, bytes), { home: "undetermined", reason: "row_unreadable" });
+    const held = digest("held and damaged");
+    const { document } = capture(w, held);
+    damaged(w, "register", { capture: held, document: "", project: null, at: "x" });
+    damaged(w, "register", { capture: held, document: "DOC-2026-0404", project: null, at: "x" });
+    assert.deepEqual(homesOf(w.provenance, w.ctx.ann, held), { ...homed(document), unresolved: 2 });
+  },
+
+  // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
+  "a register row that cannot be read is not told of to a caller who may not see its home": async (s) => {
+    const w = await world(s);
+    const [recorded, limited] = [digest("a project's"), digest("limited to it")];
+    damaged(w, "register", { capture: recorded, document: "", project: ANNS, at: "x" });
+    const restricted = JSON.stringify([ANNS]);
+    damaged(w, "register", { capture: limited, document: "", project: null, restricted_to: restricted, at: "x" });
+    for (const bytes of [recorded, limited]) {
+      assert.deepEqual(homesOf(w.provenance, w.ctx.bo, bytes), { home: "unregistered" });
+      assert.deepEqual(homesOf(w.provenance, w.ctx.ann, bytes), { home: "undetermined", reason: "row_unreadable" });
+    }
   },
 
   // canon:tm1shf — Registering the same document again is not refused, a purged home registers afresh, and only proven moves are repaired

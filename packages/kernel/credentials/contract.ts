@@ -96,7 +96,7 @@ import {
   CREDENTIALS_PACKAGE as CREDENTIALS_PACKAGEImpl,
   CREDENTIALS_READINGS as CREDENTIALS_READINGSImpl,
 } from "./src/tables.ts";
-import { attemptCounter as attemptCounterImpl } from "./src/tally.ts";
+import { attemptCounter as attemptCounterImpl, attemptsWaiting as attemptsWaitingImpl } from "./src/tally.ts";
 import { liveToken as liveTokenImpl, PUBLISHED_TOKENS as PUBLISHED_TOKENSImpl } from "./src/tokens.ts";
 
 // ---- issued secrets and ids ----
@@ -256,7 +256,7 @@ export type RecoveryRefused = "recovery_refused";
  *  alike whether a member holds the handle. A session open meanwhile stays open, and is refused only the acts that ask
  *  for the password. */
 // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
-// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+// canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 // canon:vb18n4 — A paused attempt is told only that signing in is paused, never when it ends, which count was full, or whether the handle exists
 export type SignInPaused = "sign_in_paused";
 
@@ -294,7 +294,7 @@ export const signOutEverywhere: Op<
 /** Takes the caller's current password and a new one, keeps the new one, and ends the member's other sessions. A wrong
  *  current password counts among the refused attempts to sign in, and too many pause it (`sign_in_paused`). A session
  *  ended, or a password replaced, while the change was being made changes nothing. Admitted to a session. */
-// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+// canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 export const changePassword: Op<
   { readonly current: unknown; readonly password: unknown },
   { readonly member: Actor },
@@ -391,7 +391,7 @@ export const recover: Op<
  *  transaction. Given by the composition root to the packages that need it; a package not given it refuses the act. */
 // canon:7gsw18 — Connect an AI
 // canon:5fms5n — Choose when it becomes public, enter your password again, and sign
-// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+// canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 export type PasswordConfirmer = (
   ctx: CallContext,
   password: unknown,
@@ -440,6 +440,18 @@ export type AttemptCounter = (kind: AttemptCredential | AttemptRate | AttemptHan
  *  request away. Called at startup: until it is, `credential` and `handover` are counted by nobody, and every read
  *  says so rather than answering none. Credentials itself counts what it refuses, pauses and lets through. */
 export const attemptCounter: (root: CredentialsRoot) => AttemptCounter = attemptCounterImpl;
+
+/** The refused attempts whose country waits beside their account's keyed digest. `due` answers the instant the first of
+ *  them has waited its hour, or `null` when none waits; `settle` gives each that has its country, or none where somebody
+ *  got into the account, and forgets the account. */
+// canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
+export type AttemptsWaiting = { readonly due: () => Instant | null; readonly settle: () => void };
+
+/** Takes credentials' hold, and returns what forgets the accounts of refused attempts, for the composition root to run
+ *  from the alarm: it wakes at `due`, and is armed after a call at the door left one waiting. Every later attempt and
+ *  every session's use does the same work, so this is what keeps the hour where nobody uses the site. */
+// canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
+export const attemptsWaiting: (root: CredentialsRoot) => AttemptsWaiting = attemptsWaitingImpl;
 
 /** Attempts by kind, and in all. */
 export type AttemptFigures = Readonly<Record<AttemptKind | "total", number>>;
@@ -681,7 +693,7 @@ export type TermMalformed = "term_malformed";
  *  administrator. Admitted to a member's session, never to the assistant. */
 // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
 // canon:2rav70 — Mint an AI credential
-// canon:g3cdbq — The secret of an AI credential is never shown to a member, and no outside AI tool connects with one
+// canon:g3cdbq — The secret of an AI credential is held by the system and shown to nobody
 export const mintAiCredential: Op<
   { readonly principal: ForSelf | ForTeam; readonly scope: string; readonly days: number },
   AiCredential,
@@ -806,7 +818,7 @@ export type RunBearers = {
 /** Takes credentials' hold, and returns what issues and ends bearers. The composition root gives it to the package that
  *  runs the assistant and to no other; no op answers a bearer, so none reaches a session. */
 // canon:8nygg5 — The assistant never travels on a member's token
-// canon:g3cdbq — The secret of an AI credential is never shown to a member, and no outside AI tool connects with one
+// canon:g3cdbq — The secret of an AI credential is held by the system and shown to nobody
 export const runBearers: (root: CredentialsRoot) => RunBearers = runBearersImpl;
 
 /** Takes a run, and answers it to its principal, or to the credential that opened it, which alone may go on with it. A

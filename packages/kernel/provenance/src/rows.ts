@@ -1,5 +1,5 @@
 // Reading provenance's own rows back into the contract's shapes. The rows are written only by this package, so a row
-// that does not read back is a defect and throws, save the register's, which `homeOf` answers as unreadable.
+// that does not read back is a defect and throws, save the register's, which `homesOf` answers as unreadable.
 import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallerClass } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
@@ -18,6 +18,7 @@ import type {
   Receipt,
   ReceivedSource,
 } from "../contract.ts";
+import { withheldAct } from "./direction.ts";
 import { DIRECTIONS, GIVERS } from "./tables.ts";
 
 /** A receipt as its row holds it: the receipt, its number, the project its document is recorded under, and how many
@@ -103,7 +104,7 @@ export function withholding(held: {
 } {
   const { fetch, source, hops } = held;
   const direction = fetch !== null && fetch.directedBy.directed === "act" ? fetch.directedBy : null;
-  const fetchKept = direction === null ? fetch : { ...fetch, directedBy: { directed: "withheld" } };
+  const fetchKept = direction === null ? fetch : { ...fetch, directedBy: withheldAct(direction.kind) };
   const given = source === null || source.source === "own_browser" ? null : source;
   const name = given === null ? null : given.source === "stated" ? given.giver : given.receipt;
   const inHand = hops.map((hop) => hop.asserts.locator).find((locator) => locator.locator === "in_hand");

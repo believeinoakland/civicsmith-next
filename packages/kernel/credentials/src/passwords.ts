@@ -74,7 +74,7 @@ type Confirmed = Session & { readonly hash: string };
 /** Judges a password presented as the caller's own, under the counts signing in is counted by. As at signing in, the
  *  attempt is counted as refused before the derivation is awaited and taken back once it matched. A session ended, or a
  *  password replaced, meanwhile confirms nothing. Not for use inside a transaction. */
-// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+// canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 async function confirmOwn(
   cr: Credentials,
   ctx: CallContext,

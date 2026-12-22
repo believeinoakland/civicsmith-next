@@ -1,9 +1,10 @@
 // The security tally: how many attempts to get in were refused, paused or got through, by kind, hour and country, and
 // nothing else of any of them. A count made for an account is held without its country until an hour has passed in
 // which nobody got into that account, so a member who mistypes a password and then signs in is never placed.
+import { instantAt } from "@civicsmith/kernel-grammar";
 import { type CallerCountry, parseCountry } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import type { AttemptCounter, AttemptKind, CredentialsRoot } from "../contract.ts";
+import type { AttemptCounter, AttemptKind, AttemptsWaiting, CredentialsRoot } from "../contract.ts";
 import { Credentials, exec } from "./credentials.ts";
 import { STRANGER } from "./names.ts";
 import { accept } from "./outcome.ts";
@@ -38,7 +39,7 @@ function take(tx: Transaction, kind: string, hour: number): void {
 }
 
 /** Gives each count that has waited an hour its country and forgets the account it waited for, and drops the counts no
- *  read takes any longer. Run with every count made and with each renewal of a session. */
+ *  read takes any longer. Run with every count made, with each renewal of a session, and when `attemptsWaiting` is run. */
 // canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
 export function settle(cr: Credentials, tx: Transaction): void {
   const due = cr.ahead(-HOUR);
@@ -79,14 +80,37 @@ export function uncount(tx: Transaction, place: string): void {
   }
 }
 
-/** Records that somebody proved the account theirs: the counts still waiting on it are never placed; and where they got
- *  in, having held no session, within an hour of a pause on that account, that is counted as an attempt that got
- *  through. */
+/** Records that somebody proved the account theirs: the counts still waiting on it lose their country, and so are never
+ *  placed, but wait on, since one may be of an attempt still being judged, which takes its own count back. Where they
+ *  got in, having held no session, within an hour of a pause on that account, that is counted as an attempt that got
+ *  through, once for that pause; a password given again in a session leaves the pause waiting for whoever gets in. */
 // canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
 export function proved(cr: Credentials, tx: Transaction, account: string, entered: boolean): void {
   settle(cr, tx);
-  const dropped = exec(tx, sql`DELETE FROM ${ATTEMPT_PLACES} WHERE account = ${account} RETURNING kind`);
-  if (entered && dropped.some((row) => row.kind === "rate")) add(tx, "through", hourOf(cr.clock.now()), null);
+  exec(tx, sql`UPDATE ${ATTEMPT_PLACES} SET country = NULL WHERE account = ${account}`);
+  if (!entered) return;
+  const pauses = exec(
+    tx,
+    sql`DELETE FROM ${ATTEMPT_PLACES} WHERE account = ${account} AND kind = 'rate' RETURNING kind`,
+  );
+  if (pauses.length > 0) add(tx, "through", hourOf(cr.clock.now()), null);
+}
+
+// canon:a48ekq — The security screen: a period, the level in a word, an hour grid, and counts by country
+export function attemptsWaiting(root: CredentialsRoot): AttemptsWaiting {
+  const cr = Credentials.of(root);
+  return Object.freeze({
+    due: () => {
+      const oldest = cr.one(sql`SELECT min(at) AS at FROM ${ATTEMPT_PLACES}`)?.at;
+      return typeof oldest === "string" ? instantAt(Date.parse(oldest) + HOUR, "millisecond") : null;
+    },
+    settle: () => {
+      cr.write(STRANGER, (tx) => {
+        settle(cr, tx);
+        return accept(true);
+      });
+    },
+  });
 }
 
 const COUNTED_ELSEWHERE: readonly AttemptKind[] = ["credential", "rate", "handover"];

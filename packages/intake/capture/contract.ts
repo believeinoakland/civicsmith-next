@@ -1039,7 +1039,7 @@ export declare const recordUncaptured: Op<
 /** The files that wait outside the record, such as what a stranger hands in, held for the package that keeps the
  *  inbox. Waiting is no capture: the bytes have no document, no receipt and no grade. `put` holds bytes under their
  *  digest, `drop` lets them go, and neither touches a file the record itself holds, nor tells that it does. */
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:kdt899 — What arrives at the doorbell is material, never an act
 export type WaitingFiles = {
   readonly put: (digest: Sha256Hex, bytes: Uint8Array) => Promise<Outcome<true, DigestMismatch | FilesUnavailable>>;
@@ -1048,7 +1048,7 @@ export type WaitingFiles = {
 
 /** Takes the handle, and returns the files that wait. The composition root gives them to `intake/sources` and to no
  *  other. */
-// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 export declare const waitingFiles: (capturing: Capturing) => WaitingFiles;
 
 /** What a member pulls from the inbox: the waiting file's digest and size; the name and media type its sender gave
