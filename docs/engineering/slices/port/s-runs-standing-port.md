@@ -93,3 +93,21 @@ After the blind verification (`s-runs-standing-verify.md`). Ten fixed; V5 and V9
 - **B. No: they go when the run ends.** *Cost:* an answer finished while the member is offline is lost, so a standing question read overnight could never be read by its member.
 
 *Recommend* **A:** without it, work done while a member is away has no answer to give them, and most copies go within moments. If B: `answerTaken`, `assistant-forgetting`, `NewsRead` and `STANDING_READ` change.
+
+## Landing
+
+22 December 2026. `origin/main` merged in; one conflict, in `slice/assistant`'s `directRunLogin`, where both sides had put `SourcePlace` in the place of `SourceLoginId`: this branch's words are kept, which hold `main`'s, and the argument is `place`, as in `openRunLogin`. The tree type-checks. No test was run again: both sides changed only `slice/assistant`, whose tests are its types, and what changed in the packages below is words.
+
+**Done here for other packages.** The new title of `4d7cme` in `kernel/authority`, `slice/inquiry` and `slice/steps`. `slice/inquiry`: `questionCheck` says it answers for a member who is away and for the scheduler too. `slice/steps`: a run over the team's record alone serves no step (`run_apart`).
+
+**Notices taken besides,** none asking for a change: `n2he8geyj`, `ncm4nhktg`, `nejqt8681`, `nv0qtmj42`, `nzdk0hrr7` (accounts that serve only while their person is there: the assistant passes on the refusal and its words as they come, and never asks for an account in the context of a member who is away); and `4d7cme`'s in the three packages above, `nvznxgmnn`, `ne87mvbj0`, `n4d3pdxp4`.
+
+**Credit** (items 368 and 371): nothing in this unit speaks of it.
+
+**Bob's:** V5, in `FOR-BOB-s-runs-standing.md`, not raised. **Owed to the canon still:** `pcrrbz`'s `why`, and `7z23py`'s `body` with its `see` link once he answers, as above.
+
+## Text for harvest map §6, item 372
+
+The paragraph in `../contracts/contract-assistant-port.md`, whole, and after it:
+
+> **Runs over the team's record, exploring, and standing questions** (`../engineering/slices/port/s-runs-standing-port.md`). (p) *A run may be over the team's record alone,* and sees what a run over a question sees; it serves no step (`4d7cme`). *Tradeoff:* something found in it is tied to no question until a member ties it. (q) *Exploring's credential is recorded as minted by whoever switched exploring on,* who must still be active (`b9vgvb`). *Tradeoff:* a team's exploring stops when that member leaves, until another switches it on. (r) *A question explored is judged as the member away sees it, or as the scheduler does for the team;* one kept to a project is refused either way. *Tradeoff:* `slice/inquiry` answers two more callers. (s) *`kernel/credentials` doesn't ask whether exploring is on: its one holder does.* *Tradeoff:* the fence is who holds it. (t) *Standing questions have a package of their own,* since few may look for a member who is away, since what each member asks alone is the most private thing a team holds, and since a team with no AI has them too (`pcrrbz`). *Tradeoff:* one more package. (u) *A litigation hold is told of only to a member who sees the project it covers:* one who no longer does, and asks to clear a standing question over it, is refused as for a project that never was. *Tradeoff:* they aren't told why it can't be cleared. (v) *One over a question or the record is kept while any hold stands in the team* (`5qbxm3`). *Tradeoff:* its member learns that a hold stands somewhere. (w) *Limits, told to Bob as done* (K1881): 50 standing questions running for each member, 10,000 things known to each, 500 named at once, 2,000 characters, and clearing 30 days after the end. *Tradeoff:* chosen, not measured. Whether what was asked and answered may stay for up to a day after a run ends, as (a) has it, is put to Bob (`FOR-BOB-s-runs-standing.md`).

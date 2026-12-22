@@ -50,7 +50,7 @@ export const PACKAGE_NAME = named("@civicsmith/slice-guides");
 // canon:m86wyg — A write names the version of the component that produced it
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 
-export const GUIDE_ID: IdKind<"GUD"> = must(declareIdKind("GUD", "sequential", null, false), "the guide's id kind");
+export const GUIDE_ID: IdKind<"GUD"> = must(declareIdKind("GUD", "opaque", "sequential", false), "the guide's id kind");
 
 export const GUIDES_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,

@@ -11,9 +11,6 @@
       "path": "../.."
     },
     {
-      "path": "../../src"
-    },
-    {
       "path": "../../../../../tools/workers-test/test/workers"
     }
   ]

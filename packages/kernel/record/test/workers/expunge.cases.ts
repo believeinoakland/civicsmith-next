@@ -275,51 +275,69 @@ export const Cases = casesObject({
   },
 
   // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-  "a bundle of another package's type is refused, and one in the published scope stands": async (s) => {
-    const w = await world(s);
-    const editions: PackageDeclaration<"published"> = {
-      name: pkg("slice-editions"),
-      scope: "published",
-      tables: [],
-      idKinds: [MEMO],
-      dependsOn: [],
-    };
-    const store = value(bindPackage(w.store, editions));
-    const hold = value(bindRecordPackage(w.record, w.stores.published, editions, [MEMO_TYPE]));
-    const other: PackageDeclaration<"corpus"> = {
-      name: pkg("slice-other"),
-      scope: "corpus",
-      tables: [],
-      idKinds: [],
-      dependsOn: [],
-    };
-    const otherStore = value(bindPackage(w.store, other));
-    const otherHold = value(bindRecordPackage(w.record, w.stores.corpus, other, []));
-    const note = value(writeNote(w)) as Promoted;
-    const asked = { bundle: note.bundle, versions: "every", ground } as const;
-    refusedWith(
-      await askHold(otherStore, { form: "bundle", bundle: note.bundle }, (answer) =>
-        inTx(otherStore, (tx) => expungeHistory(otherHold, tx, w.ctx.ann, { ...asked, hold: answer })),
-      ),
-      "type_not_owned",
-    );
-    const edition = value(
-      inTx(store, (tx) =>
-        promote(hold, tx, w.ctx.ann, {
-          target: { create: "memo" as ObjectTypeName, year: 2026, slug: null },
-          writer: { writer: "authored" },
-          files: [inline("bundle.md", documentOf("memo"))],
-          resolves: [],
-        }),
-      ),
-    ) as Promoted;
-    refusedWith(
-      await askHold(store, { form: "bundle", bundle: edition.bundle }, (answer) =>
-        inTx(store, (tx) => expungeHistory(hold, tx, w.ctx.ann, { ...asked, bundle: edition.bundle, hold: answer })),
-      ),
-      "editions_stand",
-    );
-  },
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  "a bundle of another package's type is refused, and one in the published scope stands but on an edition's two grounds":
+    async (s) => {
+      const w = await world(s);
+      const editions: PackageDeclaration<"published"> = {
+        name: pkg("slice-editions"),
+        scope: "published",
+        tables: [],
+        idKinds: [MEMO],
+        dependsOn: [],
+      };
+      const store = value(bindPackage(w.store, editions));
+      const hold = value(bindRecordPackage(w.record, w.stores.published, editions, [MEMO_TYPE]));
+      const other: PackageDeclaration<"corpus"> = {
+        name: pkg("slice-other"),
+        scope: "corpus",
+        tables: [],
+        idKinds: [],
+        dependsOn: [],
+      };
+      const otherStore = value(bindPackage(w.store, other));
+      const otherHold = value(bindRecordPackage(w.record, w.stores.corpus, other, []));
+      const note = value(writeNote(w)) as Promoted;
+      const asked = { bundle: note.bundle, versions: "every", ground } as const;
+      refusedWith(
+        await askHold(otherStore, { form: "bundle", bundle: note.bundle }, (answer) =>
+          inTx(otherStore, (tx) => expungeHistory(otherHold, tx, w.ctx.ann, { ...asked, hold: answer })),
+        ),
+        "type_not_owned",
+      );
+      const edition = value(
+        inTx(store, (tx) =>
+          promote(hold, tx, w.ctx.ann, {
+            target: { create: "memo" as ObjectTypeName, year: 2026, slug: null },
+            writer: { writer: "authored" },
+            files: [inline("bundle.md", documentOf("memo"))],
+            resolves: [],
+          }),
+        ),
+      ) as Promoted;
+      const removed = (on: ExpungeGround) =>
+        askHold(store, { form: "bundle", bundle: edition.bundle }, (answer) =>
+          inTx(store, (tx) =>
+            expungeHistory(hold, tx, w.ctx.ann, { ...asked, ground: on, bundle: edition.bundle, hold: answer }),
+          ),
+        );
+      const demand: ExpungeGround = { ground: "lawful_demand", demandKind: "subpoena", demand: "No. 12" };
+      for (const on of [{ ground: "confidential" } as const, demand]) refusedWith(await removed(on), "editions_stand");
+      refusedWith(await removed(ground), "version_live", "deleted first, as any bundle is");
+      value(
+        inTx(store, (tx) =>
+          deleteBundle(hold, tx, w.ctx.ann, {
+            bundle: edition.bundle,
+            base: edition.version,
+            reason: "It is unlawful.",
+          }),
+        ),
+      );
+      refusedWith(await removed({ ground: "court_order", order: " " }), "ground_incomplete");
+      value(await removed({ ground: "court_order", order: "Order 14" }));
+      const history = value(bundleHistory(hold, w.ctx.ann, edition.bundle, 0, 10));
+      assert.deepEqual([history.revisions, history.expunged.map((one) => one.ground.ground)], [[], ["court_order"]]);
+    },
 
   // canon:ytjr6q — The divergence classifier has one implementation
   "a kept branch whose base was expunged is classified as having changed every file": async (s) => {

@@ -337,13 +337,17 @@ export const Cases = casesObject({
     const second = await payment(w, clerk, vendor, "$5,000.00", [paid.id, again.id]);
     const match = { obligation: id, occurrence: key, event: null, exception: null, reason: "the warrant" };
     await wrote(w, matchOccurrence, { ...match, payment: [second] });
-    await wrote(w, setStatus, { event: paid.id, status: "postponed", attestation: said });
-    const off = (await occurrences(w, id)).occurrences[0];
-    assert.deepEqual([off?.state, off?.reason, off?.met], ["undetermined", "match_undated", null]);
+    for (const status of ["postponed", "canceled"]) {
+      await wrote(w, setStatus, { event: paid.id, status, attestation: said });
+      const off = (await occurrences(w, id)).occurrences[0];
+      assert.deepEqual([off?.state, off?.reason, off?.met], ["undetermined", "match_undated", null], status);
+    }
   },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-  "a duty matched to an event put off is undetermined, never met on the day it did not happen": async (s) => {
+  "a duty matched to an event put off or canceled is undetermined, never met on the day it did not happen": async (
+    s,
+  ) => {
     const w = await world(s);
     const { id, e } = await requests(w);
     const read = async () => byRef(await occurrences(w, id))[e.req1];
@@ -351,9 +355,11 @@ export const Cases = casesObject({
     const match = { obligation: id, occurrence: key, exception: null, payment: null, reason: "the answer" };
     await wrote(w, matchOccurrence, { ...match, event: e.answer1 });
     assert.deepEqual([(await read())?.state, (await read())?.met], ["met", day("2026-02-20")]);
-    await wrote(w, setStatus, { event: e.answer1, status: "postponed", attestation: said });
-    const off = await read();
-    assert.deepEqual([off?.state, off?.reason, off?.met], ["undetermined", "match_undated", null]);
+    for (const status of ["postponed", "canceled"]) {
+      await wrote(w, setStatus, { event: e.answer1, status, attestation: said });
+      const off = await read();
+      assert.deepEqual([off?.state, off?.reason, off?.met], ["undetermined", "match_undated", null], status);
+    }
   },
 
   // canon:yref5t — A body's duty to respond is triggered by the team's own request

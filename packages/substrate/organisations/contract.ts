@@ -549,10 +549,10 @@ export type Attribution = "team" | "project" | "cover" | "name";
 
 /** A line: its id, kind and ends; its role, capacity (`holds` alone) and title as the basis words it; its validity in
  *  the common form, a bound being a date or the event that bounds it (an appointment, a departure), with no date while
- *  that event is put off and its new day not known (`substrate/time`'s `Event.putOff`), a missing end "not stated" and
- *  never "current"; its basis; its grade in two parts, who asserts it and how each end resolved, never combined; for a
- *  member's declared tie, the attribution its disclosure takes; who recorded it and when, marked machine-written where
- *  a rule wrote it; and its withdrawal, or `null`. It holds no amount. */
+ *  that event is put off and its new day not known, or is canceled (`substrate/time`'s `dateGiven`), a missing end "not
+ *  stated" and never "current"; its basis; its grade in two parts, who asserts it and how each end resolved, never
+ *  combined; for a member's declared tie, the attribution its disclosure takes; who recorded it and when, marked
+ *  machine-written where a rule wrote it; and its withdrawal, or `null`. It holds no amount. */
 // canon:8b4704 — Line
 // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
 // canon:xw2sj3 — Two-part grade
@@ -1551,7 +1551,7 @@ export const personFactsListed: (
 /** One end of an interest check's condition: a line kind (with the counterparty's sector, or `null`), a role in an
  *  event, or a money kind and side. Each has counterparties, which the two ends are joined by: the line's other end;
  *  the other entities taking part in the event or that it concerns; the money's other party. An event put off with no
- *  new day known (`substrate/time`'s `Event.putOff`) is before and after nothing. */
+ *  new day known, or canceled (`substrate/time`'s `dateGiven`), is before and after nothing. */
 export type CheckEnd =
   | { readonly line: LineKind; readonly sector: Sector | null }
   | { readonly eventRole: Role }
@@ -1601,6 +1601,15 @@ export type CheckNoticed = {
   readonly denominator: string;
   readonly counted: number | null;
 };
+
+/** A check version whose last completed run did not read everything the record holds: the entities of whom it read the
+ *  first 500 lines, events or money facts at one end and not the rest, so that what rests on the rest was not checked.
+ *  An entity is named only where the call itself may see more than 500, and what led the check to it, since to anyone
+ *  else it would tell of what they may not see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:m3nb22 — A count is a disclosure
+export type CheckCut = { readonly check: CheckId; readonly version: number; readonly of: readonly EntityId[] };
 
 /** No check has that id, or that version. */
 export type CheckUnknown = "check_unknown";
@@ -1660,12 +1669,13 @@ export const interestChecks: Op<Record<never, never>, readonly InterestCheck[], 
 /** Takes a project, a position and a limit (at most 500), and answers a page of what the checks switched on for it
  *  noticed: only from a version whose gate is recorded, only where the call may see every input cited and the
  *  document each sector the check read rests on, never from members' declared ties or source links. The position is
- *  the last result's key, so it counts nothing withheld. */
+ *  the last result's key, so it counts nothing withheld. Every page says of whom the checks shown did not read all
+ *  that is held (`cut`), whether or not they noticed anything. */
 // canon:pkvndx — A result reaches members as "Noticed", a labeled hypothesis with its derivation and denominator, never a "conflict"
 // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
 export const checkResults: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
-  Page<CheckNoticed>,
+  Page<CheckNoticed> & { readonly cut: readonly CheckCut[] },
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = checkResultsImpl;

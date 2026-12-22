@@ -1,14 +1,16 @@
 // Whether an AI is offered for a piece of work, with every reason it is not.
+import { keyDoors } from "@civicsmith/fleet-keyholder";
 import type { AiPart } from "@civicsmith/found-ai-gate";
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import type { Account } from "./account.ts";
 import { type AiView, type Catalog, hasEnded } from "./catalog.ts";
 import { answersNow, checksFor } from "./checks.ts";
 import { TEAM } from "./owners.ts";
 import { setting } from "./settings.ts";
 import type { AiState } from "./state.ts";
-import { CHECKS } from "./words.ts";
+import { CHECKS, isAtGateway } from "./words.ts";
 
 /** What binds the AIs of some work: what the team and the project allow, and the checks required. */
 export type Terms = {
@@ -74,15 +76,30 @@ function unfit(view: AiView, part: AiPart): readonly C.NotOffered[] {
   return why;
 }
 
-/** What keeps a plan from serving an AI: it ended, or its provider said it no longer serves it there. */
-export function planReasons(catalog: Catalog, view: AiView, plan: C.AiPlanId): readonly C.NotOffered[] {
+/** What keeps a plan from serving an AI, by whichever of its ways or by the one an account is connected in: it ended,
+ *  its door takes the AI in no form its adapter writes, or its provider said it no longer serves it there. */
+export function planReasons(
+  catalog: Catalog,
+  view: AiView,
+  plan: C.AiPlanId,
+  way: C.ConnectWay | null,
+): readonly C.NotOffered[] {
   const why: C.NotOffered[] = [];
   const held = catalog.plan(plan);
   // A plan this release could not read says something of the plan it does not know.
   if (held === null) why.push({ why: "needs_newer_release" });
   else if (hasEnded(held.standing.standing)) why.push({ why: "plan_ended" });
+  else if ((way === null ? held.ways : [way]).every(isAtGateway) && !isFormTaken(held, view))
+    why.push({ why: "needs_newer_release" });
   if (catalog.isGone(plan, view.ai)) why.push({ why: "model_gone", plan });
   return why;
+}
+
+/** Whether a plan's door, where it has one, takes the form that an AI's adapter writes. */
+// canon:251ejq — One adapter per provider, with plans, prices and models held as data
+function isFormTaken({ keyDoor }: C.ListedPlan, { adapter }: AiView): boolean {
+  const door = keyDoors.find(({ id }) => id === keyDoor);
+  return door === undefined || door.forms.some(({ form }) => form === adapter.name);
 }
 
 export const reasonsOn = (
@@ -90,17 +107,17 @@ export const reasonsOn = (
   view: AiView,
   part: AiPart,
   terms: Terms,
-  plan: C.AiPlanId,
+  { plan, way }: Pick<Account, "plan" | "way">,
 ): readonly C.NotOffered[] => [
   ...notAllowed(view, terms),
   ...unmet(view, plan, terms),
   ...unfit(view, part),
-  ...planReasons(catalog, view, plan),
+  ...planReasons(catalog, view, plan, way),
 ];
 
 /** Why an AI is not offered at all: what keeps a plan from serving it counts only where every plan is so kept. */
 export function reasonsAnywhere(catalog: Catalog, view: AiView, part: AiPart, terms: Terms): readonly C.NotOffered[] {
-  const byPlan = view.plans.map((plan) => [...unmet(view, plan, terms), ...planReasons(catalog, view, plan)]);
+  const byPlan = view.plans.map((plan) => [...unmet(view, plan, terms), ...planReasons(catalog, view, plan, null)]);
   const kept = byPlan.some((why) => why.length === 0) ? [] : byPlan.flat();
   const seen = new Set<string>();
   return [...notAllowed(view, terms), ...kept, ...unfit(view, part)].filter((why) => {

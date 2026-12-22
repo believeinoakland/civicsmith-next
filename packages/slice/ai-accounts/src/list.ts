@@ -1,6 +1,6 @@
 // The one reader of the list of AIs. It walks the text once, keeping the place it is at, and stops at the first fault.
 // A word this release does not know leaves out the one plan or AI that holds it; anything else wrong refuses the list.
-import { providers as keyholderRows, type ProviderId } from "@civicsmith/fleet-keyholder";
+import { type KeyDoorId, keyDoors, providers as keyholderRows, type ProviderId } from "@civicsmith/fleet-keyholder";
 import { type ProgramId, programCatalog } from "@civicsmith/fleet-provider-programs";
 import type { NotRated, PartResult } from "@civicsmith/found-ai-gate";
 import { isCalendarDate } from "@civicsmith/found-civil-time";
@@ -9,7 +9,7 @@ import type * as C from "../contract.ts";
 import { METERED, money } from "./money.ts";
 import { accept, refuse } from "./outcome.ts";
 import { byName, isObject, type Loose, plainJson } from "./shapes.ts";
-import { ABILITIES, ADDRESS_MAX, CHECKS, checkAnswer, ID_MAX, PARTS, page, WAYS } from "./words.ts";
+import { ABILITIES, ADDRESS_MAX, CHECKS, checkAnswer, ID_MAX, isAtGateway, PARTS, page, WAYS } from "./words.ts";
 
 const FORMAT = "civicsmith-ai-list/1";
 /** The longest text of the list's own words, and the most entries one of its lists holds. */
@@ -73,6 +73,11 @@ const moneyAt = ({ value, at }: Spot): C.Money => {
   return read;
 };
 const nullOr = <T>(spot: Spot, read: (spot: Spot) => T): T | null => (spot.value === null ? null : read(spot));
+
+/** What stands under a name, or `undefined` where the list, made before there was any such thing to say or with nothing
+ *  to say of it, has none. */
+const fieldIfAny = (spot: Spot, name: string): Spot | undefined =>
+  Object.hasOwn(objectAt(spot), name) ? field(spot, name) : undefined;
 
 /** A word of a closed list; one this release does not know is news, not a fault of the list. */
 // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
@@ -198,6 +203,22 @@ function isSignInFor(ways: readonly C.ConnectWay[], signIn: C.PlanSignIn | null)
   );
 }
 
+const DOORS = keyDoors.map(({ id }) => id);
+
+/** The words that keep a plan, connected in some of its ways, to the time its person is there. */
+const whilePresentAt =
+  (ways: readonly C.ConnectWay[]) =>
+  (spot: Spot): C.WhilePresent => {
+    const barred = itemsAt(field(spot, "ways")).map((way) => wordAt(way, WAYS));
+    if (barred.length === 0 || barred.some((way) => !ways.includes(way))) throw new Fault(field(spot, "ways").at);
+    return {
+      ways: barred,
+      text: textAt(field(spot, "text")),
+      page: pageAt(field(spot, "page")),
+      read: dayAt(field(spot, "read")),
+    };
+  };
+
 function planAt(spot: Spot): C.ListedPlan {
   const ways = itemsAt(field(spot, "ways")).map((way) => wordAt(way, WAYS));
   const signIn = nullOr(field(spot, "signIn"), signInAt);
@@ -210,6 +231,9 @@ function planAt(spot: Spot): C.ListedPlan {
   // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
   if (kind === "built_in" && money === "none") throw new Fault(field(spot, "money").at);
   if ((kind === "built_in") !== (freeEachDay?.known === true)) throw new Fault(field(spot, "freeEachDay").at);
+  const door = fieldIfAny(spot, "keyDoor");
+  if (door !== undefined && !ways.some(isAtGateway)) throw new Fault(door.at);
+  const presence = fieldIfAny(spot, "whilePresent");
   return {
     plan: idAt(field(spot, "plan")),
     provider: idAt(field(spot, "provider")),
@@ -228,6 +252,8 @@ function planAt(spot: Spot): C.ListedPlan {
       warning: wordsAt(field(held, "warning")),
     })),
     terms: itemsAt(field(spot, "terms")).map(termAt),
+    ...(door === undefined ? {} : { keyDoor: wordAt<KeyDoorId>(door, DOORS) }),
+    ...(presence === undefined ? {} : { whilePresent: itemsAt(presence).map(whilePresentAt(ways)) }),
     standing: standingAt(field(spot, "standing")),
   };
 }
@@ -364,6 +390,9 @@ const resultAt = (spot: Spot): C.SharedResult => ({
   })),
   tests: itemsAt(field(spot, "tests")).map((test) => ({
     by: nullOr(field(test, "by"), (held) => textAt(held, ID_MAX)),
+    // A list made before names were checked doesn't say.
+    nameUnchecked:
+      isObject(test.value) && test.value.nameUnchecked !== undefined && flagAt(field(test, "nameUnchecked")),
     day: dayAt(field(test, "day")),
     grade: textAt(field(test, "grade"), ID_MAX),
   })),

@@ -381,7 +381,7 @@ export const Cases = casesObject({
     const elsewhere = value(await w.choose(ann, w.asked("ann"))).hold;
     const keep = (session: string, what: object, on: boolean) =>
       w.done(session, keepFromAi, { what, on, reason: "Sources asked" } as never);
-    const presents = async (which: typeof hold) => w.seam.credential(await w.admit(ann), which);
+    const presents = async (which: typeof hold) => w.seam.credential(await w.admit(ann), which, true);
     await keep(ann, { kind: "project", project }, true);
     refusedWith(await w.choose(ann, w.asked("ann", { project })), "project_kept_away");
     refusedWith(await presents(hold), "project_kept_away");
@@ -408,7 +408,7 @@ export const Cases = casesObject({
     await w.done(w.fay, keepFromAi, { what: { kind: "team" }, on: false, reason: null });
     w.spoil("keep_away");
     refusedWith(await w.choose(ann, w.asked("ann")), "keep_away_unreadable");
-    refusedWith(await w.seam.credential(await w.admit(ann), hold), "keep_away_unreadable");
+    refusedWith(await w.seam.credential(await w.admit(ann), hold, true), "keep_away_unreadable");
     assert.equal(w.kept(), null);
   },
 

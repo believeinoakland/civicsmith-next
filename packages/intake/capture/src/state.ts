@@ -155,8 +155,11 @@ export const idOf = <P extends string>(value: unknown): Id<P> => String(value) a
 const BROWSER_AGAIN = 5 * 60_000;
 const BROWSER_SET_UP = 60 * 60_000;
 
-/** When a request that found no browser asks again: soon, unless somebody must set the browser up first. */
+/** When a request that found no browser asks again: soon, unless somebody must set the browser up first, or it stopped
+ *  at this very work more than once. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-export const browserAgain = (state: CaptureState, fault: BrowserFault): number =>
+export const browserAgain = (state: CaptureState, fault: BrowserFault, stops: number): number =>
   state.now() +
-  (fault === "absent" || fault === "not_installed" || fault === "other_build" ? BROWSER_SET_UP : BROWSER_AGAIN);
+  (fault === "absent" || fault === "not_installed" || fault === "other_build" || stops > 1
+    ? BROWSER_SET_UP
+    : BROWSER_AGAIN);

@@ -41,11 +41,15 @@ function combined(state: ServiceState, tests: readonly [Test, ...Test[]], isList
     name: first.name,
     parts: combinedVerdicts(tests, state.given.marks),
     jobs: jobsAcross(tests.map((test) => test.jobs)),
-    tests: tests
-      .slice(0, ENTRIES_MAX)
-      .map(({ kind, team, day }) =>
-        kind === "team" ? { by: team, day, grade: "reported" } : { by: "Civicsmith", day, grade: "confirmed" },
-      ),
+    tests: tests.slice(0, ENTRIES_MAX).map(({ kind, team, isNameChecked, day }) =>
+      kind === "team"
+        ? {
+            by: isNameChecked ? team : null,
+            nameUnchecked: team !== null && !isNameChecked,
+            ...{ day, grade: "reported" },
+          }
+        : { by: "Civicsmith", nameUnchecked: false, day, grade: "confirmed" },
+    ),
   };
 }
 

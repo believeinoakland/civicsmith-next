@@ -136,15 +136,71 @@ export const Cases = casesObject({
     w.net.on("https://records.example.gov/a.png", { body: "a", breaks: stops });
     const page = await w.captured("ann", PAGE);
     assert.equal(page.page?.outstanding, 1);
-    assert.equal((await mine(w, "ann"))[0]?.browser, null, "a captured one tells what is outstanding alone");
+    // What a page still lacks is told with what it waits for, and until when.
+    const [waits] = await mine(w, "ann");
+    assert.deepEqual([waits?.state, waits?.browser], ["captured", "browser_down"]);
+    assert.equal(waits?.until, new Date(w.clock.now() + 5 * MINUTE).toISOString());
     w.net.on("https://records.example.gov/a.png", { body: "a" });
     w.clock.advance(5 * MINUTE);
     await w.settle();
     const { items } = await w.done("ann", partsOf, { document: page.document, after: null, limit: 5 });
     assert.equal(items[0]?.held?.capture, sha256("a"));
+    const [whole] = await mine(w, "ann");
+    assert.deepEqual([whole?.outstanding, whole?.browser, whole?.until], [0, null, null]);
     const request = (await mine(w, "ann")).find(({ address }) => address === plain);
     assert.equal((await w.heldBy("ann", request?.document ?? "")).capture, sha256("all of it"));
     assert.deepEqual(await looks(w, "ann"), []);
+  },
+
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  // canon:v4374t — A shell is recognized and not captured as evidence
+  "what stops the browser each time is asked for three times and no more, and what was served is kept": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [app, file, page] = ["app", "file", "page"].map((name) => `https://records.example.gov/${name}`) as [
+      string,
+      string,
+      string,
+    ];
+    const seen = html("<p>one</p><p>two</p>");
+    w.net.on(PAGE, { headers: HTML, body: seen });
+    w.net.on(app, { headers: HTML, body: SHELL });
+    w.net.on(file, { headers: TEXT, body: ["half of"], breaks: "browser-stopped" });
+    w.net.on(page, { headers: HTML, body: html('<img src="/a.png"><img src="/b.png">') });
+    w.net.on("https://records.example.gov/a.png", { body: "a", breaks: "browser-stopped" });
+    w.net.on("https://records.example.gov/b.png", { body: "b" });
+    w.team.stopsAt = ({ what }) => what === "rendered";
+    await w.capture("ann", PAGE, { page: "as_seen" });
+    for (const address of [app, file, page]) await w.capture("ann", address);
+    assert.deepEqual(
+      (await mine(w, "ann")).map((one) => one.browser),
+      Array(4).fill("browser_down"),
+    );
+    for (const later of [5 * MINUTE, HOUR, 24 * HOUR, 24 * HOUR]) {
+      w.clock.advance(later);
+      await w.settle();
+    }
+    assert.equal(w.team.visits.filter(({ what }) => what === "rendered").length, 6);
+    assert.equal(w.net.asked().filter((address) => address === file).length, 3);
+    const of = async (address: string) => (await mine(w, "ann")).find((one) => one.address === address);
+    const kept = await of(PAGE);
+    const held = await w.heldBy("ann", kept?.document ?? "");
+    assert.deepEqual([kept?.state, held.capture, held.page?.rendered], ["captured", sha256(seen), null]);
+    const why = async (address: string) => {
+      const refusal = (await of(address))?.refusal;
+      return typeof refusal === "object" ? [refusal?.why, refusal?.reason, refusal?.next[0]?.step] : [];
+    };
+    assert.deepEqual(await why(app), ["application_shell", "browser_stopped", undefined]);
+    assert.deepEqual(await why(file), ["browser_stopped", null, "own_browser"]);
+    const lacking = await of(page);
+    assert.deepEqual([lacking?.state, lacking?.outstanding], ["captured", 0]);
+    const parts = await w.done("ann", partsOf, { document: lacking?.document ?? "", after: null, limit: 5 });
+    assert.deepEqual(
+      parts.items.map((part) => part.held?.capture ?? null),
+      [null, sha256("b")],
+    );
   },
 
   "a host whose name leads to a private network brings nothing, and says so": async (state, env) => {
@@ -166,6 +222,8 @@ export const Cases = casesObject({
       if (outcome.outcome !== "not_captured") assert.fail(outcome.outcome);
       assert.deepEqual([outcome.why, outcome.reason, outcome.status], ["source_refused", "login", 200]);
       assert.deepEqual(outcome.next[0], { step: "sign_in" });
+      // Where it led is told, since that page is captured when it is named.
+      assert.equal(outcome.target, `${door}?back=1`);
       assert.deepEqual(rowsOf(w, "document"), []);
       // The page itself, when it is what a member asks for.
       w.net.on(door, { headers: HTML, body: SIGN_IN });
@@ -184,6 +242,41 @@ export const Cases = casesObject({
       w.team.shown.set(built, { html: `${SIGN_IN}<h1>Sign in</h1><p>Sign in to go on.</p>`, asksPassword: true });
       const shown = await w.capture("ann", built);
       assert.equal(shown.outcome === "not_captured" && shown.reason, "login");
+      assert.equal(shown.outcome === "not_captured" && shown.target, null);
+    },
+
+  // canon:xvfx4f — Grade C is a capture through a web archive, or a citation with no archived bytes
+  // canon:rfv6pz — Capture a page as a visitor saw it, from a web archive, or from a Drive link
+  "an archive's copy of the page asked for is captured with its sign-in box, named, rendered or filed by its port":
+    async (state, env) => {
+      const w = await world(state, env);
+      const original = "http://records.example.gov:80/minutes/2026-03";
+      const copy = html('<form><input type="password" name="word"></form><p>the minutes of March</p>');
+      const drawn = copy.replace("March", "March, drawn");
+      w.net.on(/^https:\/\/web\.archive\.org\/web\//, {
+        headers: {
+          ...HTML,
+          "memento-datetime": "Wed, 01 Apr 2026 00:00:00 GMT",
+          link: `<${original}>; rel="original"`,
+        },
+        body: copy,
+      });
+      const named = await w.captured("ann", `https://web.archive.org/web/20260401000000/${PAGE}`);
+      assert.deepEqual([named.capture, named.grade.letter], [sha256(copy), "C"]);
+      w.net.on(PAGE, "unreachable");
+      for (let i = 0; i < 3; i += 1) await w.capture("ann", PAGE);
+      w.net.on(/^https:\/\/web\.archive\.org\/cdx\//, {
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify([
+          ["urlkey", "timestamp", "original", "mimetype", "statuscode", "digest", "length"],
+          ["gov,example,records)/minutes/2026-03", "20260401000000", original, "text/html", "200", "AAAA", "11"],
+        ]),
+      });
+      const served = await w.capture("ann", PAGE);
+      assert.equal(served.outcome === "already_held" && served.document, named.document);
+      w.team.shown.set(original, { html: drawn, asksPassword: true });
+      const shown = await w.captured("ann", PAGE, { page: "as_seen" });
+      assert.deepEqual([shown.capture, shown.grade.letter], [sha256(drawn), "C"]);
     },
 
   // canon:dmfxpy — Wherever it can, a source sees a member's sign-in as a remembered one
@@ -233,6 +326,60 @@ export const Cases = casesObject({
     await w.done(fay, expungeDocument, { document, ground, reason: "found out" });
     await w.settle();
     assert.equal(w.team.members.get(owner)?.places.size ?? 0, 0);
+  },
+
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "a file cut from an archive fetched signed in forgets the place too, once it is removed by itself": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const fay = await w.founder();
+    const signIn = await signedInAt(w, fay);
+    const packed = "https://records.example.gov/all.zip";
+    w.net.on(packed, { headers: { "content-type": "application/zip" }, body: zip({ name: "a.txt", body: "one" }) });
+    const args = { page: "as_served", weighing: FACT, purpose: NOTHING, archiveSave: "declined" } as const;
+    const got = await w.done(fay, captureAddress, { address: packed, ...args, signIn });
+    if (got.outcome !== "captured") assert.fail(got.outcome);
+    await w.settle();
+    const { entries } = await w.done(fay, archiveEntries, {
+      document: got.document,
+      state: null,
+      after: null,
+      limit: 5,
+    });
+    const entry = entries.items[0]?.state;
+    const document = (entry?.entry === "filed" && entry.document) || "";
+    const places = () => [...w.team.members.values()].map((member) => member.places.size);
+    assert.deepEqual(places(), [1]);
+    await w.done(fay, expungeDocument, { document, ground: { ground: "unlawful_to_hold" }, reason: "found out" });
+    await w.settle();
+    assert.deepEqual(
+      places().filter((kept) => kept > 0),
+      [],
+    );
+  },
+
+  // canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included
+  "a part that came with a page signed in to stands in for none of a public page's": async (state, env) => {
+    const w = await world(state, env);
+    const fay = await w.founder();
+    const signIn = await signedInAt(w, fay);
+    const css = "https://records.example.gov/site.css";
+    w.net.on(css, (request) => ({
+      headers: { "content-type": "text/css" },
+      body: isSigned(request) ? "body{color:red}" : "body{}",
+    }));
+    const args = { page: "as_served", weighing: FACT, purpose: NOTHING, archiveSave: "declined" } as const;
+    const [one, two, three] = ["one", "two", "three"].map((name) => {
+      const address = `https://records.example.gov/${name}`;
+      w.net.on(address, { headers: HTML, body: html(`<link rel="stylesheet" href="/site.css"><p>${name}</p>`) });
+      return address;
+    }) as [string, string, string];
+    for (const address of [one, two]) await w.done(fay, captureAddress, { address, ...args, signIn });
+    const { document } = await w.captured("ann", three);
+    const { items } = await w.done("ann", partsOf, { document, after: null, limit: 5 });
+    assert.deepEqual([items[0]?.reused, items[0]?.held?.capture], [false, sha256("body{}")]);
   },
 
   // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended

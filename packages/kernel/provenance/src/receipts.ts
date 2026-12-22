@@ -38,8 +38,9 @@ import {
   runIn,
   seenBy,
   seenPage,
+  shownAt,
   sightValues,
-  wholeAtLeast,
+  startingAfter,
 } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type HeldReceipt, isAddressCut, raisedOf, receiptsWhole, withholding } from "./rows.ts";
@@ -267,18 +268,24 @@ export function receiptsOf(provenance: Provenance, ctx: CallContext, capture: Sh
   return heldReceiptsOf(kernel, ctx, capture).map(receiptSeen(kernel, ctx));
 }
 
-// A page of receipts read by number, as the caller may see them, and the number to read the next page after: the last
-// read, seen or not, or where it started.
+// A page of receipts read by number, as the caller may see them, with the position to read the next page after: that of
+// the last one answered, or the one given where none is. It names no number, and stays where it was when only receipts
+// the caller may not see came after it. A copy put back whose scope has recorded nothing since answers none yet, as the
+// record's own feed does.
+// canon:m3nb22 — A count is a disclosure
 function page(
   kernel: Kernel,
   ctx: CallContext,
+  after: number,
   read: { readonly found: readonly Row[]; readonly last: number },
 ): {
   readonly receipts: readonly Receipt[];
   readonly next: number;
 } {
+  const next = shownAt(kernel, read.last);
+  if (read.found.length === 0 || next === null) return { receipts: [], next: after };
   const held = receiptsWhole((statement) => rows(kernel, statement), read.found);
-  return { receipts: held.map(receiptSeen(kernel, ctx)), next: read.last };
+  return { receipts: held.map(receiptSeen(kernel, ctx)), next };
 }
 
 const seqOf = (row: Row): number => Number(row.seq);
@@ -292,11 +299,12 @@ export function receiptsAt(
   limit: number,
 ): { readonly receipts: readonly Receipt[]; readonly next: number } {
   const kernel = Kernel.of(provenance);
-  const from = wholeAtLeast(after, 0);
+  const from = startingAfter(kernel, after);
   const { all, seen } = sightValues(ctx.sight);
   return page(
     kernel,
     ctx,
+    after,
     seenPage(
       kernel,
       ctx,
@@ -320,11 +328,12 @@ export function awaitingDetermination(
   limit: number,
 ): { readonly receipts: readonly Receipt[]; readonly next: number } {
   const kernel = Kernel.of(provenance);
-  const from = wholeAtLeast(after, 0);
+  const from = startingAfter(kernel, after);
   const { all, seen } = sightValues(ctx.sight);
   return page(
     kernel,
     ctx,
+    after,
     seenPage(
       kernel,
       ctx,
@@ -344,10 +353,13 @@ export function undeterminedRaised(
   limit: number,
 ): { readonly raised: readonly AuthorityRaised[]; readonly next: RaisedPosition | null } {
   const kernel = Kernel.of(provenance);
-  const from = wholeAtLeast(after, 0);
+  const from = startingAfter(kernel, after);
   const raised = rows(
     kernel,
     sql`SELECT * FROM ${RAISED} WHERE position > ${from} ORDER BY position LIMIT ${pageSize(limit)}`,
-  ).map(raisedOf);
+  ).flatMap((row) => {
+    const position = shownAt(kernel, Number(row.position));
+    return position === null ? [] : [raisedOf(row, position as RaisedPosition)];
+  });
   return { raised, next: raised.at(-1)?.position ?? after };
 }

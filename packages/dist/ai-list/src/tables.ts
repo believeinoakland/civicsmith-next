@@ -81,6 +81,17 @@ export const SEALED = table(
   (t) => [sql`UPDATE ${t} SET state = 'waiting' WHERE state = 'recorded'`],
 );
 
+/** Each check of a team's name with that team: the result it stands on, the name, by whom it was checked and when. Rows
+ *  are only added; a name is shown while a row holds the very one its result gives. */
+// canon:npzxaq — Results other teams sent
+export const NAME_CHECK = table(
+  "name_check",
+  (t) => [
+    sql`CREATE TABLE ${t} (receipt TEXT NOT NULL, team TEXT NOT NULL, checked_by TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (receipt, team))`,
+  ],
+  ["receipt", "team"],
+);
+
 /** The counts teams sent, added by AI and day. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 export const COUNT = table("shared_count", (t) => [
@@ -98,4 +109,4 @@ export const MARKING = table("marking", (t) => [
   sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`,
 ]);
 
-export const TABLES = [FACT, MOVE, SETTLED, UNTOLD, RESULT, USED, SEALED, COUNT, ISSUE, MARKING] as const;
+export const TABLES = [FACT, MOVE, SETTLED, UNTOLD, RESULT, USED, SEALED, NAME_CHECK, COUNT, ISSUE, MARKING] as const;

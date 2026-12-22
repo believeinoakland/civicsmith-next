@@ -9,6 +9,7 @@ import {
   arisingIn,
   bindingReader,
   commitmentsReader,
+  everyDutyMet,
   linkUse,
   MODALITIES,
   matchOccurrence,
@@ -251,59 +252,69 @@ export const Cases = casesObject({
     assert.equal(await whom(w.ctx.bo), 0);
   },
 
-  "the obligations arising in matters, with their occurrences, all met only when every one is": async (s) => {
-    const w = await world(s);
-    const clerk = await entity(w);
-    const n = await norm(w);
-    const report = captured(w);
-    const proceeding = await entity(w, "proceeding", "In re Harbour");
-    w.fakes.proceedings.set(proceeding, []);
-    const one = await declared(w, fields(clerk, n, { matter: { document: report } }));
-    const two = await declared(w, fields(clerk, n, { matter: { proceeding } }));
-    const hiddenNorm = await norm(w, { kind: "policy", citation: "Policy 9" }, true);
-    await declared(w, fields(clerk, hiddenNorm, { matter: { document: report } }));
-    const asOf = "2026-03-09T16:00:00Z";
-    const read = (ctx = w.ctx.ann) =>
-      looked(w, arisingIn, { matters: [{ document: report }, { proceeding }], asOf }, ctx);
-    const first = await read();
-    assert.equal(first.obligations.length, 3);
-    assert.equal(first.allMet, false);
-    assert.equal(first.partial, false);
-    const bo = await read(w.ctx.bo);
-    assert.equal(bo.obligations.length, 2);
-    assert.equal(bo.partial, true);
-    const answer = await event(w, "communication", "2026-02-20");
-    for (const id of [one, two]) {
-      const key = (await looked(w, occurrencesOf, { obligation: id, asOf, from: null, to: null })).occurrences[0]?.key;
-      await wrote(w, matchOccurrence, {
-        obligation: id,
-        occurrence: key,
-        event: answer.id,
-        exception: null,
-        payment: null,
-        reason: "answered",
-      });
-    }
-    assert.equal((await read(w.ctx.bo)).allMet, true);
-    w.fakes.evidence = "source_down";
-    const matched = await read(w.ctx.bo);
-    assert.deepEqual(
-      [matched.allMet, matched.obligations.map((one) => one.unread.map((source) => source.source))],
-      [true, [["analysis"], ["analysis"]]],
-      "evidence unread leaves out no occurrence, and is stated",
-    );
-    w.fakes.evidence = new Map();
-    assert.equal((await read()).allMet, false, "the hidden one is not met");
-    const ask = (matters: unknown) => act(w, arisingIn, { matters, asOf });
-    refusedWith(await ask(Array.from({ length: 201 }, () => ({ document: report }))), "matters_over");
-    refusedWith(await ask([{ capture: report }]), "arguments_malformed");
-    refusedWith(await ask([{ proceeding: clerk }]), "matter_unknown");
-    refusedWith(await ask([{ document: "DOC-2026-nothing" }]), "matter_unknown");
-    refusedWith(await act(w, arisingIn, { matters: [], asOf: "today" }), "date_malformed");
-    assert.deepEqual(value(await ask([])), { obligations: [], allMet: false, partial: false });
-    const u = await world(s, { proceedingReader: false });
-    refusedWith(await act(u, arisingIn, { matters: [{ proceeding }], asOf }), "proceedings_unreadable");
-  },
+  // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
+  "the obligations arising in matters, with their occurrences; the system alone asks whether all are met, and says so only when every one is":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const n = await norm(w);
+      const report = captured(w);
+      const proceeding = await entity(w, "proceeding", "In re Harbour");
+      w.fakes.proceedings.set(proceeding, []);
+      const one = await declared(w, fields(clerk, n, { matter: { document: report } }));
+      const two = await declared(w, fields(clerk, n, { matter: { proceeding } }));
+      const hiddenNorm = await norm(w, { kind: "policy", citation: "Policy 9" }, true);
+      await declared(w, fields(clerk, hiddenNorm, { matter: { document: report } }));
+      const asOf = "2026-03-09T16:00:00Z";
+      const read = (ctx = w.ctx.ann) =>
+        looked(w, arisingIn, { matters: [{ document: report }, { proceeding }], asOf }, ctx);
+      const first = await read();
+      const all = async (matters: unknown = [{ document: report }, { proceeding }]) =>
+        value(await everyDutyMet(w.obligations, w.ctx.scheduler, { matters: matters as never, asOf: asOf as never }))
+          .allMet;
+      assert.equal(first.obligations.length, 3);
+      assert.equal(await all(), false);
+      const bo = await read(w.ctx.bo);
+      assert.equal(bo.obligations.length, 2);
+      assert.deepEqual(Object.keys(bo), ["obligations"], "nothing tells bo of the one hidden");
+      refusedWith(
+        await everyDutyMet(w.obligations, w.ctx.bo, { matters: [{ document: report as never }], asOf: asOf as never }),
+        "sight_not_whole",
+      );
+      const answer = await event(w, "communication", "2026-02-20");
+      for (const id of [one, two]) {
+        const key = (await looked(w, occurrencesOf, { obligation: id, asOf, from: null, to: null })).occurrences[0]
+          ?.key;
+        await wrote(w, matchOccurrence, {
+          obligation: id,
+          occurrence: key,
+          event: answer.id,
+          exception: null,
+          payment: null,
+          reason: "answered",
+        });
+      }
+      assert.equal(await all([{ proceeding }]), true);
+      w.fakes.evidence = "source_down";
+      const matched = await read(w.ctx.bo);
+      assert.deepEqual(
+        [await all([{ proceeding }]), matched.obligations.map((one) => one.unread.map((source) => source.source))],
+        [true, [["analysis"], ["analysis"]]],
+        "evidence unread leaves out no occurrence, and is stated",
+      );
+      w.fakes.evidence = new Map();
+      assert.equal(await all(), false, "the hidden one is not met");
+      const ask = (matters: unknown) => act(w, arisingIn, { matters, asOf });
+      refusedWith(await ask(Array.from({ length: 201 }, () => ({ document: report }))), "matters_over");
+      refusedWith(await ask([{ capture: report }]), "arguments_malformed");
+      refusedWith(await ask([{ proceeding: clerk }]), "matter_unknown");
+      refusedWith(await ask([{ document: "DOC-2026-nothing" }]), "matter_unknown");
+      refusedWith(await act(w, arisingIn, { matters: [], asOf: "today" }), "date_malformed");
+      assert.deepEqual(value(await ask([])), { obligations: [] });
+      assert.equal(await all([]), false, "none arises");
+      const u = await world(s, { proceedingReader: false });
+      refusedWith(await act(u, arisingIn, { matters: [{ proceeding }], asOf }), "proceedings_unreadable");
+    },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a matter's obligations say what could not be read of them, and are not all met where an occurrence may be left out":
@@ -322,13 +333,14 @@ export const Cases = casesObject({
       const [first] = (await read()).obligations;
       const measured = { calculation: "CALC-2026-0001", when: day("2026-03-01"), grade: null, current: true };
       w.fakes.evidence = new Map((first?.occurrences ?? []).map((one) => [one.key, [measured as never]]));
-      const { obligations, allMet } = await read();
+      const { obligations } = await read();
       assert.deepEqual(
         obligations.map((one) => [one.obligation, one.occurrences.length, one.unread]),
         [[id, 500, [{ source: "events", why: "truncated", code: null }]]],
       );
       assert.ok(obligations[0]?.occurrences.every((one) => one.state === "met"));
-      assert.equal(allMet, false);
+      const asked = { matters: [{ document: report as never }], asOf: "2026-03-09T16:00:00Z" as never };
+      assert.equal(value(await everyDutyMet(w.obligations, w.ctx.scheduler, asked)).allMet, false);
     },
 
   // canon:7sqce2 — An office's powers are among what the one exploration walks, each hop cited and graded

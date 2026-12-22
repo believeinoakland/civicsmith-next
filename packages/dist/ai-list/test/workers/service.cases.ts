@@ -419,8 +419,8 @@ export const Cases = casesObject({
     assert.deepEqual(
       new Set(north?.tests),
       new Set([
-        { by: "Civicsmith", day: "2026-12-20", grade: "confirmed" },
-        { by: "Oak Watch", day: "2026-12-20", grade: "reported" },
+        { by: "Civicsmith", nameUnchecked: false, day: "2026-12-20", grade: "confirmed" },
+        { by: null, nameUnchecked: true, day: "2026-12-20", grade: "reported" },
       ]),
     );
     const garage = results.find((result) => result.name === "Garage Model");
@@ -429,8 +429,12 @@ export const Cases = casesObject({
     assert.deepEqual([none?.met, none?.of, none?.low, garage?.parts.ask.verdict], [0, 10, 0, "not_suitable"]);
     assert.equal(garage?.jobs[0]?.typical.money, null, "amounts of two currencies are not joined");
     assert.deepEqual(
-      garage?.tests.map((test) => test.by),
-      [null, null],
+      garage?.tests.map((test) => [test.by, test.nameUnchecked]),
+      [
+        [null, false],
+        [null, false],
+      ],
+      "neither asked to be named",
     );
     assert.deepEqual((await made.list()).results, results, "a copy reads the results as they were made");
   },
@@ -648,9 +652,63 @@ export const Cases = casesObject({
     assert.deepEqual(value(await made.keeper.waitingResults()), []);
   },
 
+  // canon:npzxaq — Results other teams sent
+  "a team's name is shown on its result only once Bob says that it was checked with that team, and who and when is kept":
+    async (state) => {
+      const made = await listing(state);
+      const challenge = (await askChallenge(made.reach))?.challenge ?? "";
+      const shown = async () => {
+        const tests = (await made.results()).flatMap((result) => result.tests);
+        return tests.map((test) => [test.by, test.nameUnchecked]);
+      };
+      const receipt = await fromTeam(made, "sealed-1", { team: "Oak Watch" });
+      const unnamed = await fromTeam(made, "sealed-2", { day: from("2026-12-19") });
+      assert.deepEqual(
+        await shown(),
+        [
+          [null, true],
+          [null, false],
+        ],
+        "the result is there at once, without the name",
+      );
+      assert.deepEqual((await made.list()).results, await made.results(), "a copy reads which it is");
+      const claimed = { receipt, team: "Oak Watch", ai: NORTH, name: "North Large", day: "2026-12-20" };
+      assert.deepEqual(value(await made.keeper.claimedNames()), [{ ...claimed, checked: null }]);
+      const check = { receipt, team: "Oak Watch" };
+      refused(await made.keeper.checkName(check), "not_authorised");
+      refused(await made.bob.checkName({ ...check, receipt: NOWHERE }), "receipt_unknown");
+      refused(await made.bob.checkName({ ...check, team: "Elm Watch" }), "name_differs");
+      refused(await made.bob.checkName({ ...check, receipt: unnamed }), "name_differs");
+      const at = new Date(made.world.now).toISOString();
+      value(await made.bob.checkName(check));
+      assert.deepEqual(await shown(), [
+        ["Oak Watch", false],
+        [null, false],
+      ]);
+      made.world.now += 60_000;
+      value(await made.bob.checkName(check));
+      const kept = [{ ...claimed, checked: { by: "bob", at } }];
+      assert.deepEqual(value(await made.keeper.claimedNames()), kept, "the first check stands");
+      // Recorded again under its own name it stays checked; under another it waits for a check of that one.
+      const again = async (team: string) =>
+        value(
+          await made.keeper.recordResult({
+            ...own(""),
+            source: { kind: "team", receipt, challenge },
+            team,
+          }),
+        );
+      await again("Oak Watch");
+      assert.deepEqual((await shown())[0], ["Oak Watch", false]);
+      await again("Civicsmith");
+      assert.deepEqual((await shown())[0], [null, true]);
+      assert.equal(value(await made.keeper.claimedNames())[0]?.checked, null);
+    },
+
   "a team's name is taken off its result at its asking": async (state) => {
     const made = await listing(state);
     const receipt = await fromTeam(made, "sealed-1", { team: "Oak Watch" });
+    value(await made.bob.checkName({ receipt, team: "Oak Watch" }));
     assert.equal((await made.results())[0]?.tests[0]?.by, "Oak Watch");
     refused(await made.keeper.withdrawName({ receipt: NOWHERE }), "receipt_unknown");
     value(await made.keeper.withdrawName({ receipt }));
@@ -659,6 +717,8 @@ export const Cases = casesObject({
     const source = { kind: "team", receipt, challenge: asked?.challenge ?? "" } as const;
     value(await made.keeper.recordResult({ ...own(""), source, team: "Oak Watch" }));
     assert.equal((await made.results())[0]?.tests[0]?.by, null, "recorded again, it stays off");
+    refused(await made.bob.checkName({ receipt, team: "Oak Watch" }), "name_differs");
+    assert.deepEqual(value(await made.keeper.claimedNames()), []);
   },
 
   // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting

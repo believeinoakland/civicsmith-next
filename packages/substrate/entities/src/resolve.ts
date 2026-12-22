@@ -38,7 +38,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { entityIdOf, heldEntity } from "./registry.ts";
 import { documentId, fold, memberText, PROSE_MAX, reference, referenceKey } from "./shapes.ts";
 import { type EntitiesState, heldBound, runIn, text, uncheckedOf } from "./state.ts";
-import { ALIAS, CHANGE, DISPUTE, REFERENCE, RESOLUTION, STALE } from "./tables.ts";
+import { ALIAS, CHANGE, DISPUTE, LAST_POSITION, REFERENCE, RESOLUTION, STALE } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -152,10 +152,20 @@ function keepReference(
   return key;
 }
 
-/** Adds an entity to the feed of changed resolutions. */
-function changed(tx: Transaction, entity: EntityId): void {
-  const [last] = runIn(tx, sql`SELECT coalesce(max(position), 0) AS position FROM ${CHANGE}`);
-  must(append(tx, CHANGE, { position: Number(last?.position ?? 0) + 1, entity }), "a change's row");
+/** Adds an entity to the feed of changed resolutions, at a position the clock gives, or one past the last given,
+ *  a purge since or not, where the clock has not moved past it, so that none counts the changes before it. */
+// canon:dcw5xt — An id carries no count and is never issued again
+function changed(state: EntitiesState, tx: Transaction, entity: EntityId): void {
+  const [last] = runIn(
+    tx,
+    sql`SELECT max(coalesce((SELECT position FROM ${LAST_POSITION}), 0), coalesce((SELECT max(position) FROM ${CHANGE}), 0)) AS position`,
+  );
+  const position = Math.max(Number(last?.position ?? 0) + 1, Date.parse(state.now()));
+  runIn(
+    tx,
+    sql`INSERT INTO ${LAST_POSITION} (one, position) VALUES (1, ${position}) ON CONFLICT (one) DO UPDATE SET position = excluded.position`,
+  );
+  must(append(tx, CHANGE, { position, entity }), "a change's row");
 }
 
 /** Holds one resolution. The recognizer's raises what is held for the reference and entity in place only where its
@@ -198,7 +208,7 @@ function hold(
     tx,
     sql`INSERT INTO ${RESOLUTION} (document, ref_key, entity, method, rank, author, matched, basis, made_at, testifier) VALUES (${made.document}, ${made.refKey}, ${made.entity}, ${made.method}, ${rank}, ${made.author}, ${made.matched}, ${made.basis}, ${state.now()}, ${testifier})`,
   );
-  changed(tx, made.entity);
+  changed(state, tx, made.entity);
 }
 
 /** The mark of each reference, named by its document and key joined, that a later reading no longer gave. */
