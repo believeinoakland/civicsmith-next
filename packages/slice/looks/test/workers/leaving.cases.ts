@@ -1,6 +1,7 @@
 // What leaves of members' leads with an export of the record, what comes back when the copy is put back, and what each
 // author is told was left out.
 import assert from "node:assert/strict";
+import { canonicalJson } from "@civicsmith/kernel-grammar";
 import {
   append as appendRow,
   bindPackage,
@@ -10,6 +11,7 @@ import {
   exportRows,
   exportTables,
   exportTombstones,
+  isNewCopy,
   nameExporter,
   nameRestorer,
   openRestoration,
@@ -23,11 +25,13 @@ import {
 } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  answeredAfter,
   expungeWords,
   type LeadId,
   LOOKS_PACKAGE,
   leadsLeftOut,
   listLeads,
+  logOpened,
   looksRebuild,
   readLead,
   recordLead,
@@ -75,26 +79,26 @@ function leaving(w: World, exporter: Exporter = value(nameExporter(w.store, EXPO
       rows.set(table, value(exportRows(exporter, "corpus", owner, table, null, 1000)).rows);
   return { rows, markers: value(exportTombstones(exporter, "corpus", 0, 1000)).tombstones };
 }
+/** The rows that leave of one part of the leads shared, each as its own table holds it. */
+const partOf = (left: Left, part: string): readonly Row[] =>
+  (left.rows.get("shared_lead") ?? []).filter((row) => row.part === part).map((row) => JSON.parse(String(row.row)));
+const PARTS = ["lead", "lead_words", "lead_share", "share_reason", "lead_look", "lead_look_words", "lead_answered"];
 const count = (left: Left): Readonly<Record<string, number>> =>
-  Object.fromEntries(
-    [...left.rows].filter(([name]) => /lead|share/.test(name)).map(([name, rows]) => [name, rows.length]),
-  );
+  Object.fromEntries(PARTS.map((part) => [part, partOf(left, part).length]));
 
 const ATTRIBUTION = { producedBy: { component: LOOKS_PACKAGE.name, version: "0.1.0" }, actor: actor("operator") };
 
-/** Puts what left into a new and empty store over the same object, before looks starts there. */
+/** Puts what left into a new and empty store over the same object, as a composition root would: looks has started. */
 async function putBack(s: DurableObjectState, left: Left): Promise<World> {
   await s.storage.deleteAll();
-  const clock = { now: () => OPENED };
-  const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
-  const store = value(openStore(s.storage, value(parseStoreName("oakland-team")), clock, randomness));
-  value(bindPackage(store, LOOKS_PACKAGE));
-  const restorer = value(nameRestorer(store, LOOKS_PACKAGE.name));
+  const w = await world(s, { startedAt: OPENED + 60 * MINUTE });
+  const restorer = value(nameRestorer(w.store, LOOKS_PACKAGE.name));
   const tables = [...left.rows.keys()].map((table) => ({
     scope: "corpus" as const,
     owner: LOOKS_PACKAGE.name,
     table,
   }));
+  assert.ok(isNewCopy(restorer, tables), "starting looks leaves every table that travels empty");
   value(
     openRestoration(
       restorer,
@@ -105,7 +109,7 @@ async function putBack(s: DurableObjectState, left: Left): Promise<World> {
   for (const table of tables) value(restoreRows(restorer, ATTRIBUTION, table, 0, left.rows.get(table.table) ?? []));
   value(restoreTombstones(restorer, ATTRIBUTION, "corpus", 0, left.markers));
   value(closeRestoration(restorer));
-  return world(s, { startedAt: OPENED + 60 * MINUTE });
+  return w;
 }
 
 function rebuild(w: World): number {
@@ -125,23 +129,26 @@ export const Cases = casesObject({
       const shared = await write(w, "a towing contract");
       const early = await look(w, shared, "asked the clerk");
       const exporter = value(nameExporter(w.store, EXPORTS));
-      assert.deepEqual(new Set(Object.values(count(leaving(w, exporter)))), new Set([0]), "nothing is shared yet");
+      // canon:1ddnn4 — Counts of a member's leads and of indeterminate-marker reads are not published; the log's tallies are taken through the viewer's sight
+      await look(w, mine, "found in private", FOUND);
+      const untold = [...leaving(w, exporter).rows].filter(([, rows]) => rows.length > 0);
+      assert.deepEqual(untold, [], "no table tells of a private lead, nor that a look on one was answered");
       await share(w, shared);
       const late = await look(w, shared, "found it", FOUND, "cy");
-      await look(w, mine, "found in private", FOUND);
       const left = leaving(w, exporter);
       assert.deepEqual(count(left), {
-        shared_lead: 1,
-        shared_lead_words: 1,
+        lead: 1,
+        lead_words: 1,
         lead_share: 1,
         share_reason: 1,
-        shared_lead_look: 2,
-        shared_lead_look_words: 2,
-        shared_lead_answered: 1,
+        lead_look: 2,
+        lead_look_words: 2,
+        lead_answered: 1,
       });
       assert.deepEqual(
-        left.rows.get("shared_lead_answered")?.map((row) => [row.earlier, row.found]),
-        [[early, late]],
+        partOf(left, "lead_answered").map((row) => [row.earlier, row.found, row.position]),
+        [[early, late, w.clock.now()]],
+        "its place in the feed is when it was answered, and counts nothing",
       );
       const all = JSON.stringify([...left.rows]);
       for (const words of ["a towing contract", "asked the clerk", "found it", "it is ours"])
@@ -164,15 +171,15 @@ export const Cases = casesObject({
       for (const item of [{ lead: shared }, { look: on }, { lead: mine }, { look: beside }])
         value(await ask(w, "ann", expungeWords, { item, ground }));
       const left = leaving(w, exporter);
-      const { shared_lead, shared_lead_look, shared_lead_words, shared_lead_look_words, share_reason } = count(left);
-      assert.deepEqual([shared_lead, shared_lead_look], [1, 1], "that it was written, and looked into, stays");
-      assert.deepEqual([shared_lead_words, shared_lead_look_words, share_reason], [0, 0, 0]);
+      const { lead, lead_look, lead_words, lead_look_words, share_reason } = count(left);
+      assert.deepEqual([lead, lead_look], [1, 1], "that it was written, and looked into, stays");
+      assert.deepEqual([lead_words, lead_look_words, share_reason], [0, 0, 0]);
       assert.deepEqual(
         left.markers.map((marker) => [marker.table, marker.key]),
         [
-          ["share_reason", { lead: shared, project: TIPS }],
-          ["shared_lead_words", { lead: shared }],
-          ["shared_lead_look_words", { look: on }],
+          ["shared_lead", { part: "lead_words", id: shared, lead: shared }],
+          ["shared_lead", { part: "share_reason", id: TIPS, lead: shared }],
+          ["shared_lead", { part: "lead_look_words", id: on, lead: shared }],
         ],
       );
     },
@@ -191,16 +198,27 @@ export const Cases = casesObject({
       const mine = await write(old, "a private word");
       for (let n = 0; n < 50; n += 1) await share(old, await write(old, `lead ${n}`));
       const before = [await read(old, shared), await read(old, shared, "cy"), await read(old, mute)];
+      const last = answeredAfter(old.looks, null, 10).next;
 
       const w = await putBack(s, leaving(old));
-      assert.equal(rebuild(w), 2, "as many leads a call as one call may write");
+      assert.equal(rebuild(w), 3, "as many rows a call as one call may write");
+      assert.deepEqual(looksRebuild(w.looks).inPart?.toSorted(), PARTS.toSorted());
+      // canon:kj10z9 — A hidden project's run never moves the earliest-look date
+      assert.equal(logOpened(w.looks).first, instant(OPENED), "the log was opened when the old one was");
       assert.deepEqual([await read(w, shared), await read(w, shared, "cy"), await read(w, mute)], before);
       refusedWith(await ask(w, "ann", readLead, { lead: mine, after: null, limit: 1 }), "lead_unknown");
-      assert.equal(rebuild(w), 2);
+      assert.equal(rebuild(w), 3);
       const list = value(await ask(w, "ann", listLeads, { after: null, limit: 200 }));
       assert.equal(list.items.length, 52, "asked again, it writes nothing twice");
-      await look(w, shared, "read it again", FOUND);
-      assert.equal(count(leaving(w)).shared_lead_look, 3, "and what is looked into since leaves too");
+      await look(w, shared, "not there today");
+      const again = await look(w, shared, "read it again", FOUND);
+      const { answered } = answeredAfter(w.looks, last, 10);
+      assert.deepEqual(
+        answered.map((one) => one.found),
+        [again],
+        "a reader of the feed goes on from its place",
+      );
+      assert.equal(count(leaving(w)).lead_look, 4, "and what is looked into since leaves too");
     },
 
   // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
@@ -222,27 +240,81 @@ export const Cases = casesObject({
     assert.deepEqual(of(actor("bo"), at), [0, 0, 0, 0, 0]);
   },
 
+  // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+  "a lead that many looks were made on leaves with every one of them once it is shared, and comes back with them":
+    async (s) => {
+      const old = await world(s);
+      const lead = await write(old, "a towing contract");
+      for (let n = 0; n < 101; n += 1) await look(old, lead, `look ${n}`);
+      await look(old, lead, "found it", FOUND);
+      await share(old, lead);
+      const left = leaving(old);
+      const { lead_look, lead_look_words, lead_answered } = count(left);
+      assert.deepEqual([lead_look, lead_look_words, lead_answered], [102, 102, 101]);
+      const before = await read(old, lead);
+      const w = await putBack(s, left);
+      rebuild(w);
+      assert.deepEqual(await read(w, lead), before);
+    },
+
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
-  "a lead shared before an export took any leaves once looks has started again": async (s) => {
-    const clock = { now: () => OPENED };
-    const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
-    const store = value(openStore(s.storage, value(parseStoreName("oakland-team")), clock, randomness));
-    const tables = LOOKS_PACKAGE.tables.filter((one) => !one.name.startsWith("shared_"));
-    const earlier = value(bindPackage(store, { ...LOOKS_PACKAGE, tables }));
-    const add = (name: string, row: Row) =>
-      transact(earlier, ATTRIBUTION, (tx) =>
-        appendRow(tx, tables.find((one) => one.name === name) as TableDeclaration, row),
+  "a lead shared before an export took any leaves once looks has started again, with the looks made on it and which were answered":
+    async (s) => {
+      const clock = { now: () => OPENED };
+      const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
+      const store = value(openStore(s.storage, value(parseStoreName("oakland-team")), clock, randomness));
+      const tables = LOOKS_PACKAGE.tables.filter((one) => one.name !== "shared_lead");
+      const earlier = value(bindPackage(store, { ...LOOKS_PACKAGE, tables }));
+      const add = (name: string, row: Row) =>
+        value(
+          transact(earlier, ATTRIBUTION, (tx) =>
+            appendRow(tx, tables.find((one) => one.name === name) as TableDeclaration, row),
+          ),
+        );
+      const at = instant(OPENED);
+      const [shared, mine] = ["LEAD-2026-aaaaaaaaaaaaaaaa", "LEAD-2026-bbbbbbbbbbbbbbbb"];
+      for (const id of [shared, mine]) {
+        add("lead", { id, author: "ann", at, ms: OPENED });
+        add("lead_words", { lead: id, words: `words of ${id}`, locator: null });
+        const subject = canonicalJson({ kind: "lead", lead: id });
+        for (const [n, state] of ["looked_absent", "present"].entries()) {
+          const row = {
+            id: `look-${n}-${id}`,
+            at,
+            ms: OPENED + n,
+            made_by: "ann",
+            class: "interface",
+            level: "internet",
+          };
+          const what = {
+            authority: subject,
+            authority_key: subject,
+            subject,
+            subject_key: subject,
+            state,
+            governed: 0,
+          };
+          const none = { condition: null, bound: null, ends_run: 0, result: null, change: null, detail: null };
+          add("lead_look", { ...row, ...what, ...none, homes: "{}", recorded_at: at });
+          add("lead_look_words", { look: row.id, words: `looked ${n}` });
+        }
+        const pair = { earlier: `look-0-${id}`, found: `look-1-${id}` };
+        add("lead_answered", { ...pair, found_at: at, position: id === shared ? 1 : 2 });
+      }
+      add("lead_share", { lead: shared, project: TIPS, at });
+      const left = leaving(await world(s));
+      assert.deepEqual(
+        partOf(left, "lead_words").map((row) => row.words),
+        [`words of ${shared}`],
       );
-    const at = instant(OPENED);
-    for (const id of ["LEAD-2026-aaaaaaaaaaaaaaaa", "LEAD-2026-bbbbbbbbbbbbbbbb"]) {
-      value(add("lead", { id, author: "ann", at, ms: OPENED }));
-      value(add("lead_words", { lead: id, words: `words of ${id}`, locator: null }));
-    }
-    value(add("lead_share", { lead: "LEAD-2026-aaaaaaaaaaaaaaaa", project: TIPS, at }));
-    const left = leaving(await world(s));
-    assert.deepEqual(
-      left.rows.get("shared_lead_words")?.map((row) => row.words),
-      ["words of LEAD-2026-aaaaaaaaaaaaaaaa"],
-    );
-  },
+      assert.deepEqual(
+        partOf(left, "lead_look_words").map((row) => row.look),
+        [`look-0-${shared}`, `look-1-${shared}`],
+      );
+      assert.deepEqual(count(left).lead_look, 2);
+      assert.deepEqual(
+        partOf(left, "lead_answered").map((row) => row.found),
+        [`look-1-${shared}`],
+      );
+    },
 });

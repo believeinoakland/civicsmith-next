@@ -65,7 +65,7 @@ export const TALLY = table("tally", { purge: "exempt", exportClass: "never" }, [
 ]);
 
 /** What each export taken here leaves out of what members wrote, by its owner and code, and when what it carries of
- *  that was settled: the instant the first page of the table that settles it was last taken, `null` before. It does not
+ *  that was settled: the instant the last page of the table that settles it was last read, `null` before. It does not
  *  travel, so a copy put back tells its members of no export it was not itself taken in. */
 // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 export const LEFT_OUT = table("left_out", { purge: "exempt", exportClass: "never" }, [], (t) => [

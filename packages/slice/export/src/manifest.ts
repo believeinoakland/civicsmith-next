@@ -18,6 +18,7 @@ import type {
   ExportIncomplete,
   ExportManifest,
   ExportUnknown,
+  LeftOut,
   ManifestEntry,
   ManifestOther,
   ManifestUnmade,
@@ -210,18 +211,14 @@ function madeOf(query: Query, run: Run): Made | null {
 }
 
 /** The manifest that stands, where it states the tables declared, and what is left out, as they are now. */
-function standing(
-  query: Query,
-  run: Run,
-  tables: readonly TableStated[],
-  leftOut: ExportManifest["leftOut"],
-): Made | null {
+function standing(query: Query, run: Run, tables: readonly TableStated[], leftOut: readonly LeftOut[]): Made | null {
   const made = madeOf(query, run);
-  const { manifest } = made ?? {};
+  if (made === null) return null;
+  const { tables: stated, leftOut: said } = made.manifest;
   const isStated =
-    manifest !== undefined &&
-    canonicalJson(manifest.tables) === canonicalJson(tables) &&
-    canonicalJson(manifest.leftOut) === canonicalJson(leftOut);
+    canonicalJson(stated) === canonicalJson(tables) &&
+    said !== undefined &&
+    canonicalJson(said) === canonicalJson(leftOut);
   return isStated ? made : null;
 }
 

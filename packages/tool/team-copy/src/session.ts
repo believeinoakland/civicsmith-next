@@ -121,12 +121,14 @@ export class Session {
   }
 
   /** Says what a copy leaves out of what members wrote, as its manifest states it; nothing where none can be read,
-   *  which the check says. */
+   *  which the check says. One made before exports said it says that it does not. */
   // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
   async leftOut(copy: ExportCopy): Promise<void> {
     const held = await copy.manifest();
     const read = held.ok ? readManifest(held.value) : null;
-    if (read?.ok) for (const { what } of read.value.manifest.leftOut) this.tell("left_out", what);
+    if (!read?.ok) return;
+    const { leftOut = [{ what: "unstated" }] } = read.value.manifest;
+    for (const { what } of leftOut) this.tell("left_out", what);
   }
 
   #more({ listed, total }: { readonly listed: readonly unknown[]; readonly total: number }): void {

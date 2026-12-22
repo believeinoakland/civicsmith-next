@@ -7,9 +7,19 @@ const { tables } = LOOKS_PACKAGE;
 
 // canon:cntv9f — A lead is readable by its author and those it was shared with
 // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
-test("the tables that hold every lead, private ones among them, never leave; everything else does", () => {
+test("the tables that hold every lead, private ones among them, and what they alone could tell of never leave; everything else does", () => {
   const never = tables.filter((table) => table.exportClass === "never").map((table) => String(table.name));
-  assert.deepEqual(never.sort(), ["lead", "lead_answered", "lead_look", "lead_look_words", "lead_words"]);
+  assert.deepEqual(never.sort(), [
+    "feed_place",
+    "lead",
+    "lead_answered",
+    "lead_look",
+    "lead_look_words",
+    "lead_share",
+    "lead_words",
+    "share_reason",
+    "started",
+  ]);
   assert.ok(tables.every((table) => table.exportClass !== "administrators_only" && table.derivedFrom.length === 0));
 });
 

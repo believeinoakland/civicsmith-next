@@ -21,7 +21,9 @@ Taking the whole record out, over `kernel/store`'s one export reader. The operat
 
 `EXPORT_READINGS` states what export's own rows name, which the composition root registers with the rest.
 
-Two slots. `registerOwnerReadings`, one per package that declares a table, stating for every table whose rows travel what they name (files, texts, history, or nothing), from that owner's contract. No export begins while one is unstated or misnamed (`readingsUnready`). `registerLeftOut`, one per package that leaves out of every export what some member wrote (today private leads, `slice/looks`' `leadsLeftOut`): the manifest says so of every export (`leftOut`), whether or not there was any, and `leftOutNotices` tells each member, and nobody else, which exports left out theirs and how much, counted afresh by the owner as of the instant the table that settles it was taken.
+Two slots. `registerOwnerReadings`, one per package that declares a table, stating for every table whose rows travel what they name (files, texts, history, or nothing), from that owner's contract. No export begins while one is unstated or misnamed (`readingsUnready`). `registerLeftOut`, one per package that leaves out of every export what some member wrote (today private leads, `slice/looks`' `leadsLeftOut`): the manifest says so of every export (`leftOut`), whether or not there was any, and `leftOutNotices` tells each member, and nobody else, which exports left out theirs and how much, counted afresh by the owner as of the instant the last page of the table that settles it was read. No export begins while `slice/looks` has tables here and has not registered (`left_out_unregistered`). A manifest without `leftOut`, made before exports said it, is still read, as is a code a later release adds.
+
+`razm7v` and `p454x5` are not built here yet: their code comes with that of `slice/registers`, whose `listExported` it asks (`docs/engineering/slices/contracts/registers.md`).
 
 ## Dependencies
 

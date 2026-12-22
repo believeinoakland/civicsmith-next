@@ -102,7 +102,8 @@ export type ToldRefusal =
   | "other";
 
 /** The keys of the words the program prints, a closed list: every code it can meet, and its own lines. `left_out` says
- *  what the copy leaves out of what members wrote, each of whom is told in the app.
+ *  what the copy leaves out of what members wrote, each of whom is told in the app; `unstated`, that the copy was made
+ *  before exports said so.
  *
  *  Of its own: `usage`; `folder_unopened`, `folder_unwritten`, `folder_other` (the folder holds the copy of another
  *  Civicsmith) and `copy_unreadable`; `unconnected`; `begun`, `goes_on` and `took` a table, a scope's markers, files or a
@@ -121,7 +122,7 @@ export type TeamCopyWordKey =
   | `refused.${ToldRefusal}`
   | `misfit.${Misfit}`
   | `empty.${NotCarried}`
-  | `left_out.${LeftOutCode}`
+  | `left_out.${LeftOutCode | "unstated"}`
   | "program.usage"
   | "program.folder_unopened"
   | "program.folder_unwritten"

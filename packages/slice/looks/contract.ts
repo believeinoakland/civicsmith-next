@@ -83,11 +83,12 @@ import { startLooks as startLooksImpl } from "./src/start.ts";
 
 /** What looks declares to the store and to ops: its name, the corpus scope, its tables, the lead's id kind and its
  *  dependencies. The log's own rows are append-only and name no bundle, so only a purge of the whole store clears
- *  them. No look is written into a bundle. Every lead, the looks made on it, their words and which of them were
- *  answered stand in tables that are never exported. Of a lead shared with a project the same rows stand a second time,
- *  from the moment it is first shared, in tables that are, with whom it was shared with and why; so a private lead
- *  leaves with no export, and nothing exported tells that one is held, but that the feed of answered looks numbers the
- *  answers to looks on leads with the rest. Everything else is exported, that feed with its last position. */
+ *  them. No look is written into a bundle. Every lead, whom it was shared with and why, the looks made on it, their
+ *  words and which of them were answered stand in tables that are never exported. Of a lead shared with a project the
+ *  same rows stand a second time, from the moment it is first shared, in one table that is; so a private lead leaves
+ *  with no export, and nothing exported tells that one is held. Neither the last position of the feed of answered looks
+ *  is exported, nor when looks was first started here until a row that is exported is written: starting looks leaves
+ *  every table that is exported empty, so that a team's copy can be put back. Everything else is exported. */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 // canon:j617gs — The record and the observation log are separate, with different lifetimes
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
@@ -108,7 +109,8 @@ export type PrivateLeads = "private_leads";
 /** What looks leaves out of every export, in the form the package that exports the record takes it: the package; the
  *  code; the table that settles which leads an export carries, a lead that is in none of its rows being left out; and
  *  the count of a member's leads left out. That takes the member and instants, and returns, for each instant in their
- *  order, how many leads the member had written by then and had not yet shared with any project. One shared at that very
+ *  order, how many leads the member had written by then and had not yet shared with any project. A lead shared later is
+ *  in none of the rows that table held then, by its words or its looks either. One shared at that very
  *  instant is counted. It counts the member's own leads, and is asked for that member alone. */
 // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 export type LeadsLeftOut = {
@@ -125,7 +127,8 @@ export const leadsLeftOut: (looks: Looks) => LeadsLeftOut = leadsLeftOutImpl;
 
 /** Takes looks' handle, and returns what looks does over its own tables once a team's copy is put back: the leads the
  *  copy carried, with the looks made on them, are written into the tables that are never exported, where every read of
- *  a lead looks. The composition root registers it with the package that puts a copy back. */
+ *  a lead looks, each of them named as coming back in part; and the feed of answered looks goes on past every position
+ *  the copy carried. The composition root registers it with the package that puts a copy back. */
 // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 export const looksRebuild: (looks: Looks) => OwnerRebuild = looksRebuildImpl;
 
@@ -717,7 +720,9 @@ export const textStates: (
 
 // ---- something looked for and found later ----
 
-/** A position in the feed of answered looks, read back only by it. Positions only increase. */
+/** A position in the feed of answered looks, read back only by it. Positions only increase, in a copy put back too, and
+ *  are no count: what lies between two of them tells nothing of how many looks were answered. */
+// canon:1ddnn4 — Counts of a member's leads and of indeterminate-marker reads are not published; the log's tallies are taken through the viewer's sight
 export type AnsweredPosition = Branded<number, "AnsweredPosition">;
 
 /** An earlier look that found nothing or could not tell, answered by a later one that found its subject present:

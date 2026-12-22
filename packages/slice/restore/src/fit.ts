@@ -22,11 +22,15 @@ function misfitOf(stated: TableStated, own: RestorableTable | undefined): Misfit
   return stated.carried === "rule" && isKept ? "table_not_rebuilt" : null;
 }
 
-// Why a table that fits comes back empty, or `null` for one that holds rows again, put back or rebuilt.
-function lackOf({ carried }: TableStated, own: RestorableTable | undefined): NotCarried | null {
+/** Whether a table whose rows never leave is given some of them again by its owner. */
+type InPart = (table: RestorableTable) => boolean;
+
+// Why a table that fits comes back empty or in part, or `null` for one that holds rows again, put back or rebuilt.
+function lackOf({ carried }: TableStated, own: RestorableTable | undefined, inPart: InPart): NotCarried | null {
   if (carried === "rows" || (own !== undefined && own.derivedFrom.length > 0)) return null;
   if (own === undefined) return carried === "none" ? "never_leaves" : null;
-  return own.exportClass === "never" ? "never_leaves" : "withheld";
+  if (own.exportClass !== "never") return "withheld";
+  return inPart(own) ? "in_part" : "never_leaves";
 }
 
 const carriedHere = ({ exportClass, derivedFrom }: RestorableTable): TableStated["carried"] =>
@@ -43,7 +47,11 @@ export function isStatedAlike(manifest: ExportManifest, own: readonly Restorable
 }
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export function fitOf(manifest: ExportManifest, own: readonly RestorableTable[]): Pick<CopyRead, "misfits" | "empty"> {
+export function fitOf(
+  manifest: ExportManifest,
+  own: readonly RestorableTable[],
+  inPart: InPart,
+): Pick<CopyRead, "misfits" | "empty"> {
   const here = new Map(own.map((table) => [keyOf(table), table]));
   const seen = new Set<string>();
   const misfits: { -readonly [K in keyof CopyRead["misfits"][number]]: CopyRead["misfits"][number][K] }[] = [];
@@ -56,7 +64,7 @@ export function fitOf(manifest: ExportManifest, own: readonly RestorableTable[])
       misfits.push({ ...placeOf(stated), why });
       continue;
     }
-    const lack = lackOf(stated, here.get(key));
+    const lack = lackOf(stated, here.get(key), inPart);
     if (lack !== null) empty.push({ ...placeOf(stated), why: lack });
   }
   for (const table of own)
@@ -77,6 +85,7 @@ export const readOf = (
   manifest: ExportManifest,
   fingerprint: Sha256Hex,
   own: readonly RestorableTable[],
+  inPart: InPart,
 ): CopyRead => ({
   export: manifest.export,
   team: manifest.team,
@@ -84,6 +93,6 @@ export const readOf = (
   began: manifest.began,
   made: manifest.made,
   counts: manifest.counts,
-  ...fitOf(manifest, own),
-  leftOut: manifest.leftOut,
+  ...fitOf(manifest, own, inPart),
+  leftOut: manifest.leftOut ?? null,
 });

@@ -1,5 +1,6 @@
 // Taking an export into a folder, and checking one: whole, broken off, while work goes on, and damaged.
 import assert from "node:assert/strict";
+import { canonicalJson } from "@civicsmith/kernel-grammar";
 import { askHold, expunge, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { Civicsmith } from "../../contract.ts";
@@ -70,6 +71,19 @@ export const Cases = casesObject({
       [known.status, known.keys],
       [0, ["verdict.verified", "program.fingerprint", "left_out.private_leads"]],
     );
+    // canon:k0cnxx — A team can leave
+    for (const [leftOut, line] of [
+      [undefined, "left_out.unstated"],
+      [[{ owner: "@civicsmith/slice-probe", what: "something_more" }], "program.other"],
+    ] as const) {
+      const old = new MemoryFolder();
+      for (const [name, bytes] of folder.files) old.files.set(name, bytes);
+      const { leftOut: _, ...manifest } = JSON.parse(folder.text("manifest.json"));
+      const made = canonicalJson(leftOut === undefined ? manifest : { ...manifest, leftOut });
+      old.files.set("manifest.json", new TextEncoder().encode(made));
+      const ran = await check(w, old);
+      assert.deepEqual([ran.status, ran.keys.at(-1)], [0, line], "a copy of another release is read, and says so");
+    }
     const unknown = await check(w, folder);
     assert.deepEqual([unknown.status, unknown.keys.includes("unchecked.fingerprint_unknown")], [0, true]);
     const other = await check(w, folder, "--fingerprint", "0".repeat(64));

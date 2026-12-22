@@ -47,10 +47,6 @@ export const LOOK = table("look", "append-only", { key: ["id"] }, created(LOG_SH
 // canon:cntv9f — A lead is readable by its author and those it was shared with
 export const LEAD_LOOK = table("lead_look", "append-only", { key: ["id"], exportClass: "never" }, created(LOG_SHAPE));
 
-/** The looks on each lead shared with a project, once more, for an export to take. */
-// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
-export const SHARED_LEAD_LOOK = table("shared_lead_look", "append-only", { key: ["id"] }, created(LOG_SHAPE));
-
 /** Beside each look at a subject: how many routine revisits repeated it and when the latest was made, and where it
  *  stands among its level's looks: the instant it was last made (`latest_ms`); the order in which rows and revisits were
  *  recorded (`place`), which a revisit moves; and the row's own place in that order (`written`), which nothing moves,
@@ -81,25 +77,12 @@ export const LOOK_WORDS = table(
   ]),
 );
 
-const LOOKER_WORDS_SHAPE: Migration["statements"] = (t) => [
-  sql`CREATE TABLE ${t} (look TEXT NOT NULL, words TEXT NOT NULL)`,
-];
-
 /** What the looker wrote of a look on a lead, by the look; none once expunged. */
 export const LEAD_LOOK_WORDS = table(
   "lead_look_words",
   "append-only",
   { key: ["look"], exportClass: "never" },
-  created(LOOKER_WORDS_SHAPE),
-);
-
-/** The same words of the looks on each lead shared with a project, for an export to take. */
-// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
-export const SHARED_LEAD_LOOK_WORDS = table(
-  "shared_lead_look_words",
-  "append-only",
-  { key: ["look"] },
-  created(LOOKER_WORDS_SHAPE),
+  created((t) => [sql`CREATE TABLE ${t} (look TEXT NOT NULL, words TEXT NOT NULL)`]),
 );
 
 /** Each message a package handed a look over under: the digest of who looked and of the look without its words, the row
@@ -122,12 +105,24 @@ export const RUN_END = table(
   created((t) => [sql`CREATE TABLE ${t} (run TEXT NOT NULL, answer TEXT NOT NULL, recorded_at TEXT NOT NULL)`]),
 );
 
-/** The one instant the log was first opened, which no purge clears. */
+/** The one instant the log was first opened, which no purge clears, written with the first row that leaves with an
+ *  export; the instant itself is `STARTED`'s. A copy is put back only where every table that travels is empty, so that
+ *  starting looks must write none. */
 // canon:kj10z9 — A hidden project's run never moves the earliest-look date
+// canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
 export const OPENING = table(
   "opening",
   "append-only",
   { key: ["first"], purge: "exempt" },
+  created((t) => [sql`CREATE TABLE ${t} (first TEXT NOT NULL)`]),
+);
+
+/** The one instant looks was first started here: when the log was opened, until `OPENING` holds it or a copy put back
+ *  brings another. No purge clears it. */
+export const STARTED = table(
+  "started",
+  "append-only",
+  { key: ["first"], purge: "exempt", exportClass: "never" },
   created((t) => [sql`CREATE TABLE ${t} (first TEXT NOT NULL)`]),
 );
 
@@ -152,65 +147,43 @@ export const LEAD_ANSWERED = table(
   created(ANSWERED_SHAPE),
 );
 
-/** The same of the looks on each lead shared with a project, for an export to take. */
+/** The last position the feed of answered looks gave, over both tables; none in a copy just put back, where the rebuild
+ *  sets it again from the rows. A position is no count, since it follows the clock (`answer`), and this row never leaves,
+ *  so that no export tells that a look on a private lead was answered. No purge clears it. */
 // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
-export const SHARED_LEAD_ANSWERED = table(
-  "shared_lead_answered",
-  "append-only",
-  { key: ["earlier"] },
-  created(ANSWERED_SHAPE),
-);
-
-/** The last position the feed of answered looks gave, over both tables. No purge clears it and it leaves with an
- *  export, so that a reader's own position never runs ahead of the feed. */
 export const FEED_PLACE = table(
   "feed_place",
   "mutable",
-  { key: ["feed"], purge: "exempt" },
+  { key: ["feed"], purge: "exempt", exportClass: "never" },
   created((t) => [sql`CREATE TABLE ${t} (feed TEXT PRIMARY KEY, position INTEGER NOT NULL)`]),
 );
-
-const LEAD_SHAPE: Migration["statements"] = (t) => [
-  sql`CREATE TABLE ${t} (id TEXT NOT NULL, author TEXT NOT NULL, at TEXT NOT NULL, ms INTEGER NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_time ON ${t} (ms)`,
-];
 
 /** Each lead: who wrote it and when. */
 // canon:na9nn6 — Lead, as somewhere to look
 // canon:cntv9f — A lead is readable by its author and those it was shared with
-export const LEAD = table("lead", "append-only", { key: ["id"], exportClass: "never" }, created(LEAD_SHAPE));
-
-/** Each lead shared with a project, once more, for an export to take. */
-// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
-export const SHARED_LEAD = table("shared_lead", "append-only", { key: ["id"] }, created(LEAD_SHAPE));
-
-const LEAD_WORDS_SHAPE: Migration["statements"] = (t) => [
-  sql`CREATE TABLE ${t} (lead TEXT NOT NULL, words TEXT NOT NULL, locator TEXT)`,
-];
+export const LEAD = table(
+  "lead",
+  "append-only",
+  { key: ["id"], exportClass: "never" },
+  created((t) => [
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, author TEXT NOT NULL, at TEXT NOT NULL, ms INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_time ON ${t} (ms)`,
+  ]),
+);
 
 /** A lead's words and locator; none once expunged. */
 export const LEAD_WORDS = table(
   "lead_words",
   "append-only",
   { key: ["lead"], exportClass: "never" },
-  created(LEAD_WORDS_SHAPE),
-);
-
-/** The words and locator of each lead shared with a project, once more, for an export to take. */
-// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
-export const SHARED_LEAD_WORDS = table(
-  "shared_lead_words",
-  "append-only",
-  { key: ["lead"] },
-  created(LEAD_WORDS_SHAPE),
+  created((t) => [sql`CREATE TABLE ${t} (lead TEXT NOT NULL, words TEXT NOT NULL, locator TEXT)`]),
 );
 
 /** Each project a lead was shared with, and when. */
-// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 export const LEAD_SHARE = table(
   "lead_share",
   "append-only",
-  { key: ["lead", "project"] },
+  { key: ["lead", "project"], exportClass: "never" },
   created((t) => [
     sql`CREATE TABLE ${t} (lead TEXT NOT NULL, project TEXT NOT NULL, at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_project ON ${t} (project)`,
@@ -218,25 +191,29 @@ export const LEAD_SHARE = table(
 );
 
 /** The reason a project was told of a lead; none once expunged. */
-// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 export const SHARE_REASON = table(
   "share_reason",
   "append-only",
-  { key: ["lead", "project"] },
+  { key: ["lead", "project"], exportClass: "never" },
   created((t) => [sql`CREATE TABLE ${t} (lead TEXT NOT NULL, project TEXT NOT NULL, reason TEXT NOT NULL)`]),
 );
 
-// An export takes tables in this order while work goes on, so a shared lead stands before its words and its looks, and
-// each look before what is said of it: a lead carried is carried with its words, and what is carried of one shared too
-// late to be carried itself is passed over when the copy is put back.
+/** Everything held of each lead shared with a project, once more, for an export to take: each row of the tables above
+ *  that is of the lead, as JSON (`row`, by its columns), with which of them it is of (`part`), the lead, and what tells
+ *  it from the others of that part and lead (`id`). One table, so that what an export carries of a lead is settled at
+ *  one instant: a lead shared after that is in no page of the copy, by its words or its looks either. A later change to
+ *  the shape of one of those tables changes the rows held here too. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export const SHARED_LEAD = table(
+  "shared_lead",
+  "append-only",
+  { key: ["part", "id", "lead"] },
+  created((t) => [
+    sql`CREATE TABLE ${t} (part TEXT NOT NULL, id TEXT NOT NULL, lead TEXT NOT NULL, row TEXT NOT NULL)`,
+  ]),
+);
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  SHARED_LEAD,
-  SHARED_LEAD_WORDS,
-  LEAD_SHARE,
-  SHARE_REASON,
-  SHARED_LEAD_LOOK,
-  SHARED_LEAD_LOOK_WORDS,
-  SHARED_LEAD_ANSWERED,
   LOOK,
   LEAD_LOOK,
   SEEN,
@@ -245,9 +222,13 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   MESSAGE,
   RUN_END,
   OPENING,
+  STARTED,
   ANSWERED,
   LEAD_ANSWERED,
   FEED_PLACE,
   LEAD,
   LEAD_WORDS,
+  LEAD_SHARE,
+  SHARE_REASON,
+  SHARED_LEAD,
 ]);

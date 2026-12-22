@@ -149,7 +149,7 @@ export async function shareLeadRun(
     if (shared === undefined) {
       add(tx, LEAD_SHARE, { lead, project, at: state.now() });
       add(tx, SHARE_REASON, { lead, project, reason });
-      carryShared(tx, lead);
+      carryShared(state, tx, lead);
     }
     return accept(true);
   });
@@ -225,8 +225,8 @@ export async function recordLeadLookRun(
       const looker = { by: ctx.caller, class: ctx.class, run: null };
       const { id } = writeRow(state, tx, LEAD_LOOK, looker, look, leadKey(lead));
       add(tx, LEAD_LOOK_WORDS, { look: id, words: given.words });
-      answerOnLead(tx, leadKey(lead), look.state, { id, at: look.at, ms: look.ms });
-      if (isShared(tx, lead)) carryShared(tx, lead);
+      answerOnLead(state, tx, leadKey(lead), look.state, { id, at: look.at, ms: look.ms });
+      if (isShared(tx, lead)) carryShared(state, tx, lead);
       return accept(id);
     }),
     "recording a look on a lead",

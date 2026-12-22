@@ -15,6 +15,7 @@ import {
   type OwnerReadings,
   type PackageName,
   parseActor,
+  parsePackageName,
   type Row,
   read,
   run,
@@ -28,6 +29,7 @@ import type {
   Exporting,
   ExportStart,
   LeftOut,
+  LeftOutCode,
   LeftOutRegistered,
   OwnerLeavesOut,
   ReadingFault,
@@ -49,6 +51,12 @@ const MACHINE = must(parseActor("machine:slice-export"), "the machine's actor");
 
 /** Runs a statement and answers its rows; in a transaction or outside one. */
 export type Query = (statement: Statement) => readonly Row[];
+
+/** The package each code is of, which has registered what it leaves out wherever it has tables. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+const LEFT_OUT_BY: ReadonlyMap<LeftOutCode, PackageName> = new Map([
+  ["private_leads", must(parsePackageName("@civicsmith/slice-looks"), "the package of leads")],
+]);
 
 export class ExportState {
   readonly start: ExportStart;
@@ -163,6 +171,9 @@ export function unreadyIn(
   for (const { owner, table } of state.leavesOut)
     if (travelling.get(owner)?.has(table) !== true && !faults.some((one) => one.owner === owner && one.table === table))
       faults.push({ owner, table, fault: "undeclared" });
+  for (const [what, owner] of LEFT_OUT_BY)
+    if (!state.leavesOut.some((one) => one.owner === owner && one.what === what))
+      for (const table of travelling.get(owner) ?? []) faults.push({ owner, table, fault: "left_out_unregistered" });
   return faults;
 }
 

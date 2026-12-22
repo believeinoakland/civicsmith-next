@@ -35,7 +35,7 @@ import type {
   ExportVerdict,
   FileAltered,
   FormUnknown,
-  LeftOut,
+  LeftOutStated,
   ManifestAltered,
   ManifestMalformed,
   NotAnAdministrator,
@@ -127,7 +127,8 @@ export const registerOwnerRebuild: (
 ) => Outcome<true, RebuildRegistered | SlotClosed> = registerOwnerRebuildImpl;
 
 /** Why a table is not ready to be put back: no reading states its rows; it is rebuilt from others, and nothing
- *  registered rebuilds it, nor does the store; or a rebuild names it and its owner declares no such table as rebuilt. */
+ *  registered rebuilds it, nor does the store; or a rebuild names it and its owner declares no such table as rebuilt, or,
+ *  for one named as given again in part, as never leaving. */
 export type RestoreFault = "reading_unstated" | "rebuild_unstated" | "rebuild_undeclared";
 
 /** Takes the handle, and returns every table not ready to be put back. While any is, no restoration begins. The
@@ -179,15 +180,16 @@ export type Misfit = "table_unknown" | "table_newer" | "table_not_rebuilt" | "ta
 /** Why a table comes back empty: its rows never leave a team's copy, so what it held is to be entered again; or the copy
  *  does not state it, as one an earlier release took does not state a table added since; or the copy withheld its rows,
  *  stating that they never leave, though here they travel: an earlier release may have kept them back, or whoever made
- *  the copy left them out, and nothing here can tell which. One whose rows never leave may be given again, once the
- *  copy is put back, those of its rows its owner can make from the tables that travel, as leads that were shared. */
+ *  the copy left them out, and nothing here can tell which. `in_part` is a table whose rows never leave and that does
+ *  not come back empty: its owner gives it again those of its rows that stand in a table that travels too
+ *  (`OwnerRebuild.inPart`), as leads that were shared, and the rest is lost. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export type NotCarried = "never_leaves" | "unstated" | "withheld";
+export type NotCarried = "never_leaves" | "in_part" | "unstated" | "withheld";
 
 /** What a copy is, and what putting it back would bring: the export it is, the team that made it, when it was begun and
  *  its manifest made, and how much it carries; the tables that cannot be put back, any of which stops it; and the
- *  tables that would come back empty; and what the copy says it leaves out of what members wrote, which each of them
- *  alone can have kept. */
+ *  tables that would come back empty, or in part; and what the copy says it leaves out of what members wrote, which each
+ *  of them alone can have kept, `null` for a copy made before exports said it. */
 // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
 export type CopyRead = {
@@ -199,7 +201,7 @@ export type CopyRead = {
   readonly counts: ExportCounts;
   readonly misfits: readonly (TableAt & { readonly why: Misfit })[];
   readonly empty: readonly (TableAt & { readonly why: NotCarried })[];
-  readonly leftOut: readonly LeftOut[];
+  readonly leftOut: readonly LeftOutStated[] | null;
 };
 
 /** Takes a copy's manifest as its canonical JSON text, and answers what putting the copy back would bring, so that

@@ -6,7 +6,6 @@ import {
   type Exporter,
   exportRows,
   exportTombstones,
-  type PackageName,
   type RowNames,
   type RowsWithheld,
   type Scope,
@@ -21,6 +20,7 @@ import type {
   PageEntry,
   PageOutOfOrder,
   ReadingsUnready,
+  TableStated,
   Taken,
 } from "../contract.ts";
 import { PAGE_BYTES, PAGE_ROWS } from "./constants.ts";
@@ -204,15 +204,24 @@ function handPage(
 
 // ---- rows ----
 
-/** Keeps when what an export carries of what members wrote was settled, as the first page of the table that settles it
- *  is taken: what comes behind that page may be left out, and what stood then is not. */
+/** Keeps when what an export carries of what members wrote was settled, once a page of the table that settles it is
+ *  handed over: the instant its last page was read, since rows are only added behind it. An earlier page read again
+ *  moves nothing while the pages after it stand, and unsettles it where they are dropped. */
 // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
-function settleLeftOut(state: ExportState, query: Query, id: string, owner: PackageName, table: string): void {
-  for (const one of state.leavesOut)
-    if (one.owner === owner && one.table === table)
-      query(
-        sql`INSERT OR REPLACE INTO ${LEFT_OUT} (export, owner, what, settled) VALUES (${id}, ${owner}, ${one.what}, ${state.now()})`,
-      );
+function settleLeftOut(
+  state: ExportState,
+  query: Query,
+  { export: id }: Run,
+  table: TableStated,
+  { last }: Pick<Handed, "last">,
+): void {
+  const { owner } = table;
+  const settled = state.leavesOut.filter((one) => one.owner === owner && one.table === table.table);
+  if (settled.length === 0 || (!last && partsTaken(query, id).get(partOf(table))?.done === true)) return;
+  for (const { what } of settled)
+    query(
+      sql`INSERT OR REPLACE INTO ${LEFT_OUT} (export, owner, what, settled) VALUES (${id}, ${owner}, ${what}, ${last ? state.now() : null})`,
+    );
 }
 
 export type PageArgs = {
@@ -245,7 +254,6 @@ export function takePageRun(
     const reading = state.reading(owner, name);
     if (reading === null) return refuse("readings_unready");
     markRemoved(state, query, run, [table.scope]);
-    if (index === 0 && run.completed === null) settleLeftOut(state, query, run.export, owner, name);
     const part = partOf(table);
     const shape = shapeOf(table);
     const taken = partsTaken(query, run.export);
@@ -271,6 +279,7 @@ export function takePageRun(
       };
     });
     if (!handed.ok) return handed;
+    if (run.completed === null) settleLeftOut(state, query, run, table, handed.value);
     const { read, size, fingerprint, last, dropped, same } = handed.value;
     tally(state, query, run.export, { rows: same ? 0 : read.held });
     const page: PageEntry = { entry: "page", ...place, rows: read.held, unread: read.unread, size, fingerprint };

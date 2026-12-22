@@ -55,3 +55,33 @@ All pass: `slice/looks` 103, `slice/export` 88, `slice/restore` 40, `tool/team-c
 - **The edge:** the notice in a member's queue, and the word for `left_out.private_leads`.
 - **`slice/export`** now implements `razm7v` and `p454x5` in the canon (register files under a limit are left out). Nothing here does it yet; no notice asks it.
 - The numbers of the feed of answered looks still skip those of private leads, so a copy can show that some were answered (`looks-port.md`, decision 2).
+
+## Fixes
+
+22 December 2026, from the blind verifier's findings (`export-leads-verify.md`). Eight fixed, one rejected. Where this section differs from what stands above, it holds.
+
+- **V1, fixed.** What an export carries is settled when the last page of the settling table is read, not the first. A page taken again moves nothing while the pages after it stand, and unsettles it where they are dropped. Tried with a table of two pages, both ways round.
+- **V2, fixed.** `ExportManifest.leftOut` may be absent (a copy made before exports said it) and may hold a code not known here. The form stays 1. `readCopy` answers `null` for such a copy, and the program says `left_out.unstated`.
+- **V3, fixed.** Starting looks writes in no table that travels. The instant it first started is kept in `started`, never exported, and `opening` is written with the first row that leaves. The case now starts looks, holds the copy to be new, and only then puts the rows back.
+- **V4, fixed.** A place in the feed of answered looks is now the instant it was given, so it counts nothing, and `feed_place` never leaves. The rebuild starts it again past every place the copy carried. A team with one private lead now exports no row of looks' at all.
+- **V5, fixed.** The five tables of shared leads are one, `shared_lead`, which also holds the shares and their reasons (`lead_share` and `share_reason` never leave again). One table is settled at one instant, so nothing of a lead shared later is in the copy. *Cost:* its rows are JSON, and a change to the shape of a lead's tables must change them too.
+- **V6, fixed.** `OwnerRebuild.inPart` names the tables an owner gives a part of their rows again, and `readCopy` and the program say `in_part` of them, not `never_leaves`.
+- **V7, fixed.** No export begins while `slice/looks` has tables here and has not registered what it leaves out: `left_out_unregistered`, from `readingsUnready`. *Cost:* `slice/export` names the package each code is of.
+- **V8, rejected here.** The list of keys is the canon's (`implements` links of `cftjecm2h`, item 352), never written by hand, and says what the package is to do. The two notices, `nwq9rm7f3` and `nzepajpa6`, stay open. `registers.md` places the work: `slice/export` asks `listExported` of `slice/registers`, which has no code, so no such row or file exists. The package's `CLAUDE.md` now says that it isn't built. It must be before `slice/registers` runs.
+- **V9, fixed.** Added: the settling table of two pages; a manifest not sealed once what is registered is another; a lead with 102 looks shared, exported and put back; a lead shared earlier, with looks and an answer, carried as looks starts.
+
+**Contract changes**
+
+| Item | Change and reason | Contracts that use it |
+|---|---|---|
+| `kernel/store` `OwnerRebuild.inPart` | added, optional (V6) | `slice/looks`, `slice/restore` |
+| `slice/export` `ExportManifest.leftOut`, `LeftOutStated` | optional, any code; the type added (V2) | `slice/restore` (`CopyRead`) |
+| `slice/export` `ReadingFault` | `left_out_unregistered` (V7) | none |
+| `slice/export` `LeftOutNotice`, `OwnerLeavesOut`, `registerLeftOut` (promises) | when it is settled (V1); that it must be registered (V7) | none |
+| `slice/restore` `CopyRead.leftOut`, `NotCarried`, `RestoreFault` (promise) | `null` for a copy that doesn't say (V2); `in_part` (V6) | `tool/team-copy` (`NotCarried`) |
+| `slice/looks` `LOOKS_PACKAGE`, `LeadsLeftOut`, `looksRebuild`, `AnsweredPosition` (promises) | what leaves, and what a position tells (V3, V4, V5) | none names them |
+| `tool/team-copy` `TeamCopyWordKey` | `empty.in_part`, `left_out.unstated` (V2, V6) | the edge |
+
+**Assertions changed,** each since what it held changed: which of looks' tables never leave; the markers of a shared lead's words, now of `shared_lead`; and that a manifest without `leftOut`, or with a code not known here, is malformed, which is V2 itself.
+
+**No longer owed:** what "Left for others" says of `opening`, and of the numbers of the feed. The composition root still registers `looksRebuild`: were it missing, `readCopy` would say `never_leaves` of those tables.
