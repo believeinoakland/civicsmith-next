@@ -18,6 +18,12 @@ Program licence:
 > “The default license for Step Code first-party code is MIT, with the project attribution recorded in NOTICE.”
 > — Step Code LICENSE-STATUS, https://github.com/stepfun-ai/step-code/blob/main/LICENSE-STATUS.md; no effective date shown; read 22 December 2026.
 
+Order of precedence for personal data:
+> “This Data Processing Agreement ("DPA") is incorporated into and forms part of the Terms of Service or other agreement between Customer and StepFun that references this DPA and governs Customer's use of the Services (the "Agreement").”
+> — StepFun Data Processing Agreement, https://platform.stepfun.ai/docs/en/agreement/dataprocess; effective November 28, 2025; read 22 December 2026.
+
+> “If there is any conflict between this DPA and the Agreement, this DPA controls.”
+> — StepFun Data Processing Agreement, https://platform.stepfun.ai/docs/en/agreement/dataprocess; effective November 28, 2025; read 22 December 2026.
 
 ## B. Credential
 **Subscription: both**
@@ -50,7 +56,11 @@ Covers how the address, and not the key, separates plan use from pay-as-you-go u
 > “Please do not share your account login information with anyone else. You understand that your account for our Services is limited solely to you.”
 > — StepFun Terms of Service, https://platform.stepfun.ai/docs/en/agreement/userservice; effective August 7, 2026; read 22 December 2026.
 
+**subscription (Step Plan)**
 
+> “You and/or third parties shall bear sole responsibility for any consequences arising from the unavailability of the Services, financial losses, data breaches, operational errors, resource abuse, or other issues caused by your failure to safeguard your account, key exposure, device theft, or third-party applications/plugins/tools you install or integrate.”
+
+— Step Plan Paid Service Agreement, https://platform.stepfun.ai/docs/en/step-plan/paid-service-agreement, effective 16/03/2026, read 22 December 2026.
 ## C. Use through other software
 **Subscription**
 Allows:
@@ -79,7 +89,23 @@ Limits:
 > “Eligible users can access and integrate our large-model application solutions via API calls to implement relevant AI applications.”
 > — StepFun Terms of Service, https://platform.stepfun.ai/docs/en/agreement/userservice; effective August 7, 2026; read 22 December 2026.
 
+**subscription (Step Plan)**
 
+> “Step Plan quota can be used with Step Code and third-party AI coding tools.”
+
+— Step Plan Quick Start, https://platform.stepfun.ai/docs/en/step-plan/quick-start, undated page, read 22 December 2026.
+
+**subscription (Step Plan)**
+
+> “Recommended order for third-party tools: confirm the Step Plan subscription, create an API Key, then configure the tool.”
+
+— Step Plan Quick Start, https://platform.stepfun.ai/docs/en/step-plan/quick-start, undated page, read 22 December 2026.
+
+**subscription (Step Plan)**
+
+> “You understand and acknowledge that to use the corresponding services within your subscription plan, you may be required to independently complete necessary operations such as installing, integrating, and configuring applications/plugins/tools, and to ensure the continuous availability of third-party applications/plugins/tools.”
+
+— Step Plan Paid Service Agreement, https://platform.stepfun.ai/docs/en/step-plan/paid-service-agreement, effective 16/03/2026, read 22 December 2026.
 ## D. Who may use it
 **Subscription**
 > “Subscribed paid services are strictly for the personal use of the account that activated and subscribed to such services.”
@@ -100,6 +126,10 @@ Limits:
 
 Volunteers or members of a group: not addressed in: Terms of Service, Step Plan Paid Service Agreement, Step Plan Overview.
 
+**Age (Privacy Policy)**
+> “our Services are not directed towards, and we do not knowingly collect, sell, or share any information about individuals under the age of 18.”
+> — StepFun Privacy Policy, https://platform.stepfun.ai/docs/en/agreement/userprivacy; effective August 7, 2026; read 22 December 2026.
+
 ## E. Serving others
 **API account**
 > “Subject to these Terms, we grant the Customer permission to use the Services, including to support the products and services that the Customer provides to its own customers and end users ("Users").”
@@ -115,6 +145,12 @@ Volunteers or members of a group: not addressed in: Terms of Service, Step Plan 
 > “You may not circumvent the aforementioned restrictions through scripts, proxies, token rotation, bulk registration, reverse engineering of interfaces, abnormal concurrency, queue bypassing, or other improper means.”
 > — Step Plan Paid Service Agreement, https://platform.stepfun.ai/docs/en/step-plan/paid-service-agreement; effective 16/03/2026; read 22 December 2026.
 
+**Customers and their end users (Privacy Policy, Data Processing Agreement)**
+> “when the End Users' use an application that is powered by StepFun on the back end — the commercial customer serves as the data controller. The commercial customer is responsible for providing its own privacy policy to explain how it handles your personal data.”
+> — StepFun Privacy Policy, https://platform.stepfun.ai/docs/en/agreement/userprivacy; effective August 7, 2026; read 22 December 2026.
+
+> “Customer represents, warrants, and covenants that it has and will maintain throughout the term all necessary rights, consents, and authorizations to provide Customer Data to StepFun and to authorize StepFun to use, disclose, retain, and otherwise process Customer Data as contemplated by this DPA, the Agreement, and any other processing instructions provided to StepFun.”
+> — StepFun Data Processing Agreement, https://platform.stepfun.ai/docs/en/agreement/dataprocess; effective November 28, 2025; read 22 December 2026.
 
 ## F. Automation
 **Subscription**
@@ -137,7 +173,17 @@ Limits:
 > “crawling, scraping, or otherwise harvesting data or information from our Services other than as permitted under these Terms.”
 > — StepFun Terms of Service, https://platform.stepfun.ai/docs/en/agreement/userservice; effective August 7, 2026; read 22 December 2026.
 
+**subscription (Step Plan), through the Step Code program**
 
+> “you can delegate long\-running tasks to `/goal` and let Step Code drive them forward autonomously”
+
+— Step Code README, https://github.com/stepfun-ai/step-code, undated page, read 22 December 2026.
+
+**subscription (Step Plan), through the Step Code program**
+
+> “New interactive sessions without a configured permission mode default to Approve for Me, so routine calls do not request approval. Choose Ask when you want confirmation before file changes and commands. Operations matched by dangerous-command rules are handled separately, but the rules are not a security sandbox covering every risk.”
+
+— Step Code FAQ, https://platform.stepfun.ai/docs/en/step-code/reference/faq, undated page, read 22 December 2026.
 ## G. Output and subject matter (Terms of Service; the plan agreement applies the same Terms)
 > “When using the Services, you shall comply with the relevant provisions of the StepFun Open Platform’s Terms of Services.”
 > — Step Plan Paid Service Agreement, https://platform.stepfun.ai/docs/en/step-plan/paid-service-agreement; effective 16/03/2026; read 22 December 2026.
@@ -181,6 +227,11 @@ Limits:
 
 Public officials, public records, journalism, research or public-interest work, lobbying, and exemptions: not addressed in: Terms of Service, Step Plan Paid Service Agreement.
 
+**all accounts**
+
+> “You should not rely on Output from our Services as a sole source of truth or factual information, or as a substitute for professional advice.”
+
+— StepFun Terms of Service, https://platform.stepfun.ai/docs/en/agreement/userservice, effective August 7, 2026, read 22 December 2026.
 ## H. Data
 **Licence and training**
 > “When you use the Services in accordance with these Terms, you grant us, to the fullest extent permitted under the applicable law, a nonexclusive, worldwide, royalty-free, fully paid up, transferable, sublicensable, perpetual, irrevocable license to copy, display, upload, perform, distribute, transmit, make available, store, access, modify, exploit, commercialize and otherwise use all Output, Prompts and associated API call logs ("Usage Data") elicited by you for any purpose in any form, medium or technology now known or later developed, including but not limited to (i) facilitating other users' ability to elicit Output, and (ii) promoting the Services.”
@@ -229,8 +280,53 @@ Subscription:
 > “Customer grants StepFun general authorization to engage subprocessors.”
 > — StepFun Data Processing Agreement, https://platform.stepfun.ai/docs/en/agreement/dataprocess; effective November 28, 2025; read 22 December 2026.
 
-Zero-retention offer: no such words found in: Terms of Service, Privacy Policy, Data Processing Agreement.
+**Privacy Policy and Data Processing Agreement, read in full**
+> “To evaluate and improve our models, products, and services, where permitted by applicable law.”
+> — StepFun Privacy Policy, https://platform.stepfun.ai/docs/en/agreement/userprivacy; effective August 7, 2026; read 22 December 2026.
 
+> “When a commercial customer participates in our StepFun Startup Program or other early access program-based project and accesses our internal models through an API Key, it may share API-related data with us, including Prompts, Outputs, API call logs, and other information submitted through or generated by the API. We may use and retain such data to evaluate and improve our models, products, and services, including for issue analysis, training, and fine-tuning where permitted by applicable law and program terms. For these purposes, we act as a controller of such data.”
+> — StepFun Privacy Policy, https://platform.stepfun.ai/docs/en/agreement/userprivacy; effective August 7, 2026; read 22 December 2026.
+
+> “Please do not include any sensitive, confidential, proprietary, or other information that the commercial customer is not authorized to share.”
+> — StepFun Privacy Policy, https://platform.stepfun.ai/docs/en/agreement/userprivacy; effective August 7, 2026; read 22 December 2026.
+
+> “* IP addresses are retained for 3 years.”
+> — StepFun Privacy Policy, https://platform.stepfun.ai/docs/en/agreement/userprivacy; effective August 7, 2026; read 22 December 2026.
+
+> “**Service providers and business partners**. Third-party service providers who provide us with technology services (such as server deployment and database storage services) and business support (such as SMS sending services) may need to process your data. These third parties will process your personal information on our behalf under relevant contracts.”
+> — StepFun Privacy Policy, https://platform.stepfun.ai/docs/en/agreement/userprivacy; effective August 7, 2026; read 22 December 2026.
+
+> “delete all copies of Customer Data, including Customer Personal Data, processed by StepFun or any subprocessors, except to the extent: * applicable law or regulatory requirements require storage * retention is necessary to resolve a dispute between the parties * retention is necessary to combat harmful use of the Services”
+> — StepFun Data Processing Agreement, https://platform.stepfun.ai/docs/en/agreement/dataprocess; effective November 28, 2025; read 22 December 2026.
+
+> “retain, use, or disclose Customer Personal Data outside the direct business relationship and for any purpose other than the business purposes specified in Schedule 1 Part B and the Agreement, except as otherwise permitted by law”
+> — StepFun Data Processing Agreement, https://platform.stepfun.ai/docs/en/agreement/dataprocess; effective November 28, 2025; read 22 December 2026.
+
+Zero-retention offer: not addressed in: Terms of Service, Privacy Policy, Data Processing Agreement (all read in full). A list of sub-processors by name: not addressed in: Privacy Policy, Data Processing Agreement.
+
+**subscription (Step Plan), through the Step Code program**
+
+> “Model calls send task-related content, and tools or plugins may access external services. Read-only tools do not modify files, but their results can enter model context. Confirm providers, data-handling requirements, and access scope before working on sensitive projects.”
+
+— Step Code FAQ, https://platform.stepfun.ai/docs/en/step-code/reference/faq, undated page, read 22 December 2026.
+
+**API account**
+
+> “However, our Privacy Policy does not apply to personal information that we process on behalf of a Customer in relation to the Customer’s own users or clients. In such cases, the Customer remains responsible for complying with all applicable data protection and privacy obligations. The processing of such data will be governed by the Data Processing Agreement, which is incorporated into these Terms.”
+
+— StepFun Terms of Service, https://platform.stepfun.ai/docs/en/agreement/userservice, effective August 7, 2026, read 22 December 2026.
+
+**all accounts**
+
+> “We enforce strict data usage and access policies to ensure that only authorized personnel can access your personal information, and we conduct regular security audits on data and technology as appropriate.”
+
+— StepFun Privacy Policy, https://platform.stepfun.ai/docs/en/agreement/userprivacy, effective August 7, 2026, read 22 December 2026.
+
+**all accounts**
+
+> “We disclose Information if we are legally required to do so, or if we have a good faith belief that such use is reasonably necessary to comply with a legal obligation, process or request; enforce our Terms of Services and other terms, policies, and standards, including investigation of any potential violation thereof; detect, prevent or otherwise address security, fraud or technical issues; or protect the rights, property or safety of us, our users, a third party or the public as required or permitted by applicable laws (including exchanging information with other companies and organizations for the purposes of fraud protection).”
+
+— StepFun Privacy Policy, https://platform.stepfun.ai/docs/en/agreement/userprivacy, effective August 7, 2026, read 22 December 2026.
 ## I. Registration or approval
 Technical registration (client id): not addressed in: Terms of Service, Step Plan Paid Service Agreement, Quick Start, Tool Integration Overview.
 Trial approval:
@@ -254,6 +350,9 @@ Trial approval:
 > “We will notify users of such adjustments through announcements, notices, or other reasonable means. Where such adjustments may have a significant adverse impact on pricing, core functionality, or quotas, they shall generally take effect from the subsequent billing cycle, except where immediate adjustment is required by laws, regulations, regulatory requirements, or security measures.”
 > — Step Plan Paid Service Agreement, https://platform.stepfun.ai/docs/en/step-plan/paid-service-agreement; effective 16/03/2026; read 22 December 2026.
 
+**Privacy Policy: notice of changes**
+> “If there are any substantial changes to this Policy, depending on the nature of such changes, we will notify you in advance through pop-ups, push notifications, and other appropriate means.”
+> — StepFun Privacy Policy, https://platform.stepfun.ai/docs/en/agreement/userprivacy; effective August 7, 2026; read 22 December 2026.
 
 ## K. Openings
 **Trial credits**
@@ -286,4 +385,4 @@ Nonprofit programmes: not addressed in: Terms of Service, Builder Program page, 
 ## L. Documents not read, and why
 - StepFun Startup Program terms: named in the Terms; no page for it was found in the documentation index.
 - mainland China platform terms (platform.stepfun.com): not read.
-- Read in full: Terms of Service, Step Plan Paid Service Agreement, Step Plan Overview, Quick Start, Tool Integration Overview, Builder Program, Transparency. Searched by keyword: Privacy Policy, Data Processing Agreement, Step Code FAQ, Step Code README.
+- Read in full: Terms of Service, Privacy Policy, Data Processing Agreement, Step Plan Paid Service Agreement, Step Plan Overview, Quick Start, Tool Integration Overview, Builder Program, Transparency. Searched by keyword: Step Code FAQ, Step Code README.
