@@ -8,6 +8,7 @@ import {
   liveDeadlines,
   type ObligationId,
   type Occurrence,
+  type Occurrences,
   occurrencesOf,
   overdueNoticed,
   type Transition,
@@ -46,9 +47,11 @@ const recorded = async (w: World, id: string, ctx = w.ctx.ann): Promise<readonly
   (await looked(w, transitionsOf, { obligation: id, occurrence: null, knownOn: null, after: null, limit: 500 }, ctx))
     .items;
 
+const read = async (w: World, id: string, ctx = w.ctx.ann): Promise<Occurrences> =>
+  looked(w, occurrencesOf, { obligation: id, asOf: "2026-03-04T16:00:00Z", from: null, to: null }, ctx);
+
 const derived = async (w: World, id: string, ctx = w.ctx.ann): Promise<readonly Occurrence[]> =>
-  (await looked(w, occurrencesOf, { obligation: id, asOf: "2026-03-04T16:00:00Z", from: null, to: null }, ctx))
-    .occurrences;
+  (await read(w, id, ctx)).occurrences;
 
 export const Cases = casesObject({
   // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
@@ -76,6 +79,38 @@ export const Cases = casesObject({
       [[keys.get(early.id), "overdue", "due_passed"]],
     );
     assert.deepEqual(noticed[0]?.derivation.triggerDate, early.when);
+    assert.deepEqual((await read(w, id)).unread, [], "a read whole states no cut");
+  },
+
+  // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a change whose trigger date comes from an attestation the call may not see is withheld from it": async (s) => {
+    const w = await world(s);
+    const { clerk, id } = await onRequests(w);
+    // Bo sees the event and its naming the clerk through a public testimony with no date; only Ann's document dates it.
+    const undated = await event(w, "communication", null, [clerk]);
+    await wrote(w, attest, {
+      event: undated.id,
+      attestation: { datedFact: await hiddenFact(w, "2026-02-09"), passage: null },
+    });
+    await fireOnce(w);
+    at(w, "2026-03-20T16:00:00Z");
+    await fireOnce(w);
+    const ann = await recorded(w, id);
+    assert.deepEqual(
+      ann.map((t) => [t.state, t.derivation.triggerDate?.value]),
+      [
+        ["pending", "2026-02-09"],
+        ["overdue", "2026-02-09"],
+      ],
+    );
+    assert.deepEqual(await recorded(w, id, w.ctx.bo), [], "the date and the due date counted from it are Ann's alone");
+    assert.deepEqual(value(overdueNoticed(w.obligations, w.ctx.bo, null, 10)).items, []);
+    assert.deepEqual(value(liveDeadlines(w.obligations)(w.ctx.bo)), []);
+    assert.equal(value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items.length, 1);
+    assert.equal(value(liveDeadlines(w.obligations)(w.ctx.ann)).length, 1);
+    // Bo's own read, through time's windowed read, derives no occurrence from an event it cannot place in time.
+    assert.deepEqual(await derived(w, id, w.ctx.bo), []);
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -152,5 +187,19 @@ export const Cases = casesObject({
       });
       assert.deepEqual(past.items, [], "the latest event lies past the consumer's cut");
       assert.equal((await recorded(w, id)).length, 500);
+      // The cut is stated to a member whose read derives an occurrence it left without a recorded change.
+      assert.deepEqual((await read(w, id)).unread, [{ source: "transitions", why: "truncated", code: null }]);
+      assert.deepEqual(
+        (
+          await looked(w, occurrencesOf, {
+            obligation: id,
+            asOf: "2026-03-04T16:00:00Z",
+            from: "2026-01-01",
+            to: "2026-01-31",
+          })
+        ).unread,
+        [],
+        "a window whose every occurrence has its changes recorded states none",
+      );
     },
 });

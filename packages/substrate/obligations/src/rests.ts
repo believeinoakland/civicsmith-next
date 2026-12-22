@@ -10,20 +10,22 @@ import { clauseAt } from "@civicsmith/substrate-contracts";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
-import { type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
+import { type AttestationId, type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
 import type { EvidenceAsk, InForceRead, Match, ObligationId, OccurrenceTrigger } from "../contract.ts";
 import { seenHeld } from "./held.ts";
 import { dayBand, isObject, json, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 /** What a derived state rests on beyond its obligation: the name of the trigger source that answered its trigger
- *  (`null` for a trigger of another kind); for an event trigger, the entity its event was read as concerning; the
+ *  (`null` for a trigger of another kind); for an event trigger, the entity its event was read as concerning and the
+ *  attestation that governed its when as read (`null` where none governed); the
  *  governing match's event or money facts (`null` where no match governs, or it names an exception); and the measured
  *  evidence that counted, with what its source was asked (`null` where none counted). Recorded with each change of
  *  state. */
 export type Rests = {
   readonly triggerSource: string | null;
   readonly concerning?: EntityId | null;
+  readonly governing?: AttestationId | null;
   readonly match: { readonly event: EventId | null; readonly payment: readonly MoneyFactId[] | null } | null;
   readonly evidence: { readonly source: string; readonly calculation: string; readonly ask: EvidenceAsk } | null;
 };
@@ -59,10 +61,11 @@ function idsIn(value: unknown, out: string[] = []): string[] {
   return out;
 }
 
-/** Whether the call may see an occurrence's trigger: an event it may read, naming the entity it was read as
- *  concerning through a participant or a concern the call may see; or an item its source answers it; a date or a
+/** Whether the call may see an occurrence's trigger: an event it may read, with the attestation that governed its when
+ *  as recorded, naming the entity it was read as concerning through a participant or a concern the call may see; or an item its source answers it; a date or a
  *  recurrence's instance rests on nothing beyond the obligation. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 function triggerSeen(
   state: ObligationsState,
   ctx: CallContext,
@@ -74,6 +77,10 @@ function triggerSeen(
   if (trigger.kind === "event") {
     const event = eventOf(state.time, ctx, trigger.ref);
     if (!event.ok) return false;
+    // The recorded trigger date and the due date counted from it come from the governing attestation as read, so the
+    // call sees them only where it sees that attestation.
+    const governing = rests.governing ?? null;
+    if (governing !== null && !event.value.attestations.some((one) => one.id === governing)) return false;
     const entity = rests.concerning ?? null;
     return entity === null || namesEntity(event.value, entityIds(state, ctx, entity));
   }

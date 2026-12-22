@@ -20,6 +20,7 @@ import type { Period as ContractPeriod } from "@civicsmith/substrate-contracts";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import {
+  type AttestationId,
   type DueAsk,
   dueDate,
   EVENTS_CONCERNING_MAX,
@@ -67,7 +68,7 @@ import {
   textOrNull,
 } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn } from "./state.ts";
-import { MATCH, OBLIGATION, TRANSITION } from "./tables.ts";
+import { EVENTS_UNREAD, MATCH, OBLIGATION, TRANSITION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -123,18 +124,26 @@ export async function triggersOf(
   from: string,
   to: string,
   events: EventsRead = "paged",
-): Promise<{ readonly items: readonly OccurrenceTrigger[]; readonly unread: readonly SourceUnread[] }> {
+): Promise<{
+  readonly items: readonly OccurrenceTrigger[];
+  readonly unread: readonly SourceUnread[];
+  readonly governing: ReadonlyMap<string, AttestationId | null>;
+}> {
   const t = fields.trigger;
   const items: OccurrenceTrigger[] = [];
   const unread: SourceUnread[] = [];
+  const governing = new Map<string, AttestationId | null>();
+  const take = (event: Event): void => {
+    items.push({ kind: "event", ref: event.id, when: event.when, label: null });
+    governing.set(event.id, event.attestations.find((one) => one.governs)?.id ?? null);
+  };
   if (t.kind === "event" && events === "concerning") {
     const read = eventsConcerning(state.time, ctx, t.entity, [t.eventKind], EVENTS_CONCERNING_MAX);
     if (!read.ok) unread.push({ source: "events", why: "refused", code: read.code as ForeignCode });
     else {
       const ids = entityIds(state, ctx, t.entity);
       for (const event of read.value.events)
-        if (event.kind === t.eventKind && inWindow(event.when, from, to) && namesEntity(event, ids))
-          items.push({ kind: "event", ref: event.id, when: event.when, label: null });
+        if (event.kind === t.eventKind && inWindow(event.when, from, to) && namesEntity(event, ids)) take(event);
       if (read.value.truncated) unread.push({ source: "events", why: "truncated", code: null });
     }
   } else if (t.kind === "event") {
@@ -159,8 +168,7 @@ export async function triggersOf(
         break;
       }
       for (const event of read.value.items)
-        if (event.kind === t.eventKind && inWindow(event.when, from, to) && namesEntity(event, ids))
-          items.push({ kind: "event", ref: event.id, when: event.when, label: null });
+        if (event.kind === t.eventKind && inWindow(event.when, from, to) && namesEntity(event, ids)) take(event);
       if (read.value.next === null) break;
       after = read.value.next;
     }
@@ -198,7 +206,7 @@ export async function triggersOf(
             items.push({ kind: "source", ref: one.ref, when: one.when, label: one.label });
     }
   }
-  return { items, unread };
+  return { items, unread, governing };
 }
 
 /** A due date undetermined for want of what to count it from. */
@@ -461,6 +469,7 @@ export function deriveOccurrence(
   trigger: OccurrenceTrigger,
   asOf: Instant,
   inForce: InForceRead,
+  governing: AttestationId | null = null,
 ): { readonly occurrence: Occurrence; readonly unread: readonly SourceUnread[]; readonly rests: Rests } {
   const key = occurrenceKey(obligation, trigger.kind, trigger.ref);
   const { due, reason: dueReason } = dueOf(state, ctx, fields, trigger);
@@ -542,6 +551,7 @@ export function deriveOccurrence(
     rests: {
       triggerSource: fields.trigger.kind === "source" ? fields.trigger.source : null,
       concerning: fields.trigger.kind === "event" ? fields.trigger.entity : null,
+      governing: trigger.kind === "event" ? governing : null,
       match: matchRests(match),
       evidence: counted,
     },
@@ -573,7 +583,7 @@ export async function deriveAll(
   const fields = fieldsOf(held);
   const id = text(held.row.id);
   const version = Number(held.row.version);
-  const { items, unread } = await triggersOf(state, ctx, id, fields, from, to, events);
+  const { items, unread, governing } = await triggersOf(state, ctx, id, fields, from, to, events);
   const inForce = inForceOn(state, ctx, fields, dayOf(state, asOf), period);
   const withdrawnAt = textOrNull(held.row.withdrawn_at);
   const occurrences: Occurrence[] = [];
@@ -581,7 +591,17 @@ export async function deriveAll(
   const rests = new Map<string, Rests>();
   for (const trigger of items) {
     if (afterWithdrawal(trigger, withdrawnAt)) continue;
-    const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, inForce);
+    const one = deriveOccurrence(
+      state,
+      ctx,
+      id,
+      version,
+      fields,
+      trigger,
+      asOf,
+      inForce,
+      governing.get(trigger.ref) ?? null,
+    );
     if (rests.has(one.occurrence.key)) continue;
     rests.set(one.occurrence.key, one.rests);
     occurrences.push(one.occurrence);
@@ -628,8 +648,25 @@ export async function occurrencesRun(
     from,
     to,
     occurrences: derived.occurrences,
-    unread: derived.unread,
+    unread: [...derived.unread, ...consumerUnread(state, text(held.row.id), derived.occurrences)],
   });
+}
+
+/** What the transitions' consumer last could not read of the obligation's events, as `transitions`, stated where the
+ *  consumer's last pass was cut or refused and the call derives an occurrence of an event with no recorded change it
+ *  may see: that occurrence's changes may be missing, so it gets no "Noticed" and no live deadline from the record. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
+function consumerUnread(
+  state: ObligationsState,
+  obligation: string,
+  occurrences: readonly Occurrence[],
+): readonly SourceUnread[] {
+  const [row] = state.rows(sql`SELECT why, code FROM ${EVENTS_UNREAD} WHERE obligation = ${obligation}`);
+  if (row === undefined) return [];
+  if (!occurrences.some((one) => one.trigger.kind === "event" && one.transitions.length === 0)) return [];
+  const why = text(row.why) as SourceUnread["why"];
+  return [{ source: "transitions", why, code: row.code === null ? null : (text(row.code) as ForeignCode) }];
 }
 
 /** Takes an obligation, an occurrence's key, one of an event, an exception of the current version or the money facts

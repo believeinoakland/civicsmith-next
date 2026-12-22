@@ -39,3 +39,21 @@ None open: `canon notices substrate/obligations` and `canon notices substrate/co
 ## Questions (none raised; recommendation followed meanwhile)
 
 1. Technical, `0f52ww`: `eventsConcerning` has no window and orders oldest first, so on an entity with more than 500 events of the kind the consumer's cut drops the most recent. Recommend time's `eventsConcerning` take inclusive local days (from, to), or a position, so the consumer reads the window the derivation needs.
+
+## Fixes (from the blind verification, `l4fix-obligations-verify.md`)
+
+- **V1 fixed.** Each event transition now records the attestation that governed the event's when as read (`Rests.governing`); `triggerSeen` answers the change only where the call sees that attestation (`rxzg3q`, `p80hn5`), so the trigger and due dates, Noticed and live deadlines follow it. Case: events "a change whose trigger date comes from an attestation the call may not see is withheld from it".
+- **V2 partly fixed, the rest a question.** The consumer now records, per obligation, that its events read was cut or refused (table `events_unread`, cleared by a whole read), and `occurrencesOf` states it as `{ source: "transitions", why, code }` where the call derives an event's occurrence with no recorded change it may see (`8ghvb1`, `5zj7n7`); case: the cut case extended, and the first events case asserts no statement on a whole read. Not fixable inside obligations: `eventsConcerning` takes no window or position, so events before the window still count toward the 500 and the newest are the ones cut; `eventsFor` does not admit the scheduler. The assertion that the latest event lies past the cut stays, as the stated limit. Question for the coordinator below.
+- **V3 fixed.** The promise is narrowed to what holds: the obligation's reads (`readObligation`, `obligationsOf`, `obligationOf`) state the person's binding with why (contract wording at `declareObligation`). And, as the binding reader already does (`zwe76n`, `sdy0jj`), `overdueNoticed` and `liveDeadlines` leave out a person's obligation under a law the core answers is a benchmark for them on the day read; the record (`transitionsOf`) keeps every change (`5zj7n7`, `ar2gpe`). Case: acts "once a person's law is a benchmark for them, ...".
+- **V4 fixed (stated, behaviour kept).** A revision is an act of adoption judged as a declaration is (`jv1xs8`), so a benchmarked person stays refused; the rule is now in the doc comments of `reviseObligation` and `ObligorRefused`, and tested: a revision changing only `exceptions` is refused, naming another obligor and withdrawal are not.
+- **V5 fixed in part.** Added: `obligorBinding` under a court's source, and on the read's date (an imposition by a statute in force from 2027: undetermined in 2026, binds in 2027); the when sight (V1); the cut's statement (V2). Rejected for the refused path of `eventsConcerning` in the consumer: unreachable, since the consumer sees every project and the trigger's entity and kind are checked at declaration (`judgeFields`); the refusal is now recorded by the same code path as the cut, which is tested.
+
+Shown failing without the change (`src/` reverted): the V1 and V3/V4 cases and the extended cut case fail; the court and date cases pass before and after (coverage only).
+
+Contract changes, doc comments only, no type changed: `declareObligation`, `reviseObligation`, `ObligorRefused`, `transitionsOf`, `overdueNoticed`, `liveDeadlines`, `startObligations`, `SourceUnread`. Users from `grep` of `packages/*/*/contract.ts`: `substrate/time` (fills `registerLiveDeadlines` with `liveDeadlines`; `LiveDeadlineSource` unchanged); `substrate/analysis` imports only ids, the handle and `OccurrenceEvidence`.
+
+Totals: obligations 75 workerd cases (was 72). `pnpm turbo run typecheck test --filter=...@civicsmith/substrate-obligations` 29/29 tasks; biome clean.
+
+### Question (technical, `0f52ww`, `5zj7n7`)
+
+2. The consumer's cut cannot be made right inside obligations: time's `eventsConcerning` should take inclusive local days (from, to), or a position, so the consumer reads only the window the derivation needs, newest included. Until then the cut is recorded and stated, never silent.

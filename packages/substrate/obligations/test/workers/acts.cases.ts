@@ -5,19 +5,24 @@ import { declareBenchmark, recordImposition } from "@civicsmith/substrate-norms"
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareObligation,
+  liveDeadlines,
+  overdueNoticed,
   proposeFromRule,
   readObligation,
   reviseObligation,
+  transitionsOf,
   withdrawObligation,
 } from "../../contract.ts";
 import {
   act,
+  at,
   captured,
   contractClause,
   day,
   declared,
   entity,
   fields,
+  fireOnce,
   inForceNorm,
   line,
   looked,
@@ -274,6 +279,99 @@ export const Cases = casesObject({
         }),
         "obligor_refused",
       );
+    },
+
+  // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
+  // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a person's binding is read on the read's date, and under a court's source as under a law": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const filer = await entity(w, "person", "A Filer");
+    const bylaw = await inForceNorm(w);
+    const id = await declared(w, fields(clerk, bylaw, { obligor: filer }));
+    // A statute in force only from 2027 imposes the bylaw on them, so it binds them from then and not before.
+    const doc = captured(w);
+    const stated = (date: string) => ({ stated: true, date: day(date), cites: page(doc) });
+    const statute = await norm(w, {
+      kind: "statute",
+      citation: "Licensing Act s. 4",
+      held: { state: "text", text: [page(doc)] },
+      period: { start: stated("2027-01-01"), end: stated("2030-12-31") },
+    });
+    await wrote(w, recordImposition, {
+      norm: bylaw.id,
+      body: filer,
+      by: { norm: statute.id, path: null },
+      cites: page(doc),
+      reason: "The Act binds each licensee to the bylaw from 2027.",
+    });
+    const on = async (date: string) =>
+      (await looked(w, readObligation, { obligation: id, at: date })).obligorBinding?.answer;
+    assert.equal(await on("2026-06-01"), "undetermined");
+    assert.equal(await on("2027-06-01"), "binds");
+    // A court's decision is a law: a person under it is held, their binding undetermined with why.
+    const decision = await inForceNorm(w, { kind: "court", citation: "In re Harbour, 2025" });
+    const ordered = await declared(
+      w,
+      fields(clerk, decision, { obligor: filer, source: { kind: "court", norm: decision.id, path: null } }),
+    );
+    const read = await looked(w, readObligation, { obligation: ordered, at: "2026-03-01" });
+    assert.equal(read.fields.source.kind, "court");
+    assert.ok(read.obligorBinding?.answer === "undetermined" && read.obligorBinding.why === "not_recorded");
+  },
+
+  // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
+  // canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  "once a person's law is a benchmark for them, reads say so, Noticed and live deadlines leave it out, and only withdrawal or another obligor remains":
+    async (s) => {
+      const w = await world(s);
+      at(w, "2026-03-01T16:00:00Z");
+      const clerk = await entity(w);
+      const filer = await entity(w, "person", "A Filer");
+      const bylaw = await inForceNorm(w);
+      const id = await declared(w, fields(clerk, bylaw, { obligor: filer }));
+      const office = await declared(w, fields(clerk, bylaw));
+      await fireOnce(w);
+      assert.equal(value(liveDeadlines(w.obligations)(w.ctx.ann)).length, 2, "both are live deadlines while held");
+      await wrote(w, declareBenchmark, {
+        norm: bylaw.id,
+        body: filer,
+        reason: "Compared with, never binding on them.",
+      });
+      const read = await looked(w, readObligation, { obligation: id, at: "2026-03-01" });
+      assert.equal(read.obligorBinding?.answer, "benchmark");
+      at(w, "2026-03-20T16:00:00Z");
+      await fireOnce(w);
+      // The record keeps every change; what reaches members leaves the benchmark out.
+      const recorded = await looked(w, transitionsOf, {
+        obligation: id,
+        occurrence: null,
+        knownOn: null,
+        after: null,
+        limit: 10,
+      });
+      assert.deepEqual(
+        recorded.items.map((t) => t.state),
+        ["pending", "overdue"],
+      );
+      const noticed = value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items;
+      assert.deepEqual(
+        noticed.map((t) => t.obligation),
+        [office],
+      );
+      const live = value(liveDeadlines(w.obligations)(w.ctx.ann));
+      assert.equal(live.length, 1, "only the office's occurrence is a live deadline");
+      // A revision is judged again on its day, whatever it changes.
+      refusedWith(
+        await act(w, reviseObligation, { obligation: id, changes: { exceptions: [] }, reason: "Tidied." }),
+        "obligor_refused",
+      );
+      value(
+        await act(w, reviseObligation, { obligation: id, changes: { obligor: clerk }, reason: "The office owes it." }),
+      );
+      value(await act(w, withdrawObligation, { obligation: id, reason: "No longer tracked." }));
     },
 
   // canon:1gj7km — A contract an obligation arises under is held in the contracts dimension, and the obligation cites it

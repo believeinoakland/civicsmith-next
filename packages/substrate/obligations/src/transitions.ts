@@ -17,13 +17,14 @@ import type {
   TransitionCause,
 } from "../contract.ts";
 import { parseTransitions } from "./declare.ts";
+import { obligorBinding } from "./fields.ts";
 import { fieldsOf, heldIds, periodOf, seenHeld } from "./held.ts";
 import { askOf, dayOf, deriveAll, isKey, transitionOf, windowStart } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { type Rests, sameMatch, transitionSight } from "./rests.ts";
 import { isCalendarDateText, json, pageLimit, secondOf, text } from "./shapes.ts";
 import { inTransaction, type ObligationsState, runIn } from "./state.ts";
-import { OBLIGATION, RUN, TRANSITION } from "./tables.ts";
+import { EVENTS_UNREAD, OBLIGATION, RUN, TRANSITION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -73,7 +74,8 @@ function lastRecorded(
  *  state differs from the last recorded, with what that state rests on. A firing repeated appends nothing more. A
  *  withdrawn obligation is no longer adopted, so nothing more is recorded for it. Occurrences whose trigger source
  *  could not be read are not derived, so nothing is recorded for them. An event trigger's events are read through
- *  time's synchronous read, within its cut; a contract's period is read beside a clause's obligation. */
+ *  time's synchronous read, within its cut; where that read is cut or refused, the pass records so for the obligation,
+ *  and a pass that reads them whole clears it. A contract's period is read beside a clause's obligation. */
 // canon:5zj7n7 — Each change of an occurrence's state is recorded, append-only, the one stored exception to deriving occurrences on read
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
@@ -91,7 +93,14 @@ async function recordFor(state: ObligationsState, ctx: CallContext, id: string, 
     "concerning",
   );
   const at = state.now();
+  const cut = derived.unread.find((one) => one.source === "events");
   inTransaction(state, ctx, (tx) => {
+    if (cut === undefined) runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id}`);
+    else
+      runIn(
+        tx,
+        sql`INSERT INTO ${EVENTS_UNREAD} (obligation, why, code, as_of) VALUES (${id}, ${cut.why}, ${cut.code}, ${asOf}) ON CONFLICT (obligation) DO UPDATE SET why = excluded.why, code = excluded.code, as_of = excluded.as_of`,
+      );
     for (const occurrence of derived.occurrences) {
       const last = lastRecorded(state, id, occurrence.key);
       if (last !== undefined && last.state === occurrence.state) continue;
@@ -274,10 +283,29 @@ function withdrawnBy(state: ObligationsState): (obligation: string) => boolean {
   };
 }
 
+/** Whether a person named obligor is, on the day the read is made, under a law the norms core answers is a benchmark
+ *  for them, memoised for one read: such an obligation could not be declared now, and the binding reader leaves it
+ *  out, so its recorded changes reach no "Noticed" and no live deadline while that stands. */
+// canon:zwe76n — A person may be the obligor only where a law binds them by name or role
+// canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
+function benchmarkedFor(state: ObligationsState, ctx: CallContext): (obligation: string) => boolean {
+  const today = dayOf(state, state.now());
+  const memo = new Map<string, boolean>();
+  return (obligation) => {
+    let benchmarked = memo.get(obligation);
+    if (benchmarked === undefined) {
+      const held = seenHeld(state, ctx, obligation);
+      benchmarked = held !== null && obligorBinding(state, ctx, fieldsOf(held), today)?.answer === "benchmark";
+      memo.set(obligation, benchmarked);
+    }
+    return benchmarked;
+  };
+}
+
 /** The transitions to overdue of adopted obligations recorded after the position that the call may see, each once,
  *  with the position to read after: the feed the slice that shows "Noticed" reads. A position is one this read made
  *  for a call that may see it, so one naming a transition the call may not see is refused as one this package did not
- *  make. */
+ *  make. An obligation withdrawn, or a person's under a law that is a benchmark for them today, is left out. */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function overdueNoticedRead(
@@ -297,6 +325,7 @@ export function overdueNoticedRead(
     if (made === undefined || !seen(made)) return refuse("position_malformed");
   }
   const withdrawn = withdrawnBy(state);
+  const benchmarked = benchmarkedFor(state, ctx);
   const rows = scan(
     state,
     after ?? 0,
@@ -305,7 +334,7 @@ export function overdueNoticedRead(
       state.rows(
         sql`SELECT * FROM ${TRANSITION} WHERE state = 'overdue' AND write_order > ${from} ORDER BY write_order LIMIT ${BATCH}`,
       ),
-    (row) => !withdrawn(text(row.obligation)) && seen(row),
+    (row) => !withdrawn(text(row.obligation)) && !benchmarked(text(row.obligation)) && seen(row),
   );
   const page = rows.slice(0, limit);
   const last = page.at(-1);
@@ -316,7 +345,8 @@ export function overdueNoticedRead(
 }
 
 /** The live deadlines time reads under the name `obligations`: each occurrence of a standing obligation whose last
- *  recorded transition leaves it pending, overdue or undetermined, where the call may see that transition, with what
+ *  recorded transition leaves it pending, overdue or undetermined, where the call may see that transition and the
+ *  obligation is not a person's under a law that is a benchmark for them today, with what
  *  its due date is counted from, read from the recorded transitions alone: the last of each occurrence, picked in
  *  storage. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
@@ -326,6 +356,7 @@ export function liveDeadlinesRead(
   ctx: CallContext,
 ): Outcome<readonly LiveDeadline[], ForeignCode> {
   const seen = transitionSight(state, ctx);
+  const benchmarked = benchmarkedFor(state, ctx);
   const out: LiveDeadline[] = [];
   const fieldsByObligation = new Map<string, ReturnType<typeof fieldsOf> | null>();
   for (const row of state.rows(
@@ -339,7 +370,7 @@ export function liveDeadlinesRead(
       fieldsByObligation.set(obligation, held === null ? null : fieldsOf(held));
     }
     const fields = fieldsByObligation.get(obligation);
-    if (fields === null || fields === undefined || !seen(row)) continue;
+    if (fields === null || fields === undefined || benchmarked(obligation) || !seen(row)) continue;
     const ask = askOf(fields, json<OccurrenceTrigger>(row.trigger));
     if (ask !== null) out.push({ deadline: text(row.occurrence), ask });
   }

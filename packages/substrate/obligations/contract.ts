@@ -157,7 +157,7 @@ export type RegistrationRefused = "registration_refused";
  *  idempotently; an event trigger's events it reads through `substrate/time`'s `eventsConcerning`, the first
  *  `EVENTS_CONCERNING_MAX` of the kind concerning the trigger's entity by their whens, undated last, so an event past
  *  that cut gets no transition, no "Noticed" and no live deadline from it, while members' reads, paged by window, still
- *  derive it); registers its work kinds (a proposed obligation, a proposed power) with `kernel/work`; provides every op
+ *  derive it, and `occurrencesOf` states the cut as `transitions` unread); registers its work kinds (a proposed obligation, a proposed power) with `kernel/work`; provides every op
  *  below; and returns the handle, or refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:7sqce2 — An office's powers are among what the one exploration walks, each hop cited and graded
@@ -304,8 +304,9 @@ export const commitmentsReader: (obligations: Obligations) => CommitmentsReader 
  *  `obligations`: each occurrence of an adopted obligation the call may see whose last recorded transition leaves it
  *  pending, overdue or undetermined, keyed by its occurrence's key, with what its due date is counted from (the
  *  obligation's basis applied to the occurrence's trigger, as its derivation asks time's `dueDate`). An occurrence
- *  whose basis has nothing to count from (no date stated and a trigger placed nowhere) is no live deadline. Read from
- *  the recorded transitions, never by deriving every occurrence afresh. */
+ *  whose basis has nothing to count from (no date stated and a trigger placed nowhere) is no live deadline, nor is one
+ *  of a person's obligation under a law the norms core answers is a benchmark for them on the day read. Read from the
+ *  recorded transitions, never by deriving every occurrence afresh. */
 // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
 export const liveDeadlines: (obligations: Obligations) => LiveDeadlineSource = liveDeadlinesImpl;
 
@@ -506,7 +507,8 @@ export type DateMalformed = "date_malformed";
 /** An entity named is unknown, or the call's sight may not see it. */
 export type EntityUnknown = "entity_unknown";
 /** The obligor may not owe this obligation: it is not an office or a body; a person is named under a source that is
- *  not a held law or order, or under one the norms core answers does not bind them (a benchmark declared for them);
+ *  not a held law or order, or under one the norms core answers does not bind them (a benchmark declared for them),
+ *  on a revision too, whatever it changes;
  *  or an organisation outside government is named with no line or source tying it
  *  to the public body it acts for, or its own policy is the source; the detail says which. */
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
@@ -563,8 +565,8 @@ export type ObligationWithdrawn = "obligation_withdrawn";
  *  `clauseAt`), its obligor to be one who may owe it (an office or a body, a body acting for one through a line
  *  `substrate/organisations` holds or a source its public body issued, a person only under a held law or order, unless
  *  the norms core answers that it does not bind them; where it answers undetermined, the default for a law, the
- *  obligation is held, and every read states that binding undetermined with why), its trigger to be readable, and no
- *  field to hold an amount. Written at one site, checked at the record's gate. */
+ *  obligation is held, and its reads (`readObligation`, `obligationsOf`, `obligationOf`) state that binding with
+ *  why), its trigger to be readable, and no field to hold an amount. Written at one site, checked at the record's gate. */
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 // canon:bkq93g — There is one obligation object, and no second home for the same idea exists anywhere
 // canon:t9agf2 — Law, courts and time attach to an obligation without a new object; money and events supply facts it cites or is matched to
@@ -598,7 +600,10 @@ export const declareObligation: Op<
 > = declareObligationImpl;
 
 /** Takes an obligation, the fields that change and a reason, and holds its next version, as the caller's act; the
- *  whole is checked again as at its declaration, and every earlier version is kept. */
+ *  whole is checked again as at its declaration, and every earlier version is kept. The obligor is judged again on
+ *  the day of the revision too, so a person's obligation under a law the norms core has since answered is a benchmark
+ *  for them is refused `obligor_refused` whatever the revision changes; it can be withdrawn, or revised to name
+ *  another obligor. */
 export const reviseObligation: Op<
   { readonly obligation: string; readonly changes: unknown; readonly reason: string },
   { readonly obligation: ObligationId; readonly version: number },
@@ -821,7 +826,9 @@ export type Occurrence = {
   readonly transitions: readonly Transition[];
 };
 
-/** What a trigger or evidence source could not answer while occurrences were derived: its name and why. */
+/** What a trigger or evidence source could not answer while occurrences were derived: its name and why. The source
+ *  `transitions` is the consumer's last pass, whose read of the obligation's events was cut or refused, stated where
+ *  the call derives an event's occurrence with no recorded change it may see. */
 export type SourceUnread = {
   readonly source: string;
   readonly why: "unregistered" | "truncated" | "refused";
@@ -891,7 +898,8 @@ export const matchOccurrence: Op<
 /** Takes an obligation (or `null` for every one the call may see), an occurrence's key (or `null`), a calendar day
  *  (or `null` for every one), a position and a limit (at most 500), and answers a page of transitions recorded on or
  *  before that day, in the order recorded. A transition is answered only to a call that may see all it rests on: the
- *  obligation, the occurrence's trigger (for an event, the event and its naming the trigger's entity), the governing
+ *  obligation, the occurrence's trigger (for an event, the event, the attestation that governed the when recorded,
+ *  and its naming the trigger's entity), the governing
  *  match's event or money facts, the measured evidence that counted, the events and norms its source's in-force answer
  *  names, and the clauses a contract's period beside it cites; the consumer derives with every project in sight, and
  *  what rests on confidential material or a project's own thinking is withheld, never a public document because a
@@ -932,8 +940,9 @@ export type OverduePosition = Branded<number, "OverduePosition">;
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers the
  *  transitions to overdue of adopted obligations recorded after it that the call may see, each once, with the
  *  position to read after. A position this package did not make for a call that may see it is refused, as is a limit
- *  out of range. An obligation withdrawn is no longer adopted, and its transitions leave the feed. Read by the slice
- *  that shows "Noticed". */
+ *  out of range. An obligation withdrawn is no longer adopted, and its transitions leave the feed; so do those of a
+ *  person's obligation under a law the norms core answers is a benchmark for them on the day read, as the binding
+ *  reader leaves it out. Read by the slice that shows "Noticed". */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 export const overdueNoticed: (
   obligations: Obligations,
