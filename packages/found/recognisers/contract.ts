@@ -7,7 +7,7 @@
 // Pure: no storage, no clock, no words; a refusal is a returned code.
 
 import type { ByteInput } from "@civicsmith/found-formats-container";
-import type { JsonValue, View } from "@civicsmith/found-jurisdictions";
+import type { JsonValue, LanguageWordsCode, View } from "@civicsmith/found-jurisdictions";
 import { assessChange as assessChangeImpl } from "./src/assess.ts";
 import {
   bySeverity as bySeverityImpl,
@@ -27,6 +27,7 @@ import {
   temporal as temporalImpl,
 } from "./src/content/entities.ts";
 import { heldView as heldViewImpl } from "./src/content/held.ts";
+import { matchersOf as matchersOfImpl } from "./src/content/matchers.ts";
 import {
   CLASSIFY_LIMITS as classifyLimitsImpl,
   contentRegistry as contentRegistryImpl,
@@ -1322,6 +1323,78 @@ export type TextReading =
 // canon:xrh45y — The stack axis run over extracted text is advisory context, never a verdict about the document
 // canon:dr9exe — From capture to reading
 export const readText: (supplied: unknown, ctx: ReadInput, recognisers: Recognisers) => TextReading = readTextImpl;
+
+// ---- what a text states: amounts, dates, periods, requirements ----
+
+/** One thing found in a text: where it starts and ends there, by offset, and the words as written. */
+export interface Matched {
+  readonly start: number;
+  readonly end: number;
+  readonly words: string;
+}
+
+/** An amount of money, or two joined as a range. `figure` is the amount written as `found/calc`'s `parseFigure` takes
+ *  it, which that function then reads or says why it cannot: the words themselves where a sign is printed, a qualifier
+ *  ("about") among them; and with the sign and the digits put in where the text names its currency or its number in
+ *  words ("fifty dollars" is `$50`, "10 cents" `$0.10`). `bracketed` is whether brackets of its own close it in, which
+ *  in a table commonly says that it is below zero, and in a sentence does not: only where the amount and its brackets
+ *  are all of the text given are they part of the words and of the figure. */
+// canon:r36beb — "Find in this", and browse
+export interface AmountMatched extends Matched {
+  readonly figure: string;
+  readonly bracketed: boolean;
+}
+
+/** A calendar date, as `YYYY-MM-DD`; `null` where the words do not name one whole day that there is: no year, or two
+ *  digits of one; two days joined; a day its month lacks; or numbers that two orders read differently, in a view whose
+ *  locale does not say which is meant. */
+// canon:r36beb — "Find in this", and browse
+// canon:8ghvb1 — Undetermined is a first-class answer
+export interface DateMatched extends Matched {
+  readonly date: string | null;
+}
+
+/** A length of time: how many, `null` where the words name no one number (a range, words that make no number, or words
+ *  and the digits in brackets after them that differ); of what; and the words before it that make a limit of it
+ *  ("within"), outside `words`, `null` for none. It says how long and never from when. */
+// canon:r36beb — "Find in this", and browse
+// canon:8ghvb1 — Undetermined is a first-class answer
+export interface PeriodMatched extends Matched {
+  readonly amount: number | null;
+  readonly unit: TimeframeUnits;
+  readonly limit: string | null;
+}
+
+/**
+ * The matchers of one view, each taking a text and answering what it finds in reading order, no two overlapping. They
+ * give the same answer each time, read by the view's language alone and record nothing; what they miss is no evidence
+ * that nothing is there. Work is linear in the text. An offset is into the text given; one line break reads as a space.
+ *
+ * - `amounts`: a currency sign and digits, or a number and a currency's name, with a magnitude ("million") and as a
+ *   range. A bare number is none.
+ * - `dates`: a month named with a day, and a weekday before it; or a day, a month and a year in digits. A month with no
+ *   day, or a name in small letters that its language capitalizes ("may 3 people"), is none.
+ * - `periods`: a number, in digits or words, and a unit of time. "A year" is none.
+ * - `requirements`: each whole sentence that says somebody shall or must do something, once. It is told by its words
+ *   alone, and no force is given to it.
+ */
+// canon:r36beb — "Find in this", and browse
+export interface Matchers {
+  readonly language: string;
+  readonly amounts: (text: string) => readonly AmountMatched[];
+  readonly dates: (text: string) => readonly DateMatched[];
+  readonly periods: (text: string) => readonly PeriodMatched[];
+  readonly requirements: (text: string) => readonly Matched[];
+}
+
+/** Takes a view and returns its matchers, made once for the many texts of one request; or refuses, where the view names
+ *  no language or no words are held for it: another language's are never used. */
+// canon:r36beb — "Find in this", and browse
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export const matchersOf: (
+  view: View,
+) => { readonly ok: true; readonly matchers: Matchers } | { readonly ok: false; readonly code: LanguageWordsCode } =
+  matchersOfImpl;
 
 // ---- change between two captures ----
 

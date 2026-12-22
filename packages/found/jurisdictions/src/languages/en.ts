@@ -470,6 +470,55 @@ export const en: {
       { pattern: { re: R`MMM?` }, value: "month" },
       { pattern: { re: R`YY(?:YY)?` }, value: "year" },
     ],
+    // The number words that `numbers` lacks: a policy's time limits are read by that list as it was measured.
+    other_numbers: [
+      { pattern: { re: R`thirteen` }, value: 13 },
+      { pattern: { re: R`fourteen` }, value: 14 },
+      { pattern: { re: R`sixteen` }, value: 16 },
+      { pattern: { re: R`seventeen` }, value: 17 },
+      { pattern: { re: R`eighteen` }, value: 18 },
+      { pattern: { re: R`nineteen` }, value: 19 },
+      { pattern: { re: R`fifty` }, value: 50 },
+      { pattern: { re: R`seventy` }, value: 70 },
+      { pattern: { re: R`eighty` }, value: 80 },
+    ],
+    magnitudes: [
+      { pattern: { re: R`hundred` }, value: 2 },
+      { pattern: { re: R`thousands?` }, value: 3 },
+      { pattern: { re: R`millions?` }, value: 6 },
+      { pattern: { re: R`billions?` }, value: 9 },
+      { pattern: { re: R`trillions?` }, value: 12 },
+      { pattern: { re: R`K` }, value: 3 },
+      { pattern: { re: R`MM?` }, value: 6 },
+      { pattern: { re: R`BN?` }, value: 9 },
+    ],
+    currency_words: [
+      { pattern: { re: R`(?:U\.?S\.?\s+)?dollars?` }, value: "$" },
+      { pattern: { re: R`US\$` }, value: "$" },
+    ],
+    currency_hundredths: [{ pattern: { re: R`cents?` }, value: "$" }],
+    // Those `found/calc` reads as making a figure approximate; "at least" and "up to" are limits, and stay outside one.
+    amount_qualifiers: [
+      { pattern: { re: R`about` } },
+      { pattern: { re: R`approximately` } },
+      { pattern: { re: R`approx\.` } },
+      { pattern: { re: R`nearly` } },
+      { pattern: { re: R`over` } },
+    ],
+    range_words: [{ pattern: { re: R`to` } }],
+    ordinal_suffixes: [
+      { pattern: { re: R`st` } },
+      { pattern: { re: R`nd` } },
+      { pattern: { re: R`rd` } },
+      { pattern: { re: R`th` } },
+    ],
+    date_joiners: [{ pattern: { re: R`(?:day\s+)?of` } }],
+    // "Not required to" lays nothing on anybody.
+    requirement_words: [
+      { pattern: { re: R`shall` } },
+      { pattern: { re: R`must` } },
+      { pattern: { re: R`(?<!\bnot\s+)(?:required|obligated)\s+to` } },
+    ],
     ...enPhrases,
   },
 };

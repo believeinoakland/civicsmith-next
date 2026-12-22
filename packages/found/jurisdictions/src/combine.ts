@@ -12,6 +12,7 @@ import type {
 } from "../contract.ts";
 import { isObj, isTimeZone, listKey, localeKey, memberTypeKey, officesKey, own, type Raw } from "./checks.ts";
 import { copy, deepFreeze, get } from "./held.ts";
+import { addressingKey } from "./legislative.ts";
 import { idSpaces, languageWordKinds, vocabularyKeys } from "./lists.ts";
 import { validate } from "./validate.ts";
 
@@ -331,8 +332,31 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
         ),
       ]);
     }
+    // An origin's records are asked for in one way: where profiles differ, the systems stand and the way is withheld.
+    const ways = new Map<Raw, Raw[]>();
+    for (const p of profiles)
+      for (const s of p.systems || [])
+        if (s.legislative) {
+          const given = ways.get(s.origin) ?? [];
+          given.push({ profile: p.id, value: s.legislative, basis: s.legislative.basis });
+          ways.set(s.origin, given);
+        }
+    const waysWithheld = new Set<Raw>();
+    for (const [origin, given] of ways) {
+      if (new Set(given.map((g) => addressingKey(g.value))).size < 2) continue;
+      waysWithheld.add(origin);
+      conflict(
+        `systems[${origin}].legislative`,
+        given.map((g) => ({ ...g, value: { interface: g.value.interface, client: g.value.client } })),
+      );
+    }
     if (has("systems"))
       view.systems = strip(systems)
+        .map((s: Raw) => {
+          if (!waysWithheld.has(s.origin)) return s;
+          const { legislative: _, ...rest } = s;
+          return rest;
+        })
         .map((s: Raw) => ({ ...s, hosts: s.hosts.filter((h: Raw) => !withheld.has(`${h}\u0000${pathKey(s)}`)) }))
         .filter((s: Raw) => s.hosts.length);
     if (has("mixed_hosts")) view.mixed_hosts = strip(mixed).filter((m: Raw) => !mixedWithheld.has(m.host));

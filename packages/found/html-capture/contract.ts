@@ -2,7 +2,7 @@
 // bytes already fetched. It reads a page's markup for the parts it names (stylesheets, images, fonts, media, scripts),
 // plans which of them a capture fetches and in what order, records what became of each, and makes the render
 // companion: the derived copy of the page whose every part reference names a held capture by its digest and whose
-// links cannot leave the record unaided. It never fetches, hashes or stores: the caller does each fetch the plan asks
+// links cannot leave the record unaided. It also reads what a listing page lists. It never fetches, hashes or stores: the caller does each fetch the plan asks
 // for and reports its outcome. Pure: no storage, no clock, no words; a refusal is a returned code.
 
 import type { NotFetched } from "@civicsmith/found-recognisers";
@@ -20,6 +20,7 @@ import {
   linkWrapper as linkWrapperImpl,
   readLinkWrapper as readLinkWrapperImpl,
 } from "./src/links.ts";
+import { linkTextMax as linkTextMaxImpl, readListing as readListingImpl } from "./src/listing.ts";
 import {
   beginCapture as beginCaptureImpl,
   finishCapture as finishCaptureImpl,
@@ -220,6 +221,69 @@ export type Origin =
 
 /** The origin of an absolute address beside the page's host, compared without case. */
 export const originOf: (url: string, baseHost: string | null) => Origin = originOfImpl;
+
+// ---- what a listing lists ----
+
+/** What a listing is, told by its first element: a web page of links; a feed (`rss`, `RDF` or `feed`); a sitemap
+ *  (`urlset`); or an index of sitemaps (`sitemapindex`), whose entries are more sitemaps and no documents. A feed may
+ *  hold only what is latest, so an entry gone from one is no sign that its document is. */
+export type ListingForm = "page" | "feed" | "sitemap" | "sitemap_index";
+
+/** One link of a page, item of a feed or entry of a sitemap, in the listing's order; one address may be listed twice.
+ *  `url` is absolute, on the web, without its fragment; the caller fences it. `text` is its words, spaces run together:
+ *  a page's link as it shows, the text of an image in it among them, else the label or title it carries; an item's
+ *  title; `null` where it has none, as in every sitemap. `cut` is whether the words went on past `linkTextMax`.
+ *  `region` is where a page's link stands and `regionBasis` what says so, as `Reference` has them. */
+// canon:07z5wt — Site furniture is a classification on a link, never a deletion
+export interface ListingEntry {
+  readonly url: string;
+  readonly text: string | null;
+  readonly cut: boolean;
+  readonly region: Region;
+  readonly regionBasis: string;
+}
+
+/** The most characters kept of one entry's words. */
+// canon:1080ds — A sweep's term is one bounded line, a literal or a safe regular expression, matched in linear time
+export const linkTextMax: number = linkTextMaxImpl;
+
+/** A listing read whole. `leftOut` counts what it lists that cannot be followed: an item with no address, an address
+ *  of another scheme (`mailto:`), one that does not resolve, and one longer than 8,192 characters. `endless` is whether
+ *  a feed or sitemap stops before its first element closes, as a file cut short does, so that more may have been
+ *  listed; of a page it is never said, since a page's markup need not close. */
+export interface Listing {
+  readonly ok: true;
+  readonly form: ListingForm;
+  readonly entries: readonly ListingEntry[];
+  readonly leftOut: {
+    readonly no_address: number;
+    readonly refused_scheme: number;
+    readonly unresolvable: number;
+    readonly too_long: number;
+  };
+  readonly endless: boolean;
+}
+
+/** The text holds no element, or it is XML of a kind that is no listing: nothing is known of what it lists. */
+export type NotAListing = "not_a_listing";
+
+/** Why a listing is not read. */
+export type ListingRefusal =
+  PageRefusal | { readonly ok: false; readonly code: NotAListing } | { readonly ok: false; readonly code: BaseInvalid };
+
+/**
+ * Reads what a listing page lists: its markup decoded to text, and the address it was served at, which relative
+ * addresses resolve against. A page's links are its `<a>` and `<area>` elements with an `href`, a `noscript`'s among
+ * them, as a browser running no script shows them; a link into the page itself (`#top`), one in a template and one a
+ * script would write are none. A page's first `<base href>` that names a web address stands in for its own address. An
+ * item's address is its `link`: the text, or an `href`, of several the first that is `rel="alternate"` or names no
+ * `rel`, else the first. It is read within `pageBounds`, whatever its form, its entries counted against the links
+ * bound, and refused past one, never read in part. It follows nothing. Work is linear in the text. Never throws.
+ */
+// canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
+// canon:b3kt11 — A member may follow a whole policy portal, within each site's terms
+export const readListing: (listing: { readonly text: string; readonly base: string }) => Listing | ListingRefusal =
+  readListingImpl;
 
 // ---- what is fetched ----
 

@@ -219,8 +219,8 @@ export const documentWordUses = Object.freeze({
   ] as const),
 } as const);
 
-// The kinds of word in a language's shared list (the words of the language itself, never a place's; the last five are
-// the phrases a statement about sources is read by), each entry `{pattern, value?}`; a profile names its language and
+// The kinds of word in a language's shared list (the words of the language itself, never a place's; those ending
+// in `_phrases` are what a statement about sources is read by), each entry `{pattern, value?}`; a profile names its language and
 // may add entries with their basis. The kinds that carry a value say what it is in `languageWordValues`.
 export const languageWordKinds = Object.freeze([
   "months",
@@ -255,9 +255,19 @@ export const languageWordKinds = Object.freeze([
   "inference_block_phrases",
   "scrutiny_phrases",
   "pattern_phrases",
+  "other_numbers",
+  "magnitudes",
+  "currency_words",
+  "currency_hundredths",
+  "amount_qualifiers",
+  "range_words",
+  "ordinal_suffixes",
+  "date_joiners",
+  "requirement_words",
 ] as const);
 // What a value is for the kinds that carry one: a month's number (1 to 12), a weekday's (1, Monday, to 7), a number
-// word's value, the unit a time word is, which conjunction a word is, and which part of a date a blank stands for.
+// word's value, the unit a time word is, which conjunction a word is, which part of a date a blank stands for, the power
+// of ten a magnitude is, and the sign of the currency a word names.
 export const languageWordValues = Object.freeze({
   months: Object.freeze({ from: 1, to: 12 }),
   month_abbreviations: Object.freeze({ from: 1, to: 12 }),
@@ -266,12 +276,18 @@ export const languageWordValues = Object.freeze({
   time_units: Object.freeze(["minutes", "hours", "days", "business_days", "weeks", "months", "years"] as const),
   conjunctions: Object.freeze(["and", "or"] as const),
   date_blanks: Object.freeze(["any", "day", "month", "year"] as const),
+  other_numbers: Object.freeze({ from: 0, to: 1_000_000 }),
+  magnitudes: Object.freeze({ from: 1, to: 12 }),
+  currency_words: Object.freeze(["$", "€", "£", "¥"] as const),
+  currency_hundredths: Object.freeze(["$", "€", "£", "¥"] as const),
 } as const);
 export const dataVocabulary = Object.freeze({
   vote_values: ["value", "label", "citation", "basis"],
   response_statuses: ["status", "label", "citation", "applies_to", "basis"],
   member_types: ["member_type", "capacity", "organisation", "basis"],
 } as const);
+// The programming interfaces of legislative systems a body's records are read through, each one a reader exists for.
+export const legislativeInterfaces = Object.freeze(["legistar_web_api"] as const);
 export const memberCapacities = Object.freeze(["elected", "appointed"] as const);
 export const lawLevels = Object.freeze(["federal", "state", "county", "city"] as const);
 export const counterpartyLevels = Object.freeze(["state", "county", "city", "district"] as const);
