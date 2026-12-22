@@ -14,9 +14,18 @@ Kinds of account: individual subscription (Free, Go, Plus, Pro); team or busines
 - Sharing & publication policy. https://openai.com/policies/sharing-publication-policy/ — updated November 14, 2022. Read in full.
 - Service credit terms. https://openai.com/policies/service-credit-terms/ — updated November 12, 2026. Read in full.
 - Codex for Open Source Program Terms. https://learn.chatgpt.com/docs/codex-for-oss-terms — no date shown. Read in full.
-- Data Processing Addendum. https://openai.com/policies/data-processing-addendum/ — effective January 1, 2026. Read in part.
-- Privacy policy (US). https://openai.com/policies/us-privacy-policy/ — updated September 10, 2026. Read in part.
-- Sub-processor list. https://openai.com/policies/sub-processor-list/ — last updated December 15, 2026. Read in part.
+- Data Processing Addendum. https://openai.com/policies/data-processing-addendum/ — effective January 1, 2026. Read in full.
+- Privacy policy (US). https://openai.com/policies/us-privacy-policy/ — updated September 10, 2026. Read in full.
+- Sub-processor list. https://openai.com/policies/sub-processor-list/ — last updated December 15, 2026. Read in full.
+- Europe Terms of Use. https://openai.com/policies/eu-terms-of-use/ — updated January 16, 2026. Read in full.
+- Privacy policy (Europe). https://openai.com/policies/eu-privacy-policy/ — updated August 24, 2026. Read in full where it differs from the US policy.
+- App Developer Terms. https://openai.com/policies/developer-apps-terms/ — updated September 28, 2026. Read in full.
+- ChatGPT Sites Terms. https://openai.com/policies/chatgpt-sites-terms/ — updated December 21, 2026. Read in full.
+- Political campaigning restrictions (linked from the Usage policies). https://help.openai.com/en/articles/20001255-political-campaigning-restrictions — "Updated: 10 days ago". Read in full.
+- Enterprise privacy at OpenAI. https://openai.com/enterprise-privacy/ — updated January 8, 2026. Read in full.
+- How your data is used to improve model performance. https://openai.com/policies/how-your-data-is-used-to-improve-model-performance/ — updated March 13, 2026. Read in full.
+- Data controls in ChatGPT. https://help.openai.com/en/articles/7730893-data-controls-faq — "Updated: 3 hours ago". Read in full.
+- Using ChatGPT agent in line with our policies. https://openai.com/policies/using-chatgpt-agent-in-line-with-our-policies/ — updated July 17, 2025. Read in full.
 - Business data privacy, security, and compliance. https://openai.com/business-data/ — undated page. Read in full.
 - Authentication (Codex and ChatGPT clients). https://learn.chatgpt.com/docs/auth — undated page. Read in full.
 - Maintain Codex account auth in CI/CD (advanced). https://learn.chatgpt.com/docs/auth/ci-cd-auth — undated page. Read in full.
@@ -31,12 +40,12 @@ Kinds of account: individual subscription (Free, Go, Plus, Pro); team or busines
 - Sign in with ChatGPT developer documentation (combined file). https://developers.openai.com/siwc/llms-full.txt — undated. Read in part (guidance text; code samples and parts of the website guide skipped).
 - Best practices for API key safety. https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety — "Updated: 7 days ago". Read in full.
 - API keys and service accounts. https://developers.openai.com/api/docs/guides/api-keys — undated page. Read in full.
-- Data controls in the OpenAI platform. https://developers.openai.com/api/docs/guides/your-data — undated page. Read in part.
+- Data controls in the OpenAI platform. https://developers.openai.com/api/docs/guides/your-data — undated page. Read in full.
 - Codex pricing. https://learn.chatgpt.com/docs/pricing — undated page. Read in part.
 - API credits for ChatGPT subscribers. https://developers.openai.com/api/docs/guides/chatgpt-api-credits — undated page. Read in full.
 - OpenAI for Nonprofits. https://help.openai.com/en/articles/9359041-openai-for-nonprofits — "Updated: 3 hours ago". Read in full.
 - Codex for Open Source. https://developers.openai.com/community/codex-for-oss — undated page. Read in full.
-- Sharing feedback, evaluation and fine-tuning data, and API inputs and outputs with OpenAI. https://help.openai.com/en/articles/10306912 — "Updated: 2 days ago". Read in part.
+- Sharing feedback, evaluation and fine-tuning data, and API inputs and outputs with OpenAI. https://help.openai.com/en/articles/10306912 — "Updated: 2 days ago". Read in full.
 
 > "These Terms of Use apply to your use of ChatGPT, DALL·E, and OpenAI’s other services for individuals, along with any associated software applications and websites (all together, “Services”). […] Our Business Terms⁠⁠ govern use of ChatGPT Enterprise, our APIs, and our other services for businesses and developers."
 
@@ -54,6 +63,21 @@ Kinds of account: individual subscription (Free, Go, Plus, Pro); team or busines
 
 — Sign in with ChatGPT Terms, https://openai.com/policies/sign-in-with-chatgpt-terms/, effective November 4, 2026, read 22 December 2026. Developers who add Sign in with ChatGPT to an application.
 
+> "These Terms of Use apply if you reside in the European Economic Area (EEA), Switzerland, or UK."
+
+— Europe Terms of Use, https://openai.com/policies/eu-terms-of-use/, updated January 16, 2026, read 22 December 2026. Individual subscriptions: which contract applies by place of residence.
+
+> "This OpenAI Data Processing Addendum (“DPA”) supplements, and is incorporated into, the OpenAI Services Agreement (“Agreement”) governing use of the Services"
+
+— Data Processing Addendum, https://openai.com/policies/data-processing-addendum/, effective January 1, 2026, read 22 December 2026. Business, enterprise and API accounts: the addendum is part of the contract.
+
+> "These App Developer Terms only apply to the development and operation of custom apps, connectors, plugins, and actions, and do not apply to other OpenAI services."
+
+— App Developer Terms, https://openai.com/policies/developer-apps-terms/, updated September 28, 2026, read 22 December 2026. Developers whose service is called from ChatGPT.
+
+> "These ChatGPT Sites Terms supplement and apply in addition to the Terms of Use or the OpenAI Services Agreement⁠ or other agreement you have with us governing your use of the Services, Usage Policies, Service Terms, and applicable OpenAI documentation and policies we make available to you (all together, the “Agreement”)."
+
+— ChatGPT Sites Terms, https://openai.com/policies/chatgpt-sites-terms/, updated December 21, 2026, read 22 December 2026. Websites made and hosted with ChatGPT.
 
 ## B. Credential
 
@@ -153,6 +177,47 @@ The token reference lists the access-token claims (subject, audience, client id,
 
 Whether an API key shows the kind of account: not addressed in: Best practices for API key safety; API keys and service accounts.
 
+**individual subscription; team or business subscription; enterprise**
+
+> “Use one auth.json per runner or per serialized workflow stream. Do not share the same file across concurrent jobs or multiple machines. Do not overwrite a persistent runner’s refreshed file from the original seed on every run. Do not store auth.json in the repository, logs, or public artifact storage.”
+
+— Maintain Codex account auth in CI/CD (advanced), https://learn.chatgpt.com/docs/auth/ci-cd-auth, undated page, read 22 December 2026.
+
+**team or business subscription; enterprise**
+
+> “codex login --with-access-token stores an agent identity credential in Codex CLI auth storage. If you prefer not to persist credentials on the machine, use the CODEX_ACCESS_TOKEN environment variable instead.”
+
+— Access tokens, https://learn.chatgpt.com/docs/enterprise/access-tokens, undated page, read 22 December 2026.
+
+**individual subscription; team or business subscription; enterprise; API account**
+
+> “Codex access tokens for trusted automation | ChatGPT Plus · Not available | ChatGPT Pro · Not available | ChatGPT Business · Available | Enterprise / Education · Available | API Key · Not available |”
+
+— Codex pricing, https://learn.chatgpt.com/docs/pricing, undated page, read 22 December 2026.
+
+**API account**
+
+> “Use a service account for an application or automation that should have its own permissions and lifecycle.”
+
+— API keys and service accounts, https://developers.openai.com/api/docs/guides/api-keys, undated page, read 22 December 2026.
+
+**API account**
+
+> “There are a variety of products available for safely managing secret API keys. These tools allow you to control access to your keys and improve your overall data security. In the event of a data breach to your application, your key(s) would not be compromised, as they would be encrypted and managed in a completely separate location. For teams deploying their applications into production, we recommend you consider one of these services.”
+
+— Best practices for API key safety, https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety, "Updated: 7 days ago", read 22 December 2026.
+
+**API account**
+
+> “For other automation environments, set CODEX_API_KEY only for the Codex invocation that needs it, and make sure no untrusted code runs in the same process environment.”
+
+— Non-interactive mode, https://learn.chatgpt.com/docs/non-interactive-mode, undated page, read 22 December 2026.
+
+**individual subscription; team or business subscription**
+
+> “Do not share passwords, API keys, access or refresh tokens, or local files containing sign-in credentials.”
+
+— Using your ChatGPT plan in other apps and sites, https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites, "Updated: 3 days ago", read 22 December 2026.
 ## C. Use through other software
 
 ### Through software the provider did not write
@@ -205,6 +270,13 @@ Whether an API key shows the kind of account: not addressed in: Best practices f
 
 — OpenAI Services Agreement, https://openai.com/policies/services-agreement/, effective January 1, 2026, read 22 December 2026. API account.
 
+> "Automatically or programmatically extracting data or Output (defined below)."
+
+— Europe Terms of Use, https://openai.com/policies/eu-terms-of-use/, updated January 16, 2026, read 22 December 2026. Individual subscriptions in Europe; item in the list introduced by "For example, you are prohibited from:".
+
+> "You may only collect, use, store, transmit, and process App Requests: (a) in accordance with applicable laws; and (b) as necessary to respond to or follow the instructions of the App Requests or to comply with applicable law."
+
+— App Developer Terms, https://openai.com/policies/developer-apps-terms/, updated September 28, 2026, read 22 December 2026. Apps called from ChatGPT: what the developer may do with requests.
 
 ### Through the provider's own program run or driven by other software
 
@@ -259,7 +331,89 @@ Whether an API key shows the kind of account: not addressed in: Best practices f
 
 — Authentication (Codex and ChatGPT clients), https://learn.chatgpt.com/docs/auth, undated page, read 22 December 2026. API-key sign-in in Codex.
 
+**individual subscription; team or business subscription; enterprise**
 
+> “If you’ve built a local or open-source application using Codex app-server authentication, you can continue using it, though we recommend migrating to Sign in with ChatGPT so users have greater control over and visibility into their usage. […] App-server authentication has never been permitted for commercial or hosted services. […] We launched Sign in with ChatGPT to support these use cases, and we’re excited to see what you build. Join our partner waitlist here.”
+
+— Codex App Server, https://learn.chatgpt.com/docs/app-server, undated page, read 22 December 2026.
+
+**all accounts**
+
+> “You may only use SIWC to provide the relevant functionality within your app. As applicable, you may use SIWC to authenticate users, establish or link accounts, enable users to apply their ChatGPT plans in your app, enable users to manage their OpenAI Ads accounts, or for security or fraud prevention.”
+
+— Sign in with ChatGPT Terms, https://openai.com/policies/sign-in-with-chatgpt-terms/, effective November 4, 2026, read 22 December 2026.
+
+**all accounts**
+
+> “You agree to maintain at least reasonable and appropriate organizational, administrative, physical, and technical security measures to keep your app, including your use of SIWC, secure. […] You may not collect personal data beyond what is reasonably necessary to provide the SIWC functionality and power your app. You further agree to provide users with any necessary disclosures or controls, and obtain any necessary consents.”
+
+— Sign in with ChatGPT Terms, https://openai.com/policies/sign-in-with-chatgpt-terms/, effective November 4, 2026, read 22 December 2026.
+
+**individual subscription; team or business subscription**
+
+> “**For open-source developers:** Let users run AI workloads in your tools with their ChatGPT plan, without requiring them to provide an API key.”
+
+— Sign in with ChatGPT developer documentation (combined file), https://developers.openai.com/siwc/llms-full.txt, undated page, read 22 December 2026.
+
+**individual subscription; team or business subscription**
+
+> “An agent host is the environment where an instance of your tool runs, such as a laptop installation or a self-hosted VM. […] For example, the same user’s laptop and self-hosted VM can use one issued `client_id` for that workspace to share ChatGPT plan usage settings and limits, while each has its own host ID.”
+
+— Sign in with ChatGPT developer documentation (combined file), https://developers.openai.com/siwc/llms-full.txt, undated page, read 22 December 2026.
+
+**individual subscription; team or business subscription**
+
+> “Complete OAuth locally with the same tool/client for the same user and workspace you will use on the VM. […] Let the VM own later refreshes. Use its own host ID for its next authorization. […] This procedure transfers an existing credential session. Host-specific usage attribution and revocation of ChatGPT plan access for transferred sessions are not yet available.”
+
+— Sign in with ChatGPT developer documentation (combined file), https://developers.openai.com/siwc/llms-full.txt, undated page, read 22 December 2026.
+
+**individual subscription; team or business subscription**
+
+> “**Manage token renewal in your app.** Obtain a replacement access token using the flow in Refreshing tokens. […] Your app should read its own token file and supply the access token to the child process.”
+
+— Sign in with ChatGPT developer documentation (combined file), https://developers.openai.com/siwc/llms-full.txt, undated page, read 22 December 2026.
+
+**individual subscription; team or business subscription; enterprise**
+
+> “If you are signing in to ChatGPT with the Codex CLI, there are some situations where the browser-based login UI may not work: You’re running the CLI in a remote or headless environment. […] In these situations, prefer device code authentication (beta). In the interactive login UI, choose Sign in with Device Code, or run codex login --device-auth directly.”
+
+— Authentication (Codex and ChatGPT clients), https://learn.chatgpt.com/docs/auth, undated page, read 22 December 2026.
+
+**individual subscription; team or business subscription; enterprise**
+
+> “The right way to authenticate automation is with an API key. Use this guide only if you specifically need to run the workflow as your Codex account.”
+
+— Maintain Codex account auth in CI/CD (advanced), https://learn.chatgpt.com/docs/auth/ci-cd-auth, undated page, read 22 December 2026.
+
+**individual subscription; team or business subscription; enterprise; API account**
+
+> “The TypeScript library lets your application start, continue, and resume local Codex threads. […] Use the library server-side; it requires Node.js 18 or later.”
+
+— Codex SDK, https://learn.chatgpt.com/docs/codex-sdk, undated page, read 22 December 2026.
+
+**team or business subscription; enterprise; API account**
+
+> “Some OpenAI Services may involve Customer downloading and installing software, packages, code, containers, or other modules that are delivered as source code, object code, data, and/or other works (“Licensed Materials”) on local machines, private cloud infrastructure, or other customer-managed systems (“Customer Systems”). […] OpenAI hereby grants to Customer during the Term a limited non-exclusive license to copy, install, and use the Licensed Materials solely on Customer Systems and in accordance with the Agreement. […] You may not modify, redistribute, or sublicense the Licensed Materials.”
+
+— Service terms, https://openai.com/policies/service-terms/, updated December 14, 2026, read 22 December 2026.
+
+**API account**
+
+> “Customer will only, and will ensure that its End Users only, use APIs in accordance with the applicable documentation at https://platform.openai.com/docs”
+
+— Service terms, https://openai.com/policies/service-terms/, updated December 14, 2026, read 22 December 2026.
+
+**individual subscription; team or business subscription**
+
+> “Anyone can sign in to participating apps and sites with ChatGPT, but the option to use your ChatGPT plan in participating commercial apps and sites is available with Go, Plus, Pro, and Business, subject to the applicable plan and administrator controls. Participating apps and sites may offer this option only on certain plans.”
+
+— Using your ChatGPT plan in other apps and sites, https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites, "Updated: 3 days ago", read 22 December 2026.
+
+**team or business subscription**
+
+> “Signing in successfully does not mean the app has permission to use your plan. Ask your administrator to check the app’s Use ChatGPT plan permission, the saved workspace Usage in other services limit, and your workspace credit permission and available balance.”
+
+— Using your ChatGPT plan in other apps and sites, https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites, "Updated: 3 days ago", read 22 December 2026.
 ## D. Who may use it
 
 > "You may not share your account credentials or make your account available to anyone else and are responsible for all activities that occur under your account."
@@ -294,9 +448,35 @@ Whether an API key shows the kind of account: not addressed in: Best practices f
 
 — Best practices for API key safety, https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety, "Updated: 7 days ago", read 22 December 2026. API account.
 
+> "You may not share your account credentials or make your account available to anyone else and are responsible for all activities that occur under your account."
 
-Volunteers or members of a group: not addressed by those words in: Terms of Use; OpenAI Services Agreement; Service terms; Usage policies; Sign in with ChatGPT Terms.
+— Europe Terms of Use, https://openai.com/policies/eu-terms-of-use/, updated January 16, 2026, read 22 December 2026. Individual subscription in Europe.
 
+Volunteers or members of a group: not addressed by those words in: Terms of Use; Europe Terms of Use; App Developer Terms; ChatGPT Sites Terms; Data Processing Addendum; OpenAI Services Agreement; Service terms; Usage policies; Sign in with ChatGPT Terms.
+
+**team or business subscription; enterprise**
+
+> “Runner trust: public CI, forked pull requests, or shared machines can expose tokens to people outside your workspace. Use access tokens only on trusted runners. Shared identities: one person’s token reused across unrelated teams makes ownership and audit trails less clear. Create tokens for a specific workflow owner.”
+
+— Access tokens, https://learn.chatgpt.com/docs/enterprise/access-tokens, undated page, read 22 December 2026.
+
+**API account**
+
+> “OpenAI does not support the sharing of API keys. Invite users to your organization from the Members page. After signing in, each user can create their own project API key if their permissions allow it.”
+
+— Best practices for API key safety, https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety, "Updated: 7 days ago", read 22 December 2026.
+
+**team or business subscription; enterprise; API account**
+
+> “Customer is responsible for all activities that occur under its Account, including the activities of End Users with an End User Account or who access the Services through a Customer Application. […] “Customer Application” means Customer’s applications, products, or services that integrate with an OpenAI API.”
+
+— OpenAI Services Agreement, https://openai.com/policies/services-agreement/, effective January 1, 2026, read 22 December 2026.
+
+**team or business subscription; enterprise; API account**
+
+> “Customer and End Users may not access or offer access to the Services outside of the Supported Countries and Territories.”
+
+— OpenAI Services Agreement, https://openai.com/policies/services-agreement/, effective January 1, 2026, read 22 December 2026.
 ## E. Serving others
 
 > "Modify, copy, lease, sell or distribute any of our Services."
@@ -323,7 +503,19 @@ Volunteers or members of a group: not addressed by those words in: Terms of Use;
 
 — Usage policies, https://openai.com/policies/usage-policies/, effective December 17, 2026, read 22 December 2026. All accounts.
 
+> "Modifying, copying, leasing, selling or distributing any of our Services."
 
+— Europe Terms of Use, https://openai.com/policies/eu-terms-of-use/, updated January 16, 2026, read 22 December 2026. Individual subscription in Europe; item in the list introduced by "For example, you are prohibited from:".
+
+> "As between you and OpenAI, you understand and agree that you are solely responsible for your ChatGPT Site and your Website Content, including for your End Users and any content they submit or make available through your ChatGPT Site."
+
+— ChatGPT Sites Terms, https://openai.com/policies/chatgpt-sites-terms/, updated December 21, 2026, read 22 December 2026. Websites made with ChatGPT and their end users.
+
+**all accounts**
+
+> “You are solely responsible for your app, including its functionality, legal compliance, user support, updates, and any documentation or warranties Developer provides to End Users. […] You may not: Use SIWC in a way that poses a security vulnerability or threat to users, OpenAI, or any third party. […] Sublicense SIWC or any underlying technology.”
+
+— Sign in with ChatGPT Terms, https://openai.com/policies/sign-in-with-chatgpt-terms/, effective November 4, 2026, read 22 December 2026.
 ## F. Automation
 
 > "Automatically or programmatically extract data or Output (defined below)."
@@ -354,7 +546,49 @@ Volunteers or members of a group: not addressed by those words in: Terms of Use;
 
 — Usage policies, https://openai.com/policies/usage-policies/, effective December 17, 2026, read 22 December 2026. All accounts; item in a list of uses the policy says it does not allow. The areas follow under G.
 
+> "This means that no one may use our services to create campaign messaging content at scale, automate campaign outreach, determine which individuals should receive particular messages, operate public-facing chatbots, or connect messaging content to third-party distribution tools."
 
+— Political campaigning restrictions, https://help.openai.com/en/articles/20001255-political-campaigning-restrictions, "Updated: 10 days ago", read 22 December 2026. All accounts: automated campaign messaging. More of this page is quoted under G.
+
+> "Make automated decisions in sensitive domains without human involvement, including law enforcement, migration, management of critical infrastructure, safety components of products, essential services, credit, employment, housing, education, social scoring, or insurance"
+
+— Using ChatGPT agent in line with our policies, https://openai.com/policies/using-chatgpt-agent-in-line-with-our-policies/, updated July 17, 2025, read 22 December 2026. ChatGPT agent; item under "Specifically, users should not:".
+
+**enterprise**
+
+> “In ChatGPT Enterprise workspaces, admins can grant the access token permission so permitted members can create Codex access tokens for trusted, non-interactive Codex local workflows. Use an access token when automation needs ChatGPT workspace access, ChatGPT-managed Codex entitlements, or enterprise workspace controls without a browser sign-in. […] Access tokens are intended for trusted scripts, schedulers, and private CI runners. For general OpenAI API calls, continue to use Platform API keys.”
+
+— Authentication (Codex and ChatGPT clients), https://learn.chatgpt.com/docs/auth, undated page, read 22 December 2026.
+
+**team or business subscription; enterprise**
+
+> “They authenticate trusted non-interactive local workflows, including Codex CLI and app-server-based automation, with a ChatGPT workspace identity. Use them when a script, scheduled job, or CI runner needs repeatable local access.”
+
+— Access tokens, https://learn.chatgpt.com/docs/enterprise/access-tokens, undated page, read 22 December 2026.
+
+**team or business subscription; enterprise**
+
+> “If a Platform API key works for your automation, keep using API key auth. Use Codex access tokens when a trusted local workflow specifically needs ChatGPT workspace access, workspace-managed entitlements, or enterprise controls.”
+
+— Access tokens, https://learn.chatgpt.com/docs/enterprise/access-tokens, undated page, read 22 December 2026.
+
+**team or business subscription; enterprise**
+
+> “Create workspace-owned accounts for automated workflows that need their own access.”
+
+— Service accounts (ChatGPT workspace), https://learn.chatgpt.com/docs/enterprise/service-accounts, undated page, read 22 December 2026.
+
+**individual subscription; team or business subscription; enterprise; API account**
+
+> “Codex SDK, codex exec, and scriptable workflows | ChatGPT Plus · Available | ChatGPT Pro · Available | ChatGPT Business · Available | Enterprise / Education · Available | API Key · Available |”
+
+— Codex pricing, https://learn.chatgpt.com/docs/pricing, undated page, read 22 December 2026.
+
+**individual subscription; team or business subscription; enterprise; API account**
+
+> “| Scheduled tasks | ChatGPT Plus · Available | ChatGPT Pro · Available | ChatGPT Business · Available | Enterprise / Education · Available | API Key · Available |”
+
+— Codex pricing, https://learn.chatgpt.com/docs/pricing, undated page, read 22 December 2026.
 ## G. Use of the output and subject matter
 
 ### Real people, privacy, profiles, surveillance
@@ -379,6 +613,9 @@ Volunteers or members of a group: not addressed by those words in: Terms of Use;
 
 — Terms of Use, https://openai.com/policies/row-terms-of-use/, effective January 1, 2026, read 22 December 2026. Individual subscription.
 
+> "If you notice that ChatGPT output contains factually inaccurate information about you and you would like to request a correction or removal of the information, you can submit these requests through privacy.openai.com⁠(opens in a new window) or to dsar@openai.com⁠, and we will consider your request based on applicable law and the technical capabilities of our models."
+
+— Privacy policy (US), https://openai.com/policies/us-privacy-policy/, updated September 10, 2026, read 22 December 2026. Individual subscription: a person named in output.
 
 ### Biometrics
 
@@ -397,6 +634,25 @@ Volunteers or members of a group: not addressed by those words in: Terms of Use;
 
 — Usage policies, https://openai.com/policies/usage-policies/, effective December 17, 2026, read 22 December 2026. All accounts.
 
+> "Political campaigning under our policies covers the generation or distribution of scaled campaign messaging (e.g., written, audio, or visual assets) that advocates for or against a candidate, political party, or ballot measure. Advocacy may be direct or implied, and violations of our policies can result in account restrictions or other penalties."
+
+— Political campaigning restrictions, https://help.openai.com/en/articles/20001255-political-campaigning-restrictions, "Updated: 10 days ago", read 22 December 2026. All accounts: meaning of political campaigning. The Usage policies link to this page at the words "political campaigning".
+
+> "But we support responsible use of AI for civic and campaign work that does not violate our policies."
+
+— Political campaigning restrictions, https://help.openai.com/en/articles/20001255-political-campaigning-restrictions, "Updated: 10 days ago", read 22 December 2026. All accounts.
+
+> "Political campaigns, election-related entities, and advocates may use our services for responsible, human-directed work. […] Summarizing research, public records, polling, survey results, and other information for internal use […] Helping a person draft or edit remarks that will be delivered by a person, such as speeches, scripts, or talking points […] Organizing or analyzing data, such as data used for campaign operations, budgeting, policy development, and trend analysis"
+
+— Political campaigning restrictions, https://help.openai.com/en/articles/20001255-political-campaigning-restrictions, "Updated: 10 days ago", read 22 December 2026. All accounts: three of the six examples under "What we allow".
+
+> "Campaign emails, texts, direct messages, robocalls, or push notifications. […] Posts, comments, messaging responses, or personalizing messaging assets (e.g. ads). […] Individualized or segmented campaign messages for distribution, even if a human reviews them before they are sent. […] Building public-facing campaign chatbots, agents, or automated systems that interact with voters, donors, supporters, media, or the public."
+
+— Political campaigning restrictions, https://help.openai.com/en/articles/20001255-political-campaigning-restrictions, "Updated: 10 days ago", read 22 December 2026. All accounts: four of the six items under "Examples of prohibited uses include creation or automated distribution of:".
+
+> "As is the case for every Usage Policy, our campaign messaging restrictions apply to all users, not only official campaigns or registered advocacy organizations."
+
+— Political campaigning restrictions, https://help.openai.com/en/articles/20001255-political-campaigning-restrictions, "Updated: 10 days ago", read 22 December 2026. All accounts: who is covered.
 
 ### Decisions that affect people; legal matters
 
@@ -420,6 +676,9 @@ Volunteers or members of a group: not addressed by those words in: Terms of Use;
 
 — OpenAI Services Agreement, https://openai.com/policies/services-agreement/, effective January 1, 2026, read 22 December 2026. Business, enterprise and API accounts.
 
+> "You must not use any Output relating to a person for any purpose that could have a legal or material impact on that person, such as making credit, educational, employment, housing, insurance, legal, medical, or other important decisions about them."
+
+— Europe Terms of Use, https://openai.com/policies/eu-terms-of-use/, updated January 16, 2026, read 22 December 2026. Individual subscription in Europe.
 
 ### Research and publication
 
@@ -447,8 +706,55 @@ Volunteers or members of a group: not addressed by those words in: Terms of Use;
 — Usage policies, https://openai.com/policies/usage-policies/, effective December 17, 2026, read 22 December 2026. All accounts.
 
 
-Public officials as a category, public records, journalism, and public-interest work: not addressed by those words in: Usage policies; Terms of Use; OpenAI Services Agreement; Service terms; Sharing & publication policy.
+Public officials as a category, journalism, and public-interest work: not addressed by those words in: Usage policies; Political campaigning restrictions; Terms of Use; Europe Terms of Use; OpenAI Services Agreement; Service terms; Sharing & publication policy. Public records: named once, in the Political campaigning restrictions page quoted above; not addressed by those words in the other documents just listed.
 
+**individual subscription**
+
+> “You should not rely on Output from our Services as a sole source of truth or factual information, or as a substitute for professional advice.”
+
+— Terms of Use, https://openai.com/policies/row-terms-of-use/, effective January 1, 2026, read 22 December 2026.
+
+**all accounts**
+
+> “These restrictions do not prohibit uses expressly permitted by your applicable Agreement with OpenAI, including any Permitted Exception under the Services Agreement.”
+
+— Usage policies, https://openai.com/policies/usage-policies/, effective December 17, 2026, read 22 December 2026.
+
+**all accounts**
+
+> “Subject to the requirements described above, and as described in our Principles for National Security Partnerships, we support national security, intelligence, and law enforcement uses of our services that benefit people, strengthen democratic governance, and preserve appropriate human judgment and accountability. […] But all customers and uses must comply with our requirements on preserving human judgment and accountability over high stakes decisions, including the use of force, in the national security and law enforcement space, and with other prohibitions in our Principles on the use of our tools for mass domestic surveillance and evasion of legal obligations, oversight, or accountability.”
+
+— Usage policies, https://openai.com/policies/usage-policies/, effective December 17, 2026, read 22 December 2026.
+
+**all accounts**
+
+> “OpenAI’s Usage Policies prohibit use for political campaigning, lobbying, foreign or domestic election interference, or demobilization activities.”
+
+— Political campaigning restrictions (linked from the Usage policies), https://help.openai.com/en/articles/20001255-political-campaigning-restrictions, "Updated: 10 days ago", read 22 December 2026.
+
+**all accounts**
+
+> “Campaigns and election-related organizations spend significant time on administrative work, research, planning, data analysis, compliance, accessibility, and operations. When used responsibly, AI can help with those tasks. It can help teams organize information, prepare internal memos, improve accessibility, conduct research, support cybersecurity, and streamline internal workflows.”
+
+— Political campaigning restrictions (linked from the Usage policies), https://help.openai.com/en/articles/20001255-political-campaigning-restrictions, "Updated: 10 days ago", read 22 December 2026.
+
+**all accounts**
+
+> “Use of our services must comply with all applicable terms and policies, including Usage Policies regarding privacy, impersonation, election interference, demobilization, and lobbying. […] Practically, campaigns should ask themselves whether they are generating a workflow that creates or adapts scaled messaging content or automates distribution. If so, the use would violate our policies.”
+
+— Political campaigning restrictions (linked from the Usage policies), https://help.openai.com/en/articles/20001255-political-campaigning-restrictions, "Updated: 10 days ago", read 22 December 2026.
+
+**all accounts**
+
+> “Creating fake endorsements, fake testimonials, fake voter letters, fake comments, deceptive synthetic media, or other astroturfed activity.”
+
+— Political campaigning restrictions (linked from the Usage policies), https://help.openai.com/en/articles/20001255-political-campaigning-restrictions, "Updated: 10 days ago", read 22 December 2026.
+
+**all accounts**
+
+> “Note: Usage Policies also restrict the use of our tools to evaluate or classify individuals based on their social behavior, personal traits, or biometric data (including social scoring, profiling, or inferring sensitive attributes).”
+
+— Political campaigning restrictions (linked from the Usage policies), https://help.openai.com/en/articles/20001255-political-campaigning-restrictions, "Updated: 10 days ago", read 22 December 2026.
 ## H. Data
 
 ### Individual subscription
@@ -469,6 +775,49 @@ Public officials as a category, public records, journalism, and public-interest 
 
 — Terms of Use, https://openai.com/policies/row-terms-of-use/, effective January 1, 2026, read 22 December 2026. Governing law.
 
+> "On personal workspaces with ChatGPT Free, Plus, or Pro, data sharing is enabled by default. You can turn off Improve the model for everyone and keep your chat history."
+
+— Data controls in ChatGPT, https://help.openai.com/en/articles/7730893-data-controls-faq, "Updated: 3 hours ago", read 22 December 2026. Training: default and opt-out.
+
+> "If you use Codex with a personal ChatGPT account, you can review or change your model-training preference in ChatGPT on the web:"
+
+— Data controls in ChatGPT, https://help.openai.com/en/articles/7730893-data-controls-faq, "Updated: 3 hours ago", read 22 December 2026. Training: Codex with a personal account.
+
+> "If you choose to provide feedback, such as selecting thumbs up or thumbs down on a response, the entire conversation associated with that feedback may be used to train OpenAI models."
+
+— Data controls in ChatGPT, https://help.openai.com/en/articles/7730893-data-controls-faq, "Updated: 3 hours ago", read 22 December 2026. Training: feedback after opting out.
+
+> "Once you opt out, new conversations will not be used to train our models."
+
+— How your data is used to improve model performance, https://openai.com/policies/how-your-data-is-used-to-improve-model-performance/, updated March 13, 2026, read 22 December 2026. Training: effect of the opt-out.
+
+> "This Privacy Policy does not apply to content that we process on behalf of customers of our business offerings, such as our API."
+
+— Privacy policy (US), https://openai.com/policies/us-privacy-policy/, updated September 10, 2026, read 22 December 2026. Scope of the privacy policy.
+
+> "To prevent fraud, illegal activity, or misuses of our Services, and to protect the security of our systems and Services, including by monitoring any Content submitted or exchanged on our platforms"
+
+— Privacy policy (US), https://openai.com/policies/us-privacy-policy/, updated September 10, 2026, read 22 December 2026. Monitoring of content.
+
+> "If specific Content, or your account, is banned because of violations of our usage policies⁠, we may retain that data for to protect our services from fraud, abuse, or other violations of our policies;"
+
+— Privacy policy (US), https://openai.com/policies/us-privacy-policy/, updated September 10, 2026, read 22 December 2026. Retention after a ban.
+
+> "When you join a ChatGPT Enterprise or business account, the administrators of that account may access and control your OpenAI account, including being able to access your Content."
+
+— Privacy policy (US), https://openai.com/policies/us-privacy-policy/, updated September 10, 2026, read 22 December 2026. Who can read content when an account joins a business workspace.
+
+> "OpenAI processes your Personal Data on servers located outside of the EEA, Switzerland and the UK for the purposes described in this policy."
+
+— Privacy policy (Europe), https://openai.com/policies/eu-privacy-policy/, updated August 24, 2026, read 22 December 2026. Location, individual subscription in Europe.
+
+> "We use automated systems and human review to identify and address content that violates our Terms, including our Usage Policies."
+
+— Europe Terms of Use, https://openai.com/policies/eu-terms-of-use/, updated January 16, 2026, read 22 December 2026. Review of content, individual subscription in Europe.
+
+> "The law of the jurisdiction where you are a resident will govern these Terms. […] California law will govern these Terms except for its conflicts of laws principles."
+
+— Europe Terms of Use, https://openai.com/policies/eu-terms-of-use/, updated January 16, 2026, read 22 December 2026. Governing law, individual subscription in Europe; the second passage applies to commercial or business use.
 
 ### Business, enterprise and API accounts
 
@@ -512,6 +861,53 @@ Public officials as a category, public records, journalism, and public-interest 
 
 — Service terms, https://openai.com/policies/service-terms/, updated December 14, 2026, read 22 December 2026. Enterprise: who in the organization can read content.
 
+> "OpenAI will only Process Customer Data for the purposes of delivering the Services to Customer pursuant to the Agreement and this DPA."
+
+— Data Processing Addendum, https://openai.com/policies/data-processing-addendum/, effective January 1, 2026, read 22 December 2026. Purpose of processing. The addendum covers personal data processed for the customer.
+
+> "Customer may object to the use of such additional Sub-processor within 30 days of receiving notice of the change by following the instructions set forth in the Sub-Processor List or by contacting privacy@openai.com."
+
+— Data Processing Addendum, https://openai.com/policies/data-processing-addendum/, effective January 1, 2026, read 22 December 2026. Sub-processors: objection.
+
+> "Following expiry or termination of the Agreement, OpenAI will, at Customer’s instruction, return or delete Customer Data, and existing copies unless retention of Customer Data is required under applicable laws, in which case OpenAI will isolate and protect it from any further processing except to the extent required by applicable laws."
+
+— Data Processing Addendum, https://openai.com/policies/data-processing-addendum/, effective January 1, 2026, read 22 December 2026. Return or deletion at the end of the contract.
+
+> "OpenAI engages the following entities to provide processing activities for Customer Data (as defined in the OpenAI Data Processing Agreement)."
+
+— Sub-processor list, https://openai.com/policies/sub-processor-list/, last updated December 15, 2026, read 22 December 2026. Sub-processors. The table gives products, places and purposes for each; places for cloud infrastructure cover 28 countries, the United States among them.
+
+> "For content that OpenAI’s models flag as being in violation of OpenAI’s policies, OpenAI may share samples of the flagged Customer Content with relevant Sub-processors to assist OpenAI in its review and enforcement."
+
+— Sub-processor list, https://openai.com/policies/sub-processor-list/, last updated December 15, 2026, read 22 December 2026. Sub-processors: moderation.
+
+> "Our access to API business data stored on our systems is limited to (1) authorized employees that require access for engineering support, investigating potential platform abuse, and legal compliance and (2) specialized third-party contractors who are bound by confidentiality and security obligations, solely to review for abuse and misuse."
+
+— Enterprise privacy at OpenAI, https://openai.com/enterprise-privacy/, updated January 8, 2026, read 22 December 2026. API account: who can read content.
+
+> "Workspace admins have control over workspaces and can view, access, export, and delete end user conversations in the workspace."
+
+— Enterprise privacy at OpenAI, https://openai.com/enterprise-privacy/, updated January 8, 2026, read 22 December 2026. ChatGPT Business: who in the organization can read content.
+
+> "​​Authorized OpenAI employees will only ever access your conversations for the purposes of resolving incidents, recovering end user conversations with your explicit permission, or where required by applicable law."
+
+— Enterprise privacy at OpenAI, https://openai.com/enterprise-privacy/, updated January 8, 2026, read 22 December 2026. ChatGPT Enterprise and Edu: who at the provider can read content.
+
+> "Your workspace admins can control how long your data is retained. Any deleted or unsaved conversations are removed from our systems within 30 days, unless longer retention is required by law, or is reasonably necessary to protect our services or any third party from harm."
+
+— Enterprise privacy at OpenAI, https://openai.com/enterprise-privacy/, updated January 8, 2026, read 22 December 2026. ChatGPT Business: retention.
+
+> "We may run any business data submitted to OpenAI’s services through automated content classifiers and safety tools, including to better understand how our services are used."
+
+— Enterprise privacy at OpenAI, https://openai.com/enterprise-privacy/, updated January 8, 2026, read 22 December 2026. Automated review of business data.
+
+> "data sent to the OpenAI API is not used to train or improve OpenAI models (unless you explicitly opt in to share data with us)."
+
+— Data controls in the OpenAI platform, https://developers.openai.com/api/docs/guides/your-data, undated page, read 22 December 2026. API account: training.
+
+> "If the classifier detects potential CSAM content, the image will be retained for manual review, even if Zero Data Retention, Modified Abuse Monitoring, or Private Retention with PSP is enabled."
+
+— Data controls in the OpenAI platform, https://developers.openai.com/api/docs/guides/your-data, undated page, read 22 December 2026. API account: images, with retention controls on.
 
 ### Sign in with ChatGPT
 
@@ -523,7 +919,59 @@ Public officials as a category, public records, journalism, and public-interest 
 
 — Sign in with ChatGPT developer documentation (combined file), https://developers.openai.com/siwc/llms-full.txt, undated, read 22 December 2026. Requirement on requests made with a user's plan.
 
+**individual subscription; team or business subscription**
 
+> “If you are a user connecting your account to a service using SIWC, you agree to share information necessary to authenticate you (including name, email, and/or profile photo) and, where relevant, your ChatGPT usage. The information you share with another service will be subject to that service’s terms, policies, and configuration.”
+
+— Service terms, https://openai.com/policies/service-terms/, updated December 14, 2026, read 22 December 2026.
+
+**team or business subscription; enterprise; API account**
+
+> “Despite anything to the contrary in this Agreement, OpenAI may retain Abusive Customer Content, or, if Customer’s access to the Services is suspended via Section 8 or terminated via Section 11, share information related to Abusive Customer Content, as required by law, or as reasonably necessary to protect the Services or any third party from harm. […] “Abusive Customer Content” means Inputs or Outputs that violate Section 3.3.”
+
+— OpenAI Services Agreement, https://openai.com/policies/services-agreement/, effective January 1, 2026, read 22 December 2026.
+
+**team or business subscription; enterprise; API account**
+
+> “OpenAI will, to the extent legally permitted, inform Customer if OpenAI receives a legally binding request for disclosure of Customer Data by a law enforcement authority.”
+
+— Data Processing Addendum, https://openai.com/policies/data-processing-addendum/, effective January 1, 2026, read 22 December 2026.
+
+**team or business subscription; enterprise; API account**
+
+> “OpenAI will notify Customer without undue delay after becoming aware of any Personal Data Breach.”
+
+— Data Processing Addendum, https://openai.com/policies/data-processing-addendum/, effective January 1, 2026, read 22 December 2026.
+
+**individual subscription**
+
+> “Government Authorities or Other Third Parties: We may share your Personal Data, including information about your interaction with our Services, with government authorities, industry peers, or other third parties in compliance with the law (i) if required to do so to comply with a legal obligation, or in the good faith belief that such action is necessary to comply with a legal obligation, (ii) to protect and defend our rights or property, (iii) if we determine, in our sole discretion, that there is a violation of our terms, policies, or the law; (iv) to detect or prevent fraud or other illegal activity; (v) to protect the safety, security, and integrity of our products, employees, users, or the public, or (vi) to protect against legal liability.”
+
+— Privacy policy (US), https://openai.com/policies/us-privacy-policy/, updated September 10, 2026, read 22 December 2026.
+
+**individual subscription**
+
+> “Information we retain for longer for legitimate security, safety, or legal reasons: In some cases, we need to retain Personal Data for longer even after you delete it, for example because we are legally required to, to address fraud and abuse, for security reasons, or for financial record-keeping purposes.”
+
+— Privacy policy (US), https://openai.com/policies/us-privacy-policy/, updated September 10, 2026, read 22 December 2026.
+
+**API account**
+
+> “Please be aware that by sharing data from your organization to OpenAI, you confirm that you have the appropriate permissions for OpenAI to process and use this data as described in this article. Please do not include any sensitive, confidential, or proprietary information in the data you share.”
+
+— Sharing feedback, evaluation and fine-tuning data, and API inputs and outputs with OpenAI, https://help.openai.com/en/articles/10306912, "Updated: 2 days ago", read 22 December 2026.
+
+**API account**
+
+> “For customers approved for Zero Data Retention or Modified Abuse Monitoring, we reserve the right to make models ineligible for Zero Data Retention or Modified Abuse Monitoring for specific customers, as notified in advance to the impacted customers in writing. In this instance, customer content will be retained in encrypted abuse monitoring logs in OpenAI-managed infrastructure, but such content will be excluded from human review unless required by applicable law.”
+
+— Data controls in the OpenAI platform, https://developers.openai.com/api/docs/guides/your-data, undated page, read 22 December 2026.
+
+**team or business subscription**
+
+> “Our access to conversations stored on our systems is limited to (1) authorized employees that require access for engineering support, investigating potential platform abuse, and legal compliance and (2) specialized third-party contractors who are bound by confidentiality and security obligations, solely to review for abuse and misuse.”
+
+— Enterprise privacy at OpenAI, https://openai.com/enterprise-privacy/, updated January 8, 2026, read 22 December 2026.
 ## I. Registration or approval
 
 > "The open-source sign-in flow registers your client and issues OAuth credentials for eligible Responses API requests, without a client secret or partner API key."
@@ -558,7 +1006,15 @@ Public officials as a category, public records, journalism, and public-interest 
 
 — Usage policies, https://openai.com/policies/usage-policies/, effective December 17, 2026, read 22 December 2026. Changelog entry on application registration.
 
+> "We may refuse to make Apps available through the Services and may remove any App from the Services at any time for any reason."
 
+— App Developer Terms, https://openai.com/policies/developer-apps-terms/, updated September 28, 2026, read 22 December 2026. Apps called from ChatGPT: review and removal.
+
+**enterprise**
+
+> “If you are developing a new Codex integration intended for enterprise use, please contact OpenAI to get it added to a known clients list.”
+
+— Codex App Server, https://learn.chatgpt.com/docs/app-server, undated page, read 22 December 2026.
 ## J. Enforcement
 
 > "We reserve the right to suspend or terminate your access to our Services or delete your account if we determine: […] You breached these Terms or our Usage Policies⁠⁠. […] We must do so to comply with the law. […] Your use of our Services could cause risk or harm to OpenAI, our users, or anyone else."
@@ -589,6 +1045,17 @@ Public officials as a category, public records, journalism, and public-interest 
 
 — Usage policies, https://openai.com/policies/usage-policies/, effective December 17, 2026, read 22 December 2026. All accounts.
 
+> "If we terminate your account, we will make reasonable efforts to notify you in advance so you can export your Content or your data from the Services, unless it is not appropriate for us to do so, we reasonably believe that continued access to your account will cause damage to OpenAI or anyone else, or we are legally prohibited from doing so."
+
+— Europe Terms of Use, https://openai.com/policies/eu-terms-of-use/, updated January 16, 2026, read 22 December 2026. Individual subscription in Europe: notice.
+
+> "We may take action to restrict, suspend, or terminate your access to our Services or close your account if we determine, acting reasonably and objectively:"
+
+— Europe Terms of Use, https://openai.com/policies/eu-terms-of-use/, updated January 16, 2026, read 22 December 2026. Individual subscription in Europe; the grounds that follow are breach, legal duty, risk or harm, and a year of inactivity without a paid account.
+
+> "We reserve the right to delete, remove, unpublish, or otherwise disable your ChatGPT Site, at any time for any reason, including if we determine it violates this Agreement or exposes us or others to harm."
+
+— ChatGPT Sites Terms, https://openai.com/policies/chatgpt-sites-terms/, updated December 21, 2026, read 22 December 2026. Websites made with ChatGPT.
 
 ## K. Openings
 
@@ -640,13 +1107,30 @@ Public officials as a category, public records, journalism, and public-interest 
 
 — Using your ChatGPT plan in other apps and sites, https://help.openai.com/en/articles/20001542-using-your-chatgpt-plan-in-other-apps-and-sites, "Updated: 3 days ago", read 22 December 2026. Plan usage in open-source tools, including the free plan.
 
+> "This offer is only available on the following models, and the token quota is shared across the model groups. Fine-tuned models, fine-tuning training, evals, and tool use are not included."
 
+— Sharing feedback, evaluation and fine-tuning data, and API inputs and outputs with OpenAI, https://help.openai.com/en/articles/10306912, "Updated: 2 days ago", read 22 December 2026. Complimentary API tokens: limits.
+
+> "Eligible Build organizations receive up to 250,000 tokens for the first group and 2.5 million for the second. Eligible Launch and Grow organizations receive up to 1 million tokens for the first group and 10 million for the second."
+
+— Sharing feedback, evaluation and fine-tuning data, and API inputs and outputs with OpenAI, https://help.openai.com/en/articles/10306912, "Updated: 2 days ago", read 22 December 2026. Complimentary API tokens: daily amounts.
+
+**individual subscription; API account**
+
+> “Approved applicants may receive one or more of the following benefits, as determined by OpenAI in its sole discretion: (i) a limited-duration ChatGPT Pro benefit that includes Codex access; (ii) API credits for eligible open-source maintainer workflows; and (iii) conditional access to Codex Security for qualified repositories or maintainers. Availability, duration, scope, and timing of any benefit may vary by applicant, repository, or use case.”
+
+— Codex for Open Source Program Terms, https://learn.chatgpt.com/docs/codex-for-oss-terms, undated page, read 22 December 2026.
+
+**enterprise**
+
+> “Larger nonprofits that are ready for large-scale deployment can contact our sales team to access up to a 75% discount on ChatGPT Enterprise.”
+
+— OpenAI for Nonprofits, https://help.openai.com/en/articles/9359041-openai-for-nonprofits, "Updated: 3 hours ago", read 22 December 2026.
 ## L. Documents not read, and why
 
-- Terms of use for the European Economic Area, Switzerland and the United Kingdom: not opened; the text served to this session was the United States text.
-- Usage policy sub-pages, Principles for National Security Partnerships, App Developer Terms, ChatGPT Sites Terms, Advertising Terms, Financial Services Terms: linked from the documents above, not opened.
-- Enterprise privacy page, https://openai.com/enterprise-privacy/: opened, but the question-and-answer sections were collapsed and their text was not read.
-- Help-centre articles on the training opt-out, credits benefit claims and ChatGPT for individual data controls: not opened.
+- Security measures, named in the OpenAI Services Agreement, and Principles for National Security Partnerships (both on cdn.openai.com): blocked by our network settings.
+- Financial Services Terms: opened; they apply to OpenAI's financial plugins and ChatGPT for Financial Services, and were not read to the end.
+- Advertising Terms, ChatGPT Wallet Terms, Business agents policy and Teacher Access Terms: opened, not read for this form; they cover advertisers, payments, business agents and teachers. Businesses in ChatGPT Terms, Credit Score Terms and the Health Privacy Notice: not opened.
+- Help-centre article on credits benefit claims: not opened.
 - OpenAI for Nonprofits sign-up form page and two other nonprofit addresses: returned 404 on 22 December 2026.
-- Security measures PDF: not opened.
-- Documents marked "Read in part" in section A were searched for the questions of this form and not read from end to end; nothing in this file rests on their silence.
+- Product documentation pages marked "Read in part" in section A (service accounts, non-interactive mode, Codex SDK, Codex App Server, Sign in with ChatGPT developer documentation, Codex pricing) were searched for the questions of this form and not read from end to end; nothing in this file rests on their silence.

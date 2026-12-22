@@ -963,7 +963,7 @@ export type SecretToKeep = {
  *  keeping. It commits by itself, so it is not called inside a transaction. This and the three below throw in a call
  *  made for a member who is away, which only reads. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
-// canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 export const keepSecret: (
   hold: SecretsHold,
   ctx: CallContext,
@@ -1001,7 +1001,7 @@ export type SecretUnreadable = "secret_unreadable";
  *  being opened, what replaced it is opened. A deactivated member's own is destroyed, and stays so when they return.
  *  Not called inside a transaction. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
-// canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 // canon:szpcqh — A member is never deleted
 export const openSecret: (
   hold: SecretsHold,
@@ -1025,7 +1025,7 @@ export type SecretReplaced = "secret_replaced";
  *  the same one, the first to replace it stands and the other is refused, so a token already traded never overwrites
  *  the one that followed it. A secret `openSecret` did not open is a defect: it throws. It commits by itself, so it is
  *  not called inside a transaction. */
-// canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+// canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 // canon:xx89t3 — Every authored act is attributed
 export const replaceSecret: (
   hold: SecretsHold,

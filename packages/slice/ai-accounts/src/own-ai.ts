@@ -10,12 +10,13 @@ import { wake } from "./access.ts";
 import { type Account, accountsOnPlan } from "./account.ts";
 import { notAdministrator } from "./acts.ts";
 import { type AiView, Catalog, catalogNow, type OwnStated } from "./catalog.ts";
-import { forgotten, keyFrom, nameFrom, putRemoved } from "./connect.ts";
+import { nameFrom, putRemoved } from "./connect.ts";
 import { utcDay } from "./days.ts";
 import { AI_TEST_ID } from "./declare.ts";
 import { together } from "./estimates.ts";
 import { boundBy, decimal, isAbove, ZERO } from "./money.ts";
 import { accept, refuse } from "./outcome.ts";
+import { forgotten } from "./outside.ts";
 import { TEAM } from "./owners.ts";
 import { addressOf } from "./platform.ts";
 import { putChange } from "./settings.ts";
@@ -174,36 +175,27 @@ function typicalOf(views: readonly AiView[], own: C.OwnAi, part: C.AiPart): Know
 }
 
 type TestCode =
-  | C.ArgumentsMalformed
-  | Admin
-  | PasswordWrong
-  | SignInPaused
-  | C.AiUnknown
-  | C.KeyMalformed
-  | C.TestRunning
-  | C.TesterUnavailable;
+  C.ArgumentsMalformed | Admin | PasswordWrong | SignInPaused | C.AiUnknown | C.TestRunning | C.TesterUnavailable;
 
 // canon:jg6v82 — Test an AI that isn't listed
-// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 export async function startTest(
   state: AiState,
   ctx: CallContext,
   args: {
     readonly ai: C.AiId;
     readonly parts: readonly C.AiPart[];
-    readonly key: string | null;
+    readonly withKey: boolean;
     readonly ceiling: C.Money;
     readonly password: string;
   },
-): Answer<C.AiTest, TestCode> {
-  const { ai, parts, ceiling } = args;
+): Answer<{ readonly test: C.AiTest; readonly give: C.SecretForm | null }, TestCode> {
+  const { ai, parts, withKey, ceiling } = args;
   const no = notAdministrator(ctx);
   if (no !== null) return refuse(no);
   if (new Set(parts).size !== parts.length || !isAbove(decimal(ceiling.amount), ZERO))
     return refuse("arguments_malformed");
   if (ownRow(state, ai) === null) return refuse("ai_unknown");
-  const key = args.key === null ? null : keyFrom(args.key);
-  if (args.key !== null && key === null) return refuse("key_malformed");
   const confirmed = await state.given.confirmPassword(ctx, args.password);
   if (!confirmed.ok) return confirmed;
   const row = ownRow(state, ai);
@@ -223,13 +215,13 @@ export async function startTest(
     );
     return id;
   });
-  const started = await tester.start({ test, ai: own, key, parts, ceiling });
+  const started = await tester.start({ test, ai: own, withKey, parts, ceiling });
   if (!started.ok) {
     state.write(ctx.caller, (put) => put(sql`DELETE FROM ${OWN_AI_TEST} WHERE test = ${test}`));
     return started;
   }
   await wake(state);
-  return accept(testOf(testRow(state, test) as Row));
+  return accept({ test: testOf(testRow(state, test) as Row), give: started.value });
 }
 
 const testRow = (state: AiState, test: string): Row | null =>

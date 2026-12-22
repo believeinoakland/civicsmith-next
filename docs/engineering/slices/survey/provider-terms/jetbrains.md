@@ -1,8 +1,8 @@
 # JetBrains (JetBrains Air Platform, formerly JetBrains AI; Junie)
 
-Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed. The mark […] stands for text left out between the opening words of a list and the item quoted.
+Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed. The mark […] stands for text left out: between the opening words of a list and the item quoted, or between two passages of one document.
 
-**Kinds of account in the documents read:** Non-Business Customer (natural person) on a free, trial or paid subscription; Business Customer (JetBrains Air Governance seats and AI Credits). A separate API account is not described in the documents read.
+**Kinds of account in the documents read:** Non-Business Customer (natural person) on a free, trial or paid subscription; Business Customer (JetBrains Air Governance seats and AI Credits). The plan page names AI Free, AI Pro and AI Ultimate for individual use. A separate API account is not described in the documents read.
 
 ## A. Governing documents
 
@@ -12,6 +12,13 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 | JetBrains Products Acceptable Use Policy | https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/ | version 2.2, effective December 2, 2025 | full |
 | JetBrains User Agreement | https://www.jetbrains.com/legal/docs/toolbox/user/ | version 2.0, effective April 16, 2025 | full |
 | Product Data Collection and Usage Notice | https://www.jetbrains.com/legal/docs/terms/product_data_collection/ | version 1.6, last updated July 7, 2026 | full |
+| JetBrains Privacy Notice | https://www.jetbrains.com/legal/docs/privacy/privacy/ | version 3.3, last updated 16 December 2026 | full |
+| Data Processing Addendum | https://www.jetbrains.com/legal/docs/terms/DPA_Customer.pdf | version 1.3, last updated April 27, 2022 (date shown at https://www.jetbrains.com/legal/dpa/) | full |
+| Terms and Conditions of Purchase | https://www.jetbrains.com/legal/docs/store/terms/ | version 30, effective May 20th 2026 | full |
+| Third-Party Services | https://www.jetbrains.com/legal/docs/privacy/third-parties/ | version 3.16, effective November 4, 2026 | full |
+| JetBrains AI Service Territory Limitations | https://www.jetbrains.com/legal/docs/terms/jetbrains-ai/service-territory/ | undated page | full |
+| AI Plans & Pricing | https://www.jetbrains.com/store/ai/ | undated page | full, with its scripts run and its questions unfolded |
+| Support for Open-Source Projects | https://www.jetbrains.com/community/opensource/ | undated page | full, with its scripts run |
 | JetBrains AI Service Providers | https://www.jetbrains.com/legal/docs/terms/jetbrains-ai/service-providers/ | last update December 14, 2026 | full |
 
 - **Applies to:** every account
@@ -38,6 +45,62 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026; read 22 December 2026. Covers: which plan for which customer.
 
+- **Applies to:** purchases
+
+  > The use of Product by Customer is governed by the applicable Terms of Use. […] Customer accepts these Purchase Terms by placing an order for Product, Service or Plugin with JetBrains.
+
+  Terms and Conditions of Purchase, https://www.jetbrains.com/legal/docs/store/terms/, version 30, effective May 20th 2026; read 22 December 2026. Covers: which terms govern a purchase and which the use.
+
+- **Applies to:** every account
+
+  > This document applies only to situations where we act as a Personal Data controller. More information about circumstances in which we are in the role of data processor can be found in our Data Processing Agreement .
+
+  JetBrains Privacy Notice, https://www.jetbrains.com/legal/docs/privacy/privacy/, version 3.3, last updated 16 December 2026; read 22 December 2026. Covers: where the notice applies.
+
+| Document | URL | Date shown | How read |
+|---|---|---|---|
+| Junie EAP Terms of Service | https://www.jetbrains.com/legal/docs/terms/jetbrains-junie/ | version 1.0, effective December 16, 2024 | full |
+| JetBrains Account Agreement | https://www.jetbrains.com/legal/docs/agreements/jetbrains_account/ | version 1.4, effective February 24, 2026 | full |
+| JetBrains AI Credits Terms | https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-credits/ | version 1.0, effective August 25, 2025, replaced as of 15 December 2026 | full |
+| JetBrains Affiliates Engaged as Subprocessors | https://www.jetbrains.com/legal/docs/privacy/third-parties/affiliates/ | undated page | full |
+| Junie documentation: Quickstart | https://junie.jetbrains.com/docs/junie-cli.html | last modified 21 December 2026 | full |
+| Junie documentation: Bring Your Own Key (BYOK) | https://junie.jetbrains.com/docs/byok.html | last modified 21 December 2026 | full |
+| Junie documentation: Headless mode | https://junie.jetbrains.com/docs/junie-headless.html | last modified 21 December 2026 | full |
+| Junie documentation: Junie GitHub Action | https://junie.jetbrains.com/docs/junie-on-github.html | last modified 21 December 2026 | full |
+| Junie documentation: Junie GitLab CI/CD | https://junie.jetbrains.com/docs/junie-gitlab-ci-cd.html | last modified 21 December 2026 | full |
+| Junie documentation: Junie for ACP clients | https://junie.jetbrains.com/docs/junie-cli-acp.html | last modified 21 December 2026 | full |
+| Junie documentation: Remote mode | https://junie.jetbrains.com/docs/junie-cli-remote-mode.html | last modified 21 December 2026 | full |
+| Junie documentation: Early Access Program (EAP) | https://junie.jetbrains.com/docs/junie-cli-eap.html | last modified 21 December 2026 | full |
+| Junie documentation: Junie Lite | https://junie.jetbrains.com/docs/junie-lite.html | last modified 21 December 2026 | full |
+| Junie documentation: Junie Eco mode | https://junie.jetbrains.com/docs/junie-eco.html | last modified 21 December 2026 | full |
+| Junie documentation: Getting started | https://junie.jetbrains.com/docs/get-started-with-junie.html | undated page | full |
+| Junie documentation: CLI reference | https://junie.jetbrains.com/docs/parameters.html | last modified 21 December 2026 | full |
+| Junie documentation: Junie Local | https://junie.jetbrains.com/docs/junie-local.html | last modified 21 December 2026 | full |
+| Junie documentation: Code review agent | https://junie.jetbrains.com/docs/junie-review-agent.html | last modified 21 December 2026 | full |
+| Junie documentation: Junie in JetBrains Air | https://junie.jetbrains.com/docs/junie-in-air.html | last modified 21 December 2026 | full |
+| Junie documentation: Environment variables | https://junie.jetbrains.com/docs/environment-variables.html | last modified 21 December 2026 | part (authentication section) |
+| Legal index | https://www.jetbrains.com/legal/ | undated page | full |
+
+
+- **Applies to:** Junie, Early Access version
+
+  > This agreement applies only to the Early Access Program (EAP) version of Junie. For the Terms and Conditions that apply to the Generally Available version of Junie, please refer to the JetBrains AI Terms of Use.
+
+  Junie EAP Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-junie/, version 1.0, effective December 16, 2024; read 22 December 2026. Covers: which version the EAP terms cover.
+
+- **Applies to:** AI Credits
+
+  > These JetBrains AI Credits Terms have been replaced by the JetBrains AI Platform Terms of Service as of 15 December 2026.
+
+  JetBrains AI Credits Terms, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-credits/, version 1.0, effective August 25, 2025, replaced as of 15 December 2026; read 22 December 2026. Covers: standing of the AI Credits Terms.
+
+- **Applies to:** JetBrains Account
+
+  > This JetBrains Account Agreement (“Agreement”) is entered into between JetBrains s.r.o., a company with its registered office at Na hřebenech II 1718/8, Nusle, 140 00 Prague 4, Czech Republic, Corporate Identification No.: 265 02 275, registered in the Commercial Register maintained by the Municipal Court in Prague, Section C, File No. 86211 (“JetBrains”, “We”, or “Us”) and You, the individual given the right to use JetBrains Account Services in accordance with this Agreement (“You”). For the avoidance of doubt, “You” means a natural person and not a corporation, company, partnership or association, or other entity or organization.
+
+  JetBrains Account Agreement, https://www.jetbrains.com/legal/docs/agreements/jetbrains_account/, version 1.4, effective February 24, 2026; read 22 December 2026. Covers: who the parties are.
+
+- The legal index lists for Junie: JetBrains User Agreement, JetBrains Air Platform Terms of Service, JetBrains Account Agreement, Terms and Conditions of Purchase, JetBrains Products Acceptable Use Policy, JetBrains AI Service Providers, JetBrains AI Service Territory Limitations.
 ## B. Credential
 
 - **Applies to:** every account
@@ -58,8 +121,45 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025; read 22 December 2026. Covers: care of credentials.
 
-- Form, making, lifetime and storage of a Junie token or key: not addressed in: Air Platform Terms, Acceptable Use Policy, User Agreement. The Junie documentation was not read (see L).
+- Form, making, lifetime and storage of a Junie token or key: not addressed in: Air Platform Terms, Acceptable Use Policy, User Agreement, Privacy Notice, AI Plans & Pricing. The Junie documentation could not be read (see L).
 
+- **Applies to:** JetBrains Account
+
+  > Your JetBrains Account is accessed via a username and password or a similar authentication method and can be used to manage your Personal Data.
+
+  JetBrains Privacy Notice, https://www.jetbrains.com/legal/docs/privacy/privacy/, version 3.3, last updated 16 December 2026; read 22 December 2026. Covers: sign-in.
+
+- **Applies to:** Junie, subscription
+
+  > Use Junie CLI as part of your subscription plan with JetBrains. When selecting this option, you'll be redirected to the JetBrains Junie login page in your browser.
+
+  Junie documentation: Quickstart, https://junie.jetbrains.com/docs/junie-cli.html, last modified 21 December 2026; read 22 December 2026. Covers: sign-in with the account.
+
+- **Applies to:** Junie, usage-based
+
+  > Run Junie CLI with usage-based billing. When selecting this option, you'll be prompted to provide an access token. To generate your JUNIE_API_KEY access token, go to junie.jetbrains.com/cli.
+
+  Junie documentation: Quickstart, https://junie.jetbrains.com/docs/junie-cli.html, last modified 21 December 2026; read 22 December 2026. Covers: the API key and how it is made.
+
+- **Applies to:** Junie, organization with AI Seats
+
+  > For organizations using AI Seats in JetBrains Console, you can authenticate headlessly with a JetBrains Console Service Account that has been granted AI access. […] Service account credentials are used in memory for the current run only and are never persisted to disk or the system keychain.
+
+  Junie documentation: Headless mode, https://junie.jetbrains.com/docs/junie-headless.html, last modified 21 December 2026; read 22 December 2026. Covers: credentials of a service account.
+
+- **Applies to:** Junie API key
+
+  > Add JUNIE_API_KEY to the repository's secrets in Settings → Secrets and variables → Actions. To generate the key, go to junie.jetbrains.com/cli.
+
+  Junie documentation: Junie GitHub Action, https://junie.jetbrains.com/docs/junie-on-github.html, last modified 21 December 2026; read 22 December 2026. Covers: where the key is kept for GitHub.
+
+- **Applies to:** Junie API key
+
+  > Add the following environment variables in the project's Settings → CI/CD → Variables: […] JUNIE_API_KEY with your API token for Junie. To generate the token, go to junie.jetbrains.com/cli.
+
+  Junie documentation: Junie GitLab CI/CD, https://junie.jetbrains.com/docs/junie-gitlab-ci-cd.html, last modified 21 December 2026; read 22 December 2026. Covers: where the key is kept for GitLab.
+
+- How long a Junie API key lasts, who renews it, and whether it shows the kind of account: not addressed in: the Junie documentation pages listed in A as read in full.
 ## C. Use through other software
 
 - **Applies to:** every account
@@ -100,6 +200,73 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - Junie run on a server or by a script: not addressed in: Air Platform Terms, Acceptable Use Policy, User Agreement.
 
+- **Applies to:** user's own provider account or key
+
+  > Sign in with your existing provider accounts to use 25+ supported agents via the Agent Client Protocol (ACP). […] Use your own API keys from third-party LLM providers.
+
+  AI Plans & Pricing, https://www.jetbrains.com/store/ai/, undated page; read 22 December 2026. Covers: other providers' agents and keys used inside JetBrains products.
+
+- **Applies to:** user's own provider account or key
+
+  > You can connect supported AI providers using an existing provider account or your own API key. JetBrains AI is optional in these scenarios. Usage is billed directly by the provider and does not consume JetBrains AI credits.
+
+  AI Plans & Pricing, questions and answers, https://www.jetbrains.com/store/ai/, undated page; read 22 December 2026. Covers: billing for the user's own provider.
+
+- **Applies to:** Junie
+
+  > Use Junie CLI with editors and IDEs that support the Agent Client Protocol (ACP). […] You are building an editor/IDE integration that expects an ACP-capable agent. You want Junie to serve requests initiated from an ACP client (instead of direct human interaction in the terminal).
+
+  Junie documentation: Junie for ACP clients, https://junie.jetbrains.com/docs/junie-cli-acp.html, last modified 21 December 2026; read 22 December 2026. Covers: editors and IDEs of other makers.
+
+- **Applies to:** Junie
+
+  > You can run Junie CLI in headless mode without interactive UI in CI/CD environments and build pipelines. Such integration will automatically trigger AI code reviews or other prompts as part of your CI or build pipeline.
+
+  Junie documentation: Headless mode, https://junie.jetbrains.com/docs/junie-headless.html, last modified 21 December 2026; read 22 December 2026. Covers: run without a person at the screen, on a build server.
+
+- **Applies to:** Junie
+
+  > The action executes entirely on your GitHub runners, so your code always stays on your infrastructure.
+
+  Junie documentation: Junie GitHub Action, https://junie.jetbrains.com/docs/junie-on-github.html, last modified 21 December 2026; read 22 December 2026. Covers: run on GitHub runners.
+
+- **Applies to:** user's own provider account or key
+
+  > With BYOK, Junie sends requests to LLMs using your API key directly. All usage is billed by the provider — no JetBrains AI subscription is required.
+
+  Junie documentation: Bring Your Own Key (BYOK), https://junie.jetbrains.com/docs/byok.html, last modified 21 December 2026; read 22 December 2026. Covers: keys of other model providers.
+
+- This settles the entry “Junie run on a server or by a script” of the form.
+
+**program**
+
+> “3.1. License. You may install the Product on Your Machine free of charge and use it as described in Section 3 as long as You comply with this Agreement. This license is provided as worldwide, non-exclusive, non-transferable, non-sublicensable, and royalty-free for the term of this Agreement.”
+
+— JetBrains User Agreement, https://www.jetbrains.com/legal/docs/toolbox/user/, version 2.0, effective April 16, 2025, read 22 December 2026.
+
+**program**
+
+> ““Machine” means a computing device used by You for running the Product.”
+
+— JetBrains User Agreement, https://www.jetbrains.com/legal/docs/toolbox/user/, version 2.0, effective April 16, 2025, read 22 December 2026.
+
+**every account**
+
+> “(vi) Develop competing products – access or use JetBrains Services for the purposes of developing, marketing, or commercializing a product or service that substantially reproduces protectable elements (including its source code, object code, user interface elements, or accompanying documentation) and that serves as a substitute for JetBrains Services. This restriction does not prohibit: (i) the development of tools or services designed to integrate with, extend, or interoperate with JetBrains Services; (ii) the independent development of products in the same functional category where no protectable elements of JetBrains Services are reproduced; or (iii) any act expressly permitted under applicable law.”
+
+— JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026, read 22 December 2026.
+
+**every account**
+
+> “In addition and where available under Your Access Plan, JetBrains Air may also allow You to run AI Agents, including those provided by third parties, in the cloud using JetBrains infrastructure instead of on Your own device (“Cloud Sessions”) in accordance with and subject to the limits described in the relevant Documentation.”
+
+— JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026, read 22 December 2026.
+
+**user's own provider key**
+
+> “JETBRAINS SERVICES OR OTHER JETBRAINS PRODUCTS MAY ALLOW YOU TO PROVIDE AND USE YOUR OWN API KEYS OR CREDENTIALS FROM THIRD-PARTY AI SERVICES (“BYOK”). […] JETBRAINS DISCLAIMS ALL LIABILITY FOR THE SECURITY, CONFIDENTIALITY, OR MISUSE OF YOUR API KEYS, AS WELL AS THE AVAILABILITY, ACCURACY, OR PERFORMANCE OF ANY THIRD-PARTY AI SERVICES ACCESSED VIA BYOK. YOU ARE RESPONSIBLE FOR ENSURING YOUR USE OF BYOK COMPLIES WITH THE TERMS AND CONDITIONS OF THE RELEVANT PROVIDER OF THE THIRD-PARTY AI SERVICE.”
+
+— JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026, read 22 December 2026.
 ## D. Who may use it
 
 - **Applies to:** every account
@@ -140,6 +307,47 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - Volunteers or members of a group, and end users of an application: not addressed in: Air Platform Terms, Acceptable Use Policy.
 
+- **Applies to:** purchases
+
+  > “Billing Agent” means an individual or a legal entity appointed by Customer to pay for Customer’s orders on its behalf.
+
+  Terms and Conditions of Purchase, https://www.jetbrains.com/legal/docs/store/terms/, version 30, effective May 20th 2026; read 22 December 2026. Covers: an outside person who pays.
+
+- **Applies to:** every account
+
+  > Due to the restrictions imposed by the providers of AI services connected to JetBrains AI, usage of the service is only permitted in the following locations (exact location names have been specified by the service providers):
+
+  JetBrains AI Service Territory Limitations, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai/service-territory/, undated page; read 22 December 2026. Covers: places of use.
+
+- **Applies to:** Junie, Remote mode
+
+  > Only one web client can be connected to a remote session at a time. Opening the URL from another tab or device takes over the connection from the previous client.
+
+  Junie documentation: Remote mode, https://junie.jetbrains.com/docs/junie-cli-remote-mode.html, last modified 21 December 2026; read 22 December 2026. Covers: one browser at a time.
+
+- **Applies to:** Junie, Remote mode
+
+  > Remote mode requires a Junie subscription: Sign in with your JetBrains Account, or Use a JUNIE_API_KEY access token. Bring Your Own Key (BYOK) on its own is not enough — Remote mode itself goes through the Junie service and requires one of the two options above. […] Remote mode is not available when Junie CLI is signed in through JetBrains AI Enterprise. To use Remote Mode, sign in with your JetBrains Account or a JUNIE_API_KEY instead.
+
+  Junie documentation: Remote mode, https://junie.jetbrains.com/docs/junie-cli-remote-mode.html, last modified 21 December 2026; read 22 December 2026. Covers: which accounts can use it.
+
+- **Applies to:** Junie, Early Access version
+
+  > “User” means any employee, independent contractor, or other individual who obtains access to Junie from You (including, for the avoidance of doubt, Your Affiliates).
+
+  Junie EAP Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-junie/, version 1.0, effective December 16, 2024; read 22 December 2026. Covers: people to whom the customer gives access.
+
+- **Applies to:** JetBrains Account
+
+  > Without Our written permission, You may not: […] (d) allow unauthorized use of JetBrains Account or payment data associated with such JetBrains Account; […] You may not enter into this Agreement if You are under 13 years old.
+
+  JetBrains Account Agreement, https://www.jetbrains.com/legal/docs/agreements/jetbrains_account/, version 1.4, effective February 24, 2026; read 22 December 2026. Covers: unauthorized use, and age.
+
+**every account**
+
+> “You are responsible for: […] (i) Users – Your Users’ actions and omissions while using JetBrains Services, including assigning and changing roles in JetBrains Console, determining the level of access and permissions granted to Your Users through Seats and their timely revocation, as well as any consumption of JetBrains Air Platform and use of other Products. If You become aware that any User breaches these Terms, You must notify Us and immediately revoke that User’s access to JetBrains Services;”
+
+— JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026, read 22 December 2026.
 ## E. Serving others
 
 - **Applies to:** every account
@@ -166,6 +374,17 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   JetBrains User Agreement, https://www.jetbrains.com/legal/docs/toolbox/user/, version 2.0, effective April 16, 2025; read 22 December 2026. Covers: modules that may be redistributed, under a separate licence.
 
+- **Applies to:** Junie, Early Access version
+
+  > You must not, and You must make sure Your Users do not: […] v) Resell or distribute – resell or otherwise provide Junie or access to Junie to any third party, except if We give You express permission; and
+
+  Junie EAP Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-junie/, version 1.0, effective December 16, 2024; read 22 December 2026. Covers: resale and access for third parties.
+
+- **Applies to:** JetBrains Account
+
+  > Without Our written permission, You may not: […] (c) distribute, sell, lease, rent, or relicense JetBrains Account Service to others;
+
+  JetBrains Account Agreement, https://www.jetbrains.com/legal/docs/agreements/jetbrains_account/, version 1.4, effective February 24, 2026; read 22 December 2026. Covers: distribution and resale of the account service.
 ## F. Automation
 
 - **Applies to:** every account
@@ -186,6 +405,29 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025; read 22 December 2026. Covers: load and automated systems.
 
+- **Applies to:** Junie
+
+  > Such integration will automatically trigger AI code reviews or other prompts as part of your CI or build pipeline.
+
+  Junie documentation: Headless mode, https://junie.jetbrains.com/docs/junie-headless.html, last modified 21 December 2026; read 22 December 2026. Covers: the Junie command in a pipeline.
+
+- **Applies to:** Junie
+
+  > Agent-enhanced CI/CD automation: Fix CI build failures, automatically resolve merge conflicts, or solve your specific CI/CD goals with Junie CLI.
+
+  Junie documentation: Junie GitHub Action, https://junie.jetbrains.com/docs/junie-on-github.html, last modified 21 December 2026; read 22 December 2026. Covers: automation listed as a feature.
+
+- **Applies to:** Junie
+
+  > Note that Junie API-key authentication does not include Junie Lite.
+
+  Junie documentation: Headless mode, https://junie.jetbrains.com/docs/junie-headless.html, last modified 21 December 2026; read 22 December 2026. Covers: Junie Lite in unattended runs with a key.
+
+- **Applies to:** Junie, Early Access version
+
+  > JetBrains reserves the right to limit your use of Junie through quotas, rate limits, and other mechanisms published on the JetBrains Website or in the Documentation.
+
+  Junie EAP Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-junie/, version 1.0, effective December 16, 2024; read 22 December 2026. Covers: limits on use.
 ## G. Use of the output and subject matter
 
 - **Applies to:** every account
@@ -244,6 +486,31 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - Public officials, public records, journalism, research or public-interest work: not addressed in: Air Platform Terms, Acceptable Use Policy.
 
+- **Applies to:** Junie, Early Access version
+
+  > You must not, and You must make sure Your Users do not: […] iii) Transmit illegal data – use Junie to upload, store, or share, or allow others to upload, store, or share (‘transmit’), any material that is criminal, offensive, defamatory, or otherwise unlawful or a tort, or that breaches the privacy or intellectual property rights of anyone else (‘third-party’).
+
+  Junie EAP Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-junie/, version 1.0, effective December 16, 2024; read 22 December 2026. Covers: unlawful, defamatory or privacy-breaching material.
+
+- **Applies to:** Junie, Early Access version
+
+  > Provision of Personal Data as Input into the Junie is prohibited.
+
+  Junie EAP Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-junie/, version 1.0, effective December 16, 2024; read 22 December 2026. Covers: personal data as input.
+
+- The other subjects of this section: not addressed in: Junie EAP Terms of Service, JetBrains Account Agreement, and the Junie documentation pages listed in A as read in full.
+
+**every account**
+
+> “You must not, and You must make sure Your Users do not: […] (ii) Transmit illegal data – use JetBrains Services to upload, store, or share, or allow others to upload, store, or share (‘transmit’), any material that is criminal, offensive, defamatory, or otherwise unlawful or a tort, or that breaches the privacy or intellectual property rights of anyone else (‘third-party’);”
+
+— JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026, read 22 December 2026.
+
+**every account, content hosted in a product**
+
+> “When You use a Product that allows You to host your content such as code, texts, articles, comments, images, photographs, graphics, software, and designs (“Content”) on servers operated by Us, You may not share or otherwise process in the Product any Content that We consider inappropriate or that falls under the categories listed below: […] (b) Privacy-violating Content. This includes any Content or functionality that compromises privacy or personal data in a manner contrary to legal regulations, for instance, by accessing personal data without authorization, processing personal data without an appropriate legal basis, or otherwise using personal data in an unauthorized or illegal way. (c) Illegal or harmful speech. This includes Content that contains defamations, discriminations, calls or incitement to violence and/or hatred, hate speech, and other similar Content.”
+
+— JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025, read 22 December 2026.
 ## H. Data
 
 - **Applies to:** every account
@@ -296,6 +563,181 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - Zero-retention offer: not addressed in: Air Platform Terms, Product Data Collection and Usage Notice, Service Providers.
 
+- **Applies to:** every account
+
+  > The default location for any Personal Data of our customers is the EU, unless specified otherwise. For Software as a Service products, we may provide the option for our customers to choose between hosting their instance in the EU or in other regions. For JetBrains AI, the default location of Personal Data storage may differ; see this link.
+
+  JetBrains Privacy Notice, https://www.jetbrains.com/legal/docs/privacy/privacy/, version 3.3, last updated 16 December 2026; read 22 December 2026. Covers: location, with a note on AI.
+
+- **Applies to:** every account
+
+  > If you are using JetBrains AI, we or our LLM providers may collect personal data related to your AI service usage. For more information, please consult our dedicated policy.
+
+  JetBrains Privacy Notice, https://www.jetbrains.com/legal/docs/privacy/privacy/, version 3.3, last updated 16 December 2026; read 22 December 2026. Covers: data about AI use.
+
+- **Applies to:** every account
+
+  > If at any time you choose to cease using JetBrains Products, you may ask for your Personal Data to be removed from our servers by sending a request to privacy@jetbrains.com or via your JetBrains Account. After the Personal Data removal, we may keep pseudonyms of your Personal Data solely as a record of the data removal. Generally, we retain your Personal Data as long as we need to in order to achieve the purpose for which it was collected.
+
+  JetBrains Privacy Notice, https://www.jetbrains.com/legal/docs/privacy/privacy/, version 3.3, last updated 16 December 2026; read 22 December 2026. Covers: retention and deletion.
+
+- **Applies to:** every account
+
+  > Customer primarily acts as a Controller and JetBrains acts as a Processor. […] JetBrains will Process Customer’s Personal Data in accordance with Customer’s documented instructions, including with regard to transfers of personal data to a third country, unless required to do so by law to which JetBrains is subject;
+
+  Data Processing Addendum, https://www.jetbrains.com/legal/docs/terms/DPA_Customer.pdf, version 1.3, last updated April 27, 2022 (date shown at https://www.jetbrains.com/legal/dpa/); read 22 December 2026. Covers: role and scope of the addendum.
+
+- **Applies to:** every account
+
+  > JetBrains shall be obliged to return or delete Customer’s Personal Data, as applicable, within 90 days from the effective date of the termination or expiration of this DPA.
+
+  Data Processing Addendum, https://www.jetbrains.com/legal/docs/terms/DPA_Customer.pdf, version 1.3, last updated April 27, 2022 (date shown at https://www.jetbrains.com/legal/dpa/); read 22 December 2026. Covers: deletion after the addendum ends.
+
+- **Applies to:** every account
+
+  > If JetBrains decides to engage a non-listed Subprocessor according to section 7.2 above, JetBrains shall inform Customer about any and all upcoming changes regarding Subprocessors (engaging new ones and/or replacing current ones) and will enable Customer to reasonably object to these changes. The obligation to inform shall be deemed fulfilled by publishing the proposed changes on the respective JetBrains website at least one (1) month before their effective date.
+
+  Data Processing Addendum, https://www.jetbrains.com/legal/docs/terms/DPA_Customer.pdf, version 1.3, last updated April 27, 2022 (date shown at https://www.jetbrains.com/legal/dpa/); read 22 December 2026. Covers: new sub-processors.
+
+- **Applies to:** AI services
+
+  > JetBrains may also engage AI inference intermediaries and optimization providers, which process customer prompts and outputs strictly on JetBrains’ instructions and route requests to JetBrains-selected language model providers solely for the purpose of generating outputs or making suggestions. […] If you input any personal data into AI services, JetBrains is the data processor, and the service providers are data sub-processors. JetBrains only uses providers that offer adequate processing and protection of your personal data.
+
+  Third-Party Services, https://www.jetbrains.com/legal/docs/privacy/third-parties/, version 3.16, effective November 4, 2026; read 22 December 2026. Covers: who processes prompts and outputs, and in what role.
+
+- **Applies to:** AI services
+
+  > Depending on the JetBrains AI version you use, your inputs and personal data may be shared with the listed AI subprocessors. […] OpenAI US Google EU, US, and Asia Anthropic US xAI US
+
+  Third-Party Services, https://www.jetbrains.com/legal/docs/privacy/third-parties/, version 3.16, effective November 4, 2026; read 22 December 2026. Covers: the AI providers and their data centers, first entries.
+
+- **Applies to:** Google account connected to JetBrains Air
+
+  > Neither JetBrains, our subprocessors, nor the AI model providers that process this data use Google user data, including aggregated or derived data, to develop, improve, or train generalized AI or ML models.
+
+  JetBrains Privacy Notice, https://www.jetbrains.com/legal/docs/privacy/privacy/, version 3.3, last updated 16 December 2026; read 22 December 2026. Covers: no training on Google data.
+
+- **Applies to:** Junie, Early Access version
+
+  > For the duration of the EAP Term, You also give Us permission to host, store, alter Your Inputs, Outputs and Data in Junie, copy it to Our database, make backups, and analyze it on Our servers to understand the usage of Junie and identify opportunities for its improvement. It does not permit Us to sell or otherwise transfer ownership of Your Inputs, Outputs or Your Data to a third party, train any machine learning models that generate code, text, or another type of data from which Inputs, Your Data and Outputs could be extracted, or reveal the Inputs, Outputs or Your Data in any form to other users of Junie.
+
+  Junie EAP Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-junie/, version 1.0, effective December 16, 2024; read 22 December 2026. Covers: use of inputs and outputs for improvement and for training.
+
+- **Applies to:** Junie, Early Access version
+
+  > The providers of the AI Services are not authorized by Us to use Inputs or Your Data for their own business purposes, but the Inputs and Your Data may be monitored by them to prevent misuse or abuse of the AI Services and the Inputs and Your Data may be stored for a limited period for these purposes.
+
+  Junie EAP Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-junie/, version 1.0, effective December 16, 2024; read 22 December 2026. Covers: what the providers of the models may do and keep.
+
+- **Applies to:** Junie, Early Access version
+
+  > If You use Junie, Your Inputs and Outputs might be accessible to Us and visible to Your Users.
+
+  Junie EAP Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-junie/, version 1.0, effective December 16, 2024; read 22 December 2026. Covers: who can read the content.
+
+- **Applies to:** Junie, Early Access version
+
+  > These terms are governed by the laws of the Czech Republic, without reference to conflict of laws principles, and specifically excluding the United Nations Convention on Contracts for the International Sale of Goods.
+
+  Junie EAP Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-junie/, version 1.0, effective December 16, 2024; read 22 December 2026. Covers: governing law.
+
+- **Applies to:** JetBrains Account
+
+  > This Agreement is governed by the laws of the Czech Republic, without reference to conflict of laws principles and specifically excluding the United Nations Convention on Contracts for the International Sale of Goods.
+
+  JetBrains Account Agreement, https://www.jetbrains.com/legal/docs/agreements/jetbrains_account/, version 1.4, effective February 24, 2026; read 22 December 2026. Covers: governing law.
+
+- **Applies to:** Junie, Eco mode
+
+  > Eco mode sends the implementation phase to a different, cheaper model. That model is served through the same provider route you selected, but it may come from a different model vendor than your planning model. If you want planning and implementation to stay on your selected model, turn Eco mode off.
+
+  Junie documentation: Junie Eco mode, https://junie.jetbrains.com/docs/junie-eco.html, last modified 21 December 2026; read 22 December 2026. Covers: which model maker receives the code.
+
+- **Applies to:** Junie
+
+  > Junie stores the full session context, including LLM usage data and the history of user prompts and agent responses, for all your saved sessions.
+
+  Junie documentation: Quickstart, https://junie.jetbrains.com/docs/junie-cli.html, last modified 21 December 2026; read 22 December 2026. Covers: sessions kept.
+
+- **Applies to:** every account
+
+  > JetBrains’ affiliates below may be engaged in provision of technical support to customers worldwide and process the data made available by customer as necessary for provision of the support services:
+
+  JetBrains Affiliates Engaged as Subprocessors, https://www.jetbrains.com/legal/docs/privacy/third-parties/affiliates/, undated page; read 22 December 2026. Covers: affiliates that may see customer data in support.
+
+- Retention period, training and location for the generally available version of Junie: not addressed in: the Junie documentation pages listed in A as read in full.
+
+**every account**
+
+> “You agree that We may engage third parties to provide a part of JetBrains Air Platform that will have access to Your Inputs, Data, Outputs, and Suggestions. When We engage such a third party, We will ensure that it will be bound by substantially the same confidentiality obligation as We are bound to.”
+
+— JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026, read 22 December 2026.
+
+**every account**
+
+> “We have the right to access, review, and remove all or a part of Your or Your Users’ Inputs and Outputs if We have a good reason to (‘reasonably’) believe that the Input or Outputs breach the law or these Terms. You understand that there are laws that could require Us to disclose Your Inputs, Data, and Outputs, and, if these laws apply, We are obliged to comply with them.”
+
+— JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026, read 22 December 2026.
+
+**every account**
+
+> “JetBrains Air Platform may also automatically select, read, and process some of Your Data in order to understand the context in which it should provide an Output or a Suggestion.”
+
+— JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026, read 22 December 2026.
+
+**user's own provider account or key**
+
+> “Notwithstanding the foregoing, where You use a Third-Party AI Service, and depending on the JetBrains Product You use, Your Inputs submitted to this Third-Party AI Service may either be transmitted directly to the applicable Third-Party AI Service, without any involvement of JetBrains, or routed to the applicable Third-Party AI Service through JetBrains acting solely as a technical intermediary. In either case and unless agreed otherwise, JetBrains does not access, review, modify, or store Your Inputs submitted to the Third-Party AI Service or the Outputs generated by it, except to the extent technically necessary to provide the transmission, where applicable.”
+
+— JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026, read 22 December 2026.
+
+**every account, JetBrains AI**
+
+> “Behavioral data collection: The JetBrains AI service can collect this data to analyze product usage, improve product features, and train machine learning (ML) models that control the behavior of different product features (for example, controlling the automatic activation of ML features). It is not used for training ML models that generate code or text, or for other types of data from which outputs can be extracted.”
+
+— Product Data Collection and Usage Notice, https://www.jetbrains.com/legal/docs/terms/product_data_collection/, version 1.6, last updated July 7, 2026, read 22 December 2026.
+
+**every account**
+
+> “When working in remote development mode, the IDE does not offer the option to enable data collection.”
+
+— Product Data Collection and Usage Notice, https://www.jetbrains.com/legal/docs/terms/product_data_collection/, version 1.6, last updated July 7, 2026, read 22 December 2026.
+
+**program**
+
+> “We do not see or have access to Your data in the Product by default. However, some plugins or services used in combination with the Product can allow access to Us or to third parties. It is Your responsibility to become familiar with the terms of these additional plugins or services and set the appropriate level of access to Your data.”
+
+— JetBrains User Agreement, https://www.jetbrains.com/legal/docs/toolbox/user/, version 2.0, effective April 16, 2025, read 22 December 2026.
+
+**every account**
+
+> “JetBrains will not disclose Customer’s Personal Data to any third party, unless authorized to do so by Customer in accordance with this DPA or required by law.”
+
+— Data Processing Addendum, https://www.jetbrains.com/legal/docs/terms/DPA_Customer.pdf, version 1.3, last updated April 27, 2022, read 22 December 2026.
+
+**every account**
+
+> “While we do not disclose personal information to third parties in exchange for monetary compensation, we may “sell” or “share” the following categories of personal information: identifiers, internet and network activity information, location data (via your IP address), and inferences. We may disclose these categories to third-party advertising networks, analytics providers, and social networks for purposes of marketing and advertising and to improve and measure our ad campaigns.”
+
+— JetBrains Privacy Notice, https://www.jetbrains.com/legal/docs/privacy/privacy/, version 3.3, last updated 16 December 2026, read 22 December 2026.
+
+**every account**
+
+> “We may use and disclose your Personal Data where required by law, such as in keeping and disclosing our accounts, in keeping and disclosing our tax records, and in response to a court order, valid subpoena, or other legal process for the period of time required by such laws.”
+
+— JetBrains Privacy Notice, https://www.jetbrains.com/legal/docs/privacy/privacy/, version 3.3, last updated 16 December 2026, read 22 December 2026.
+
+**every account**
+
+> “A list of large language models connected to JetBrains AI and third parties operating these models is available at JetBrains AI Service Providers and can be updated at any time by publishing a new list.”
+
+— Third-Party Services, https://www.jetbrains.com/legal/docs/privacy/third-parties/, version 3.16, effective November 4, 2026, read 22 December 2026.
+
+**every account**
+
+> “JetBrains AI services are powered by a combination of AI models hosted directly on JetBrains servers and AI models provided by external AI services providers (except for JetBrains AI Enterprise, which is powered by a single AI service provider). […] The models listed in this section run on JetBrains infrastructure; their inputs and outputs are not shared with the parties that trained them.”
+
+— JetBrains AI Service Providers, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai/service-providers/, last update December 14, 2026, read 22 December 2026.
 ## I. Registration or approval
 
 - Registration of a client id, or approval by JetBrains for a route: not addressed in: Air Platform Terms, Acceptable Use Policy, User Agreement.
@@ -306,6 +748,19 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026; read 22 December 2026. Covers: permission is named for resale or provision to a third party.
 
+- **Applies to:** purchases
+
+  > Any order is not binding upon JetBrains until accepted by JetBrains. […] ineligibility according to the order criteria (e.g. entitlement to upgrade or to certain Product or Plugin purchase options restricted to particular users or purpose of use); or 5. for any reason at the sole discretion of JetBrains.
+
+  Terms and Conditions of Purchase, https://www.jetbrains.com/legal/docs/store/terms/, version 30, effective May 20th 2026; read 22 December 2026. Covers: an order may be refused.
+
+- **Applies to:** Junie, Early Access version
+
+  > To request access, fill out the Contact Form.
+
+  Junie documentation: Early Access Program (EAP), https://junie.jetbrains.com/docs/junie-cli-eap.html, last modified 21 December 2026; read 22 December 2026. Covers: request for access.
+
+- Registration of a client id, or approval of a program that drives Junie: not addressed in: Junie for ACP clients, Headless mode, Junie GitHub Action, Junie GitLab CI/CD.
 ## J. Enforcement
 
 - **Applies to:** every account
@@ -338,6 +793,65 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025; read 22 December 2026. Covers: objection to a decision.
 
+- **Applies to:** every account
+
+  > If Customer fails to pay any amount on time under these Purchase Terms and the applicable Terms of Use, or any other agreements Customer entered into with JetBrains, JetBrains reserves the right to, at its sole discretion, suspend Customer’s access to all JetBrains’ Products and/or Plugins or performance of Services until such time as JetBrains is satisfied that all payments have been made or terminate the Terms of Use, in the manner specified in the applicable Terms of Use.
+
+  Terms and Conditions of Purchase, https://www.jetbrains.com/legal/docs/store/terms/, version 30, effective May 20th 2026; read 22 December 2026. Covers: suspension for late payment.
+
+- **Applies to:** every account
+
+  > JetBrains may, at its discretion for legitimate business reasons and notwithstanding anything to the contrary in the applicable Terms of Use or any other agreement, terminate the provision of any Product, Service, or Plugin, in whole or in part (including within a specific geographic region or for specific license types), where JetBrains decides to cease doing business in a relevant market or for other legitimate business reasons, including but not limited to strategic, legal, or regulatory considerations. […] JetBrains will provide at least thirty (30) days' notice of such termination via the contact information provided by Customer.
+
+  Terms and Conditions of Purchase, https://www.jetbrains.com/legal/docs/store/terms/, version 30, effective May 20th 2026; read 22 December 2026. Covers: ending a product for business reasons, and notice.
+
+- **Applies to:** Junie, Early Access version
+
+  > We can immediately suspend Your or Your Users’ right to use all or part of Junie if We have a good reason to (‘reasonably’) believe that: i) Exceeding the usage limits - You reached or exceeded the limit of Inputs that are set by Us for Your usage of Junie (these limits may be subject to change during the EAP Period); ii) Threats – Your or Your Users’ use of Junie might adversely impact or pose a security, privacy, or legal risk to Junie or any of its parts, Us, or another person (‘third party’); iii) Breach of terms – You or Your Users breached these Terms, applicable law, Our policies, or someone else’s rights. […] We will make a reasonable effort to let You know of a suspension.
+
+  Junie EAP Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-junie/, version 1.0, effective December 16, 2024; read 22 December 2026. Covers: suspension and notice.
+
+- **Applies to:** Junie, Early Access version
+
+  > We may terminate these Terms immediately at any time for convenience (including by no longer designating Junie as a part of an EAP).
+
+  Junie EAP Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-junie/, version 1.0, effective December 16, 2024; read 22 December 2026. Covers: ending of the terms.
+
+- **Applies to:** JetBrains Account
+
+  > JetBrains reserves the exclusive right to revoke authorization to access and use JetBrains Account Services at any time, and You shall discontinue such use immediately upon notice from Us.
+
+  JetBrains Account Agreement, https://www.jetbrains.com/legal/docs/agreements/jetbrains_account/, version 1.4, effective February 24, 2026; read 22 December 2026. Covers: revocation of access.
+
+- **Applies to:** JetBrains Account
+
+  > JetBrains may terminate this Agreement if: (a) You breached this Agreement and fails to cure such breach within thirty (30) days of written notice thereof; (b) JetBrains is required to do so by law (for example, where the provision of JetBrains Account Service functionality to You is, or becomes, unlawful); or (c) JetBrains elects to discontinue providing JetBrains Account Service, in whole or in part. […] JetBrains will make reasonable efforts to notify You via email as follows: (a) Thirty (30) days prior to termination of the Agreement in the events specified in Section 6.3(c) above. (b) Three (3) days prior to termination of the Agreement in the event specified in Section 6.3(b).
+
+  JetBrains Account Agreement, https://www.jetbrains.com/legal/docs/agreements/jetbrains_account/, version 1.4, effective February 24, 2026; read 22 December 2026. Covers: reasons for termination, and notice.
+
+- **Applies to:** JetBrains Account
+
+  > If JetBrains reasonably believes that: (a) use of any JetBrains Account by the Customer or associated with the Customer’s JetBrains Account is unauthorized or fraudulent; (b) information provided to JetBrains by the Customer in connection with the JetBrains Account is incomplete, inaccurate, legally invalid or unverifiable; or (c) the Customer has breached Section 4.2. of this Agreement, JetBrains may terminate this Agreement on seven (7) day’s notice to the You (“Notice Period”).
+
+  JetBrains Account Agreement, https://www.jetbrains.com/legal/docs/agreements/jetbrains_account/, version 1.4, effective February 24, 2026; read 22 December 2026. Covers: termination for unauthorized or fraudulent use.
+
+**every account**
+
+> “We have (‘reserve’) the right, but not the responsibility, to suspend or ban any Customer and/or their Users, including all or any Users and/or their JetBrains Accounts under the same Customer, and/or their access to JetBrains Services, that We believe (‘in JetBrains sole discretion’) breaches these Terms, any other legal agreement with Us, or Our policies, or takes any action that is otherwise illegal.”
+
+— JetBrains Air Platform Terms of Service, https://www.jetbrains.com/legal/docs/terms/jetbrains-ai-platform/, version 3.1, effective December 15, 2026, read 22 December 2026.
+
+**every account**
+
+> “We do not use any algorithmic decision-making, and all moderation activities are carried out through human review. When We discover, either based on a user report or as a result of our own moderation activities, that Content placed in a Product is illegal or incompatible with this Policy or the Terms, We decide on the restrictions to be imposed on the Content and/or the user in breach.”
+
+— JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025, read 22 December 2026.
+
+**every account**
+
+> “If You repeatedly breach this Policy by sharing inappropriate Content, We may suspend the provision of the respective Product (for example, your ability to share the Content within the Product or your subscription or other type of access to the respective Product) for a period of 30 days. After this period, the provision of the Product will be resumed. However, if You continue to share Content that violates the Policy, the provision of the services may be suspended permanently.”
+
+— JetBrains Products Acceptable Use Policy, https://www.jetbrains.com/legal/docs/terms/acceptable-use-policy/, version 2.2, effective December 2, 2025, read 22 December 2026.
 ## K. Openings
 
 - **Applies to:** every account
@@ -356,9 +870,89 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
   > Free community licenses (open-source, students, classroom, content creators, user groups, and Developer Recognition Program)
 
-  Product Data Collection and Usage Notice, https://www.jetbrains.com/legal/docs/terms/product_data_collection/, version 1.6, last updated July 7, 2026; read 22 December 2026. Covers: named kinds of free licence; whether they include AI Credits is not stated in the documents read.
+  Product Data Collection and Usage Notice, https://www.jetbrains.com/legal/docs/terms/product_data_collection/, version 1.6, last updated July 7, 2026; read 22 December 2026. Covers: named kinds of free licence; whether they include AI Credits is answered in the plan page quoted below.
 
+- **Applies to:** AI Free
+
+  > AI Free Ideal if you want IDE-native code completion alongside your own models or agents. Only available for commercial IDE versions Unlimited AI completion in JetBrains IDEs 3 monthly AI credits Free Try in your IDE
+
+  AI Plans & Pricing, https://www.jetbrains.com/store/ai/, undated page; read 22 December 2026. Covers: the free plan.
+
+- **Applies to:** AI Pro
+
+  > 10 monthly AI credits $100.00 […] Free 30-day trial
+
+  AI Plans & Pricing, https://www.jetbrains.com/store/ai/, undated page; read 22 December 2026. Covers: a trial, and credits in the plan.
+
+- **Applies to:** commercial or non-commercial open-source work
+
+  > If you contribute to a non-commercial open-source project or a small early-stage initiative, you can use JetBrains IDEs for free. These non-commercial subscriptions provide full access to JetBrains IDEs for personal, non-commercial open-source development. […] There’s no application or approval process – simply download the IDE and start coding.
+
+  Support for Open-Source Projects, https://www.jetbrains.com/community/opensource/, undated page; read 22 December 2026. Covers: free programs for small non-commercial open-source work.
+
+- **Applies to:** established open-source projects
+
+  > For open-source projects that play an active role in the developer ecosystem, we offer complimentary All Products Pack subscriptions. […] This program is intended for maintainers of established open-source projects with an active development lifecycle and a broad impact on the developer community. […] Each application is reviewed individually to ensure meaningful and sustainable support.
+
+  Support for Open-Source Projects, https://www.jetbrains.com/community/opensource/, undated page; read 22 December 2026. Covers: complimentary subscriptions, and how they are given.
+
+- **Applies to:** All Products Pack
+
+  > Everything you need for any stack, plus recurring AI credits in one subscription. […] 10 monthly AI credits Explore the All Products Pack
+
+  AI Plans & Pricing, https://www.jetbrains.com/store/ai/, undated page; read 22 December 2026. Covers: AI credits in the pack.
+
+- **Applies to:** AI Free, All Products Pack, dotUltimate
+
+  > Individual users can use the AI Free plan, which includes three AI credits every 30 days. A free 30-day AI Pro trial is also available when you first activate JetBrains AI in a JetBrains IDE. […] AI credits are included at no additional cost with the All Products Pack and dotUltimate subscriptions*: 10 credits every 30 days for individual users and 20 credits per seat every 30 days for organizations, added to the shared credit pool.
+
+  AI Plans & Pricing, questions and answers, https://www.jetbrains.com/store/ai/, undated page; read 22 December 2026. Covers: free credits, and credits inside other subscriptions.
+
+- **Applies to:** complimentary subscriptions
+
+  > AI credits are not included in complimentary All Products Pack subscriptions for students, teachers, and classrooms, or for participants of the JetBrains Open-Source Program.
+
+  AI Plans & Pricing, questions and answers, https://www.jetbrains.com/store/ai/, undated page; read 22 December 2026. Covers: whether complimentary subscriptions hold AI credits.
+
+- **Applies to:** organizations
+
+  > Organizations don't have fixed JetBrains AI credit plans. They can purchase JetBrains AI credits in any amount for shared use across the organization. AI credits remain valid for 12 months from the purchase date. […] Three plans are available: Basic (free), Business (free during early access), and Enterprise.
+
+  AI Plans & Pricing, questions and answers, https://www.jetbrains.com/store/ai/, undated page; read 22 December 2026. Covers: how an organization buys credits, and a governance plan without charge.
+
+- Nonprofit organizations: not addressed in: Support for Open-Source Projects, AI Plans & Pricing, Terms and Conditions of Purchase.
+
+- **Applies to:** Junie Lite
+
+  > Junie Lite is a free baseline model tier for Junie, JetBrains' coding agent. It is not a trial, not a limited-time sample, and it does not expire or count down.
+
+  Junie documentation: Junie Lite, https://junie.jetbrains.com/docs/junie-lite.html, last modified 21 December 2026; read 22 December 2026. Covers: a free tier.
+
+- **Applies to:** Junie Lite
+
+  > Junie Lite is included automatically with every JetBrains account: free accounts, and active AI Pro and AI Ultimate license holders. It is available in JetBrains Air in your IDE. In Junie CLI, signing in with a JetBrains account includes Junie Lite. Junie API-key authentication and legacy AI Enterprise profiles do not include it. […] Junie Lite is not available for Central CLI and AI Seats users. Junie Lite is not available inside JetBrains AI Assistant.
+
+  Junie documentation: Junie Lite, https://junie.jetbrains.com/docs/junie-lite.html, last modified 21 December 2026; read 22 December 2026. Covers: which accounts have it.
+
+- **Applies to:** Junie Lite
+
+  > Junie Lite does not publish a quota number, because the underlying model can change. Virtually unlimited describes normal use, not literally uncapped requests — the underlying model has its own capacity ceiling.
+
+  Junie documentation: Junie Lite, https://junie.jetbrains.com/docs/junie-lite.html, last modified 21 December 2026; read 22 December 2026. Covers: limits.
+
+- **Applies to:** Junie, Early Access version
+
+  > The EAP is free to join and includes a monthly usage quota at no cost.
+
+  Junie documentation: Early Access Program (EAP), https://junie.jetbrains.com/docs/junie-cli-eap.html, last modified 21 December 2026; read 22 December 2026. Covers: free use in the program.
+
+- The legal index lists a Toolbox Subscription Agreement for Open-Source Projects and one for Non-Commercial Use: not opened for these additions. A nonprofit programme is not listed on that page.
 ## L. Documents not read, and why
 
-- Junie documentation (junie.jetbrains.com): refused by this session's network settings, not by the provider. AI pricing page (https://www.jetbrains.com/store/ai/) and open-source programme page (https://www.jetbrains.com/community/opensource/): the reply held no readable text without running the page's scripts. Non-profit page address tried: 404. Service territory list, Data Processing Addendum, Privacy Notice, purchase terms, Air and AI product documentation: not opened.
+- Junie documentation (junie.jetbrains.com): the host answers, but its pages hold no text without a script served from resources.jetbrains.com, a host blocked by our network settings. Opened once in a browser: the page stayed empty.
+- Legal index (https://www.jetbrains.com/legal/): its lists of documents are filled from resources.jetbrains.com, blocked by our network settings; the documents above were found from the links in the terms and notices themselves.
+- Non-profit page address tried: 404. Cookie Notice, Shanghai Privacy Notice, Trust Center, Air and AI product documentation (www.jetbrains.com/help), discount pages for students and teachers: not opened.
 
+- Junie documentation: settled for the pages listed in A. Not opened: Configuration, Plan mode, Debug mode, Parallel sessions, Demo agent, Cache management, Model selection, Android development, slash commands, the provider guides, the Early Access chapters and the AI Chat page.
+- Legal index: settled, read in full. Listed there and not opened for this form: the Toolbox Subscription Agreements, Website Terms of Use, Cookie Notice, IDE Services terms, EAP Agreement, Plugin License Agreement, and terms of products outside this form.
+- Data on limits and prices drawn from data.services.jetbrains.com was not received: the host is blocked by our network settings.

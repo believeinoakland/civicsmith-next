@@ -1,25 +1,27 @@
-// Connecting an account in each way there is, connecting it again, and removing it: what goes where, what an act cut
-// short leaves, and that no secret stays in this package's tables or is ever answered.
+// Connecting an account in each way but a sign-in, connecting it again, and removing it: what goes where, and what an act
+// cut short leaves.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type AiAccountId,
+  aiAttention,
   aiChanges,
   aiUse,
-  beginSignIn,
   type ConnectionGiven,
+  type ConnectWay,
   confirmKeyEntered,
   connectAccount,
-  finishSignIn,
+  type FederatedAccount,
   myAi,
   type OwnerGiven,
   ownersAi,
   reconnectAccount,
   removeAccount,
-  setAccountUses,
   switchAccount,
+  wayLimits,
 } from "../../contract.ts";
-import { BUILT_IN, CLOUD, FREE, from, KEYS, NORTH, SEAT, SOUTHERN, withPlan } from "./lists.ts";
-import { at, DAY, HOUR, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
+import { BUILT_IN, CLOUD, FREE, from, KEYS, NORTH, PASS, SOUTHERN, withPlan } from "./lists.ts";
+import { at, DAY, HOUR, LIMITS, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
@@ -28,26 +30,33 @@ const args = (change: object = {}) => ({
   plan: KEYS,
   name: "Mine",
   password: PASSWORD,
-  given: { way: "key", key: PLANTED } as ConnectionGiven,
+  given: { way: "key" } as ConnectionGiven,
   told: [NORTH],
+  limitsTold: LIMITS,
   ...change,
 });
 
-/** Begins a sign-in on the plan sold by seat. */
-const begun = (w: World, session: string, owner: OwnerGiven = OWN) =>
-  w.done(session, beginSignIn, { for: { owner, plan: SEAT, name: "My seat" }, password: PASSWORD, told: [NORTH] });
+/** What an account presents for a call, as a connection's test is given it. */
+async function presents(w: World, account: AiAccountId, session = w.fay) {
+  const { hold } = value(await w.seam.chooseToTest(await w.admit(session), account));
+  return value(await w.seam.credential(await w.admit(session), hold)).presents;
+}
 
 export const Cases = casesObject({
   // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
-  "a key goes to the gateway's store at a place of its own, and the account is new: off, paying for all but standing questions, exploring nothing, open to nobody":
+  // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+  "a key is entered in a form that goes to the store and not here, and the account is new: off, paying for all but standing questions, exploring nothing, open to nobody":
     async (state) => {
       const w = await world(state);
-      const made = await w.done(
-        w.fay,
-        connectAccount,
-        args({ owner: TEAM, given: { way: "key", key: ` ${PLANTED}\n` } }),
-      );
-      assert.equal(w.keys.get(w.place(made)), PLANTED);
+      const { account: due, give } = await w.done(w.fay, connectAccount, args({ owner: TEAM }));
+      assert.deepEqual([due.connection, due.place, give?.form.ticket], ["awaited", null, due.keyDue]);
+      assert.equal(give?.form.action, "https://keys.example.org/give");
+      const { account } = due;
+      refusedWith(await w.act(w.fay, switchAccount, { account, on: true }), "not_connected");
+      refusedWith(await w.act(w.fay, confirmKeyEntered, { account }), "key_not_found");
+      // The browser gives the store the key, and comes back.
+      w.keys.set(due.keyDue as string, PLANTED);
+      const made = await w.done(w.fay, confirmKeyEntered, { account });
       assert.deepEqual(
         { ...made, account: null, place: null, ais: null },
         {
@@ -59,6 +68,8 @@ export const Cases = casesObject({
           on: false,
           way: "key",
           reference: null,
+          federated: null,
+          endsAt: null,
           place: null,
           keyDue: null,
           connection: "held",
@@ -84,11 +95,39 @@ export const Cases = casesObject({
           stopped: null,
           health: { state: "answering" },
           tested: null,
+          opening: null,
         },
       );
-      assert.ok(!w.everything().includes(PLANTED));
+      assert.deepEqual(await presents(w, account), { by: "gateway", place: due.keyDue });
       const again = await w.done(w.fay, connectAccount, args({ owner: TEAM }));
-      assert.notEqual(again.place, made.place);
+      assert.notEqual(again.account.keyDue, made.place);
+    },
+
+  // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+  "whoever connects is told first what a way that passes a program of Civicsmith's is limited by, and nothing of the rest":
+    async (state) => {
+      const ways = (told: boolean): readonly ConnectWay[] =>
+        (
+          [
+            "key",
+            "key_at_gateway",
+            "federated",
+            "program",
+            "keyholder",
+            "keyholder_token",
+            "reference",
+            "built_in",
+          ] as const
+        ).filter((way) => wayLimits(way).length > 0 === told);
+      assert.deepEqual(ways(true), ["key", "program", "keyholder", "keyholder_token"]);
+      assert.deepEqual(wayLimits("program"), ["written-by-civicsmith", "replaceable-by-hosting-account"]);
+      const w = await world(state);
+      for (const limitsTold of [[], LIMITS.slice(1)])
+        refusedWith(await w.act(w.fay, connectAccount, args({ limitsTold })), "limits_not_told");
+      value(await w.act(w.fay, connectAccount, args({ given: { way: "key_at_gateway" }, limitsTold: [] })));
+      const [held] = (await w.look(w.fay, myAi, { project: null })).accounts;
+      const again = { account: held?.account as AiAccountId, password: PASSWORD, given: { way: "key" } } as const;
+      refusedWith(await w.act(w.fay, reconnectAccount, { ...again, limitsTold: [] }), "limits_not_told");
     },
 
   "each thing wrong with a connecting is refused by its own code, and leaves no account": async (state) => {
@@ -106,18 +145,18 @@ export const Cases = casesObject({
       ["plan_unknown", { plan: "nobody's" }],
       ["plan_not_offered", { plan: FREE }],
       ["way_not_offered", { given: { way: "built_in" } }],
-      ["key_malformed", { given: { way: "key", key: " " } }],
-      ["key_malformed", { given: { way: "key", key: "two words" } }],
+      ["way_not_offered", { plan: PASS }],
+      ["limits_not_told", { limitsTold: [] }],
       ["password_wrong", { password: "not the password" }],
       ["reference_unreachable", { given: { way: "reference", reference: { store: "attic", name: "key" } } }],
       ["arguments_malformed", { told: [{ provider: "nobody", host: "nobody" }] }],
-      ["arguments_malformed", { given: { way: "key" } }],
+      ["federation_absent", { given: { way: "federated", name: "nobody's" } }],
+      // A key is nothing this act takes.
+      ["arguments_malformed", { given: { way: "key", key: PLANTED } }],
       ["arguments_malformed", { extra: 1 }],
     ];
     for (const [code, change] of refusals)
       refusedWith(await w.act(ann, connectAccount, args(change) as never), code, `${code} ${JSON.stringify(change)}`);
-    w.gateway.takes = false;
-    refusedWith(await w.act(ann, connectAccount, args()), "key_refused");
     w.gateway.answers = false;
     refusedWith(await w.act(ann, connectAccount, args()), "key_store_unavailable");
     assert.deepEqual((await w.look(ann, myAi, { project: null })).accounts, []);
@@ -134,28 +173,90 @@ export const Cases = casesObject({
   },
 
   "with no key store a key cannot be connected, here or in its dashboard, and a reference still can": async (state) => {
-    const w = await world(state, { reach: { keys: null, signIns: null } });
+    const w = await world(state, { reach: { keys: null } });
     refusedWith(await w.act(w.fay, connectAccount, args()), "key_store_unavailable");
     refusedWith(
       await w.act(w.fay, connectAccount, args({ given: { way: "key_at_gateway" } })),
       "key_store_unavailable",
     );
-    refusedWith(
-      await w.act(w.fay, beginSignIn, { for: { owner: OWN, plan: SEAT, name: "s" }, password: PASSWORD, told: [] }),
-      "provider_unavailable",
-    );
     const reference = { store: "vault", name: "team-key" };
     const made = await w.account(w.fay, OWN, { given: { way: "reference", reference } });
     assert.deepEqual(made.reference, reference);
-    const chosen = value(await w.choose(w.fay, w.asked("fay")));
-    const presents = value(await w.seam.credential(await w.admit(w.fay), chosen.hold));
-    assert.equal(presents.by === "secret" && presents.secret.reveal(), `${PLANTED}-team-key`);
-    assert.ok(!w.everything().includes(PLANTED));
+    // It is handed on unopened, for the store's own mechanism to add.
+    assert.deepEqual(await presents(w, made.account), { by: "reference", reference });
   },
+
+  "a copy with no form for a key still takes one entered in the gateway's dashboard": async (state) => {
+    const held = new Set<string>();
+    const w = await world(state, {
+      reach: {
+        keys: {
+          form: null,
+          held: async (place) => held.has(place),
+          remove: async () => ({ ok: true, value: true }),
+        },
+      },
+    });
+    refusedWith(await w.act(w.fay, connectAccount, args()), "key_store_unavailable");
+    const { account, give } = await w.done(w.fay, connectAccount, args({ given: { way: "key_at_gateway" } }));
+    assert.equal(give, null);
+    held.add(account.keyDue as string);
+    assert.equal((await w.done(w.fay, confirmKeyEntered, { account: account.account })).connection, "held");
+  },
+
+  // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+  "an organization's account set up for federated credentials connects its owner's with nothing entered, once, and only while the deployment names it":
+    async (state) => {
+      const team: FederatedAccount = { name: "NORTH_ORG", provider: NORTH.provider, owner: { kind: "team" } };
+      const federated = [team, { ...team, name: "SOUTH_ORG", provider: SOUTHERN.provider }];
+      const w = await world(state, { reach: { federated } });
+      const ann = await w.member("ann");
+      const given = (name: string) => ({ given: { way: "federated", name }, limitsTold: [] });
+      // It is the team's, and of its own provider.
+      refusedWith(await w.act(w.fay, connectAccount, args(given("NORTH_ORG"))), "federation_absent");
+      refusedWith(
+        await w.act(w.fay, connectAccount, args({ owner: TEAM, ...given("SOUTH_ORG") })),
+        "federation_absent",
+      );
+      const { account, give } = await w.done(w.fay, connectAccount, args({ owner: TEAM, ...given("NORTH_ORG") }));
+      assert.deepEqual([account.connection, account.federated, give], ["held", "NORTH_ORG", null]);
+      assert.deepEqual(await presents(w, account.account), { by: "federated", name: "NORTH_ORG" });
+      refusedWith(await w.act(w.fay, connectAccount, args({ owner: TEAM, ...given("NORTH_ORG") })), "federation_taken");
+      const seen = async (who: string) => (await w.look(who, ownersAi, { of: TEAM })).federated;
+      assert.deepEqual(
+        await seen(w.fay),
+        federated.map(({ name, provider }) => ({ name, provider })),
+      );
+      assert.equal(await seen(ann), null);
+      const { account: id } = account;
+      const again = { account: id, password: PASSWORD, given: { way: "federated", name: "NORTH_ORG" } } as const;
+      assert.equal((await w.done(w.fay, reconnectAccount, { ...again, limitsTold: [] })).account.connection, "held");
+
+      // The deployment names it no more.
+      const later = await world(state, { session: w.fay });
+      const connectionOf = async (one: World) => {
+        const [now] = (await one.look(w.fay, ownersAi, { of: TEAM })).accounts;
+        return now !== undefined && "connection" in now && now.connection;
+      };
+      assert.equal(await connectionOf(later), "refused");
+      refusedWith(await later.seam.chooseToTest(await later.admit(w.fay), id), "not_connected");
+      // It worked until that start, and is told as broken since then.
+      const since = w.now() + HOUR;
+      const last = await world(state, { session: w.fay, now: since, reach: { federated } });
+      assert.equal(await connectionOf(last), "held");
+      const unnamed = await world(state, { session: w.fay, now: since });
+      await world(state, { session: w.fay, now: since + HOUR });
+      assert.deepEqual(await unnamed.look(w.fay, aiAttention, {}), [
+        { about: "reconnect", account: id, since: at(since) },
+      ]);
+      const gone = await later.done(w.fay, removeAccount, { account: id });
+      assert.deepEqual([gone.gone, gone.atProvider], [true, "nothing"]);
+    },
 
   "a key to be entered at the gateway is waited for, and connects once its own place holds one": async (state) => {
     const w = await world(state);
-    const made = await w.done(w.fay, connectAccount, args({ given: { way: "key_at_gateway" } }));
+    const { account: made, give } = await w.done(w.fay, connectAccount, args({ given: { way: "key_at_gateway" } }));
+    assert.equal(give, null);
     assert.deepEqual([made.connection, made.place], ["awaited", null]);
     assert.ok(made.keyDue !== null);
     const { account } = made;
@@ -168,8 +269,8 @@ export const Cases = casesObject({
     const now = await w.done(w.fay, confirmKeyEntered, { account });
     assert.deepEqual([now.connection, now.place, now.keyDue], ["held", made.keyDue, null]);
     refusedWith(await w.act(w.fay, confirmKeyEntered, { account }), "key_not_found");
-    const seat = await w.account(w.fay, OWN, { plan: SEAT });
-    refusedWith(await w.act(w.fay, confirmKeyEntered, { account: seat.account }), "way_not_offered");
+    const cloud = await w.account(w.fay, TEAM, { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD] });
+    refusedWith(await w.act(w.fay, confirmKeyEntered, { account: cloud.account }), "way_not_offered");
   },
 
   // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
@@ -178,10 +279,11 @@ export const Cases = casesObject({
       const w = await world(state);
       const made = await w.account(w.fay, OWN);
       const { account } = made;
-      const waiting = await w.done(w.fay, reconnectAccount, {
+      const { account: waiting } = await w.done(w.fay, reconnectAccount, {
         account,
         password: PASSWORD,
         given: { way: "key_at_gateway" },
+        limitsTold: [],
       });
       assert.deepEqual([waiting.connection, waiting.place], ["held", made.place]);
       assert.ok(waiting.keyDue !== null && waiting.keyDue !== made.place);
@@ -204,192 +306,26 @@ export const Cases = casesObject({
       w.published.list = await w.key.sign({ ...withPlan(KEYS, { standing: lapsed }), number: 2 });
       await w.fire();
       refusedWith(await w.act(w.fay, connectAccount, args()), "plan_not_offered");
-      const given = { way: "key", key: "another" } as const;
-      refusedWith(await w.act(w.fay, reconnectAccount, { account, password: "wrong", given }), "password_wrong");
-      const now = await w.done(w.fay, reconnectAccount, { account, password: PASSWORD, given });
+      const again = { account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+      refusedWith(await w.act(w.fay, reconnectAccount, { ...again, password: "wrong" }), "password_wrong");
+      const lapsedForm = await w.done(w.fay, reconnectAccount, again);
+      // A form that lapsed is had anew, at a place of its own.
+      const { account: due, give } = await w.done(w.fay, reconnectAccount, again);
+      assert.notEqual(due.keyDue, lapsedForm.account.keyDue);
+      assert.equal(give?.form.ticket, due.keyDue);
+      w.keys.set(due.keyDue as string, "another");
+      const now = await w.done(w.fay, confirmKeyEntered, { account });
       assert.deepEqual([...w.keys], [[now.place, "another"]]);
       const ann = await w.member("ann");
-      refusedWith(await w.act(ann, reconnectAccount, { account, password: PASSWORD, given }), "account_absent");
+      refusedWith(await w.act(ann, reconnectAccount, again), "account_absent");
     },
-
-  // canon:dzdc69 — Copy the code the provider's page shows you, paste it, and connect with it
-  // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
-  "a member signs in on the provider's page, pastes its code, and the token is kept sealed as their own": async (
-    state,
-  ) => {
-    const w = await world(state);
-    const ann = await w.member("ann");
-    const shown = await begun(w, ann);
-    assert.deepEqual(
-      [shown.page, shown.ends, shown.codeToType],
-      ["https://north.example.com/sign-in", "code_pasted", null],
-    );
-    refusedWith(await w.act(w.fay, finishSignIn, { signIn: shown.signIn, code: "c" }), "sign_in_absent");
-    refusedWith(await w.act(ann, finishSignIn, { signIn: shown.signIn, code: null }), "arguments_malformed");
-    const made = await w.done(ann, finishSignIn, { signIn: shown.signIn, code: " the-code " });
-    assert.deepEqual(w.provider.heard, [`finish ${PLANTED}-keep the-code`]);
-    assert.deepEqual([made.way, made.connection, made.place, made.on], ["sign_in", "held", null, false]);
-    assert.deepEqual(
-      w.sealed().map(({ member, purpose }) => [member, purpose]),
-      [["ann", "ai_sign_in"]],
-    );
-    assert.ok(!w.everything().includes(PLANTED) && !w.everything().includes("the-code"));
-    refusedWith(await w.act(ann, finishSignIn, { signIn: shown.signIn, code: "the-code" }), "sign_in_absent");
-
-    await w.done(ann, switchAccount, { account: made.account, on: true });
-    const chosen = value(await w.choose(ann, w.asked("ann")));
-    const presents = value(await w.seam.credential(await w.admit(ann), chosen.hold));
-    assert.equal(presents.by === "secret" && presents.secret.reveal(), `${PLANTED}-token-1`);
-    refusedWith(await w.seam.credential(await w.admit(w.fay), chosen.hold), "hold_absent");
-    const bearer = await w.assistant(ann);
-    assert.equal(value(await w.seam.credential(await w.admit(bearer), chosen.hold)).by, "secret");
-  },
-
-  "a sign-in that ends in a key puts the key in the gateway's store and seals nothing": async (state) => {
-    const w = await world(state);
-    w.provider.gives = { gives: "key", key: PLANTED };
-    const { signIn } = await begun(w, w.fay, TEAM);
-    const made = await w.done(w.fay, finishSignIn, { signIn, code: "c" });
-    assert.equal(w.keys.get(w.place(made)), PLANTED);
-    assert.deepEqual([made.way, w.sealed()], ["sign_in", []]);
-  },
-
-  "a sign-in not finished says why, may be finished while it lasts, and lapses": async (state) => {
-    const w = await world(state);
-    w.provider.opens = false;
-    refusedWith(
-      await w.act(w.fay, beginSignIn, { for: { owner: OWN, plan: SEAT, name: "s" }, password: PASSWORD, told: [] }),
-      "provider_unavailable",
-    );
-    w.provider.opens = true;
-    const { signIn } = await begun(w, w.fay);
-    for (const code of ["sign_in_waiting", "sign_in_refused_by_provider", "provider_unavailable"] as const) {
-      w.provider.gives = code;
-      refusedWith(await w.act(w.fay, finishSignIn, { signIn, code: "c" }), code);
-    }
-    w.provider.gives = { gives: "token", token: "", ends: null };
-    refusedWith(await w.act(w.fay, finishSignIn, { signIn, code: "c" }), "secret_malformed");
-    w.pass(10 * MINUTE);
-    w.provider.gives = { gives: "token", token: "t", ends: null };
-    refusedWith(await w.act(w.fay, finishSignIn, { signIn, code: "c" }), "sign_in_lapsed");
-    assert.ok((await w.fire(MINUTE)).includes("ai-accounts-upkeep"));
-    refusedWith(await w.act(w.fay, finishSignIn, { signIn, code: "c" }), "sign_in_absent");
-    await w.fire(HOUR);
-    assert.deepEqual(w.sealed(), []);
-  },
-
-  // canon:723ygz — To connect your own subscription, open the provider's sign-in page, sign in and approve
-  "a sign-in ends as its plan says: by a code typed on the provider's page, with none to bring, or by the code of a return":
-    async (state) => {
-      const w = await world(state, { list: withPlan(SEAT, { signInEnds: "code_shown" }) });
-      w.provider.codeToType = "WXYZ-1234";
-      const typed = await begun(w, w.fay);
-      assert.deepEqual([typed.ends, typed.codeToType], ["code_shown", "WXYZ-1234"]);
-      refusedWith(await w.act(w.fay, finishSignIn, { signIn: typed.signIn, code: "c" }), "arguments_malformed");
-      assert.equal((await w.done(w.fay, finishSignIn, { signIn: typed.signIn, code: null })).connection, "held");
-      assert.deepEqual(w.provider.heard, [`finish ${PLANTED}-keep null`]);
-      w.published.list = await w.key.sign({ ...withPlan(SEAT, { signInEnds: "returned" }), number: 2 });
-      await w.fire();
-      const back = await begun(w, w.fay);
-      assert.equal(back.ends, "returned");
-      refusedWith(await w.act(w.fay, finishSignIn, { signIn: back.signIn, code: null }), "arguments_malformed");
-      assert.equal((await w.done(w.fay, finishSignIn, { signIn: back.signIn, code: "c" })).connection, "held");
-    },
-
-  // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
-  "a member's sealed sign-in opens for their standing question with no session of theirs, once they switched it on":
-    async (state) => {
-      const w = await world(state);
-      const ann = await w.member("ann");
-      const { account } = await w.done(ann, finishSignIn, { signIn: (await begun(w, ann)).signIn, code: "c" });
-      await w.done(ann, switchAccount, { account, on: true });
-      const standing = () => w.choose(w.scheduler, w.asked("ann", { use: "standing" }));
-      refusedWith(await standing(), "use_switched_off");
-      const uses = { ...(await w.look(ann, myAi, { project: null })).accounts[0]?.uses, standing: true };
-      await w.done(ann, setAccountUses, { account, uses } as never);
-      const { hold } = value(await standing());
-      const presents = value(await w.seam.credential(await w.admit(w.scheduler), hold));
-      assert.equal(presents.by === "secret" && presents.secret.reveal(), `${PLANTED}-token-1`);
-    },
-
-  "a sign-in whose key the gateway's store will not take is refused, and may be finished once it does": async (
-    state,
-  ) => {
-    const w = await world(state);
-    w.provider.gives = { gives: "key", key: PLANTED };
-    const { signIn } = await begun(w, w.fay);
-    const finish = () => w.act(w.fay, finishSignIn, { signIn, code: "c" });
-    w.gateway.takes = false;
-    refusedWith(await finish(), "key_refused");
-    w.gateway.answers = false;
-    refusedWith(await finish(), "key_store_unavailable");
-    w.gateway.answers = true;
-    w.gateway.takes = true;
-    assert.equal((value(await finish()).written as { readonly connection: string }).connection, "held");
-  },
-
-  // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
-  "a sign-in begun before its plan was retired makes no new account on it, and still connects one again": async (
-    state,
-  ) => {
-    const w = await world(state);
-    const { account } = await w.done(w.fay, finishSignIn, { signIn: (await begun(w, w.fay)).signIn, code: "c" });
-    const anew = await begun(w, w.fay);
-    const again = await w.done(w.fay, beginSignIn, { for: { account }, password: PASSWORD, told: [] });
-    const retired = { standing: "retired", from: from<never>("2026-12-22T00:00:00Z"), because: "other" } as const;
-    w.published.list = await w.key.sign({ ...withPlan(SEAT, { standing: retired }), number: 2 });
-    await w.fire();
-    refusedWith(await w.act(w.fay, finishSignIn, { signIn: anew.signIn, code: "c" }), "plan_not_offered");
-    assert.equal((await w.done(w.fay, finishSignIn, { signIn: again.signIn, code: "c" })).account, account);
-  },
-
-  "beginning a sign-in refuses what connecting does, and a plan that has none": async (state) => {
-    const w = await world(state);
-    const ann = await w.member("ann");
-    const begin = (change: object, who = ann, password = PASSWORD) =>
-      w.act(who, beginSignIn, { for: { owner: OWN, plan: SEAT, name: "s", ...change }, password, told: [] } as never);
-    refusedWith(await begin({ owner: TEAM }), "not_an_administrator");
-    refusedWith(await begin({ name: "" }), "name_malformed");
-    refusedWith(await begin({ plan: "none" }), "plan_unknown");
-    refusedWith(await begin({ plan: KEYS }), "way_not_offered");
-    refusedWith(await begin({}, ann, "wrong"), "password_wrong");
-    const { account } = await w.account(w.fay, OWN, { plan: SEAT });
-    refusedWith(await w.act(ann, beginSignIn, { for: { account }, password: PASSWORD, told: [] }), "account_absent");
-  },
-
-  "with no key to seal under, a sign-in is refused before it is begun, and a key still connects": async (state) => {
-    const w = await world(state, { sealKey: undefined });
-    refusedWith(
-      await w.act(w.fay, beginSignIn, { for: { owner: OWN, plan: SEAT, name: "s" }, password: PASSWORD, told: [] }),
-      "seal_key_missing",
-    );
-    await w.account(w.fay, OWN);
-  },
-
-  "signing in to connect an account again replaces its token and does away with the old": async (state) => {
-    const w = await world(state);
-    const first = await w.done(w.fay, finishSignIn, { signIn: (await begun(w, w.fay)).signIn, code: "c" });
-    const { signIn } = await w.done(w.fay, beginSignIn, {
-      for: { account: first.account },
-      password: PASSWORD,
-      told: [],
-    });
-    w.provider.gives = { gives: "token", token: "second", ends: null };
-    const again = await w.done(w.fay, finishSignIn, { signIn, code: "c" });
-    assert.equal(again.account, first.account);
-    assert.equal(w.sealed().length, 1);
-    await w.done(w.fay, switchAccount, { account: again.account, on: true });
-    const { hold } = value(await w.choose(w.fay, w.asked("fay")));
-    const presents = value(await w.seam.credential(await w.admit(w.fay), hold));
-    assert.equal(presents.by === "secret" && presents.secret.reveal(), "second");
-  },
 
   // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
   "the built-in AI needs nothing, and its account presents nothing": async (state) => {
     const w = await world(state);
     await w.account(w.fay, TEAM, { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD, SOUTHERN] });
     const { hold } = value(await w.choose(w.fay, w.asked("fay")));
-    assert.deepEqual(value(await w.seam.credential(await w.admit(w.fay), hold)), { by: "built_in" });
+    assert.deepEqual(value(await w.seam.credential(await w.admit(w.fay), hold)).presents, { by: "built_in" });
   },
 
   // canon:0aedg9 — You can disconnect at any time, here: your subscription, or your API key
@@ -403,7 +339,12 @@ export const Cases = casesObject({
     await w.used(ann, "ann");
     const { hold } = value(await w.choose(ann, w.asked("ann")));
     refusedWith(await w.act(w.fay, removeAccount, { account }), "account_absent");
-    assert.deepEqual(await w.done(ann, removeAccount, { account }), { account, keyGone: true });
+    assert.deepEqual(await w.done(ann, removeAccount, { account }), {
+      account,
+      gone: true,
+      // Taken out of the store, the key is still good with its provider.
+      atProvider: "may_stay",
+    });
     assert.equal(w.keys.size, 0);
     refusedWith(await w.seam.credential(await w.admit(ann), hold), "account_absent");
     refusedWith(await w.choose(ann, w.asked("ann")), "no_account");
@@ -422,7 +363,7 @@ export const Cases = casesObject({
     const w = await world(state);
     const { account } = await w.account(w.fay, TEAM);
     w.gateway.answers = false;
-    assert.equal((await w.done(w.fay, removeAccount, { account })).keyGone, false);
+    assert.equal((await w.done(w.fay, removeAccount, { account })).gone, false);
     await w.fire(HOUR);
     assert.equal(w.keys.size, 1);
     w.gateway.answers = true;
@@ -432,18 +373,17 @@ export const Cases = casesObject({
   },
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-  "a connecting cut short after its key was handed over leaves no key that nothing knows of": async (state) => {
+  "a connecting cut short after its key was entered leaves no key that nothing knows of": async (state) => {
     const cut = new Set<string>();
-    const kept = new Map<string, string>();
+    const kept = new Set<string>();
     const w = await world(state, {
       reach: {
         fetchList: null,
         keys: {
-          put: async (place, key) => {
-            kept.set(place, key);
+          form: async (place) => {
+            kept.add(place);
             if (cut.has("refuse")) return { ok: false, code: "key_store_unavailable" };
-            if (cut.has("put")) throw new Error("the instance stopped");
-            return { ok: true, value: true };
+            throw new Error("the instance stopped");
           },
           held: async (place) => kept.has(place),
           remove: async (place) => {
@@ -463,7 +403,6 @@ export const Cases = casesObject({
     assert.equal(kept.size, 0);
     assert.equal(w.alarm(), null);
     cut.delete("refuse");
-    cut.add("put");
     await assert.rejects(w.act(w.fay, connectAccount, args()));
     assert.equal(kept.size, 1);
     assert.ok(w.alarm() !== null);
@@ -500,7 +439,76 @@ export const Cases = casesObject({
       const { changes, next } = await w.look(ann, aiChanges, { of: owner, after: null, limit: 1 });
       assert.deepEqual([changes.map(({ by, what }) => [by, what]), next !== null], [[["ann", "switched"]], true]);
       const rest = await w.look(ann, aiChanges, { of: owner, after: next, limit: 500 });
-      assert.deepEqual([rest.changes.map(({ what }) => what), rest.next], [["connected"], null]);
+      assert.deepEqual([rest.changes.map(({ what }) => what), rest.next], [["key_entered", "connected"], null]);
       refusedWith(await w.act(w.fay, aiChanges, { of: TEAM, after: next, limit: 1 }), "arguments_malformed");
     },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "a key sent by a form whose place was given up is taken out of the store once the form lapsed": async (state) => {
+    const w = await world(state);
+    const connect = async () => {
+      const { account } = await w.done(w.fay, connectAccount, args());
+      return { account: account.account, place: account.keyDue as string };
+    };
+    const [one, two] = [await connect(), await connect()];
+    await w.done(w.fay, removeAccount, { account: one.account });
+    const again = { account: two.account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+    const { account: due } = await w.done(w.fay, reconnectAccount, again);
+    // Each of the first forms is still open in some browser, and is sent.
+    w.pass(9 * MINUTE);
+    for (const place of [one.place, two.place, due.keyDue as string]) w.keys.set(place, PLANTED);
+    w.pass(11 * MINUTE);
+    await w.fire();
+    assert.deepEqual([...w.keys.keys()], [due.keyDue]);
+    await w.done(w.fay, removeAccount, { account: two.account });
+    await w.fire(HOUR);
+    assert.ok(!(await w.fire(HOUR)).includes("ai-accounts-upkeep"));
+  },
+
+  // canon:0aedg9 — You can disconnect at any time, here: your subscription, or your API key
+  "removing an account whose key was entered and not confirmed says the key may still be good, and one with none entered that nothing is":
+    async (state) => {
+      const w = await world(state);
+      for (const [entered, answers, atProvider] of [
+        [false, true, "nothing"],
+        [true, true, "may_stay"],
+        // The store cannot say whether it has one.
+        [false, false, "may_stay"],
+      ] as const) {
+        const { account } = await w.done(w.fay, connectAccount, args());
+        if (entered) w.keys.set(account.keyDue as string, PLANTED);
+        w.gateway.answers = answers;
+        const gone = await w.done(w.fay, removeAccount, { account: account.account });
+        assert.deepEqual([gone.gone, gone.atProvider], [answers, atProvider]);
+      }
+    },
+
+  "connecting again refuses what connecting does, by the same codes, and leaves the account as it was": async (
+    state,
+  ) => {
+    const team = { name: "NORTH_ORG", provider: NORTH.provider, owner: { kind: "team" } } as const;
+    const w = await world(state, { reach: { federated: [team] } });
+    const { account } = await w.account(w.fay, TEAM);
+    const reconnect = (given: ConnectionGiven) =>
+      w.act(w.fay, reconnectAccount, { account, password: PASSWORD, given, limitsTold: LIMITS });
+    await w.done(w.fay, connectAccount, args({ owner: TEAM, given: { way: "federated", name: "NORTH_ORG" } }));
+    refusedWith(await reconnect({ way: "built_in" }), "way_not_offered");
+    refusedWith(
+      await reconnect({ way: "reference", reference: { store: "attic", name: "key" } }),
+      "reference_unreachable",
+    );
+    refusedWith(await reconnect({ way: "federated", name: "nobody's" }), "federation_absent");
+    refusedWith(await reconnect({ way: "federated", name: "NORTH_ORG" }), "federation_taken");
+    w.gateway.answers = false;
+    refusedWith(await reconnect({ way: "key" }), "key_store_unavailable");
+    assert.equal((await presents(w, account)).by, "gateway");
+  },
+
+  "a key waited for in a copy whose store was taken away since is refused as the store's to mend": async (state) => {
+    const w = await world(state);
+    const { account } = await w.done(w.fay, connectAccount, args());
+    const later = await world(state, { session: w.fay, reach: { keys: null } });
+    refusedWith(await later.act(w.fay, confirmKeyEntered, { account: account.account }), "key_store_unavailable");
+  },
 });
