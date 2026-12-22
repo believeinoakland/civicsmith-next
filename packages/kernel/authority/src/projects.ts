@@ -79,8 +79,9 @@ function create(
     const now = auth.now();
     exec(
       tx,
-      sql`INSERT INTO ${PROJECTS} (project, name, name_key, sight, active, forked_from, created_by, created_at)
-        VALUES (${project}, ${name}, ${nameKey(name)}, ${sight ?? "hidden"}, 1, ${forkedFrom}, ${member}, ${now})`,
+      sql`INSERT INTO ${PROJECTS} (project, name, name_key, sight, hidden_at, active, forked_from, created_by, created_at)
+        VALUES (${project}, ${name}, ${nameKey(name)}, ${sight ?? "hidden"}, ${sight === "discoverable" ? null : now}, 1,
+        ${forkedFrom}, ${member}, ${now})`,
     );
     exec(
       tx,
@@ -198,7 +199,12 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
         if (sight === "discoverable" && isCounselMatter(auth, project)) return refuse("counsel_matter_hidden");
         const by = standing.value.session.member.member;
         return auth.write(by, (tx) => {
-          exec(tx, sql`UPDATE ${PROJECTS} SET sight = ${sight} WHERE project = ${project}`);
+          const hiddenAt = sight === "hidden" ? auth.now() : null;
+          exec(
+            tx,
+            sql`UPDATE ${PROJECTS} SET sight = ${sight}, hidden_at = coalesce(${hiddenAt}, hidden_at)
+              WHERE project = ${project}`,
+          );
           recordHistory(auth, tx, project, { kind: "sight_set", by, sight, reason });
           if (sight === "hidden")
             exec(

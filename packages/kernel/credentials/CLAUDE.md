@@ -20,7 +20,7 @@ The class resolver ops registers (no credential to the stranger, a session to it
 
 Export classes: every table that holds a secret or a digest of one is never exported; `keys` and `runs`, which hold none, are exported to administrators only.
 
-Outside secrets kept sealed under the key the composition root gives `startCredentials`: a package declares its purposes, is bound once, and then keeps, lists, opens for one call and destroys its own secrets. With no key set, nothing is sealed or opened. The password confirmer answers whether the caller's session knows its member's password, for packages whose acts ask for it again.
+Outside secrets kept sealed under the key the composition root gives `startCredentials`: a package declares its purposes, is bound once, and then keeps, lists, opens for one call and destroys its own secrets, and in any call that may open one replaces it in place, so that a provider's sign-in token traded during a run is not lost. With no key set, nothing is sealed or opened. The password confirmer answers whether the caller's session knows its member's password, for packages whose acts ask for it again.
 
 ## Dependencies
 

@@ -114,13 +114,13 @@ export const ATTEMPTS = table("attempts", "never", ["attempt"], (t) => [
 ]);
 
 /** Outside secrets sealed for the packages that keep them: the owning package, its purpose, the member whose own each
- *  is (or `NULL` for the team's), what it is for, who kept it and when, and its nonce and encryption, both cleared when
- *  it is destroyed; then when, and by whom, or `NULL` where its member's deactivation destroyed it. `position` is the
- *  order kept. The key they are sealed under is never held here. */
+ *  is (or `NULL` for the team's), what it is for, who kept it and when, when it was last replaced and by whom, and its
+ *  nonce and encryption, both cleared when it is destroyed; then when, and by whom, or `NULL` where its member's
+ *  deactivation destroyed it. `position` is the order kept. The key they are sealed under is never held here. */
 export const SEALED_SECRETS = table("sealed_secrets", "never", ["secret"], (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, secret TEXT NOT NULL UNIQUE, owner TEXT NOT NULL,
     purpose TEXT NOT NULL, member TEXT, subject TEXT NOT NULL, kept_by TEXT NOT NULL, kept_at TEXT NOT NULL,
-    nonce TEXT, sealed TEXT, destroyed_at TEXT, destroyed_by TEXT)`,
+    replaced_at TEXT, replaced_by TEXT, nonce TEXT, sealed TEXT, destroyed_at TEXT, destroyed_by TEXT)`,
   sql`CREATE INDEX ${t}_by_owner ON ${t} (owner, position)`,
   sql`CREATE INDEX ${t}_by_member ON ${t} (member, destroyed_at)`,
 ]);

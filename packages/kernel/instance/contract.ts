@@ -1,5 +1,5 @@
 // The contract of `kernel/instance`: which team this instance is, which jurisdiction profiles it uses, the team's own
-// time zone and fiscal year, and what it reports about itself. Its tables live in the head. Installing the first
+// time zone and fiscal year, who the team says it is, and what the instance reports about itself. Its tables live in the head. Installing the first
 // administrator and arming the alarm are the owners' own install acts; this package installs only its own choices.
 
 import type { ProfileId } from "@civicsmith/found-jurisdictions";
@@ -8,8 +8,16 @@ import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@c
 import type { HeadScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
 import { INSTANCE_PACKAGE as INSTANCE_PACKAGEImpl } from "./src/declaration.ts";
 import {
+  OWN_KIND_MAX as OWN_KIND_MAXImpl,
+  TEAM_FOCUS_MAX as TEAM_FOCUS_MAXImpl,
+  TEAM_FOCUSES_MAX as TEAM_FOCUSES_MAXImpl,
+  TEAM_KINDS as TEAM_KINDSImpl,
+  TEAM_PURPOSE_MAX as TEAM_PURPOSE_MAXImpl,
+} from "./src/description.ts";
+import {
   installInstance as installInstanceImpl,
   startInstance as startInstanceImpl,
+  teamDescriptionReader as teamDescriptionReaderImpl,
   teamFiscalYearReader as teamFiscalYearReaderImpl,
   teamReader as teamReaderImpl,
 } from "./src/instance.ts";
@@ -19,8 +27,10 @@ import {
   producingTeam as producingTeamImpl,
   profiles as profilesImpl,
   recordTeam as recordTeamImpl,
+  setTeamDescription as setTeamDescriptionImpl,
   setTeamFiscalYear as setTeamFiscalYearImpl,
   setTeamZone as setTeamZoneImpl,
+  teamDescription as teamDescriptionImpl,
   teamFiscalYear as teamFiscalYearImpl,
   teamZone as teamZoneImpl,
 } from "./src/ops.ts";
@@ -228,6 +238,106 @@ export type TeamFiscalYearReader = () => StatedFiscalYear | null;
  *  `substrate/money` at its start. A statement recorded after startup is read from the next call on. */
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
 export const teamFiscalYearReader: (root: InstanceRoot) => TeamFiscalYearReader = teamFiscalYearReaderImpl;
+
+// ---- who the team is ----
+
+/** The kinds of team offered to choose from; a team may choose several, or describe a kind of its own beside them. */
+// canon:tb8wcx — Kinds of team
+// canon:v74v0c — An administrator chooses the kind of team it is
+export type TeamKind = "professional" | "issue_specific" | "community" | "catch_all";
+
+/** The kinds of team offered, a closed list, in the order offered. */
+// canon:tb8wcx — Kinds of team
+export const TEAM_KINDS: readonly TeamKind[] = TEAM_KINDSImpl;
+
+/** Only the team's own see it: every caller but one with no credential. */
+export type SeenByMembers = "members";
+/** The public may see it too. */
+export type SeenByPublic = "public";
+
+/** Who the team says it is: the kinds it chose; a kind it describes itself, or `null`; what it focuses on, each an
+ *  issue, a place, an office or an agency it watches; why it exists, or `null`; and who may see it. The texts are the
+ *  team's own words, kept as written. It says at least one of these. It limits nothing a member can do. */
+// canon:v74v0c — An administrator chooses the kind of team it is
+// canon:sc094c — An administrator names what it focuses on: issues, places, offices or agencies it watches
+// canon:58segb — An administrator writes in the team's own words why it exists, as long or short as it likes
+// canon:8b7npp — An administrator chooses who sees it: members only (the default) or also the public page and the network directory
+export type TeamDescription = {
+  readonly kinds: readonly TeamKind[];
+  readonly ownKind: string | null;
+  readonly focus: readonly string[];
+  readonly purpose: string | null;
+  readonly seenBy: SeenByMembers | SeenByPublic;
+};
+
+/** The longest kind a team describes itself, in characters (Unicode code points), as the bounds below are. */
+export const OWN_KIND_MAX: 120 = OWN_KIND_MAXImpl;
+/** The most things a team says it focuses on. */
+export const TEAM_FOCUSES_MAX: 100 = TEAM_FOCUSES_MAXImpl;
+/** The longest one of them, in characters. */
+export const TEAM_FOCUS_MAX: 200 = TEAM_FOCUS_MAXImpl;
+/** The longest account of why a team exists, in characters: more than anyone is expected to write, and what one row
+ *  holds with room to spare. */
+// canon:58segb — An administrator writes in the team's own words why it exists, as long or short as it likes
+export const TEAM_PURPOSE_MAX: 100_000 = TEAM_PURPOSE_MAXImpl;
+
+/** Takes nothing, and answers who the team says it is, or `null` while it says nothing. Every class may ask; a caller
+ *  with no credential is answered only what the team lets the public see, and `null` for the rest as for nothing said. */
+// canon:3yw02d — What kind of team it is, its focus and why it exists are public only if the team chooses, after a warning
+export const teamDescription: Op<
+  Record<never, never>,
+  { readonly description: TeamDescription | null },
+  never,
+  "look"
+> = teamDescriptionImpl;
+
+/** A kind named is not one offered, or is named twice. */
+export type TeamKindUnknown = "team_kind_unknown";
+/** A text is blank, holds half of a surrogate pair, or names a focus twice. */
+export type TeamTextMalformed = "team_text_malformed";
+/** A text is longer than its bound, or more things are named than a team may focus on. */
+export type TeamTextOver = "team_text_over";
+/** The public is to see the description, and whoever sets it was not warned that those the team examines will. */
+// canon:3yw02d — What kind of team it is, its focus and why it exists are public only if the team chooses, after a warning
+export type PublicUnwarned = "public_unwarned";
+
+/** A description as given. `seenBy` left out is the members alone. `warned` says that the member was shown, before this
+ *  act, the warning that those the team examines will see the description; it is asked whenever the public is to see it,
+ *  an edit of a public one included, and is not kept. */
+// canon:3yw02d — What kind of team it is, its focus and why it exists are public only if the team chooses, after a warning
+// canon:8b7npp — An administrator chooses who sees it: members only (the default) or also the public page and the network directory
+export type GivenDescription = {
+  readonly kinds: readonly string[];
+  readonly ownKind: string | null;
+  readonly focus: readonly string[];
+  readonly purpose: string | null;
+  readonly seenBy?: SeenByMembers | SeenByPublic;
+  readonly warned?: boolean;
+};
+
+/** Takes who the team is, or `null` to say nothing any longer, and records it whole as the caller's act, in place of
+ *  what was said before, every earlier one kept. One that names no kind, no focus and no purpose says nothing, and is
+ *  recorded and answered as `null`. Never required. Admitted to an administrator's session alone. What is given is
+ *  checked after the caller is found to administer, so a caller refused as not administering learns nothing of it. */
+// canon:xdg7jf — The team says who it is and why
+// canon:n304vg — An administrator changes any of it at any time
+// canon:3yw02d — What kind of team it is, its focus and why it exists are public only if the team chooses, after a warning
+export const setTeamDescription: Op<
+  { readonly description: GivenDescription | null },
+  { readonly description: TeamDescription | null },
+  ArgumentsMalformed | NotAnAdministrator | TeamKindUnknown | TeamTextMalformed | TeamTextOver | PublicUnwarned,
+  "authored"
+> = setTeamDescriptionImpl;
+
+/** Reads who the team says it is, answering `null` while it says nothing; read afresh at every call, never kept. It
+ *  judges no caller: whoever holds it shows a caller with no credential only a description the public may see. */
+// canon:r225dx — The team's self-description may open a new bias set but proposes no statement
+export type TeamDescriptionReader = () => TeamDescription | null;
+
+/** Takes instance's hold, and returns the reader of who the team says it is, for the packages the composition root gives
+ *  it to: the declared bias, which a new set may open from. */
+// canon:r225dx — The team's self-description may open a new bias set but proposes no statement
+export const teamDescriptionReader: (root: InstanceRoot) => TeamDescriptionReader = teamDescriptionReaderImpl;
 
 // ---- what it is ----
 

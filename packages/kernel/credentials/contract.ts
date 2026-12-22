@@ -62,6 +62,7 @@ import {
   keepSecret as keepSecretImpl,
   openSecret as openSecretImpl,
   parseSealedSecretId as parseSealedSecretIdImpl,
+  replaceSecret as replaceSecretImpl,
   sealedSecrets as sealedSecretsImpl,
 } from "./src/sealed.ts";
 import {
@@ -642,8 +643,8 @@ export const declareSecretPurpose: (
   opensFor: readonly CallerClass[],
 ) => Outcome<SecretPurpose, SecretPurposeMalformed> = declareSecretPurposeImpl;
 
-/** A package's hold on the sealed secrets: through it the package keeps, lists, opens and destroys the secrets of its
- *  own purposes, and reaches no other package's. Held by that package alone. */
+/** A package's hold on the sealed secrets: through it the package keeps, lists, opens, replaces and destroys the
+ *  secrets of its own purposes, and reaches no other package's. Held by that package alone. */
 export type SecretsHold = Branded<object, "SecretsHold">;
 
 /** A package of that name is already bound to the sealed secrets. */
@@ -676,8 +677,9 @@ export const parseSealedSecretId: (value: unknown) => Outcome<SealedSecretId, Se
 
 /** A sealed secret as it is listed, never the secret, any part of it, its length or its digest: its id; its purpose's
  *  name; the member whose own it is, or `null` for the team's; what it is for, as its owner states it (a source's
- *  host, a tool's name); who kept it and when; and when it was destroyed and by whom, both `null` while it is held, and
- *  the second `null` too where no one's act but its member's deactivation destroyed it. */
+ *  host, a tool's name); who kept it and when; when it was last replaced and in whose call, both `null` where it never
+ *  was; and when it was destroyed and by whom, both `null` while it is held, and the second `null` too where no one's act
+ *  but its member's deactivation destroyed it. */
 // canon:xx89t3 — Every authored act is attributed
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export type SealedSecret = {
@@ -687,6 +689,8 @@ export type SealedSecret = {
   readonly subject: string;
   readonly keptBy: Actor;
   readonly kept: Instant;
+  readonly replaced: Instant | null;
+  readonly replacedBy: Actor | null;
   readonly destroyed: Instant | null;
   readonly destroyedBy: Actor | null;
 };
@@ -712,8 +716,8 @@ export type SecretToKeep = {
 
 /** Takes a package's hold, the call's context and a secret of one of its purposes, and keeps it encrypted, answering
  *  its entry, never the secret. A member's own is kept only in that member's session; who may keep one of the team's
- *  its owner judges. What an entry states is fixed: a change is a destruction and a new keeping. It commits by itself,
- *  so it is not called inside a transaction. */
+ *  its owner judges. Whose an entry is, its purpose and its subject are fixed: another is a destruction and a new
+ *  keeping. It commits by itself, so it is not called inside a transaction. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
 export const keepSecret: (
@@ -764,6 +768,37 @@ export const openSecret: (
     SecretAbsent | SecretClassRefused | SecretNotCallers | SecretDestroyed | SealKeyMissing | SecretUnreadable
   >
 > = openSecretImpl;
+
+/** The secret was replaced since it was opened. What replaced it stands: open it again. */
+export type SecretReplaced = "secret_replaced";
+
+/** Takes a package's hold, the call's context, a secret `openSecret` opened and the one that takes its place, and keeps
+ *  the new one encrypted under the same id, purpose, member and subject, answering the entry, never the secret; nothing
+ *  of the old one is kept. It is for a secret its other end trades for the next, as a provider's sign-in token is while
+ *  a member's work goes on, and is allowed exactly where the secret may be opened, so an assistant's call or the
+ *  scheduler's may replace a member's own, which `keepSecret` leaves to that member's session. Of two calls that opened
+ *  the same one, the first to replace it stands and the other is refused, so a token already traded never overwrites the
+ *  one that followed it. A secret `openSecret` did not open is a defect: it throws. It commits by itself, so it is not
+ *  called inside a transaction. */
+// canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+// canon:xx89t3 — Every authored act is attributed
+export const replaceSecret: (
+  hold: SecretsHold,
+  ctx: CallContext,
+  opened: OpenedSecret,
+  replacement: unknown,
+) => Promise<
+  Outcome<
+    SealedSecret,
+    | SecretAbsent
+    | SecretClassRefused
+    | SecretNotCallers
+    | SecretDestroyed
+    | SecretReplaced
+    | SecretMalformed
+    | SealKeyMissing
+  >
+> = replaceSecretImpl;
 
 /** Takes a package's hold, the call's context and a secret's id, and destroys what is held of the secret, keeping its
  *  entry; one destroyed already is answered as it stands. It needs no key. Who may destroy it its owner judges. It

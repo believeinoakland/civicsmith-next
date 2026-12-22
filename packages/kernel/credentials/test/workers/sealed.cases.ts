@@ -16,6 +16,7 @@ import {
   liveToken,
   openSecret,
   parseSealedSecretId,
+  replaceSecret,
   revokeAiCredential,
   type SealedSecretId,
   type SecretPurpose,
@@ -84,6 +85,8 @@ export const Cases = casesObject({
         subject: "records.example.gov",
         keptBy: "ann",
         kept: new Date(w.clock.now()).toISOString(),
+        replaced: null,
+        replacedBy: null,
         destroyed: null,
         destroyedBy: null,
       },
@@ -319,6 +322,97 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+  // canon:xx89t3 — Every authored act is attributed
+  "a member's own secret is replaced in their assistant's call or the scheduler's, and stays theirs under the same id":
+    async (state) => {
+      const { w, fay, ann, hold, tool } = await kept(state);
+      const given = { purpose: tool, member: actor("ann"), subject: "provider.example", secret: "token one" };
+      const own = value(await keepSecret(hold, await w.admit(ann), given));
+      const run = await w.admit((await w.assistant(ann)).bearer);
+      const clock = await w.admit(w.started.scheduler);
+      const before = held(w, own.id);
+      w.clock.advance(1000);
+      const once = value(await replaceSecret(hold, run, value(await openSecret(hold, run, own.id)), "token two"));
+      assert.deepEqual(once, { ...own, replaced: new Date(w.clock.now()).toISOString(), replacedBy: run.caller });
+      assert.notEqual(held(w, own.id)?.nonce, before?.nonce);
+      assert.equal(await revealed(w, hold, ann, own.id), "token two");
+      w.clock.advance(1000);
+      const twice = value(
+        await replaceSecret(hold, clock, value(await openSecret(hold, clock, own.id)), "token three"),
+      );
+      assert.equal(twice.replacedBy, clock.caller);
+      assert.deepEqual(
+        sealedSecrets(hold).find((each) => each.id === own.id),
+        twice,
+      );
+      assert.equal(await revealed(w, hold, ann, own.id), "token three");
+      refusedWith(await openSecret(hold, await w.admit(fay), own.id), "secret_not_callers");
+      const rows = wholeObject(state);
+      for (const token of ["token one", "token two", "token three"])
+        for (const form of [token, hexOf(token)]) assert.ok(!rows.includes(form), `no row holds ${form}`);
+      assert.ok(!rows.includes(String(before?.sealed)), "nothing is kept of the one replaced");
+    },
+
+  // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+  "a secret is replaced only by the package and in the calls that may open it": async (state) => {
+    const { w, fay, ann, hold, entry } = await kept(state);
+    const other = keeper(w, SAFETY);
+    const ctx = await w.admit(ann);
+    const opened = value(await openSecret(hold, ctx, entry.id));
+    refusedWith(await replaceSecret(other.hold, ctx, opened, "next"), "secret_absent");
+    refusedWith(await replaceSecret(hold, await w.admit(fay), opened, "next"), "secret_not_callers");
+    refusedWith(await replaceSecret(hold, await w.admit(w.started.scheduler), opened, "next"), "secret_class_refused");
+    for (const secret of [undefined, 7, "", "\ud800", "s".repeat(16_385)])
+      refusedWith(await replaceSecret(hold, ctx, opened, secret), "secret_malformed");
+    const keyless = keeper(restarted(w, undefined)).hold;
+    refusedWith(await replaceSecret(keyless, ctx, opened, "next"), "seal_key_missing");
+    await assert.rejects(replaceSecret(hold, ctx, { reveal: () => SECRET }, "next"), TypeError);
+    assert.deepEqual(sealedSecrets(hold), [entry]);
+    value(destroySecret(hold, ctx, entry.id));
+    refusedWith(await replaceSecret(hold, ctx, opened, "next"), "secret_destroyed");
+    assert.deepEqual(held(w, entry.id), { nonce: null, sealed: null });
+  },
+
+  "of two calls that opened one secret the first to replace it stands, and the other is told": async (state) => {
+    const { w, ann, hold, entry } = await kept(state);
+    const ctx = await w.admit(ann);
+    const run = await w.admit((await w.assistant(ann)).bearer);
+    const [one, two] = [value(await openSecret(hold, ctx, entry.id)), value(await openSecret(hold, run, entry.id))];
+    // Both begin before either has written.
+    const outcomes = await Promise.all([replaceSecret(hold, ctx, one, "one"), replaceSecret(hold, run, two, "two")]);
+    const stands = outcomes.map((outcome) => outcome.ok);
+    assert.deepEqual([...stands].sort(), [false, true]);
+    for (const outcome of outcomes) if (!outcome.ok) refusedWith(outcome, "secret_replaced");
+    assert.equal(await revealed(w, hold, ann, entry.id), stands[0] ? "one" : "two");
+    refusedWith(await replaceSecret(hold, ctx, one, "late"), "secret_replaced", "though the clock has not moved");
+    value(await replaceSecret(hold, ctx, value(await openSecret(hold, ctx, entry.id)), "opened again"));
+    assert.equal(await revealed(w, hold, ann, entry.id), "opened again");
+  },
+
+  // canon:szpcqh — A member is never deleted
+  "a secret destroyed, or whose caller's session ended, while it is being replaced stays as that left it": async (
+    state,
+  ) => {
+    const { w, ann, hold, login, entry } = await kept(state);
+    const given = { purpose: login, member: actor("ann"), subject: "x", secret: SECRET };
+    const ctx = await w.admit(ann);
+    const other = value(await keepSecret(hold, ctx, given));
+    const [first, second] = [
+      value(await openSecret(hold, ctx, entry.id)),
+      value(await openSecret(hold, ctx, other.id)),
+    ];
+    const replacing = replaceSecret(hold, ctx, first, "next");
+    value(destroySecret(hold, ctx, entry.id));
+    refusedWith(await replacing, "secret_destroyed");
+    assert.deepEqual(held(w, entry.id), { nonce: null, sealed: null });
+    const before = held(w, other.id);
+    const ending = replaceSecret(hold, ctx, second, "next");
+    tamper(w.own, sql`UPDATE ${SESSIONS} SET ended_at = ${entry.kept} WHERE member = 'ann'`);
+    refusedWith(await ending, "secret_not_callers");
+    assert.deepEqual(held(w, other.id), before);
+  },
+
   "with no live key set nothing is sealed or opened, while listing and destroying go on": async (state) => {
     const { w, ann, entry } = await kept(state);
     const ctx = await w.admit(ann);
@@ -382,6 +476,7 @@ export const Cases = casesObject({
       purpose: (name: string) => sql`UPDATE ${SEALED_SECRETS} SET purpose = ${name} WHERE secret = ${id}`,
       keptBy: (name: string) => sql`UPDATE ${SEALED_SECRETS} SET kept_by = ${name} WHERE secret = ${id}`,
       kept: (at: string) => sql`UPDATE ${SEALED_SECRETS} SET kept_at = ${at} WHERE secret = ${id}`,
+      replacedBy: (name: string | null) => sql`UPDATE ${SEALED_SECRETS} SET replaced_by = ${name} WHERE secret = ${id}`,
     });
     const row = at(entry.id);
     await whole(row.sealed(flipped), row.sealed(sealed));
@@ -389,6 +484,7 @@ export const Cases = casesObject({
     await whole(row.subject("evil.example"), row.subject(entry.subject));
     await whole(row.purpose("tool_key"), row.purpose("source_login"));
     await whole(row.keptBy("fay"), row.keptBy("ann"));
+    await whole(row.replacedBy("fay"), row.replacedBy(null));
     await whole(row.kept("2026-12-21T09:29:59.000Z"), row.kept(entry.kept));
   },
 

@@ -9,8 +9,10 @@ import {
   producingTeam,
   profiles,
   recordTeam,
+  setTeamDescription,
   setTeamFiscalYear,
   setTeamZone,
+  teamDescription,
   teamFiscalYear,
   teamZone,
 } from "../contract.ts";
@@ -36,8 +38,13 @@ test("every table keeps each earlier value and is never cleared by purge", () =>
 });
 
 // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
-test("the producing team, the team's zone and its fiscal year are looks every class may ask", () => {
-  for (const description of [describeOp(producingTeam), describeOp(teamZone), describeOp(teamFiscalYear)]) {
+test("the producing team, the team's zone, its fiscal year and who it says it is are looks every class may ask", () => {
+  for (const description of [
+    describeOp(producingTeam),
+    describeOp(teamZone),
+    describeOp(teamFiscalYear),
+    describeOp(teamDescription),
+  ]) {
     assert.equal(description.nature, "look", description.name);
     assert.deepEqual(sorted(description.classes), EVERY_CLASS, description.name);
   }
@@ -55,12 +62,13 @@ test("the profiles and the report are looks every class but the stranger's may a
 });
 
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
-test("recording the team, choosing profiles, and setting the zone or the fiscal year are authored acts of a signed-in session alone", () => {
+test("recording the team, choosing profiles, and setting the zone, the fiscal year or who the team is are authored acts of a signed-in session alone", () => {
   for (const description of [
     describeOp(recordTeam),
     describeOp(chooseProfiles),
     describeOp(setTeamZone),
     describeOp(setTeamFiscalYear),
+    describeOp(setTeamDescription),
   ]) {
     assert.equal(description.nature, "authored", description.name);
     assert.deepEqual(description.classes, ["interface"], description.name);
@@ -80,7 +88,12 @@ test("recording the team, internal and with no way back, is published at the ter
 });
 
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-test("choosing profiles and setting the zone or the fiscal year, whose rungs no entry assigns, are published as reasoned", () => {
-  for (const description of [describeOp(chooseProfiles), describeOp(setTeamZone), describeOp(setTeamFiscalYear)])
+test("choosing profiles and setting the zone, the fiscal year or who the team is, whose rungs no entry assigns, are published as reasoned", () => {
+  for (const description of [
+    describeOp(chooseProfiles),
+    describeOp(setTeamZone),
+    describeOp(setTeamFiscalYear),
+    describeOp(setTeamDescription),
+  ])
     assert.equal(description.weight?.rung, "reasoned", description.name);
 });

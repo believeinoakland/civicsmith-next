@@ -22,7 +22,7 @@ export const INSTANCE_NAME: PackageName = settled(parsePackageName("@civicsmith/
 
 /** The version every write of this package names. Raised with every change to what the package writes. */
 // canon:m86wyg — A write names the version of the component that produced it
-export const INSTANCE_VERSION = "1.1.0";
+export const INSTANCE_VERSION = "1.2.0";
 
 // The one slot the producing team is written to. The op refuses a second team; the slot's key refuses, besides, any
 // row that differs from the one held.
@@ -109,11 +109,32 @@ export const FISCAL_YEARS_TABLE: TableDeclaration = settled(
   "the team fiscal years' table",
 );
 
+// Each description the team gave of itself, as JSON text of it whole, numbered from 1; a row with none withdraws what was
+// said before.
+// canon:n304vg — An administrator changes any of it at any time
+export const DESCRIPTIONS_TABLE: TableDeclaration = settled(
+  declareTable({
+    name: "team_descriptions",
+    mode: "append-only",
+    key: ["step"],
+    purge: "exempt",
+    exportClass: "exported",
+    bundleColumn: null,
+    migrations: [
+      {
+        step: 1,
+        statements: (t) => [sql`CREATE TABLE ${t} (step INTEGER NOT NULL, description TEXT, by TEXT NOT NULL)`],
+      },
+    ],
+  }),
+  "the team descriptions' table",
+);
+
 /** What instance declares to the store and to ops. It mints no id and reads no other package's tables or ops. */
 export const INSTANCE_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   name: INSTANCE_NAME,
   scope: "head",
-  tables: Object.freeze([TEAM_TABLE, PROFILES_TABLE, ZONES_TABLE, FISCAL_YEARS_TABLE]),
+  tables: Object.freeze([TEAM_TABLE, PROFILES_TABLE, ZONES_TABLE, FISCAL_YEARS_TABLE, DESCRIPTIONS_TABLE]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([]),
 });

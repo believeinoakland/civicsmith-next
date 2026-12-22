@@ -1,22 +1,27 @@
 // The readers authority gives other packages, in workerd: the project fence, a project's owners, the caller's position,
-// every project for the scheduler, who keeps custody, and whether the caller is the founder.
+// every project for the scheduler, who keeps custody, whether the caller is the founder, whether a member is active or has
+// joined a project, and whether a project is hidden.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  activeMemberReader,
   agreeOwner,
   custodyReader,
   deactivateMember,
   deactivateProject,
   endorseAdministrator,
   founderReader,
+  hiddenReader,
   inviteToProject,
+  joinedReader,
   type ProjectId,
   positionReader,
   projectFence,
   projectLister,
   projectReader,
   type Remark,
+  reactivateMember,
   removeParticipant,
   setProjectSight,
   stepDown,
@@ -189,4 +194,60 @@ export const Cases = casesObject({
     await w.done("session:gus", deactivateMember, { member: actor("fay"), reason: null });
     assert.equal(founder(fay), false);
   },
+
+  // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+  "a member is active until deactivated and again once back, and a handle nobody holds is never active": async (
+    state,
+  ) => {
+    const { w } = await team(state);
+    const active = activeMemberReader(w.root);
+    assert.deepEqual([active(actor("bea")), active(actor("nobody"))], [true, false]);
+    await w.done("session:fay", deactivateMember, { member: actor("bea"), reason: null });
+    assert.equal(active(actor("bea")), false);
+    await w.done("session:fay", reactivateMember, { member: actor("bea") });
+    assert.equal(active(actor("bea")), true);
+  },
+
+  // canon:xchknf — A member's position in a project
+  "a member has joined a project as its owner or participant while active, never by an invitation or by custody":
+    async (state) => {
+      const { w, hidden, open } = await team(state);
+      const joined = joinedReader(w.root);
+      const who = (project: Id<string>) =>
+        ["fay", "ann", "bea", "cal", "nobody"].filter((name) => joined(project, actor(name)));
+      assert.deepEqual(who(hidden), ["ann", "bea"]);
+      assert.deepEqual(who(open), ["ann"]);
+      assert.deepEqual(who(NOWHERE), []);
+      await w.done("session:fay", deactivateMember, { member: actor("bea"), reason: null });
+      assert.deepEqual(who(hidden), ["ann"]);
+      await w.done("session:fay", reactivateMember, { member: actor("bea") });
+      await w.done("session:ann", removeParticipant, { project: hidden, member: actor("bea"), comment: null });
+      assert.deepEqual(who(hidden), ["ann"]);
+    },
+
+  // canon:6c8cbn — A project is discoverable or hidden, and nothing else
+  // canon:fywx56 — With no setting, a project is hidden
+  "a project says when it was last made hidden, by its creation or a setting, and still does once discoverable again":
+    async (state) => {
+      const { w, hidden, open } = await team(state);
+      const hiding = hiddenReader(w.root);
+      const now = () => new Date(w.clock.now()).toISOString();
+      const created = now();
+      const set = async (project: ProjectId, sight: "hidden" | "discoverable") => {
+        w.clock.advance(1000);
+        await w.done("session:ann", setProjectSight, { project, sight, reason: null });
+        return now();
+      };
+      assert.deepEqual(hiding(hidden), { hidden: true, lastHidden: created });
+      assert.deepEqual(hiding(open), { hidden: false, lastHidden: null });
+      await set(hidden, "discoverable");
+      assert.deepEqual(hiding(hidden), { hidden: false, lastHidden: created });
+      const once = await set(open, "hidden");
+      assert.deepEqual(hiding(open), { hidden: true, lastHidden: once });
+      await set(open, "discoverable");
+      assert.deepEqual(hiding(open), { hidden: false, lastHidden: once });
+      const again = await set(open, "hidden");
+      assert.deepEqual(hiding(open), { hidden: true, lastHidden: again });
+      assert.equal(hiding(NOWHERE), null);
+    },
 });
