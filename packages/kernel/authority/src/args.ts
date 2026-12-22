@@ -9,6 +9,7 @@ import { PROJECT_ID } from "./tables.ts";
 import {
   coverOf,
   fieldsOf,
+  kindsOf,
   labelOf,
   optionalRemark,
   parseHandle,
@@ -16,6 +17,7 @@ import {
   projectNameOf,
   remarkOf,
   sightOf,
+  stakeOf,
   workingOf,
 } from "./values.ts";
 
@@ -76,11 +78,19 @@ export function memberAndCapabilities(input: unknown): Outcome<ArgsOf<typeof C.s
   return member === null || capabilities === null ? malformed() : accept({ member, capabilities });
 }
 
-export function memberAndReason(input: unknown): Outcome<ArgsOf<typeof C.deactivateMember>, Malformed> {
+export function deactivationArgs(
+  input: unknown,
+): Outcome<
+  { readonly member: Actor; readonly reason: C.Remark | null; readonly seen: C.PausesSeen | null },
+  Malformed
+> {
   const field = fieldsOf(input);
   const member = memberOf(field?.("member"));
   const reason = optionalRemark(field?.("reason"));
-  return member === null || reason === null ? malformed() : accept({ member, reason: reason.remark });
+  const seen = field?.("seen") ?? null;
+  return member === null || reason === null || (seen !== null && typeof seen !== "string")
+    ? malformed()
+    : accept({ member, reason: reason.remark, seen: seen as C.PausesSeen | null });
 }
 
 export function labelArg(input: unknown): Outcome<ArgsOf<typeof C.declareExpertise>, Malformed> {
@@ -223,6 +233,32 @@ export function projectAndReason(input: unknown): Outcome<ArgsOf<typeof C.deacti
   const project = projectOf(field?.("project"));
   const reason = optionalRemark(field?.("reason"));
   return project === null || reason === null ? malformed() : accept({ project, reason: reason.remark });
+}
+
+export function counselArgs(input: unknown): Outcome<ArgsOf<typeof C.setCounselMatter>, Malformed> {
+  const field = fieldsOf(input);
+  const project = projectOf(field?.("project"));
+  const counselMatter = field?.("counselMatter");
+  const reason = remarkOf(field?.("reason"));
+  return project === null || typeof counselMatter !== "boolean" || reason === null
+    ? malformed()
+    : accept({ project, counselMatter, reason });
+}
+
+export function kindsArgs(input: unknown): Outcome<ArgsOf<typeof C.declareKindsOfWork>, Malformed> {
+  const field = fieldsOf(input);
+  const project = projectOf(field?.("project"));
+  const kinds = kindsOf(field?.("kinds"));
+  return project === null || kinds === null ? malformed() : accept({ project, kinds });
+}
+
+// A stake left out is malformed, never read as clearing the one declared.
+export function stakeArgs(input: unknown): Outcome<ArgsOf<typeof C.declareStake>, Malformed> {
+  const field = fieldsOf(input);
+  const project = projectOf(field?.("project"));
+  const given = field?.("stake");
+  const stake = stakeOf(given);
+  return project === null || (stake === null && given !== null) ? malformed() : accept({ project, stake });
 }
 
 export function projectAndMember(input: unknown): Outcome<ArgsOf<typeof C.inviteToProject>, Malformed> {

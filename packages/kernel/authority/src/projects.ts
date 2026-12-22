@@ -17,6 +17,7 @@ import * as args from "./args.ts";
 import { type Authority, add, exec } from "./authority.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
+import { isCounselMatter, markCounsel } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { inFull, participantsOf, projectRow, type Seen, seenBy, standingOf } from "./seen.ts";
 import { HISTORY, PARTICIPANTS, PROJECT_ID, PROJECTS, REQUESTS } from "./tables.ts";
@@ -56,7 +57,7 @@ export function recordHistory(
 }
 
 /** Creates a project with the member its sole first owner, hidden when no setting is given; a fork names its original,
- *  which no read discloses. */
+ *  which no read discloses, and is a counsel matter where the original is one. */
 // canon:fp47h3 — The creator of a project is its sole first owner
 // canon:fywx56 — With no setting, a project is hidden
 // canon:dcw5xt — An id carries no count and is never issued again
@@ -86,6 +87,8 @@ function create(
         VALUES (${project}, ${member}, 'joined', 1, ${now}, ${now})`,
     );
     if (sight !== null) recordHistory(auth, tx, project, { kind: "sight_set", by: member, sight, reason: null });
+    // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+    if (forkedFrom !== null && isCounselMatter(auth, forkedFrom)) markCounsel(auth, tx, project, true, member, null);
     return accept({ project });
   });
 }
@@ -169,6 +172,7 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
       (ctx, { project, name, sight }) => {
         const standing = fork.judge(ctx, project);
         if (!standing.ok) return standing;
+        if (sight === "discoverable" && isCounselMatter(auth, project)) return refuse("counsel_matter_hidden");
         if (nameHeld(auth, name)) return refuse("name_taken");
         return create(auth, standing.value.session.member.member, name, sight, project);
       },
@@ -183,6 +187,8 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
       (ctx, { project, sight, reason }) => {
         const standing = owner.judge(ctx, project);
         if (!standing.ok) return standing;
+        // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+        if (sight === "discoverable" && isCounselMatter(auth, project)) return refuse("counsel_matter_hidden");
         const by = standing.value.session.member.member;
         return auth.write(by, (tx) => {
           exec(tx, sql`UPDATE ${PROJECTS} SET sight = ${sight} WHERE project = ${project}`);

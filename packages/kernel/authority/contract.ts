@@ -76,6 +76,7 @@ import {
   withdrawRequest as withdrawRequestImpl,
   withdrawWebsiteKey as withdrawWebsiteKeyImpl,
 } from "./src/handles.ts";
+import { registerPauseReader as registerPauseReaderImpl } from "./src/pauses.ts";
 import {
   counselMatterReader as counselMatterReaderImpl,
   custodyReader as custodyReaderImpl,
@@ -90,7 +91,6 @@ import {
   installClaim as installClaimImpl,
   registerKeepAway as registerKeepAwayImpl,
   registerMemberSecrets as registerMemberSecretsImpl,
-  registerPauseReader as registerPauseReaderImpl,
   startAuthority as startAuthorityImpl,
 } from "./src/start.ts";
 import {
@@ -1164,13 +1164,7 @@ export type ProjectDiscoverable = "project_discoverable";
 export const setCounselMatter: Op<
   { readonly project: ProjectId; readonly counselMatter: boolean; readonly reason: Remark },
   { readonly project: ProjectId; readonly counselMatter: boolean },
-  | ArgumentsMalformed
-  | NotASession
-  | ProjectAbsent
-  | NotAParticipant
-  | NotJoined
-  | ProjectDiscoverable
-  | MarkUnchanged,
+  ArgumentsMalformed | NotASession | ProjectAbsent | NotAParticipant | NotJoined | ProjectDiscoverable | MarkUnchanged,
   "authored"
 > = setCounselMatterImpl;
 
@@ -1203,13 +1197,7 @@ export type Stake = Branded<string, "Stake">;
 export const declareStake: Op<
   { readonly project: ProjectId; readonly stake: Stake | null },
   { readonly project: ProjectId; readonly stake: Stake | null },
-  | ArgumentsMalformed
-  | NotASession
-  | CapabilityMissing
-  | ProjectAbsent
-  | NotAParticipant
-  | NotJoined
-  | MarkUnchanged,
+  ArgumentsMalformed | NotASession | CapabilityMissing | ProjectAbsent | NotAParticipant | NotJoined | MarkUnchanged,
   "authored"
 > = declareStakeImpl;
 

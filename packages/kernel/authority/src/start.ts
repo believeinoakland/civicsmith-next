@@ -18,6 +18,7 @@ import type {
 import { provideAdministrators } from "./administrators.ts";
 import { Authority } from "./authority.ts";
 import { provideDoors } from "./doors.ts";
+import { provideMarks } from "./marks.ts";
 import { keepClaim, provideMembers } from "./members.ts";
 import { accept, refuse } from "./outcome.ts";
 import { provideParticipation } from "./participation.ts";
@@ -38,6 +39,7 @@ export function startAuthority(
     provideAdministrators(auth, ops) ??
     provideDoors(auth, ops) ??
     provideProjects(auth, ops) ??
+    provideMarks(auth, ops) ??
     provideParticipation(auth, ops);
   if (refused !== null) {
     // Every op declares its standing check with its target, so a mismatch there is a defect here.
