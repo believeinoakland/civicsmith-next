@@ -135,6 +135,9 @@
     },
     {
       "path": "packages/slice/export/test"
+    },
+    {
+      "path": "packages/slice/ai-accounts/test"
     }
   ]
 }
