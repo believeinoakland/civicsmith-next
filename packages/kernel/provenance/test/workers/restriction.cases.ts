@@ -81,7 +81,8 @@ export const Cases = casesObject({
   },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-  "a page fills past the rows the caller may not see, and its position is the last row read": async (s) => {
+  // canon:m3nb22 — A count is a disclosure
+  "a page fills past the rows the caller may not see, and its position is the last row it answers": async (s) => {
     const w = await world(s);
     secret(w, "first, restricted");
     secret(w, "second, restricted");
@@ -90,8 +91,35 @@ export const Cases = casesObject({
     assert.deepEqual(page.receipts, [open.receipt]);
     assert.deepEqual(receiptsAt(w.provenance, w.ctx.bo, ADDRESS, page.next, 10), { receipts: [], next: page.next });
     assert.equal(receiptsAt(w.provenance, w.ctx.ann, ADDRESS, 0, 10).receipts.length, 3);
-    assert.deepEqual(receiptsAt(w.provenance, w.ctx.bo, ADDRESS, 0, 2), { receipts: [open.receipt], next: 3 });
+    assert.deepEqual(receiptsAt(w.provenance, w.ctx.bo, ADDRESS, 0, 2), { receipts: [open.receipt], next: page.next });
   },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:dcw5xt — An id carries no count and is never issued again
+  "a list's position is no number of a receipt, and stands still while only what the caller may not see is added":
+    async (s) => {
+      const w = await world(s);
+      capture(w, digest("first, team-wide"), direct(ADDRESS, "cdn.example.net"));
+      const places = (who: "ann" | "bo", after: readonly [number, number]) =>
+        [
+          receiptsAt(w.provenance, w.ctx[who], ADDRESS, after[0], 10),
+          awaitingDetermination(w.provenance, w.ctx[who], after[1], 10),
+        ] as const;
+      const [at, awaiting] = places("bo", [0, 0]);
+      assert.deepEqual([at.receipts.length, awaiting.receipts.length], [1, 1]);
+      for (const next of [at.next, awaiting.next]) assert.ok(next > 1000, "drawn under a key, never the first number");
+      const undetermined = direct(ADDRESS, "cdn.example.net");
+      for (const text of ["second", "third"]) secret(w, `${text}, restricted`, undetermined);
+      for (const page of places("bo", [at.next, awaiting.next])) assert.deepEqual(page.receipts, []);
+      assert.deepEqual(
+        places("bo", [at.next, awaiting.next]).map((page) => page.next),
+        [at.next, awaiting.next],
+        "nothing says that anything was passed over",
+      );
+      for (const page of places("ann", [at.next, awaiting.next])) assert.equal(page.receipts.length, 2);
+      const later = capture(w, digest("fourth, team-wide"), undetermined);
+      for (const page of places("bo", [at.next, awaiting.next])) assert.deepEqual(page.receipts, [later.receipt]);
+    },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "a restricted record a caller may not see corroborates nothing to it, and is counted apart": async (s) => {

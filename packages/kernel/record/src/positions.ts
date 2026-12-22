@@ -1,11 +1,13 @@
-// The change feed's positions as a read under a context gives them: each row's order in its scope's feed, passed
-// through a keyed permutation, so that two positions a reader is shown tell nothing of how many changes lie between
-// them, and only the record, holding the key, reads one back.
+// Positions as a reader is shown them: each row's order in its list, passed through a permutation keyed by the scope's
+// key, so that two positions tell nothing of how many rows lie between them, and only the record, holding the key, reads
+// one back. The change feed, the feed of cascades and each package's own lists are keyed apart.
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { type Randomness, sql } from "@civicsmith/kernel-store";
+import type { RecordHold } from "../contract.ts";
+import { Hold } from "./kernel.ts";
 import { query, type Reach } from "./rows.ts";
 import { FEED_KEYS } from "./tables.ts";
-import { write } from "./write.ts";
+import { readReach, write } from "./write.ts";
 
 /** The bits of each half of a position; a feed's order is below 2 to the power of twice this. */
 const HALF = 26;
@@ -58,4 +60,29 @@ export function readPosition(key: string, position: number): number | null {
   let right = position % SPAN;
   for (let i = ROUNDS - 1; i >= 0; i--) [left, right] = [(right ^ round(key, i, left)) >>> 0, left];
   return left * SPAN + right;
+}
+
+/** The key of one list's positions where the reach is, no other list's, or `null` before the scope's first change. */
+export function listKey(reach: Reach, list: string): string | null {
+  const key = feedKey(reach);
+  return key === null ? null : sha256(`${key}:${list}`);
+}
+
+const ownKey = (given: RecordHold): string | null => {
+  const hold = Hold.of(given);
+  const reach = readReach(hold);
+  return reach === null ? null : listKey(reach, hold.pkg.name);
+};
+
+export function positionShown(hold: RecordHold, order: number): number | null {
+  if (!Number.isSafeInteger(order) || order < 0 || order >= SPAN * SPAN) {
+    throw new TypeError("record: a row's order is a whole number from 0");
+  }
+  const key = ownKey(hold);
+  return key === null ? null : hidePosition(key, order);
+}
+
+export function positionRead(hold: RecordHold, position: number): number | null {
+  const key = ownKey(hold);
+  return key === null ? null : readPosition(key, position);
 }

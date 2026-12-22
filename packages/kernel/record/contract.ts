@@ -76,6 +76,7 @@ import {
   registerTeamReader as registerTeamReaderImpl,
 } from "./src/kernel.ts";
 import { registerNewerDocumentsReader as registerNewerDocumentsReaderImpl } from "./src/newer.ts";
+import { positionRead as positionReadImpl, positionShown as positionShownImpl } from "./src/positions.ts";
 import {
   openProjector as openProjectorImpl,
   projectedBundle as projectedBundleImpl,
@@ -1589,7 +1590,9 @@ export type VersionUnknown = "version_unknown";
  *  hold both. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type VersionLive = "version_live";
-/** The bundle is held in the published scope, whose past editions stand; a later edition states the correction. */
+/** The bundle is held in the published scope, whose past editions stand but where a court orders one deleted or its
+ *  material is unlawful to hold; on any other ground a later edition states the correction. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export type EditionsStand = "editions_stand";
 
@@ -1666,7 +1669,7 @@ export type Annotation = {
   readonly response: AnnotationResponse | null;
 };
 
-/** The annotation's text is empty. */
+/** The annotation's text is empty, or holds half of a surrogate pair, which no stored text keeps. */
 export type AnnotationEmpty = "annotation_empty";
 /** An annotation with the same id, the same target, author and second, is already held. */
 // canon:cwtj5p — The write path refuses a history key the bundle already holds
@@ -1693,7 +1696,7 @@ export type AnnotationUnknown = "annotation_unknown";
 /** The annotation is already addressed; an answer is never replaced. */
 // canon:ddrzt8 — An annotation is never edited or deleted
 export type AnnotationAddressed = "annotation_addressed";
-/** The response is empty. */
+/** The response is empty, or holds half of a surrogate pair, which no stored text keeps. */
 // canon:jzbc4v — Addressing an annotation records the response, when and by whom
 export type ResponseMissing = "response_missing";
 
@@ -1956,8 +1959,9 @@ export const cascade: (
   event: CascadeEvent,
 ) => Outcome<Cascaded, BundleUnknown> = cascadeImpl;
 
-/** A position in one scope's feed of cascades, read back only for that scope. Positions only increase, and none is
- *  given again after a purge. */
+/** A position in one scope's feed of cascades, read back only for that scope. It is opaque: two of them tell neither how
+ *  many cascades lie between them nor which came first. None is given again after a purge. */
+// canon:dcw5xt — An id carries no count and is never issued again
 export type CascadePosition = Branded<number, "CascadePosition">;
 
 /** A cascade as a team-wide scope's feed keeps it: the scope, its position there, the event and the instant it was set
@@ -2117,6 +2121,20 @@ export const changesAfter: (
   limit: number,
   ctx: CallContext,
 ) => { readonly changes: readonly Change[]; readonly next: FeedPosition | null } = changesAfterImpl;
+
+/** Takes a package's hold and a row's order in one of that package's own lists (a whole number from 0; any other is a
+ *  defect and throws), and returns the position a reader is shown for it, which tells neither the order nor how many rows
+ *  lie between it and another; `null` until the hold's scope has recorded its first change, before which the package has
+ *  no bundle for a row to be about. Made under a key the scope keeps, and each package's own: the same order gives the
+ *  same position at every call, and another in another package. It is for a list whose rows some reader may not see. */
+// canon:dcw5xt — An id carries no count and is never issued again
+// canon:m3nb22 — A count is a disclosure
+export const positionShown: (hold: RecordHold, order: number) => number | null = positionShownImpl;
+
+/** Takes a package's hold and a position `positionShown` gave that package in the hold's scope, and returns the row's
+ *  order, or `null` for a number that is no position. A number made up reads as an order no row need have. */
+// canon:dcw5xt — An id carries no count and is never issued again
+export const positionRead: (hold: RecordHold, position: number) => number | null = positionReadImpl;
 
 // ---- the projector ----
 

@@ -189,7 +189,9 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
     const [last] = runIn(tx, sql`SELECT coalesce(max(position), 0) AS position FROM ${DERIVATION_MADE}`);
     must(
       append(tx, DERIVATION_MADE, {
-        position: Number(last?.position ?? 0) + 1,
+        // The clock's, or one past the last where the clock has not moved past it, so that none counts those before it.
+        // canon:dcw5xt — An id carries no count and is never issued again
+        position: Math.max(Number(last?.position ?? 0) + 1, Date.parse(at)),
         entity,
         made_by: ctx.caller,
         class: ctx.class,

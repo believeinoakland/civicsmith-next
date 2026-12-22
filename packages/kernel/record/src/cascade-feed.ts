@@ -15,6 +15,7 @@ import { flagEntry, flagOne } from "./cascade.ts";
 import { edgesTo } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
+import { hidePosition, listKey, readPosition } from "./positions.ts";
 import { pageOf } from "./reads.ts";
 import { bundleRow, DOCUMENT, edgesIn, query, type Reach, textOf, versionRow } from "./rows.ts";
 import { CASCADES, FEED } from "./tables.ts";
@@ -22,10 +23,13 @@ import { teamWideReach, writeReach, writerReader } from "./write.ts";
 
 type TeamWide = CascadeSetOff["scope"];
 
-function cascadeOf(scope: TeamWide, row: Row): CascadeSetOff {
+// The list whose positions these are, for its key.
+const LIST = "cascades";
+
+function cascadeOf(scope: TeamWide, row: Row, key: string): CascadeSetOff {
   return Object.freeze({
     scope,
-    position: Number(row.position) as CascadePosition,
+    position: hidePosition(key, Number(row.position)) as CascadePosition,
     event: Object.freeze({
       cause: String(row.cause) as CascadeEvent["cause"],
       source: String(row.source) as Id<string>,
@@ -52,13 +56,13 @@ export function cascadesSetOff(
 ): Outcome<{ readonly cascades: readonly CascadeSetOff[]; readonly next: CascadePosition | null }, CascadesUnsighted> {
   const reach = feedReach(Hold.of(given), scope);
   if (ctx.sight.projects !== "all") return refuse("cascades_unsighted");
-  const cascades =
-    reach === null
-      ? []
-      : query(
-          reach,
-          sql`SELECT * FROM ${CASCADES} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${pageOf(limit)}`,
-        ).map((row) => cascadeOf(scope, row));
+  const key = reach === null ? null : listKey(reach, LIST);
+  if (reach === null || key === null) return accept({ cascades: [], next: after });
+  const from = after === null ? 0 : (readPosition(key, after) ?? 0);
+  const cascades = query(
+    reach,
+    sql`SELECT * FROM ${CASCADES} WHERE position > ${from} ORDER BY position LIMIT ${pageOf(limit)}`,
+  ).map((row) => cascadeOf(scope, row, key));
   return accept({ cascades, next: cascades.at(-1)?.position ?? after });
 }
 
@@ -77,9 +81,11 @@ export function replayCascade(
   const from = feedReach(hold, cascade.scope);
   if (ctx.sight.projects !== "all") return refuse("cascades_unsighted");
   // The event is read from the feed, never taken from the caller, so nothing is flagged for a cascade never set off.
-  const [row] = from === null ? [] : query(from, sql`SELECT * FROM ${CASCADES} WHERE position = ${cascade.position}`);
-  if (from === null || row === undefined) return refuse("cascade_unknown");
-  const { event, at } = cascadeOf(cascade.scope, row);
+  const key = from === null ? null : listKey(from, LIST);
+  if (from === null || key === null) return refuse("cascade_unknown");
+  const [row] = query(from, sql`SELECT * FROM ${CASCADES} WHERE position = ${readPosition(key, cascade.position)}`);
+  if (row === undefined) return refuse("cascade_unknown");
+  const { event, at } = cascadeOf(cascade.scope, row, key);
   if (event.cause !== cascade.event.cause || event.source !== cascade.event.source || at !== cascade.at) {
     return refuse("cascade_unknown");
   }

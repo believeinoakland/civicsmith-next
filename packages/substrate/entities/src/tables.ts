@@ -138,7 +138,8 @@ export const DISPUTE = table(
   ]),
 );
 
-/** The feed of entities whose resolutions changed, numbered in the order changed. */
+/** The feed of entities whose resolutions changed, in the order changed: a position is the instant of the change in
+ *  milliseconds, or one past the last; one written by an earlier release is its number in the order. */
 export const CHANGE = table(
   "change",
   "exported",

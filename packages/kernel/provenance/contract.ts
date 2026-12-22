@@ -528,7 +528,10 @@ export const receiptsOf: (provenance: Provenance, ctx: CallContext, capture: Sha
 /** Takes provenance's handle, the call's context, a source address, a position to read after (0 for the start) and a
  *  limit, and returns the receipts of captures of the document at that address, whatever address each was actually
  *  fetched from, that the context may see, oldest first, with the position to read the next page after. A receipt whose
- *  address was cut back is at no address, the shorter one included: two that share it are no versions of each other. */
+ *  address was cut back is at no address, the shorter one included: two that share it are no versions of each other. The
+ *  position is opaque, and is the one given when no receipt is answered, so neither it nor its standing still tells of a
+ *  receipt the context may not see. */
+// canon:m3nb22 — A count is a disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const receiptsAt: (
   provenance: Provenance,
@@ -785,7 +788,9 @@ export const determineAuthority: Op<
 
 /** Takes provenance's handle, the call's context, a position to read after (0 for the start) and a limit, and returns
  *  the receipts the context may see whose content authority is undetermined and awaits a member, oldest first, with
- *  the position to read the next page after. The visible record of what is still to be followed up. */
+ *  the position to read the next page after, which is as `receiptsAt`'s is. The visible record of what is still to be
+ *  followed up. */
+// canon:m3nb22 — A count is a disclosure
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
 export const awaitingDetermination: (
   provenance: Provenance,
@@ -794,7 +799,9 @@ export const awaitingDetermination: (
   limit: number,
 ) => { readonly receipts: readonly Receipt[]; readonly next: number } = awaitingDeterminationImpl;
 
-/** A position in provenance's feed of raised determinations. Positions only increase. */
+/** A position in provenance's feed of raised determinations, opaque: two of them tell neither how many lie between them
+ *  nor which came first. It is read back only by `undeterminedRaised`, a purge or an expunging of its row past or not. */
+// canon:dcw5xt — An id carries no count and is never issued again
 export type RaisedPosition = Branded<number, "RaisedPosition">;
 
 /** One undetermined authority raised for a member to determine: its position, the capture, its document, the project

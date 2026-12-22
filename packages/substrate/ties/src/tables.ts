@@ -152,7 +152,8 @@ export const DERIVATION = table(
   ]),
 );
 
-/** Every derivation through an entity, in the order made (`position`), one that found no pair included: whose call made
+/** Every derivation through an entity, in the order made (`position`: the instant in milliseconds, or one past the last;
+ *  its number in the order in a row an earlier release wrote), one that found no pair included: whose call made
  *  it, of what class and for which run (`null` for none); the documents it considered (as JSON), strongest first; the
  *  pairs and the bound; whether the bound or a document not in use cut it; the strongest connection found with its two
  *  ends (as JSON, `null` where it found none); and when. It names documents and no text of theirs, so a document's

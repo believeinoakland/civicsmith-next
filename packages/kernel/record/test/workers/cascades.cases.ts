@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import type { Id, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
 import {
   askHold,
+  bindPackage,
   type HoldAnswer,
+  type PackageDeclaration,
   type PackageStore,
   parseStoreName,
   purge,
@@ -16,6 +18,7 @@ import {
   addressAnnotation,
   agedFlags,
   annotate,
+  bindRecordPackage,
   type CascadeSetOff,
   cascade,
   cascadesSetOff,
@@ -24,6 +27,8 @@ import {
   expungeHistory,
   onProject,
   type Promoted,
+  positionRead,
+  positionShown,
   promote,
   type RecordHold,
   readBundle,
@@ -42,6 +47,7 @@ import {
   inTx,
   PROJECT_A,
   PROJECT_B,
+  pkg,
   refusedWith,
   value,
   type World,
@@ -128,6 +134,7 @@ export const Cases = casesObject({
       page = value(cascadesSetOff(w.notes, w.ctx.scheduler, "corpus", page.next, 3));
     }
     assert.deepEqual([paged, page.next], [feed, feed.at(-1)?.position ?? null]);
+    for (const { position } of feed) assert.ok(position > 1000, "no count of the changes before it");
     assert.deepEqual(value(cascadesSetOff(w.notes, w.ctx.scheduler, "corpus", null, 0)), { cascades: [], next: null });
     assert.deepEqual(feedOf(w, "meaning"), [], "a scope in which no package is bound");
   },
@@ -424,6 +431,38 @@ export const Cases = casesObject({
       flagsOf(w, w.cases).map((flag) => [flag.bundle, flag.event]),
       [[kase.bundle, { cause: "source_status", source: source.bundle }]],
     );
+  },
+
+  // canon:dcw5xt — An id carries no count and is never issued again
+  // canon:m3nb22 — A count is a disclosure
+  "a package's own list shows each row's order as a position only that package reads back": async (s) => {
+    const w = await world(s);
+    const lists: PackageDeclaration<"corpus"> = {
+      name: pkg("slice-other"),
+      scope: "corpus",
+      tables: [],
+      idKinds: [],
+      dependsOn: [],
+    };
+    value(bindPackage(w.store, lists));
+    const other = value(bindRecordPackage(w.record, w.stores.corpus, lists, []));
+    assert.equal(positionShown(w.notes, 1), null, "the scope has recorded nothing");
+    assert.equal(positionRead(w.notes, 1), null);
+    value(writeNote(w));
+    const shown = [1, 2, 3].map((order) => positionShown(w.notes, order) ?? assert.fail("a key is held"));
+    assert.deepEqual(
+      shown.map((position) => positionRead(w.notes, position)),
+      [1, 2, 3],
+    );
+    assert.deepEqual(
+      [1, 2, 3].map((order) => positionShown(w.notes, order)),
+      shown,
+      "the same at every call",
+    );
+    for (const position of shown) assert.ok(position > 1000);
+    assert.notEqual(positionShown(other, 1), shown[0], "each package's own");
+    for (const order of [-1, 0.5, 2 ** 52]) assert.throws(() => positionShown(w.notes, order), TypeError);
+    for (const position of [-1, 0.5, 2 ** 52]) assert.equal(positionRead(w.notes, position), null);
   },
 
   // canon:tnxf4b — The removal of cited material is never silent

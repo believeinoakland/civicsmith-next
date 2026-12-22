@@ -232,10 +232,10 @@ export function determinationOf(row: Row): { readonly afterReceipt: number; read
   return { afterReceipt: whole(row, "after_receipt"), authority: frozen(authority) };
 }
 
-/** A raised determination as its row holds it. */
-export function raisedOf(row: Row): AuthorityRaised {
+/** A raised determination as its row holds it, at the position its reader is shown. */
+export function raisedOf(row: Row, position: RaisedPosition): AuthorityRaised {
   return Object.freeze({
-    position: whole(row, "position") as RaisedPosition,
+    position,
     capture: text(row, "capture") as Sha256Hex,
     document: text(row, "document") as Id<string>,
     project: projectOf(row),

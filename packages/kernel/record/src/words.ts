@@ -32,7 +32,7 @@ export const SENTENCE_MAX = 500;
 export const isOneSentence = (text: unknown): text is string =>
   isReason(text) && !/[\r\n\u2028\u2029]/.test(text) && text.length <= SENTENCE_MAX;
 
-/** Whether the text can be kept as a reason: stated, and holding no half of a surrogate pair, which would be stored as
+/** Whether the text can be kept as a reason, an annotation or an answer to one: stated, and holding no half of a surrogate pair, which would be stored as
  *  another character. */
 export const isReason = (text: unknown): text is string => isStated(text) && !/\p{Surrogate}/u.test(text);
 

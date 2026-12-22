@@ -2,7 +2,14 @@
 // every item shares, each applying the caller's sight to the project a row names.
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, Sight } from "@civicsmith/kernel-ops";
-import { bundleHistory, type RecordHold, readBundle, wholeRestriction } from "@civicsmith/kernel-record";
+import {
+  bundleHistory,
+  positionRead,
+  positionShown,
+  type RecordHold,
+  readBundle,
+  wholeRestriction,
+} from "@civicsmith/kernel-record";
 import {
   type Clock,
   type PackageStore,
@@ -191,7 +198,7 @@ export function seenBy(kernel: Kernel, ctx: CallContext): (row: Row) => boolean 
 
 /** Reads a page of rows in order, after a position: each batch the statement for that position reads, kept as far as
  *  the caller may see each row, until the limit is filled or the rows run out; with the position of the last row
- *  read, seen or not, so the next page starts after it. */
+ *  kept, or the one given where none was: a place moved past a row the caller may not see would tell of it. */
 export function seenPage(
   kernel: Kernel,
   ctx: CallContext,
@@ -204,17 +211,28 @@ export function seenPage(
   const seen = seenBy(kernel, ctx);
   const found: Row[] = [];
   let last = after;
+  let kept = after;
   while (found.length < size) {
     const read = rows(kernel, batch(last, size));
     for (const row of read) {
       last = position(row);
-      if (seen(row)) found.push(row);
+      if (!seen(row)) continue;
+      found.push(row);
+      kept = last;
       if (found.length === size) break;
     }
     if (read.length < size) break;
   }
-  return { found, last };
+  return { found, last: kept };
 }
+
+/** The position a reader is shown for a receipt's number, or `null` where the scope has recorded nothing. */
+// canon:dcw5xt — An id carries no count and is never issued again
+export const shownAt = (kernel: Kernel, seq: number): number | null => positionShown(kernel.hold, seq);
+
+/** The receipt's number a position names; the start for the start's and for what no position is. */
+export const startingAfter = (kernel: Kernel, position: number | null): number =>
+  position === null || position === 0 ? 0 : (positionRead(kernel.hold, position) ?? 0);
 
 /** Answers the outcome's value, or throws: for an outcome only a defect refuses. */
 export function must<T, C extends string>(outcome: Outcome<T, C>, what: string): T {

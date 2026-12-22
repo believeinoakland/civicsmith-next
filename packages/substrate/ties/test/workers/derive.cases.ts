@@ -265,12 +265,16 @@ export const Cases = casesObject({
         [made?.strongest],
       );
       value(await act(w, deriveThrough, { entity: person, bound: null }));
+      const kept = derivationsMade(w.ties, null, 10).next;
+      assert.ok(Number(kept) > 1_000_000, "the clock's, not a number of derivations");
       await w.purgeWhole();
       assert.deepEqual(derivationsMade(w.ties, null, 10), { derivations: [], next: null });
+      w.clock.advance(1000);
       value(await act(w, deriveThrough, { entity: await pat(w), bound: null }));
       assert.deepEqual(
-        derivationsMade(w.ties, null, 10).derivations.map((one) => one.position),
-        [made?.position],
+        derivationsMade(w.ties, kept, 10).derivations.map((one) => one.pairs),
+        [0],
+        "a reader that kept its place misses none",
       );
     },
 

@@ -134,10 +134,8 @@ export const Cases = casesObject({
         at: AT,
       });
       assert.equal(receipt.hops[0]?.binding, "stated", "a response over plain HTTP is only stated");
-      assert.deepEqual(undeterminedRaised(w.provenance, null, 10), {
-        raised: [{ position: 1, capture: bytes, document, project: null, at: AT }],
-        next: 1,
-      });
+      const { raised, next } = undeterminedRaised(w.provenance, null, 10);
+      assert.deepEqual(raised, [{ position: next, capture: bytes, document, project: null, at: AT }]);
     },
 
   // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
@@ -608,6 +606,7 @@ export const Cases = casesObject({
   },
 
   // canon:y0cd3w — An undetermined authority raises a task
+  // canon:dcw5xt — An id carries no count and is never issued again
   "the queue of raised authorities is read in commit order from a position, and a refused capture raises none": async (
     s,
   ) => {
@@ -627,5 +626,6 @@ export const Cases = casesObject({
       [c.document],
     );
     assert.deepEqual(undeterminedRaised(w.provenance, rest.next, 10), { raised: [], next: rest.next });
+    for (const position of [first.next, rest.next]) assert.ok(Number(position) > 1000, "no receipt's number");
   },
 });
