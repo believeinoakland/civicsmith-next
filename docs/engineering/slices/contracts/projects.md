@@ -70,14 +70,14 @@ None found. The nearest are 24 and 26, both readings of what he said on members 
 
 ## What other packages must change
 
+Made with this contract: `watchInvestigation` takes a transaction or `null`, and a call repeated changes nothing; a watch that stands for an investigation's sake waits while its project is closed or deactivated (`slice/operations`); `Drawing.concluded.claim` may be `null` (`slice/inquiry`). The rest is to come.
+
 **First: blocks part of the code**
 
 | Package | Change | For |
 |---|---|---|
-| `slice/operations` | `watchInvestigation` takes `Transaction \| null`: this package's transaction is in another scope and can't be joined (`p832q6`); a call repeated answers the same | `watchWork`, `setCondition`, `closeProject` |
 | `kernel/authority` | a reader of a project's stake that asks no caller, and word to this package when it changes | `showStake`, `project-stakes`; until then `stake_unread` |
 | `kernel/instance` | the team's default bar: read, set by an administrator with a reason, and a reader. Letters of `kernel/grammar`, so it needs nothing of `slice/basis` | `DefaultBarReader`; until then `null` |
-| `slice/inquiry` | `Drawing.concluded.claim` may be `null`, once a claim is expunged | `project-drawings` |
 | `slice/inquiry`, `understanding`, `steps`, `case-drafts` | their code; and what `understanding.md` asks of inquiry's `LegCondition` | every reading and `lookAgain` |
 
 **Blocks one promise each**
@@ -98,7 +98,6 @@ None found. The nearest are 24 and 26, both readings of what he said on members 
 |---|---|
 | `slice/inquiry` | the questions asked in a project, by project, so that one asked and never drawn on can be shown there. Until then the screen makes both acts |
 | `kernel/authority` | where a clone came from, to whoever may know. `forkProject` keeps it and nothing reads it |
-| `slice/operations` | a watch that stands for an investigation's sake does not run while its project is closed or deactivated, as a sweep does not; then authority's own deactivation stops them too |
 | `kernel/authority` | its own `deactivateProject` keeps the owner's reason, and nothing expunges it |
 | `slice/network` | whether a bar or a closing counts as a week's work (T4) |
 
