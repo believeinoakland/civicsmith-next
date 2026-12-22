@@ -546,7 +546,8 @@ export type ContentAuthor =
   | WithheldSource;
 
 /** One document or observation a finding of the case rests on, keyed by its capture's digest: what it is; its title;
- *  its extracted text's digest; its custody, hop by hop; who vouches for it; how it travels; and where it came from.
+ *  its extracted text's digest, stated only where it travels whole with its text, since a short text is found by trying
+ *  words until some give the digest; its custody, hop by hop; who vouches for it; how it travels; and where it came from.
  *  A document states who wrote its content and its source, and from a named source also the address it came from and
  *  its archived copy's, neither of which a withheld source has. An observation is a member's own account: the first
  *  to vouch for it is the member who wrote it, credited as they chose, and it has no other author or source. A
@@ -1315,7 +1316,8 @@ export type DocumentCheck =
    *  text, of something that does not travel whole is carried as a calculation's input, and so are the rows of a table
    *  read from something carried as its fingerprint, as the passages relied on, or as a photo with an area covered,
    *  whether as an input, in a calculation's result that is itself a table, or in the cells of a workbook that is given
-   *  the table; or a workbook's copy is the file as it was supplied, or that file travels whole as a document. */
+   *  the table; or a workbook's copy is the file as it was supplied, or that file travels whole as a document; or the digest
+   *  of the text of something that does not travel whole is stated. */
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
   | "original_carried"

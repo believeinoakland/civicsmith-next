@@ -672,19 +672,23 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         for (const material of hidden) byCalculation.push({ material, calculation });
       if (supplied) byCalculation.push({ calculation });
     }
-    return [
-      ...doc.materials
-        .filter(
-          ({ is, sha256: one, travels: { as } }) =>
-            (is === "photo" && (as === "whole" || as === "cleaned_copy")) ||
-            (is === "member_document" && (as === "whole" || as === "photo_copy")) ||
-            // Listed as whatever it is, a workbook as it was supplied is never carried.
-            (as === "whole" && withheld.has(one)),
-        )
-        .map(({ sha256: material }) => ({ material })),
-      ...[...carried].map((material) => ({ material })),
-      ...byCalculation,
-    ];
+    for (const {
+      is,
+      sha256: one,
+      text,
+      travels: { as },
+    } of doc.materials) {
+      if (
+        // The digest of a short text tells it, to whoever tries words until some give it.
+        (text !== null && as !== "whole") ||
+        (is === "photo" && (as === "whole" || as === "cleaned_copy")) ||
+        (is === "member_document" && (as === "whole" || as === "photo_copy")) ||
+        // Listed as whatever it is, a workbook as it was supplied is never carried.
+        (as === "whole" && withheld.has(one))
+      )
+        carried.add(one);
+    }
+    return [...[...carried].map((material) => ({ material })), ...byCalculation];
   },
 
   standard_text_carried: (reading) => {

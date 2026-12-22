@@ -469,12 +469,12 @@ test("a photo travels as its covered copy and a member's document as its cleaned
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 test("a calculation's input is carried unless it would publish what the case does not, and then named by what it was read from", () => {
-  const text = digest("memo text");
   const copy = digest("copy");
   const on = (
     travels: Material["travels"],
     over: Parameters<typeof input>[0],
     is: "photo" | "member_document" = "member_document",
+    text: Material["text"] = null,
   ) => ({
     materials: withMemo({ is, text, travels }),
     calculations: [calculation({ inputs: [input({ readFrom: [MEMO], ...over })] })],
@@ -488,8 +488,11 @@ test("a calculation's input is carried unless it would publish what the case doe
     const named = on(travels, { carried: { notCarried: MEMO } });
     clean("original_carried", named);
     clean("reference_unlisted", named);
-    // Under any name it is the original, or its text.
-    for (const sha256 of [MEMO, text]) has("original_carried", on(travels, { sha256 }), { material: MEMO });
+    // Under any name it is the original, or its text, whose digest alone would tell a short one.
+    has("original_carried", on(travels, { sha256: MEMO }), { material: MEMO });
+    const text = digest("memo text");
+    for (const over of [{ sha256: text }, { carried: { notCarried: MEMO } }] as const)
+      has("original_carried", on(travels, over, "member_document", text), { material: MEMO });
   }
   // The rows of a table tell what the thing they were read from holds; a figure is one passage of it, as a leg quotes.
   for (const [travels, is, sound] of [
