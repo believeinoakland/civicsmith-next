@@ -28,7 +28,7 @@ Program licence:
 > — Step Plan Quick Start, https://platform.stepfun.ai/docs/en/step-plan/quick-start; no effective date shown; read 22 December 2026.
 
 **How long it lasts, who renews it (Step Code sign-in)**
-> “Browser OAuth; credentials refresh automatically”
+> “| Step Plan (CN, platform.stepfun.com) | Browser OAuth; credentials refresh automatically | Usage included with Mini / Plus / Pro / Max plans |”
 > — Step Code README, https://github.com/stepfun-ai/step-code; no effective date shown; read 22 December 2026.
 
 **Where it is kept**
@@ -65,10 +65,10 @@ Limits:
 > — Step Plan Paid Service Agreement, https://platform.stepfun.ai/docs/en/step-plan/paid-service-agreement; effective 16/03/2026; read 22 December 2026.
 
 **The provider's own program run or driven by other software**
-> “headless runs can also pass --api-key <your_step_api_key>.”
+> “For API-key access, set STEP_API_KEY=<your_step_api_key> or enter the key in /login; headless runs can also pass --api-key <your_step_api_key>.”
 > — Step Code README, https://github.com/stepfun-ai/step-code; no effective date shown; read 22 December 2026.
 
-> “Scripts, CI, batch jobs”
+> “| Headless | step -p "..." | Scripts, CI, batch jobs |”
 > — Step Code README, https://github.com/stepfun-ai/step-code; no effective date shown; read 22 December 2026.
 
 **A program on a server and not the user's own machine**
@@ -122,10 +122,10 @@ Allows:
 > “step-3.5-flash-2603: a version optimized for high-frequency agent scenarios”
 > — Step Plan Overview, https://platform.stepfun.ai/docs/en/step-plan/overview; no effective date shown; read 22 December 2026.
 
-> “it reads and edits files in a project, runs commands, keeps long-running tasks going, and extends through MCP servers, Agent Skills, subagents, and plugins.”
+> “Step Code is StepFun's terminal coding agent: it reads and edits files in a project, runs commands, keeps long-running tasks going, and extends through MCP servers, Agent Skills, subagents, and plugins.”
 > — Step Plan Quick Start, https://platform.stepfun.ai/docs/en/step-plan/quick-start; no effective date shown; read 22 December 2026.
 
-> “Scripts, CI, batch jobs”
+> “| Headless | step -p "..." | Scripts, CI, batch jobs |”
 > — Step Code README, https://github.com/stepfun-ai/step-code; no effective date shown; read 22 December 2026.
 
 Limits:
@@ -173,10 +173,10 @@ Limits:
 > — StepFun Terms of Service, https://platform.stepfun.ai/docs/en/agreement/userservice; effective August 7, 2026; read 22 December 2026.
 
 **Use of output**
-> “As between you and us, and to the extent permitted by applicable law, you own the Output.”
+> “(ii) As between you and us, and to the extent permitted by applicable law, you own the Output.”
 > — StepFun Terms of Service, https://platform.stepfun.ai/docs/en/agreement/userservice; effective August 7, 2026; read 22 December 2026.
 
-> “You must evaluate Output for accuracy and appropriateness for your use case, including using human review as appropriate, before using or sharing Output from the Services.”
+> “(ii) You must evaluate Output for accuracy and appropriateness for your use case, including using human review as appropriate, before using or sharing Output from the Services.”
 > — StepFun Terms of Service, https://platform.stepfun.ai/docs/en/agreement/userservice; effective August 7, 2026; read 22 December 2026.
 
 Public officials, public records, journalism, research or public-interest work, lobbying, and exemptions: not addressed in: Terms of Service, Step Plan Paid Service Agreement.
@@ -186,7 +186,7 @@ Public officials, public records, journalism, research or public-interest work, 
 > “When you use the Services in accordance with these Terms, you grant us, to the fullest extent permitted under the applicable law, a nonexclusive, worldwide, royalty-free, fully paid up, transferable, sublicensable, perpetual, irrevocable license to copy, display, upload, perform, distribute, transmit, make available, store, access, modify, exploit, commercialize and otherwise use all Output, Prompts and associated API call logs ("Usage Data") elicited by you for any purpose in any form, medium or technology now known or later developed, including but not limited to (i) facilitating other users' ability to elicit Output, and (ii) promoting the Services.”
 > — StepFun Terms of Service, https://platform.stepfun.ai/docs/en/agreement/userservice; effective August 7, 2026; read 22 December 2026.
 
-> “We may also use Content to provide, maintain, develop and improve our Services, comply with applicable laws, enforce our Terms, and ensure the security of our Services.”
+> “(iv) We may also use Content to provide, maintain, develop and improve our Services, comply with applicable laws, enforce our Terms, and ensure the security of our Services.”
 > — StepFun Terms of Service, https://platform.stepfun.ai/docs/en/agreement/userservice; effective August 7, 2026; read 22 December 2026.
 
 **Programmes**
@@ -202,14 +202,14 @@ Public officials, public records, journalism, research or public-interest work, 
 > — StepFun Data Processing Agreement, https://platform.stepfun.ai/docs/en/agreement/dataprocess; effective November 28, 2025; read 22 December 2026.
 
 **Who can read it**
-> “While we're not required to do so, we may access, review, screen, edit, modify and delete your Content at any time and for any reason, including providing and developing the Services or if we think the Content violates these Terms or any applicable laws.”
+> “(iii) While we're not required to do so, we may access, review, screen, edit, modify and delete your Content at any time and for any reason, including providing and developing the Services or if we think the Content violates these Terms or any applicable laws.”
 > — StepFun Terms of Service, https://platform.stepfun.ai/docs/en/agreement/userservice; effective August 7, 2026; read 22 December 2026.
 
 **Retention and deletion**
 > “Within 30 days of termination or expiration of the Agreement, StepFun will: 1. if requested by Customer within that period, return a copy of all Customer Data in its control or possession, or provide self-service functionality allowing Customer to do the same 2. delete all copies of Customer Data, including Customer Personal Data, processed by StepFun or any subprocessors, except to the extent:”
 > — StepFun Data Processing Agreement, https://platform.stepfun.ai/docs/en/agreement/dataprocess; effective November 28, 2025; read 22 December 2026.
 
-> “We adhere to retention policies for the personal information we collect to ensure that it is not retained longer than necessary”
+> “We adhere to retention policies for the personal information we collect to ensure that it is not retained longer than necessary for the intended purpose, for example:”
 > — StepFun Privacy Policy, https://platform.stepfun.ai/docs/en/agreement/userprivacy; effective August 7, 2026; read 22 December 2026.
 
 **Location**
@@ -274,7 +274,7 @@ Trial approval:
 > — StepFun Builder Program, https://platform.stepfun.ai/builder-program; no effective date shown; read 22 December 2026.
 
 **Data condition of early access through the programmes**
-> “Usage Data (as defined in Section 4.1(ii)) generated through Early Access Services may be used extensively for model evaluation, issue analysis, and model training or fine-tuning;”
+> “By participating in any Early Access Services, you acknowledge that (a) the models and systems made available may not be fully tested and may contain errors or inaccuracies; (b) Usage Data (as defined in Section 4.1(ii)) generated through Early Access Services may be used extensively for model evaluation, issue analysis, and model training or fine-tuning; and (c) you will provide feedback and cooperate with StepFun to improve the Services..”
 > — StepFun Terms of Service, https://platform.stepfun.ai/docs/en/agreement/userservice; effective August 7, 2026; read 22 December 2026.
 
 Plan-included API credits:
