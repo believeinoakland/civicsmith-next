@@ -21,14 +21,20 @@ import {
   bytesOf,
   CHECKER,
   CLAIM,
+  carry,
   caseOf,
   clearing,
   DREDGING_Q,
+  document,
   file,
+  held,
   id,
   LEASE,
+  LEASE_ID,
   LEASE_Q,
+  LEASE_TEXT,
   MINUTES,
+  MINUTES_ID,
   MINUTES_TEXT,
   newCase,
   ORIGIN,
@@ -196,10 +202,15 @@ export const Cases = casesObject({
       ] as const;
     const before = canonicalJson((await page(w, { at: "cases", after: null })) as unknown as JsonValue);
     const prepared = newCase(w);
-    // Verified and cleared, and its files brought, but never committed.
-    const waiting = caseOf(prepared, { project: OTHER_PROJECT, title: "A case nobody has published" });
-    value(await clearing(w, waiting));
-    const secret = sha256("a file nobody has published");
+    // Signed, cleared and its files brought to the published store, but never committed.
+    const secret = held("a text nobody has published");
+    const materials = [
+      document(MINUTES, MINUTES_ID, { text: secret }),
+      document(LEASE, LEASE_ID, { text: LEASE_TEXT }),
+    ];
+    const title = "A case nobody has published";
+    const cleared = value(await clearing(w, caseOf(prepared, { project: OTHER_PROJECT, title, materials })));
+    await carry(w, cleared);
     for (const [i, target] of targets(prepared).entries()) {
       const made = JSON.stringify(await open(w, target));
       assert.equal(made, JSON.stringify(await open(w, targets(NEVER)[i] ?? target)));
@@ -395,6 +406,12 @@ export const Cases = casesObject({
     assert.match(await textOf(complete), /The harbor lease/);
     const reply = await file(w, { at: "file", sha256: sha256(REPLY) });
     assert.deepEqual([reply.show, reply.media], ["download", "application/octet-stream"]);
+    // A page that carries a script, and a picture that can, are bytes like any other.
+    for (const hostile of ["<!doctype html><script>alert(1)</script>", '<svg onload="alert(1)"/>']) {
+      await place(w, of, response(hostile));
+      const served = await file(w, { at: "file", sha256: sha256(hostile) });
+      assert.deepEqual([served.show, served.media], ["download", "application/octet-stream"]);
+    }
     const { entry } = await page(w, { at: "entry", case: of, entry: 1 });
     assert.equal((await file(w, { at: "file", sha256: entry.sha256 })).show, "in_page");
   },

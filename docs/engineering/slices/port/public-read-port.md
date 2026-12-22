@@ -17,7 +17,7 @@
 
 ## Tests
 
-- **Old, 344 read by name** (331 of `public-read`, 13 on the name and domain in `instance-setup`), and a few in full. None could be lifted: ops, formats and codes all changed.
+- **Old, 344 read by name** (331 of `public-read`, 13 on the name and domain in `instance-setup`) only, with the feed and the public path read in part. None could be lifted: ops, formats and codes all changed.
 - **Behaviours kept:** an unpublished case or file reads as one that never existed; a digest in capitals; no strength for a case; both dates of an edition; a finding under each case that has it; withdrawal stamps; the docket and its feed at a fixed address; orders on an edition, a file or a part; the domain's four verdicts, older file, 16 KB bound, daily check and 20 checks shown; the name and matter stake outside every digest.
 - **Dropped:** the case file's building and archives, the evidence block, words and the credit page, registered public reads, formats of old editions, and the relay between Worker and store. They are other packages' now, or gone.
 - **Added:** every refusal code, and each test `public-read-port.md` (contracts) lists as owed.
