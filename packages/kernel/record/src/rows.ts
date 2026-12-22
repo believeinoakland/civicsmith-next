@@ -174,20 +174,31 @@ export function restrictionIn(stored: unknown): readonly Id<string>[] | null {
 export function restrictionOf(reach: Reach, bundle: string): readonly Id<string>[] | null {
   const [row] = query(
     reach,
-    sql`SELECT r.projects FROM ${RESTRICTIONS} AS r WHERE r.bundle = ${bundle} AND r.project IS ${reach.project} AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle)`,
+    sql`SELECT r.projects FROM ${RESTRICTIONS} AS r WHERE r.bundle = ${bundle} AND r.project IS ${reach.project} AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle AND l.turn = r.turn)`,
   );
   return restrictionIn(row?.projects);
 }
 
-/** The projects the bundle's sight was restricted to at its creation, whether or not it was released since, or `null`
- *  when it never was. */
+/** Every project the bundle's sight was ever restricted to, whether or not it was released since, or `null` when it
+ *  never was. */
 export function restrictionHeld(reach: Reach, bundle: string): readonly Id<string>[] | null {
-  const [row] = query(
+  const rows = query(
     reach,
-    sql`SELECT projects FROM ${RESTRICTIONS} WHERE bundle = ${bundle} AND project IS ${reach.project}`,
+    sql`SELECT projects FROM ${RESTRICTIONS} WHERE bundle = ${bundle} AND project IS ${reach.project} ORDER BY turn`,
   );
-  return restrictionIn(row?.projects);
+  if (rows.length === 0) return null;
+  return Object.freeze([...new Set(rows.flatMap((row) => restrictionIn(row.projects) ?? []))]);
 }
+
+/** How many times the bundle was restricted where the reach is: the number its last restriction carries. */
+export function restrictionTurn(reach: Reach, bundle: string): number {
+  const [row] = query(reach, sql`SELECT max(turn) AS turn FROM ${RESTRICTIONS} WHERE bundle = ${bundle}`);
+  return Number(row?.turn ?? 0);
+}
+
+/** What the feed names a restriction or a release by: the live version, and the turn where it is not the first, since
+ *  one version may be released more than once. */
+export const turnEntry = (version: string, turn: number): string => (turn === 1 ? version : `${version}@${turn}`);
 
 /** The projects of a restriction a caller of that sight is shown: those it sees (every one, to a caller who sees every
  *  project, or to the record's own reads, which pass no sight), so that a restriction names no project out of its
@@ -257,7 +268,7 @@ export function inSight(sight: Sight | null, column: BundleColumn): Fragment {
       "(",
       ` = 1 OR NOT EXISTS (SELECT 1 FROM `,
       ` AS r WHERE r.bundle = ${column} AND NOT EXISTS (SELECT 1 FROM `,
-      " AS l WHERE l.bundle = r.bundle) AND (NOT EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE j.value IN (SELECT value FROM json_each(",
+      " AS l WHERE l.bundle = r.bundle AND l.turn = r.turn) AND (NOT EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE j.value IN (SELECT value FROM json_each(",
       "))) OR EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE j.value IN (SELECT value FROM json_each(",
       ")))))) ",
     ],
