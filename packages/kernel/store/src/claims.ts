@@ -2,6 +2,7 @@
 // when it is made, so ending one never ends a later claim on the same key, whoever holds it.
 import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { Actor, Claim, ClaimHeld, ClaimKeyMalformed, PackageStore, TermMalformed } from "../contract.ts";
+import { endOfTerm } from "./leases.ts";
 import { isActor } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { claimsOf, Handle } from "./state.ts";
@@ -25,8 +26,8 @@ export function acquireClaim(
   if (typeof key !== "string" || key === "" || key.length > KEY_LIMIT) return refuse("claim_key_malformed");
   const state = handle.store;
   const now = state.clock.now();
-  const ends = now + termMilliseconds;
-  if (!Number.isSafeInteger(termMilliseconds) || termMilliseconds <= 0) return refuse("term_malformed");
+  const ends = endOfTerm(now, termMilliseconds);
+  if (ends === null) return refuse("term_malformed");
   const claims = claimsOf(handle.scope);
   return state.engine.transactionSync(() => {
     // Claims that have run out are cleared here, by whoever claims next, so none is kept long after it ends.

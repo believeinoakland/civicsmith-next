@@ -28,6 +28,9 @@ test("a key is never made of a value that is no store's name, no kind or no dige
   assert.throws(() => fileKey("a/b" as never, "captured", digest), TypeError);
 });
 
+// The snapshot of the bytes an upload of this size would have been fed.
+const hashOf = (size: number) => startSha256().update(new Uint8Array(size)).snapshot();
+
 test("an upload is taken back as kept, and a value the store could not have made is refused", () => {
   const upload = {
     digest,
@@ -36,7 +39,7 @@ test("an upload is taken back as kept, and a value the store could not have made
       { size: FILE_PART_MIN, tag: "one" },
       { size: 3, tag: "two" },
     ],
-    hash: startSha256().snapshot(),
+    hash: hashOf(FILE_PART_MIN + 3),
     upload: "upload-1",
   };
   assert.deepEqual(value(parseFileUpload(JSON.parse(JSON.stringify(upload)))), upload);
@@ -47,6 +50,8 @@ test("an upload is taken back as kept, and a value the store could not have made
     { ...upload, digest: "no digest" },
     { ...upload, size: 3 },
     { ...upload, hash: "no snapshot" },
+    { ...upload, hash: startSha256().snapshot() },
+    { ...upload, size: 0, parts: [] },
     { ...upload, upload: "" },
     { ...upload, parts: null },
     { ...upload, parts: [null] },

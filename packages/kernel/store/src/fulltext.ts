@@ -51,5 +51,16 @@ export function canBeMadeAgain(store: StoreState, entry: PackageEntry, scope: Sc
   // keeps no text and names no table is contentless.
   const named = (definition.match(/\w*__\w*/g) ?? []).filter((name) => name !== physical);
   const sources = table.derivedFrom.map((source) => physicalName(scope, entry.name, source));
-  return named.length > 0 && named.every((name) => sources.includes(name));
+  return named.length > 0 && named.every((name) => sources.includes(name)) && readsItsSource(store, physical);
+}
+
+// Whether the engine can read the rows an index is over, as making it again does: it fails where their table lacks one
+// of the index's columns, whether or not the table holds a row.
+function readsItsSource(store: StoreState, physical: string): boolean {
+  try {
+    store.exec(`SELECT 1 FROM ${physical} LIMIT 1`);
+    return true;
+  } catch {
+    return false;
+  }
 }

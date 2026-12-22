@@ -1,10 +1,11 @@
 // The one reader of every declared table, for the package that exports the record.
-import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Outcome } from "@civicsmith/kernel-grammar";
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type {
   ExportedRows,
   ExportedTable,
   ExportedTombstone,
+  ExportedTombstones,
   Exporter,
   ExporterNamed,
   LimitMalformed,
@@ -13,14 +14,22 @@ import type {
   Row,
   RowsWithheld,
   Scope,
-  SqlValue,
   Store,
   TableUnknown,
 } from "../contract.ts";
-import { bytesOf, type EngineValue, engineValue, rowOf } from "./engine.ts";
-import { keyValueJson, keyValueOf, readTombstones } from "./expunge.ts";
+import { bytesOf, bytesOfHex, type EngineValue, hexOf, rowOf } from "./engine.ts";
+import { readTombstones } from "./expunge.ts";
 import { accept, refuse } from "./outcome.ts";
-import { type PackageEntry, physicalName, prepare, SCOPES, StoreState, tableExists } from "./state.ts";
+import {
+  columnsOf,
+  type PackageEntry,
+  physicalName,
+  prepare,
+  rowNumberOf,
+  SCOPES,
+  StoreState,
+  tableExists,
+} from "./state.ts";
 import { TableDecl } from "./tables.ts";
 
 class ExporterState {
@@ -53,14 +62,18 @@ function inScope(state: StoreState, scope: Scope): readonly PackageEntry[] {
   return state.bound.filter((entry) => entry.scope === scope || entry.scope === "every");
 }
 
-// The columns that order a table's rows: its primary key, else its declared key.
+// The columns that order a table's rows, as the table spells them: its primary key, else the columns of its declared key
+// it has. A table not made yet has only its declared key.
 function keyOf(state: StoreState, physical: string, table: TableDecl): readonly string[] {
-  const primary = state
-    .exec(`PRAGMA table_info(${physical})`)
+  const columns = state.exec(`PRAGMA table_info(${physical})`);
+  if (columns.length === 0) return table.key;
+  const primary = columns
     .filter((column) => Number(column.pk) > 0)
     .sort((a, b) => Number(a.pk) - Number(b.pk))
     .map((column) => String(column.name));
-  return primary.length > 0 ? primary : table.key;
+  if (primary.length > 0) return primary;
+  const names = columns.map((column) => String(column.name));
+  return table.key.flatMap((key) => names.find((name) => name.toLowerCase() === key) ?? []);
 }
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -80,34 +93,70 @@ export function exportTables(exporter: Exporter, scope: Scope): readonly Exporte
   );
 }
 
-// The most rows and bytes of values one page holds. The old export set both from the measured cost of a page.
+// The most rows and bytes of values one page holds, so that a page stays well within one request's time and memory.
 const PAGE_ROWS = 1000;
 const PAGE_BYTES = 256 * 1024;
 
-// The name the engine's own row number is read under; no declared column holds two underscores together.
-const ROW_NUMBER = "store__row";
+// A column's name as a statement writes it, whatever word it is.
+const quoted = (column: string): string => `"${column.replaceAll('"', '""')}"`;
 
 // Whether the engine numbers the table's rows. A table made `WITHOUT ROWID` has no number, and its primary key is
 // never null and tells every row apart.
-function isNumbered(state: StoreState, physical: string): boolean {
+function isNumbered(state: StoreState, physical: string, rowNumber: string): boolean {
   try {
-    state.exec(`SELECT rowid FROM ${physical} LIMIT 0`);
+    state.exec(`SELECT ${rowNumber} FROM ${physical} LIMIT 0`);
     return true;
   } catch {
     return false;
   }
 }
 
-// A position is the values of the ordering columns in the last row read, bound to the table it was read from.
-const positionText = (physical: string, values: readonly SqlValue[]): string =>
-  canonicalJson({ table: physical, after: values.map(keyValueJson) });
+// A value of an ordering column as the engine holds it: its type, and its text, which for a string and a blob is their
+// bytes in hexadecimal. A value read as a row's would not do: the engine gives an integer past the safe integers as the
+// nearest number, and a position made of that would come before its own row.
+type Held = readonly [type: string, text: string];
 
-function positionOf(text: string, physical: string, columns: number): readonly SqlValue[] | null {
+// How each type's text is told from any other, and how the engine makes the value again from it. The plus takes away
+// the type `CAST` gives, by which the engine would convert the column's values before comparing them.
+const HELD: { readonly [type: string]: { readonly form: RegExp; readonly made: string } } = {
+  null: { form: /^$/, made: "NULL" },
+  integer: { form: /^-?\d{1,19}$/, made: "+CAST(? AS INTEGER)" },
+  real: { form: /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/, made: "+CAST(? AS REAL)" },
+  text: { form: /^(?:[0-9a-f]{2})*$/, made: "+CAST(? AS TEXT)" },
+  blob: { form: /^(?:[0-9a-f]{2})*$/, made: "?" },
+};
+
+const inBytes = (type: string): boolean => type === "text" || type === "blob";
+
+// The names an ordering column's type and value are read under, beside the row's own columns; no declared column holds
+// two underscores together.
+const typeAs = (i: number): string => `store__type_${i}`;
+const valueAs = (i: number): string => `store__value_${i}`;
+
+// What a statement reads to tell the held value of the ordering column at an index. `quote` writes a real with every
+// digit it needs, and an infinite one as a number past every other.
+const readHeld = (column: string, i: number): string =>
+  `typeof(${column}) AS ${typeAs(i)}, CASE typeof(${column}) WHEN 'real' THEN quote(${column}) WHEN 'integer' THEN CAST(${column} AS TEXT) ELSE CAST(${column} AS BLOB) END AS ${valueAs(i)}`;
+
+function heldOf(row: Row, i: number): Held {
+  const value = row[valueAs(i)] ?? "";
+  return [String(row[typeAs(i)]), value instanceof Uint8Array ? hexOf(value) : String(value)];
+}
+
+// A position is the held values of the ordering columns in the last row read, bound to the table it was read from.
+const positionText = (physical: string, after: readonly Held[]): string => canonicalJson({ table: physical, after });
+
+function positionOf(text: string, physical: string, columns: number): readonly Held[] | null {
   try {
-    const read = JSON.parse(text) as { readonly table?: unknown; readonly after?: unknown };
-    if (read.table !== physical || !Array.isArray(read.after) || read.after.length !== columns) return null;
-    const values = (read.after as JsonValue[]).map(keyValueOf);
-    return positionText(physical, values) === text ? values : null;
+    const read = JSON.parse(text) as { readonly after?: unknown };
+    if (!Array.isArray(read.after) || read.after.length !== columns) return null;
+    const after = (read.after as readonly unknown[]).map((given): Held => {
+      const [type, value] = given as Held;
+      if (typeof value !== "string" || !Object.hasOwn(HELD, type) || HELD[type]?.form.test(value) !== true)
+        throw new TypeError("not a held value");
+      return [type, value];
+    });
+    return positionText(physical, after) === text ? after : null;
   } catch {
     return null;
   }
@@ -117,22 +166,22 @@ function positionOf(text: string, physical: string, columns: number): readonly S
 // and a comparison with null is never true, so null is told apart rather than compared.
 function afterCondition(
   columns: readonly string[],
-  values: readonly SqlValue[],
+  values: readonly Held[],
 ): { readonly text: string; readonly bindings: readonly EngineValue[] } {
   const bindings: EngineValue[] = [];
-  const later = columns.map((column, i) => {
-    const same = columns.slice(0, i).map((earlier, j) => {
-      bindings.push(engineValue(values[j] ?? null));
-      return `${earlier} IS ?`;
-    });
-    const value = values[i] ?? null;
-    if (value !== null) bindings.push(engineValue(value));
-    return [...same, value === null ? `${column} IS NOT NULL` : `${column} > ?`].join(" AND ");
-  });
+  const bound = ([type, text]: Held): string => {
+    if (type !== "null") bindings.push(inBytes(type) ? bytesOfHex(text) : text);
+    return HELD[type]?.made ?? "NULL";
+  };
   // A bound on the first column lets the engine seek in the key's index rather than read from the start.
-  const first = values[0] ?? null;
-  if (first === null) return { text: `(${later.join(" OR ")})`, bindings };
-  return { text: `${columns[0]} >= ? AND (${later.join(" OR ")})`, bindings: [engineValue(first), ...bindings] };
+  const [first] = values;
+  const seek = first === undefined || first[0] === "null" ? "" : `${columns[0]} >= ${bound(first)} AND `;
+  const later = values.map((value, i) => {
+    const same = values.slice(0, i).map((earlier, j) => `${columns[j]} IS ${bound(earlier)}`);
+    const after = value[0] === "null" ? `${columns[i]} IS NOT NULL` : `${columns[i]} > ${bound(value)}`;
+    return [...same, after].join(" AND ");
+  });
+  return { text: `${seek}(${later.join(" OR ")})`, bindings };
 }
 
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
@@ -158,28 +207,30 @@ export function exportRows(
   if (!tableExists(state, physical)) {
     return after === null ? accept({ exportClass, rows: [], next: null }) : refuse("position_malformed");
   }
-  const numbered = isNumbered(state, physical);
-  const columns = [...keyOf(state, physical, declared), ...(numbered ? ["rowid"] : [])];
+  const key = keyOf(state, physical, declared).map(quoted);
+  const rowNumber = rowNumberOf(columnsOf(state, physical));
+  const columns = rowNumber !== null && isNumbered(state, physical, rowNumber) ? [...key, rowNumber] : key;
   const from = after === null ? null : positionOf(after, physical, columns.length);
   if (after !== null && from === null) return refuse("position_malformed");
   const condition = from === null ? null : afterCondition(columns, from);
   const most = Math.min(limit, PAGE_ROWS);
   const cursor = state.engine.sql.exec(
-    `SELECT *${numbered ? `, rowid AS ${ROW_NUMBER}` : ""} FROM ${physical}${condition === null ? "" : ` WHERE ${condition.text}`} ORDER BY ${columns.join(", ")} LIMIT ?`,
+    `SELECT *, ${columns.map(readHeld).join(", ")} FROM ${physical}${condition === null ? "" : ` WHERE ${condition.text}`} ORDER BY ${columns.join(", ")} LIMIT ?`,
     ...(condition?.bindings ?? []),
     most + 1,
   );
   const rows: Row[] = [];
   let bytes = 0;
-  let last: readonly SqlValue[] = [];
+  let last: readonly Held[] = [];
   for (const raw of cursor) {
-    const { [ROW_NUMBER]: number = null, ...row } = rowOf(raw);
+    const read = rowOf(raw);
+    const row = Object.fromEntries(Object.entries(read).filter(([column]) => !column.startsWith("store__")));
     bytes += Object.values(row).reduce((sum: number, value) => sum + bytesOf(value), 0);
     if (rows.length === most || (rows.length > 0 && bytes > PAGE_BYTES)) {
       return accept({ exportClass, rows, next: positionText(physical, last) });
     }
     rows.push(row);
-    last = columns.map((column) => (column === "rowid" ? number : (row[column] ?? null)));
+    last = columns.map((_, i) => heldOf(read, i));
   }
   return accept({ exportClass, rows, next: null });
 }
@@ -191,9 +242,10 @@ export function exportTombstones(
   scope: Scope,
   after: number,
   limit: number,
-): { readonly tombstones: readonly ExportedTombstone[]; readonly withheld: number; readonly next: number } {
+): Outcome<ExportedTombstones, LimitMalformed> {
   const state = ExporterState.of(exporter);
   const bound = inScope(state, scope);
+  if (!Number.isSafeInteger(limit) || limit <= 0) return refuse("limit_malformed");
   prepare(state);
   const page = readTombstones(state, scope, "every", after, limit);
   const travelling = page.tombstones.flatMap((tombstone): ExportedTombstone[] => {
@@ -203,5 +255,6 @@ export function exportTombstones(
     if (table === undefined || table.exportClass === "never") return [];
     return [{ ...tombstone, exportClass: table.exportClass }];
   });
-  return { tombstones: travelling, withheld: page.tombstones.length - travelling.length, next: page.next };
+  const withheld = page.tombstones.length - travelling.length;
+  return accept({ tombstones: travelling, withheld, next: page.more ? page.next : null });
 }

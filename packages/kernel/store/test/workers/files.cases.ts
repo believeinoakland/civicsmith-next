@@ -96,11 +96,18 @@ export const Cases = casesObject({
     }
   },
 
-  "bytes that are not the digest's are refused, and nothing is held under it": async (_state, env) => {
+  "bytes that are not the digest's are refused, whether or not its file is held, and never take its place": async (
+    _state,
+    env,
+  ) => {
     const files = captured(env.FILES);
-    const { digest } = text("the bytes promised");
-    refusedWith(await putFile(files, digest, text("other bytes").bytes), "digest_mismatch");
+    const { bytes, digest } = text("the bytes promised");
+    const other = text("the bytes promises").bytes;
+    refusedWith(await putFile(files, digest, other), "digest_mismatch");
     assert.equal(await hasFile(files, digest), false);
+    value(await putFile(files, digest, bytes));
+    refusedWith(await putFile(files, digest, other), "digest_mismatch", "once the file is held");
+    assert.deepEqual(value(await readFile(files, digest, { offset: 0, length: 100 })).bytes, bytes);
   },
 
   // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
@@ -169,6 +176,27 @@ export const Cases = casesObject({
     refusedWith(await completeFile(files, upload), "digest_mismatch");
     assert.equal(await hasFile(files, digest), false);
     refusedWith(await putFilePart(files, await firstPartOf(upload), parts[1]), "upload_lost");
+  },
+
+  "an upload one of whose parts was put again with other bytes is lost, and nothing is held": async (_state, env) => {
+    const files = captured(env.FILES);
+    const { parts, digest } = inParts(9);
+    const start = await begun(files, digest);
+    let upload = value(await putFilePart(files, start, parts[0]));
+    upload = value(await putFilePart(files, upload, parts[1]));
+    value(await putFilePart(files, start, inParts(10).parts[0]));
+    refusedWith(await completeFile(files, upload), "upload_lost");
+    assert.equal(await hasFile(files, digest), false);
+  },
+
+  "a mismatch is told only once the upload is dropped, so none is left behind untold": async (_state, env) => {
+    const files = captured(env.FILES);
+    const { parts, digest } = inParts(11);
+    const upload = value(await putFilePart(files, await begun(files, digest), inParts(12).parts[0]));
+    const failing = captured(altered(env.FILES, { resumeMultipartUpload: () => ({ abort: fails }) }));
+    refusedWith(await completeFile(failing, upload), "files_unavailable");
+    refusedWith(await completeFile(files, upload), "digest_mismatch");
+    refusedWith(await putFilePart(files, upload, parts[1]), "upload_lost");
   },
 
   "a part that cannot follow those put is refused before it is sent": async (_state, env) => {

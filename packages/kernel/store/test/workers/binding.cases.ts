@@ -251,6 +251,39 @@ export const Cases = casesObject({
     assert.ok(bindPackage(store, { ...base, name: pkg("app-five"), idKinds: [kind("FIVE", "opaque")] }).ok);
   },
 
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "tables derived from each other are refused, however many are between them; one derived by steps binds": (state) => {
+    const bind = (sources: Readonly<Record<string, readonly string[]>>) =>
+      bindPackage(storeOver(state), {
+        name: pkg("app-derived"),
+        scope: "head",
+        tables: Object.entries(sources).map(([name, derivedFrom]) =>
+          value(declareTable({ ...notesTable(name), derivedFrom })),
+        ),
+        idKinds: [],
+        dependsOn: [],
+      });
+    refusedWith(bind({ a: ["b"], b: ["a"] }), "source_undeclared");
+    refusedWith(bind({ held: [], a: ["held", "b"], b: ["c"], c: ["a"] }), "source_undeclared");
+    assert.ok(bind({ last: ["middle", "held"], middle: ["held"], held: [] }).ok);
+  },
+
+  "a table whose columns hide every name of the engine's row number is refused": (state) => {
+    const bind = (statements: Migration["statements"]) =>
+      bindPackage(storeOver(state), {
+        name: pkg("app-items"),
+        scope: "head",
+        tables: [table([{ step: 1, statements }])],
+        idKinds: [],
+        dependsOn: [],
+      });
+    refusedWith(
+      bind((t) => [sql`CREATE TABLE ${t} (rowid, _rowid_, OID)`]),
+      "migration_failed",
+    );
+    assert.ok(bind((t) => [sql`CREATE TABLE ${t} (rowid, OID)`]).ok);
+  },
+
   "a table derived from itself, or from a table its package does not declare, is refused": (state) => {
     const derived = (derivedFrom: readonly string[]) => value(declareTable({ ...notesTable("derived"), derivedFrom }));
     const bind = (derivedFrom: readonly string[]) =>

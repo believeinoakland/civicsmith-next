@@ -6,6 +6,8 @@ import { acquireClaim, acquireLease, bindPackage, projectStore, releaseClaim } f
 import { actor, pkg, refusedWith, storeOver, testClock, value } from "./support.ts";
 
 const KEY = "archive:9f2c";
+// A term from the cases' present to the first moment of the year 10000, which no instant can be written for.
+const PAST_WRITING = Date.UTC(10_000, 0, 1) - Date.UTC(2026, 11, 21, 9, 0, 0);
 const sweeper = actor("token:sweeper");
 const ana = actor("ana");
 
@@ -54,17 +56,18 @@ export const Cases = casesObject({
     assert.equal(releaseClaim(handle, third), false, "its term had already ended it");
   },
 
-  "a key that is empty or too long, or a term that is no positive whole number, is refused and nothing is claimed": (
-    state,
-  ) => {
-    const { handle } = setUp(state);
-    for (const key of ["", "k".repeat(513), 7 as never]) {
-      refusedWith(acquireClaim(handle, key, ana, 1_000), "claim_key_malformed");
-    }
-    for (const term of [0, -1, 1.5, Number.NaN]) refusedWith(acquireClaim(handle, KEY, ana, term), "term_malformed");
-    assert.throws(() => acquireClaim(handle, KEY, "" as never, 1_000), TypeError);
-    assert.ok(acquireClaim(handle, KEY, ana, 1_000).ok);
-  },
+  "a key that is empty or too long, or a term that is no positive whole number or ends past every instant, is refused and nothing is claimed":
+    (state) => {
+      const { handle } = setUp(state);
+      for (const key of ["", "k".repeat(513), 7 as never]) {
+        refusedWith(acquireClaim(handle, key, ana, 1_000), "claim_key_malformed");
+      }
+      for (const term of [0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER, PAST_WRITING]) {
+        refusedWith(acquireClaim(handle, KEY, ana, term), "term_malformed", String(term));
+      }
+      assert.throws(() => acquireClaim(handle, KEY, "" as never, 1_000), TypeError);
+      assert.equal(value(acquireClaim(handle, KEY, ana, PAST_WRITING - 1)).expires, "9999-12-31T23:59:59.999Z");
+    },
 
   "a key is one package's own, one project's own, and never the lease on a bundle of that name": (state) => {
     const { store, handle, other } = setUp(state);

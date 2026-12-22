@@ -270,6 +270,10 @@ export const Cases = casesObject({
       index((t) => [sql`CREATE VIRTUAL TABLE ${t} USING fts5(body, content='${exposure}')`], {
         derivedFrom: [owner],
       }),
+      index((t) => [sql`CREATE VIRTUAL TABLE ${t} USING fts5(title, content='${texts}')`], { derivedFrom: ["texts"] }),
+      index((t) => [sql`CREATE VIRTUAL TABLE ${t} USING fts5(body, content='${texts}', content_rowid='number')`], {
+        derivedFrom: ["texts"],
+      }),
     ];
     for (const [i, words] of refused.entries()) {
       const bound = bindPackage(store, {
@@ -282,5 +286,26 @@ export const Cases = casesObject({
       refusedWith(bound, "migration_failed", `declaration ${i}`);
     }
     assert.ok(bind(store, [texts, others, over(texts)]).ok, "nothing of a refused binding is kept");
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:0c6kn6 — Purge
+  "a later change to the table indexed that leaves its index unreadable fails the binding, and the index stands": (
+    state,
+  ) => {
+    const texts = notesTable("texts");
+    const words = over(texts);
+    const handle = value(bind(storeOver(state), [texts, words]));
+    write(handle, sql`INSERT INTO ${texts} (id, body) VALUES ('n1', 'zoning')`);
+    write(handle, sql`INSERT INTO ${words} (rowid, body) SELECT rowid, body FROM ${texts}`);
+    const changed = (statements: Statements) =>
+      value(declareTable({ ...texts, migrations: [...texts.migrations, { step: 2, statements }] }));
+    const renamed = changed((t) => [sql`ALTER TABLE ${t} RENAME COLUMN body TO wording`]);
+    refusedWith(bind(storeOver(state), [renamed, over(renamed)]), "migration_failed");
+    const widened = changed((t) => [sql`ALTER TABLE ${t} ADD COLUMN title TEXT`]);
+    const again = over(widened);
+    const after = value(bind(storeOver(state), [widened, again]));
+    value(expungeKey(after, widened, { id: "n1" }));
+    assert.equal(matches(after, again, "zoning"), 0);
   },
 });

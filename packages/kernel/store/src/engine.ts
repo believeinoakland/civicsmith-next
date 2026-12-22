@@ -98,6 +98,14 @@ export function withinValueLimit(values: readonly SqlValue[]): boolean {
   return total <= VALUE_LIMIT;
 }
 
+/** Bytes written as lower-case hexadecimal. */
+export const hexOf = (bytes: Uint8Array): string =>
+  [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+
+/** The bytes `hexOf` wrote as the text given. */
+export const bytesOfHex = (hex: string): Uint8Array =>
+  Uint8Array.from(hex.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
+
 /** Takes a row the engine returned and returns it as a row, blobs as bytes. */
 export function rowOf(raw: Record<string, unknown>): Row {
   const row: Record<string, SqlValue> = {};

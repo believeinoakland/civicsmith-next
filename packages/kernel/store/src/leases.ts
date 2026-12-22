@@ -6,6 +6,17 @@ import { isActor } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { Handle, leasesOf } from "./state.ts";
 
+// The last moment an instant can be written for.
+const LAST_MOMENT = Date.UTC(9999, 11, 31, 23, 59, 59, 999);
+
+/** When a term beginning now ends, or `null` for a term that is not one: not a positive whole number of milliseconds,
+ *  or one that ends past every instant that can be written. */
+export function endOfTerm(now: number, termMilliseconds: number): number | null {
+  if (!Number.isSafeInteger(termMilliseconds) || termMilliseconds <= 0) return null;
+  const ends = now + termMilliseconds;
+  return ends > LAST_MOMENT ? null : ends;
+}
+
 const holderOf = (handle: Handle, bundle: string): { holder: string; expires: number } | null => {
   const [row] = handle.store.exec(`SELECT holder, expires FROM ${leasesOf(handle.scope)} WHERE bundle = ?`, bundle);
   return row === undefined ? null : { holder: String(row.holder), expires: Number(row.expires) };
@@ -21,9 +32,10 @@ export function acquireLease(
 ): Outcome<Lease, LeaseHeld | TermMalformed, { readonly heldBy?: Actor; readonly until?: Instant }> {
   const handle = Handle.of(store);
   if (!isActor(actor)) throw new TypeError("a lease is held by a named actor");
-  if (!Number.isSafeInteger(termMilliseconds) || termMilliseconds <= 0) return refuse("term_malformed");
   const state = handle.store;
   const now = state.clock.now();
+  const expires = endOfTerm(now, termMilliseconds);
+  if (expires === null) return refuse("term_malformed");
   return state.engine.transactionSync(() => {
     const held = holderOf(handle, bundle);
     if (held !== null && held.holder !== actor && held.expires > now) {
@@ -32,7 +44,6 @@ export function acquireLease(
         until: instantAt(held.expires, "millisecond"),
       });
     }
-    const expires = now + termMilliseconds;
     state.exec(
       `INSERT INTO ${leasesOf(handle.scope)} (bundle, holder, expires) VALUES (?, ?, ?) ON CONFLICT (bundle) DO UPDATE SET holder = excluded.holder, expires = excluded.expires`,
       bundle,

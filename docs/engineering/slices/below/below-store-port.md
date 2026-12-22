@@ -58,3 +58,24 @@ Notices taken: none were open.
 2. `j69h1r` (technical). The store's own tables are not declared, so the ledger of issued ids and the commit log do not travel. Recommendation: leave it; an importing copy records each id it takes with `recordId`.
 
 A platform trait to know: a transaction that both creates a full-text table and writes to it cannot be undone; workerd fails the object. A migration should create an index in one step and never fill it in a step that may fail.
+
+## Fixes
+
+After the blind verification (`below-store-verify.md`). Eleven findings fixed; V9 is real and belongs to another package.
+
+- **V1, fixed.** Binding has the engine read the index's source, the same read a rebuild makes, so a missing column or row number fails it. Indexes are now judged at every binding, not only when their own migrations ran, so a rename in the source table alone fails it too.
+- **V2, fixed.** Bytes given under a digest already held are hashed and refused `digest_mismatch` when they are not its own.
+- **V3, fixed in the contract.** `deleteFile` says the caller first abandons every open upload of the digest. The store keeps no list of uploads, and the bucket's binding offers none, so it cannot do this itself.
+- **V4, fixed.** Column names are quoted and matched to the table's own spelling, declared key columns the table lacks are left out of the order, and the row number is read by a name no column hides. A position holds each value's type and exact text, so infinite and very large numbers end. A table whose columns hide all three row-number names fails its binding, since its rows could not be told apart.
+- **V5, fixed.** Tables derived from each other, by any number of steps, are `source_undeclared`.
+- **V6, fixed as far as the store can.** An empty stream's snapshot is accepted only for an upload of no parts, and no other for one. The contract says the digest's promise rests on the upload coming back unchanged. The full comparison needs the byte count, which `kernel/grammar`'s contract does not offer: a snapshot is opaque text there.
+- **V7, fixed.** A claim's or a lease's term that ends after the year 9999 is `term_malformed`.
+- **V8, fixed.** `exportTombstones` refuses a malformed limit, answers `next: null` when none remain, and states its bound of 1,000. `tombstones` states its bound and its end; its behaviour is unchanged.
+- **V9, not fixed here.** It is real, but `organisations`' contract, `src/declare.ts` and test are outside this task, which may change only its table declarations; `never` stands there. What it must change: say that lines and person facts are withheld until their tables are split, make `EXPORT_CLASSES` and its test agree with `src/tables.ts`, and use the store's `ExportClass`.
+- **V10, fixed.** A test completes an upload one of whose parts was put again with other bytes: `upload_lost`, nothing held.
+- **V11, fixed.** A mismatch is told only once the upload is dropped. When the bucket fails to drop it, the answer is `files_unavailable`, and completing again tells the mismatch.
+- **V12, fixed.** The comment gives the reason for the bounds alone.
+
+Contract changes: `exportTombstones` returns an `Outcome` of the new `ExportedTombstones`, whose `next` may be `null` (no package uses it yet). `migration_failed`, `source_undeclared`, `term_malformed`, `digest_mismatch` and `upload_malformed` are described anew, as are `tombstones`, `FileUpload`, `completeFile` and `deleteFile`; no signature of theirs changed, and no package's contract uses them.
+
+Tests: 7 cases added and 7 extended, 147 in the package. The altered-position test builds its positions from the new form and tries more of them.

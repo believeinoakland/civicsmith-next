@@ -365,10 +365,12 @@ export type TableDuplicated = "table_duplicated";
 export type PrefixTaken = "prefix_taken";
 /** A migration failed against the stored data, or made a virtual table the store cannot clear of a removed word: one
  *  that is not a full-text index, is append-only, keeps no text to be made again from (a contentless one), or indexes
- *  rows other than those of a table of its package it says it is derived from. Nothing of that package's migrations is
- *  kept. */
+ *  rows other than those of a table of its package it says it is derived from, or columns that table lacks, as after a
+ *  column is renamed there alone; or left a table whose columns take all three names the engine reads its row number by
+ *  (`rowid`, `_rowid_` and `oid`). Nothing of that package's migrations is kept. */
 export type MigrationFailed = "migration_failed";
-/** A table says it is derived from itself, or from a table its package does not declare. */
+/** A table says it is derived from itself, directly or through other tables of its package, or from a table its package
+ *  does not declare. */
 export type SourceUndeclared = "source_undeclared";
 
 /** Takes the database handle and a package's declaration, runs the package's outstanding migrations in order, and
@@ -590,7 +592,8 @@ export type Lease = { readonly holder: Actor; readonly expires: Instant };
 /** Another actor holds a live lease on the bundle; the detail names the holder and when it expires. */
 // canon:6zg5ny — A lease is held by a named actor and expires by itself
 export type LeaseHeld = "lease_held";
-/** The term given is not a positive whole number of milliseconds. */
+/** The term given is not a positive whole number of milliseconds, or ends after the year 9999, past every instant that
+ *  can be written. */
 export type TermMalformed = "term_malformed";
 
 /** Takes a package's handle, a bundle's id, the actor and a term in milliseconds, and leases the bundle to the actor
@@ -724,7 +727,8 @@ export const expunge: (
 ) => Outcome<Tombstone, TableUnreachable | RowMalformed | GroundIncomplete | NothingToExpunge> = expungeImpl;
 
 /** Takes a package's handle, a position to read after (0 for the start) and a limit, and returns the tombstones of the
- *  package's scope in the order written, with the position to read the next page after. */
+ *  package's scope in the order written, at most 1,000 whatever the limit, with the position to read the next page
+ *  after. None remain once a page holds none; a limit that is not a positive whole number reads none. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const tombstones: (
   store: PackageStore,
@@ -851,10 +855,18 @@ export const exportRows: (
 /** A tombstone as it travels, with the class of the table it stands in. */
 export type ExportedTombstone = Tombstone & { readonly exportClass: Exported | AdministratorsOnly };
 
-/** Takes the exporter, a scope, a position to read after (0 for the start) and a limit, and returns the scope's
- *  tombstones, every project's in the project scope, in the order written, with the position to read the next page
- *  after. A tombstone in a table whose class is `never`, or that no bound package declares, is withheld and counted,
- *  since its key alone may tell what never leaves. */
+/** One page of a scope's tombstones: those that travel, how many more the page passed over as withheld, and the position
+ *  to read the next page after, or `null` when none remain. */
+export type ExportedTombstones = {
+  readonly tombstones: readonly ExportedTombstone[];
+  readonly withheld: number;
+  readonly next: number | null;
+};
+
+/** Takes the exporter, a scope, a position to read after (0 for the start) and a limit, and returns the scope's next
+ *  tombstones, every project's in the project scope, in the order written. A page passes over at most the limit, and at
+ *  most 1,000. A tombstone in a table whose class is `never`, or that no bound package declares, is withheld and
+ *  counted, since its key alone may tell what never leaves. */
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 // canon:xvmk0h — A source's records are exempt from purge and never leak
 export const exportTombstones: (
@@ -862,8 +874,7 @@ export const exportTombstones: (
   scope: Scope,
   after: number,
   limit: number,
-) => { readonly tombstones: readonly ExportedTombstone[]; readonly withheld: number; readonly next: number } =
-  exportTombstonesImpl;
+) => Outcome<ExportedTombstones, LimitMalformed> = exportTombstonesImpl;
 
 // ---- files ----
 
@@ -905,7 +916,7 @@ export type FileHeld = "held";
 export type FilesUnavailable = "files_unavailable";
 /** No file is held under the digest. */
 export type FileAbsent = "file_absent";
-/** The bytes given are not those the digest is of; nothing is held under it. */
+/** The bytes given are not those the digest is of; they are not held. */
 export type DigestMismatch = "digest_mismatch";
 
 /** Takes a file store, a digest and the bytes, and holds them under it, or refuses bytes that are not its own. */
@@ -918,7 +929,8 @@ export const putFile: (
 
 /** A file being put in parts, as it stands after its last part: the digest it is put under, its parts so far with their
  *  sizes, the bytes so far, and what taking it up again needs. A plain JSON value: its owner keeps it between parts, in
- *  whichever run the next arrives, and gives it back through `parseFileUpload`. Made only here. */
+ *  whichever run the next arrives, and gives it back through `parseFileUpload`, unchanged: the digest of the whole is taken up from it, so an upload altered
+ *  between parts could put other bytes under the digest. Made only here. */
 export type FileUpload = Branded<
   {
     readonly digest: Sha256Hex;
@@ -930,7 +942,7 @@ export type FileUpload = Branded<
   "FileUpload"
 >;
 
-/** A value given as an upload is not one the store made. */
+/** A value given as an upload is seen not to be one the store made: its fields do not fit together. */
 export type UploadMalformed = "upload_malformed";
 
 /** Takes a value from outside, such as a stored upload, and returns it as an upload, or refuses it. */
@@ -962,7 +974,8 @@ export const putFilePart: (
 ) => Promise<Outcome<FileUpload, PartMalformed | UploadLost | FilesUnavailable>> = putFilePartImpl;
 
 /** Takes a file store and an upload whose parts are all put, and holds the whole file under its digest, or, where the
- *  parts in order are not the digest's bytes, abandons the upload and refuses. Completing one already completed answers
+ *  parts in order are not the digest's bytes, abandons the upload and refuses; while the bucket cannot be reached to
+ *  abandon it, it answers only that. Completing one already completed answers
  *  that the file is held. An empty file has no part and is put whole. */
 export const completeFile: (
   files: FileStore,
@@ -1003,7 +1016,9 @@ export type FilesStand = "files_stand";
 
 /** Takes the captured files and a digest, and removes the file for an expunging, returning whether one was held. It
  *  removes the bytes alone: the caller has expunged the rows that name them, which leaves the tombstone, and has seen
- *  that no other document is of the same bytes; it calls again until this accepts. */
+ *  that no other document is of the same bytes; it calls again until this accepts. The store keeps no list of uploads,
+ *  and one still open keeps its parts and could hold the file again, so the caller first abandons every open upload of
+ *  the digest (`abandonFile`). */
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const deleteFile: (

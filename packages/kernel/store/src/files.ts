@@ -7,6 +7,7 @@ import {
   parseSha256Snapshot,
   type Refused,
   type Sha256Hex,
+  sha256,
   startSha256,
 } from "@civicsmith/kernel-grammar";
 import type {
@@ -129,7 +130,8 @@ export async function putFile(
 ): Promise<Outcome<FileStored | FileHeld, DigestMismatch | FilesUnavailable>> {
   const { bucket, key } = opened(files, digest);
   try {
-    if ((await bucket.head(key)) !== null) return accept("held");
+    // The bucket checks only bytes it stores, so those of a file already held are checked here.
+    if ((await bucket.head(key)) !== null) return sha256(bytes) === digest ? accept("held") : refuse("digest_mismatch");
     await bucket.put(key, bytes, { sha256: digest });
     return accept("stored");
   } catch (error) {
@@ -187,6 +189,8 @@ export function parseFileUpload(value: unknown): Outcome<FileUpload, UploadMalfo
     total += partSize;
   }
   if (size !== total) return refuse("upload_malformed");
+  // A snapshot does not say how many bytes it covers, save that an empty stream has one spelling.
+  if ((snapshot.value === startSha256().snapshot()) !== (total === 0)) return refuse("upload_malformed");
   return accept(uploadOf({ digest: named.value, size: total, parts: read, hash: snapshot.value, upload }));
 }
 
@@ -221,8 +225,9 @@ export async function completeFile(
 ): Promise<Outcome<FileStored | FileHeld, DigestMismatch | UploadLost | FilesUnavailable>> {
   const { bucket, key } = opened(files, upload.digest);
   if (upload.parts.length === 0 || startSha256(upload.hash).digest() !== upload.digest) {
-    await abandonFile(files, upload);
-    return refuse("digest_mismatch");
+    // The mismatch is told only once the upload is dropped: a caller told of it has nothing left to abandon.
+    const abandoned = await abandonFile(files, upload);
+    return abandoned.ok ? refuse("digest_mismatch") : abandoned;
   }
   try {
     const parts = upload.parts.map((part, i) => ({ partNumber: i + 1, etag: part.tag }));

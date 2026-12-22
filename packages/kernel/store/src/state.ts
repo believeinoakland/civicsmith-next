@@ -225,6 +225,13 @@ export function columnsOf(store: StoreState, physical: string): readonly string[
   return store.exec(`PRAGMA table_info(${physical})`).map((column) => String(column.name));
 }
 
+/** The name the engine's own number of a row is read by in a table of these columns: the engine has three, and a column
+ *  of the same name, in any letter case, hides one. `null` when the columns hide all three. */
+export function rowNumberOf(columns: readonly string[]): string | null {
+  const taken = new Set(columns.map((column) => column.toLowerCase()));
+  return ["rowid", "_rowid_", "oid"].find((name) => !taken.has(name)) ?? null;
+}
+
 /** Whether a table of that name exists in the object. */
 export const tableExists = (store: StoreState, physical: string): boolean =>
   store.exec("SELECT 1 AS here FROM sqlite_master WHERE type = 'table' AND name = ?", physical).length > 0;

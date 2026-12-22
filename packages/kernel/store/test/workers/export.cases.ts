@@ -64,6 +64,7 @@ function pagesOf(
   table: string,
   limit: number,
   scope: Scope = "corpus",
+  most = 100,
 ): readonly (readonly Row[])[] {
   const pages: (readonly Row[])[] = [];
   let after: string | null = null;
@@ -71,6 +72,7 @@ function pagesOf(
     const page: ExportedRows = value(exportRows(exporter, scope, APP, table, after, limit));
     assert.deepEqual(value(exportRows(exporter, scope, APP, table, after, limit)), page);
     pages.push(page.rows);
+    assert.ok(pages.length <= most, `${table} is read without end`);
     after = page.next;
   } while (after !== null);
   return pages;
@@ -211,6 +213,58 @@ export const Cases = casesObject({
   },
 
   // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "no row is lost or repeated whatever a table's columns are called, however its key is written, and whatever it holds":
+    (state) => {
+      const store = storeOver(state);
+      const rowid = made("rowid", (t) => sql`CREATE TABLE ${t} (rowid TEXT, "OID" TEXT)`, ["rowid"]);
+      const cased = made("cased", (t) => sql`CREATE TABLE ${t} (Id TEXT, body TEXT)`, ["id"]);
+      const keyword = made("keyword", (t) => sql`CREATE TABLE ${t} ("order" TEXT PRIMARY KEY, "a ""b" TEXT)`);
+      const absent = made("absent", (t) => sql`CREATE TABLE ${t} (a TEXT)`, ["elsewhere", "a"]);
+      const reals = made("reals", (t) => sql`CREATE TABLE ${t} (a REAL PRIMARY KEY)`);
+      const large = made("large", (t) => sql`CREATE TABLE ${t} (a INTEGER PRIMARY KEY, b TEXT)`);
+      const mixed = made("mixed", (t) => sql`CREATE TABLE ${t} (a, b INTEGER)`, ["a"]);
+      const handle = bind(store, [rowid, cased, keyword, absent, reals, large, mixed]);
+      write(handle, sql`INSERT INTO ${rowid} VALUES ('same', 'x'), ('same', 'x'), ('same', 'y')`);
+      write(handle, sql`INSERT INTO ${cased} VALUES ('n2', 'b'), ('n1', 'a')`);
+      write(handle, sql`INSERT INTO ${keyword} VALUES ('second', 'b'), ('first', 'a')`);
+      write(handle, sql`INSERT INTO ${absent} VALUES ('z'), ('a')`);
+      write(handle, sql`INSERT INTO ${reals} VALUES (9e999), (0.1), (-9e999), (0.30000000000000004), (0.3), (1e300)`);
+      write(
+        handle,
+        sql`INSERT INTO ${large} VALUES (9007199254740993, 'b'), (9007199254740992, 'a'), (9007199254740994, 'c'), (-9223372036854775807, 'first')`,
+      );
+      write(
+        handle,
+        sql`INSERT INTO ${mixed} VALUES ('5', 5), (5, 3), (X'35', 7), (4, 2), ('10', 4), (NULL, 1), (CAST(X'35FF' AS TEXT), 6), (X'', 6)`,
+      );
+      const exporter = exporterOf(store);
+      const expected: Record<string, readonly unknown[]> = {
+        rowid: ["x", "x", "y"],
+        cased: ["a", "b"],
+        keyword: ["a", "b"],
+        absent: ["a", "z"],
+        reals: [Number.NEGATIVE_INFINITY, 0.1, 0.3, 0.30000000000000004, 1e300, Number.POSITIVE_INFINITY],
+        large: ["first", "a", "b", "c"],
+        mixed: [1, 2, 3, 4, 5, 6, 6, 7],
+      };
+      for (const [table, last] of Object.entries(expected)) {
+        for (const limit of [1, 3]) {
+          const pages = pagesOf(exporter, table, limit, "corpus", last.length);
+          assert.deepEqual(
+            pages.flat().map((row) => Object.values(row).at(-1)),
+            last,
+            `${table} by ${limit}`,
+          );
+        }
+      }
+      assert.deepEqual(
+        exportTables(exporter, "corpus").map((t) => t.key),
+        [["rowid"], ["Id"], ["order"], ["a"], ["a"], ["a"], ["a"]],
+      );
+    },
+
+  // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
   "a page is bounded by its bytes and by a thousand rows; a row past the bound travels alone": (state) => {
     const store = storeOver(state);
     const notes = notesTable();
@@ -251,7 +305,26 @@ export const Cases = casesObject({
     const { next } = value(exportRows(exporter, "corpus", APP, "notes", null, 1));
     assert.ok(next !== null);
     refusedWith(exportRows(exporter, "corpus", APP, "others", next, 1), "position_malformed");
-    for (const position of ["", "n1", "null", "{}", next.replace('"n1"', '"n1","n2"'), `${next} `]) {
+    const altered = (change: (after: unknown[]) => unknown[]): string => {
+      const { after, ...rest } = JSON.parse(next) as { after: unknown[] };
+      return JSON.stringify({ after: change(after), ...rest });
+    };
+    assert.equal(
+      altered((after) => after),
+      next,
+    );
+    for (const position of [
+      "",
+      "n1",
+      "null",
+      "{}",
+      `${next} `,
+      altered((after) => [...after, ...after]),
+      altered(() => ["n1", "n1"]),
+      altered((after) => [["integer", "1 OR 1"], ...after.slice(1)]),
+      altered((after) => [["integer", 1], ...after.slice(1)]),
+      altered((after) => [["toString", ""], ...after.slice(1)]),
+    ]) {
       refusedWith(exportRows(exporter, "corpus", APP, "notes", position, 1), "position_malformed", position);
     }
   },
@@ -274,7 +347,7 @@ export const Cases = casesObject({
         );
       }
       const exporter = exporterOf(store);
-      const page = exportTombstones(exporter, "corpus", 0, 10);
+      const page = value(exportTombstones(exporter, "corpus", 0, 10));
       assert.deepEqual(
         page.tombstones.map((t) => [t.table, t.exportClass, t.key, t.ground.ground]),
         [
@@ -285,15 +358,44 @@ export const Cases = casesObject({
       assert.equal(page.withheld, 1);
       assert.ok(!JSON.stringify(page).includes("source_links"));
       assert.ok(!JSON.stringify(page).includes("removed words"));
-      assert.deepEqual(exportTombstones(exporter, "corpus", page.next, 10), {
-        tombstones: [],
-        withheld: 0,
-        next: page.next,
-      });
+      assert.equal(page.next, null, "none remain");
       const undeclared = storeOver(state);
       bind(undeclared, [open]);
-      assert.equal(exportTombstones(exporterOf(undeclared), "corpus", 0, 10).withheld, 2);
+      assert.equal(value(exportTombstones(exporterOf(undeclared), "corpus", 0, 10)).withheld, 2);
     },
+
+  // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
+  "every tombstone is reached a page at a time, a page of withheld ones and a page cut at a thousand among them": (
+    state,
+  ) => {
+    const store = storeOver(state);
+    const open = classed("open", "exported");
+    const links = classed("source_links", "never");
+    const handle = bind(store, [open, links]);
+    const many = 1001;
+    value(
+      transact(handle, attribution(), (tx) => {
+        for (let i = 0; i < many; i++) {
+          const table = i < 2 ? links : open;
+          value(run(tx, sql`INSERT INTO ${table} (id) VALUES (${`n${i}`})`));
+          value(expunge(tx, table, { id: `n${i}` }, { ground: "confidential" }, actor("ana")));
+        }
+        return { ok: true as const, value: null };
+      }),
+    );
+    const exporter = exporterOf(store);
+    const withheld = value(exportTombstones(exporter, "corpus", 0, 2));
+    assert.deepEqual([withheld.tombstones.length, withheld.withheld], [0, 2]);
+    assert.ok(withheld.next !== null, "a page that carries none is not the last");
+    const cut = value(exportTombstones(exporter, "corpus", 0, 5000));
+    assert.equal(cut.tombstones.length + cut.withheld, 1000);
+    assert.ok(cut.next !== null, "a page cut short of its limit is not the last");
+    const last = value(exportTombstones(exporter, "corpus", cut.next, 1));
+    assert.deepEqual([last.tombstones.map((t) => t.key), last.next], [[{ id: `n${many - 1}` }], null]);
+    for (const limit of [0, -1, 1.5, Number.NaN]) {
+      refusedWith(exportTombstones(exporter, "corpus", 0, limit), "limit_malformed", String(limit));
+    }
+  },
 
   // canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
   "the project scope's part holds every project's rows and tombstones": (state) => {
@@ -319,7 +421,7 @@ export const Cases = casesObject({
       ["kept-1", "kept-2"],
     );
     assert.deepEqual(
-      exportTombstones(exporter, "project", 0, 10).tombstones.map((t) => t.key),
+      value(exportTombstones(exporter, "project", 0, 10)).tombstones.map((t) => t.key),
       [{ id: "gone-1" }, { id: "gone-2" }],
     );
   },

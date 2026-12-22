@@ -18,7 +18,7 @@ import type {
   Tombstone,
   Transaction,
 } from "../contract.ts";
-import { engineValue } from "./engine.ts";
+import { bytesOfHex, engineValue, hexOf } from "./engine.ts";
 import { fullTextOf, holdsOwnRows } from "./fulltext.ts";
 import { isActor } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -29,8 +29,7 @@ import { rowFits } from "./transactions.ts";
 /** A key's value as JSON: a bigint as its digits and bytes as hexadecimal, each under a tag naming what it was. */
 export function keyValueJson(value: SqlValue): JsonValue {
   if (typeof value === "bigint") return { bigint: value.toString() };
-  if (value instanceof Uint8Array)
-    return { bytes: [...value].map((byte) => byte.toString(16).padStart(2, "0")).join("") };
+  if (value instanceof Uint8Array) return { bytes: hexOf(value) };
   return value;
 }
 
@@ -40,9 +39,7 @@ export function keyValueOf(json: JsonValue): SqlValue {
   if (typeof json === "object" && !Array.isArray(json)) {
     const tagged = json as { readonly [key: string]: JsonValue };
     if (typeof tagged.bigint === "string") return BigInt(tagged.bigint);
-    if (typeof tagged.bytes === "string") {
-      return Uint8Array.from(tagged.bytes.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
-    }
+    if (typeof tagged.bytes === "string") return bytesOfHex(tagged.bytes);
   }
   throw new Error("a stored key holds a value no key was written with");
 }
@@ -138,8 +135,6 @@ export function expunge(
 // The most tombstones one page holds, whatever limit is asked.
 const PAGE_LIMIT = 1000;
 
-// A position that is not a whole number of zero or more reads from the start; a limit that is not a positive whole
-// number reads nothing.
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export function tombstones(
   store: PackageStore,
@@ -147,25 +142,30 @@ export function tombstones(
   limit: number,
 ): { readonly tombstones: readonly Tombstone[]; readonly next: number } {
   const handle = Handle.of(store);
-  return readTombstones(handle.store, handle.scope, { project: handle.project }, after, limit);
+  const page = readTombstones(handle.store, handle.scope, { project: handle.project }, after, limit);
+  return { tombstones: page.tombstones, next: page.next };
 }
 
-/** Reads a page of a scope's tombstones: one project's (`null` for a scope of none), or `every` one. */
+/** Reads a page of a scope's tombstones: one project's (`null` for a scope of none), or `every` one; and whether more
+ *  come after it. A position that is not a whole number of zero or more reads from the start; a limit that is not a
+ *  positive whole number reads nothing. */
 export function readTombstones(
   state: StoreState,
   scope: Scope,
   whose: { readonly project: string | null } | "every",
   after: number,
   limit: number,
-): { readonly tombstones: readonly Tombstone[]; readonly next: number } {
+): { readonly tombstones: readonly Tombstone[]; readonly next: number; readonly more: boolean } {
   const from = Number.isSafeInteger(after) && after > 0 ? after : 0;
-  if (!Number.isSafeInteger(limit) || limit <= 0) return { tombstones: [], next: from };
-  const rows = state.exec(
+  if (!Number.isSafeInteger(limit) || limit <= 0) return { tombstones: [], next: from, more: false };
+  const most = Math.min(limit, PAGE_LIMIT);
+  const found = state.exec(
     `SELECT position, owner, table_name, key_json, ground_json, by_actor, at FROM ${tombstonesOf(scope)} WHERE position > ?${whose === "every" ? "" : " AND project IS ?"} ORDER BY position LIMIT ?`,
     from,
     ...(whose === "every" ? [] : [whose.project]),
-    Math.min(limit, PAGE_LIMIT),
+    most + 1,
   );
+  const rows = found.slice(0, most);
   const read = rows.map(
     (row): Tombstone => ({
       owner: String(row.owner) as PackageName,
@@ -182,5 +182,5 @@ export function readTombstones(
     }),
   );
   const last = rows.at(-1);
-  return { tombstones: read, next: last === undefined ? from : Number(last.position) };
+  return { tombstones: read, next: last === undefined ? from : Number(last.position), more: found.length > most };
 }
