@@ -32,6 +32,8 @@ const portion: Reader = (value) => {
 // canon:7rr71v — A hypothesis is never a leg, and a chain through one is a lead
 const NEVER_BY_PREFIX: ReadonlyMap<string, NeverALeg> = new Map([
   ["ACTN", "action"],
+  // A candidate contradiction: it asks to be looked into, and says nothing yet.
+  ["CTD", "lead"],
   ["HYP", "hypothesis"],
   ["LEAD", "lead"],
   ["THEME", "theme"],
