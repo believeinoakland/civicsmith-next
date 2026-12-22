@@ -88,7 +88,7 @@
 
 ## Landing
 
-22 December 2026. `origin/main` was merged in without a conflict. All 79 packages type-check, `biome check` is clean on the package, and the 68 cited titles match the canon as it now stands. No test was run: only this package changed here, and it has none. Harvest map items 347 to 351 and 355 touch this contract in one place, a document limited afterward (`72kdx3`, item 351), which `rowsTakenFrom` already answers for.
+22 December 2026. `origin/main` was merged in; only the lockfile conflicted, and was made again. All 82 packages type-check, `biome check` is clean on the package, and the 68 cited titles match the canon as it now stands. No test was run: only this package changed here, and it has none. Harvest map items 347 to 351 and 355 touch this contract in one place, a document limited afterward (`72kdx3`, item 351), which `rowsTakenFrom` already answers for.
 
 **Changes other packages must make.** None is small and settled enough to make here: each is a new part of another contract. They stay listed in `registers.md`.
 

@@ -18,6 +18,7 @@ import { isCalendarDate, type Office, type Weekday } from "@civicsmith/found-civ
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type {
   CalculationInput,
+  CalculationKind,
   CalculationOutput,
   CalculationResults,
   CalculationSettings,
@@ -29,6 +30,8 @@ import type {
   RecipeCalculation,
   WorkbookBinding,
   WorkbookCalculation,
+  WorkbookCheck,
+  WorkbookMethodNote,
   WorkbookRecompute,
   WorkingCalendar,
 } from "../contract.ts";
@@ -235,6 +238,27 @@ const settings: Shape<CalculationSettings> = object<CalculationSettings>({
   identifiers: list(object<IdentifierReadings>({ space: text, version: text, sha256: orNull(digest) })),
 });
 
+const kind = oneOf<CalculationKind>({
+  count: true,
+  total: true,
+  share: true,
+  ratio: true,
+  difference: true,
+  comparison: true,
+  span: true,
+  unit_cost: true,
+  budget_against_actuals: true,
+  ranking: true,
+  estimate: true,
+  target: true,
+  outcome_share: true,
+  consistency: true,
+  before_after: true,
+  reasons_missing: true,
+  reasons_repeated: true,
+  waiver_share: true,
+});
+
 const recipe: Shape<Recipe> = (value, at) => (checkRecipe(value).ok ? null : at);
 const calculationFields = {
   calculation: id("CALC"),
@@ -246,6 +270,7 @@ const calculationFields = {
     measuresOn: orNull(dateTime),
   }),
   period: dateTime,
+  kind: orNull(kind),
   inputs: list(input),
   method: oneOf<MethodVersion>({ [methodVersion]: true } as Record<MethodVersion, true>),
   recomputed: oneOf<CaseCalculation["recomputed"]>({ agrees: true, differs: true, unbound: true }),
@@ -254,6 +279,7 @@ const calculationFields = {
 const byRecipe: Shape<RecipeCalculation> = object<RecipeCalculation>({
   ...calculationFields,
   recipe,
+  methodNote: orNull(text),
   settings,
   moneyFacts: orNull(object<MoneyFactsGiven>({ withdrawn: count, transfers: flag })),
   results,
@@ -300,7 +326,15 @@ const byWorkbook: Shape<WorkbookCalculation> = object<WorkbookCalculation>({
     bindings: list(object<WorkbookBinding>({ sheet, range, input: text, inputRange: orNull(range), agreed: flag })),
     results: list(object({ sheet, cell, value: text })),
     recompute,
+    checks: list(
+      object<WorkbookCheck>({
+        outcome: oneOf<WorkbookCheck["outcome"]>({ agrees: true, disagrees: true, could_not_check: true }),
+        at: instant,
+      }),
+    ),
   }),
+  // Told after the workbook, so that a calculation of two engines or of none is refused as that.
+  methodNote: orNull(object<WorkbookMethodNote>({ purpose: text, sources: text, steps: text, limitations: text })),
 });
 
 /** A calculation by a recipe or by a workbook, never both and never neither. */
