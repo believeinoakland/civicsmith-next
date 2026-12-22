@@ -1,0 +1,27 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../dist/src",
+    "rootDir": ".",
+    "types": ["@cloudflare/workers-types"]
+  },
+  "include": ["*.ts"],
+  "exclude": ["client.ts", "wire.ts"],
+  "references": [
+    {
+      "path": ".."
+    },
+    {
+      "path": "../../../found/formats-pdf"
+    },
+    {
+      "path": "../../../found/images"
+    },
+    {
+      "path": "../../../found/runtime-limits"
+    },
+    {
+      "path": "../../../found/text-chain"
+    }
+  ]
+}
