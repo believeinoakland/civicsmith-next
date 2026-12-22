@@ -28,6 +28,7 @@ import {
 } from "./declare.ts";
 import {
   entityHeld,
+  eventIdOf,
   eventsWithin,
   eventView,
   isEventKind,
@@ -39,12 +40,16 @@ import {
 import { accept, refuse } from "./outcome.ts";
 import { idText, json, text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
-import { ALIAS, DATED_FACT, RELATION } from "./tables.ts";
+import { ALIAS, DATED_FACT, EVENT, RELATION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** The most items one page, lane or set holds. */
 export const PAGE_MAX = 500;
+
+/** The most events one page of the listing holds, and how many ids it reads from storage at a time. */
+const LISTED_MAX = 1000;
+const LISTED_BATCH = 200;
 
 /** A limit from outside: a whole number from 1 to the most a page holds. */
 export const limitOk = (limit: number): boolean => Number.isInteger(limit) && limit >= 1 && limit <= PAGE_MAX;
@@ -80,6 +85,38 @@ export function eventOfRun(
   id: unknown,
 ): Outcome<Event, "arguments_malformed" | "event_unknown" | "when_stale"> {
   return eventFor(state, ctx, id);
+}
+
+/** Every standing event the call sees, in the order of its id's text, a page after the event named, each with its when
+ *  as a list gives it; the next page's place is the last event answered, so it tells of none passed over. */
+// canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function eventsListedRun(
+  state: TimeState,
+  ctx: CallContext,
+  after: string | null,
+  limit: number,
+): Outcome<Page<Event>, "arguments_malformed" | "position_malformed"> {
+  if (!Number.isInteger(limit) || limit < 1 || limit > LISTED_MAX) return refuse("arguments_malformed");
+  if (after !== null && eventIdOf(after) === null) return refuse("position_malformed");
+  const seen: Event[] = [];
+  let cursor = after ?? "";
+  for (;;) {
+    const ids = state
+      .rows(
+        sql`SELECT id FROM ${EVENT} WHERE id > ${cursor} AND absorbed_into IS NULL ORDER BY id LIMIT ${LISTED_BATCH}`,
+      )
+      .map((row) => text(row.id) as EventId);
+    for (const id of ids) {
+      seen.push(...viewsOf(state, ctx, [id]));
+      if (seen.length > limit) break;
+    }
+    const last = ids.at(-1);
+    if (seen.length > limit || last === undefined || ids.length < LISTED_BATCH) break;
+    cursor = last;
+  }
+  const items = seen.slice(0, limit);
+  return accept({ items, next: seen.length > limit ? (items.at(-1)?.id ?? null) : null });
 }
 
 export async function readEventRun(
@@ -326,7 +363,7 @@ export async function sequenceRun(
 
 /** The passages an event's attestations the call may see cite: each dated fact's own and the one stating the
  *  happening. */
-function citesOf(state: TimeState, ctx: CallContext, event: Event): readonly CitedPassage[] {
+export function citesOf(state: TimeState, ctx: CallContext, event: Event): readonly CitedPassage[] {
   const out: CitedPassage[] = [];
   for (const attestation of event.attestations) {
     if (!("datedFact" in attestation.by)) continue;

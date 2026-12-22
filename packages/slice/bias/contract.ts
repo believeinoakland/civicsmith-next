@@ -1259,13 +1259,14 @@ export type Observation = { readonly item: Id<string>; readonly bears: "out" | "
 
 /** What the owner of a kind of measure offers bias.
  *  - `judge` says whether it can measure what is asked, as given.
- *  - `measure` computes it as of an instant, or answers `null` where it cannot. It takes no caller, and counts only
- *    facts every member may see, so the same numbers are told to all and none tells of a limited document.
+ *  - `measure` computes it as of an instant, or answers `null` where it cannot. It counts only facts every member may
+ *    see, whichever call it is given, so the same numbers are told to all and none tells of a limited document: the
+ *    record is read under a call, and the call changes nothing of the answer.
  *  - `observations` answers a page of the cases it counts now, under the caller's sight. */
 // canon:q38tsa — A measure is reported whichever way it cuts
 export type MeasureSource = {
-  readonly judge: (asked: MeasureAsked) => boolean;
-  readonly measure: (asked: MeasureAsked, asOf: Instant) => Omit<Standing, "at"> | null;
+  readonly judge: (ctx: CallContext, asked: MeasureAsked) => boolean;
+  readonly measure: (ctx: CallContext, asked: MeasureAsked, asOf: Instant) => Omit<Standing, "at"> | null;
   readonly observations: (
     ctx: CallContext,
     asked: MeasureAsked,

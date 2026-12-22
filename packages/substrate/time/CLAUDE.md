@@ -26,7 +26,9 @@ Time answers a search (`src/searched.ts`; `TimeRecordType`, `TimeField` and `Tim
 
 An event's status and where are statements (`event_stated`), each kept with the attestation that states it: a call reads the latest one it may see.
 
-Export classes: every table is exported; `event_when` is derivable from the attestations, choices and dated facts and travels as that rule.
+Export classes: every table is exported; `event_when` is derivable from the attestations, choices and dated facts and travels as that rule. `TIME_READINGS` (`src/readings.ts`) states what the other rows name: each progression's versions, as its history. A table added is stated there.
+
+`lateStage` (`src/lateness.ts`) is the measure `slice/bias` registers under `LATE_STAGE`: how often a stage was met more than so many days after the one it presupposes. It counts under a sight of its own, the documents open to the whole team (`OpenToTeam`), whoever calls. `eventsListed` lists every standing event by id, for an export's rendering.
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 

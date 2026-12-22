@@ -18,14 +18,15 @@ import { parseExpunge } from "./declare.ts";
 import { claimSeen } from "./identity.ts";
 import { isTie, lineRow, lineView } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
-import { factView } from "./people.ts";
+import { factRow, factView } from "./people.ts";
 import { isObject, keysAre, text } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
 import {
   IDENTITY_CLAIM,
   LINE,
   LINE_WITHDRAWAL,
-  PERSON_FACT,
+  MEMBER_TIE,
+  MEMBER_TIE_WITHDRAWAL,
   SOURCE_LINK,
   SOURCE_LINK_REPLACED,
   TIE_DISCLOSURE,
@@ -79,9 +80,10 @@ function expungeUnder(
     const row = lineRow(state, item.line);
     if (row === null || lineView(state, ctx, row, "ties") === null) return refuse("line_unknown");
     const line = text(row.id);
+    const withdrawals = isTie(row) ? MEMBER_TIE_WITHDRAWAL : LINE_WITHDRAWAL;
     removals = [
-      { ...has(LINE, sql`SELECT 1 AS h FROM ${LINE} WHERE id = ${line}`), key: { id: line } },
-      { ...has(LINE_WITHDRAWAL, sql`SELECT 1 AS h FROM ${LINE_WITHDRAWAL} WHERE line = ${line}`), key: { line } },
+      { table: isTie(row) ? MEMBER_TIE : LINE, key: { id: line }, held: true },
+      { ...has(withdrawals, sql`SELECT 1 AS h FROM ${withdrawals} WHERE line = ${line}`), key: { line } },
       ...(isTie(row)
         ? [
             {
@@ -97,9 +99,9 @@ function expungeUnder(
     if (row === undefined || !claimSeen(state, ctx, row)) return refuse("claim_unknown");
     removals = [{ table: IDENTITY_CLAIM, key: { id: text(row.id) }, held: true }];
   } else if (keysAre(item, ["fact"])) {
-    const [row] = state.rows(sql`SELECT * FROM ${PERSON_FACT} WHERE id = ${String(item.fact)}`);
-    if (row === undefined || factView(state, ctx, row) === null) return refuse("fact_unknown");
-    removals = [{ table: PERSON_FACT, key: { id: text(row.id) }, held: true }];
+    const held = factRow(state, item.fact);
+    if (held === null || factView(state, ctx, held.row) === null) return refuse("fact_unknown");
+    removals = [{ table: held.table, key: { id: text(held.row.id) }, held: true }];
   } else if (keysAre(item, ["source", "person"])) {
     const source = String(item.source);
     const person = String(item.person);

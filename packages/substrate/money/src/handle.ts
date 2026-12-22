@@ -2,11 +2,11 @@
 // offers the slots of lower packages: contracts' money reader and time's money lane.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import type { ContractMoneyReader } from "@civicsmith/substrate-contracts";
-import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
+import type { AsJson, CitedPassage, EntityId, Page } from "@civicsmith/substrate-entities";
 import { eventOf, type TimelineItem, type TimelineSource } from "@civicsmith/substrate-time";
 import type {
   AccountingPeriod,
@@ -20,12 +20,18 @@ import type {
   SlotClosed,
 } from "../contract.ts";
 import { contractMoney, debtService } from "./checks.ts";
-import { concernsSeen, factSeen, flowEnd, withdrawnOf } from "./facts.ts";
+import { MONEY_FACT_ID } from "./declare.ts";
+import { concernsSeen, factSeen, factView, flowEnd, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
 import { factOfRun, factsOfPartyRun } from "./reads.ts";
 import { json, text } from "./shapes.ts";
 import { MoneyState } from "./state.ts";
-import { CONCERN, FACT } from "./tables.ts";
+import { CONCERN, FACT, WITHDRAWAL } from "./tables.ts";
+
+/** The most facts one page of the listing holds. */
+const LISTED_MAX = 1000;
+/** How many facts a listing reads from storage at a time. */
+const LISTED_BATCH = 200;
 
 /** Fills a slot that takes one filler, unless money has served a call or the slot is filled. */
 function fillOnce(state: MoneyState, filled: boolean, fill: () => void): Outcome<true, SlotClosed> {
@@ -75,6 +81,37 @@ export function factsOfParty(
   limit: number,
 ): Outcome<{ readonly facts: readonly MoneyFact[]; readonly more: boolean }, "arguments_malformed" | "entity_unknown"> {
   return factsOfPartyRun(MoneyState.of(money).serve(), ctx, entity, side, period, limit);
+}
+
+/** Every standing fact the call sees, in the order of its id's text, a page after the fact named; the next page's place
+ *  is the last fact answered, so it tells of none passed over. */
+// canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+// canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
+export function factsListed(
+  money: Money,
+  ctx: CallContext,
+  after: string | null,
+  limit: number,
+): Outcome<Page<MoneyFact>, "arguments_malformed" | "position_malformed"> {
+  const state = MoneyState.of(money).serve();
+  if (!Number.isInteger(limit) || limit < 1 || limit > LISTED_MAX) return refuse("arguments_malformed");
+  if (after !== null && !parseId(MONEY_FACT_ID, after).ok) return refuse("position_malformed");
+  const seen: Row[] = [];
+  let cursor = after ?? "";
+  for (;;) {
+    const rows = state.rows(
+      sql`SELECT * FROM ${FACT} WHERE id > ${cursor} AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id LIMIT ${LISTED_BATCH}`,
+    );
+    for (const row of rows) {
+      if (factSeen(state, ctx, row)) seen.push(row);
+      if (seen.length > limit) break;
+    }
+    const last = rows.at(-1);
+    if (seen.length > limit || last === undefined || rows.length < LISTED_BATCH) break;
+    cursor = text(last.id);
+  }
+  const items = seen.slice(0, limit).map((row) => factView(state, ctx, row));
+  return accept({ items, next: seen.length > limit ? (items.at(-1)?.id ?? null) : null });
 }
 
 export function flowKind(money: Money): RelationshipKindName {

@@ -14,7 +14,14 @@ import type { PortionPath } from "@civicsmith/found-passages";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type {
+  Actor,
+  Clock,
+  MeaningScope,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageStore,
+} from "@civicsmith/kernel-store";
 import type {
   AsJson,
   CitedPassage,
@@ -77,6 +84,7 @@ import {
   TREATMENTS as TREATMENTSImpl,
 } from "./src/declare.ts";
 import { proceedingOf as proceedingOfImpl } from "./src/proceedings.ts";
+import { JUDGMENTS_READINGS as JUDGMENTS_READINGSImpl } from "./src/readings.ts";
 import { judgmentDetail as judgmentDetailImpl, judgmentKinds as judgmentKindsImpl } from "./src/reads.ts";
 import { standing as standingImpl } from "./src/standing.ts";
 import { startJudgments as startJudgmentsImpl } from "./src/start.ts";
@@ -87,6 +95,12 @@ import { startJudgments as startJudgmentsImpl } from "./src/start.ts";
  *  facet), no id kind (a facet is keyed by its proceeding's entity; what else it writes is the core's), and its
  *  dependencies. */
 export const JUDGMENTS_PACKAGE: PackageDeclaration<MeaningScope> = JUDGMENTS_PACKAGEImpl;
+
+/** What judgments' rows name, for an export, stated for each table: each proceeding's versions, as its history; and
+ *  no file or text. The composition root registers it with the package that exports the record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const JUDGMENTS_READINGS: OwnerReadings = JUDGMENTS_READINGSImpl;
 
 /** Judgments' handle: given by the composition root to the packages above that read its own reads, and to the
  *  composition root's reader that fills `substrate/obligations`' proceeding slot from `proceedingOf`. */

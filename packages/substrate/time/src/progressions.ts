@@ -323,7 +323,7 @@ function localDayOf(state: TimeState, from: DateTime): DateTime | null {
 /** How a stage's due is counted from its anchor's when: the anchor's local day itself, or an interval after it on the
  *  local calendar, counted by `found/civil-time`. */
 // canon:k9t99w — An upcoming meeting with no agenda is a different absence, due on the meeting date
-function stageDue(state: TimeState, timing: StageTiming, from: DateTime): Due | null {
+export function stageDue(state: TimeState, timing: StageTiming, from: DateTime): Due | null {
   if (timing.due === "before") return localDayOf(state, from);
   const rule =
     timing.unit === "months"
@@ -339,7 +339,7 @@ function stageDue(state: TimeState, timing: StageTiming, from: DateTime): Due | 
 }
 
 /** The last candidate of a due, the day by which it is past on every reading. */
-const latestOf = (due: Due): DateTime =>
+export const latestOf = (due: Due): DateTime =>
   "candidates" in due ? (due.candidates[due.candidates.length - 1] ?? (due.candidates[0] as DateTime)) : due;
 
 /** Whether the definition's basis names a norm not answered in force on the date; with no resolver, it is
@@ -510,7 +510,7 @@ export function instanceOf(
 
 /** Whether the entity is of a kind the definition follows; a definition that names no kind follows any. */
 // canon:1t7tht — An instance is assembled by following one entity
-function followed(state: TimeState, ctx: CallContext, def: Definition, entity: EntityId): boolean {
+export function followed(state: TimeState, ctx: CallContext, def: Definition, entity: EntityId): boolean {
   if (def.follows.length === 0) return true;
   const found = entityOf(state.entities, ctx, entity);
   return found.ok && def.follows.includes(found.value.kind);

@@ -72,6 +72,7 @@ import {
   parsePackageName,
   parseStoreName,
   registerHoldCheck,
+  type Store,
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
@@ -249,6 +250,8 @@ export type Contexts = Readonly<
 
 /** Everything a case starts from. */
 export type World = {
+  /** The team's database, for the package that exports it. */
+  readonly database: Store;
   readonly clock: TestClock;
   readonly organisations: Organisations;
   readonly money: Money;
@@ -491,6 +494,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
   return {
+    database: store,
     clock,
     organisations,
     money,

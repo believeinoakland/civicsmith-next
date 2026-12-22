@@ -18,7 +18,7 @@ import {
   PERSON_FACT_TYPE,
 } from "./declare.ts";
 import { claimOf, claimSeen } from "./identity.ts";
-import { isTie, lineView } from "./lines.ts";
+import { lineView } from "./lines.ts";
 import { factView } from "./people.ts";
 import {
   type Candidate,
@@ -34,7 +34,7 @@ import {
 } from "./search.ts";
 import { text } from "./shapes.ts";
 import type { OrgState } from "./state.ts";
-import { IDENTITY_CLAIM, LINE, PERSON_FACT } from "./tables.ts";
+import { IDENTITY_CLAIM, LINE, PERSON_FACTS } from "./tables.ts";
 import { inOrder } from "./validity.ts";
 
 export const ORGANISATIONS_LOOK_MAX = 2000 as const;
@@ -142,11 +142,11 @@ function factRead(fact: PersonFact): Read {
   };
 }
 
-/** One kind of record: its type, its table, and a row of it as the call reads it, or `null` where it is withdrawn, a
- *  member's declared tie, or not one the call may see. */
+/** One kind of record: its type, the tables it is held in, and a row of it as the call reads it, or `null` where it is
+ *  withdrawn or not one the call may see. */
 type Kind = {
   readonly type: ObjectTypeName;
-  readonly table: TableDeclaration;
+  readonly tables: readonly TableDeclaration[];
   readonly read: (state: OrgState, ctx: CallContext, row: Row) => Read | null;
 };
 
@@ -157,21 +157,21 @@ type Kind = {
 const KINDS: readonly Kind[] = [
   {
     type: LINE_TYPE,
-    table: LINE,
+    tables: [LINE],
     read: (state, ctx, row) => {
-      const line = isTie(row) ? null : lineView(state, ctx, row, "no ties");
+      const line = lineView(state, ctx, row, "no ties");
       return line === null || line.withdrawn !== null ? null : lineRead(line);
     },
   },
   {
     type: IDENTITY_CLAIM_TYPE,
-    table: IDENTITY_CLAIM,
+    tables: [IDENTITY_CLAIM],
     read: (state, ctx, row) =>
       row.withdrawn_at !== null || !claimSeen(state, ctx, row) ? null : claimRead(claimOf(row)),
   },
   {
     type: PERSON_FACT_TYPE,
-    table: PERSON_FACT,
+    tables: PERSON_FACTS,
     read: (state, ctx, row) => {
       const fact = row.withdrawn_at === null ? factView(state, ctx, row) : null;
       return fact === null ? null : factRead(fact);
@@ -212,6 +212,13 @@ function candidate(kind: Kind, at: string, row: Row, read: Read): Candidate {
   };
 }
 
+/** The rows of one kind's tables as one list in the order recorded, a member never told that a kind is held in two. */
+function inRecordedOrder(lists: readonly (readonly Row[])[]): readonly Row[] {
+  if (lists.length === 1) return lists[0] ?? [];
+  const place = (row: Row) => `${text(row.made_at)} ${text(row.id)}`;
+  return lists.flat().sort((a, b) => (place(a) < place(b) ? -1 : 1));
+}
+
 /** Every record the call may see, kind by kind, each kind's in the order recorded, read a few rows at a time so a look
  *  stops where it is told to. A place names the kind and the instant recorded, never a count of rows, which would tell
  *  how many the call may not see. */
@@ -222,9 +229,13 @@ function records(state: OrgState, ctx: CallContext): Source {
       if (n < Number(first)) continue;
       let [at, id] = n === Number(first) ? [made, after?.id ?? ""] : ["", ""];
       for (;;) {
-        const rows = state.rows(
-          sql`SELECT * FROM ${kind.table} WHERE (made_at, id) > (${at}, ${id}) ORDER BY made_at, id LIMIT ${ROWS}`,
-        );
+        const rows = inRecordedOrder(
+          kind.tables.map((table) =>
+            state.rows(
+              sql`SELECT * FROM ${table} WHERE (made_at, id) > (${at}, ${id}) ORDER BY made_at, id LIMIT ${ROWS}`,
+            ),
+          ),
+        ).slice(0, ROWS);
         for (const row of rows) {
           const read = kind.read(state, ctx, row);
           if (read !== null) yield candidate(kind, `${n} ${text(row.made_at)}`, row, read);
@@ -240,12 +251,14 @@ function records(state: OrgState, ctx: CallContext): Source {
 /** The standing records citing a document the call may see, with who recorded each. */
 function* recordedIn(state: OrgState, ctx: CallContext, document: string): Iterable<RecordedAt> {
   if (!state.sees(ctx, document)) return;
+  const inDocument = (table: TableDeclaration) =>
+    state.rows(sql`SELECT * FROM ${table} WHERE document = ${document} ORDER BY made_at, id`);
   const rows = [
-    state.rows(sql`SELECT * FROM ${LINE} WHERE document = ${document} ORDER BY made_at, id`),
+    inDocument(LINE),
     state.rows(
       sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE EXISTS (SELECT 1 FROM json_each(documents) d WHERE d.value = ${document}) ORDER BY made_at, id`,
     ),
-    state.rows(sql`SELECT * FROM ${PERSON_FACT} WHERE document = ${document} ORDER BY made_at, id`),
+    inRecordedOrder(PERSON_FACTS.map(inDocument)),
   ];
   for (const [n, kind] of KINDS.entries())
     for (const row of rows[n] ?? []) {

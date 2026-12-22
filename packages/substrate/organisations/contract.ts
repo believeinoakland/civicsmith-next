@@ -48,6 +48,7 @@ import type {
   HoldInPlace,
   HoldUnknown,
   MeaningScope,
+  OwnerReadings,
   PackageDeclaration,
   PackageStore,
 } from "@civicsmith/kernel-store";
@@ -153,6 +154,8 @@ import {
   tieAttestation as tieAttestationImpl,
   tiesConcerning as tiesConcerningImpl,
 } from "./src/handle.ts";
+import { linesListed as linesListedImpl, personFactsListed as personFactsListedImpl } from "./src/listed.ts";
+import { ORGANISATIONS_READINGS as ORGANISATIONS_READINGSImpl } from "./src/readings.ts";
 import { startOrganisations as startOrganisationsImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -1470,9 +1473,9 @@ export const expunge: Op<
 /** The kinds of record this dimension holds, each with its export class: lines, identity claims and person facts
  *  but addresses and contacts are exported, each with its citation; addresses, contacts, members' declared ties, their
  *  disclosures and what the machine noticed of them, and source links never; interest checks, switches, gates and
- *  results to administrators alone. Read by the slice that exports or shares a pack. A table is exported under the
- *  strictest class of what it holds, so while lines are kept in one table with members' declared ties, and person
- *  facts with addresses and contacts, those tables travel with no rows and the export names them. */
+ *  results to administrators alone. Read by the slice that exports or shares a pack. Declared ties are kept in tables
+ *  apart from every other line's, and addresses and contacts apart from every other person fact's, so each table holds
+ *  one class. */
 // canon:j328nb — This dimension's sensitive tables carry export classes, a design constraint against a dossier
 // canon:gmza1f — Each fact about a person travels to another team with its citation
 // canon:ttfbje — A member's ties are seen by that member and by administrators
@@ -1491,6 +1494,37 @@ export const EXPORT_CLASSES: Readonly<
     ExportClass
   >
 > = EXPORT_CLASSESImpl;
+
+/** What organisations' rows name, for an export, stated for each table whose rows travel: each interest check's
+ *  versions, as its history; and no file or text. The composition root registers it with the package that exports the
+ *  record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const ORGANISATIONS_READINGS: OwnerReadings = ORGANISATIONS_READINGSImpl;
+
+/** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
+ *  answers a page of the standing lines the call may see, in the order of their ids as text, whatever the call's class:
+ *  for the rendering of an export, which cites each by its id. Never a member's declared tie, whoever calls. One it may
+ *  not see, and one withdrawn, is passed over and not said to be; one recorded behind the position while the listing
+ *  goes on is not in it. */
+// canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+// canon:ttfbje — A member's ties are seen by that member and by administrators
+export const linesListed: (
+  organisations: Organisations,
+  ctx: CallContext,
+  after: string | null,
+  limit: number,
+) => Outcome<Page<Line>, ArgumentsMalformed | PositionMalformed> = linesListedImpl;
+
+/** Takes the same, and answers a page of the standing person facts as `linesListed` does the lines: never an address or
+ *  a contact, whoever calls. */
+// canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+export const personFactsListed: (
+  organisations: Organisations,
+  ctx: CallContext,
+  after: string | null,
+  limit: number,
+) => Outcome<Page<PersonFact>, ArgumentsMalformed | PositionMalformed> = personFactsListedImpl;
 
 // ---- interest checks ----
 
