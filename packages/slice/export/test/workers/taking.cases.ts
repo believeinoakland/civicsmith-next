@@ -91,6 +91,7 @@ export const Cases = casesObject({
         table: "audit",
         carried: "rows",
         class: "administrators_only",
+        step: 1,
         key: ["id"],
       });
       assert.deepEqual(probe.get("cache"), {

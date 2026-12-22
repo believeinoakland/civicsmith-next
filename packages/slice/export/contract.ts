@@ -21,6 +21,8 @@ import type {
   FileStore,
   FilesUnavailable,
   HeadScope,
+  HistoryEntry,
+  IdFloor,
   NeverExported,
   OwnerReadings,
   PackageDeclaration,
@@ -28,15 +30,18 @@ import type {
   PackageStore,
   PublishedFiles,
   Row,
+  RowNames,
   RowsWithheld,
   Scope,
   TableName,
+  TableReading,
   TableUnknown,
 } from "@civicsmith/kernel-store";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { Money } from "@civicsmith/substrate-money";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
+import { fromBase64 as fromBase64Impl, toBase64 as toBase64Impl } from "./src/base64.ts";
 import {
   EXPORT_DAYS as EXPORT_DAYSImpl,
   EXPORT_FORM as EXPORT_FORMImpl,
@@ -70,13 +75,21 @@ import {
 } from "./src/declare.ts";
 import { readMarkers as readMarkersImpl, readPage as readPageImpl } from "./src/page.ts";
 import { RENDERING_FORMATS as RENDERING_FORMATSImpl } from "./src/render.ts";
+import { namesOf as namesOfImpl } from "./src/said.ts";
 import { startExport as startExportImpl } from "./src/start.ts";
 import {
   readingsUnready as readingsUnreadyImpl,
   registerOwnerReadings as registerOwnerReadingsImpl,
 } from "./src/state.ts";
 import { EXPORT_READINGS as EXPORT_READINGSImpl } from "./src/tables.ts";
-import { verifyExport as verifyExportImpl } from "./src/verify.ts";
+import {
+  countEntries as countEntriesImpl,
+  isWholeHistory as isWholeHistoryImpl,
+  readManifest as readManifestImpl,
+  readManifestPart as readManifestPartImpl,
+  rowsInOrder as rowsInOrderImpl,
+  verifyExport as verifyExportImpl,
+} from "./src/verify.ts";
 
 // ---- binding ----
 
@@ -213,12 +226,18 @@ export const FILES_LISTED: 1000 = FILES_LISTEDImpl;
 /** The bytes of a file one call hands over, save its last: 4 MiB. */
 export const FILE_RANGE_BYTES: 4_194_304 = FILE_RANGE_BYTESImpl;
 
-/** A declared table as an export states it. Its rows are carried, marked with their class; or it can be rebuilt, and
+/** A declared table as an export states it. Its rows are carried, marked with their class, in the shape the step of its
+ *  migrations left them in; or it can be rebuilt, and
  *  carries only what it is rebuilt from; or its rows never leave, and nothing more is said of it, neither whether it
  *  holds any nor whether one was removed. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export type TableStated = { readonly scope: Scope; readonly owner: PackageName; readonly table: TableName } & (
-  | { readonly carried: "rows"; readonly class: Exported | AdministratorsOnly; readonly key: readonly string[] }
+  | {
+      readonly carried: "rows";
+      readonly class: Exported | AdministratorsOnly;
+      readonly step: number;
+      readonly key: readonly string[];
+    }
   | {
       readonly carried: "rule";
       readonly class: Exported | AdministratorsOnly;
@@ -461,13 +480,15 @@ export type ExportCounts = {
 };
 
 /** An export's manifest: its form and id, the producing team (`null` where none is recorded), the component that made
- *  it, when the export began and the manifest was made, every table declared when it was made, its counts, and its
+ *  it, when the export began and the manifest was made, every table declared when it was made, the numbers from which a
+ *  copy put back issues sequential ids, so that it issues none a second time (`exportIdFloors`), its counts, and its
  *  parts, each by its number of entries and its fingerprint. The parts list every page and file; the manifest
  *  fingerprints the parts, so its own fingerprint stands for the whole. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
 // canon:m86wyg — A write names the version of the component that produced it
+// canon:bj5zn3 — An id is unique within one instance and never reissued
 export type ExportManifest = {
   readonly form: typeof EXPORT_FORM;
   readonly export: ExportId;
@@ -476,6 +497,7 @@ export type ExportManifest = {
   readonly began: Instant;
   readonly made: Instant;
   readonly tables: readonly TableStated[];
+  readonly ids: readonly IdFloor[];
   readonly counts: ExportCounts;
   readonly parts: readonly { readonly entries: number; readonly fingerprint: Sha256Hex }[];
 };
@@ -621,6 +643,13 @@ export const readMarkers: (
   entry: MarkersEntry,
   body: string,
 ) => Outcome<readonly ExportedTombstone[], PageMalformed | PageAltered | PageMisplaced> = readMarkersImpl;
+
+/** Takes bytes, and returns them as the base64 a page and a file's range are written in: padded, on one line. */
+export const toBase64: (bytes: Uint8Array) => string = toBase64Impl;
+
+/** Takes a text, and returns the bytes it spells exactly as `toBase64` writes them, or `null` where it is no such
+ *  text. */
+export const fromBase64: (text: string) => Uint8Array | null = fromBase64Impl;
 
 /** The copy does not hold it. */
 export type CopyLacks = "copy_lacks";
@@ -795,6 +824,54 @@ export type CheckGiven = {
 // canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
 export const verifyExport: (given: CheckGiven) => Promise<Outcome<ExportVerdict, CopyUnreadable>> = verifyExportImpl;
+
+// ---- the parts of a check ----
+//
+// What `verifyExport` judges by, for a receiver that takes a copy in piece by piece and cannot hold what a whole check
+// keeps in memory. Pure, as it is.
+
+/** Takes a value from outside, and returns it as a manifest with the fingerprint derived from it, or refuses it; one of
+ *  a form not read here is refused with its fingerprint. */
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const readManifest: (
+  value: unknown,
+) => Outcome<
+  { readonly manifest: ExportManifest; readonly fingerprint: Sha256Hex },
+  ManifestMalformed | FormUnknown,
+  { readonly fingerprint?: Sha256Hex }
+> = readManifestImpl;
+
+/** Takes a manifest, a part's number and its body, and returns the entries it lists, or refuses a body that is not the
+ *  one the manifest fingerprints. */
+export const readManifestPart: (
+  manifest: ExportManifest,
+  part: number,
+  body: unknown,
+) => Outcome<readonly ManifestEntry[], PartFault> = readManifestPartImpl;
+
+/** Takes entries, and returns how much they list. */
+export const countEntries: (entries: Iterable<ManifestEntry>) => Omit<ExportCounts, "tables"> = countEntriesImpl;
+
+/** Takes the key a table states, a page's rows and what the page before it answered as `last` (`null` for the first),
+ *  and returns how many of the rows are `row_misplaced`, and the mark of the last row for the page after. */
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+export const rowsInOrder: (
+  key: readonly string[],
+  rows: readonly Row[],
+  after: string | null,
+) => { readonly misplaced: number; readonly last: string | null } = rowsInOrderImpl;
+
+/** Takes a table's reading, a row and its scope, and returns what the row says, or `null` where its owner cannot read
+ *  it. Never throws. */
+export const namesOf: (reading: TableReading, row: Row, scope: Scope) => RowNames | null = namesOfImpl;
+
+/** Takes the entries of one item's history and those it is said to stand at, and returns whether they are whole: not
+ *  `history_broken`. */
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const isWholeHistory: (
+  entries: readonly Pick<HistoryEntry, "entry" | "place" | "base">[],
+  standsAt: readonly string[],
+) => boolean = isWholeHistoryImpl;
 
 // ---- renderings in open standards ----
 

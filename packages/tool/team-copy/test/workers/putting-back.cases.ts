@@ -1,0 +1,207 @@
+// Giving a copy in a folder to a new Civicsmith: whole, broken off, and refused by either side.
+import assert from "node:assert/strict";
+import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import type { Civicsmith } from "../../contract.ts";
+import {
+  BODY,
+  emptied,
+  fill,
+  MemoryFolder,
+  PUT_BACK,
+  program,
+  rowsOf,
+  SECRET,
+  TAKE,
+  VERSION,
+  version,
+  type World,
+  world,
+  write,
+} from "./support.ts";
+
+async function takenIn(s: DurableObjectState, env: { readonly FILES: R2Bucket }, name: string) {
+  const old = await world(s, env, name);
+  const letter = await fill(old);
+  const folder = new MemoryFolder();
+  const ran = await program(TAKE, folder, old.at("operator"), old.own);
+  assert.equal(ran.status, 0);
+  const fingerprint = ran.lines.at(-1)?.split("|")[3] ?? "";
+  const held = [VERSION, BODY].map((of) => rowsOf(old, of));
+  await emptied(s);
+  return { folder, letter, fingerprint, held };
+}
+const putBack = (
+  w: World,
+  folder: MemoryFolder,
+  civicsmith: Civicsmith | null = w.at("operator"),
+  more: string[] = [],
+) => program([...PUT_BACK, ...more], folder, civicsmith, w.own);
+
+export const Cases = casesObject({
+  // canon:r1vgyv — A level 1 team's placement cannot be changed once its record is created; a team that must move makes a new copy by export and import
+  "a copy in a folder is put back into a new Civicsmith, which says first what will come back empty": async (
+    s,
+    env,
+  ) => {
+    const { folder, fingerprint, held } = await takenIn(s, env, "tool-back");
+    const w = await world(s, env, "tool-back-new");
+    const ran = await putBack(w, folder, undefined, ["--fingerprint", fingerprint]);
+    assert.deepEqual(
+      [ran.status, ran.keys],
+      [
+        0,
+        [
+          "program.taken",
+          "empty.never_leaves",
+          "program.checking_there",
+          "verdict.verified",
+          "program.fingerprint",
+          "program.writing",
+          "program.put_back",
+          "program.enter_again",
+        ],
+      ],
+    );
+    const { export: id, made } = JSON.parse(folder.text("manifest.json"));
+    assert.equal(ran.lines[0], `program.taken ${id}|{count}|{code}|{fingerprint}|{ends}|${made}`);
+    assert.ok(ran.lines.some((line) => line.startsWith("empty.never_leaves corpus @civicsmith/slice-probe secret")));
+    assert.deepEqual(
+      [VERSION, BODY].map((of) => rowsOf(w, of)),
+      held,
+    );
+    assert.equal(rowsOf(w, SECRET).length, 0);
+    assert.equal((await putBack(w, folder)).status, 0, "put back already, it is so");
+  },
+
+  // canon:hv0erp — An export carries its own manifest and is checked on both sides
+  "a copy put back with remarks, and without its fingerprint, is said to be so": async (s, env) => {
+    const old = await world(s, env, "tool-back-remarks");
+    await fill(old);
+    const absent = sha256("a file never held");
+    write(old, version("ITEM-9", 1, absent));
+    const folder = new MemoryFolder();
+    assert.equal((await program(TAKE, folder, old.at("operator"), old.own)).status, 0);
+    await emptied(s);
+    const w = await world(s, env, "tool-back-remarks-new");
+    const said = ["verdict.verified_with_remarks", "remark.absent_at_source", "unchecked.fingerprint_unknown"];
+    for (const when of ["put back", "put back already"]) {
+      const ran = await putBack(w, folder);
+      assert.equal(ran.status, 0, when);
+      assert.deepEqual(ran.keys.slice(ran.keys.indexOf("verdict.verified_with_remarks")).slice(0, 3), said, when);
+      assert.ok(ran.lines.some((line) => line.startsWith(`remark.absent_at_source captured ${absent}|`)));
+    }
+  },
+
+  // canon:z4kz1j — Product packages are written in strict TypeScript
+  "whatever that Civicsmith answers, the program ends and says why, a code it has no word for included": async (
+    s,
+    env,
+  ) => {
+    const { folder } = await takenIn(s, env, "tool-back-answers");
+    const none = { listed: [], total: 0 };
+    const place = { scope: "corpus", owner: "@civicsmith/slice-probe", table: "secret" };
+    const verdict = { verdict: "verified", fingerprint: null, unchecked: [], remarks: none, counts: {} };
+    const found = (listed: JsonValue) => ({
+      verdict: { ...verdict, verdict: "not_verified", findings: { listed, total: 1 } },
+    });
+    const wanted = { files: "captured", sha256: "0".repeat(64), size: 9, next: 0 };
+    const ways: readonly (readonly [string, JsonValue, number, string])[] = [
+      ["read_copy", { misfits: [{ ...place, why: "table_retired" }], empty: [] }, 1, "program.other"],
+      ["read_copy", { misfits: [{ ...place, why: 1 }], empty: [] }, 2, "refused.unreachable"],
+      ["read_copy", { misfits: [{ ...place, table: { toString: 1 }, why: "x" }], empty: [] }, 2, "refused.unreachable"],
+      ["judge_copy", found([{ code: "row_forged", at: { item: { toString: 1 } } }]), 1, "program.other"],
+      ["judge_copy", found("row_forged"), 2, "refused.unreachable"],
+      ["judge_copy", {}, 2, "refused.unreachable"],
+      ["judge_copy", { verdict: { verdict: "verified" } }, 2, "refused.unreachable"],
+      ["judge_copy", { verdict: { ...verdict, verdict: "splendid" } }, 2, "refused.unreachable"],
+      ["give_copy_file", { next: 0 }, 2, "refused.unreachable"],
+      ["give_copy_file", { next: 24 }, 2, "refused.unreachable"],
+      ["give_copy_file", { next: null }, 2, "refused.unreachable"],
+      ["give_copy_file", {}, 2, "refused.unreachable"],
+      ["copy_files_wanted", { files: [{ ...wanted, next: null }] }, 2, "refused.unreachable"],
+      ["complete_restoration", {}, 2, "refused.unreachable"],
+    ];
+    for (const [op, told, status, last] of ways) {
+      const label = `${op} ${JSON.stringify(told)}`;
+      await emptied(s);
+      const w = await world(s, env, "tool-back-answers-new");
+      let calls = 0;
+      const answering: Civicsmith = async (asked, args) => {
+        calls += 1;
+        assert.ok(calls < 200, `${label}: it never ends`);
+        if (asked !== op) return w.at("operator")(asked, args);
+        const isLook = op === "read_copy" || op === "copy_files_wanted";
+        return { ok: true, value: isLook ? told : { written: told, by: "operator", at: "" } };
+      };
+      const ran = await putBack(w, folder, answering);
+      assert.deepEqual([ran.status, ran.keys.at(-1)], [status, last], label);
+    }
+  },
+
+  // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+  "broken off at any call, it goes on from where that Civicsmith stands when it is run again": async (s, env) => {
+    const { folder, held } = await takenIn(s, env, "tool-back-broken");
+    let w = await world(s, env, "tool-back-broken-new");
+    let runs = 0;
+    for (let status = 2; status !== 0; runs += 1) {
+      assert.ok(runs < 200, "it never ends");
+      w = await world(s, env, "tool-back-broken-new");
+      let left = 2;
+      const looks = new Set(["restoration_progress", "read_copy", "copy_files_wanted"]);
+      const breaking: Civicsmith = async (op, args) =>
+        looks.has(op) || left-- > 0 ? w.at("operator")(op, args) : { ok: false, code: "unreachable" };
+      status = (await putBack(w, folder, breaking)).status;
+    }
+    assert.ok(runs > 5);
+    assert.deepEqual(
+      [VERSION, BODY].map((of) => rowsOf(w, of)),
+      held,
+    );
+  },
+
+  // canon:hv0erp — An export carries its own manifest and is checked on both sides
+  "a copy at fault is given to no one, and one that Civicsmith finds at fault is not written there": async (s, env) => {
+    const { folder, letter } = await takenIn(s, env, "tool-back-fault");
+    const w = await world(s, env, "tool-back-fault-new");
+    const file = `files/captured/${letter.slice(0, 2)}/${letter}`;
+    const kept = folder.text(file);
+    folder.put(file, kept.toUpperCase());
+    const here = await putBack(w, folder, async () => assert.fail("nothing is asked of it"));
+    assert.deepEqual([here.status, here.keys[0]], [1, "verdict.not_verified"]);
+    folder.put(file, kept);
+    const wrong = await putBack(w, folder, undefined, ["--fingerprint", "0".repeat(64)]);
+    assert.deepEqual([wrong.status, wrong.keys[1]], [1, "found.manifest_altered"]);
+    const finding: Civicsmith = async (op, args) => {
+      if (op !== "judge_copy") return w.at("operator")(op, args);
+      const none = { listed: [], total: 0 };
+      const findings = { listed: [{ code: "history_broken", at: { item: "ITEM-1" } }], total: 1 };
+      const verdict = { verdict: "not_verified", fingerprint: null, unchecked: [], remarks: none, findings };
+      return { ok: true, value: { written: { verdict }, by: "operator", at: "" } };
+    };
+    const there = await putBack(w, folder, finding);
+    assert.deepEqual([there.status, there.keys.slice(-2)], [1, ["verdict.not_verified", "found.history_broken"]]);
+    assert.equal(rowsOf(w, VERSION).length, 0);
+  },
+
+  "a Civicsmith that cannot take the copy says why: tables it has no place for, a record of its own, another caller":
+    async (s, env) => {
+      const { folder } = await takenIn(s, env, "tool-back-refused");
+      const lacking = await world(s, env, "tool-back-refused-new", [BODY, SECRET]);
+      const answer: Civicsmith = async (op, args) => {
+        const answered = await lacking.at("operator")(op, args);
+        assert.equal(op, "read_copy", "it is asked nothing more");
+        return answered;
+      };
+      const ran = await putBack(lacking, folder, answer);
+      assert.deepEqual([ran.status, ran.keys], [1, ["misfit.table_unknown"]]);
+      await emptied(s);
+      const w = await world(s, env, "tool-back-refused-new");
+      write(w, version("ITEM-0", 1));
+      const taken = await putBack(w, folder);
+      assert.deepEqual([taken.status, taken.keys.at(-1)], [2, "refused.copy_not_empty"]);
+      assert.equal((await putBack(w, folder, w.at("a stranger"))).keys.at(-1), "refused.class_refused");
+      assert.equal((await putBack(w, folder, null)).keys.at(-1), "program.unconnected");
+      assert.equal((await putBack(w, new MemoryFolder())).status, 1, "a folder with no copy");
+    },
+});

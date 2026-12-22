@@ -370,6 +370,34 @@ test("a workbook says what its cells are tied to and what recomputing it found, 
   }
 });
 
+// canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
+// canon:zwwx4j — A method note states purpose, sources, steps and limitations, each required, and every note is kept
+// canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
+test("a calculation says its kind and how it was worked out, and a workbook each second check made of it, or that none was", () => {
+  const shown = (...calculations: CaseDocument["calculations"]) =>
+    section(editionOf(caseOf({ calculations })), "calculations");
+  const at = instant();
+  const none = [words["label.method_note_none"], words["second_check.none"], words["kind.none"]];
+  const bare = shown(workbook());
+  for (const said of none) assert.ok(bare.includes(said), said);
+
+  const methodNote = { purpose: "To total it", sources: "The ledger", steps: "Row by row", limitations: "Two gaps" };
+  const checks = [
+    { outcome: "disagrees", at },
+    { outcome: "agrees", at },
+  ] as const;
+  const full = shown(workbook({ kind: "total", methodNote }, { checks }));
+  for (const said of [...Object.values(methodNote), words["kind.total"]]) assert.ok(full.includes(said), said);
+  for (const { outcome } of checks)
+    assert.ok(full.includes(words[`second_check.${outcome}`].split("{at}")[1] ?? "-"), outcome);
+  for (const said of none) assert.ok(!full.includes(said), said);
+
+  // A recipe's note is one text, and a recipe has no second check to speak of.
+  const recipe = shown(calculation({ methodNote: "Waived over owed" }));
+  assert.ok(recipe.includes("Waived over owed") && recipe.includes(words["kind.share"]));
+  assert.ok(!recipe.includes(words["second_check.none"]));
+});
+
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 // canon:rmmcdb — Complete edition
 test("an input that is not carried, and the readings that stay out with it, are said not to be there and given no fingerprint", () => {

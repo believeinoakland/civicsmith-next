@@ -1328,24 +1328,42 @@ test("a deck's structure is refused where its text is, and by one part's figures
   assert.deepEqual(s.unread, []);
 });
 
-test("links and comments past what is kept of one deck are stated by their part, and the rest is given", async () => {
-  const most = Math.floor(readBounds.office.retained_objects.standard / 4) + 1;
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("links and comments past what is held of one deck at once are all given, a stretch of its parts at a time", async () => {
+  const most = Math.floor(readBounds.office.retained_objects.standard / 8) + 1;
   const links = '<a:hlinkClick r:id="w"/>'.repeat(most);
   const own = [rel("w", "slide", "a.xml")];
   const comments = `<p:cmLst xmlns:p="p">${"<p:cm></p:cm>".repeat(most)}</p:cmLst>`;
-  const s = await structureOf({
-    slides: [
-      { file: "a.xml", shapes: links, rels: [...own, rel("c", "comments", "../comments/a.xml")] },
-      { file: "b.xml", shapes: links, rels: [...own, rel("c", "comments", "../comments/b.xml")] },
-    ],
-    extra: ["a", "b"].map((n) => ({ name: `ppt/comments/${n}.xml`, data: comments })),
+  const names = ["a", "b", "c"];
+  const doc = await open({
+    slides: names.map((n) => ({
+      file: `${n}.xml`,
+      shapes: links,
+      rels: [...own, rel("c", "comments", `../comments/${n}.xml`)],
+    })),
+    extra: names.map((n) => ({ name: `ppt/comments/${n}.xml`, data: comments })),
   });
-  assert.equal(s.links?.length, most);
-  assert.equal(s.envelope.length, most);
-  assert.deepEqual(s.unread, [
-    unread("links-unread", { part: "ppt/slides/b.xml", at: slide(2), detail: "over-limit" }),
-    unread("part-unreadable", { part: "ppt/comments/b.xml", at: slide(2), detail: "over-limit" }),
-  ]);
+  const from = new Map<string, number>();
+  const places = new Set<string>();
+  let [items, end]: [number, C.StructureEnd | null] = [0, null];
+  for (let cursor: C.StructureCursor | null = null; end === null; ) {
+    const piece: C.StructurePiece | C.DocumentRefusal = await doc.structurePiece(cursor);
+    assert.ok(piece.ok);
+    for (const link of piece.lists.links) from.set(link.from?.ref ?? "-", (from.get(link.from?.ref ?? "-") ?? 0) + 1);
+    for (const { place } of piece.lists.envelope) places.add(JSON.stringify(place));
+    items += piece.lists.envelope.length;
+    assert.deepEqual(piece.lists.unread, []);
+    ({ next: cursor, end } = piece);
+  }
+  assert.deepEqual(
+    [...from],
+    names.map((_, k) => [`slide ${k + 1}`, most]),
+  );
+  assert.deepEqual([items, places.size], [names.length * most, names.length * most]);
+  assert.equal(end.facts.slides, names.length);
+  // One answer of all of them is more than is held.
+  const all = await doc.structure();
+  assert.ok(!all.ok && all.code === "over-limit" && all.key === readBounds.office.retained_objects.key);
 });
 
 test("a piece in a new opening reads its own part, and of the slide it hangs on alone", async () => {

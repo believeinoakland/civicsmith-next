@@ -36,7 +36,7 @@ Names are proposals. "Internal" means: no context, no sight, never shown to a me
     - A redacted copy is a document of its own (`8rmqvz`) and names what it came from, so left open it would tell the whole team of the material. It is limited in the same act, to the same projects, and what cites the copy counts as resting on the material. One already in a published case so refuses the act.
     - Admitted to the member who brought it in, and only where every arrival of the document is theirs: another who brought the same bytes for the whole team is not overruled. The canon doesn't state this: it needs a new code (proposed: `brought_by_another`), and is limit 10 of section 4.
     - Refused: `PublicNotLimited` (fetched, from their own browser, or said to be posted), as at the upload; `HeldOpenly` where another document holds the bytes open; `LimitRefused`'s other codes; and a new code where something outside those projects rests on it.
-    - What rests on it is what cites it in the record, whoever sees that. The refusal names only what the caller sees, but the code alone can tell that something they can't see cites it (question 3 of `intake-next-port.md`).
+    - What rests on it is what cites it in the record, whoever sees that. The refusal names only what the caller sees, but the code alone can tell that something they can't see cites it (question 3 of `intake-next-port.md`; before Bob as `qqns9h8cy`).
     - "Once opened it is never limited again" leaves `openToTeam`'s comment, and `kernel/record`'s "it is never widened or narrowed".
     - The answer says that others may already have read it, for the screen.
     - `LimitedDocument` and `HeldDocument.limitedTo` need no change. A copy already open stays open.
