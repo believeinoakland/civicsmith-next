@@ -1,7 +1,7 @@
 // An ODS as a document: the rows of every sheet, then the notes on cells and the words of shapes, then the headers and
-// footers its pages print with; and its structure. Its sheets stand in one part, so its text is one section, scanned as
-// it comes and never held whole; what it gives is held to a limit, and its markup only to the archive's. A cell's text
-// is what `readCells` gives for it.
+// footers its pages print with; and its structure. Its sheets stand in one part, scanned as it comes and never held
+// whole: a window of its text is all that is kept (`held.ts`), and its markup is held only to the archive's limits. A
+// cell's text is what `readCells` gives for it; one that a merge covers has its text here, which that reading leaves out.
 
 import { containerImages, odfManifestPart } from "@civicsmith/found-formats-container";
 import type { Extent, SheetFacts } from "@civicsmith/found-passages";
@@ -17,7 +17,7 @@ import type {
 import { GRID_COLUMNS, GRID_ROWS } from "../address.ts";
 import { cellOf, repeats, valueOf } from "../ods.ts";
 import { embeddedLinks, outsideLink } from "../office/links.ts";
-import { bytesInFile, Gathered, hasPart, partNames, resolveTarget, scanPart, scanSidePart } from "../office/parts.ts";
+import { bytesInFile, hasPart, partNames, resolveTarget } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
 import type { Attributes, PartReader } from "../office/scan.ts";
 import type { OfficeFile, OfficeOpened } from "../reader.ts";
@@ -26,6 +26,7 @@ import { type Element, PartPlaces, refused, unread } from "../units.ts";
 import { attr, qattr } from "../xml.ts";
 import type { SheetNote } from "./beside.ts";
 import { type Block, cellPlace, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
+import { Hand, kept, type RowsWalked, rowSections, scanSide, scanWhole, Taken } from "./held.ts";
 import { placeOfAddress, SheetNames } from "./names.ts";
 import { noteOfEnvelope, sheetFacts } from "./structure.ts";
 
@@ -52,6 +53,10 @@ const KNOWN: ReadonlySet<string> = new Set(NAMESPACES.values());
 class Names {
   private bound: Map<string, string | null> | null = null;
   private readonly others = new Map<string, number>();
+  private readonly taken: Taken;
+  constructor(taken: Taken) {
+    this.taken = taken;
+  }
   /** An element's name as it opens, or null for another namespace's. */
   open(local: string, attrs: Attributes, empty: boolean): string | null {
     if (this.bound === null) {
@@ -62,7 +67,11 @@ class Names {
     const written = attrs.element.slice(0, Math.max(0, attrs.element.indexOf(":")));
     const prefix = this.bound.has(written) ? this.bound.get(written) : written;
     if (prefix !== undefined && prefix !== null && KNOWN.has(prefix)) return `${prefix}:${local}`;
-    if (!empty) this.others.set(local, (this.others.get(local) ?? 0) + 1);
+    if (!empty) {
+      const open = this.others.get(local);
+      if (open === undefined) this.taken.keep(local);
+      this.others.set(local, (open ?? 0) + 1);
+    }
     return null;
   }
   /** Whether an element that closes is one read here: a close is told by its local name alone. */
@@ -120,18 +129,18 @@ type Cell = Parameters<typeof cellOf>[0] & { readonly copies: number; readonly p
 /** Words being gathered, and the shape element they stand in. */
 type Open = { local: string; depth: number; author: string | null; date: string | null; readonly lines: string[] };
 
-/** Walks the content part, giving each sheet's blocks to `take`. */
+/** Walks the content part, giving each sheet's blocks to `take` as each is whole. */
 // canon:66ax1y — What an OpenDocument reader does not open, stated
 async function walkContent(
   file: OfficeFile,
-  gathered: Gathered,
+  taken: Taken,
   take: (block: Block) => void,
 ): Promise<Content | DocumentRefusal> {
   const part = file.mainPart;
-  const names = new Names();
+  const names = new Names(taken);
   const skip = new Skip();
   const hiddenStyles = new Set<string>();
-  const taken = new Set<string>();
+  const sheetNames = new Set<string>();
   const sheets: Sheet[] = [];
   const beside: Beside[] = [];
   const links: { url: string; from: Extent | null }[] = [];
@@ -147,6 +156,7 @@ async function walkContent(
   let sheet: Sheet | null = null;
   // Tables inside a sheet's cell; their words are the cell's.
   let nested = 0;
+  let inRow = false;
   let rowAt = 0;
   let copies = 1;
   let columnAt = 0;
@@ -158,35 +168,50 @@ async function walkContent(
   // A paragraph may hold a note or a shape, which has paragraphs of its own; each keeps its words and where they go.
   const paragraphs: { text: string; readonly to: string[] | null }[] = [];
 
+  // What a row's cells say, and what is said by all that is open and not yet given its place.
+  const rowInHand = new Hand(taken);
+  const hand = new Hand(taken);
+  const settle = (): void => {
+    if (cell === null && note === null && shape === null && paragraphs.length === 0) hand.empty();
+  };
+
   const opened = (local: string): Open => ({ local, depth: 1, author: null, date: null, lines: [] });
   const words = (kind: Beside["kind"], { author, date, lines }: Open): void => {
-    const text = lines.join("\n");
+    const text = kept(lines.join("\n"));
     if (sheet === null || !/\S/.test(text)) return;
-    gathered.object();
-    gathered.text(text.length);
+    taken.keep(text, author, date);
     const at = cell === null || rowAt > GRID_ROWS || cell.column > GRID_COLUMNS ? null : cell.column;
     const place = at === null ? null : cellPlace(sheet.name, rowAt, at);
     beside.push({ kind, sheet, words: { at: place, author, date, text } });
   };
   const endCell = (): void => {
     const c = cell;
+    // A paragraph its markup never closed ends with its cell.
+    if (note === null && shape === null) for (const p of paragraphs.splice(0).reverse()) p.to?.push(p.text);
     cell = null;
+    settle();
     if (c === null || (c.value === null && c.formula === null && c.paragraphs.length === 0)) return;
     const last = c.column + c.copies - 1;
     if (last > GRID_COLUMNS) {
       const { key } = readBounds.sheet.columns;
-      gathered.refusal ??= { ok: false, code: "over-limit", key, limit: GRID_COLUMNS, size: last };
+      taken.refusal ??= { ok: false, code: "over-limit", key, limit: GRID_COLUMNS, size: last };
       return;
     }
-    const { text, undetermined } = cellOf(c, c.paragraphs.join("\n"));
+    const { text: said, undetermined } = cellOf(c, c.paragraphs.join("\n"));
+    const text = said === null ? null : kept(said);
+    rowInHand.add((text?.length ?? 0) * c.copies);
     for (let k = 0; k < c.copies; k++) cells.push({ column: c.column + k, text, undetermined });
   };
   const endRow = (): void => {
+    if (cell !== null) endCell();
+    inRow = false;
+    rowInHand.empty();
     if (sheet === null) return;
     if (cells.length > 0)
-      for (let k = 0; k < copies && gathered.refusal === null; k++) {
+      for (let k = 0; k < copies && taken.refusal === null; k++) {
         if (rowAt + k > GRID_ROWS) {
           misplaced += cells.length;
+          taken.text(cells.length);
           break;
         }
         const closed = sheet.rows.add(rowAt + k, cells);
@@ -197,7 +222,9 @@ async function walkContent(
   };
   const append = (text: string): void => {
     const p = paragraphs.at(-1);
-    if (p !== undefined) p.text += text;
+    if (p === undefined || p.to === null) return;
+    hand.add(text.length);
+    p.text += text;
   };
 
   const reader: PartReader = {
@@ -225,7 +252,7 @@ async function walkContent(
           return;
         case "style:table-properties":
           if (styleName !== null && attr(all, "display") === "false" && !hiddenStyles.has(styleName)) {
-            gathered.object();
+            taken.keep(styleName);
             hiddenStyles.add(styleName);
           }
           return;
@@ -237,20 +264,23 @@ async function walkContent(
           }
           const stated = attr(all, "name");
           const key = (stated ?? "").toLowerCase();
-          if (stated === null || taken.has(key)) malformed = true;
-          taken.add(key);
+          if (stated === null || sheetNames.has(key)) malformed = true;
+          sheetNames.add(key);
           const display = attr(all, "display") ?? (hiddenStyles.has(attr(all, "style-name") ?? "") ? "false" : "true");
           const hidden = display === "false";
-          sheet = { name: stated ?? "", hidden, rows: new RowBlocks(stated ?? "", hidden, gathered) };
+          sheet = { name: stated ?? "", hidden, rows: new RowBlocks(stated ?? "", hidden, taken) };
           sheets.push(sheet);
           const { key: limit, standard } = readBounds.sheet.sheets;
           if (sheets.length > standard)
-            gathered.refusal ??= { ok: false, code: "over-limit", key: limit, limit: standard, size: sheets.length };
+            taken.refusal ??= { ok: false, code: "over-limit", key: limit, limit: standard, size: sheets.length };
           rowAt = 0;
           return;
         }
         case "table:table-row":
           if (sheet === null || nested > 0) return;
+          // A row its markup never closed ends where the next begins.
+          if (inRow) endRow();
+          inRow = true;
           rowAt += 1;
           copies = repeats(attr(all, "number-rows-repeated"));
           columnAt = 0;
@@ -261,18 +291,19 @@ async function walkContent(
           if (sheet === null || nested > 0) return;
           const n = repeats(attr(all, "number-columns-repeated"));
           const type = attr(all, "value-type");
-          if (name === "table:table-cell") {
-            cell = {
-              column: columnAt + 1,
-              copies: n,
-              type,
-              error: qattr(all, "calcext:value-type") === "error",
-              value: valueOf(all, type),
-              formula: attr(all, "formula"),
-              paragraphs: [],
-            };
-            if (empty) endCell();
-          }
+          if (cell !== null) endCell();
+          // A cell that a merge covers keeps what it held, at its own place.
+          // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+          cell = {
+            column: columnAt + 1,
+            copies: n,
+            type,
+            error: qattr(all, "calcext:value-type") === "error",
+            value: valueOf(all, type),
+            formula: attr(all, "formula"),
+            paragraphs: [],
+          };
+          if (empty) endCell();
           columnAt += n;
           return;
         }
@@ -286,15 +317,16 @@ async function walkContent(
         case "text:p":
         case "text:h": {
           const to = note?.lines ?? shape?.lines ?? cell?.paragraphs ?? null;
+          hand.add();
           if (empty) to?.push("");
           else paragraphs.push({ text: "", to });
           return;
         }
         case "text:s": {
           const n = repeats(attr(all, "c"));
-          if (paragraphs.length === 0) return;
-          gathered.text(n);
-          if (gathered.refusal === null) append(" ".repeat(n));
+          if ((paragraphs.at(-1)?.to ?? null) === null) return;
+          taken.text(n);
+          if (taken.refusal === null) append(" ".repeat(n));
           return;
         }
         case "text:tab":
@@ -307,7 +339,7 @@ async function walkContent(
         case "draw:a": {
           const url = attr(all, "href");
           if (url === null || url === "") return;
-          gathered.object();
+          taken.keep(url);
           const at = sheet !== null && cell !== null && rowAt <= GRID_ROWS && cell.column <= GRID_COLUMNS;
           links.push({ url, from: at ? cellPlace(sheet?.name ?? "", rowAt, cell?.column ?? 1) : null });
           return;
@@ -317,14 +349,14 @@ async function walkContent(
           const called = attr(all, "name");
           const address = attr(all, name === "table:named-range" ? "cell-range-address" : "target-range-address");
           if (called === null || address === null) return;
-          gathered.object();
+          taken.keep(called, address);
           named.push({ name: called, address });
           return;
         }
         case "table:table-source": {
           const target = attr(all, "href");
           if (target === null) return;
-          gathered.object();
+          taken.keep(target);
           sources.push(target);
           return;
         }
@@ -340,6 +372,7 @@ async function walkContent(
       if (shape !== null && local === shape.local && --shape.depth === 0) {
         words("text-box", shape);
         shape = null;
+        settle();
         return;
       }
       switch (local) {
@@ -355,13 +388,16 @@ async function walkContent(
         case "h": {
           const p = paragraphs.pop();
           p?.to?.push(p.text);
+          settle();
           return;
         }
         case "annotation":
           if (note !== null) words("cell-note", note);
           note = null;
+          settle();
           return;
         case "table-cell":
+        case "covered-table-cell":
           if (nested === 0) endCell();
           return;
         case "table-row":
@@ -372,6 +408,7 @@ async function walkContent(
             nested--;
             return;
           }
+          if (inRow) endRow();
           const last = sheet?.rows.end() ?? null;
           if (last !== null) take(last);
           sheet = null;
@@ -380,18 +417,23 @@ async function walkContent(
     },
     text(t) {
       if (skip.on) return;
-      if (field !== null) field.text += t;
-      else append(t);
+      if (field !== null) {
+        hand.add(t.length);
+        field.text += t;
+      } else append(t);
     },
   };
-  const scan = await scanPart(file, part, reader, gathered);
+  const scan = await scanWhole(file, part, reader, taken);
   if (!scan.ok) return scan;
-  if (gathered.refusal !== null) return gathered.refusal;
   // Two sheets of one name would give their rows one place; and a part with no spreadsheet in it is not a workbook's.
   if (malformed || !spreadsheet) return { ok: false, code: "part-malformed", part, detail: null };
-  // Markup cut short leaves the sheet it was in open: what of it stood before the cut was read.
+  // Markup cut short leaves the sheet and the row it was in open: the cells of them that were whole are read. A cell
+  // that is cut is not given, since half a figure is another figure.
+  cell = null;
+  if (inRow) endRow();
   const cut = (sheet as Sheet | null)?.rows.end() ?? null;
   if (cut !== null) take(cut);
+  if (taken.refusal !== null) return taken.refusal;
   notes.push(...scan.unread);
   if (misplaced > 0) notes.push(unread("part-malformed", { part, count: misplaced }));
   if (changes > 0) notes.push(unread("part-not-opened", { part, count: changes }));
@@ -406,9 +448,10 @@ async function readHeaders(
 ): Promise<{ readonly elements: readonly Element[] } | DocumentRefusal> {
   const elements: Element[] = [];
   const places = new PartPlaces();
-  const names = new Names();
+  const taken = new Taken();
+  const names = new Names(taken);
   const printed = new Skip();
-  const gathered = new Gathered();
+  const hand = new Hand(taken);
   let page = "";
   let open: { readonly kind: "header" | "footer"; readonly local: string; readonly lines: string[] } | null = null;
   let line = "";
@@ -426,31 +469,37 @@ async function readHeaders(
         open = { kind: found === "header" ? "header" : "footer", local, lines: [] };
       else if (open === null) return;
       else if (name === "text:p" || name === "text:h") line = "";
-      else if (name === "text:s" || name === "text:tab" || name === "text:line-break") line += " ";
-      else if (/^text:(?:sheet-name|page-number|page-count|date|time|title|file-name)$/.test(name))
+      else if (name === "text:s" || name === "text:tab" || name === "text:line-break") {
+        hand.add(1);
+        line += " ";
+      } else if (/^text:(?:sheet-name|page-number|page-count|date|time|title|file-name)$/.test(name))
         printed.open(local, empty, true);
     },
     close(local) {
       if (printed.close(local) || !names.close(local) || open === null) return;
       if (local === "p" || local === "h") {
+        hand.add();
         if (/[\p{L}\p{N}]/u.test(line)) open.lines.push(line.trim());
         line = "";
       } else if (local === open.local) {
         const { kind, lines } = open;
         open = null;
+        line = "";
+        hand.empty();
         if (lines.length === 0) return;
-        const text = lines.join("\n");
-        gathered.object();
-        gathered.text(text.length);
+        const text = kept(lines.join("\n"));
+        taken.keep(text);
         elements.push({ kind, place: places.place(STYLES, `${page} ${kind}`.trim()), text });
       }
     },
     text(t) {
-      if (open !== null && !printed.on) line += t;
+      if (open === null || printed.on) return;
+      hand.add(t.length);
+      line += t;
     },
   };
   if (!hasPart(file, STYLES)) return { elements };
-  const read = await scanSidePart(file, STYLES, reader, notes, gathered);
+  const read = await scanSide(file, STYLES, reader, notes, taken);
   return typeof read !== "boolean" ? read : { elements: read ? elements : [] };
 }
 
@@ -460,7 +509,8 @@ async function readMeta(
   file: OfficeFile,
 ): Promise<{ readonly properties: DocumentProperties | null; readonly unread: Unread | null } | DocumentRefusal> {
   if (!hasPart(file, META)) return { properties: null, unread: null };
-  const names = new Names();
+  const taken = new Taken();
+  const names = new Names(taken);
   const stated = new Map<string, string>();
   let field: { readonly name: string; readonly local: string; text: string } | null = null;
   const reader: PartReader = {
@@ -481,7 +531,7 @@ async function readMeta(
   const lost: Unread[] = [];
   const declared = file.container.byName.get(META)?.uncompressedSize ?? 0;
   const over = declared > readBounds.office.structural_part_bytes.standard;
-  const read = over ? false : await scanSidePart(file, META, reader, lost);
+  const read = over ? false : await scanSide(file, META, reader, lost, taken);
   if (typeof read !== "boolean") return read;
   if (!read) {
     const detail = over ? "over-limit" : (lost[0]?.detail ?? null);
@@ -497,7 +547,7 @@ async function readMeta(
       title: get("dc:title"),
       revision: get("meta:editing-cycles"),
     },
-    unread: null,
+    unread: lost[0] === undefined ? null : unread("properties-unread", { part: META }),
   };
 }
 
@@ -515,7 +565,7 @@ async function readEmbedded(
   const isEmbedded = (name: string): boolean => !OWN.test(name) && !OWN_FOLDER.test(name) && !isImage(name);
   const absent: string[] = [];
   const encrypted = new Set<string>();
-  const gathered = new Gathered();
+  const taken = new Taken();
   let entry = "";
   const reader: PartReader = {
     open(local, attrs) {
@@ -524,16 +574,16 @@ async function readEmbedded(
       const path = attrs.get("full-path") ?? "";
       entry = path === "" || path.endsWith("/") ? "" : resolveTarget("", path);
       if (entry === "" || !isEmbedded(entry) || hasPart(file, entry)) return;
-      gathered.object();
+      taken.keep(entry);
       absent.push(entry);
     },
     close() {},
     text() {},
   };
   const lost: Unread[] = [];
-  const read = await scanSidePart(file, odfManifestPart, reader, lost, gathered);
+  const read = await scanSide(file, odfManifestPart, reader, lost, taken);
   if (typeof read !== "boolean") return read;
-  if (!read) notes.push(unread("links-unread", { part: odfManifestPart, detail: lost[0]?.detail ?? null }));
+  if (lost.length > 0) notes.push(unread("links-unread", { part: odfManifestPart, detail: lost[0]?.detail ?? null }));
   const members = partNames(file).filter(isEmbedded);
   return {
     held: members.filter((name) => !encrypted.has(name)),
@@ -546,11 +596,15 @@ async function readEmbedded(
 export async function openOds(file: OfficeFile): Promise<OfficeOpened | DocumentRefusal> {
   const meta = await readMeta(file);
   if ("ok" in meta) return meta;
+  const markup = file.container.byName.get(file.mainPart)?.uncompressedSize ?? 0;
+  const bytes = bytesInFile(file, file.mainPart);
+  // What the content holds beside its rows, once it was walked to its end.
+  let beside: Content["beside"] | null = null;
 
   // canon:2j973e — A container's extents have three states, and are never zero
   // canon:7fk8vj — A sheet is bounded by what the format can hold, never by the range the capture uses
   const structure = async (): Promise<DocumentStructure | DocumentRefusal> => {
-    const content = await walkContent(file, new Gathered(), () => {});
+    const content = await walkContent(file, new Taken(markup), () => {});
     if ("ok" in content) return content;
     const missing: Unread[] = [...content.unread];
     if (meta.unread !== null) missing.push(meta.unread);
@@ -601,19 +655,27 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
     ok: true,
     title: titleOf(meta.properties?.title ?? null),
     sections: [
+      ...rowSections(
+        { name: file.mainPart, markup, bytes },
+        async (taken, take): Promise<RowsWalked | DocumentRefusal> => {
+          const content = await walkContent(file, taken, take);
+          if ("ok" in content) return content;
+          beside = content.beside;
+          return { unread: content.unread, lost: false };
+        },
+      ),
       {
-        bytes: bytesInFile(file, file.mainPart) + bytesInFile(file, STYLES),
+        bytes: bytesInFile(file, STYLES),
         async read() {
           const elements: Element[] = [];
           const notes: Unread[] = [];
-          const content = await walkContent(file, new Gathered(), (block) => {
-            elements.push(block.element);
-            for (const u of block.unread) notes.push({ ...u, part: file.mainPart });
-          });
-          if ("ok" in content) return content;
-          notes.push(...content.unread);
+          if (beside === null) {
+            const content = await walkContent(file, new Taken(markup), () => {});
+            if ("ok" in content) return content;
+            beside = content.beside;
+          }
           const places = new PartPlaces();
-          for (const { kind, sheet, words } of content.beside)
+          for (const { kind, sheet, words } of beside)
             elements.push({
               kind,
               place: places.place(

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
-import { served } from "./support/files.ts";
+import { losable, served } from "./support/files.ts";
 import { cellAt, linesOf, opened, placed, rangeAt, structureOf, told, unreadOf, whole } from "./support/rows.ts";
 import { ods } from "./support/zip.ts";
 
@@ -283,4 +283,81 @@ test("a few bytes that stand for more text than may be held are refused; as many
   }
   const cells = table("S", row(text("7", across(5)), down(100_000)));
   assert.equal(linesOf(await whole(ods(cells), "ods")).length, 100_000);
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a cell that a merge covers keeps its text, its note and its link at its own place", async () => {
+  const under =
+    '<table:covered-table-cell office:value-type="string"><office:annotation><text:p>why</text:p></office:annotation>' +
+    '<text:p><text:a xlink:href="https://x.test/">under</text:a></text:p></table:covered-table-cell>';
+  const bytes = ods(table("S", row(text("a", ' table:number-columns-spanned="2"') + under + text("c"))));
+  const read = await whole(bytes, "ods");
+  assert.deepEqual(told(read), [
+    ["sheet-rows", "S!A1:C1", "a\tunder\tc"],
+    ["cell-note", "S!B1", "why"],
+  ]);
+  assert.deepEqual([read.units[1]?.anchor, read.unread], [cellAt("S", "B1"), []]);
+  assert.deepEqual((await structureOf(bytes, "ods")).links?.[0]?.from, cellAt("S", "B1"));
+});
+
+test("content cut short gives the cells that were whole and is stated, wherever the cut falls; a row left open ends where the next begins", async () => {
+  const content = (rows: string): string =>
+    '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0">' +
+    `<office:body><office:spreadsheet><table:table table:name="S">${rows}`;
+  const rows = row(text("one")) + row(text("two") + text("three") + text("4four"));
+  for (const mark of ["4", "/text:p></table:table-cell></table:table-row>"]) {
+    const until = mark === "4" ? rows.indexOf(mark) : rows.lastIndexOf(mark);
+    const at = mark === "4" ? rows.lastIndexOf("<table:table-cell", until) : until;
+    const read = await whole(ods("", { content: content(rows.slice(0, at)) }), "ods");
+    assert.deepEqual(told(read), [["sheet-rows", "S!A1:B2", "one\ntwo\tthree"]], mark);
+    assert.deepEqual(read.unread, [unreadOf("markup-unterminated", { part: "content.xml" })], mark);
+  }
+  const open = `<table:table-row>${text("a")}${row(text("b"))}`;
+  const read = await whole(ods(table("S", open)), "ods");
+  assert.deepEqual(linesOf(read), [
+    [1, "a"],
+    [2, "b"],
+  ]);
+});
+
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+test("cells with no text repeated over a sheet, and text that never ends, are held to a limit in the units and the structure", async () => {
+  const { decoded_chars: given, piece_chars: hand } = readBounds.office;
+  const blank = `<table:table-cell table:formula="of:=1"${across(16_384)}/>`;
+  const cases: [string, { readonly key: string; readonly standard: number }][] = [
+    [row(blank, down(1_048_576)), given],
+    [row(text("word ".repeat(hand.standard / 5 + 1))), hand],
+    [row(text("word", across(16_384)).replace("word", "w".repeat(600))), hand],
+  ];
+  for (const [rows, { key, standard }] of cases) {
+    const doc = await opened(ods(table("S", rows)), "ods");
+    for (const r of [await doc.units(null), await doc.structure()]) {
+      assert.ok(!r.ok && r.code === "over-limit");
+      assert.deepEqual([r.key, r.limit, (r.size ?? 0) > standard], [key, standard, true]);
+    }
+  }
+});
+
+test("a source lost after a workbook opened, content in an encoding not read, and too many sheets are refused by code", async () => {
+  const source = losable(ods(table("S", row(text("x")))));
+  const doc = await opened(source, "ods");
+  source.lost = true;
+  const unreadable = { ok: false, code: "source-unreadable", detail: null };
+  assert.deepEqual(await doc.units(null), unreadable);
+  assert.deepEqual(await doc.structure(), unreadable);
+  const refusal = async (bytes: Uint8Array): Promise<unknown> => (await opened(bytes, "ods")).units(null);
+  assert.deepEqual(await refusal(ods("", { content: '<?xml version="1.0" encoding="shift_jis"?><x/>' })), {
+    ok: false,
+    code: "part-undecodable",
+    part: "content.xml",
+    detail: null,
+  });
+  const { key, standard: limit } = readBounds.sheet.sheets;
+  assert.deepEqual(await refusal(ods(Array.from({ length: limit + 1 }, (_, i) => table(`S${i}`, "")).join(""))), {
+    ok: false,
+    code: "over-limit",
+    key,
+    limit,
+    size: limit + 1,
+  });
 });

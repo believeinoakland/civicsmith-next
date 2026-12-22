@@ -139,15 +139,34 @@ function classify(scan: Scan, legacy: string): string | null {
   return legacy;
 }
 
-/** A legacy charset the source declared, when it is one read here and the platform decodes it, else null. */
-export function legacyCharset(declared: string | null | undefined): string | null {
+const LEGACY = /^(?:windows-125\d|iso-8859-\d+|latin1|koi8-[ru])$/;
+
+/** The encoding a source declared, when it is one read here: a legacy charset under the name it was declared by where
+ * that is its own, and else, as for `cp1251`, under the platform's name for it; UTF-8, UTF-16 or `us-ascii`; or null.
+ * The platform reads `ascii` as windows-1252, which its source did not say. */
+export function declaredEncoding(declared: string | null | undefined): string | null {
   if (typeof declared !== "string") return null;
   const label = declared.trim().toLowerCase();
-  return /^(windows-125\d|iso-8859-\d+|latin1|koi8-[ru])$/.test(label) && decoder(label) !== null ? label : null;
+  if (/^(?:us-)?ascii$/.test(label)) return "us-ascii";
+  const known = decoder(label)?.encoding.toLowerCase() ?? null;
+  if (known === null) return null;
+  if (LEGACY.test(label)) return label;
+  return LEGACY.test(known) || /^utf-(?:8|16le|16be)$/.test(known) ? known : null;
 }
 
+const legacyOf = (declared: string | null): string | null =>
+  declared !== null && LEGACY.test(declared) ? declared : null;
+
 /** The charset of text that is not UTF-8: the one its source declared, else windows-1252. */
-export const legacyLabel = (declared: string | null | undefined): string => legacyCharset(declared) ?? "windows-1252";
+const legacyLabel = (declared: string | null): string => legacyOf(declared) ?? "windows-1252";
+
+/** The encodings of a body told by its byte-order mark, its layout and what its source declared. */
+export const encodingsOf = (bom: Bom | null, utf16: string | null, declared: string | null): Encodings => ({
+  bom,
+  utf16,
+  legacy: legacyLabel(declared),
+  declared,
+});
 
 // The byte transport: each byte one code unit U+0000-U+00FF, so the grid is found whatever the high bytes mean.
 function transport(b: Uint8Array): string {
@@ -285,12 +304,12 @@ export type Decided = {
 };
 
 /** The encodings of a body: the one its byte-order mark states, UTF-16 told by its layout or its declared charset, and
- * the charset of what is not UTF-8, with whether its source declared that. */
+ * the charset of what is not UTF-8; and the encoding its source declared, null for none. */
 export type Encodings = {
   readonly bom: Bom | null;
   readonly utf16: string | null;
   readonly legacy: string;
-  readonly legacyDeclared: boolean;
+  readonly declared: string | null;
 };
 
 /** The file's dialect: the encoding by the majority of its non-ASCII windows, the delimiter by the majority of the
@@ -298,7 +317,7 @@ export type Encodings = {
 // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 export function dialectOf(
   windows: readonly Decided[],
-  { bom, utf16, legacy, legacyDeclared }: Encodings,
+  { bom, utf16, legacy, declared }: Encodings,
 ): Omit<Dialect, "undecodable" | "undecodableShare"> {
   let encoding: string | null;
   let assumed = true;
@@ -321,9 +340,10 @@ export function dialectOf(
         }
       }
       encoding = best;
-      if (legacyDeclared && best === legacy) assumed = false;
     }
   }
+  // Text that is ASCII throughout is what every declaration read here says of it.
+  if (declared !== null && (declared === encoding || encoding === "us-ascii")) assumed = false;
   const delimTally = new Map<number, number>();
   for (const w of windows)
     if (w.decision.delimiter !== null)
@@ -399,6 +419,10 @@ export class RecordWalk {
   /** Whether a quote is open. */
   get open(): boolean {
     return this.inQuotes && !this.quotePending;
+  }
+  /** Whether the text fed ends with a quote that closes the open one, unless another follows it. */
+  get pending(): boolean {
+    return this.quotePending;
   }
   setDelimiter(d: number | null): void {
     this.delim = d ?? -1;
@@ -519,8 +543,8 @@ export function readDelimited(b: Uint8Array, charset: string | null | undefined)
     return overLimit(bytesBound.key, bytesBound.standard, b.length - bomBytes);
   const sniffed = bom === null ? sniffUtf16(b.subarray(0, 8192)) : null;
   const utf16 = bom !== null && bom.encoding !== "utf-8" ? bom.encoding : sniffed;
-  const legacy = legacyLabel(charset);
-  const encodings = { bom, utf16, legacy, legacyDeclared: legacyCharset(charset) !== null };
+  const encodings = encodingsOf(bom, utf16, declaredEncoding(charset));
+  const { legacy } = encodings;
   const W = WINDOW_BYTES;
   const nWin = Math.max(1, Math.ceil((b.length - bomBytes) / W));
   const span = (k: number): [number, number] => [bomBytes + k * W, Math.min(b.length, bomBytes + (k + 1) * W)];

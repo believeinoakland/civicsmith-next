@@ -612,8 +612,9 @@ export type UnreadCode =
   | "part-not-opened"
   /** A tag longer than `limit.xml.tag`, read as no markup; `count` is how many. */
   | "tag-over-limit"
-  /** Markup that never closes; what stands before it was read. In a delimited file, a quote that never closes: it was
-   * read as text that opens nothing, `at` the row it is in. */
+  /** Markup that never closes, or a part cut short; what stands before it was read, less the one cell, string, note or
+   * shape it is cut in, which is not whole. In a delimited file, a quote that never closes: it was read as text that opens
+   * nothing, `at` the row it is in. */
   | "markup-unterminated"
   /** A place whose only content is a picture; its text, if it has any, is unread. */
   | "picture-unread"
@@ -749,7 +750,9 @@ export interface OpenedDocument {
  * and the limit before anything of it is read. The file is read through `source`: a plain text, JSON, XML, a web page
  * and a delimited file in windows of `limit.reading.window_bytes`, never held whole; a container by its directory and
  * the members a piece needs, each held to the office limits before it is inflated, a large body in pieces; a workbook's
- * sheets to the archive limits then, and to `limit.office.decoded_chars` in the text they give.
+ * sheets to the archive limits then, to `limit.office.decoded_chars` in the text they give beyond the characters their
+ * own markup holds, and to `limit.office.piece_chars` in one row. Its strings and what stands beside its rows are held
+ * together, so `limit.office.decoded_chars` counts the bytes they take in memory.
  *
  * Per format:
  * - `docx`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes, endnotes,

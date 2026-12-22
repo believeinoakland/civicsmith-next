@@ -3,8 +3,9 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
-import { served } from "./support/files.ts";
+import { losable, served } from "./support/files.ts";
 import { cellAt, linesOf, opened, placed, rangeAt, structureOf, told, unreadOf, whole } from "./support/rows.ts";
+import { readWithin } from "./support/small-heap.ts";
 import { enc, type Member, REL, rels, sheet, sst, styles, type XlsxSpec, xlsx, zip } from "./support/zip.ts";
 
 const S = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
@@ -74,7 +75,7 @@ test("every sheet is read, hidden ones marked, a large one in blocks of whole ro
   assert.deepEqual([last?.hidden, last?.text, last?.place], [true, "hidden words", rangeAt("Kept", "A1:A1")]);
   assert.ok(big.every((u) => !u.hidden));
   const pieces = await whole(served(bytes), "xlsx", { budget: { units: 1 }, again: true });
-  assert.deepEqual([pieces.units, pieces.totals], [read.units, read.totals]);
+  assert.deepEqual([pieces.units, pieces.unread, pieces.totals], [read.units, read.unread, read.totals]);
 });
 
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
@@ -90,7 +91,7 @@ test("notes on cells, text boxes, headers and footers are units of their own kin
         xml: sheet(
           row(1, inline("A1", "x")),
           "",
-          '<headerFooter><oddHeader>&amp;L&amp;"Arial,Bold"&amp;12City &amp;amp;&amp;amp; County&amp;RDraft &amp;D</oddHeader><oddFooter>&amp;P of &amp;N</oddFooter></headerFooter>'.replaceAll(
+          '<headerFooter><oddHeader>&amp;L&amp;"Arial,Bold"&amp;12City &amp;amp;&amp;amp; County&amp;RDraft &amp;D</oddHeader><evenHeader>_x000a_Even_x005F_x</evenHeader><oddFooter>&amp;P of &amp;N</oddFooter></headerFooter>'.replaceAll(
             "&amp;amp;",
             "&amp;",
           ),
@@ -130,6 +131,7 @@ test("notes on cells, text boxes, headers and footers are units of their own kin
     ["text-box", "Sheet1 text box", "Not\nfinal"],
     ["text-box", "Sheet1 text box #2", "once"],
     ["header", "Sheet1 header", "City & County\nDraft"],
+    ["header", "Sheet1 header #2", "Even_x"],
     ["footer", "Sheet1 footer", "of"],
   ]);
   assert.deepEqual(read.units[2]?.place, {
@@ -140,7 +142,7 @@ test("notes on cells, text boxes, headers and footers are units of their own kin
   });
   assert.deepEqual(
     read.units.map((u) => u.anchor),
-    [null, null, cellAt("Sheet1", "B2"), cellAt("Sheet1", "B2"), cellAt("Sheet1", "B5"), null, null, null],
+    [null, null, cellAt("Sheet1", "B2"), cellAt("Sheet1", "B2"), cellAt("Sheet1", "B5"), null, null, null, null],
   );
   assert.deepEqual(read.unread, [unreadOf("part-not-opened", { part: "xl/charts/chart1.xml" })]);
   const structure = await structureOf(bytes, "xlsx");
@@ -394,4 +396,235 @@ test("the workbook is found where its package names it, and its strings and shee
     { name: "book/words.xml", data: sst(["found"]) },
   ]);
   assert.deepEqual(told(await whole(bytes, "xlsx")), [["sheet-rows", "S!A1:A1", "found"]]);
+});
+
+/** A sheet's part as it stands before `mark`, the rest of it lost. */
+const cutAt = (xml: string, mark: string): string => xml.slice(0, xml.indexOf(mark));
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a part cut short gives the cells, strings and notes that were whole, and is stated, wherever the cut falls", async () => {
+  const full = sheet(
+    row(1, inline("A1", "one")) + row(2, inline("A2", "two"), inline("B2", "three"), inline("C2", "4")),
+  );
+  const part = "xl/worksheets/sheet1.xml";
+  const lines = [
+    [1, "one"],
+    [2, "two\tthree"],
+  ];
+  // Between two tags, inside a tag, and inside a cell's text.
+  for (const mark of ['<c r="C2"', 't="inlineStr"><is><t>4', "4</t>", "</row></sheetData>"]) {
+    const read = await whole(xlsx({ sheets: [{ name: "S", xml: cutAt(full, mark) }] }), "xlsx");
+    const expected = mark.startsWith("</row>") ? [lines[0], [2, "two\tthree\t4"]] : lines;
+    assert.deepEqual(linesOf(read), expected, mark);
+    assert.deepEqual(read.unread, [unreadOf("markup-unterminated", { part })], mark);
+  }
+  const comments = `<comments ${S}><commentList><comment ref="A1"><text><t>whole</t></text></comment><comment ref="A2"><text><t>half`;
+  const beside = await whole(
+    xlsx({
+      sheets: [
+        {
+          name: "S",
+          xml: sheet(row(1, '<c r="A1" t="s"><v>0</v></c>', '<c r="B1" t="s"><v>1</v></c>')),
+          rels: rels([{ id: "c", type: `${REL}/comments`, target: "../comments1.xml" }]),
+        },
+      ],
+      sharedStrings: cutAt(sst(["kept", "lost"]), "ost"),
+      extra: [{ name: "xl/comments1.xml", data: comments }],
+    }),
+    "xlsx",
+  );
+  assert.deepEqual(told(beside), [
+    ["sheet-rows", "S!A1:B1", "kept"],
+    ["cell-note", "S!A1", "whole"],
+  ]);
+  assert.deepEqual(beside.unread, [
+    unreadOf("markup-unterminated", { part: "xl/sharedStrings.xml" }),
+    unreadOf("cells-undetermined", { part, at: cellAt("S", "B1"), detail: "shared-string-absent", count: 1 }),
+    unreadOf("markup-unterminated", { part: "xl/comments1.xml" }),
+  ]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a part that is not opened is stated by the relationship that names it, wherever it stands and whatever its name", async () => {
+  const bytes = xlsx({
+    sheets: [
+      {
+        name: "S",
+        xml: sheet(row(1, inline("A1", "x"))),
+        rels: rels([
+          { id: "d", type: `${REL}/drawing`, target: "/xl/drawings/drawing1.xml" },
+          { id: "o", type: `${REL}/oleObject`, target: "../stuff/O%20ne.bin" },
+          { id: "w", type: `${REL}/externalLink`, target: "https://x.test/", external: true },
+        ]),
+      },
+    ],
+    extra: [
+      { name: "xl/drawings/drawing1.xml", data: "<w/>" },
+      {
+        name: "xl/drawings/_rels/drawing1.xml.rels",
+        data: rels([{ id: "g", type: `${REL}/chart`, target: "../graphs/G1.xml" }]),
+      },
+      { name: "xl/graphs/g1.xml", data: "<c/>" },
+      { name: "xl/stuff/o ne.bin", data: "object" },
+      { name: "xl/diagrams/data1.xml", data: "<d/>" },
+    ],
+  });
+  assert.deepEqual(
+    (await whole(bytes, "xlsx")).unread,
+    ["xl/graphs/g1.xml", "xl/stuff/o ne.bin", "xl/diagrams/data1.xml"].map((part) =>
+      unreadOf("part-not-opened", { part }),
+    ),
+  );
+});
+
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+test("a workbook none of whose sheets can be read is refused by what lost its first, a size with its figure", async () => {
+  const bad = sheet(row(1, inline("A1", "bad &#0; mark")));
+  const refusal = async (bytes: Uint8Array): Promise<unknown> => (await opened(bytes, "xlsx")).units(null);
+  assert.deepEqual(await refusal(xlsx({ sheets: ["A", "B"].map((name) => ({ name, xml: bad })) })), {
+    ok: false,
+    code: "part-malformed",
+    part: "xl/worksheets/sheet1.xml",
+    detail: null,
+  });
+  // A sheet the container leaves unread for its size, beside one that is read and then alone.
+  const { alpha: limit, key } = readBounds.archive.member_bytes;
+  const size = limit + 1;
+  const large = (n: number): Uint8Array => {
+    const main = '<workbook xmlns:r="q"><sheets>';
+    const sheets = Array.from({ length: n }, (_, i) => `<sheet name="S${i}" r:id="r${i}"/>`).join("");
+    const at = (i: number) => ({ id: `r${i}`, type: `${REL}/worksheet`, target: `s${i}.xml` });
+    return zip([
+      {
+        name: "[Content_Types].xml",
+        data: `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>`,
+      },
+      { name: "_rels/.rels", data: rels([{ id: "m", type: `${REL}/officeDocument`, target: "xl/workbook.xml" }]) },
+      { name: "xl/workbook.xml", data: `${main}${sheets}</sheets></workbook>` },
+      { name: "xl/_rels/workbook.xml.rels", data: rels(Array.from({ length: n }, (_, i) => at(i))) },
+      { name: "xl/s0.xml", data: new Uint8Array(1 << 19), stored: true, declaredSize: size },
+      { name: "xl/s1.xml", data: sheet(row(1, inline("A1", "read"))) },
+    ]);
+  };
+  const read = await whole(large(2), "xlsx");
+  assert.deepEqual(told(read), [["sheet-rows", "S1!A1:A1", "read"]]);
+  assert.deepEqual(read.unread, [unreadOf("part-unreadable", { part: "xl/s0.xml", detail: "over-inline-bound" })]);
+  assert.deepEqual(await refusal(large(1)), { ok: false, code: "over-limit", key, limit, size });
+});
+
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+test("what a sheet, its strings and its notes hold before an element ends is held to a limit, and a formula is not kept", async () => {
+  const { piece_chars: hand, retained_objects: objects } = readBounds.office;
+  const long = "word ".repeat(hand.standard / 5 + 1);
+  const formula = one(row(1, `<c r="A1"><f>${long}</f><v>7</v></c>`));
+  assert.deepEqual(linesOf(await whole(formula, "xlsx")), [[1, "7"]]);
+  const with1 = (type: string, name: string, data: string): Uint8Array =>
+    xlsx({
+      sheets: [{ name: "S", xml: sheet(""), rels: rels([{ id: "c", type: `${REL}/${type}`, target: `/xl/${name}` }]) }],
+      extra: [{ name: `xl/${name}`, data }],
+    });
+  const cases: [string, Uint8Array, { readonly key: string; readonly standard: number }][] = [
+    ["a value", one(row(1, `<c r="A1"><v>${long}</v></c>`)), hand],
+    ["a string", one("", { sharedStrings: sst([long]) }), hand],
+    [
+      "a row of long strings",
+      one(row(1, '<c r="A1" t="s"><v>0</v></c>', '<c r="B1" t="s"><v>0</v></c>'), {
+        sharedStrings: sst([long.slice(0, 5_000_000)]),
+      }),
+      hand,
+    ],
+    ["a header", one("", {}, `<headerFooter><oddHeader>${long}</oddHeader></headerFooter>`), hand],
+    ["a note", with1("comments", "c.xml", `<comments><comment ref="A1"><t>${long}</t></comment></comments>`), hand],
+    ["a shape", with1("drawing", "d.xml", `<w><sp><txBody><p><t>${long}</t></p></txBody></sp></w>`), hand],
+    [
+      "authors",
+      with1("comments", "c.xml", `<comments>${"<author>a</author>".repeat(objects.standard + 1)}</comments>`),
+      objects,
+    ],
+  ];
+  for (const [what, bytes, { key, standard }] of cases) {
+    const doc = await C.openDocument(bytes, "xlsx");
+    const r = doc.ok ? await doc.units(null) : doc;
+    assert.ok(!r.ok && r.code === "over-limit", what);
+    assert.deepEqual([r.key, r.limit, (r.size ?? 0) > standard], [key, standard, true], what);
+  }
+});
+
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+test("a sheet is read in a small heap: one string in many cells, one cell stated over and over, more text than is held at once", async () => {
+  const heap = 80;
+  const repeated = one(
+    Array.from({ length: 1900 }, (_, i) => row(i + 1, `<c r="A${i + 1}" t="s"><v>0</v></c>`)).join(""),
+    { sharedStrings: sst(["日本".repeat(16_000)]) },
+  );
+  const read = await readWithin(heap, { bytes: repeated, format: "xlsx" });
+  assert.ok("units" in read, JSON.stringify(read));
+  assert.deepEqual([read.row, read.unread], [1900, []]);
+  assert.ok(read.chars >= 1900 * 32_000);
+
+  const stated = 2_500_000;
+  const twice = await readWithin(heap, {
+    bytes: one(row(1, '<c r="A1"><v>1</v></c>'.repeat(stated))),
+    format: "xlsx",
+  });
+  assert.deepEqual(twice, {
+    units: 1,
+    chars: 1,
+    row: 1,
+    unread: [unreadOf("part-malformed", { part: "xl/worksheets/sheet1.xml", count: stated - 1 })],
+  });
+
+  const rows = 72_000;
+  const text = "a value ".repeat(125);
+  const own = one(Array.from({ length: rows }, (_, i) => row(i + 1, inline(`A${i + 1}`, text))).join(""));
+  const long = await readWithin(heap, { bytes: own, format: "xlsx" });
+  assert.ok("units" in long, JSON.stringify(long));
+  assert.ok(long.chars > readBounds.office.decoded_chars.standard);
+  assert.deepEqual([long.row, long.unread], [rows, []]);
+});
+
+test("a text of several windows is the same whether the file is opened once or anew for each piece", async () => {
+  const text = "日本 ".repeat(5000);
+  const bytes = one(
+    Array.from({ length: 1300 }, (_, i) => row(i + 1, `<c r="A${i + 1}" t="s"><v>0</v></c>`)).join("") +
+      row(1301, '<c r="B1301"><f>A1</f></c>'),
+    { sharedStrings: sst([text]) },
+  );
+  const read = await whole(bytes, "xlsx");
+  assert.equal(linesOf(read).length, 1300);
+  assert.equal(read.unread.length, 1);
+  const pieces = await whole(served(bytes), "xlsx", { again: true });
+  assert.ok(pieces.pieces > 10);
+  assert.deepEqual([pieces.units, pieces.unread, pieces.totals], [read.units, read.unread, read.totals]);
+});
+
+test("a source lost after a workbook opened, a part in an encoding not read, and too many sheets are told by code", async () => {
+  const bytes = one(row(1, '<c r="A1" t="s"><v>0</v></c>', '<c r="B1"><v>1</v></c>'), {
+    sharedStrings: '<?xml version="1.0" encoding="shift_jis"?><sst><si><t>x</t></si></sst>',
+  });
+  assert.deepEqual((await whole(bytes, "xlsx")).unread, [
+    unreadOf("part-undecodable", { part: "xl/sharedStrings.xml" }),
+    unreadOf("cells-undetermined", {
+      part: "xl/worksheets/sheet1.xml",
+      at: cellAt("S", "A1"),
+      detail: "shared-string-absent",
+      count: 1,
+    }),
+  ]);
+  const source = losable(bytes);
+  const doc = await opened(source, "xlsx");
+  source.lost = true;
+  const unreadable = { ok: false, code: "source-unreadable", detail: null };
+  assert.deepEqual(await doc.units(null), unreadable);
+  assert.deepEqual(await doc.structure(), unreadable);
+  const { key, standard: limit } = readBounds.sheet.sheets;
+  const sheets = Array.from({ length: limit + 1 }, (_, i) => ({ name: `S${i}`, xml: "<worksheet/>" }));
+  assert.deepEqual(await C.openDocument(xlsx({ sheets }), "xlsx"), {
+    ok: false,
+    code: "over-limit",
+    key,
+    limit,
+    size: limit + 1,
+  });
 });

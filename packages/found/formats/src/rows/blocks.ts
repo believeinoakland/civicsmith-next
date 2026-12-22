@@ -123,7 +123,11 @@ export class RowBlocks {
     let column = 1;
     this.gathered?.text(LINE_COST);
     for (const c of cells) {
-      if (c.text === null || c.text === "") continue;
+      if (c.text === null || c.text === "") {
+        // A cell that gives no text is still a step of work, and one may be repeated over a whole sheet.
+        this.gathered?.text(1);
+        continue;
+      }
       this.gathered?.text(c.column - column + c.text.length);
       if (this.gathered !== null && this.gathered.refusal !== null) return null;
       line += "\t".repeat(c.column - column) + c.text;

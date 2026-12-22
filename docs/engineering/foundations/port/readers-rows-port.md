@@ -53,3 +53,40 @@ New: `rows-delimited` 12, `rows-xlsx` 12, `rows-ods` 8, `delimited` 1. Old suite
 1. **`63h1kb` against `limit.office.decoded_chars` (64 Mi).** A million rows of ten columns can give more text than that, so a sheet within the published limit may be refused. No figure was changed. *Recommend:* a row of its own for a sheet's text in `found/runtime-limits`, set after measuring, or a pager that can take one sheet in parts. I dropped the 100 MB bound on declared markup for sheets, since a 16 MB file of 900,000 rows passed it.
 2. **`66ax1y`** says an OpenDocument reader does not open the properties or the list of embedded objects. The contract and the old code do read them. *Recommend:* reword the entry to what is still not opened.
 3. **`m7p351`, for ODS:** a cell's text is its stored value (`-1500.5`), as in `readCells`, where the old search text had what the sheet shows (`($1,500.50)`). *Recommend:* keep one text for both; a search for the shown form then misses it.
+
+## Fixes
+
+22 December 2026, against `readers-rows-verify.md`. Fifteen findings: fifteen real and fixed, two of them in part (V10, V12).
+
+- **V1, fixed.** A cell that gives no text counts as one character of what the rows give; the 850-byte file is refused with `limit.office.decoded_chars` in 0.5 s, in the units and the structure.
+- **V2, fixed.** Text in hand (a cell, a row, a string, a note, a shape, a header) is held to `limit.office.piece_chars`; authors, links, names and headers are counted as they are kept; a formula's text is not kept; a cell stated twice is not kept. New: `src/rows/held.ts`.
+- **V3, fixed.** What is held together is counted by the bytes it takes in memory. A sheet's text is given in windows of 16 MiB, each a section, and the shared strings are kept in chunks. The verifier's file reads to its end in a 128 MB heap.
+- **V4, fixed.** The whole cells of the row in hand are given. A part whose root never closes is stated as `markup-unterminated`, wherever the cut falls. The one cell, string, note or shape that is cut is not given, since half a figure is another figure.
+- **V5, fixed in the document.** A covered cell gives its text, note and link at its own place. `readCells` still leaves it out: `ods.test.ts` asserts so, and the assertion stands (question 1).
+- **V6, fixed.** A window that names no encoding is read in the file's, told from all its windows, as `readCells` has it.
+- **V7, fixed**, in `readCells` too. A declared charset is known by any name the platform has for it.
+- **V8, fixed**, in `Dialect.assumed` too. An encoding that was declared and is what the bytes are is not assumed; nor is text all ASCII under a declaration.
+- **V9, fixed** by relationship. Content types are not asked: a program reaches a part by its relationship, and one that none names is still found by its place.
+- **V10, fixed in part.** Rows are held to `limit.office.decoded_chars` only in the text they give beyond their own markup's length, so a sheet that states its own text is never refused for it: the 450,000-row file reads in a 128 MB heap. Still open: (a) a sheet over 256 MiB unpacked is not given by the container (below); alone, it is now refused with the figure and the size; (b) long shared strings repeated in very many cells can still pass the limit.
+- **V11, fixed.** A row past the limit is refused with it when its open quote closes later in the file, which is read ahead to tell; only a quote the file never closes is read as text.
+- **V12, fixed in part.** A workbook none of whose sheets can be read is refused by what lost its first. Rejected: another `usedRange` for an unread sheet. `SheetFacts` has one null for a fact not held, and the structure's `unread` names the part.
+- **V13, fixed.** The head's dialect is the first window's alone.
+- **V14, fixed.** A header's escapes are decoded before its codes are read.
+- **V15, fixed.** Tests added for each promise named, and the pieces test compares `unread`.
+
+**Tests.** 181 pass in one run. Thirteen of the rows tests, twelve of them new and one extended, were run once against the code before these fixes, and fail there.
+
+**Cost of the windows (V3, V10).** Each window after the first walks the sheet's part again from its start. A sheet of up to 16 MiB of text is walked once, as before; the 450,000-row file, of five windows, takes 23 s in all.
+
+**Contract.** No type changed. Comments: `markup-unterminated` (a part cut short, and what is not given of it) and `openDocument` (what a sheet's limits count). Neither changes what `found/reading`, the one contract that uses them, may rely on.
+
+**Changes other units must make**
+
+- `found/formats-container`: `readPartPieces` holds no member whole, and still answers `over-inline-bound` over 256 MiB unpacked. Within the published 50 MB a sheet of 900,000 rows by 10 passes that. It should hold such a read to `limit.archive.member_bytes`' standard.
+- Spine, `src/office/parts.ts`: `scanPart` says nothing of a part cut between two tags, for any office format. `Rooted` in `src/rows/held.ts` belongs there; `src/office/properties.ts` then gains it too.
+- Decisions 2 and 3 above are superseded by V11 and V10; question 1 above is answered but for V10 (b).
+
+**Questions**
+
+1. Should `readCells` give a covered cell's text? It is in the file and Excel's merges give theirs, but a member does not see it in the sheet. *Recommend:* yes, with the assertion in `ods.test.ts` changed by whoever decides.
+2. V10 (b): *recommend* leaving the limit as it is until a real file meets it.

@@ -25,12 +25,12 @@ import {
   type Decision,
   decideDelimiter,
   decideWindow,
+  declaredEncoding,
   dialectOf,
   type Encodings,
+  encodingsOf,
   fieldValue,
   LOOKAHEAD_WINDOWS,
-  legacyCharset,
-  legacyLabel,
   RecordWalk,
   readBom,
   sniffUtf16,
@@ -46,8 +46,8 @@ import { type Block, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
 // The sheet's name is part of imported content addresses.
 const SHEET = "csv";
 
-// The most of a row held at once, in code units. A quote still open when its row has grown past it opened nothing, and a
-// row past it with no such quote is refused.
+// The most of a row held at once, in code units. A row past it is refused, unless a quote of it is open that the rest of
+// the file never closes: that quote opened nothing.
 const ROW = readBounds.office.piece_chars;
 
 /** Where a record begins, in code units from the body's first, and what the records before it came to. */
@@ -145,6 +145,12 @@ class Body {
     return { ...dialectOf(windows, this.encodings), undecodable, undecodableShare };
   }
 
+  /** The dialect as the first window gives it, no field read yet. */
+  opening(): Dialect {
+    const windows: Decided[] = this.told.slice(0, 1).map((t) => ({ at: this.start, ...t }));
+    return { ...dialectOf(windows, this.encodings), undecodable: 0, undecodableShare: 0 };
+  }
+
   /** The window `k`, decided, or null when the source did not give it. */
   async window(k: number): Promise<WindowText | null> {
     if (this.held?.k === k) return this.held.window;
@@ -204,13 +210,55 @@ class Body {
   }
 
   /** The encoding a record that ends in window `k` is read in: its own, or, where that holds nothing but ASCII, the
-   * last before it that does, since only there can the record's other bytes stand. */
-  encoding(k: number): string | null {
+   * last before it that does not, since only there can the record's other bytes stand. Where that window's bytes name no
+   * encoding it is the file's, so only a field that holds such a byte is lost. `false` when the source did not give a
+   * window that was asked. */
+  async encoding(k: number): Promise<string | null | false> {
     for (let j = k; j >= 0; j--) {
       const t = this.told[j];
-      if (t !== undefined && t.encoding !== "us-ascii") return t.encoding;
+      if (t !== undefined && t.encoding !== "us-ascii") return t.encoding ?? this.ofFile();
     }
     return "us-ascii";
+  }
+
+  // The file's encoding, by all its windows. It is asked only for a window whose own is undetermined.
+  private fileEncoding: string | null | undefined;
+  private async ofFile(): Promise<string | null | false> {
+    if (this.fileEncoding === undefined) {
+      for (let j = 0; j < this.windows; j++) {
+        if (this.told[j] !== undefined) continue;
+        if ((await this.window(j)) === null) return false;
+        await this.file.breathe();
+      }
+      this.fileEncoding = this.dialect(START).encoding;
+    }
+    return this.fileEncoding;
+  }
+
+  /** Whether a quote open where window `k` ends is closed in the windows after it, which are passed and not held;
+   * `pending` says that the text so far ends with a quote that closes it unless another follows. Null when the source
+   * did not give a window. */
+  private async closes(k: number, pending: boolean): Promise<boolean | null> {
+    let at = (await this.window(k))?.to ?? 0;
+    for (let j = k + 1; j < this.windows; j++) {
+      const window = await this.window(j);
+      if (window === null) return null;
+      const text = window.text.slice(Math.max(0, at - window.from));
+      at = Math.max(at, window.to);
+      let i = 0;
+      if (pending && text !== "") {
+        if (text.charCodeAt(0) !== 34) return true;
+        pending = false;
+        i = 1;
+      }
+      for (let q = text.indexOf('"', i); q >= 0; q = text.indexOf('"', i)) {
+        pending = q + 1 === text.length;
+        if (!pending && text.charCodeAt(q + 1) !== 34) return true;
+        i = q + 2;
+      }
+      await this.file.breathe();
+    }
+    return pending;
   }
 
   /** Whether a CR ends the text before a place, so that an LF at it is the same line's end. */
@@ -284,8 +332,9 @@ class Body {
       for (let k = this.windowAt(next.at), at = next.at; k < this.windows; k++) {
         const window = await this.window(k);
         const delimiter = window === null ? false : await this.delimiter(k);
-        if (window === null || delimiter === false) return yield sourceUnreadable;
-        enc = this.encoding(k);
+        const encoding = window === null ? false : await this.encoding(k);
+        if (window === null || delimiter === false || encoding === false) return yield sourceUnreadable;
+        enc = encoding;
         here = window.invalid;
         invalid ||= here;
         rows.setDelimiter(delimiter);
@@ -294,8 +343,10 @@ class Body {
         yield* closed.splice(0);
         if (refusal !== null) return yield refusal;
         if (at - next.at > ROW.standard) {
-          unclosed = rows.open && ![...literal].some((quote) => quote >= next.at);
-          if (!unclosed) return yield overLimit(ROW, at - next.at);
+          const closes = rows.open || rows.pending ? await this.closes(k, rows.pending) : true;
+          if (closes === null) return yield sourceUnreadable;
+          unclosed = !closes;
+          if (closes) return yield overLimit(ROW, at - next.at);
           break;
         }
         await this.file.breathe();
@@ -321,16 +372,17 @@ export async function openDelimited(file: TextFile): Promise<TextOpened | Docume
   const { first, charset } = file;
   const bom = readBom(first);
   if (bom === "utf-32") return refused("encoding-unsupported", bom);
-  let utf16 = bom !== null && bom.encoding !== "utf-8" ? bom.encoding : bom === null ? sniffUtf16(first) : null;
-  if (bom === null && utf16 === null && charset !== null && legacyCharset(charset) === null) {
-    const stated = decodeText(first.subarray(0, 2), { declared: charset, kind: "text" });
-    if (!stated.ok) return refused("encoding-unsupported", charset);
-    if (stated.encoding === "utf-16le" || stated.encoding === "utf-16be") utf16 = stated.encoding;
+  let utf16: string | null =
+    bom !== null && bom.encoding !== "utf-8" ? bom.encoding : bom === null ? sniffUtf16(first) : null;
+  const declared = declaredEncoding(charset);
+  if (bom === null && utf16 === null) {
+    const readable = declared !== null || decodeText(new Uint8Array(0), { declared: charset, kind: "text" }).ok;
+    if (!readable) return refused("encoding-unsupported", charset);
+    if (declared?.startsWith("utf-16")) utf16 = declared;
   }
-  const encodings = { bom, utf16, legacy: legacyLabel(charset), legacyDeclared: legacyCharset(charset) !== null };
-  const body = new Body(file, encodings);
+  const body = new Body(file, encodingsOf(bom, utf16, declared));
   if ((await body.window(0)) === null || (await body.delimiter(0)) === false) return sourceUnreadable;
-  const dialect = body.dialect(START);
+  const dialect = body.opening();
 
   // The sheet's first row, for a piece that begins at a later block.
   let firstRow: string | null = null;

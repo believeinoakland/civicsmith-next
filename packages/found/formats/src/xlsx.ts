@@ -220,7 +220,7 @@ export function serialToIso(lexical: string, date1904: boolean): string | null {
 /** What the workbook's shared parts give every sheet: the shared strings (null when the package has none) and which
  * cell styles are date formats. */
 export type XlsxSupport = {
-  readonly shared: readonly string[] | null;
+  readonly shared: { at(index: number): string | undefined } | null;
   readonly dateStyle: (style: string | null) => boolean;
   readonly date1904: boolean;
 };
@@ -258,8 +258,13 @@ export async function readXlsxSupport(
 }
 
 /** Reads each element `name` of rich text (a shared string, a comment) as the text of its runs, its phonetic runs left
- * out, and gives it to `take` as it closes, with its attributes. */
-export function richTextReader(name: string, take: (text: string, attrs: readonly Attr[]) => void): XmlReader {
+ * out, and gives it to `take` as it closes, with its attributes. `hold` is told the length of each run of text before
+ * it is added to what is in hand. */
+export function richTextReader(
+  name: string,
+  take: (text: string, attrs: readonly Attr[]) => void,
+  hold: (chars: number) => void = () => {},
+): XmlReader {
   let cur: { text: string; readonly attrs: readonly Attr[] } | null = null;
   let inT = false;
   let phonetic = 0;
@@ -278,7 +283,9 @@ export function richTextReader(name: string, take: (text: string, attrs: readonl
       } else if (local === "t") inT = false;
     },
     text(t) {
-      if (inT && cur !== null) cur.text += t;
+      if (!inT || cur === null) return;
+      hold(t.length);
+      cur.text += t;
     },
   };
 }
@@ -420,8 +427,11 @@ export type RawCell = {
 };
 
 /** What a sheet's markup tells: a row as it opens, each of its cells as it closes, the row's end, and an element outside
- * the rows' cells. */
+ * the rows' cells. `hold`, when given, is told the length of each run of a cell's text before it is added to what is in
+ * hand; and a reader that sets `formulas` to false is given the empty text for a formula. */
 export interface SheetMarkup {
+  readonly formulas?: false;
+  hold?(chars: number): void;
   row(attrs: readonly Attr[]): void;
   cell(cell: RawCell): void;
   endRow(): void;
@@ -475,7 +485,7 @@ export function sheetReader(to: SheetMarkup): XmlReader {
         cell.fRef = attr(attrs, "ref");
         cell.si = attr(attrs, "si");
         cell.f = "";
-        target = self ? null : "f";
+        target = self || to.formulas === false ? null : "f";
         buf = "";
       } else if (name === "v") {
         cell.v = "";
@@ -507,7 +517,9 @@ export function sheetReader(to: SheetMarkup): XmlReader {
       else if (name === "is") inIs = false;
     },
     text(t) {
-      if (target !== null) buf += t;
+      if (target === null) return;
+      to.hold?.(t.length);
+      buf += t;
     },
   };
 }
@@ -646,7 +658,7 @@ export function resolveCell(
   switch (c.t) {
     case "s": {
       const i = c.v !== null && /^\d+$/.test(c.v) ? Number(c.v) : -1;
-      const s = support.shared?.[i];
+      const s = i < 0 ? undefined : support.shared?.at(i);
       return s === undefined ? plain(null, "shared-string-absent") : plain(s);
     }
     case "inlineStr": {

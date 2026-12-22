@@ -1,7 +1,7 @@
 // An XLSX as a document: each sheet's rows, then what each sheet carries beside them; and its structure. The parts are
-// scanned as they come and never held whole, so a sheet's text and the shared strings are all that is kept, and it is
-// they that are held to a limit: a sheet of a million rows, which is within the published one, declares more markup than
-// an office document's text may. A cell's text is what `readCells` gives for it.
+// scanned as they come and never held whole: a window of a sheet's text and the shared strings are all that is kept
+// (`held.ts`). A sheet's markup is held only to the archive's limits, since a sheet of a million rows, which is within
+// the published one, declares more than an office document's text may. A cell's text is what `readCells` gives for it.
 
 import { containerImages, type Relationship } from "@civicsmith/found-formats-container";
 import type { Extent, SheetFacts } from "@civicsmith/found-passages";
@@ -12,14 +12,12 @@ import { activeParts } from "../office/active.ts";
 import { embeddedLinks, outsideLink } from "../office/links.ts";
 import {
   bytesInFile,
-  Gathered,
   hasPart,
   linksUnread,
   partNames,
+  type Relationships,
   readRelationships,
   resolveTarget,
-  scanPart,
-  scanSidePart,
 } from "../office/parts.ts";
 import { readProperties, titleOf } from "../office/properties.ts";
 import type { OfficeFile, OfficeOpened, Section } from "../reader.ts";
@@ -38,15 +36,39 @@ import {
 import { type Attr, attr } from "../xml.ts";
 import { headerText, notesReader, type SheetNote, shapesReader } from "./beside.ts";
 import { type Block, cellPlace, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
+import { Hand, kept, lostPart, refusesPart, rowSections, StringTable, scanSide, scanWhole, Taken } from "./held.ts";
 import { lenient } from "./lenient.ts";
 import { placeOfReference, SheetNames } from "./names.ts";
 import { noteOfEnvelope, sheetFacts } from "./structure.ts";
 
 // The parts that may hold text and that are not opened: charts, diagrams, embedded files, and the copies of other data a
 // pivot table, a link to another workbook and a shared workbook's log keep. A threaded comment is not among them: the
-// comments part repeats it whole.
+// comments part repeats it whole. Each is known by the relationship that names it, as a program reaches it, wherever it
+// stands; and by its place, for one no relationship names.
+const NOT_OPENED_BY_RELATIONSHIP =
+  /\/(?:chart|chartEx|chartUserShapes|diagramData|oleObject|package|pivotCacheRecords|externalLink|revisionLog)$/;
 const NOT_OPENED =
   /^xl\/(?:charts\/chart[^/]*\.xml|charts\/chartex[^/]*\.xml|diagrams\/data[^/]*\.xml|embeddings\/[^/]+|pivotCache\/pivotCacheRecords[^/]*\.xml|externalLinks\/externalLink[^/]*\.xml|revisions\/revisionLog[^/]*\.xml)$/i;
+
+// Part names are the same whatever their case, and a target may write a character by its number.
+function sameName(name: string): string {
+  try {
+    return decodeURIComponent(name).toLowerCase();
+  } catch {
+    return name.toLowerCase();
+  }
+}
+
+/** The parts of the package that may hold text and are not opened, in its order. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function notOpened(file: OfficeFile, relationships: Relationships): readonly string[] {
+  const named = new Set<string>();
+  for (const [from, list] of relationships.of)
+    for (const r of list)
+      if (!r.external && NOT_OPENED_BY_RELATIONSHIP.test(r.type ?? ""))
+        named.add(sameName(resolveTarget(from, r.target)));
+  return partNames(file).filter((part) => NOT_OPENED.test(part) || named.has(sameName(part)));
+}
 
 type NamedPlace = DocumentStructure["named"][number];
 
@@ -55,8 +77,10 @@ const HYPERLINK = /\/hyperlink$/;
 /** A link as a sheet's markup states it. */
 type SheetLink = { readonly ref: string | null; readonly id: string | null; readonly location: string | null };
 
-/** What a walk of a sheet told, beyond its blocks. */
+/** What a walk of a sheet told, beyond its blocks; `lost` is why the sheet could not be read, and then the blocks given
+ * are not its rows. */
 type Walked = {
+  readonly lost: DocumentRefusal | null;
   readonly used: string | null;
   readonly headers: readonly { readonly kind: "header" | "footer"; readonly text: string }[];
   readonly links: readonly SheetLink[];
@@ -65,9 +89,12 @@ type Walked = {
 
 const isRefusal = (x: object): x is DocumentRefusal => "ok" in x && x.ok === false;
 
-/** Whether a part declares more than a structural part may. */
+const declaredBytes = (file: OfficeFile, part: string): number =>
+  file.container.byName.get(part)?.uncompressedSize ?? 0;
+
+/** What a part declares, when that is more than a structural part may. */
 const overStructural = (file: OfficeFile, part: string): number | null => {
-  const declared = file.container.byName.get(part)?.uncompressedSize ?? 0;
+  const declared = declaredBytes(file, part);
   return declared > readBounds.office.structural_part_bytes.standard ? declared : null;
 };
 
@@ -79,10 +106,13 @@ class RowOfCells {
   readonly cells: RowCell[] = [];
   misplaced = 0;
   private readonly row: number;
+  private readonly hand: Hand;
   private last = 0;
-  private sorted = true;
-  constructor(row: number) {
+  // The columns met, once a cell stands before another.
+  private met: Set<number> | null = null;
+  constructor(row: number, hand: Hand) {
     this.row = row;
+    this.hand = hand;
   }
   add(raw: RawCell, support: XlsxSupport): void {
     const at = raw.ref === null ? null : corner(raw.ref);
@@ -93,73 +123,89 @@ class RowOfCells {
       this.misplaced++;
       return;
     }
-    if (column <= (this.cells.at(-1)?.column ?? 0)) this.sorted = false;
+    if (column <= (this.cells.at(-1)?.column ?? 0)) this.met ??= new Set(this.cells.map((c) => c.column));
+    if (this.met?.has(column)) {
+      this.misplaced++;
+      return;
+    }
+    this.met?.add(column);
     const { text, undetermined } = resolveCell(raw, this.row, column, null, support);
-    this.cells.push({ column, text, undetermined });
+    this.hand.add(text?.length);
+    this.cells.push({ column, text: text === null || raw.t === "s" ? text : kept(text), undetermined });
   }
   ordered(): readonly RowCell[] {
-    if (this.sorted) return this.cells;
-    const by = this.cells.sort((a, b) => a.column - b.column);
-    const once = by.filter((c, i) => i === 0 || c.column !== by[i - 1]?.column);
-    this.misplaced += by.length - once.length;
-    return once;
+    return this.met === null ? this.cells : this.cells.sort((a, b) => a.column - b.column);
   }
 }
 
 const NO_SUPPORT: XlsxSupport = { shared: null, dateStyle: () => false, date1904: false };
 
-/** Walks a sheet's part, giving its blocks to `take`; a sheet that could not be read gives none and says why. */
+/** Walks a sheet's part, giving its blocks to `take` as each is whole; a sheet that could not be read says why. */
 async function walkSheet(
   file: OfficeFile,
   sheet: XlsxSheet,
   support: XlsxSupport,
-  gathered: Gathered,
+  taken: Taken,
   wants: { readonly take?: (block: Block) => void; readonly links?: boolean },
 ): Promise<Walked | DocumentRefusal> {
-  const notes: Unread[] = [];
-  if (sheet.part === null || !hasPart(file, sheet.part)) {
-    notes.push(unread("part-unreadable", { part: sheet.part ?? sheet.name, detail: "part-absent" }));
-    return { used: null, headers: [], links: [], unread: notes };
-  }
+  const unreadable = (lost: DocumentRefusal, part: string): Walked => ({
+    lost,
+    used: null,
+    headers: [],
+    links: [],
+    unread: [lostPart(lost, part)],
+  });
   const { part, name } = sheet;
-  const blocks: Block[] = [];
+  if (part === null || !hasPart(file, part)) {
+    const absent = part ?? name;
+    return unreadable({ ok: false, code: "part-unreadable", part: absent, detail: "part-absent" }, absent);
+  }
   const used = { row: 0, column: 0 };
   // The lines of a sheet whose text is not asked are not made.
-  const rows = wants.take === undefined ? null : new RowBlocks(name, sheet.state !== "visible", gathered);
+  const rows = wants.take === undefined ? null : new RowBlocks(name, sheet.state !== "visible", taken);
   const headers: { kind: "header" | "footer"; text: string }[] = [];
   const links: SheetLink[] = [];
   let misplaced = 0;
   let rowNo = 0;
   let row: RowOfCells | null = null;
+  const cellInHand = new Hand(taken);
+  const rowInHand = new Hand(taken);
+  const endRow = (): void => {
+    if (row === null) return;
+    const cells = row.ordered();
+    if (cells.length > 0) used.row = rowNo;
+    used.column = Math.max(used.column, cells.at(-1)?.column ?? 0);
+    const closed = rows?.add(rowNo, cells) ?? null;
+    if (closed !== null) wants.take?.(closed);
+    misplaced += row.misplaced;
+    row = null;
+  };
   const ofRow = sheetReader({
+    formulas: false,
+    hold: (chars) => cellInHand.add(chars),
     row(attrs) {
       const r = attr(attrs, "r");
       const given = r === null ? rowNo + 1 : /^[1-9]\d*$/.test(r) ? Number(r) : 0;
       // A row that does not come after the one before it would give two rows one place, so its cells have none.
-      row = given > rowNo && given <= GRID_ROWS ? new RowOfCells(given) : null;
+      rowInHand.empty();
+      row = given > rowNo && given <= GRID_ROWS ? new RowOfCells(given, rowInHand) : null;
       if (row !== null) rowNo = given;
     },
     cell(raw) {
       if (row !== null) row.add(raw, support);
       else if (holds(raw)) misplaced++;
+      cellInHand.empty();
     },
-    endRow() {
-      if (row === null) return;
-      const cells = row.ordered();
-      if (cells.length > 0) used.row = rowNo;
-      used.column = Math.max(used.column, cells.at(-1)?.column ?? 0);
-      const closed = rows?.add(rowNo, cells) ?? null;
-      if (closed !== null) blocks.push(closed);
-      misplaced += row.misplaced;
-      row = null;
-    },
+    endRow,
     other(local, attrs) {
       if (local !== "hyperlink" || wants.links !== true) return;
-      gathered.object();
-      links.push({ ref: attr(attrs, "ref"), id: relationshipId(attrs), location: attr(attrs, "location") });
+      const link = { ref: attr(attrs, "ref"), id: relationshipId(attrs), location: attr(attrs, "location") };
+      taken.keep(link.ref, link.id, link.location);
+      links.push(link);
     },
   });
   let header: { readonly name: string; text: string } | null = null;
+  const headerInHand = new Hand(taken);
   const reader = lenient({
     open(local, attrs, self, ns) {
       if (HEADER.test(local) && !self) header = { name: local, text: "" };
@@ -168,29 +214,44 @@ async function walkSheet(
     close(local, ns) {
       if (header !== null && header.name === local) {
         const text = headerText(header.text);
-        if (text !== "") headers.push({ kind: local.endsWith("Header") ? "header" : "footer", text });
+        headerInHand.empty();
+        if (text !== "") {
+          taken.keep(text);
+          headers.push({ kind: local.endsWith("Header") ? "header" : "footer", text: kept(text) });
+        }
         header = null;
       }
       ofRow.close(local, ns);
     },
     text(t) {
-      if (header !== null) header.text += t;
+      if (header !== null) {
+        headerInHand.add(t.length);
+        header.text += t;
+      }
       ofRow.text(t);
     },
   });
-  const read = await scanSidePart(file, part, reader, notes, gathered);
-  if (typeof read !== "boolean") return read;
-  if (!read) return { used: null, headers: [], links: [], unread: notes };
+  const scan = await scanWhole(file, part, reader, taken);
+  if (!scan.ok) {
+    if (taken.refusal !== null || !refusesPart(scan)) return scan;
+    const declared = declaredBytes(file, part);
+    // A sheet the container leaves unread for its size is told with the figure it is over.
+    const { key, alpha } = readBounds.archive.member_bytes;
+    const large = "detail" in scan && scan.detail === "over-inline-bound";
+    const lost: DocumentRefusal = large ? { ok: false, code: "over-limit", key, limit: alpha, size: declared } : scan;
+    return { ...unreadable(lost, part), unread: [lostPart(scan, part)] };
+  }
+  const notes: Unread[] = [...scan.unread];
+  // A row the part's end cuts, or that its markup never closes, holds the cells that were whole.
+  if (row !== null) {
+    endRow();
+    if (!notes.some((u) => u.code === "markup-unterminated")) notes.push(unread("markup-unterminated", { part }));
+  }
   const last = rows?.end() ?? null;
-  if (last !== null) blocks.push(last);
-  if (gathered.refusal !== null) return gathered.refusal;
-  if (wants.take !== undefined)
-    for (const block of blocks) {
-      wants.take(block);
-      notes.push(...block.unread.map((u) => ({ ...u, part })));
-    }
+  if (last !== null) wants.take?.(last);
+  if (taken.refusal !== null) return taken.refusal;
   if (misplaced > 0) notes.push(unread("part-malformed", { part, count: misplaced }));
-  return { used: usedRange(used), headers, links, unread: notes };
+  return { lost: null, used: usedRange(used), headers, links, unread: notes };
 }
 
 const HEADER = /^(?:odd|even|first)(?:Header|Footer)$/;
@@ -214,7 +275,7 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
     return { ok: false, code: "over-limit", key, limit: standard, size: over };
   }
   const { reader, bookOf } = bookReader(file.mainPart);
-  const scan = await scanPart(file, file.mainPart, lenient(reader));
+  const scan = await scanWhole(file, file.mainPart, lenient(reader));
   if (!scan.ok) return scan;
   const targets = new Map<string, string>();
   for (const r of relationships.of.get(file.mainPart) ?? [])
@@ -235,27 +296,29 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
     drawings: part === null ? [] : related(part, /\/drawing$/),
   }));
   const opening: Unread[] = [...scan.unread, ...linksUnread(relationships)];
-  for (const part of partNames(file)) if (NOT_OPENED.test(part)) opening.push(unread("part-not-opened", { part }));
+  for (const part of notOpened(file, relationships)) opening.push(unread("part-not-opened", { part }));
 
-  let shared: string[] | null = null;
+  let shared: StringTable | null = null;
   if (hasPart(file, stringsPart)) {
-    const strings: string[] = [];
-    const gathered = new Gathered();
+    const taken = new Taken();
+    const strings = new StringTable(taken);
+    const hand = new Hand(taken);
     const take = (text: string): void => {
-      // A string costs its place in the list too.
-      gathered.text(text.length + 8);
-      strings.push(kept(text));
+      hand.empty();
+      strings.add(text);
     };
-    const read = await scanSidePart(file, stringsPart, lenient(richTextReader("si", take)), opening, gathered);
+    const reader = lenient(richTextReader("si", take, (chars) => hand.add(chars)));
+    const read = await scanSide(file, stringsPart, reader, opening, taken);
     if (typeof read !== "boolean") return read;
-    if (read) shared = strings;
+    if (read) shared = strings.end();
+    if (taken.refusal !== null) return taken.refusal;
   }
   const formats = stylesReader();
   let dateStyle: XlsxSupport["dateStyle"] = () => false;
   if (overStructural(file, stylesPart) !== null)
     opening.push(unread("part-unreadable", { part: stylesPart, detail: "over-limit" }));
   else if (hasPart(file, stylesPart)) {
-    const read = await scanSidePart(file, stylesPart, lenient(formats.reader), opening);
+    const read = await scanSide(file, stylesPart, lenient(formats.reader), opening);
     if (typeof read !== "boolean") return read;
     if (read) dateStyle = formats.dateStyle;
   }
@@ -267,18 +330,36 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
   // Each section counts what it gathers by itself, so a section read again, or read alone in a later piece, answers the
   // same.
   const headers = new Map<XlsxSheet, Walked["headers"]>();
-  const rowsOf = (sheet: XlsxSheet): Section => ({
-    bytes: sheet.part === null ? 0 : bytesInFile(file, sheet.part),
-    async read() {
-      const elements: Element[] = [];
-      const walked = await walkSheet(file, sheet, support, new Gathered(), {
-        take: (block) => elements.push(block.element),
-      });
+  const rowsOf = (sheet: XlsxSheet): Section[] => {
+    const { part } = sheet;
+    const sizes = part === null ? { markup: 0, bytes: 0 } : sizesOf(file, part);
+    return rowSections({ name: part, ...sizes }, async (taken, take) => {
+      const walked = await walkSheet(file, sheet, support, taken, { take });
       if (isRefusal(walked)) return walked;
+      if (walked.lost !== null) {
+        const none = await noneRead();
+        if (none !== null) return none;
+      } else someRead = true;
       headers.set(sheet, walked.headers);
-      return { ok: true, elements, unread: walked.unread };
-    },
-  });
+      return { unread: walked.unread, lost: walked.lost !== null };
+    });
+  };
+  // Whether a sheet of the workbook could be read.
+  let someRead = false;
+  /** The refusal of a workbook none of whose sheets can be read, by what lost its first; else null. */
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  const noneRead = async (): Promise<DocumentRefusal | null> => {
+    let first: DocumentRefusal | null = null;
+    for (const sheet of sheets) {
+      if (someRead) return null;
+      const walked = await walkSheet(file, sheet, NO_SUPPORT, new Taken(), {});
+      // One whose own reading a limit refuses says so when it is read.
+      if (isRefusal(walked) && !refusesPart(walked)) return walked;
+      if (isRefusal(walked) || walked.lost === null) someRead = true;
+      else first ??= walked.lost;
+    }
+    return someRead ? null : first;
+  };
   const besideOf = (sheet: XlsxSheet, index: number): Section => {
     const { comments, drawings } = beside[index] ?? { comments: [], drawings: [] };
     return {
@@ -287,10 +368,10 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
         const notes: Unread[] = [];
         const elements: Element[] = [];
         const places = new PartPlaces();
-        const gathered = new Gathered();
+        const taken = new Taken();
         const hidden = sheet.state !== "visible";
         for (const part of comments) {
-          const found = await commentsOf(file, sheet.name, part, notes, gathered);
+          const found = await commentsOf(file, sheet.name, part, notes, taken);
           if ("ok" in found) return found;
           for (const n of found.comments)
             elements.push({
@@ -302,9 +383,8 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
             });
         }
         for (const part of drawings) {
-          const shapes = shapesReader((text, at) => {
-            gathered.object();
-            gathered.text(text.length);
+          const shapes = shapesReader(taken, (text, at) => {
+            taken.keep(text);
             elements.push({
               kind: "text-box",
               place: places.place(part, `${sheet.name} text box`),
@@ -314,12 +394,12 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
             });
           });
           const from = elements.length;
-          const read = await scanSidePart(file, part, shapes, notes, gathered);
+          const read = await scanSide(file, part, shapes, notes, taken);
           if (typeof read !== "boolean") return read;
           if (!read) elements.length = from;
         }
         if (!headers.has(sheet)) {
-          const walked = await walkSheet(file, sheet, NO_SUPPORT, gathered, {});
+          const walked = await walkSheet(file, sheet, NO_SUPPORT, taken, {});
           if (isRefusal(walked)) return walked;
           headers.set(sheet, walked.headers);
         }
@@ -336,7 +416,7 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
   const structure = async (): Promise<DocumentStructure | DocumentRefusal> => {
     const missing: Unread[] = [...linksUnread(relationships)];
     if (properties.unread !== null) missing.push(properties.unread);
-    const gathered = new Gathered();
+    const taken = new Taken();
     const facts = new Map<string, SheetFacts>();
     const links: DocumentLink[] = [];
     const envelope: EnvelopeRead[] = [];
@@ -350,7 +430,7 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
     const linked = new Set<string>();
     const made: { readonly sheet: XlsxSheet; readonly link: SheetLink }[] = [];
     for (const [i, sheet] of sheets.entries()) {
-      const walked = await walkSheet(file, sheet, NO_SUPPORT, gathered, { links: true });
+      const walked = await walkSheet(file, sheet, NO_SUPPORT, taken, { links: true });
       if (isRefusal(walked)) return walked;
       facts.set(sheet.name, { formatRows: GRID_ROWS, formatColumns: GRID_COLUMNS, usedRange: walked.used });
       missing.push(...walked.unread);
@@ -361,6 +441,7 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
         sheet.part === null ? [] : related(sheet.part, /\/table$/),
         names,
         missing,
+        taken,
       );
       if ("ok" in tables) return tables;
       for (const t of tables.tables) {
@@ -368,7 +449,7 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
         named.push(t);
       }
       for (const part of beside[i]?.comments ?? []) {
-        const found = await commentsOf(file, sheet.name, part, missing, gathered);
+        const found = await commentsOf(file, sheet.name, part, missing, taken);
         if ("ok" in found) return found;
         for (const [n, note] of found.comments.entries()) envelope.push(noteOfEnvelope(note, sheet.name, part, n));
       }
@@ -413,14 +494,17 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
   return {
     ok: true,
     title: titleOf(properties.properties?.title ?? null),
-    sections: [...sheets.map(rowsOf), ...sheets.map(besideOf)],
+    sections: [...sheets.flatMap(rowsOf), ...sheets.map(besideOf)],
     unread: opening,
     structure,
   };
 }
 
-// A string cut from a longer one keeps the longer one alive, which is here a whole piece of the part.
-const kept = (text: string): string => (text.length < 13 ? text : ` ${text}`.slice(1));
+/** What a part takes in the file, and the most characters its markup may hold, which is its bytes unpacked. */
+const sizesOf = (file: OfficeFile, part: string) => ({
+  markup: declaredBytes(file, part),
+  bytes: bytesInFile(file, part),
+});
 
 /** The notes on a sheet's cells, those of a part that could not be read stated. */
 async function commentsOf(
@@ -428,22 +512,14 @@ async function commentsOf(
   sheet: string,
   part: string,
   notes: Unread[],
-  gathered: Gathered,
+  taken: Taken,
 ): Promise<{ readonly comments: readonly SheetNote[] } | DocumentRefusal> {
   const found: SheetNote[] = [];
-  const read = await scanSidePart(
-    file,
-    part,
-    lenient(
-      notesReader(sheet, (note) => {
-        gathered.object();
-        gathered.text(note.text.length);
-        found.push(note);
-      }),
-    ),
-    notes,
-    gathered,
-  );
+  const reader = notesReader(sheet, taken, (note) => {
+    taken.keep(note.text);
+    found.push(note);
+  });
+  const read = await scanSide(file, part, lenient(reader), notes, taken);
   return typeof read === "boolean" ? { comments: read ? found : [] } : read;
 }
 
@@ -454,10 +530,11 @@ async function tablesOf(
   parts: readonly string[],
   names: SheetNames,
   notes: Unread[],
+  taken: Taken,
 ): Promise<{ readonly tables: readonly NamedPlace[] } | DocumentRefusal> {
   const tables: NamedPlace[] = [];
   for (const part of parts) {
-    const read = await scanSidePart(
+    const read = await scanSide(
       file,
       part,
       {
@@ -465,12 +542,15 @@ async function tablesOf(
           if (local !== "table") return;
           const name = attrs.get("displayName") ?? attrs.get("name");
           const place = placeOfReference(attrs.get("ref") ?? "", names, sheet.name);
-          if (name !== null && place !== null && place !== "absent") tables.push({ name, place });
+          if (name === null || place === null || place === "absent") return;
+          taken.keep(name);
+          tables.push({ name, place });
         },
         close() {},
         text() {},
       },
       notes,
+      taken,
     );
     if (typeof read !== "boolean") return read;
   }

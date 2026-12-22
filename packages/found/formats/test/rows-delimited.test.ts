@@ -276,3 +276,75 @@ test("a delimited file's structure is its one sheet's used range, with no bound,
   const read = await whole(enc("\n\n"), "delimited");
   assert.deepEqual([read.units, read.totals.rows], [[], 2]);
 });
+
+// canon:mnhdeq — Where an encoding is undetermined, the grid is kept and only the cells holding an undecodable byte are undetermined
+test("in a window whose bytes name no encoding, a cell is read in the file's, as readCells reads it, wherever that is told", async () => {
+  const bad = latin(`${"x,y\n".repeat(10)}\x81\x81,1\n\x81,2\n`);
+  const good = enc("café ok,3\n");
+  const pad = (bytes: number): Uint8Array => enc(`p,${"q".repeat(97)}\n`.repeat(bytes / 100));
+  const accents = enc("é,ü\n".repeat(20));
+  for (const [what, bytes] of [
+    ["after", cat(accents, pad(MiB), bad, good, pad(MiB))],
+    ["before, and far", cat(bad, good, pad(6 * MiB), accents, pad(MiB), accents, pad(MiB), accents)],
+  ] as const) {
+    const cells = await C.readCells(bytes, { whole: "delimited" });
+    assert.ok(cells.ok);
+    assert.equal(cells.undetermined.length, 2, what);
+    const read = await whole(served(bytes), "delimited", { again: true });
+    assert.deepEqual(linesOf(read), await cellLines(bytes), what);
+    assert.deepEqual([read.unread[0]?.count, read.unread[0]?.detail], [2, "invalid-utf8"], what);
+    assert.deepEqual(read.totals.dialect, cells.dialect, what);
+  }
+});
+
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+test("a declared encoding is read under any name it has, and is then not assumed", async () => {
+  const russian = latin("a,b\n\xcf\xf0\xe8,1\n");
+  for (const [charset, encoding] of [
+    ["windows-1251", "windows-1251"],
+    ["cp1251", "windows-1251"],
+    ["X-CP1251", "windows-1251"],
+    ["cp1250", "windows-1250"],
+    ["iso8859-5", "iso-8859-5"],
+    ["iso88592", "iso-8859-2"],
+    ["l2", "iso-8859-2"],
+  ] as const) {
+    const text = new TextDecoder(encoding).decode(new Uint8Array([0xcf, 0xf0, 0xe8]));
+    const read = await whole(russian, "delimited", { options: { charset } });
+    assert.equal(linesOf(read)[1]?.[1], `${text}\t1`, charset);
+    assert.deepEqual(read.head.encoding, { encoding, assumed: false, replaced: 0 }, charset);
+    const cells = await C.readCells(russian, { whole: "delimited" }, { charset });
+    assert.ok(cells.ok);
+    assert.deepEqual([cells.rows[1]?.[0], cells.dialect], [text, read.totals.dialect], charset);
+  }
+  const of = async (bytes: Uint8Array, charset: string | null): Promise<unknown> =>
+    (await opened(bytes, "delimited", { charset })).head.encoding;
+  assert.deepEqual(await of(enc("é,ü\n"), "UTF8"), { encoding: "utf-8", assumed: false, replaced: 0 });
+  assert.deepEqual(await of(enc("é,ü\n"), null), { encoding: "utf-8", assumed: true, replaced: 0 });
+  assert.deepEqual(await of(utf16("日本,東京\n"), "utf-16le"), { encoding: "utf-16le", assumed: false, replaced: 0 });
+  // What the bytes are, against what was declared, is assumed.
+  assert.deepEqual(await of(russian, "utf-8"), { encoding: "windows-1252", assumed: true, replaced: 0 });
+  assert.deepEqual(await of(russian, "us-ascii"), { encoding: "windows-1252", assumed: true, replaced: 0 });
+});
+
+test("the dialect a file opens with is its first window's alone; its totals give the whole file's", async () => {
+  const bytes = enc(`${"x".repeat(MiB)}\n${"a;b\n".repeat(100)}`);
+  const read = await whole(bytes, "delimited");
+  const { delimiter, delimiterUndetermined, disagree } = read.head.dialect ?? {};
+  assert.deepEqual([delimiter, delimiterUndetermined, disagree], [null, "delimiter-too-few-records", []]);
+  assert.equal(read.totals.dialect?.delimiter, "semicolon");
+});
+
+// canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
+test("a row over what is held is refused with the limit when its quote does close, and never read as other rows", async () => {
+  const { key, standard: limit } = readBounds.office.piece_chars;
+  const line = "a line of it\n";
+  const long = line.repeat(limit / line.length + MiB / 4);
+  for (const end of ['"', '""\n"']) {
+    const doc = await opened(enc(`a,b\n1,2\n1,"${long}${end}\n2,x\n`), "delimited");
+    let piece = await doc.units(null);
+    while (piece.ok && piece.next !== null) piece = await doc.units(piece.next);
+    assert.ok(!piece.ok && piece.code === "over-limit", end);
+    assert.deepEqual([piece.key, piece.limit, (piece.size ?? 0) > limit], [key, limit, true], end);
+  }
+});
