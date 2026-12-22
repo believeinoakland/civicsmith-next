@@ -20,9 +20,9 @@ import { outsideLink } from "../office/links.ts";
 import { bytesInFile, Gathered, hasPart, textOver } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
 import type { OfficeFile, OfficeReader, Section } from "../reader.ts";
-import { type Element, isVisible, PartPlaces, paraPlace, unread, unreadOf } from "../units.ts";
+import { type Element, isVisible, type ParagraphElement, PartPlaces, paraPlace, unread, unreadOf } from "../units.ts";
 import type { Changes } from "./changes.ts";
-import { readChart } from "./chart.ts";
+import { readObject } from "./chart.ts";
 import { type MasterPiece, Masters } from "./master.ts";
 import {
   activeOf,
@@ -31,11 +31,13 @@ import {
   type Manifest,
   META_PART,
   memberLinks,
+  memberNamed,
   objectsOf,
   picturesOf,
   readManifest,
   readMeta,
   STYLES_PART,
+  spelled,
   walkPart,
   walkSidePart,
 } from "./package.ts";
@@ -82,7 +84,7 @@ export class Places {
 
 /** What a format's reader makes of its walked body: its text, body first, and what it holds beside it. */
 export type BodyRead = {
-  readonly body: readonly Element[];
+  readonly body: readonly (Element | ParagraphElement)[];
   /** The pieces outside the body, the master pages' among them, in the order they are given. */
   readonly beside: readonly Element[];
   readonly paragraphs?: number;
@@ -282,23 +284,16 @@ async function load<B extends Body>(
   for (const [name, part] of objects.parts) {
     const at = drawn.get(name)?.() ?? null;
     const lost: Unread[] = [];
-    const locked = encrypted(manifest, part);
-    if (locked !== null) lost.push(unreadOf(locked, part));
-    else if (!hasPart(file, part)) lost.push(unread("part-unreadable", { part, detail: "part-absent" }));
-    // An object kept as one member is another program's own.
-    else if (part === name) lost.push(unread("part-not-opened", { part }));
-    else {
-      const chart = await readChart(file, part, lost);
-      if (!chart.ok) return chart;
-      if (chart.text !== null)
-        charts.push({
-          kind: "graphic-text",
-          place: new PartPlaces().place(part, null),
-          text: chart.text,
-          anchor: at,
-          hidden: read.hides(at),
-        });
-    }
+    const chart = await readObject(file, manifest, name, part, lost);
+    if (!chart.ok) return chart;
+    if (chart.text !== null)
+      charts.push({
+        kind: "graphic-text",
+        place: new PartPlaces().place(part, null),
+        text: chart.text,
+        anchor: at,
+        hidden: read.hides(at),
+      });
     for (const u of lost) unopened.push({ ...u, at });
   }
   return {
@@ -332,23 +327,6 @@ function linkOf(made: Made, named: BodyRead["named"]): DocumentLink {
     ? { partition: "undetermined", why: "place-absent", target: href, from }
     : { partition: "anchor", name, to, from };
 }
-
-/** The file of the package an address names, or null: one with no scheme, as written or with its characters spelled out,
- * and without what names a place in the file. */
-function memberNamed(file: OfficeFile, href: string): string | null {
-  if (leadsOut(href) || href.trimStart().startsWith("#")) return null;
-  const whole = [href, spelled(href)];
-  const names = [...whole, ...whole.map((h) => h.replace(/#[\s\S]*$/, ""))].map(memberOf);
-  return names.find((n) => n !== "" && !n.endsWith("/") && hasPart(file, n)) ?? null;
-}
-
-const spelled = (name: string): string => {
-  try {
-    return decodeURIComponent(name);
-  } catch {
-    return name;
-  }
-};
 
 // ---- the envelope ----
 

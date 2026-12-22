@@ -14,7 +14,7 @@
 
 ## Tests
 
-29 added: `xls.test.ts` 18, `rows-xls.test.ts` 11; `test/support/xls.ts` writes the files. Old tests: none kept or dropped, since the old code had no reader of `.xls`. `open.test.ts` changed for the third kind of reader. The package's tests pass, @N@ of @N@; its three users type-check.
+29 added: `xls.test.ts` 18, `rows-xls.test.ts` 11; `test/support/xls.ts` writes the files. Old tests: none kept or dropped, since the old code had no reader of `.xls`. `open.test.ts` changed for the third kind of reader. Figures here count what the merged branches brought too. The package's tests pass, 402 of 402; its three users type-check.
 
 ## Contract changes (`found/reading`, `substrate/analysis` and `fleet/sheet-worker` use the package; none needs a change)
 

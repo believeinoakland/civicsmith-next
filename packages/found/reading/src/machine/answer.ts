@@ -93,11 +93,10 @@ async function takePiece(
   if (document === null) throw new Error("a piece of no document");
   if (!answer.ok) {
     if (!("again" in answer) && answer.code !== "reader-failed")
-      return answer.code === "source-unreadable"
-        ? reading
-        : refusedWhole(reading, { why: "refused", refusal: answer });
+      return answer.code === "source-unreadable" ? reading : refusedWhole(reading, { why: "refused", refusal: answer });
     // A defect of the reader's own is no fault of the file, however it is told.
-    const failure: StepFailed = "again" in answer ? answer : { ok: false, code: answer.code, again: false, ended: false };
+    const failure: StepFailed =
+      "again" in answer ? answer : { ok: false, code: answer.code, again: false, ended: false };
     if (failure.again) return reading;
     if (!at.started) return refusedWhole(reading, failedWhy(failure));
     // Only a piece says where the next begins, so what follows this one is unread too.

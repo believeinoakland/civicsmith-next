@@ -8,7 +8,7 @@ import { Changes } from "../odf/changes.ts";
 import type { Rests } from "../odf/hidden.ts";
 import { Frames, Holder, LINKS, type Made, type Missed, type Paragraph, Piece, unsigned, Walk } from "../odf/walk.ts";
 import type { Attributes } from "../office/scan.ts";
-import { type Element, isVisible, paraPlace, tablePlace } from "../units.ts";
+import { type Element, isVisible, type ParagraphElement, paraPlace, tablePlace } from "../units.ts";
 
 /** A table as it is walked: its number, its rows and columns so far, repeats included, and the cell open in it. */
 type Table = {
@@ -53,7 +53,7 @@ const counted = (n: number): number | null => (Number.isSafeInteger(n) ? n : nul
 
 export class TextBody extends Walk {
   /** The body's paragraphs that show something. */
-  readonly elements: Element[] = [];
+  readonly elements: ParagraphElement[] = [];
   /** What the visible words of each of them rest on, in the same order. */
   readonly rests: Rests[] = [];
   /** The pieces outside the body, in the order they open. */
@@ -154,9 +154,9 @@ export class TextBody extends Walk {
       }
       return;
     }
-    const place = paraPlace(this.para);
+    const { para } = this;
     if (!isVisible(text)) {
-      if (paragraph.picture && !paragraph.box) this.misses(place);
+      if (paragraph.picture && !paragraph.box) this.misses(paraPlace(para));
       return;
     }
     this.gathered.object();
@@ -165,12 +165,12 @@ export class TextBody extends Walk {
     if (table !== undefined && table.cell !== undefined)
       this.elements.push({
         kind: "table-cell",
-        place,
+        para,
         text,
         cell: table.cell === null ? tablePlace(table.index) : tablePlace(table.index, table.cell),
       });
-    else if (heading !== undefined) this.elements.push({ kind: "heading", place, text, level: heading });
-    else this.elements.push({ kind: "body", place, text });
+    else if (heading !== undefined) this.elements.push({ kind: "heading", para, text, level: heading });
+    else this.elements.push({ kind: "body", para, text });
   }
 
   // ---- everything else ----

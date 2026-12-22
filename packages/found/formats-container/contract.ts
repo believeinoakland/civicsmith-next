@@ -331,7 +331,7 @@ export interface DecodeOptions {
 
 /** Decoded text with how its encoding was found: `assumed` when nothing declared it, the count and share of
  * replacement characters, and the offsets of windows whose own detection disagrees with the file's. */
-// canon:qna2sa — A decoding choice made before any text exists is found by signature and recorded on the reading, never guessed
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 export interface DecodedText {
   readonly ok: true;
   readonly text: string;
@@ -354,7 +354,7 @@ export interface EncodingUnsupported {
  * layout, the declared encoding, the text's own declaration, and only then the bytes themselves (valid UTF-8, or
  * UTF-8 with few stray bytes, is UTF-8; anything else windows-1252).
  */
-// canon:qna2sa — A decoding choice made before any text exists is found by signature and recorded on the reading, never guessed
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 export const decodeText: (bytes: ByteInput, options?: DecodeOptions) => DecodedText | EncodingUnsupported =
   decode.decodeText;
 

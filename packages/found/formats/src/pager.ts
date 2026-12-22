@@ -6,7 +6,7 @@
 import type { DocumentRefusal, DocumentTotals, PieceBudget, Unit, Unread } from "../contract.ts";
 import { type CursorState, isCount } from "./cursor.ts";
 import type { OfficeOpened, SectionRead, TextPiece } from "./reader.ts";
-import { isVisible, PieceRoom, refused, unitsOf } from "./units.ts";
+import { isVisible, PieceRoom, placed, refused, unitsOf } from "./units.ts";
 
 /** Where a piece begins: the section, the element in it and the unit of that, whether the section's own statements (its unread parts and its
  * paragraphs) were given, and the elements, words and paragraphs before it. */
@@ -70,7 +70,7 @@ export function pagerOf(
   const cutOf = (of: Held, element: number, seq: number): readonly Unit[] => {
     if (cut !== null && cut.of === of && cut.element === element && cut.seq === seq) return cut.units;
     const one = of.elements[element];
-    const units = one === undefined ? [] : unitsOf(one, seq);
+    const units = one === undefined ? [] : unitsOf(placed(one), seq);
     cut = units.length > 1 ? { of, element, seq, units } : null;
     return units;
   };

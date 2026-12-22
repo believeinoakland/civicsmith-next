@@ -29,7 +29,7 @@ import {
 import { readProperties, titleOf } from "../office/properties.ts";
 import type { OfficeOpened, OfficeReader, Section, SectionRead } from "../reader.ts";
 import { IMAGE_TYPES } from "../registry.ts";
-import { type Element, isVisible, PartPlaces, paraPlace, refused, unread } from "../units.ts";
+import { type Element, isVisible, type ParagraphElement, PartPlaces, paraPlace, refused, unread } from "../units.ts";
 import { linksOf, type Told } from "./links.ts";
 import { readNumbering } from "./numbering.ts";
 import { SIDES, type SideKind, type SidePart, toldElsewhere, WordParts } from "./parts.ts";
@@ -40,7 +40,8 @@ import { cellPlace } from "./tables.ts";
 /** A body's or a side part's reading: its paragraphs, what it holds beside them, and what of it was not read. */
 type Read = {
   readonly ok: true;
-  readonly paragraphs: readonly Paragraph[];
+  /** Let go one by one by the reader that takes them. */
+  readonly paragraphs: Paragraph[];
   readonly story: Story;
   readonly unread: readonly Unread[];
 };
@@ -240,29 +241,36 @@ export const openDocx: OfficeReader = async (file) => {
       const lists = await readNumbering(file, parts.numbering(), notes);
       if (!lists.ok) return lists;
       const { numbering } = lists;
-      const elements: Element[] = [];
+      const elements: ParagraphElement[] = [];
       let unnumbered = 0;
-      read.paragraphs.forEach(({ box, cell, text, style, outline, list, shows, endHidden }, para) => {
+      const next = (
+        { box, cell, text, style, outline, list, shows, endHidden }: Paragraph,
+        para: number,
+      ): ParagraphElement | null => {
         // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
-        if (box >= 0) return;
+        if (box >= 0) return null;
         const hidden = styles.hides(shows);
         // Every paragraph of a list is counted, one that shows nothing too, but for one no reader is shown.
         const of = hidden && endHidden ? null : styles.listOf(style, list);
         const number = of === null ? "" : (numbering?.next(of) ?? null);
-        if (!isVisible(text)) return;
+        if (!isVisible(text)) return null;
         if (number === null) unnumbered++;
         // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
-        const element = {
-          place: paraPlace(para),
-          text,
-          ...(hidden ? { hidden } : {}),
-          ...(number === null || number === "" ? {} : { lead: number }),
-        };
+        // Written out in full where there is nothing more to say of it, which is most of them: made by adding to another,
+        // an object takes more memory than its text.
         const heading = cell === null ? styles.heading(style, outline) : null;
-        if (cell !== null) elements.push({ kind: "table-cell", ...element, cell: cellPlace(cell) });
-        else if (heading !== null) elements.push({ kind: "heading", ...element, level: heading.level });
-        else elements.push({ kind: "body", ...element });
-      });
+        if (cell === null && heading === null && !hidden && !number) return { kind: "body", para, text };
+        const more = { ...(hidden ? { hidden } : {}), ...(number ? { lead: number } : {}) };
+        if (cell !== null) return { kind: "table-cell", para, text, cell: cellPlace(cell), ...more };
+        if (heading !== null) return { kind: "heading", para, text, level: heading.level, ...more };
+        return { kind: "body", para, text, ...more };
+      };
+      // Each paragraph is let go as its element is made, so a long body is not held twice.
+      const left = read.paragraphs.reverse();
+      for (let para = 0, one = left.pop(); one !== undefined; para++, one = left.pop()) {
+        const element = next(one, para);
+        if (element !== null) elements.push(element);
+      }
       // canon:8ghvb1 — Undetermined is a first-class answer
       if (unnumbered > 0) notes.push(unread("list-numbers-unread", { part: file.mainPart, count: unnumbered }));
       const paragraphs = paragraphsOf(read.story, read.unread);

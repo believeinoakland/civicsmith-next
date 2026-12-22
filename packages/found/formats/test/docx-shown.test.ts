@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkExtentBounds } from "@civicsmith/found-passages";
 import * as C from "../contract.ts";
-import { chart, chartEx, diagram } from "./support/graphics.ts";
 import { DOCX_MAIN, opc } from "./support/files.ts";
+import { chart, chartEx, diagram } from "./support/graphics.ts";
 import { type Member, REL, rels } from "./support/zip.ts";
 
 const W =

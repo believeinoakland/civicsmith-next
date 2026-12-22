@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { losable, served } from "./support/files.ts";
+import { chartOf } from "./support/graphics.ts";
 import { cellAt, linesOf, opened, placed, rangeAt, structureOf, told, unreadOf, whole } from "./support/rows.ts";
 import { ods } from "./support/zip.ts";
 
@@ -140,7 +141,6 @@ test("what is not read is stated: an embedded object, the log of changes, a cell
   const read = await whole(bytes, "ods");
   assert.deepEqual(told(read), [["sheet-rows", "S!A1:B1", "now"]]);
   assert.deepEqual(read.unread, [
-    unreadOf("part-not-opened", { part: "Object 1/content.xml" }),
     unreadOf("cells-undetermined", {
       part: "content.xml",
       at: cellAt("S", "B1"),
@@ -148,6 +148,7 @@ test("what is not read is stated: an embedded object, the log of changes, a cell
       count: 1,
     }),
     unreadOf("part-not-opened", { part: "content.xml", count: 1 }),
+    unreadOf("part-not-opened", { part: "Object 1/content.xml" }),
   ]);
 });
 
@@ -225,7 +226,7 @@ test("links, names, embedded files, properties and what can act are told from th
       ["script-event", "content.xml"],
       ["external", "other.ods"],
       ["macros", "Basic/Standard/Module1.xml"],
-      ["object", "Object 1/content.xml"],
+      ["embedded-file", "Object 1/content.xml"],
     ],
   );
   // A file the manifest names and the package lacks, and one it holds encrypted, are links that say so.
@@ -236,9 +237,71 @@ test("links, names, embedded files, properties and what can act are told from th
     ),
   });
   assert.deepEqual((await structureOf(listed, "ods")).links, [
-    { partition: "undetermined", why: "embedded-unreadable", target: "Object 2/content.xml", from: null },
     { partition: "undetermined", why: "target-absent", target: "Object 9/content.xml", from: null },
+    { partition: "undetermined", why: "embedded-unreadable", target: "Object 2/content.xml", from: null },
   ]);
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+// canon:66ax1y — What an OpenDocument reader does not open, stated
+test("a workbook's package is read as any OpenDocument's: charts, pictures, files, properties, and what is missing or locked", async () => {
+  const say = (title: string): string => `<svg:title>${title}</svg:title>`;
+  const frame = (inner: string): string => `<draw:frame xmlns:draw="${DRAW}">${inner}</draw:frame>`;
+  const extra = [
+    { name: "Object 1/content.xml", data: chartOf("Spending", [["2024", "12"]]) },
+    { name: "Object 2", data: "another program's" },
+    { name: "note.txt", data: "kept" },
+  ];
+  const cell =
+    `<table:table-cell office:value-type="string">${frame('<draw:object xlink:href="./Object 1"/>' + say("How it was spent"))}` +
+    '<text:p><text:a xlink:href="note.txt">the note</text:a></text:p></table:table-cell>';
+  const shapes = `<table:shapes>${frame(`<draw:object-ole xlink:href="Object 2"/>`)}${frame(say("Seal"))}</table:shapes>`;
+  const dde =
+    '<table:dde-links><table:dde-link><office:dde-source office:dde-application="soffice" office:dde-topic="a.ods" office:dde-item="A1"/></table:dde-link></table:dde-links>';
+  const svg = 'xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"';
+  const bytes = ods(table("S", shapes + row(empty() + cell), ` table:display="false" ${svg}`) + dde, { extra });
+  const read = await whole(bytes, "ods");
+  assert.deepEqual(
+    read.units.map((u) => [u.kind, u.place.ref, u.text, u.hidden, u.anchor?.ref ?? null]),
+    [
+      ["sheet-rows", "S!A1:B1", "\tthe note", true, null],
+      ["picture-text", "S picture", "Seal", true, null],
+      ["picture-text", "S picture #2", "How it was spent", true, "S!B1"],
+      ["graphic-text", "Object 1/content.xml", "Spending\n2024\t12", true, "S!B1"],
+    ],
+  );
+  assert.deepEqual(read.unread, [
+    unreadOf("part-not-opened", { part: "content.xml", count: 1 }),
+    unreadOf("part-not-opened", { part: "Object 2" }),
+  ]);
+  const structure = await structureOf(bytes, "ods");
+  placed(read, structure);
+  assert.deepEqual(
+    structure.links?.map((l) => [l.partition, "part" in l ? l.part : null, l.from?.ref ?? null]),
+    [
+      ["intra", "note.txt", "S!B1"],
+      ["intra", "Object 1/content.xml", "S!B1"],
+      ["intra", "Object 2", null],
+    ],
+  );
+  assert.deepEqual(structure.active, [
+    { kind: "external", link: { part: "content.xml", type: "dde-source", target: "soffice|a.ods!A1" } },
+    { kind: "embedded-file", part: "Object 1/content.xml" },
+    { kind: "object", part: "Object 2" },
+  ]);
+  // A workbook without the part that holds its properties says so.
+  assert.deepEqual(structure.unread, [
+    unreadOf("part-not-opened", { part: "content.xml", count: 1 }),
+    unreadOf("properties-unread", { part: "meta.xml", detail: "part-absent" }),
+  ]);
+  const manifest =
+    '<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"><manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.spreadsheet"/><manifest:file-entry manifest:full-path="content.xml"><manifest:encryption-data/></manifest:file-entry></manifest:manifest>';
+  assert.deepEqual(await C.openDocument(ods(table("S", ""), { manifest }), "ods"), {
+    ok: false,
+    code: "part-unreadable",
+    part: "content.xml",
+    detail: "member-encrypted",
+  });
 });
 
 test("elements are told by their namespace, whatever prefix the file writes, and another namespace's are passed over", async () => {

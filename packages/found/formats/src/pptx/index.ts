@@ -12,7 +12,7 @@ import { readProperties, titleOf } from "../office/properties.ts";
 import type { OfficeFile, OfficeOpened, OfficeReader, Section, SectionRead } from "../reader.ts";
 import { type Element, unread } from "../units.ts";
 import { readComments } from "./comments.ts";
-import { onlySlide, type Owner, readDeck, type SidePart, type Slide, shapePlace } from "./deck.ts";
+import { type Owner, onlySlide, readDeck, type SidePart, type Slide, shapePlace } from "./deck.ts";
 import { apartPlaces, commentPlace, masterPlace, notesPlace, picturePlaces } from "./side.ts";
 import { type Drawn, isNotShown, readDrawn } from "./slide.ts";
 import { readStructure } from "./structure.ts";
