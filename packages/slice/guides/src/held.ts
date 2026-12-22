@@ -218,19 +218,22 @@ export function giveShown(state: GuidesState, viewer: Viewer, found: Found): Giv
 
 // ---- pages ----
 
-/** What a page takes of each thing it lists: its position, how many characters it holds, and how it is answered. */
-export type Listed<T> = { readonly position: string; readonly size: number; readonly item: () => T };
+/** What a page takes of each thing it lists: its position, and how it is answered. */
+export type Listed<T> = { readonly position: string; readonly item: () => T };
 
-/** The first page of what is listed: at most `limit`, and fewer where they hold more text than a page may. */
-export function pageOf<T>(listed: Iterable<Listed<T>>, limit: number): Page<T> {
+/** The first page of what is listed: at most `limit`, and fewer where they hold more text than a page may. Each is
+ *  measured as it is answered, so that what stands beside a guide counts too. */
+export function pageOf<T extends JsonValue>(listed: Iterable<Listed<T>>, limit: number): Page<T> {
   const items: T[] = [];
   let next: string | null = null;
   let held = 0;
   for (const one of listed) {
-    if (next !== null && (items.length === limit || held + one.size > PAGE_TEXT)) return { items, next };
-    items.push(one.item());
+    if (items.length === limit) return { items, next };
+    const item = one.item();
+    held += JSON.stringify(item).length;
+    if (next !== null && held > PAGE_TEXT) return { items, next };
+    items.push(item);
     next = one.position;
-    held += one.size;
   }
   return { items, next: null };
 }
@@ -253,7 +256,3 @@ export function* inOrder(
     from = Number(last.place);
   }
 }
-
-/** A guide's length as it is held, by which a page is kept within its size. */
-export const sizeOf = (found: Found): number =>
-  "library" in found ? JSON.stringify(found.library.body).length : (textOrNull(found.held.body)?.length ?? 0);

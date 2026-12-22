@@ -24,6 +24,6 @@ export const KINDS_MAX = 20;
 /** The reviews shown beside a guide. */
 export const REVIEWS_SHOWN = 20;
 
-/** A page ends once the guides on it pass this many characters, since 200 guides at their limits would not fit in the
- *  memory a storage object has. */
+/** A page ends once what it holds, as JSON, passes this many characters, since 200 guides at their limits, each with the
+ *  reviews shown beside it, would not fit in the memory a storage object has. */
 export const PAGE_TEXT = 4_000_000;
