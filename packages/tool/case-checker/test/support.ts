@@ -340,6 +340,39 @@ export const minutes = (over: Partial<Document> = {}): Material =>
     ],
     ...over,
   });
+/** The kept file of a register's rows, which travels as the extract of the one row `rowLeg` cites. */
+export const REGISTER = digest("the kept rows of a register");
+export const REGISTER_FILE = digest("the register's file");
+export const rowLeg = (quoted = "PORT PIER LLC | $2,500.00"): CaseLeg =>
+  leg(REGISTER, "INFO-2026-0007-kept-rows", quoted);
+export const registerRow = (): Material =>
+  material(REGISTER, "INFO-2026-0007-kept-rows", {
+    travels: {
+      as: "register_extract",
+      rows: [
+        {
+          address: passage(REGISTER, "").address,
+          register: { name: "Contributions", source: "The election commission", address: "https://example.org/data" },
+          cells: [
+            { heading: "contributor", written: "PORT PIER LLC" },
+            { heading: "amount", written: "$2,500.00" },
+          ],
+          leftOut: ["street"],
+          file: {
+            origin: { came: "served", address: "https://example.org/bulk.zip", at: instant(), changed: null },
+            inside: "rows.txt",
+            bytes: 5_000_000,
+            sha256: REGISTER_FILE,
+            of: "file_in_archive",
+          },
+          line: 88_123,
+          standing: { standing: "gone", since: instant() },
+          laterVersion: false,
+          useLimit: { law: "11 CFR 104.15", words: "No name may be used to solicit." },
+        },
+      ],
+    },
+  });
 /** A day by itself, as a case may state one. */
 export const day = (written: string): CaseDay => written as CaseDay;
 /** The minutes as handed over on March 5 by a source the case does not name, given what vouches for them. They held

@@ -39,6 +39,7 @@ import type {
   OfficePart,
   PreviousEdition,
   Recipient,
+  RegisterExtract,
   SearchLevel,
   Sentence,
   StatementKind,
@@ -46,6 +47,7 @@ import type {
   WithheldByOrder,
 } from "../contract.ts";
 import { figure as figureShape } from "./calculation-shape.ts";
+import { rowQuoted, rowsOf } from "./extracts.ts";
 import { chainFacts } from "./facts.ts";
 import { isDayAlone, isUnnamed } from "./hour.ts";
 import { gradingMethodText } from "./method-text.ts";
@@ -221,6 +223,11 @@ class Teller {
     const title = this.doc.materials[(this.#numbers.get(sha256) ?? 0) - 1]?.title ?? null;
     const document = this.document(sha256);
     return title === null ? document : this.say("label.document_titled", { document, title });
+  }
+
+  /** The document or observation of a digest, where the case lists it. */
+  material(sha256: Sha256Hex): Material | undefined {
+    return this.doc.materials[(this.#numbers.get(sha256) ?? 0) - 1];
   }
 
   documents(all: readonly Sha256Hex[]): string {
@@ -572,7 +579,13 @@ function restsOn(teller: Teller, leg: CaseLeg): { readonly target: string; reado
           ? say("label.passage_no_chain", place)
           : say("label.passage", { ...place, chain: passage.chain });
       // An image cited as itself has no words to quote.
-      return [...(passage.quoted === "" ? [] : [quote(passage.quoted)]), paragraph(where)];
+      const limit = rowQuoted(teller.material(passage.capture), passage)?.useLimit ?? null;
+      return [
+        ...(passage.quoted === "" ? [] : [quote(passage.quoted)]),
+        paragraph(where),
+        // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+        ...(limit === null ? [] : [paragraph(say("register.use_limit", limit))]),
+      ];
     });
     return {
       target: pinned === null ? leg.target.document : teller.titled(pinned),
@@ -1012,8 +1025,40 @@ function travelLines(say: Say, { travels }: Material): readonly string[] {
         say("label.copy_digest", { copy: travels.copy }),
       ];
     case "fingerprint":
+    case "register_extract":
       return [how];
   }
+}
+
+/** A row of a public register as an extract: where it stood, its cells, the file it was read from, and the limit on its
+ *  use. */
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+function extractLines(say: Say, row: RegisterExtract): Item {
+  const { register, cells, leftOut, file, line, standing, laterVersion, useLimit } = row;
+  const { origin } = file;
+  const at = momentWords(say, origin.at);
+  const unknown = say("label.not_stated");
+  return item(say("register.row", { line, ...register }), [
+    list([
+      ...cells.map(({ heading: under, written }) =>
+        written === null
+          ? say("register.cell_emptied", { heading: under })
+          : say("register.cell", { heading: under, written }),
+      ),
+      ...(leftOut.length === 0 ? [] : [say("register.left_out", { headings: leftOut.join("; ") })]),
+      origin.came === "served"
+        ? say("register.came.served", { address: origin.address, at, changed: origin.changed ?? unknown })
+        : say("register.came.given", { at, published: origin.published ?? unknown }),
+      ...(file.inside === null ? [] : [say("register.inside", { inside: file.inside })]),
+      say(`register.digest.${file.of}`, { bytes: file.bytes, sha256: file.sha256 }),
+      say(
+        `register.standing.${standing.standing}`,
+        "since" in standing ? { since: momentWords(say, standing.since) } : {},
+      ),
+      ...(laterVersion ? [say("register.later_version")] : []),
+      ...(useLimit === null ? [] : [say("register.use_limit", useLimit)]),
+    ]),
+  ]);
 }
 
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
@@ -1029,6 +1074,7 @@ function materials({ doc, say }: Teller): readonly Block[] {
       ...(material.text === null ? [] : [say("label.text_fingerprint", { sha256: material.text })]),
       ...sourceLines(say, material),
       ...travelLines(say, material),
+      ...rowsOf(material).map((row) => extractLines(say, row)),
       item(
         say("label.custody"),
         orEmpty(

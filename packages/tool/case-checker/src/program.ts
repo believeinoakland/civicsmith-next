@@ -222,6 +222,9 @@ function sayUnconfirmed(say: Say, one: Unconfirmed): string {
         calculation: one.calculation,
         why: sayCalculation(say, one.why),
       });
+    case "register_file_not_compared":
+      // The line is the file's own, counted from one already.
+      return say("unconfirmed.register_file_not_compared", one);
     default: {
       const values: Record<string, string | number> = {};
       for (const [name, value] of Object.entries(one) as [string, string | number][])

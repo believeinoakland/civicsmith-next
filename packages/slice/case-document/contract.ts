@@ -565,12 +565,61 @@ export type AttestationByDay = ByDay<Exclude<Attestation, { by: "archive" }>>;
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 export type EarlierTimestamp = "left_out" | "none";
 
+/** A limit that a law or its publisher puts on how a register's rows may be used: where it comes from, and its own words,
+ *  which stand beside every row wherever a case shows it. */
+// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+export type UseLimit = { readonly law: string; readonly words: string };
+
+/** The file of a register that a row was read from, as it came: from where, when, and when its source says it was last
+ *  changed, or, given to a member, when, and where they say it is published, each `null` where that is not known; the
+ *  file within an archive, or `null`; how many bytes; and their digest, with whether it is of the whole file, of the one
+ *  within its archive, or of the source's answer to a query. The file is not in the case: whoever obtains it checks the
+ *  row against it. */
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+export type RegisterFile = {
+  readonly origin:
+    | {
+        readonly came: "served";
+        readonly address: string;
+        readonly at: CaseMoment;
+        readonly changed: string | null;
+      }
+    | { readonly came: "given"; readonly at: CaseMoment; readonly published: string | null };
+  readonly inside: string | null;
+  readonly bytes: number;
+  readonly sha256: Sha256Hex;
+  readonly of: "file" | "file_in_archive" | "answer";
+};
+
+/** One row of a public register, as it travels in the place of the file it stands in: the content address of the row as
+ *  legs cite it; the register by its name, who publishes it and its address, as it was described when the row was read;
+ *  its cells, as written, under their headings, `null` for one emptied as the file arrived, and the headings of the
+ *  columns left out then; the file, and the line the row stood on, counted from 1 with the headings; whether it stood
+ *  in the register when the case was prepared, or was gone, not found or no longer looked for, since when; whether a
+ *  later version of it is held than the one cited; and the limit on its use, `null` for none known. */
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+// canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+export type RegisterExtract = {
+  readonly address: ContentAddress;
+  readonly register: { readonly name: string; readonly source: string; readonly address: string };
+  readonly cells: readonly { readonly heading: string; readonly written: string | null }[];
+  readonly leftOut: readonly string[];
+  readonly file: RegisterFile;
+  readonly line: number;
+  readonly standing:
+    | { readonly standing: "stands" }
+    | { readonly standing: "gone" | "not_found" | "not_read"; readonly since: CaseMoment };
+  readonly laterVersion: boolean;
+  readonly useLimit: UseLimit | null;
+};
+
 /** How a document or observation travels: whole, with its extracted text and, where it was taken from a container,
  *  that container by its digest; as a copy, by its digest, of a photo (`covered` says whether an area of it is) or
  *  of a document a member supplied, with neither the original, nor its text, nor a container either came in; not
  *  at all, only its fingerprint, origin and archived copy; or, for a standard whose text is not free to publish, as the
  *  passages relied on, which the legs on it quote, with how it is cited, how its text may be had, and in words how a
- *  reader comes to read it. A photo's copy is verified by `pixels`, its
+ *  reader comes to read it; or, for a file the team keeps of a public register, as an extract of each row a leg cites,
+ *  and never whole, since the rest of it is nobody's evidence here. A photo's copy is verified by `pixels`, its
  *  `pixelsDigest`; `copy` is the digest of that file's bytes, and only informs. A cleaned copy says whether the document
  *  held nothing to clean, and then, and only then, the copy is the document's own file, under its own digest. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
@@ -578,6 +627,7 @@ export type EarlierTimestamp = "left_out" | "none";
 // canon:fdjans — A published rendering that is an image is verified by its pixels
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 export type Travels =
   | { readonly as: "whole"; readonly container: Sha256Hex | null }
   | { readonly as: "photo_copy"; readonly copy: Sha256Hex; readonly pixels: Sha256Hex; readonly covered: boolean }
@@ -588,7 +638,8 @@ export type Travels =
       readonly citedAs: string;
       readonly access: Exclude<StandardAccess, "free">;
       readonly howToRead: string;
-    };
+    }
+  | { readonly as: "register_extract"; readonly rows: readonly RegisterExtract[] };
 
 /** Takes a picture's size and its samples, upright, 8-bit red, green and blue interleaved, rows from the top, and
  *  returns the digest a photo's copy is verified by: the same picture gives the same digest whatever file holds it.
@@ -1517,7 +1568,8 @@ export type DocumentCheck =
   | "material_not_presentable"
   /** A photo, or a document a member supplied, travels as it was taken in and not as its copy; or the original, or the
    *  text, of something that does not travel whole is carried as a calculation's input, and so are the rows of a table
-   *  read from something carried as its fingerprint, as the passages relied on, or as a photo with an area covered,
+   *  read from something carried as its fingerprint, as the passages relied on, as a register's extracts, or as a photo with
+   *  an area covered,
    *  whether as an input, in a calculation's result that is itself a table, or in the cells of a workbook that is given
    *  the table; or the copy of a workbook, or of a document a member supplied, is the file as it was supplied and it is
    *  not said that there was nothing to clean, or that is said and the copy is another file; or a workbook that was
@@ -1525,6 +1577,13 @@ export type DocumentCheck =
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
   | "original_carried"
+  /** A document that travels as extracts of a register's rows is none this team kept, or has two of one row, one that no
+   *  leg cites, or one whose register, a heading or the limit on its use is left blank; or a leg cites a place in it that
+   *  no extract is of, or quotes other words than that extract's cells, in their order, with nothing between them but
+   *  marks and their headings. */
+  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+  | "extract_differs"
   /** A document that holds a standard whose text is not known to be free to publish does not travel as the passages
    *  relied on, or as its fingerprint. */
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
@@ -1782,8 +1841,8 @@ export type ExtractedTextMalformed = "extracted_text_malformed";
 /** The passage's words are not at its extent in the text. */
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export type PassageNotFound = "passage_not_found";
-/** The case carries no text to find the passage in: its document travels as a copy, a fingerprint or the passages
- *  relied on, since one carried whole and quoted with no text is `material_not_presentable`. Its words can be neither
+/** The case carries no text to find the passage in: its document travels as a copy, a fingerprint, the passages relied
+ *  on or a register's extracts, since one carried whole and quoted with no text is `material_not_presentable`. Its words can be neither
  *  confirmed nor denied from the file, which is no fault of the case. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
@@ -2251,6 +2310,18 @@ export type FixedWordKey =
   | `comparison.${Extract<CalculationOutput, { is: "comparison" }>["stands"]}`
   | `uncounted.${UndeterminedCode}`
   | `weekday.${Weekday}`
+  // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+  | "register.row"
+  | "register.cell"
+  | "register.cell_emptied"
+  | "register.left_out"
+  | `register.came.${RegisterFile["origin"]["came"]}`
+  | "register.inside"
+  | `register.digest.${RegisterFile["of"]}`
+  | `register.standing.${RegisterExtract["standing"]["standing"]}`
+  | "register.later_version"
+  // canon:p454x5 — A row from the federal campaign finance register carries its legal notice, and no donor list is exported from it
+  | "register.use_limit"
   // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
   | `access.${StandardAccess}`
   // canon:1ghqrf — Benchmark

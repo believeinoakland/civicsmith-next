@@ -79,6 +79,8 @@ const JUDGED: Readonly<Record<Moments<CaseDocument>, boolean>> = {
   "materials[].attestations[].at": true,
   "materials[].author.asOf": true,
   "materials[].custody[].at": true,
+  "materials[].travels.rows[].file.origin.at": true,
+  "materials[].travels.rows[].standing.since": true,
   preparedAt: true,
   "searched.at": true,
   "searched.levels.content.lastLooked": true,

@@ -133,6 +133,10 @@ function tellDocument(file: OpenCaseFile, files: Files, whose: Whose, tell: Tell
     // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
     if ((travels.as === "fingerprint" || travels.as === "passages_only") && !given.has(material))
       tell({ missing: { code: "not_included", wanted: material, origin, archivedCopy } }, findings);
+    // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+    if (travels.as === "register_extract")
+      for (const { file: its, line } of travels.rows)
+        tell({ unconfirmed: { code: "register_file_not_compared", material, file: its.sha256, line } }, findings);
     if (travels.as === "whole" && travels.container !== null)
       tell({ unconfirmed: { code: "container_not_opened", material, container: travels.container } }, findings);
     // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
@@ -145,9 +149,10 @@ function tellDocument(file: OpenCaseFile, files: Files, whose: Whose, tell: Tell
 }
 
 function tellLegs(document: CaseDocument, finding: string, legs: ChainFinding["legs"], tell: Tell): void {
-  const carried = new Set(
+  // What is quoted of these is held to their text, or to a register's extracts by a check of the case.
+  const judged = new Set(
     document.materials.flatMap(({ sha256: material, travels, text }) =>
-      travels.as === "whole" && text !== null ? [material] : [],
+      (travels.as === "whole" && text !== null) || travels.as === "register_extract" ? [material] : [],
     ),
   );
   for (const [leg, one] of legs.entries()) {
@@ -159,7 +164,7 @@ function tellLegs(document: CaseDocument, finding: string, legs: ChainFinding["l
         if (read.code === "passage_address_differs")
           tell({ differs: { code: "passage_differs", finding, leg, passage, why: read.code } }, [finding]);
         // A picture cited as itself quotes no words, so none are left unconfirmed.
-        else if (cited.quoted.trim() !== "" && !carried.has(cited.capture))
+        else if (cited.quoted.trim() !== "" && !judged.has(cited.capture))
           tell({ unconfirmed: { code: "passage_text_not_carried", finding, leg, passage } }, [finding]);
       }
     if ("standard" in one || "occurrence" in one || "connection" in one)

@@ -40,6 +40,7 @@ import { LEVELS } from "./content.ts";
 import { lensFingerprint } from "./digests.ts";
 import { caseEvidence, officeTexts } from "./evidence.ts";
 import { hasNoWords, isOwnAddress } from "./extracted-text.ts";
+import { isOfCells, rowQuoted, unsoundExtracts } from "./extracts.ts";
 import { capturesOf, chainFacts, type Lists, listsOf, materialsOf, withheldDigests } from "./facts.ts";
 import { writeFinding } from "./finding.ts";
 import { hourTold } from "./hour.ts";
@@ -702,6 +703,20 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     }
     return [...[...carried].map((material) => ({ material })), ...byCalculation];
   },
+
+  extract_differs: ({ doc, lists, legs }) => [
+    ...unsoundExtracts(doc).map(({ sha256: material }) => ({ material })),
+    ...legs.flatMap((one) => {
+      const passages = "passages" in one.leg ? one.leg.passages : [];
+      const wrong = passages.filter((passage) => {
+        const material = lists.materials.get(passage.capture);
+        if (material?.travels.as !== "register_extract") return false;
+        const row = rowQuoted(material, passage);
+        return row === null || !isOfCells(passage.quoted, row);
+      });
+      return [...new Set(wrong.map(({ capture }) => capture))].map((capture) => at(one, capture));
+    }),
+  ],
 
   standard_text_carried: (reading) => {
     const paid = notFree(reading);

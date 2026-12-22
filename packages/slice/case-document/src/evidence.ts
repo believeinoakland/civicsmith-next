@@ -25,6 +25,7 @@ import {
   unlessWithheld,
   whenWords,
 } from "./content.ts";
+import { rowsOf } from "./extracts.ts";
 import { type Lists, listsOf } from "./facts.ts";
 import { type Say, sayIn } from "./words.ts";
 
@@ -226,6 +227,11 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       "citedAs" in material.travels ? material.travels.citedAs : null,
       ...material.custody.map((hop) => ("day" in hop ? hop.day : hop.at)),
       ...material.attestations.map((one) => ("day" in one ? one.day : "at" in one ? one.at : null)),
+      ...rowsOf(material).flatMap(({ register, cells }) => [
+        register.name,
+        register.source,
+        ...cells.map(({ written }) => written),
+      ]),
       ...(quoted.get(material.sha256) ?? []),
     );
   };

@@ -41,6 +41,7 @@ import {
   lensFingerprint,
   type Material,
   type RecipeCalculation,
+  type RegisterExtract,
   type Sentence,
   type UnnamedSource,
   type WorkbookCalculation,
@@ -440,6 +441,45 @@ export const graded = (capture: "A" | "B" | "C", connection: "A" | "B" | "C" | "
   testimony: { state: "unrated", letter: null },
 });
 
+export const REGISTER = digest("the kept rows of a register");
+export const REGISTER_ID = "INFO-2026-0007-kept-rows";
+/** A row of a register as a leg cites it: the whole of its range. */
+export const rowPassage = (quoted: string, range = "A7:D7") =>
+  passage(REGISTER, quoted, { extent: extent({ kind: "sheet-range", ref: `rows!${range}`, sheet: "rows", range }) });
+export const ROW = "PORT PIER LLC | $2,500.00 | 2026-03-04";
+/** The extract of a row of campaign filings, whose third cell was emptied as the file arrived. */
+export const extract = (over: Partial<RegisterExtract> = {}): RegisterExtract => ({
+  address: rowPassage(ROW).address,
+  register: { name: "Contributions", source: "Federal Election Commission", address: "https://fec.example.gov/data" },
+  cells: [
+    { heading: "contributor", written: "PORT PIER LLC" },
+    { heading: "amount", written: "$2,500.00" },
+    { heading: "street", written: null },
+    { heading: "received", written: "2026-03-04" },
+  ],
+  leftOut: ["telephone"],
+  file: {
+    origin: {
+      came: "served",
+      address: "https://fec.example.gov/bulk.zip",
+      at: instant("2026-08-03T06:07:08Z"),
+      changed: "Sun, 02 Aug 2026",
+    },
+    inside: "itcont.txt",
+    bytes: 5_000_000,
+    sha256: digest("the register's file"),
+    of: "file_in_archive",
+  },
+  line: 88_123,
+  standing: { standing: "gone", since: instant("2026-08-20T06:07:08Z") },
+  laterVersion: true,
+  useLimit: { law: "11 CFR 104.15", words: "No name copied from these filings may be used to solicit." },
+  ...over,
+});
+/** The file those rows are kept in, which travels as extracts of them. */
+export const register = (...rows: readonly RegisterExtract[]): Material =>
+  document(REGISTER, REGISTER_ID, { travels: { as: "register_extract", rows } });
+
 const MEMO = digest("the memo");
 const PHOTO = digest("the photo");
 const OWN = digest("an account");
@@ -605,6 +645,7 @@ export function everyForm(): CaseDocument {
         ...leg,
         target: target({ kind: "calculation", calculation: workbook().calculation }),
       },
+      contentLeg(REGISTER, REGISTER_ID, ROW, { passages: [rowPassage(ROW)] }),
     ],
     againstOffice: {
       office: "The office of the port clerk",
@@ -702,7 +743,7 @@ export function everyForm(): CaseDocument {
     exclusions: [{ what: "A letter", why: "Its writer asked us to" }],
     bar: { capture: null, connection: "D", declaredAt: instant(), reason: "It is a small matter" },
     chain: [lease, dredging],
-    materials: [...caseOf().materials, memo, photo, supplied, account, code],
+    materials: [...caseOf().materials, memo, photo, supplied, account, code, register(extract())],
     calculations: [
       calculation({
         terms: {

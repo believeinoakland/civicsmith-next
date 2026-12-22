@@ -83,7 +83,7 @@ export type Named = { readonly name: string; readonly as: Naming["as"]; readonly
 export function namesOf(document: CaseDocument): readonly Named[] {
   const only = new Set(
     document.materials
-      .filter(({ travels }) => travels.as === "fingerprint" || travels.as === "passages_only")
+      .filter(({ travels: { as } }) => as === "fingerprint" || as === "passages_only" || as === "register_extract")
       .flatMap((one): readonly string[] => [one.document, one.sha256]),
   );
   return [

@@ -179,7 +179,7 @@ export const DESTROYED = published("destroyed", ["case_id", "edition"], (t) => [
 ]);
 
 /** What each edition's text names, by id or by a capture's digest, and as what; `fingerprint` marks a document that
- *  does not travel at all, only its fingerprint or the passages relied on. */
+ *  does not travel at all, only its fingerprint, the passages relied on or a register's rows. */
 export const NAMINGS = derived("namings", ["editions", "texts"], (t) => [
   sql`CREATE TABLE ${t} (name TEXT NOT NULL, case_id TEXT NOT NULL, edition INTEGER NOT NULL, named_as TEXT NOT NULL, fingerprint INTEGER NOT NULL)`,
   sql`CREATE UNIQUE INDEX ${t}_by_name ON ${t} (name, case_id, edition)`,

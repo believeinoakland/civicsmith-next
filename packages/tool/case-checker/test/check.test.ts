@@ -50,7 +50,11 @@ import {
   photo,
   plain,
   png,
+  REGISTER,
+  REGISTER_FILE,
+  registerRow,
   results,
+  rowLeg,
   SIGNED,
   STRANGER,
   TOKEN,
@@ -475,6 +479,30 @@ test("a case with an unnamed source recreates, its file its own copy, and an ear
     [told],
   );
   assert.ok(!(await on("none")).unconfirmed.some(({ code }) => code === told.code));
+});
+
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+test("a register's row is held to its extract, and that its file has the row is said not to be shown", async () => {
+  const on = (quoted?: string) =>
+    checkOf(
+      caseOf({
+        chain: [finding({ legs: [...finding().legs, rowLeg(quoted)] })],
+        materials: [minutes(), leaseDocument(), registerRow()],
+      }),
+    );
+  const lease = of(await on(), "lease");
+  assert.deepEqual([lease.result, lease.differs, lease.missing], ["recreated", [], []]);
+  assert.deepEqual(
+    lease.unconfirmed.filter((one) => "material" in one && one.material === REGISTER),
+    [{ code: "register_file_not_compared", material: REGISTER, file: REGISTER_FILE, line: 88_123 }],
+  );
+  assert.ok(!lease.unconfirmed.some(({ code }) => code === "passage_text_not_carried"));
+  const other = of(await on("PORT PIER LLC | $25,000.00"), "lease");
+  assert.equal(other.result, "did_not_recreate");
+  assert.deepEqual(
+    other.differs.map((one) => one.code === "check_fails" && one.fault.check),
+    ["extract_differs"],
+  );
 });
 
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why

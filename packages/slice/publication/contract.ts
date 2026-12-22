@@ -1459,7 +1459,8 @@ export type FileLost = "file_lost";
 /** Where a published file is carried: in an edition's case file, at a path; as one of its archives, by part, from
  *  one; or by a docket entry, as its text or its captured copy; or that an edition names a document of that digest
  *  which it does not carry: only its fingerprint, origin and archived copy, or, of a standard whose text is not free
- *  to publish, its citation, its fingerprint and the passages relied on; or that an edition since deleted carried it,
+ *  to publish, its citation, its fingerprint and the passages relied on, or, of a register's file, the rows relied on; or
+ *  that an edition since deleted carried it,
  *  without where in it, and which entry deleted that edition. */
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included

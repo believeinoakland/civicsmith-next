@@ -72,6 +72,8 @@ import type {
   OutwardAct,
   PreviousEdition,
   Recipient,
+  RegisterExtract,
+  RegisterFile,
   RelatedWork,
   RiskTier,
   Searched,
@@ -392,6 +394,35 @@ const attestation: Shape<Attestation> = tagged<Attestation, "by">("by", atMoment
 const { archive: _, ...byDay } = attestationForms({ day });
 const attestationByDay: Shape<AttestationByDay> = tagged<AttestationByDay, "by">("by", byDay);
 const earlierTimestamp = oneOf<EarlierTimestamp>({ left_out: true, none: true });
+const cameFrom = tagged<RegisterFile["origin"], "came">("came", {
+  served: object({ came: word("served"), address: text, at: moment, changed: orNull(text) }),
+  given: object({ came: word("given"), at: moment, published: orNull(text) }),
+});
+const notStanding = <W extends "gone" | "not_found" | "not_read">(standing: W) =>
+  object({ standing: word(standing), since: moment });
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+const registerExtract: Shape<RegisterExtract> = object<RegisterExtract>({
+  address,
+  register: object({ name: text, source: text, address: text }),
+  cells: list(object({ heading: text, written: orNull(text) })),
+  leftOut: list(text),
+  file: object<RegisterFile>({
+    origin: cameFrom,
+    inside: orNull(text),
+    bytes: count,
+    sha256: digest,
+    of: oneOf<RegisterFile["of"]>({ file: true, file_in_archive: true, answer: true }),
+  }),
+  line: ordinal,
+  standing: tagged<RegisterExtract["standing"], "standing">("standing", {
+    stands: object({ standing: word("stands") }),
+    gone: notStanding("gone"),
+    not_found: notStanding("not_found"),
+    not_read: notStanding("not_read"),
+  }),
+  laterVersion: flag,
+  useLimit: orNull(object({ law: text, words: text })),
+});
 const travels: Shape<Travels> = tagged<Travels, "as">("as", {
   whole: object({ as: word("whole"), container: orNull(digest) }),
   photo_copy: object({ as: word("photo_copy"), copy: digest, pixels: digest, covered: flag }),
@@ -403,6 +434,7 @@ const travels: Shape<Travels> = tagged<Travels, "as">("as", {
     access: oneOf<Exclude<StandardAccess, "free">>(NOT_FREE),
     howToRead: text,
   }),
+  register_extract: object({ as: word("register_extract"), rows: list(registerExtract) }),
 });
 const authorSaid = (undetermined: Shape<never>) => (row: Readonly<Record<string, unknown>>) =>
   has(row, "undetermined") ? undetermined : has(row, "withheld") ? withheld : object({ named: text });
