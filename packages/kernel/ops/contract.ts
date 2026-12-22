@@ -95,15 +95,15 @@ export type CallerRun = { readonly id: RunId; readonly context: RunSubject };
  *  An assistant's context names the assistant's own credential as the caller and carries the sight of the one it acts
  *  for, narrowed to its run, never more; `run` is the run its credential is for, `null` for a credential that has none
  *  and for every other class. `browser` is the member's own browser's identification, `null` for every class but the
- *  interface's; `country` is where a caller with no credential came from, `null` for every class but the stranger's.
- *  `away` says that nobody made the call: the system looks again for the member named, who asked it to, as their
- *  standing question does. Such a context carries that member's own sight, as it stands, and only reads: it reaches no
- *  op and is offered none, `kernel/record` writes nothing under it, and `kernel/work` takes no request. Any other
- *  package that keeps, changes or destroys something for a call must itself refuse one that is `away`, since nothing
- *  here can; it has no session, which whatever takes a member's own act must ask for. What it may ask of a package is a
- *  read the package offers as an item of its contract.
- *  A handler acts on the context it was given and no other: under the assistant's class that context says the gate was
- *  passed, so what the handler calls to answer is part of the call already judged. */
+ *  interface's, and `browserHints` what that browser sent beside it, empty for every other class; `country` is where a
+ *  caller with no credential came from, `null` for every class but the stranger's. `away` says that nobody made the
+ *  call: the system looks again for the member named, who asked it to, as their standing question does. Such a context
+ *  carries that member's own sight, as it stands, and only reads: it reaches no op and is offered none, `kernel/record`
+ *  writes nothing under it, and `kernel/work` takes no request. Any other package that keeps, changes or destroys
+ *  something for a call must itself refuse one that is `away`, since nothing here can; it has no session, which
+ *  whatever takes a member's own act must ask for. What it may ask of a package is a read the package offers as an item
+ *  of its contract. A handler acts on the context it was given and no other: under the assistant's class that context
+ *  says the gate was passed, so what the handler calls to answer is part of the call already judged. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 // canon:86wenk — An AI credential sees no more than the one it acts for
 // canon:ca16ch — The credential that delivers an act decides when the record changes
@@ -118,6 +118,7 @@ export type CallContext = Branded<
     readonly source: CallerSource | null;
     readonly run: CallerRun | null;
     readonly browser: BrowserIdentification | null;
+    readonly browserHints: readonly BrowserHint[];
     readonly country: CallerCountry | null;
     readonly away: boolean;
   },
@@ -139,6 +140,17 @@ export type CallerSource = Branded<string, "CallerSource">;
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 export type BrowserIdentification = Branded<string, "BrowserIdentification">;
+
+/** One of the three headers in which a browser sends, beside its identification, its brand, whether it is a phone's and
+ *  its system, exactly as the request carried it. Some browsers send none; one that sends them would not be itself
+ *  without them. The door reads them as it reads `BrowserIdentification`, for a call of the interface's class only, and
+ *  leaves out one that is not 1 to 1,000 printable ASCII characters that are not all spaces. They are given in the
+ *  order of the names here, each once. */
+// canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+export type BrowserHint = {
+  readonly name: "sec-ch-ua" | "sec-ch-ua-mobile" | "sec-ch-ua-platform";
+  readonly value: string;
+};
 
 /** The country the platform says a request came from: two capital letters or digits, as it labels it. The door reads it
  *  for a call of the stranger's class only, so that nothing a member does while signed in is ever placed; it is kept
@@ -699,15 +711,15 @@ export const needs: (pkg: PackageOps, ctx: CallContext, target: Target) => Promi
 
 // ---- the door ----
 
-/** A request as the door receives it, every part from outside: the op's name, its arguments, the credential
- *  presented, whether a dry run is asked, the object whose acts' needs are asked (`undefined` for a call; when given,
- *  the op, its arguments and the dry-run flag are `undefined`), the address the request came from, as the platform
- *  reports it to the composition root (absent when it reports none), the browser identification the request itself
- *  carried (absent when it carried none), and the platform's label for the country it came from (absent when it gives
- *  none). The address is read only to derive the call's `CallerSource`, and a value
- *  that is not non-empty text gives none; the identification is read only for a call of the interface's class, as
- *  `BrowserIdentification` states, and the country only for one of the stranger's, as `CallerCountry` does. None of the
- *  three refuses a request. */
+/** A request as the door receives it, every part from outside: the op's name, its arguments, the credential presented,
+ *  whether a dry run is asked, the object whose acts' needs are asked (`undefined` for a call; when given, the op, its
+ *  arguments and the dry-run flag are `undefined`), the address the request came from, as the platform reports it to
+ *  the composition root (absent when it reports none), the browser identification the request itself carried (absent
+ *  when it carried none), the headers it carried that `BrowserHint` names, as an object by those names (absent when it
+ *  carried none), and the platform's label for the country it came from (absent when it gives none). The address is
+ *  read only to derive the call's `CallerSource`, and a value that is not non-empty text gives none; the identification
+ *  and its hints are read only for a call of the interface's class, as `BrowserIdentification` and `BrowserHint` state,
+ *  and the country only for one of the stranger's, as `CallerCountry` does. None of them refuses a request. */
 export type DoorRequest = {
   readonly op: unknown;
   readonly args: unknown;
@@ -716,6 +728,7 @@ export type DoorRequest = {
   readonly target: unknown;
   readonly source?: unknown;
   readonly browser?: unknown;
+  readonly browserHints?: unknown;
   readonly country?: unknown;
 };
 

@@ -12,7 +12,12 @@ export type Under = "no-place" | "place" | "sign-in";
 
 /** What the main program is told of an address: with a place in use, only as much as cannot hold a sign-in's key,
  *  unless it gave the address itself. */
-export function givenOf({ address, by, for: what }: Asked, under: Under): Pick<Leaving, "address" | "given"> {
+export function givenOf(
+  { address, by, for: what }: Asked,
+  under: Under,
+  own: string | null = null,
+): Pick<Leaving, "address" | "given"> {
+  if (own !== null && address === own) return { address, given: "whole" };
   if (under === "no-place" || by === "asked") return { address, given: "whole" };
   if (under === "sign-in" || what === "part") return { address: `${new URL(address).origin}/`, given: "origin" };
   return { address: withoutQuery(address), given: "no-query" };
@@ -31,6 +36,8 @@ const STOP: Ruling = { go: false };
 export class Overseer {
   readonly #under: Under;
   readonly #given: Given;
+  /** The address the main program gave, as the engine reports it. */
+  readonly #own: string | null;
   readonly #waiting = new Map<
     number,
     { readonly asked: Asked; readonly settle: (ruling: Ruling) => void; time: number | null }
@@ -39,9 +46,10 @@ export class Overseer {
   #next = 1;
   #times = 0;
 
-  constructor(line: Line | null, under: Under, given: Given) {
+  constructor(line: Line | null, under: Under, given: Given, own: string | null = null) {
     this.#line = line;
     this.#given = given;
+    this.#own = own;
     this.#under = under;
   }
 
@@ -91,7 +99,7 @@ export class Overseer {
     const { asked } = waiting;
     const time = ++this.#times;
     waiting.time = time;
-    void this.#line.send({ t: "rule", n, leaving: { ...asked, ...givenOf(asked, this.#under) } });
+    void this.#line.send({ t: "rule", n, leaving: { ...asked, ...givenOf(asked, this.#under, this.#own) } });
     this.#given.after(limits.rulingMs, () => {
       // One asked again of another has its time anew.
       if (this.#waiting.get(n)?.time === time) this.#settle(n, STOP);

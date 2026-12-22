@@ -107,7 +107,7 @@ Those of `slice/case-document` are one change of the format, with its words, its
 
 **What the packages above and beside do**
 - `slice/case-signing`: `preparedFor`, `recheck`, `publication.verifyEdition` to `readyEdition` with `readOwedFile`, `lastLook` in the turn of `publishEdition`; each for the owner who prepared the case alone, then `preparedWasPublished`, `draftWasPublished`, `showStake`, and `registerOpened` by `opens`. A failed `lastLook` after files were carried abandons the act.
-- `slice/action`: `registerOutwardActs`. `slice/determinations`: `heldFindings`, `heldStateOf`, `heldMovedAfter`; says "checked on that date and not yet published".
+- `slice/action`: `registerOutwardActs`; `preparedCaseSeen`, by which a case not yet published is held by its id. `slice/determinations`: `heldFindings`, `heldStateOf`, `heldMovedAfter`; says "checked on that date and not yet published".
 - The package that keeps litigation holds: `preparationsExpungedUnderHold`.
 - `kernel/ops` and the root: `creditAsked`, `chooseCredit` and `expungeMyCredit` by a request name no project; the request's id is sealed by this package and gives it the scope.
 - `slice/determinations`: `heldFindings` answers `untold` too, which it says and never reads as none.

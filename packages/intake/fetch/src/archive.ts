@@ -1,4 +1,5 @@
 // What web archives hold of an address: their index, read once for each time and kept, and the copies fetched from it.
+import type { Presenting } from "@civicsmith/fleet-browser";
 import type { Accepted, Instant, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -19,6 +20,7 @@ import { keyOf } from "./attempts.ts";
 import { type Arriving, type BodyEnd, dropBody, whole } from "./body.ts";
 import { keepBrowserOf } from "./browsers.ts";
 import { ask, bodyOf, failed, type Pacing, type Reached, reach, refusalOf, type Unasked } from "./exchange.ts";
+import { presentingHeaders } from "./headers.ts";
 import {
   ARCHIVE,
   acceptDatetime,
@@ -56,7 +58,11 @@ const COPIES_MOST = 4;
 type Memento = ReturnType<typeof mementoOf>;
 type AskedOf = { readonly of: "address" | "folder"; readonly address: string };
 
-const rowKey = ({ of, address }: AskedOf): string => (of === "address" ? keyOf(address) : `${keyOf(address)}*`);
+/** The form an address' index rows are kept under: one for both its schemes, since the index is asked without either. */
+// canon:d06ah1 — An archive's index record is an immutable historical fact, never fetched again for an answer the record holds
+export const indexKeyOf = (address: string): string => keyOf(httpsForm(address));
+
+const rowKey = ({ of, address }: AskedOf): string => `${indexKeyOf(address)}${of === "address" ? "" : "*"}`;
 
 // ---- the index kept ----
 
@@ -114,7 +120,7 @@ function keepReading(state: FetchState, key: string, gap: Gap, rows: readonly In
 /** Asks the archive for one stretch of its index and keeps what it says; or answers why it could not be asked. */
 async function readStretch(
   state: FetchState,
-  identification: string | null,
+  presenting: Presenting,
   asked: AskedOf,
   gap: Gap,
 ): Promise<Unasked | null> {
@@ -125,10 +131,7 @@ async function readStretch(
     {
       address: indexAddress(asked, from, gap.until, most),
       method: "GET",
-      headers: [
-        ...(identification === null ? [] : [{ name: "user-agent", value: identification }]),
-        { name: "accept", value: "application/json" },
-      ],
+      headers: [...presentingHeaders(presenting), { name: "accept", value: "application/json" }],
       body: null,
     },
     INDEX_WAIT_MS,
@@ -139,6 +142,7 @@ async function readStretch(
     return failed("source_error", got.answer.status);
   }
   const bytes = await whole(got.answer.body, INDEX_BYTES);
+  if (bytes !== null && "ok" in bytes) return bytes;
   const index = bytes === null ? null : readIndex(textOf(bytes));
   if (index === null) return failed("source_error", got.answer.status);
   const { rows, answered } = index;
@@ -167,7 +171,7 @@ type IndexHeld = { readonly rows: readonly Row[]; readonly whole: boolean; reado
  *  the times never read. */
 async function indexUpTo(
   state: FetchState,
-  identification: string | null,
+  presenting: Presenting,
   asked: AskedOf,
   upTo: Stamp,
   askings = ASKINGS_MOST,
@@ -177,7 +181,7 @@ async function indexUpTo(
   for (let asking = 0; asking < askings && problem === null; asking++) {
     const [gap] = unread(state, key, upTo).gaps;
     if (gap === undefined) break;
-    problem = await readStretch(state, identification, asked, gap);
+    problem = await readStretch(state, presenting, asked, gap);
   }
   const { gaps, cut } = unread(state, key, upTo);
   const rows = state.rows(
@@ -227,7 +231,7 @@ async function askedRows(
   if (!judged.ok) return judged;
   keepBrowserOf(state, ctx);
   const until = stampOf(Math.min(Date.parse(upTo), state.now()));
-  const { rows, whole } = await indexUpTo(state, judged.value.identification, of(order.address), until);
+  const { rows, whole } = await indexUpTo(state, judged.value.presenting, of(order.address), until);
   return accept({ rows: rows.map(shownRow), whole });
 }
 
@@ -327,8 +331,7 @@ export async function fetchCopy(
 ): Promise<CopyServed | "nothing_held" | FetchRefusal> {
   const reached = await reach(state, {
     address: asked.address,
-    identification: asked.judged.identification,
-    login: null,
+    presenting: asked.judged.presenting,
     headers: asked.headers ?? [],
     answerWithinMs: asked.answerWithinMs,
     pacing: asked.pacing ?? { spends: "documents" },
@@ -341,7 +344,7 @@ export async function fetchCopy(
     await dropBody(answer.body);
     // Only an answer that is no copy speaks for the archive itself.
     if (memento !== null || answer.status === 404 || answer.status === 200) return "nothing_held";
-    return refusalOf(reached, false) ?? "nothing_held";
+    return refusalOf({ status: answer.status, until: reached.until }, false) ?? "nothing_held";
   }
   if (asked.part !== true && !mayBring(state, asked.judged, asked.of, memento.original)) {
     await dropBody(answer.body);
@@ -375,7 +378,7 @@ export async function newestCopy(
   const asked = { of, judged, told, mostBytes: bounds.mostBytes, answerWithinMs: bounds.answerWithinMs };
   // One asking brings the newest rows, which are all this looks for.
   const index = { of: "address", address: of } as const;
-  const { rows, problem } = await indexUpTo(state, judged.identification, index, stampOf(now), 1);
+  const { rows, problem } = await indexUpTo(state, judged.presenting, index, stampOf(now), 1);
   const listed = rows.map(indexRow);
   const found = listed.filter(usable).slice(0, COPIES_MOST);
   for (const { stamp, original } of found) {

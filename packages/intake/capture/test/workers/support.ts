@@ -2,13 +2,16 @@
 // started as the composition root starts them; callers known by name; packages that stand for those that keep
 // questions, files' verdicts and other acts; and capture started over them.
 import assert from "node:assert/strict";
+import { browserNotices, type MemberSecret } from "@civicsmith/fleet-browser";
 import {
+  beginSourceSignIn,
+  browserOwner,
   FETCH_PACKAGE,
   type HandOverMeans,
   type Mandate,
+  openSourceSignIn,
   registerMandateReader,
   registerUnattendedGate,
-  SOURCE_LOGIN,
   startFetch,
 } from "@civicsmith/intake-fetch";
 import {
@@ -25,7 +28,6 @@ import {
   startAuthority,
 } from "@civicsmith/kernel-authority";
 import {
-  bindSecretsPackage,
   CREDENTIALS_PACKAGE,
   mintAiCredential,
   openRun,
@@ -138,6 +140,7 @@ import {
   useJudged,
   type Weighing,
 } from "../../contract.ts";
+import { teamBrowser } from "./browser.ts";
 import { internet } from "./internet.ts";
 import { keepTime, START, timeless } from "./time.ts";
 
@@ -274,7 +277,6 @@ const machine = {
 };
 
 export type Options = Partial<Pick<CaptureStart, "redactor" | "systemOf" | "systemKnown">> & {
-  readonly browser?: unknown;
   readonly forgetters?: readonly string[];
   /** The packages that keep what may rest on a document. */
   readonly resting?: readonly string[];
@@ -290,6 +292,7 @@ export type World = Awaited<ReturnType<typeof world>>;
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
   const clock = keepTime(options.startedAt ?? START);
   const net = internet(clock);
+  const team = teamBrowser(net, clock);
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
   // Every case of a file shares one bucket, so each keeps its files under a name of its own.
@@ -460,15 +463,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       store: stores.fetch,
       ops: holds.fetch,
       scheduler: value(bindSchedulerPackage(scheduler, FETCH_PACKAGE)),
-      secrets: value(bindSecretsPackage(credentials.sealed, FETCH_PACKAGE.name, [SOURCE_LOGIN])),
       provenance,
       contribute,
       activeMember,
       memberContributes: (member) => (isKnown(member) ? !here.idle.has(member) : stillContributes(member)),
       ownHosts: () => ["team.example.org"],
       locale: () => null,
-      network: net.network,
-      browser: options.browser ?? null,
+      ownNetwork: net.network,
+      browser: team.browser,
       signingKey: undefined,
       settings: { appetitePerMinute: 60 },
       clock,
@@ -725,6 +727,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     store,
     clock,
     net,
+    team,
     here,
     start,
     capturing,
@@ -870,3 +873,39 @@ export function stand(
 
 export type { HandOverMeans };
 export { abandonUpload };
+
+// ---- sign-ins ----
+
+const SITE = "records.example.gov";
+
+/** Has the member calling sign in at the cases' source, and answers how a call of theirs is signed in there. */
+export async function signedInAt(w: World, ctx: CallContext) {
+  const secret = `secret-first-${value(browserOwner(w.fetching, ctx))}` as MemberSecret;
+  const place = { site: SITE, whose: "own" } as const;
+  const { ticket } = await w.done(ctx, beginSourceSignIn, {
+    ...place,
+    page: `https://${SITE}/sign-in`,
+    window: { width: 1200, height: 800 },
+    told: browserNotices,
+    charge: null,
+    secret,
+  });
+  w.team.signedIn(ticket);
+  return { place, secret, chargeShown: null };
+}
+
+/** Whether a request came from a browser signed in. */
+export const isSigned = ({ headers }: { readonly headers: readonly { readonly name: string }[] }): boolean =>
+  headers.some(({ name }) => name === "cookie");
+
+/** Opens the place a member is signed in at for a run of theirs, and answers how the run's call is signed in. */
+export async function openedFor(
+  w: World,
+  ctx: CallContext,
+  run: string,
+  signIn: Awaited<ReturnType<typeof signedInAt>>,
+) {
+  const { place, secret } = signIn;
+  const { opening } = value(await openSourceSignIn(w.fetching, ctx, { place, run: id(run), secret }));
+  return { place, opening };
+}

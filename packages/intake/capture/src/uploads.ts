@@ -146,10 +146,7 @@ const isPosted = (where: Extract<FileStated["arrival"], { readonly came: "given"
   where !== null && "address" in where;
 
 /** Whether an address a member states is one a document can be of: any web address without a sign-in in it. */
-const isStatedAddress = (address: string): boolean => {
-  const read = readPublicAddress(address.replace(/^http:/i, "https:"));
-  return read.ok && address.length <= 8000;
-};
+const isStatedAddress = (address: string): boolean => readPublicAddress(address).ok && address.length <= 8000;
 
 const rowOf = (state: CaptureState, ctx: CallContext, upload: string): Row | null =>
   state.row(
@@ -296,6 +293,8 @@ function filingOf(ctx: CallContext, { stated, handOver, file }: WholeUpload, tak
     mediaType: stated.mediaType,
     note: null,
     parent: null,
+    place: null,
+    unprotected: false,
     member: ctx.caller,
     evidence: stated.evidence,
     weighing: { ...stated.weighing, by: ctx.caller },

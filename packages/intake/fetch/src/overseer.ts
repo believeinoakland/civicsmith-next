@@ -1,0 +1,221 @@
+// What the browser is let ask, one request at a time, as each is about to leave: where a document may be led and at what
+// pace, which parts a page may load, and what each host answered. The browser itself refuses what leads to a private
+// address, and http where a member is signed in.
+import type { Leaving, Oversight, Ruling } from "@civicsmith/fleet-browser";
+import type { Instant } from "@civicsmith/kernel-grammar";
+import type { AddressCode, AddressNotCovered, FetchRefusal, OwnHost, PublicAddress } from "../contract.ts";
+import { heldOwn, hostOf, isUnprotected, overHttps, readPublicAddress, shownAddress } from "./address.ts";
+import { ARCHIVE, type Copy, copyAt, rawCopy } from "./memento.ts";
+import { refuse } from "./outcome.ts";
+import { admit, cooling, type Held, heard, heldRefusal } from "./pace.ts";
+import type { FetchState } from "./state.ts";
+
+/** The most redirects one fetch follows. */
+export const REDIRECTS_MOST = 10;
+
+/** Where a fetch may be led: asked of each address a redirect gives that is public and none of the team's own. */
+export type Leads = (address: PublicAddress) => boolean;
+
+export type LedAstray = Extract<FetchRefusal, { readonly code: "redirect_refused" }>;
+export type Astray = AddressCode | OwnHost | AddressNotCovered | "too_many";
+
+/** Judges where a page or a redirect leads: the address, or why it is not followed. */
+// canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+export function ledTo(state: FetchState, target: string, leads: Leads): PublicAddress | Astray {
+  const read = readPublicAddress(target);
+  if (!read.ok) return read.code;
+  if (heldOwn(state, hostOf(read.value))) return "own_host";
+  return leads(read.value) ? read.value : "address_not_covered";
+}
+
+/** Whether where something leads was judged fit to follow. */
+export const isAddress = (value: PublicAddress | Astray): value is PublicAddress => /^https?:\/\//.test(value);
+
+/** What an overseer rules by. */
+export type Rules = {
+  /** What the visit is of: a document, with what it loads; or one part a page loads. */
+  readonly of: "document" | "part";
+  /** Whether the visit is of a place, whose addresses are told without their query and which goes by https alone. */
+  readonly signedIn: boolean;
+  /** Whether each address a document is led to books an admission of its own, or rides the page's. Its first request
+   *  goes on what was booked before the visit. */
+  readonly led: "admits" | "rides";
+  readonly leads: Leads;
+  /** How what is asked for over http goes, in no one's browser and of no archived page; else `null`. */
+  readonly http: {
+    /** Whether the page came over a protected connection, so that what it names and where it moves itself goes over one,
+     *  as a browser asks for it. */
+    readonly secures: boolean;
+    /** The hosts found already to offer no https. */
+    readonly open: readonly string[];
+    /** Whether the site of an http address offers https, found by asking it. */
+    readonly offers: (address: PublicAddress) => Promise<boolean>;
+  } | null;
+  /** For a page an archive served: what copy it answers each request with, `null` for one it has none of, and whether
+   *  it may lead the page to the copy of that address. */
+  readonly archive: {
+    readonly answers: (address: string) => Copy | null;
+    readonly leads: (original: string) => boolean;
+  } | null;
+  /** The address asked for. */
+  readonly asked: string;
+};
+
+const STOP: Ruling = { go: false };
+
+export class Overseer implements Oversight {
+  readonly #state: FetchState;
+  readonly #rules: Rules;
+  readonly #until = new Map<string, Instant | null>();
+  readonly #open = new Set<string>();
+  /** Where the document's own requests went, by the address each was for, where that was another. */
+  readonly #over = new Map<string, string>();
+  /** Whether each host asked about offers https. */
+  readonly #offered = new Map<string, Promise<boolean>>();
+  #moves = 0;
+  /** The address the document was last let go to. */
+  landed: string;
+  /** Why the document was not let where it was led, or its host is held. */
+  astray: LedAstray | null = null;
+  held: Held | null = null;
+
+  constructor(state: FetchState, rules: Rules) {
+    this.#state = state;
+    this.#rules = rules;
+    this.landed = rules.asked;
+  }
+
+  // canon:y0zxhv — How a fetch is admitted
+  // canon:9xhdps — Every outbound fetch to another party's server is paced per host
+  readonly rule = async (leaving: Leaving): Promise<Ruling> =>
+    leaving.for === "document" ? this.#document(leaving) : this.#part(leaving);
+
+  // canon:9y77tq — During a cool-off the instance sends that host nothing, whatever appetite is configured
+  readonly answered = (host: string, status: number, retryAfter: string | null): void => {
+    const name = hostOf(`https://${host}/`);
+    // An archive answers its copy of a refusal with that refusal's own status, and nothing more is told here to know one
+    // from the other. Too many requests is what it says for itself.
+    if (name === ARCHIVE.name && status >= 400 && status !== 429) return;
+    this.#until.set(name, heard(this.#state, name, status, retryAfter));
+  };
+
+  /** Until when a host is left alone after what it answered, `null` where it refused nothing. */
+  untilOf(host: string): Instant | null {
+    return this.#until.get(host) ?? null;
+  }
+
+  /** Whether the document was led anywhere. */
+  get moved(): boolean {
+    return this.#moves > 1;
+  }
+
+  /** Whether an address was let go over a connection that is not protected. */
+  wentOpen(address: string): boolean {
+    return this.#open.has(address);
+  }
+
+  /** Where the document's request for an address went: over https, for some that were given over http. */
+  wentTo(address: string): string {
+    return this.#over.get(address) ?? address;
+  }
+
+  /** The refusal that stands behind a request of the document's stopped here. */
+  refusal(): FetchRefusal | null {
+    return this.astray ?? (this.held === null ? null : heldRefusal(this.held));
+  }
+
+  #goes(address: string, to: string | null): Ruling {
+    if (isUnprotected(to ?? address)) this.#open.add(address);
+    return { go: true, to };
+  }
+
+  async #document({ address, by }: Leaving): Promise<Ruling> {
+    const { archive, led } = this.#rules;
+    const begins = this.#moves++ === 0;
+    if (!begins) {
+      const why = this.#moves > REDIRECTS_MOST + 1 ? "too_many" : this.#astrayAt(address);
+      if (why !== null) {
+        this.astray ??= refuse("redirect_refused", {
+          target: shownAddress(copyAt(address)?.original ?? address, this.#rules.signedIn),
+          why,
+        });
+        return STOP;
+      }
+      this.landed = copyAt(address)?.original ?? address;
+    }
+    if (archive !== null) return this.#fromArchive(address, true);
+    const to = await this.#secured(address, by !== "page");
+    const host = hostOf(address);
+    const held = !begins && led === "admits" ? await admit(this.#state, host) : cooling(this.#state, host);
+    if (held !== null) {
+      this.held = held;
+      return STOP;
+    }
+    if (to !== null) this.#over.set(address, to);
+    return this.#goes(address, to);
+  }
+
+  /** The https address an http one is asked at in its place, or `null` for one that goes as it is: where its site was
+   *  found to offer no https, and the page is not one that came over it and names the address itself. `isLed` says that
+   *  a source or the caller gave the address, and not the page. */
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  async #secured(given: string, isLed: boolean): Promise<string | null> {
+    const { http } = this.#rules;
+    if (http === null || !isUnprotected(given)) return null;
+    const address = given as PublicAddress;
+    const isOpen = http.open.includes(hostOf(address));
+    const goesOpen = http.secures ? isLed && isOpen : isOpen || !(await this.#offers(address));
+    return goesOpen ? null : overHttps(address);
+  }
+
+  /** Whether a site offers https, asked once for each host however many requests wait to know. */
+  #offers(address: PublicAddress): Promise<boolean> {
+    const host = hostOf(address);
+    const asked = this.#offered.get(host) ?? this.#rules.http?.offers(address) ?? Promise.resolve(true);
+    this.#offered.set(host, asked);
+    return asked;
+  }
+
+  #astrayAt(address: string): Astray | null {
+    const { archive, leads } = this.#rules;
+    if (archive !== null) return archive.leads(copyAt(address)?.original ?? address) ? null : "address_not_covered";
+    const led = ledTo(this.#state, address, leads);
+    return isAddress(led) ? null : led;
+  }
+
+  async #part({ address, by }: Leaving): Promise<Ruling> {
+    if (this.#rules.archive !== null) return this.#fromArchive(address, false);
+    const led = ledTo(this.#state, address, () => true);
+    // The one part a visit is of is told of as a document is.
+    const own = this.#rules.of === "part" && (by === "asked" || by === "redirect");
+    if (own) this.#moves++;
+    if (!isAddress(led)) {
+      if (own)
+        this.astray ??= refuse("redirect_refused", { target: shownAddress(address, this.#rules.signedIn), why: led });
+      return STOP;
+    }
+    const to = await this.#secured(address, false);
+    const held = cooling(this.#state, hostOf(led));
+    if (held !== null) {
+      if (own) this.held ??= held;
+      return STOP;
+    }
+    if (own) this.landed = address;
+    return this.#goes(address, to);
+  }
+
+  /** Has a request of an archived page answered by that archive's copy nearest the page's own instant. */
+  // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
+  #fromArchive(address: string, document: boolean): Ruling {
+    const held = cooling(this.#state, ARCHIVE.name);
+    if (held !== null) {
+      if (document) this.held = held;
+      return STOP;
+    }
+    const copy = this.#rules.archive?.answers(address) ?? null;
+    if (copy === null) return STOP;
+    const url = rawCopy(copy);
+    return { go: true, to: url === address ? null : url };
+  }
+}

@@ -1,7 +1,7 @@
 // What members do with a held document: weigh it, set it aside, vouch for it, retire it, say where it is from, match it
 // with a posted copy, account for its capture, and open to the team what was limited.
 import { captureAccountStatement, NS_RATIFY, verifySshsig } from "@civicsmith/found-signatures";
-import { armAttestations } from "@civicsmith/intake-fetch";
+import { armAttestations, type SourcePlace } from "@civicsmith/intake-fetch";
 import { keyStanding, type SigningKey } from "@civicsmith/kernel-credentials";
 import type { Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ItemOutcome } from "@civicsmith/kernel-ops";
@@ -50,7 +50,18 @@ import { filedOutcome } from "./outcomes.ts";
 import { lacks, type PartServedAs } from "./parts.ts";
 import { documentRow, limitedTo, mustBePresent, seenId, seenRow, sees, seesQuestion, useOf } from "./sight.ts";
 import { add, CaptureState, digestOver, idOf, nextTurn, noteChanged, runIn } from "./state.ts";
-import { ACCOUNT, ARRIVAL, ASIDE, ASKED_FOR, DOCUMENT, JUDGED, MATCHED, ORIGIN, PART } from "./tables.ts";
+import {
+  ACCOUNT,
+  ARRIVAL,
+  ARRIVAL_PLACE,
+  ASIDE,
+  ASKED_FOR,
+  DOCUMENT,
+  JUDGED,
+  MATCHED,
+  ORIGIN,
+  PART,
+} from "./tables.ts";
 import { judgeTaken } from "./take.ts";
 import { jsonOrNull, oneSentence, pageOf, textOrNull } from "./values.ts";
 
@@ -497,6 +508,9 @@ export async function filePart(
   const archived = arrival.served_by === "archive";
   const came = jsonOrNull<PartServedAs>(row.served);
   const at = String(arrival.at) as Instant;
+  const signedInAt = state.row(
+    sql`SELECT site, whose FROM ${ARRIVAL_PLACE} WHERE document = ${page} AND turn = ${Number(arrival.turn)}`,
+  ) as SourcePlace | null;
   const filedNow = state.commit(ctx.caller, (tx) => {
     // The page may have been removed while its part was read.
     if (documentRow(state, page) === null) return refuse("document_unknown");
@@ -525,6 +539,8 @@ export async function filePart(
       came: "with_page",
       parent: { document: idOf<"INFO">(page), made: "page", at, limits: true },
       signedIn: arrival.signed_in === null ? null : Number(arrival.signed_in) === 1,
+      place: signedInAt,
+      unprotected: Number(arrival.unprotected) === 1,
       member: ctx.caller,
       evidence: "document",
       letter: { letter: String(arrival.letter) as "B" | "C", by: null, rests: "page" },
