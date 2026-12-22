@@ -111,7 +111,7 @@ import type { TeamText } from "@civicsmith/slice-find";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { Importing } from "@civicsmith/slice-import";
 import type { Inquiries, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
-import type { DemandKindReader, OpenedReader } from "@civicsmith/slice-projects";
+import type { DemandKindReader, OpenedReader, StakeUnread } from "@civicsmith/slice-projects";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
@@ -815,6 +815,7 @@ export type ApproveRefused =
   | BreachUngrounded
   | BlankOpen
   | AnswerDayMissing
+  | StakeUnread
   | TextSent;
 /** Takes a text, and answers every code by which approving its latest version would be refused now, with the sentences
  *  each is about. */
@@ -831,9 +832,10 @@ export declare const beforeApproving: Op<
   "look"
 >;
 /** Takes a text, how it read and how the caller is credited, and approves its latest version as the member who will
- *  send it: the check is made again on the words as they stand, and what is approved is stamped. It waits for no other
- *  member, and sends nothing; each member who sends the text approves it. A sentence the record does not support, and
- *  is not said to be contradicted by, is pointed out and stops nothing. Rung: reversible. */
+ *  send it: the check is made again on the words as they stand, and what is approved is stamped, which waits while the
+ *  stake in the matter can't be read. It waits for no other member, and sends nothing; each member who sends the text
+ *  approves it. A sentence the record does not support, and is not said to be contradicted by, is pointed out and stops
+ *  nothing. Rung: reversible. */
 // canon:vfprv3 — Each filing and communication is approved by the member who sends it, apart from recording the sending
 // canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
@@ -912,6 +914,7 @@ export declare const holdNotice: Op<
   | HoldOver
   | LanguageMalformed
   | TextMalformed
+  | StakeUnread
   | CreditNotYours,
   "look"
 >;
@@ -1121,7 +1124,7 @@ export type PacketWithheld = "packet_withheld";
 export declare const exportPacket: Op<
   { readonly packet: string; readonly version: number; readonly credit: Credit; readonly told: Leaves },
   { readonly text: string; readonly stamp: InBandStamp },
-  ArgumentsMalformed | NotASession | PositionCode | PacketUnknown | PacketWithheld | CreditNotYours,
+  ArgumentsMalformed | NotASession | PositionCode | PacketUnknown | PacketWithheld | StakeUnread | CreditNotYours,
   "look"
 >;
 
