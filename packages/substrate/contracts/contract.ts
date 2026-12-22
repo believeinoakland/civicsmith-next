@@ -554,12 +554,23 @@ export type DebtServiceRow = {
   readonly facts: readonly Id<string>[];
 };
 
+/** A debt instrument's debt-service schedule: its rows in date order, and, apart from them, each money fact of kind debt
+ *  the call may see that no known date places in one, with why: it concerns no dated event the call may see
+ *  (`no_dated_event`), or the event that dates it is put off and its new day not known (`event_put_off`,
+ *  `substrate/time`'s `Event.putOff`). Its amount is still owed, and is in no row's sum. */
+// canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+export type DebtService = {
+  readonly rows: readonly DebtServiceRow[];
+  readonly undated: readonly { readonly fact: Id<string>; readonly why: "no_dated_event" | "event_put_off" }[];
+};
+
 /** The read of money facts over a contract, which `substrate/money` offers: committed and paid; and, for a debt
- *  instrument, the debt-service schedule in date order. Each reads with the call's sight, and refuses with money's
+ *  instrument, its debt-service schedule. Each reads with the call's sight, and refuses with money's
  *  own codes. */
 export type ContractMoneyReader = {
   readonly money: (ctx: CallContext, contract: EntityId) => Outcome<ContractMoney, ForeignCode>;
-  readonly debtService: (ctx: CallContext, contract: EntityId) => Outcome<readonly DebtServiceRow[], ForeignCode>;
+  readonly debtService: (ctx: CallContext, contract: EntityId) => Outcome<DebtService, ForeignCode>;
 };
 
 /** A money reader is already registered, or contracts has served its first call. */
@@ -589,12 +600,11 @@ export const contractValue: Op<
 > = contractValueImpl;
 
 /** Takes a debt instrument, and answers its debt-service schedule, read over money facts of kind debt through the
- *  registered reader; it is not held as a record of its own. An amount with no known date due (its fact concerns no
- *  dated event, or its event is put off and its new day not known) has no row, and the answer does not say so. */
+ *  registered reader; it is not held as a record of its own. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 export const debtService: Op<
   { readonly contract: string },
-  readonly DebtServiceRow[],
+  DebtService,
   ArgumentsMalformed | NotAContract | RecordAbsent | NotADebtInstrument | MoneyUnread | ForeignCode,
   "look"
 > = debtServiceImpl;

@@ -33,7 +33,7 @@ Run once when finished, all passing: norms 181, money 126, organisations 119, po
 
 ## Decisions (technical)
 
-1. **A payment put off has no row in a debt schedule,** as one with no dated event has none. *Tradeoff:* the schedule doesn't say that an amount is missing; the other course is a row with no date, a wider change to `substrate/contracts`.
+1. **A payment put off has no row in a debt schedule,** as one with no dated event has none. The schedule did not say so; at the landing it does (see Landing).
 2. **`forcesOf` is an item of its own,** not a field of `normOf`. *Tradeoff:* one more item, against every read of a norm paying for its forces.
 3. **An event that was *canceled* still dates what rests on it,** as norms reads it. `s-sub-leaks` asks that question (its report, Questions, 1); whatever is decided there applies to the four packages above, each in one place: `eventDay` (judgments), `whenOf` (organisations), `dateOf` (money), `freezeUsesRun` (analysis).
 
@@ -376,3 +376,38 @@ No question for Bob, and none for the canon.
 **Seen, not changed.** Each end of a check reads at most 500 facts of a person, whether lines, events or money, and doesn't say when it was cut. So a member with over 500 events is checked over the earliest 500. This is older than the change, and wants one answer for all three kinds.
 
 **Tests.** Run once each after the change, all passing: money 127, obligations 118, norms 182, policies 57, judgments 57, organisations 123 (after two failing runs, which found V4's third cause). contracts changed in a comment only, so it was only type-checked. The new cases were not run against the old source: the verifier's probes show V1 to V4 failing there.
+
+## Landing
+
+`origin/main` merged in, with `claude/s-sub-leaks` finished on it. Both branches had mended judgments' and organisations' reading of an event put off, the same way: one copy of each is kept, and main's test of the stay stands for V12's, since it covers that case and a treatment's start. The whole tree type-checks (87 of 87).
+
+**Changed here: a debt that no known date places is no longer left out in silence.** V6 had only written the gap into the contract, and `zxxqde` settles it: undetermined "is counted apart". Nothing outside these two packages reads the schedule.
+
+| Item | Change | Used by |
+|---|---|---|
+| contracts `DebtService` | new: `rows`, and `undated`, each fact with why (`no_dated_event`, `event_put_off`) | money |
+| contracts `debtService`, `ContractMoneyReader` | answer a `DebtService`, not a bare list of rows | money (`ContractMoneyReader`) |
+| money `contractMoneyReader` | fills it | none |
+
+**Nineteen more notices,** raised by the merge of `claude/s-sub-leaks`. Read; none changes anything here.
+
+| Item | Packages | Why |
+|---|---|---|
+| time `TIME_PACKAGE` | money, organisations, norms, law, policies, standards, judgments, obligations, analysis | a word |
+| norms `binds` | policies, standards, judgments, obligations, analysis | an adopting event put off gives the answer "undetermined", which each already passes on; policies and judgments ask it in tests alone |
+| norms `AdoptionHeld` | standards | a start of `null` already reads `start_undetermined` |
+| organisations `Line` | obligations | reads a line's ends, never its bounds |
+| time `AttestationId` | obligations | held and compared as text, never parsed |
+| contracts `CONTRACT_BUNDLE` | obligations, analysis | words |
+
+`n2eb9m914`, `n15ahxjhc` and `n50npqtb2` were closed with `claude/s-sub-leaks` (pull request 208). The other 284 rows and these 19 are closed with this one. None is left.
+
+**Tests.** Both branches changed judgments, money, norms, obligations and organisations, and the change above touches contracts and money: those six were run once each. All pass: contracts 77, money 127, norms 184, organisations 125, obligations 119, judgments 57. `ties` and `time` now equal main's, and nothing else was run.
+
+**Left open:** each end of an interest check reads at most 500 facts of a person and doesn't say when it was cut ("Seen, not changed" under Fixes). And whether an event that was *canceled* still dates a norm, a post or an amount: `s-sub-leaks`' first question, for the coordinator.
+
+No question is Bob's, so there is no `FOR-BOB-notices-substrate.md`.
+
+## For harvest map §6
+
+**The open notices of the substrate** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243, in the order of item 354; `../engineering/slices/below/notices-substrate-port.md`). (a) *A member who is away reads as the member they are:* a norm's text kept inside the team, their own ties and a policy's discretion are read for them; they still write nothing. *Tradeoff:* none seen beyond one more item, norms' `forcesOf`. (b) *An amount is dated by the first dated event its fact names, and by no other while that one is put off* (`0sqc31`, `w1n2k5`). *Tradeoff:* a debt can go undated though another of its events has a day. (c) *A debt no known date places is answered beside the schedule's rows, with why, never left out* (`zxxqde`). *Tradeoff:* the schedule's answer has two parts, against a debt nobody would see was missing. (d) *A duty matched to an event put off, or paid by a fact such an event dates, is undetermined until the new day is known,* and that change is shown only to those who may see the attestations behind it. *Tradeoff:* a duty that read as met turns undetermined. (e) *A use of power put off is placed nowhere, and is answered whatever days are asked.* *Tradeoff:* a narrow window also shows acts that may lie outside it. (f) *An event's counterparties, in an interest check, are the others who take part in it or whom it concerns.* *Tradeoff:* a busy meeting raises more false alarms, which the check's measured gate shows. (g) *A check that starts from an event or money looks at every registered person.* *Tradeoff:* a longer pass in a large registry, still within its budget at each firing. No canon change.
