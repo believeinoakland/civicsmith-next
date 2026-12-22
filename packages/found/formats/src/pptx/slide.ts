@@ -1,12 +1,13 @@
 // One slide's markup, and that of the parts written like one: speaker notes, masters and layouts.
 
-import type { PartName } from "@civicsmith/found-formats-container";
+import type { PartName, Relationship } from "@civicsmith/found-formats-container";
+import type { Extent } from "@civicsmith/found-passages";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
 import { Gathered } from "../office/parts.ts";
 import { type Attributes, oneBranch, type PartReader } from "../office/scan.ts";
 import type { OfficeFile } from "../reader.ts";
-import { isVisible, unread } from "../units.ts";
-import { type Deck, isFalse, type Slide, scanAt, shapePlace } from "./deck.ts";
+import { isVisible } from "../units.ts";
+import { isFalse, isTrue, type Slide, scanAt } from "./deck.ts";
 
 // The elements that are shapes. Every one takes the next number of its slide as it opens, a group before its members,
 // so a shape's number means one thing in every reference to the slide.
@@ -27,8 +28,11 @@ class Paragraphs {
 
 /** Reads DrawingML paragraphs, handing each over as it ends. */
 export class ParagraphReader {
+  /** Whether any words met are the author's own: a field's (a slide's number, the date) are the program's. */
+  worded = false;
   private line: string | null = null;
   private inText = false;
+  private inField = false;
   private readonly gathered: Gathered;
   private readonly ended: (line: string) => void;
   constructor(gathered: Gathered, ended: (line: string) => void) {
@@ -40,11 +44,13 @@ export class ParagraphReader {
       this.gathered.object();
       this.end();
       if (!empty) this.line = "";
-    } else if (name === "t") this.inText = !empty;
+    } else if (name === "fld") this.inField = !empty;
+    else if (name === "t") this.inText = !empty;
     else if (name === "br") this.put("\n");
   }
   close(name: string): void {
     if (name === "t") this.inText = false;
+    else if (name === "fld") this.inField = false;
     else if (name === "p") this.end();
   }
   text(text: string): void {
@@ -54,141 +60,136 @@ export class ParagraphReader {
     if (this.line === null) return;
     this.line += text;
     this.gathered.text(text.length);
+    if (!this.worded && !this.inField) this.worded = isVisible(text);
   }
   /** Ends the paragraph in hand: one the part breaks off in is read as far as it goes. */
   end(): void {
     if (this.line !== null) this.ended(this.line);
     this.line = null;
     this.inText = false;
+    this.inField = false;
   }
 }
 
-/** The text of a part written like a slide, whole and in its own order. */
-export async function readWholeText(
-  file: OfficeFile,
-  part: PartName,
-  at: Slide | null,
-  into: Unread[],
-  gathered: Gathered,
-): Promise<{ readonly ok: true; readonly text: string } | DocumentRefusal> {
-  const all = new Paragraphs();
-  const paragraphs = new ParagraphReader(gathered, (line) => all.add(line));
-  const reader = oneBranch({
-    open: (name, _attrs, empty) => paragraphs.open(name, empty),
-    close: (name) => paragraphs.close(name),
-    text: (text) => paragraphs.text(text),
-  });
-  const scan = await scanAt(file, part, reader, at?.place ?? null, into, gathered);
-  if (typeof scan !== "boolean") return scan;
-  paragraphs.end();
-  return { ok: true, text: scan ? all.text : "" };
+/** A link as markup makes it: the relationship it names, and the shape it is made at. */
+export type LinkMade = { readonly id: string; readonly shape: number | null };
+
+/** Gathers the links a part's markup makes. */
+export class LinksMade {
+  readonly made: LinkMade[] = [];
+  private readonly gathered: Gathered;
+  constructor(gathered: Gathered) {
+    this.gathered = gathered;
+  }
+  open(name: string, attrs: Attributes, shape: number | null): void {
+    if (!LINKS.has(name)) return;
+    // A link with an empty relationship is an action of the show, such as its next slide, and names no address.
+    const id = attrs.prefixed("id");
+    if (id === null || id === "") return;
+    this.gathered.object();
+    this.made.push({ id, shape });
+  }
 }
 
-/** A slide's text: that outside its text boxes, and each box's that shows anything, by its shape; and whether the slide
- * says that it is not shown. */
-export type SlideText = {
-  readonly notShown: boolean;
-  readonly body: string;
-  readonly boxes: readonly { readonly shape: number; readonly text: string }[];
-};
+type Shape = { readonly n: number; hidden: boolean; box: boolean };
 
-/** Reads a slide's text; null, with why among `into`, for a slide that could not be read. */
-export async function readSlideText(
-  file: OfficeFile,
-  slide: Slide,
-  into: Unread[],
-): Promise<{ readonly ok: true; readonly slide: SlideText | null } | DocumentRefusal> {
-  const gathered = new Gathered();
-  const shapes = new ShapeCount();
-  const body = new Paragraphs();
-  const boxes = new Map<number, Paragraphs>();
-  // A picture at no shape is the slide's own background.
-  const pictures = new Set<number | null>();
-  let notShown = false;
-  const paragraphs = new ParagraphReader(gathered, (line) => {
-    const shape = shapes.innermost;
-    ((shape === null ? undefined : boxes.get(shape)) ?? body).add(line);
-  });
-  const reader = oneBranch({
-    open(name, attrs, empty) {
-      const shape = shapes.open(name, empty);
-      paragraphs.open(name, empty);
-      if (name === "sld") notShown = isFalse(attrs.get("show"));
-      else if (name === "tc") gathered.object();
-      else if (name === "cNvSpPr" && shape !== null) {
-        const box = attrs.get("txBox");
-        if ((box === "1" || box === "true") && !boxes.has(shape)) {
-          gathered.object();
-          boxes.set(shape, new Paragraphs());
-        }
-      } else if ((name === "pic" || name === "blip") && !pictures.has(shape)) {
-        gathered.object();
-        pictures.add(shape);
-      }
-    },
-    close(name) {
-      paragraphs.close(name);
-      shapes.close(name);
-    },
-    text: (text) => paragraphs.text(text),
-  });
-  const scan = await scanAt(file, slide.part, reader, slide.place, into, gathered);
-  if (typeof scan !== "boolean") return scan;
-  if (!scan) return { ok: true, slide: null };
-  paragraphs.end();
-  const read = {
-    notShown,
-    body: body.text,
-    boxes: Array.from(boxes, ([shape, text]) => ({ shape, text: text.text })).filter((b) => isVisible(b.text)),
-  };
-  if (!isVisible(read.body) && read.boxes.length === 0)
-    for (const shape of pictures)
-      into.push(unread("picture-unread", { part: slide.part, at: shapePlace(slide, shape) }));
-  return { ok: true, slide: read };
-}
-
-/** Counts a slide's shapes as they open, and tells the innermost one the scan stands in. */
-class ShapeCount {
+/** Counts a part's shapes as they open, and holds those the scan stands in. */
+class Shapes {
   count = 0;
-  private readonly standing: number[] = [];
-  /** The shape an element is, or else stands in; null at the slide's own level. */
+  private readonly standing: Shape[] = [];
+  private readonly gathered: Gathered;
+  constructor(gathered: Gathered) {
+    this.gathered = gathered;
+  }
+  /** The number of the shape an element is, or else stands in; null at the part's own level. */
   open(name: string, empty: boolean): number | null {
-    if (!SHAPES.has(name)) return this.innermost;
-    const shape = this.count++;
-    if (!empty) this.standing.push(shape);
-    return shape;
+    if (!SHAPES.has(name)) return this.innermost?.n ?? null;
+    const n = this.count++;
+    if (!empty) {
+      this.gathered.object();
+      // What a hidden group holds is hidden with it.
+      this.standing.push({ n, hidden: this.innermost?.hidden ?? false, box: false });
+    }
+    return n;
   }
   close(name: string): void {
     if (SHAPES.has(name)) this.standing.pop();
   }
-  get innermost(): number | null {
+  get innermost(): Shape | null {
     return this.standing.at(-1) ?? null;
   }
 }
 
-/** What a slide's markup holds beside its text: whether it says it is not shown; its shapes, `null` where some of the
- * markup was not read; the links made on it, by relationship; and the shape each relationship is first used at. */
-export type SlideUses = {
+/** Words of a slide that are not in its own text: a text box's, or a hidden shape's. */
+export type ApartText = {
+  readonly shape: number;
+  readonly box: boolean;
+  readonly hidden: boolean;
+  readonly text: string;
+};
+
+/** What a part drawn like a slide holds. */
+export type Drawn = {
+  /** Whether a slide says that it is not shown. */
   readonly notShown: boolean;
+  /** Its text, without what stands apart. */
+  readonly text: string;
+  readonly apart: readonly ApartText[];
+  /** The pictures of a part with no words but a field's, each at its shape; one at no shape is the background. */
+  readonly pictures: readonly (number | null)[];
+  /** How many shapes it holds; `null` where some of the markup was not read. */
   readonly shapes: number | null;
-  readonly links: readonly { readonly id: string; readonly shape: number | null }[];
+  /** The shapes it says are hidden. */
+  readonly hidden: readonly number[];
+  readonly links: readonly LinkMade[];
+  /** The shape each relationship asked for is first used at. */
   readonly at: ReadonlyMap<string, number | null>;
 };
 
-/** Reads what a slide holds beside its text; null, with why among `into`, for a slide that could not be read. */
-export async function readSlideUses(
+/** How a part is to be read: the place what is not read is stated at; whether text boxes and hidden shapes stand apart
+ * from the rest, or the text is whole in its own order; and the relationships whose first use is sought. */
+export type Drawing = {
+  readonly at: Extent | null;
+  readonly apart: boolean;
+  readonly uses?: readonly Relationship[];
+};
+
+/** Reads a part drawn like a slide; null, with why among `into`, for one that could not be read. Every reading of a
+ * part counts the same things, so a deck's text and its structure are refused alike. */
+export async function readDrawn(
   file: OfficeFile,
-  deck: Deck,
-  slide: Slide,
+  part: PartName,
+  drawing: Drawing,
   into: Unread[],
-  gathered: Gathered,
-): Promise<{ readonly ok: true; readonly slide: SlideUses | null } | DocumentRefusal> {
-  const ids = new Set((deck.byPart.get(slide.part) ?? []).map((r) => r.id));
-  const shapes = new ShapeCount();
-  const links: { id: string; shape: number | null }[] = [];
+): Promise<{ readonly ok: true; readonly drawn: Drawn | null } | DocumentRefusal> {
+  const gathered = new Gathered();
+  const shapes = new Shapes(gathered);
+  const links = new LinksMade(gathered);
+  const own = new Paragraphs();
+  const apart = new Map<number, Pick<ApartText, "box" | "hidden"> & { readonly text: Paragraphs }>();
+  const pictures = new Set<number | null>();
+  const hidden: number[] = [];
+  const ids = new Set((drawing.uses ?? []).map((r) => r.id));
   const at = new Map<string, number | null>();
+  let root = true;
   let notShown = false;
+  const paragraphs = new ParagraphReader(gathered, (line) => {
+    const shape = shapes.innermost;
+    if (line === "") return;
+    if (!drawing.apart || shape === null || !(shape.box || shape.hidden)) {
+      own.add(line);
+      return;
+    }
+    let of = apart.get(shape.n);
+    if (of === undefined) {
+      gathered.object();
+      of = { box: shape.box, hidden: shape.hidden, text: new Paragraphs() };
+      apart.set(shape.n, of);
+    }
+    of.text.add(line);
+  });
   const use = (attrs: Attributes, shape: number | null): void => {
+    if (ids.size === 0) return;
     for (const { name, value } of attrs.all())
       if (name.includes(":") && ids.has(value) && !at.has(value)) at.set(value, shape);
   };
@@ -196,36 +197,90 @@ export async function readSlideUses(
   const branch = oneBranch({
     open(name, attrs, empty) {
       told = true;
+      // A paragraph is the shape's it stands in, so one that damaged markup leaves open ends with the shape.
+      if (SHAPES.has(name)) paragraphs.end();
       const shape = shapes.open(name, empty);
+      paragraphs.open(name, empty);
+      links.open(name, attrs, shape);
       use(attrs, shape);
-      if (name === "sld") notShown = isFalse(attrs.get("show"));
-      else if (LINKS.has(name)) {
-        // A link with an empty relationship is an action of the show, such as its next slide, and names no address.
-        const id = attrs.prefixed("id");
-        if (id === null || id === "") return;
+      if (root) notShown = saysNotShown(name, attrs);
+      root = false;
+      const standing = shapes.innermost;
+      if (name === "tc" || name === "AlternateContent") gathered.object();
+      else if (name === "cNvPr" && standing !== null && isTrue(attrs.get("hidden"))) {
         gathered.object();
-        links.push({ id, shape });
+        standing.hidden = true;
+        hidden.push(standing.n);
+      } else if (name === "cNvSpPr" && standing !== null && isTrue(attrs.get("txBox"))) standing.box = true;
+      else if ((name === "pic" || name === "blip") && !pictures.has(shape)) {
+        gathered.object();
+        pictures.add(shape);
       }
     },
-    close: (name) => shapes.close(name),
-    text() {},
+    close(name) {
+      if (SHAPES.has(name)) paragraphs.end();
+      paragraphs.close(name);
+      shapes.close(name);
+    },
+    text: (text) => paragraphs.text(text),
   });
   const reader: PartReader = {
     open(name, attrs, empty) {
       told = false;
       branch.open(name, attrs, empty);
       // What only a branch not read uses still hangs on the shape that holds the branches.
-      if (!told) use(attrs, shapes.innermost);
+      if (!told) use(attrs, shapes.innermost?.n ?? null);
     },
     close: (name) => branch.close(name),
     text: (text) => branch.text(text),
   };
   const found: Unread[] = [];
-  const scan = await scanAt(file, slide.part, reader, slide.place, found, gathered);
+  const scan = await scanAt(file, part, reader, drawing.at, found, gathered);
   if (typeof scan !== "boolean") return scan;
   into.push(...found);
-  if (!scan) return { ok: true, slide: null };
-  // A count short of the slide's would call a shape it does hold no part of it.
-  const shapeCount = found.length === 0 ? shapes.count : null;
-  return { ok: true, slide: { notShown, shapes: shapeCount, links, at } };
+  if (!scan) return { ok: true, drawn: null };
+  paragraphs.end();
+  const texts = Array.from(apart, ([shape, t]) => ({ shape, box: t.box, hidden: t.hidden, text: t.text.text }));
+  return {
+    ok: true,
+    drawn: {
+      notShown,
+      text: own.text,
+      apart: texts.filter((t) => isVisible(t.text)),
+      pictures: paragraphs.worded ? [] : [...pictures],
+      // A count short of the slide's would call a shape it does hold no part of it.
+      shapes: found.length === 0 ? shapes.count : null,
+      hidden,
+      links: links.made,
+      at,
+    },
+  };
+}
+
+const saysNotShown = (root: string, attrs: Attributes): boolean => root === "sld" && isFalse(attrs.get("show"));
+
+// Ends a scan that has met what it was made for.
+class Met extends Error {}
+
+/** Whether a slide is not shown, by the deck or by its own root element, the one thing read of it. A slide that cannot
+ * be opened says nothing of it. */
+export async function isNotShown(file: OfficeFile, slide: Slide): Promise<boolean | DocumentRefusal> {
+  if (slide.unshown) return true;
+  let notShown = false;
+  const reader: PartReader = {
+    open(name, attrs) {
+      notShown = saysNotShown(name, attrs);
+      throw new Met();
+    },
+    close() {},
+    text() {},
+  };
+  try {
+    const scan = await scanAt(file, slide.part, reader, null, [], new Gathered());
+    if (typeof scan !== "boolean") return scan;
+  } catch (e) {
+    // A root the part's last characters open is met outside the reading, which would else answer for it.
+    if (!(e instanceof Met)) throw e;
+  }
+  return notShown;
 }

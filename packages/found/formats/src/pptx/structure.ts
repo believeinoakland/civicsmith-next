@@ -1,8 +1,9 @@
 // What a deck holds beside its text: its slides and their shapes, its images, its links, what it states of itself, its
 // envelope and what of it can act.
 
-import { containerImages, type PartName } from "@civicsmith/found-formats-container";
+import { containerImages, type PartName, type Relationship } from "@civicsmith/found-formats-container";
 import type { Extent } from "@civicsmith/found-passages";
+import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
   DocumentLink,
   DocumentProperties,
@@ -13,162 +14,238 @@ import type {
 } from "../../contract.ts";
 import { activeParts } from "../office/active.ts";
 import { embeddedLinks, outsideLink } from "../office/links.ts";
-import { Gathered, linksUnread, partNames } from "../office/parts.ts";
+import { linksUnread, partNames } from "../office/parts.ts";
 import type { OfficeFile } from "../reader.ts";
 import { IMAGE_TYPES } from "../registry.ts";
 import { sourceUnreadable } from "../source.ts";
-import { isVisible } from "../units.ts";
+import { isVisible, unread } from "../units.ts";
 import { readAuthors, readComments } from "./comments.ts";
-import { type Deck, kindOf, onlySlide, type Slide, shapePlace } from "./deck.ts";
+import { type Deck, kindOf, onlySlide, type SidePart, type Slide, shapePlace } from "./deck.ts";
 import { anchorOf, commentPlace, masterPlace, notesPlace } from "./side.ts";
-import { readSlideUses, readWholeText, type SlideUses } from "./slide.ts";
+import { isNotShown, type LinkMade, readDrawn } from "./slide.ts";
 
 /** What the file states of itself, as the opening read it, and why it could not where it could not. */
 export type Stated = { readonly properties: DocumentProperties | null; readonly unread: Unread | null };
 
-type Uses = ReadonlyMap<Slide, SlideUses>;
+// The most links, and the most items of the envelope, kept of one deck.
+const KEPT = readBounds.office.retained_objects.standard;
 
-/** The links made on slides, in the deck's order, then those of its other parts. A link used at several shapes is one
- * link at each; an address no shape uses is still the slide's. */
-// canon:2c79mb — Every link is put in one of four partitions
-function linksOf(deck: Deck, uses: Uses, gathered: Gathered): DocumentLink[] {
-  const links: DocumentLink[] = [];
-  const add = (link: DocumentLink): void => {
-    gathered.object();
-    links.push(link);
-  };
-  const places = new Map<string, Extent>(deck.slides.map((s) => [s.part, s.place]));
-  const slides = new Set<string>(places.keys());
-  for (const side of deck.notes) places.set(side.part, notesPlace(side));
-  for (const part of deck.masters) places.set(part, masterPlace(part));
-  for (const side of deck.comments) {
-    const slide = onlySlide(side);
-    if (slide !== null) places.set(side.part, slide.place);
+type Refused = DocumentRefusal | null;
+
+const nothing = { author: null, date: null, initials: null } as const;
+
+/** Reads the parts of a deck that hold what is beside its text: the links made in each, and the envelope. Each part is
+ * held to the limits by itself, as the deck's units are, so the two are refused alike; what is kept of all of them
+ * together is counted, and a part whose links or items would go over is stated in their place. */
+class Beside {
+  readonly unread: Unread[] = [];
+  readonly envelope: EnvelopeRead[] = [];
+  /** The shapes of each slide, by its number, where they were counted. */
+  readonly shapes = new Map<number, number>();
+  private readonly links = new Map<string, readonly LinkMade[]>();
+  private linksKept = 0;
+  private readonly at = new Map<Slide, ReadonlyMap<string, number | null>>();
+  private readonly file: OfficeFile;
+  private readonly deck: Deck;
+  constructor(file: OfficeFile, deck: Deck) {
+    this.file = file;
+    this.deck = deck;
   }
-  for (const [part, { slide, id }] of deck.owners) places.set(part, shapePlace(slide, shapeAt(uses, slide, id)));
 
-  for (const slide of deck.slides) {
-    const relationships = deck.byPart.get(slide.part) ?? [];
-    const byId = new Map(relationships.map((r) => [r.id, r]));
-    const read = uses.get(slide);
-    const linked = new Set<string>();
-    for (const { id, shape } of read?.links ?? []) {
-      if (gathered.refusal !== null) return links;
-      const from = shapePlace(slide, shape);
-      const r = byId.get(id);
-      if (r === undefined) {
-        // Where the slide's relationships were not read, that is what is stated, and not that this one is missing.
-        if (!deck.unrelated.has(slide.part)) add({ partition: "undetermined", why: "target-absent", target: id, from });
-        continue;
-      }
-      linked.add(id);
-      if (r.external) {
-        add(outsideLink(r.target, from));
-        continue;
-      }
-      const target = deck.targetOf(slide.part, r);
-      if (target !== null && (slides.has(target) || kindOf(r) !== "slide"))
-        add({ partition: "anchor", name: r.target, to: places.get(target) ?? null, from });
-      else {
-        const why = kindOf(r) === "slide" ? "place-absent" : "target-absent";
-        add({ partition: "undetermined", why, target: r.target, from });
-      }
+  private keepLinks(part: string, at: Extent | null, made: readonly LinkMade[]): void {
+    if (made.length === 0) return;
+    if (this.linksKept + made.length > KEPT) {
+      this.unread.push(unread("links-unread", { part, at, detail: "over-limit" }));
+      return;
     }
-    for (const r of relationships)
-      if (r.external && !(r.id !== null && linked.has(r.id)))
-        add(outsideLink(r.target, shapePlace(slide, shapeAt(uses, slide, r.id))));
+    this.linksKept += made.length;
+    this.links.set(part, made);
   }
-  for (const [from, list] of deck.byPart) {
-    if (slides.has(from)) continue;
-    for (const r of list) if (r.external) add(outsideLink(r.target, places.get(from) ?? null));
+
+  private keepItems(part: string, at: Extent | null, items: readonly EnvelopeRead[]): void {
+    if (this.envelope.length + items.length > KEPT)
+      this.unread.push(unread("part-unreadable", { part, at, detail: "over-limit" }));
+    else for (const item of items) this.envelope.push(item);
   }
-  return links;
-}
 
-const shapeAt = (uses: Uses, slide: Slide, id: string | null): number | null =>
-  (id === null ? undefined : uses.get(slide)?.at.get(id)) ?? null;
-
-/** The deck's envelope: its hidden slides, then its speaker notes and its comments, each beside what it hangs on. */
-// canon:k0f1cb — An office document a public body published is a public record, and its envelope is surfaced, not redacted
-// canon:vkfdk1 — What the envelope adds
-async function envelopeOf(
-  file: OfficeFile,
-  deck: Deck,
-  uses: Uses,
-  into: Unread[],
-  gathered: Gathered,
-): Promise<{ readonly ok: true; readonly envelope: readonly EnvelopeRead[] } | DocumentRefusal> {
-  const envelope: EnvelopeRead[] = [];
-  const nothing = { author: null, date: null, initials: null } as const;
-  for (const slide of deck.slides)
-    if (slide.listedHidden || uses.get(slide)?.notShown === true)
-      envelope.push({ item: "hidden-slide", place: null, at: slide.place, ...nothing, text: null });
-  for (const side of deck.notes) {
-    const read = await readWholeText(file, side.part, side.slides[0] ?? null, into, gathered);
+  async slide(slide: Slide): Promise<Refused> {
+    const { part, place, number } = slide;
+    const uses = this.deck.byPart.get(part) ?? [];
+    const read = await readDrawn(this.file, part, { at: place, apart: true, uses }, this.unread);
     if (!read.ok) return read;
-    if (!isVisible(read.text)) continue;
+    const { drawn } = read;
+    // A slide that could not be read may still say that it is not shown.
+    const notShown = drawn === null ? await isNotShown(this.file, slide) : slide.unshown || drawn.notShown;
+    if (typeof notShown !== "boolean") return notShown;
+    const items: EnvelopeRead[] = [];
+    if (notShown) items.push({ item: "hidden-slide", place: null, at: place, ...nothing, text: null });
+    for (const shape of drawn?.hidden ?? [])
+      items.push({ item: "hidden-shape", place: null, at: shapePlace(slide, shape), ...nothing, text: null });
+    this.keepItems(part, place, items);
+    if (drawn === null) return null;
+    this.at.set(slide, drawn.at);
+    if (number !== null && drawn.shapes !== null) this.shapes.set(number, drawn.shapes);
+    this.keepLinks(part, place, drawn.links);
+    return null;
+  }
+
+  async notes(side: SidePart): Promise<Refused> {
+    const at = side.slides[0]?.place ?? null;
+    const read = await readDrawn(this.file, side.part, { at, apart: false }, this.unread);
+    if (!read.ok) return read;
+    if (read.drawn === null) return null;
+    const { text, links } = read.drawn;
+    this.keepLinks(side.part, at, links);
+    if (!isVisible(text)) return null;
     const { ref } = notesPlace(side);
-    envelope.push({
-      item: "speaker-note",
-      place: { kind: "envelope", ref, item: "speaker-note", part: side.part, at: anchorOf(side), name: null, n: 0 },
-      at: onlySlide(side)?.place ?? null,
-      ...nothing,
-      text: read.text,
-    });
+    const item = "speaker-note";
+    const place = { kind: "envelope", ref, item, part: side.part, at: anchorOf(side), name: null, n: 0 } as const;
+    this.keepItems(side.part, at, [{ item, place, at: onlySlide(side)?.place ?? null, ...nothing, text }]);
+    return null;
   }
-  if (deck.comments.length === 0) return { ok: true, envelope };
-  const who = await readAuthors(file, deck.authors, into, gathered);
-  if (!who.ok) return who;
-  for (const side of deck.comments) {
-    const read = await readComments(file, side, into, gathered);
+
+  async master(part: PartName): Promise<Refused> {
+    const read = await readDrawn(this.file, part, { at: null, apart: false }, this.unread);
     if (!read.ok) return read;
-    read.comments.forEach((comment, n) => {
-      const author = comment.author === null ? undefined : who.authors.get(comment.author);
-      const { ref } = commentPlace(side, n);
-      envelope.push({
-        item: "comment",
-        place: { kind: "envelope", ref, item: "comment", part: side.part, at: anchorOf(side), name: null, n },
-        at: onlySlide(side)?.place ?? null,
-        author: author?.name ?? null,
-        date: comment.date,
-        initials: author?.initials ?? null,
-        text: comment.text,
-      });
-    });
+    this.keepLinks(part, null, read.drawn?.links ?? []);
+    return null;
   }
-  return { ok: true, envelope };
+
+  /** Reads every comment, then who made them. */
+  async comments(sides: readonly SidePart[]): Promise<Refused> {
+    const from = this.envelope.length;
+    const asked = new Set<string>();
+    // How many comments of each part name each author.
+    const named: { readonly side: SidePart; readonly by: ReadonlyMap<string, number> }[] = [];
+    for (const side of sides) {
+      const at = side.slides[0]?.place ?? null;
+      const read = await readComments(this.file, side, this.unread);
+      if (!read.ok) return read;
+      this.keepLinks(side.part, at, read.links);
+      const before = this.envelope.length;
+      const on = { at: onlySlide(side)?.place ?? null, initials: null };
+      const items = read.comments.map(({ author, date, text }, n): EnvelopeRead => {
+        const { ref } = commentPlace(side, n);
+        const item = "comment";
+        const place = { kind: "envelope", ref, item, part: side.part, at: anchorOf(side), name: null, n } as const;
+        return { item, place, ...on, author, date, text };
+      });
+      this.keepItems(side.part, at, items);
+      const by = new Map<string, number>();
+      for (const { author } of this.envelope.slice(before))
+        if (author !== null) {
+          asked.add(author);
+          by.set(author, (by.get(author) ?? 0) + 1);
+        }
+      named.push({ side, by });
+    }
+    if (asked.size === 0) return null;
+    const stated = this.unread.length;
+    const who = await readAuthors(this.file, this.deck.authors, asked, this.unread);
+    if (!who.ok) return who;
+    for (let i = from; i < this.envelope.length; i++) {
+      const item = this.envelope[i];
+      if (item === undefined || item.author === null) continue;
+      const author = who.authors.get(item.author);
+      this.envelope[i] = { ...item, author: author?.name ?? null, initials: author?.initials ?? null };
+    }
+    // Where the authors' own part was not read whole or is not there, that is what is stated.
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    if (this.deck.authorsAbsent || this.unread.length > stated) return null;
+    for (const { side, by } of named) {
+      let count = 0;
+      for (const [id, n] of by) if (!who.authors.has(id)) count += n;
+      const at = side.slides[0]?.place ?? null;
+      if (count > 0) this.unread.push(unread("part-malformed", { part: side.part, at, count }));
+    }
+    return null;
+  }
+
+  /** The shape of a slide a relationship is first used at, or null. */
+  shapeAt(slide: Slide, id: string | null): number | null {
+    return (id === null ? undefined : this.at.get(slide)?.get(id)) ?? null;
+  }
+
+  /** The links of the deck's slides in order, then of its notes, masters, comments and other parts. A link made at
+   * several places is one link at each; an address no markup uses is still its part's. */
+  // canon:2c79mb — Every link is put in one of four partitions
+  linksMade(): DocumentLink[] {
+    const { deck } = this;
+    const slides = new Map<string, Slide>(deck.slides.map((s) => [s.part, s]));
+    const places = new Map<string, Extent>(deck.slides.map((s) => [s.part, s.place]));
+    for (const side of deck.notes) places.set(side.part, notesPlace(side));
+    for (const part of deck.masters) places.set(part, masterPlace(part));
+    for (const side of deck.comments) {
+      const slide = onlySlide(side);
+      if (slide !== null) places.set(side.part, slide.place);
+    }
+    for (const [part, { slide, id }] of deck.owners) places.set(part, shapePlace(slide, this.shapeAt(slide, id)));
+
+    const links: DocumentLink[] = [];
+    for (const part of new Set<string>([...places.keys(), ...this.links.keys(), ...deck.byPart.keys()])) {
+      const slide = slides.get(part);
+      const fromAt = (shape: number | null): Extent | null =>
+        slide === undefined ? (places.get(part) ?? null) : shapePlace(slide, shape);
+      const relationships = deck.byPart.get(part) ?? [];
+      const byId = new Map(relationships.map((r) => [r.id, r]));
+      const linked = new Set<string>();
+      for (const { id, shape } of this.links.get(part) ?? []) {
+        const from = fromAt(shape);
+        const r = byId.get(id);
+        linked.add(id);
+        if (r !== undefined)
+          links.push(r.external ? outsideLink(r.target, from) : this.inside(part, r, slides, places, from));
+        // Where the part's relationships were not read, that is what is stated, and not that this one is missing.
+        else if (!deck.unrelated.has(part))
+          links.push({ partition: "undetermined", why: "target-absent", target: id, from });
+      }
+      for (const r of relationships)
+        if (r.external && !(r.id !== null && linked.has(r.id)))
+          links.push(outsideLink(r.target, fromAt(slide === undefined ? null : this.shapeAt(slide, r.id))));
+    }
+    return links;
+  }
+
+  /** A link to a part of the package. */
+  private inside(
+    part: string,
+    r: Relationship,
+    slides: ReadonlyMap<string, Slide>,
+    places: ReadonlyMap<string, Extent>,
+    from: Extent | null,
+  ): DocumentLink {
+    const toSlide = kindOf(r) === "slide";
+    const target = this.deck.targetOf(part, r);
+    if (target !== null && (!toSlide || slides.has(target)))
+      return { partition: "anchor", name: r.target, to: places.get(target) ?? null, from };
+    return { partition: "undetermined", why: toSlide ? "place-absent" : "target-absent", target: r.target, from };
+  }
 }
 
 /** Reads what a deck holds beside its text. */
+// canon:k0f1cb — An office document a public body published is a public record, and its envelope is surfaced, not redacted
+// canon:vkfdk1 — What the envelope adds
 export async function readStructure(
   file: OfficeFile,
   deck: Deck,
   stated: Stated,
 ): Promise<DocumentStructure | DocumentRefusal> {
-  const gathered = new Gathered();
-  const unread: Unread[] = [...linksUnread(deck.relationships)];
-  if (stated.unread !== null) unread.push(stated.unread);
-
-  const uses = new Map<Slide, SlideUses>();
-  const shapes = new Map<number, number>();
-  for (const slide of deck.slides) {
-    const read = await readSlideUses(file, deck, slide, unread, gathered);
-    if (!read.ok) return read;
-    if (read.slide === null) continue;
-    uses.set(slide, read.slide);
-    if (slide.number !== null && read.slide.shapes !== null) shapes.set(slide.number, read.slide.shapes);
-  }
-  const links = linksOf(deck, uses, gathered);
-  if (gathered.refusal !== null) return gathered.refusal;
-  const envelope = await envelopeOf(file, deck, uses, unread, gathered);
-  if (!envelope.ok) return envelope;
+  const beside = new Beside(file, deck);
+  for (const u of linksUnread(deck.relationships)) beside.unread.push(u);
+  if (stated.unread !== null) beside.unread.push(stated.unread);
+  let no: Refused = null;
+  for (const slide of deck.slides) if (no === null) no = await beside.slide(slide);
+  for (const side of deck.notes) if (no === null) no = await beside.notes(side);
+  if (no === null) no = await beside.comments(deck.comments);
+  for (const part of deck.masters) if (no === null) no = await beside.master(part);
+  if (no !== null) return no;
 
   const active = await activeParts(file, deck.relationships, "ppt/");
   if (!active.ok) return active;
   const embedded = active.active.flatMap((a) => (a.kind === "object" || a.kind === "embedded-file" ? [a.part] : []));
   const files = await embeddedLinks(file, embedded, (part) => {
     const owner = deck.owners.get(part as PartName);
-    return owner === undefined ? null : shapePlace(owner.slide, shapeAt(uses, owner.slide, owner.id));
+    return owner === undefined ? null : shapePlace(owner.slide, beside.shapeAt(owner.slide, owner.id));
   });
   if (!files.ok) return files;
 
@@ -183,7 +260,7 @@ export async function readStructure(
       paragraphs: null,
       // canon:2j973e — A container's extents have three states, and are never zero
       slides: deck.length,
-      shapes,
+      shapes: beside.shapes,
       tables: null,
       sheets: null,
       // An image is a part by its hash, so a list without the images would refuse a true citation of one.
@@ -194,10 +271,10 @@ export async function readStructure(
     named: [],
     images: media.images,
     imagesWhy: media.why,
-    links: [...links, ...files.links],
+    links: [...beside.linksMade(), ...files.links],
     properties: stated.properties,
-    envelope: envelope.envelope,
+    envelope: beside.envelope,
     active: active.active,
-    unread,
+    unread: [...deck.unread, ...beside.unread],
   };
 }

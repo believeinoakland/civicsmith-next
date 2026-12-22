@@ -20,12 +20,13 @@ import type { OfficeFile } from "../reader.ts";
 import { slidePlace, unread } from "../units.ts";
 
 /** A slide: its part, its number in the deck (`null` for one the deck's order does not reach), its place, and whether
- * the deck's list says that it is not shown; the slide's own part may say so too. */
+ * the deck does not show it: its list says so, or was read whole and leaves the slide out. The slide's own part may say
+ * so too. */
 export type Slide = {
   readonly part: PartName;
   readonly number: number | null;
   readonly place: Extent;
-  readonly listedHidden: boolean;
+  readonly unshown: boolean;
 };
 
 /** A part that hangs on slides: speaker notes, or a slide's comments. `slides` is empty where none names it. */
@@ -44,6 +45,8 @@ export type Deck = {
   readonly notes: readonly SidePart[];
   readonly comments: readonly SidePart[];
   readonly authors: readonly PartName[];
+  /** Whether a list of authors the deck names is not in the package. */
+  readonly authorsAbsent: boolean;
   readonly masters: readonly PartName[];
   /** What each slide leads to that is none of the parts above, a chart's own workbook included. */
   readonly owners: ReadonlyMap<PartName, Owner>;
@@ -70,6 +73,8 @@ export const kindOf = (r: Relationship): string => r.type?.slice(r.type.lastInde
 
 /** The two ways XML writes false, in an attribute that says whether a slide is shown. */
 export const isFalse = (value: string | null): boolean => value === "0" || value === "false";
+/** The two ways it writes true. */
+export const isTrue = (value: string | null): boolean => value === "1" || value === "true";
 
 /** A shape on a slide, or the slide alone where no shape is named or the slide has no number. */
 export const shapePlace = (slide: Slide, shape: number | null): Extent =>
@@ -84,11 +89,11 @@ export const numberedPlace = (slide: Slide | null): SlideShapeExtent | null =>
 
 // A slide with no number is placed by its part, since a number would say where in the deck it stands. The part's text
 // boxes are named by the part alone, so the slide's own text is named apart from them.
-const slideOf = (part: PartName, number: number | null, listedHidden: boolean): Slide => ({
+const slideOf = (part: PartName, number: number | null, unshown: boolean): Slide => ({
   part,
   number,
   place: number === null ? { kind: "doc-part", ref: part, part, element: "slide" } : slidePlace(number),
-  listedHidden,
+  unshown,
 });
 
 /** Scans a part a deck stands without, as `scanSidePart`, each thing not read stated at the place the part hangs on. */
@@ -108,8 +113,9 @@ export async function scanAt(
 
 type Slot = { readonly id: string | null; readonly hidden: boolean };
 
-/** The deck's list of slides, or null with why where it could not be read to its end. A list cut short would number
- * the slides it holds and call the rest no part of the deck, so it is not taken. */
+/** The deck's list of slides, or null with why where it could not be read whole. A list cut short would number the
+ * slides it holds and call the rest no part of the deck, and one that lost an entry would number the later slides
+ * wrongly, so neither is taken. */
 async function readOrder(
   file: OfficeFile,
 ): Promise<
@@ -120,6 +126,8 @@ async function readOrder(
   const list: { is: "none" | "open" | "read" } = { is: "none" };
   // A deck's sections, among its extensions, hold lists of slides under the same names.
   let extensions = 0;
+  // A list holds entries and no words: words in it are markup that could not be read as such.
+  let words = false;
   const reader = oneBranch({
     open(name, attrs, empty) {
       if (name === "extLst" && !empty) extensions++;
@@ -134,14 +142,18 @@ async function readOrder(
       if (name === "extLst" && extensions > 0) extensions--;
       else if (name === "sldIdLst" && extensions === 0 && list.is === "open") list.is = "read";
     },
-    text() {},
+    text(text) {
+      if (list.is === "open" && extensions === 0 && /\S/.test(text)) words = true;
+    },
   });
   const found: Unread[] = [];
   const scan = await scanSidePart(file, file.mainPart, reader, found, gathered);
   if (typeof scan !== "boolean") return scan;
   if (!scan) return { ok: true, slots: null, unread: found.map((u) => ({ ...u, code: "slide-order-unread" })) };
-  const whole = !found.some((u) => u.code === "markup-unterminated");
-  if (list.is === "read" || (list.is === "none" && whole)) return { ok: true, slots, unread: found };
+  // A tag read as no markup may have been an entry, or what tells the list from a section's.
+  const lost = words || found.some((u) => u.code === "tag-over-limit");
+  const cut = found.some((u) => u.code === "markup-unterminated");
+  if (!lost && (list.is === "read" || (list.is === "none" && !cut))) return { ok: true, slots, unread: found };
   return { ok: true, slots: null, unread: [...found, unread("slide-order-unread", { part: file.mainPart })] };
 }
 
@@ -152,6 +164,7 @@ const AUTHORS = /^ppt\/(?:commentauthors|authors)\.xml$/i;
 const MASTERS = /^ppt\/(?:slidemasters|slidelayouts|notesmasters|handoutmasters)\/[^/]+\.xml$/i;
 const UNOPENED = /^ppt\/(?:charts\/chart[^/]*\.xml|diagrams\/data[^/]*\.xml|embeddings\/.+)$/i;
 const MASTER_KINDS = ["slideMaster", "slideLayout", "notesMaster", "handoutMaster"];
+const AUTHOR_KINDS = ["commentAuthors", "authors"];
 const UNOPENED_KINDS = ["chart", "chartEx", "diagramData", "oleObject", "package"];
 
 /** Reads what a deck is made of. Every part is found by the relationship that names it, and by the folder its program
@@ -224,7 +237,9 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
     );
   });
   const unlisted = rest(["slide"], SLIDES);
-  for (const part of unlisted) slides.push(slideOf(part, null, false));
+  // canon:vkfdk1 — What the envelope adds
+  const orderRead = slots !== null && slots.length > 0;
+  for (const part of unlisted) slides.push(slideOf(part, null, orderRead));
   if (slots?.length === 0 && unlisted.length > 0) stated.push(unread("slide-order-unread", { part: file.mainPart }));
 
   /** The parts of one kind that slides name, in the deck's order, then those that none names. */
@@ -256,7 +271,7 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
   };
   const notes = sideParts("notesSlide", NOTES);
   const comments = sideParts("comments", COMMENTS);
-  const authors = rest(["commentAuthors", "authors"], AUTHORS);
+  const authors = rest(AUTHOR_KINDS, AUTHORS);
   const masters = rest(MASTER_KINDS, MASTERS);
 
   const owners = new Map<PartName, Owner>();
@@ -274,14 +289,32 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
   for (const part of rest(UNOPENED_KINDS, UNOPENED))
     stated.push(unread("part-not-opened", { part, at: owners.get(part)?.slide.place ?? null }));
 
+  // Notes, comments and slides that are not there are stated as their own relationships are followed, above.
+  const placeOf = new Map<string, Extent>(slides.map((s) => [s.part, s.place]));
+  const absent = new Set<PartName>();
+  let authorsAbsent = false;
+  for (const [from, list] of byPart)
+    for (const r of list) {
+      const kind = kindOf(r);
+      const isAuthors = AUTHOR_KINDS.includes(kind);
+      if (r.external || !(isAuthors || MASTER_KINDS.includes(kind) || UNOPENED_KINDS.includes(kind))) continue;
+      if (targetOf(from, r) !== null) continue;
+      if (isAuthors) authorsAbsent = true;
+      const part = resolveTarget(from, r.target);
+      if (absent.has(part)) continue;
+      absent.add(part);
+      stated.push(unread("part-unreadable", { part, at: placeOf.get(from) ?? null, detail: "part-absent" }));
+    }
+
   return {
     ok: true,
     relationships,
     slides,
-    length: slots === null || slots.length === 0 ? null : slots.length,
+    length: slots === null || !orderRead ? null : slots.length,
     notes,
     comments,
     authors,
+    authorsAbsent,
     masters,
     owners,
     unread: stated,

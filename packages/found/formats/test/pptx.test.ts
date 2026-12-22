@@ -19,7 +19,7 @@ import {
   shape,
   tree,
 } from "./support/pptx.ts";
-import { type Member, rels } from "./support/zip.ts";
+import { enc, type Member, rels } from "./support/zip.ts";
 
 const sha = (s: string): string => createHash("sha256").update(s).digest("hex");
 const slide = (n: number, at?: number): Extent => ({
@@ -100,12 +100,12 @@ const EVERYTHING: DeckSpec = {
 // canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
 // canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
-test("a deck is its slides in declared order, then its text boxes, notes, comments and masters, each its own unit", async () => {
+test("a deck is its slides in declared order, each with its text boxes, then its notes, comments and masters, each its own unit", async () => {
   const piece = await whole(EVERYTHING);
   assert.deepEqual(brief(piece), [
     "body | slide 1 | Budget\nweb\njump",
-    "body | slide 2 | Not shown",
     "text-box | ppt/slides/slide2.xml#slide 1 shape 2 | Boxed\nwords",
+    "body | slide 2 | Not shown",
     "text-box | ppt/slides/slide1.xml#slide 2 shape 2 | Nor this",
     "speaker-note | ppt/notesSlides/of-slide2.xml#slide 1 | Say it slowly",
     "speaker-note | ppt/notesSlides/of-slide1.xml#slide 2 | Hidden notes",
@@ -120,11 +120,11 @@ test("a deck is its slides in declared order, then its text boxes, notes, commen
   );
   assert.deepEqual(
     piece.units.map((u) => u.hidden),
-    [false, true, false, true, false, true, false, false, false, false],
+    [false, false, true, true, false, true, false, false, false, false],
   );
   assert.deepEqual(
     piece.units.map((u) => u.anchor),
-    [null, null, slide(1, 1), slide(2, 1), slide(1), slide(2), slide(1), slide(1), null, null],
+    [null, slide(1, 1), null, slide(2, 1), slide(1), slide(2), slide(1), slide(1), null, null],
   );
   // A person reading a citation is told which of a slide's texts it names.
   assert.deepEqual(
@@ -263,7 +263,17 @@ test("a slot of the order whose slide cannot be found still counts, is stated, a
     unread("part-malformed", { part: main, at: slide(5) }),
     unread("part-malformed", { part: main, at: slide(7) }),
   ]);
-  const { facts } = await structureOf(deck);
+  // What the deck's whole order leaves out, the deck does not show.
+  assert.deepEqual(
+    piece.units.map((u) => u.hidden),
+    [false, false, true, true],
+  );
+  const { facts, envelope, unread: lacks } = await structureOf(deck);
+  assert.deepEqual(
+    envelope.map((e) => [e.item, e.at]),
+    [["hidden-slide", part("ppt/slides/stray.xml", "slide", "ppt/slides/stray.xml")]],
+  );
+  assert.deepEqual(lacks, piece.unread);
   assert.equal(facts.slides, 7);
   assert.deepEqual(
     [...(facts.shapes ?? [])],
@@ -299,6 +309,20 @@ test("where the deck's order cannot be read, its slides are read with no number,
       { presentation: '<p:presentation xmlns:p="p" xmlns:r="r"><p:sldIdLst><p:sldId id="1" r:id="s1"/>' },
       unread("slide-order-unread", { part: main }),
     ],
+    [
+      "an entry over the tag limit",
+      {
+        presentation: presentation(
+          `<p:sldId id="1" r:id="s1" x="${"x".repeat(readBounds.xml.tag.standard)}"/><p:sldId id="2" r:id="s2"/>`,
+        ),
+      },
+      unread("slide-order-unread", { part: main }),
+    ],
+    [
+      "an entry that is no markup",
+      { presentation: presentation('< p:sldId id="1" r:id="s1"/><p:sldId id="2" r:id="s2"/>') },
+      unread("slide-order-unread", { part: main }),
+    ],
     ["no list", { presentation: '<p:presentation xmlns:p="p"/>' }, unread("slide-order-unread", { part: main })],
   ];
   for (const [what, spec, why] of cases) {
@@ -307,16 +331,23 @@ test("where the deck's order cannot be read, its slides are read with no number,
       brief(piece),
       [
         "body | ppt/slides/slide1.xml#slide | a",
-        "body | ppt/slides/slide2.xml#slide | b",
         "text-box | ppt/slides/slide1.xml#ppt/slides/slide1.xml | x",
         "text-box | ppt/slides/slide1.xml#ppt/slides/slide1.xml #2 | y",
+        "body | ppt/slides/slide2.xml#slide | b",
         "speaker-note | ppt/notesSlides/of-slide1.xml#ppt/notesSlides/of-slide1.xml | n",
       ],
       what,
     );
-    assert.deepEqual(piece.unread, [why], what);
+    // What of the main part was itself not read is stated before what follows from it.
+    assert.deepEqual(piece.unread.at(-1), why, what);
+    assert.deepEqual(
+      piece.unread.slice(0, -1),
+      what === "an entry over the tag limit" ? [unread("tag-over-limit", { part: main, count: 1 })] : [],
+      what,
+    );
     assert.ok(piece.units.every((u) => u.anchor === null));
-    const { facts, links, envelope } = await structureOf({ slides, ...spec });
+    const { facts, links, envelope, unread: lacks } = await structureOf({ slides, ...spec });
+    assert.deepEqual(lacks, piece.unread, what);
     assert.equal(facts.slides, null, what);
     assert.equal(facts.shapes?.size, 0, what);
     const second = part("ppt/slides/slide2.xml", "slide", "ppt/slides/slide2.xml");
@@ -447,7 +478,11 @@ test("comments are read in both forms PowerPoint writes, a reply after what it a
       },
     ],
   };
-  const { envelope } = await structureOf(deck);
+  const { envelope, unread: lacks } = await structureOf(deck);
+  // The second author is in no list, so who that is cannot be told.
+  assert.deepEqual(lacks, [
+    unread("part-malformed", { part: "ppt/comments/modernComment_1.xml", at: slide(2), count: 1 }),
+  ]);
   const place = (p: string, n: number, ref: string, at: number): unknown => ({
     kind: "envelope",
     ref,
@@ -526,7 +561,7 @@ test("a slide, notes, comments or a master that cannot be read is stated at its 
   // A slide read in part holds more shapes than were counted, so no count of them is given.
   assert.deepEqual([...(s.facts.shapes ?? [])], [[1, 1]]);
   assert.deepEqual(s.links, [{ partition: "deferred", url: "https://example.org/", from: slide(2) }]);
-  assert.deepEqual(s.unread, [b, c, d, n]);
+  assert.deepEqual(s.unread, [b, c, d, n, m]);
 });
 
 test("a slide with nothing but pictures says each is unread; one with words says nothing", async () => {
@@ -750,6 +785,200 @@ test("a macro-enabled deck is read as a deck, its variant told and its macros li
   );
 });
 
+test("the words of a hidden shape are a unit of their own, marked, and what is hidden is in the envelope", async () => {
+  const named = (attrs: string, inner: string): string =>
+    `<p:nvSpPr><p:cNvPr id="1" name="n"${attrs}/></p:nvSpPr>${inner}`;
+  const slides = [
+    {
+      file: "a.xml",
+      shapes:
+        shape("seen") +
+        `<p:sp>${named(' hidden="1"', `<p:txBody>${para("secret")}</p:txBody>`)}</p:sp>` +
+        group(named(' hidden="true"', ""), shape("within"), box("boxed")) +
+        `<p:sp>${named(' hidden="0"', `<p:txBody>${para("shown")}</p:txBody>`)}</p:sp>`,
+    },
+  ];
+  const told = (piece: C.UnitsPiece): unknown[] => piece.units.map((u) => [u.kind, u.place, u.text, u.hidden]);
+  const file = "ppt/slides/a.xml";
+  assert.deepEqual(told(await whole({ slides })), [
+    ["body", slide(1), "seen\nshown", false],
+    ["body", slide(1, 1), "secret", true],
+    ["body", slide(1, 3), "within", true],
+    ["text-box", part(file, "slide 1 shape 5"), "boxed", true],
+  ]);
+  const { envelope, facts } = await structureOf({ slides });
+  assert.deepEqual(
+    envelope.map((e) => [e.item, e.place, e.at]),
+    [
+      ["hidden-shape", null, slide(1, 1)],
+      ["hidden-shape", null, slide(1, 2)],
+    ],
+  );
+  for (const e of envelope) assert.ok(e.at !== null && checkExtentBounds(e.at, facts).ok);
+  assert.deepEqual(told(await whole({ slides, presentation: '<p:presentation xmlns:p="p"/>' })), [
+    ["body", part(file, "slide", file), "seen\nshown", false],
+    ["body", part(file, file), "secret", true],
+    ["body", part(file, `${file} #2`), "within", true],
+    ["text-box", part(file, `${file} #3`), "boxed", true],
+  ]);
+});
+
+test("a paragraph damaged markup leaves open ends with its shape, and its words are in no other's", async () => {
+  const piece = await whole({
+    slides: [
+      {
+        file: "a.xml",
+        shapes: `<p:sp><p:nvSpPr><p:cNvSpPr txBox="1"/></p:nvSpPr><a:p><a:r><a:t>Boxed</p:sp>${shape("next")}`,
+      },
+    ],
+  });
+  assert.deepEqual(brief(piece), ["body | slide 1 | next", "text-box | ppt/slides/a.xml#slide 1 shape 1 | Boxed"]);
+});
+
+test("notes and handout masters are master text, and a comment on a hidden slide is hidden", async () => {
+  const piece = await whole({
+    slides: [
+      {
+        file: "a.xml",
+        shapes: shape("a"),
+        show: "0",
+        rels: [rel("c", "comments", "../comments/c.xml")],
+      },
+    ],
+    extra: [
+      { name: "ppt/comments/c.xml", data: older("remark") },
+      { name: "ppt/notesMasters/n.xml", data: tree(shape("notes master"), "p:notesMaster") },
+      { name: "ppt/handoutMasters/h.xml", data: tree(shape("handout master"), "p:handoutMaster") },
+    ],
+  });
+  assert.deepEqual(
+    piece.units.map((u) => [u.kind, u.text, u.hidden]),
+    [
+      ["body", "a", true],
+      ["comment", "remark", true],
+      ["master-text", "notes master", false],
+      ["master-text", "handout master", false],
+    ],
+  );
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a slide, notes, comments, authors, a master or a chart that is not there is stated in the text and in the structure", async () => {
+  const deck: DeckSpec = {
+    slides: [
+      {
+        file: "a.xml",
+        shapes: shape("a"),
+        rels: [
+          rel("n", "notesSlide", "../notesSlides/n.xml"),
+          rel("c", "comments", "../comments/c.xml"),
+          rel("k", "comments", "../comments/kept.xml"),
+          rel("l", "slideLayout", "../slideLayouts/l.xml"),
+          rel("h", "chart", "../charts/chart1.xml"),
+        ],
+      },
+    ],
+    presentation: presentation('<p:sldId id="1" r:id="s1"/><p:sldId id="2" r:id="s"/>'),
+    mainRels: [rel("s", "slide", "slides/gone.xml"), rel("w", "commentAuthors", "commentAuthors.xml")],
+    extra: [{ name: "ppt/comments/kept.xml", data: older("whose?") }],
+  };
+  const { unread: lacks } = await structureOf(deck);
+  assert.deepEqual(
+    new Map(lacks.map((u) => [u.part, u.at])),
+    new Map<string | null, Extent | null>([
+      ["ppt/slides/gone.xml", slide(2)],
+      ["ppt/notesSlides/n.xml", slide(1)],
+      ["ppt/comments/c.xml", slide(1)],
+      ["ppt/commentAuthors.xml", null],
+      ["ppt/slideLayouts/l.xml", slide(1)],
+      ["ppt/charts/chart1.xml", slide(1)],
+    ]),
+  );
+  assert.ok(lacks.every((u) => u.code === "part-unreadable" && u.detail === "part-absent"));
+  assert.deepEqual((await whole(deck)).unread, lacks);
+});
+
+test("a slide with a tag over the limit or bytes no encoding reads is stated in part, with no count of its shapes", async () => {
+  const s = await structureOf({
+    slides: [
+      { file: "a.xml", shapes: shape("fine") },
+      { file: "b.xml", shapes: `${shape("b")}<p:sp x="${"x".repeat(readBounds.xml.tag.standard)}"></p:sp>` },
+    ],
+    extra: [],
+  });
+  assert.deepEqual(s.unread, [unread("tag-over-limit", { part: "ppt/slides/b.xml", at: slide(2), count: 1 })]);
+  assert.deepEqual([...(s.facts.shapes ?? [])], [[1, 1]]);
+
+  const file = "ppt/slides/c.xml";
+  const deck: DeckSpec = {
+    presentation: presentation('<p:sldId id="1" r:id="c"/>'),
+    mainRels: [rel("c", "slide", "slides/c.xml")],
+    extra: [
+      {
+        name: file,
+        data: new Uint8Array([...enc(tree(shape("half read@@@@@@@@@@@@")))].map((b) => (b === 64 ? 255 : b))),
+      },
+    ],
+  };
+  const why = unread("part-partly-decoded", { part: file, at: slide(1), count: 12 });
+  assert.deepEqual((await whole(deck)).unread, [why]);
+  const partly = await structureOf(deck);
+  assert.deepEqual([partly.unread, partly.facts.shapes?.size], [[why], 0]);
+});
+
+test("a picture beside no words but the slide's number is unread all the same", async () => {
+  const number = '<p:sp><p:txBody><a:p><a:fld type="slidenum"><a:t>7</a:t></a:fld></a:p></p:txBody></p:sp>';
+  const piece = await whole({ slides: [{ file: "a.xml", shapes: picture("r1") + number }] });
+  assert.deepEqual(brief(piece), ["body | slide 1 | 7"]);
+  assert.deepEqual(piece.unread, [unread("picture-unread", { part: "ppt/slides/a.xml", at: slide(1, 0) })]);
+});
+
+test("a slide of more pictures than are stated one by one gives the rest as a count", async () => {
+  const pictures = 200_000;
+  const piece = await whole({ slides: [{ file: "a.xml", shapes: "<p:pic/>".repeat(pictures) }] });
+  assert.ok(piece.unread.length < 5000);
+  const last = piece.unread.at(-1);
+  assert.deepEqual(last?.at, slide(1));
+  assert.equal(piece.unread.length - 1 + (last?.count ?? 0), pictures);
+});
+
+// canon:2c79mb — Every link is put in one of four partitions
+test("links made in notes, masters and comments are given at each use, a jump and a missing one too", async () => {
+  const words = shape("web", "w") + shape("again", "w") + shape("jump", "j") + shape("none", "x");
+  const own = rels([
+    rel("w", "hyperlink", "https://example.org/", true),
+    rel("j", "slide", "../slides/a.xml"),
+    rel("s", "slide", "../slides/a.xml"),
+  ]);
+  const thread = `<p188:cmLst ${COMMENT_NS} xmlns:a="a" xmlns:r="r"><p188:cm id="{1}"><p188:txBody>${para("see", "w")}${para("none", "x")}</p188:txBody></p188:cm></p188:cmLst>`;
+  const { links, unread: lacks } = await structureOf({
+    slides: [
+      {
+        file: "a.xml",
+        rels: [rel("n", "notesSlide", "../notesSlides/n.xml"), rel("c", "modern-comments", "../comments/c.xml")],
+      },
+    ],
+    extra: [
+      { name: "ppt/notesSlides/n.xml", data: tree(words, "p:notes") },
+      { name: "ppt/notesSlides/_rels/n.xml.rels", data: own },
+      { name: "ppt/slideMasters/m.xml", data: tree(words, "p:sldMaster") },
+      { name: "ppt/slideMasters/_rels/m.xml.rels", data: own },
+      { name: "ppt/comments/c.xml", data: thread },
+      { name: "ppt/comments/_rels/c.xml.rels", data: own },
+    ],
+  });
+  const web = { partition: "deferred", url: "https://example.org/" };
+  const jump = { partition: "anchor", name: "../slides/a.xml", to: slide(1) };
+  const none = { partition: "undetermined", why: "target-absent", target: "x" };
+  const at = (from: Extent, ...made: object[]): object[] => made.map((l) => ({ ...l, from }));
+  assert.deepEqual(links, [
+    ...at(part("ppt/notesSlides/n.xml", "slide 1", "slide 1 (notes)"), web, web, jump, none),
+    ...at(part("ppt/slideMasters/m.xml", "ppt/slideMasters/m.xml"), web, web, jump, none),
+    ...at(slide(1), web, none),
+  ]);
+  assert.deepEqual(lacks, []);
+});
+
 // ---- limits, and a source that is lost ----
 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
@@ -805,4 +1034,107 @@ test("a deck whose source is lost at any read is refused as unreadable, never an
       assert.deepEqual(answer, completed ? answers[ask] : lost, `after ${good} reads`);
     }
   }
+});
+
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+test("a deck's structure is refused where its text is, and by one part's figures, never by the deck's sum", async () => {
+  const { retained_objects, decoded_chars } = readBounds.office;
+  const refusal = (bound: { key: string; standard: number }, size: number): unknown => ({
+    ok: false,
+    code: "over-limit",
+    key: bound.key,
+    limit: bound.standard,
+    size,
+  });
+  const both = async (deck: DeckSpec): Promise<unknown[]> => {
+    const doc = await open(deck);
+    return [await doc.units(null), await doc.structure()];
+  };
+  const crowd = retained_objects.standard + 1;
+  // Shapes left open are held as long as they stand, so they are counted as paragraphs are.
+  for (const markup of ["<a:p/>", "<p:sp>", "<mc:AlternateContent>"]) {
+    const over = refusal(retained_objects, crowd);
+    assert.deepEqual(await both({ slides: [{ file: "a.xml", shapes: markup.repeat(crowd) }] }), [over, over], markup);
+  }
+  const long = "x".repeat(1 << 20);
+  const runs = Math.floor(decoded_chars.standard / long.length) + 1;
+  const wordy = shape("@").replace("@", Array(runs).fill(long).join("</a:t><a:t>"));
+  const refused = await both({ slides: [{ file: "a.xml", shapes: wordy }] });
+  for (const r of refused as C.OverLimit[]) assert.deepEqual([r.code, r.key], ["over-limit", decoded_chars.key]);
+
+  const empty = "<a:p/>".repeat(100_000);
+  const notes = ["a", "b", "c"].map((n) => ({
+    name: `ppt/notesSlides/${n}.xml`,
+    data: tree(empty + shape(n), "p:notes"),
+  }));
+  const s = await structureOf({ extra: notes });
+  assert.deepEqual(
+    s.envelope.map((e) => e.text),
+    ["a", "b", "c"],
+  );
+  assert.deepEqual(s.unread, []);
+});
+
+test("links and comments past what is kept of one deck are stated by their part, and the rest is given", async () => {
+  const most = Math.floor(readBounds.office.retained_objects.standard / 2) + 1;
+  const links = '<a:hlinkClick r:id="w"/>'.repeat(most);
+  const own = [rel("w", "slide", "a.xml")];
+  const comments = `<p:cmLst xmlns:p="p">${"<p:cm></p:cm>".repeat(most)}</p:cmLst>`;
+  const s = await structureOf({
+    slides: [
+      { file: "a.xml", shapes: links, rels: [...own, rel("c", "comments", "../comments/a.xml")] },
+      { file: "b.xml", shapes: links, rels: [...own, rel("c", "comments", "../comments/b.xml")] },
+    ],
+    extra: ["a", "b"].map((n) => ({ name: `ppt/comments/${n}.xml`, data: comments })),
+  });
+  assert.equal(s.links?.length, most);
+  assert.equal(s.envelope.length, most);
+  assert.deepEqual(s.unread, [
+    unread("links-unread", { part: "ppt/slides/b.xml", at: slide(2), detail: "over-limit" }),
+    unread("part-unreadable", { part: "ppt/comments/b.xml", at: slide(2), detail: "over-limit" }),
+  ]);
+});
+
+test("a piece in a new opening reads its own part, and of the slide it hangs on alone", async () => {
+  // Words that do not deflate, so what is read of the file tells which parts were.
+  const noise = (seed: string): string =>
+    Array.from({ length: 600 }, (_, i) => createHash("sha256").update(`${seed}${i}`).digest("hex")).join(" ");
+  const count = 20;
+  const shared = Array.from({ length: count }, (_, i) => ({
+    file: `s${i}.xml`,
+    shapes: shape(noise(`s${i}`)),
+    show: "0",
+    rels: [rel("n", "notesSlide", "../notesSlides/shared.xml")],
+  }));
+  const bytes = pptx({
+    slides: shared,
+    extra: [
+      { name: "ppt/notesSlides/shared.xml", data: tree(shape("shared"), "p:notes") },
+      { name: "ppt/slideMasters/m.xml", data: tree(shape("master"), "p:sldMaster") },
+    ],
+  });
+  let most = 0;
+  let pieces = 0;
+  let cursor: C.UnitsCursor | null = null;
+  do {
+    let read = 0;
+    const source = {
+      size: bytes.length,
+      read: async (at: number, n: number): Promise<Uint8Array> => {
+        read += n;
+        return bytes.slice(at, at + n);
+      },
+    };
+    const doc = await C.openDocument(source, "pptx");
+    assert.ok(doc.ok);
+    read = 0;
+    const piece: C.UnitsPiece | C.DocumentRefusal = await doc.units(cursor, { units: 1 });
+    assert.ok(piece.ok);
+    assert.equal(piece.units.length, 1);
+    most = Math.max(most, read);
+    pieces++;
+    cursor = piece.next;
+  } while (cursor !== null);
+  assert.equal(pieces, count + 2);
+  assert.ok(most < (3 * bytes.length) / count, `${most} of ${bytes.length} bytes in one piece`);
 });

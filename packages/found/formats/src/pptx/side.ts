@@ -1,9 +1,9 @@
 // The text a deck carries beside its slides' own: where each piece is placed, and what it hangs on.
 
 import type { PartName } from "@civicsmith/found-formats-container";
-import type { DocPartExtent, SlideShapeExtent } from "@civicsmith/found-passages";
+import type { DocPartExtent, Extent, SlideShapeExtent } from "@civicsmith/found-passages";
 import { PartPlaces } from "../units.ts";
-import { numberedPlace, onlySlide, type SidePart, type Slide } from "./deck.ts";
+import { numberedPlace, onlySlide, type SidePart, type Slide, shapePlace } from "./deck.ts";
 
 // A piece's `element` is part of the address of what cites it, so its spelling never changes: `slide 3` for its notes,
 // `slide 3 shape 2` for a text box, `comment 4`, and its part's own name for a master and for a piece of a slide with
@@ -28,11 +28,19 @@ export function commentPlace(comments: SidePart, n: number): DocPartExtent {
   return readAs(new PartPlaces().place(comments.part, name), slideName(comments.slides[0]), name);
 }
 
-/** The places of a slide's text boxes, by their shapes, in order. */
-export function boxPlaces(slide: Slide, shapes: readonly number[]): readonly DocPartExtent[] {
+/** The places of a slide's texts that stand apart from its own, in order: a text box by its name, and the words of a
+ * hidden shape by the shape, or by the part where the slide has no number. */
+export function apartPlaces(
+  slide: Slide,
+  apart: readonly { readonly shape: number; readonly box: boolean }[],
+): readonly Extent[] {
   const places = new PartPlaces();
   const name = slideName(slide);
-  return shapes.map((shape) => places.place(slide.part, name === null ? null : `${name} shape ${shape + 1}`));
+  return apart.map(({ shape, box }) =>
+    name !== null && !box
+      ? shapePlace(slide, shape)
+      : places.place(slide.part, name === null ? null : `${name} shape ${shape + 1}`),
+  );
 }
 
 /** The place of a master's or a layout's text. */

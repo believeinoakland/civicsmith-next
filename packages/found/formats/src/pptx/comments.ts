@@ -4,22 +4,25 @@
 
 import type { PartName } from "@civicsmith/found-formats-container";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
-import type { Gathered } from "../office/parts.ts";
+import { Gathered } from "../office/parts.ts";
 import { oneBranch } from "../office/scan.ts";
 import type { OfficeFile } from "../reader.ts";
 import { type SidePart, scanAt } from "./deck.ts";
-import { ParagraphReader } from "./slide.ts";
+import { type LinkMade, LinksMade, ParagraphReader } from "./slide.ts";
 
 /** A comment as its part states it, each field `null` where it states none. */
 export type Comment = { readonly author: string | null; readonly date: string | null; readonly text: string };
 
-/** Reads a part's comments in order, a reply after the comment it answers. */
+/** Reads a part's comments in order, a reply after the comment it answers, and the links made in them. */
 export async function readComments(
   file: OfficeFile,
   side: SidePart,
   into: Unread[],
-  gathered: Gathered,
-): Promise<{ readonly ok: true; readonly comments: readonly Comment[] } | DocumentRefusal> {
+): Promise<
+  { readonly ok: true; readonly comments: readonly Comment[]; readonly links: readonly LinkMade[] } | DocumentRefusal
+> {
+  const gathered = new Gathered();
+  const links = new LinksMade(gathered);
   type Read = { author: string | null; date: string | null; lines: string[] };
   const all: Read[] = [];
   // The comments open where the scan stands: a thread's replies come before its own words.
@@ -31,6 +34,8 @@ export async function readComments(
   let older = false;
   const reader = oneBranch({
     open(name, attrs, empty) {
+      if (name === "AlternateContent") gathered.object();
+      links.open(name, attrs, null);
       if ((name === "cm" || name === "reply") && !empty) {
         gathered.object();
         const comment = { author: attrs.get("authorId"), date: attrs.get("dt") ?? attrs.get("created"), lines: [] };
@@ -59,32 +64,32 @@ export async function readComments(
   paragraphs.end();
   return {
     ok: true,
+    links: scan ? links.made : [],
     comments: scan ? all.map(({ author, date, lines }) => ({ author, date, text: lines.join("\n") })) : [],
   };
 }
 
 export type Author = { readonly name: string | null; readonly initials: string | null };
 
-/** The deck's list of who comments, by the id its comments name. */
+/** Those of the deck's authors its comments name, by the id they are named by. No more are kept than are asked for. */
 export async function readAuthors(
   file: OfficeFile,
   parts: readonly PartName[],
+  asked: ReadonlySet<string>,
   into: Unread[],
-  gathered: Gathered,
 ): Promise<{ readonly ok: true; readonly authors: ReadonlyMap<string, Author> } | DocumentRefusal> {
   const authors = new Map<string, Author>();
   for (const part of parts) {
     const reader = oneBranch({
       open(name, attrs) {
         const id = name === "cmAuthor" || name === "author" ? attrs.get("id") : null;
-        if (id === null) return;
-        gathered.object();
+        if (id === null || !asked.has(id)) return;
         authors.set(id, { name: attrs.get("name"), initials: attrs.get("initials") });
       },
       close() {},
       text() {},
     });
-    const scan = await scanAt(file, part, reader, null, into, gathered);
+    const scan = await scanAt(file, part, reader, null, into, new Gathered());
     if (typeof scan !== "boolean") return scan;
   }
   return { ok: true, authors };

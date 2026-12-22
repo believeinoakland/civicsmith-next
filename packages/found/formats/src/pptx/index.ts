@@ -1,90 +1,66 @@
-// PowerPoint decks. A deck's text is its slides in the order it declares, then what stands beside them: their text
-// boxes, their speaker notes, the comments made on them, and the masters they are drawn from. `deck.ts` finds the
+// PowerPoint decks. A deck's text is its slides in the order it declares, each followed by its text boxes, then what
+// stands beside them: their speaker notes, the comments made on them, and the masters they are drawn from. `deck.ts` finds the
 // parts, `slide.ts` and `comments.ts` read them, `side.ts` places what is no slide's own, and `structure.ts` reads
 // what is no text.
 
 import type { DocumentRefusal, Unread } from "../../contract.ts";
-import { bytesInFile, Gathered, textOver } from "../office/parts.ts";
+import { bytesInFile, textOver } from "../office/parts.ts";
 import { readProperties, titleOf } from "../office/properties.ts";
 import type { OfficeFile, OfficeOpened, OfficeReader, Section, SectionRead } from "../reader.ts";
-import type { Element } from "../units.ts";
+import { type Element, unread } from "../units.ts";
 import { readComments } from "./comments.ts";
 import { onlySlide, readDeck, type SidePart, type Slide, shapePlace } from "./deck.ts";
-import { boxPlaces, commentPlace, masterPlace, notesPlace } from "./side.ts";
-import { readSlideText, readWholeText } from "./slide.ts";
+import { apartPlaces, commentPlace, masterPlace, notesPlace } from "./side.ts";
+import { isNotShown, readDrawn } from "./slide.ts";
 import { readStructure } from "./structure.ts";
 
-/** What reading a slide once told, for the sections after it: whether it is hidden, and whether it holds text boxes. */
-type Known = { readonly hidden: boolean; readonly boxed: boolean };
+// The most pictures one slide states one by one; the rest are one statement with their count.
+const PICTURES_STATED = 4096;
+
+/** The pictures of a slide that has no words, each stated at its shape. */
+function picturesUnread(slide: Slide, pictures: readonly (number | null)[]): Unread[] {
+  const { part, place } = slide;
+  const stated = pictures
+    .slice(0, PICTURES_STATED)
+    .map((shape) => unread("picture-unread", { part, at: shapePlace(slide, shape) }));
+  const more = pictures.length - stated.length;
+  return more === 0 ? stated : [...stated, unread("picture-unread", { part, at: place, count: more })];
+}
 
 // Each section counts what it gathers by itself, since no other is held beside it: a deck then reads the same however
-// its pieces were asked for, and is never refused for the number of its slides.
+// its pieces were asked for, and is never refused for the number of its slides. A section reads its own part, and of a
+// slide it hangs on no more than whether that is shown, so a piece reads its own bytes in a new opening too.
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 class SlideSections {
   private readonly file: OfficeFile;
-  private readonly known = new Map<Slide, Known>();
   constructor(file: OfficeFile) {
     this.file = file;
   }
 
-  /** A slide's own text and its text boxes', apart. */
-  private async read(
-    slide: Slide,
-  ): Promise<
-    | { readonly ok: true; readonly body: Element | null; readonly boxes: Element[]; readonly unread: Unread[] }
-    | DocumentRefusal
-  > {
-    const unread: Unread[] = [];
-    const read = await readSlideText(this.file, slide, unread);
-    if (!read.ok) return read;
-    const hidden = slide.listedHidden || read.slide?.notShown === true;
-    const texts = read.slide?.boxes ?? [];
-    this.known.set(slide, { hidden, boxed: texts.length > 0 });
-    if (read.slide === null) return { ok: true, body: null, boxes: [], unread };
-    const places = boxPlaces(
-      slide,
-      texts.map((b) => b.shape),
-    );
-    const boxes = texts.flatMap(({ shape, text }, k): Element[] => {
-      const place = places[k];
-      const anchor = slide.number === null ? null : shapePlace(slide, shape);
-      return place === undefined ? [] : [{ kind: "text-box", place, text, hidden, anchor }];
-    });
-    return { ok: true, body: { kind: "body", place: slide.place, text: read.slide.body, hidden }, boxes, unread };
-  }
-
-  /** Whether every slide a part hangs on is hidden, reading the slides this opening has not read. */
-  private async hides(side: SidePart): Promise<boolean | DocumentRefusal> {
-    for (const slide of side.slides) {
-      if (!this.known.has(slide)) {
-        const read = await this.read(slide);
-        if (!read.ok) return read;
-      }
-      if (this.known.get(slide)?.hidden !== true) return false;
-    }
-    return side.slides.length > 0;
-  }
-
-  body(slide: Slide): Section {
+  /** A slide's own text, then what of it stands apart, in the order of its shapes. */
+  slide(slide: Slide): Section {
     return {
       bytes: bytesInFile(this.file, slide.part),
       read: async () => {
-        const read = await this.read(slide);
+        const missing: Unread[] = [];
+        const read = await readDrawn(this.file, slide.part, { at: slide.place, apart: true }, missing);
         if (!read.ok) return read;
-        return { ok: true, elements: read.body === null ? [] : [read.body], unread: read.unread };
-      },
-    };
-  }
-
-  /** A slide's text boxes. They stand after every slide, so a slide that holds some is read again, and what of it was
-   * not read is stated once, with the slide. */
-  boxes(slide: Slide): Section {
-    return {
-      bytes: 0,
-      read: async () => {
-        if (this.known.get(slide)?.boxed === false) return { ok: true, elements: [], unread: [] };
-        const read = await this.read(slide);
-        return read.ok ? { ok: true, elements: read.boxes, unread: [] } : read;
+        const { drawn } = read;
+        if (drawn === null) return { ok: true, elements: [], unread: missing };
+        const hidden = slide.unshown || drawn.notShown;
+        const places = apartPlaces(slide, drawn.apart);
+        const apart = drawn.apart.flatMap((t, k): Element[] => {
+          const place = places[k];
+          if (place === undefined) return [];
+          const beside = { place, text: t.text, hidden: hidden || t.hidden };
+          if (!t.box) return [{ kind: "body", ...beside }];
+          return [{ kind: "text-box", ...beside, anchor: slide.number === null ? null : shapePlace(slide, t.shape) }];
+        });
+        return {
+          ok: true,
+          elements: [{ kind: "body", place: slide.place, text: drawn.text, hidden }, ...apart],
+          unread: [...missing, ...picturesUnread(slide, drawn.pictures)],
+        };
       },
     };
   }
@@ -100,10 +76,10 @@ class SlideSections {
     return {
       bytes: bytesInFile(this.file, side.part),
       read: async (): Promise<SectionRead | DocumentRefusal> => {
-        const hidden = await this.hides(side);
+        const slide = onlySlide(side);
+        const hidden = slide === null ? false : await isNotShown(this.file, slide);
         if (typeof hidden !== "boolean") return hidden;
         const unread: Unread[] = [];
-        const slide = onlySlide(side);
         const anchor = slide === null || slide.number === null ? null : slide.place;
         const read = await elements({ hidden, anchor }, unread);
         return read.ok ? { ok: true, elements: read.elements, unread } : read;
@@ -114,16 +90,17 @@ class SlideSections {
   // canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
   notes(side: SidePart): Section {
     return this.side(side, async (beside, unread) => {
-      const read = await readWholeText(this.file, side.part, side.slides[0] ?? null, unread, new Gathered());
+      const read = await readDrawn(this.file, side.part, { at: side.slides[0]?.place ?? null, apart: false }, unread);
       if (!read.ok) return read;
-      return { ok: true, elements: [{ kind: "speaker-note", place: notesPlace(side), text: read.text, ...beside }] };
+      const text = read.drawn?.text ?? "";
+      return { ok: true, elements: [{ kind: "speaker-note", place: notesPlace(side), text, ...beside }] };
     });
   }
 
   // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
   comments(side: SidePart): Section {
     return this.side(side, async (beside, unread) => {
-      const read = await readComments(this.file, side, unread, new Gathered());
+      const read = await readComments(this.file, side, unread);
       if (!read.ok) return read;
       const elements = read.comments.map(
         ({ text }, n): Element => ({ kind: "comment", place: commentPlace(side, n), text, ...beside }),
@@ -150,8 +127,7 @@ export const openPptx: OfficeReader = async (file): Promise<OfficeOpened | Docum
     ok: true,
     title: titleOf(stated.properties?.title ?? null),
     sections: [
-      ...slides.map((slide) => read.body(slide)),
-      ...slides.map((slide) => read.boxes(slide)),
+      ...slides.map((slide) => read.slide(slide)),
       ...notes.map((side) => read.notes(side)),
       ...comments.map((side) => read.comments(side)),
       ...masters.map(
@@ -159,9 +135,10 @@ export const openPptx: OfficeReader = async (file): Promise<OfficeOpened | Docum
           bytes: bytesInFile(file, part),
           read: async () => {
             const unread: Unread[] = [];
-            const text = await readWholeText(file, part, null, unread, new Gathered());
-            if (!text.ok) return text;
-            return { ok: true, elements: [{ kind: "master-text", place: masterPlace(part), text: text.text }], unread };
+            const master = await readDrawn(file, part, { at: null, apart: false }, unread);
+            if (!master.ok) return master;
+            const text = master.drawn?.text ?? "";
+            return { ok: true, elements: [{ kind: "master-text", place: masterPlace(part), text }], unread };
           },
         }),
       ),
