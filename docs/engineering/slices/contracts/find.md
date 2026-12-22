@@ -70,11 +70,12 @@ None new. **`qveq1w5bf`** (should `grade:>=B` mean "B and better"?) is in the vi
 |---|---|---|
 | `intake/capture` | a read of up to 200 documents at once, as `heldDocument` answers; the facts of a document without sight, and a feed of those that change with no write to its bundle | `documents`; the documents lane |
 | `intake/acquisition` | a document's current units without sight, a batch at a time; what it was recognized as and its format, for up to 200 documents | making the index again, as after a restore; `document_kind`, `format` |
-| `slice/content` | `contentWhere` takes words, matched against what members typed, with the words around the match; the text of an observation as `TeamText` | 15; observations |
 | `kernel/ops`, `kernel/credentials` | a context made for one active member who is away, with that member's sight as it stands, that reads only and reaches no op (`ync1qf`, `xrdpye`) | `searchStanding`, `findStanding`: without it no standing question runs on its schedule (`1y40v2`) |
 | `intake/acquisition` | `textStatesOf` says also, of a document read in part, whether a reader's limit cut it, and why it could be read better (`TextRepair`) | `PartSearched`, `readBetter`, `repair` |
 | `found/recognisers` | matchers of amounts, dates and periods, and sentences that require, with the words of a language | `findInThis` |
 | `found/jurisdictions` | the words for requiring ("shall", "must") in each language's shared list, which has currency signs, scales, months and units of time | the same |
+
+**Made at the integration of this level** (22 December 2026): `slice/content`'s `contentWhere` takes words and answers those around the match, and it offers `observationText`; `slice/following`'s `marksReader` has the shape of `registerMarks`.
 
 **Smaller**
 
@@ -88,7 +89,7 @@ None new. **`qveq1w5bf`** (should `grade:>=B` mean "B and better"?) is in the vi
 
 - `slice/projects`: fills `registerFocus`; declares its projects, objectives and reports as team texts.
 - `slice/following`: fills `registerMarks`; the watch only for its member.
-- `slice/inquiry`, `slice/steps`, `slice/case-drafts`, `slice/action` and the others that hold text: `registerTeamText` for each bundle type. Inquiry also declares its legs to `kernel/dimension`.
+- `slice/steps`, `slice/case-drafts`, `slice/action` and the others that hold text: `registerTeamText` for each bundle type, but for a type declared to `kernel/dimension`: a question is one, so its owner answers for its words (`INQUIRY_FIND_FIELDS`) and it is found in the lane `inquiry`, not among the team's texts.
 - Whoever keeps standing questions: asks again under the member's own sight. The scheduler's class is not admitted, since it sees every project; it calls `searchStanding` and `findStanding` with a context made for that member, which `kernel/ops` and `kernel/credentials` must first offer (above).
 - `slice/case-preparation`: what a case says was searched is read from the log (`slice/looks`), not from here, since a member's searches are not kept.
 - The root: opens a projector for find on every scope with team text; names `slice/find` in `CaptureStart.forgetters`; registers the team texts of the packages below; starts find after every dimension.

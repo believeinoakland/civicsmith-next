@@ -81,7 +81,7 @@ Written 22 December 2026 (harvest map §6 items 200-202, 294, 309-332; survey B 
 
 **What the packages above do**
 - `slice/inquiry`: `cite`, then the leg, which keeps the document and the address; `earnedBy` and `portionEarns` for what a leg may claim; narrowing, its candidates and adopt or keep; fills `registerCited`; follows `staleAfter`; for each newer capture asks `survivesIn` for each reference and keeps only that a notice went.
-- `slice/find`: `contentWhere`; indexes an observation's words from the record's feed, since acquisition's index holds captured documents alone.
+- `slice/find`: `contentWhere`, which takes words matched against what members typed; `observationText`, registered with find by the root; indexes an observation's words from the record's feed, since acquisition's index holds captured documents alone.
 - `slice/assistant`: fills `registerTranslator`, judging keep-away and the payer; marks with `markCitable`.
 - The package that keeps litigation holds: follows `observationsExpungedUnderHold`, as capture's and sources' feeds.
 - `slice/case-preparation`: `carry` until none waits, the archive only where `container` travels, then `readCopy`; `carriageLapsed` at signing and publishing, with `slice/publication`; the level of credit.

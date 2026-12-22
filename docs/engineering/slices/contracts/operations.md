@@ -86,7 +86,7 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.4, §
 - **The package that keeps a project's stage**: whether a project is closed. Until then no sweep runs.
 
 **What the packages above give and take**
-- `slice/following`: `registerAlsoWatched` (policies), `registerMeetingClock`, its half of the pause reader; it uses `setWatchEnd`, `watches`, `newsAfter`, `fetchingPause`. Its watched reader is joined with `watchedReader` by the root, since capture has one slot. Its fetches stop with the same gate, which is fetch's.
+- `slice/following`: `registerAlsoWatched` (policies), `registerMeetingClock`, its half of the pause reader; it uses `setWatchEnd`, `watches`, `newsAfter`, `fetchingPause`, `addressClosed`, `watchReader`. Its watched reader is joined with `watchedReader` by the root, since capture has one slot. Its fetches stop with the same gate, which is fetch's.
 - `slice/publication`: `restingDocuments` fits `registerRestingSources("finding", …)` through the root, one entry for each project. `slice/understanding`: the same for objectives, `watchInvestigation`, `registerWorkOrder`; it reads `newsAfter`. `slice/steps`: `newsAfter`.
 - The root: `CaptureStart.forgetters` names this package.
 - The linear-time matcher of a sweep's terms lives in this package: old `link-sweep/sweep-match.mjs` is pure and can be lifted.

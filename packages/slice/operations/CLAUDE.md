@@ -38,7 +38,7 @@ Three acts by which the system fetches on its own, each a bundle of the corpus, 
 
 **The pause**: `pauseFetching`, `resumeFetching`, `fetchingPauses`, `fetchingPause`; fetch's gate stops every unattended fetch, whoever keeps the act. `dueSlate` lists what is due. **Proposals**: `STANDING_WORK`, `askForStanding`, `proposeStanding`, `openStandingProposals`, `acceptStanding`, `declineStanding`. **Unwatched sources**: `proposedWatches`, `declineWatch`.
 
-Slots, filled by the composition root: `registerRestingSources`, `registerAlsoWatched`, `registerProjectStanding` (unfilled, no sweep runs), `registerMeetingClock`, `registerWorkOrder`. For the packages above and below: `newsAfter` (internal, no sight), `standingBehind`, `takeOutOfForce`, `watchInvestigation` (in the member's own act), and `watchedReader`, which reads the team's own watches alone and which the root joins with that of `slice/following`. Items: `OPERATIONS_ITEMS`.
+Slots, filled by the composition root: `registerRestingSources`, `registerAlsoWatched`, `registerProjectStanding` (unfilled, no sweep runs), `registerMeetingClock`, `registerWorkOrder`. For the packages above and below: `newsAfter`, `addressClosed` and the `standing` of `watchReader` (internal, no sight), `standingBehind`, `takeOutOfForce`, `watchInvestigation` (in the member's own act), and `watchedReader`, which reads the team's own watches alone and which the root joins with that of `slice/following`. Items: `OPERATIONS_ITEMS`.
 
 Consumers: `monitoring-cadence`, `named-requests`, `gathering-sweep`, `archive-fallback`, and `standing-findings`, which fetches nothing.
 

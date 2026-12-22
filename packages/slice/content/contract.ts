@@ -30,6 +30,7 @@ import type {
   ExtentKind,
   ExtentUnreadable,
 } from "@civicsmith/found-passages";
+import type { Words } from "@civicsmith/found-query";
 import type { CanonicalChain, Cap, CapLetter, ChainKind } from "@civicsmith/found-text-chain";
 import type { Acquiring, ChainShown, ReadingUnderWay, TextWaiting } from "@civicsmith/intake-acquisition";
 import type {
@@ -60,6 +61,7 @@ import type {
   IdKind,
   Instant,
   JsonValue,
+  ObjectTypeName,
   Outcome,
   Sha256Hex,
 } from "@civicsmith/kernel-grammar";
@@ -74,7 +76,7 @@ import type {
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { Provenance } from "@civicsmith/kernel-provenance";
-import type { BundleType, PassageReader, RecordHold } from "@civicsmith/kernel-record";
+import type { BundleType, BundleView, PassageReader, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -1442,7 +1444,9 @@ export type CitedReaderRegistered = "cited_reader_registered";
 export declare const registerCited: (contents: Contents, reader: CitedReader) => Outcome<true, CitedReaderRegistered>;
 
 /** What a search of content asks, each `null` for any: the kind of place; whether it is stale; who had it made; its
- *  cap; how its place was read, `mixed` where parts of it differ; whether a leg cites it; and one document. Of the cap,
+ *  cap; how its place was read, `mixed` where parts of it differ; whether a leg cites it; one document; and words, which
+ *  are matched (`found/query`'s `wordsMatch`) against what a member typed of a part and against nothing else, since every
+ *  other word of a document is in the text index. A typing whose document is out of use matches no words. Of the cap,
  *  `is` finds one that is that letter, or is undetermined, or does not apply; `below` finds only caps that are a letter
  *  weaker than the one given, never an undetermined one, which is asked for by its own name. */
 // canon:w5j55g — Search at content grain
@@ -1454,7 +1458,21 @@ export type ContentSought = {
   readonly how: ChainKind | null;
   readonly cited: boolean | null;
   readonly document: Id<string> | null;
+  readonly words: Words | null;
 };
+/** Words of a typing around the first match: at most `AROUND_MAX` characters, line breaks kept; where in them the words
+ *  asked for stand, by offset; and whether anything was left out before and after. */
+// canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
+export type WordsAround = {
+  readonly text: string;
+  readonly matches: readonly { readonly from: number; readonly to: number }[];
+  readonly cutBefore: boolean;
+  readonly cutAfter: boolean;
+};
+/** The most characters of `WordsAround`. */
+export declare const AROUND_MAX: 300;
+/** A piece found, and the words around the match, `null` where no words were asked. */
+export type ContentFound = { readonly piece: ContentShown; readonly around: WordsAround | null };
 
 /** `cited` was asked, and whether a piece is cited cannot be told. */
 export type CitedUnreadable = "cited_unreadable";
@@ -1471,7 +1489,33 @@ export declare const contentWhere: (
   sought: ContentSought,
   after: string | null,
   limit: number,
-) => Outcome<ContentPage<ContentShown>, PositionMalformed | CitedUnreadable>;
+) => Outcome<ContentPage<ContentFound>, PositionMalformed | CitedUnreadable>;
+
+/** What a search may know of an observation, for the composition root to register with `slice/find` as a text the team
+ *  writes (`registerTeamText`): given an observation as the record holds it, its words and where it was made, the words
+ *  marked as a machine's where the assistant drafted them. It has no title, no fields and no state that awaits a review,
+ *  and concerns nobody by id. Who said what it relays, how its author knows it and that its author took it back are not
+ *  in it: `readObservation` tells them. Whoever may see the observation may see all of it. */
+// canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
+// canon:wtjztg — The evidence stays shared, with named exceptions
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export type ObservationText = {
+  readonly type: ObjectTypeName;
+  readonly fields: readonly [];
+  readonly awaitsReview: readonly [];
+  readonly read: (observation: BundleView) => {
+    readonly title: null;
+    readonly parts: readonly {
+      readonly part: "words" | "where";
+      readonly text: string;
+      readonly machineWritten: boolean;
+    }[];
+    readonly about: readonly [];
+    readonly values: Readonly<Record<never, never>>;
+  } | null;
+};
+/** Takes the handle, and returns that. */
+export declare const observationText: (contents: Contents) => ObservationText;
 
 // ---- for the kernel, and for removal ----
 

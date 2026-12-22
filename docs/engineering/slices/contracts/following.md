@@ -65,7 +65,7 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.5, §
 
 **Blocks the implementation**
 - **`substrate/time`**: `expectedMeetings` admits the scheduler, and answers as the whole team sees. Today it admits members and the assistant, and the scheduler's sight is everything.
-- **`slice/operations`**: a reader of whether an address is closed (`AddressClosed`), so that there is one home for it; and `watches` or a reader of one watch by id with its project, last day and whether it stands, for a linked address.
+- **`slice/operations`**: made at the integration of this level (`addressClosed`, `watchReader`).
 - **`found/html-capture`**: the pure reader of listing pages that operations asks for too, here for a portal.
 - **`intake/capture`**: as operations asks, `StandingOrder` says whether an archive may be asked, on the act's own failures; a document's address read with no sight.
 

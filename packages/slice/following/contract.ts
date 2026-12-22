@@ -1607,23 +1607,33 @@ export declare const dutyTold: (
   duty: Id<string>,
 ) => { readonly until: string; readonly since: Instant } | null;
 
-/** What a browse of the record is filtered and marked by. `watched` answers a page of what the caller marked, and
- *  `flagged` of what has an open flag, each of the items the call may see; `among` says of the items given, at most
- *  200, which the caller marked and which have an open flag. To a call that is no member's session no mark is
- *  answered. */
+/** What following tells of one thing a search or a browse lists: whether the caller watches it, and its open flag for a
+ *  second look, with who raised it, when and their note, `null` for none. */
+// canon:25nyjs — A watch mark is read back only to the member who set it
+// canon:crnvxr — Find
+export type MarksTold = {
+  readonly watched: boolean;
+  readonly flagged: { readonly by: Actor; readonly at: Instant; readonly note: string } | null;
+};
+/** What a browse of the record is filtered and marked by, each thing named by its id alone, which says of what kind it
+ *  is. `marked` answers a page of what the caller watches, or of what has an open flag, each only of things the call may
+ *  see, with the position to read on from; `marksOf` answers the marks of the things given, at most 200, in the order
+ *  asked. Both answer `null` where the marks cannot be read, and `marked` where the position is none it made. A thing the
+ *  call may not see, and one of a kind nobody marks, has neither mark. To a call that is no member's session nothing is
+ *  watched, and what is flagged is told as to any other. */
 // canon:crnvxr — Find
 // canon:25nyjs — A watch mark is read back only to the member who set it
 export type MarksRead = {
-  readonly watched: (ctx: CallContext, after: string | null, limit: number) => Outcome<MarksPage, PositionMalformed>;
-  readonly flagged: (ctx: CallContext, after: string | null, limit: number) => Outcome<MarksPage, PositionMalformed>;
-  readonly among: (
+  readonly marked: (
     ctx: CallContext,
-    items: readonly MarkedItem[],
-  ) => { readonly watched: readonly MarkedItem[]; readonly flagged: readonly SecondLook[] };
+    which: "watched" | "flagged",
+    after: string | null,
+    limit: number,
+  ) => { readonly ids: readonly Id<string>[]; readonly next: string | null } | null;
+  readonly marksOf: (ctx: CallContext, ids: readonly Id<string>[]) => readonly MarksTold[] | null;
 };
-/** A page of items, with the position to read the next page after, or `null` at the end. */
-export type MarksPage = { readonly items: readonly MarkedItem[]; readonly next: string | null };
-/** Takes the handle, and returns what `slice/find` browses by, which the composition root gives it. */
+/** Takes the handle, and returns what `slice/find` browses by, which the composition root gives to its `registerMarks`:
+ *  the shape is that slot's own. */
 // canon:crnvxr — Find
 export declare const marksReader: (following: Following) => MarksRead;
 

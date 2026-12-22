@@ -1785,6 +1785,30 @@ export declare const newsAfter: (
   limit: number,
 ) => { readonly news: readonly SourceNews[]; readonly next: NewsPosition | null };
 
+/** Takes the handle and an address, and answers whether it is closed (`AddressClosed`) now. It is for a package whose own
+ *  acts fetch, which asks before each, so that one place says it. Internal: it applies no sight, and what is closed was
+ *  the whole team's to see. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export declare const addressClosed: (operating: Operating, address: string) => boolean;
+
+/** One watch read by its id, for the package that links watches to plans. `seen` answers whether the call may see it, as
+ *  `watches` would show it. `standing` answers its address, its project (`null` for none), its last day (`null` for none
+ *  set), and whether it has ended, by a member's act, with a document removed, or by its last day passing; or `null` for
+ *  an id that names no watch. The second applies no sight. */
+// canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
+// canon:068rfb — A watched address may be given an end date, after which it is never due
+export type OneWatchReader = {
+  readonly seen: (ctx: CallContext, watch: Id<string>) => boolean;
+  readonly standing: (watch: Id<string>) => {
+    readonly address: string;
+    readonly project: Id<string> | null;
+    readonly until: string | null;
+    readonly ended: boolean;
+  } | null;
+};
+/** Takes the handle, and returns that reader. */
+export declare const watchReader: (operating: Operating) => OneWatchReader;
+
 // ---- what members are told ----
 
 /** What an item about a source that moved says: that it serves another version, with the kinds of change counted; that

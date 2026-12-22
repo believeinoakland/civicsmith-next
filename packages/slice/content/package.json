@@ -16,6 +16,7 @@
     "@civicsmith/found-formats-pdf": "workspace:*",
     "@civicsmith/found-images": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
+    "@civicsmith/found-query": "workspace:*",
     "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/found-text-chain": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",
