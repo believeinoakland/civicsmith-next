@@ -103,7 +103,7 @@ None found. The conflict in 25 and the reading in 19 are the two nearest; both t
 
 ## What other packages must offer or change
 
-**Done since the first round:** `ownMatterReader` (`kernel/authority`); a cascade from another team-wide scope (`kernel/record`); `frontMatterCarries` (`kernel/grammar`); `occurrenceAt` (`substrate/obligations`); `connectionFrom` (`substrate/ties`), asked through content's `portionEarns`; the comments of `kernel/credentials` and `slice/bias`.
+**Done since the first round:** `ownMatterReader` (`kernel/authority`); a cascade from another team-wide scope (`kernel/record`); `frontMatterCarries` (`kernel/grammar`); `occurrenceAt` (`substrate/obligations`); `connectionFrom` (`substrate/ties`), asked through content's `portionEarns`; the comments of `kernel/credentials` and `slice/bias`; the code of `intake/sources` (`restsOf`, `sameGiver`).
 
 **What still blocks the code**
 
@@ -111,7 +111,6 @@ None found. The conflict in 25 and the reading in 19 are the two nearest; both t
 |---|---|---|
 | `slice/content` | its code | passages, what they earn, newer copies: most of the package |
 | `intake/acquisition`, `intake/file-safety` | their code, which content rests on; `interpretCited` | the same, and `inquiry-citations` |
-| `intake/sources` | its code: `restsOf`, `sameGiver` (written on `claude/s-sources`, not merged) | a source withheld; shared origins |
 
 Nothing else does. Until then these can be written, over a stand-in for content: asking, waits, versions, division, conclusions, sight, the record's flag, the feed, and legs on questions, laws, calculations, occurrences and editions.
 

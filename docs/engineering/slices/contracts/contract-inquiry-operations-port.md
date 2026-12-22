@@ -1,6 +1,6 @@
 # `slice/inquiry` and `slice/operations`: contracts brought up to date before their code
 
-22 December 2026, branch `claude/contract-inquiry-operations`, from `main` at pull request 237. Contracts only. What was decided, with every tradeoff, is in `inquiry.md` (51 to 59, structure 17 to 23) and `operations.md` (36 to 39). **What still blocks each one's code is there too, by package.**
+22 December 2026, branch `claude/contract-inquiry-operations`, from `main`, last merged at pull request 239. Contracts only. What was decided, with every tradeoff, is in `inquiry.md` (51 to 59, structure 17 to 23) and `operations.md` (36 to 39). **What still blocks each one's code is there too, by package.**
 
 **Tests:** none kept, dropped, added or run: neither package has code. The two packages and all that depend on them type-check (74 of 74); Biome is clean on the five packages changed; no citation has an old title. The old code was not opened again: nothing here ports behaviour. Of the entries the contracts cite, those that changed since and those this work touches were read again, not all of them.
 
@@ -37,7 +37,7 @@ The tables of `understanding.md`, `contradiction.md` and `projects.md` say what 
 Read, and nothing to change: the registry's hold, positions, the export's group, the id grammar, a step for the team, what hangs on the alarm, a page's link, hypotheses of a project made discoverable, a register's part chosen before the verdict, the two shapes of proposals (neither package has a project's scope), a remembered sign-in's identification, and the watched reader, which already read team watches alone. For `away`, each contract now says that nothing is written for such a call.
 
 ## What others owe
-- **`intake/fetch`** (on `claude/s-fetch-browser`): the fallback's figures; `http`. **`intake/acquisition`, `intake/file-safety`:** code. **`intake/sources`:** code (on `claude/s-sources`). **`slice/content`:** code, and the law's notice beside a register's row. **`slice/basis`:** a withheld source's document shown to be genuine keeps its letter.
+- **`intake/fetch`** (on `claude/s-fetch-browser`): the fallback's figures; `http`. **`intake/acquisition`, `intake/file-safety`:** code. **`slice/content`:** code, and the law's notice beside a register's row. **`slice/basis`:** a withheld source's document shown to be genuine keeps its letter.
 - **`slice/following`:** `FollowOrder` says what a follow is over. **`slice/understanding`:** a cause for an edition deleted, which its notes foresaw.
 - **`hgsrwd`'s monthly figure** has no owner; `operations.md` says why it isn't here.
 

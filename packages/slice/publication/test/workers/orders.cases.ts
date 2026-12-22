@@ -106,6 +106,8 @@ function rich(of: Id<"CASE">): Partial<CaseDocument> {
     contradictions: [
       {
         findings: ["lease"],
+        standing: "in_tension",
+        acknowledged: { by: { level: "team" }, at: first.preparedAt },
         sides: [
           { at: { to: "leg", finding: "lease", leg: 0 }, says: SIDE },
           { at: { to: "leg", finding: "lease", leg: 1 }, says: "Signed after a vote" },

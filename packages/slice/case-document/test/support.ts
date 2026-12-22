@@ -895,16 +895,27 @@ export function everyForm(): CaseDocument {
     contradictions: [
       {
         findings: ["lease"],
+        standing: "explained",
+        acknowledged: { by: { level: "cover", name: "Harbor Hand" }, at: instant() },
         sides: [{ at: { to: "leg", finding: "lease", leg: 0 }, says: "Approved" }, { notCarried: true }],
         publisherSays: "We think the minutes are right",
       },
       {
         findings: ["dredging"],
+        standing: "held_irreconcilable",
+        acknowledged: { by: { level: "project" }, at: instant() },
         sides: [
           { at: { to: "leg", finding: "lease", leg: 0 }, says: "In March" },
           { at: { to: "material", material: LEASE }, says: "In April" },
         ],
         publisherSays: null,
+      },
+      {
+        findings: ["lease"],
+        standing: "not_shown",
+        acknowledged: { by: ANA, at: instant() },
+        sides: [{ at: { to: "leg", finding: "lease", leg: 0 }, says: "With no vote" }],
+        publisherSays: "We stand by the minutes",
       },
     ],
     people: [{ name: "Bo Chen", basis: "tie", cites: [{ to: "finding", finding: "lease" }] }],

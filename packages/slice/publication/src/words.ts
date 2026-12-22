@@ -120,6 +120,7 @@ const DOCUMENT: Readonly<Record<PlainText<CaseDocument>, boolean>> = {
   "comments[].by.name": true,
   "comments[].by.recipient": true,
   "comments[].text": true,
+  "contradictions[].acknowledged.by.name": true,
   "contradictions[].findings[]": false,
   "contradictions[].publisherSays": true,
   "contradictions[].sides[].says": true,
