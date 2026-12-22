@@ -31,4 +31,4 @@ The content extent (`Extent`, ten kinds) and its one grammar: `readExtent` judge
 
 ## Notes
 
-A web page's paragraph (`doc-para` in a `web-page`) is a place by contract: `found/formats` numbers the paragraphs of the page's visible text. `src/bounds.ts` still refuses it, as does one case of `test/bounds.test.ts`, until that unit of `docs/engineering/foundations/port/readers-contracts.md` is ported.
+A web page's paragraph (`doc-para` in a `web-page`) is a place: `found/formats` numbers the paragraphs of the page's visible text. Every other place in a web page is refused. The text of a standalone image is placed at `pdf-page` 0, the image's one page, with no region. A plain text and a standalone image hold no part outside the body and no envelope item, so both are refused there.

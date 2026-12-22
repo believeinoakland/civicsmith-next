@@ -39,6 +39,13 @@ const packet = (li: any, ns = "dc") => `<?xpacket begin="" id="W5M0MpCehiHzreSzN
 const lang = (text: any, l = "x-default") => `<rdf:li xml:lang="${l}">${text}</rdf:li>`;
 const utf8 = (s: any) => Buffer.from(s, "utf8").toString("latin1"); // the bytes bytesOf() writes back
 
+test("a title longer than the reader reads is no title: /Info's gives way to the XMP's, and an XMP one to none", () => {
+  const long = "x".repeat(8193);
+  assert.equal(pdfTitle(file(`<< /Title (${long}) >>`, { xmp: packet(lang("Short")) })), "Short");
+  assert.equal(pdfTitle(file(null, { xmp: packet(lang(long)) })), null);
+  assert.equal(pdfTitle(file(null, { xmp: packet(lang(long.slice(1))) })), long.slice(1));
+});
+
 test("the real IRS Form 1040-ES answers its title, as the reading's metadata states it", async () => {
   assert.equal(pdfTitle(IRS), "2026 Form 1040-ES");
   assert.equal((await readPdf(IRS)).metadata.title, "2026 Form 1040-ES");

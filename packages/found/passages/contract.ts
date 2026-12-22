@@ -48,7 +48,8 @@ export type CitedAs = "text" | "bytes" | "envelope";
 export type ExtentKind =
   /** The whole document. */
   | "document"
-  /** A page of a PDF, or a region of one. */
+  /** A page of a PDF, or a region of one; or a standalone image (a photo or a scan that is its own document), whose
+   *  one page is page 0. */
   | "pdf-page"
   /** One cell of a sheet. */
   | "sheet-cell"
@@ -85,7 +86,8 @@ export interface ExtentBase<K extends ExtentKind> {
 // canon:twyb3n — A citation that names no part means the whole document; an extent is never empty
 export interface DocumentExtent extends ExtentBase<"document"> {}
 
-/** A page of a PDF by its index from zero, with a region of it and the run a chunk of it is, when stated. */
+/** A page of a PDF by its index from zero, with a region of it and the run a chunk of it is, when stated. The text read
+ *  from a standalone image is placed at page 0 of it, never with a region: a standalone image has no user space. */
 export interface PdfPageExtent extends ExtentBase<"pdf-page"> {
   readonly page: number;
   readonly rect?: Rect;
@@ -307,10 +309,10 @@ export interface SheetFacts {
 }
 
 /** What the record knows of one document, each fact `null` where it holds none: its kind; its pages and their boxes (by
- *  page index); its paragraphs (a web page's are those of its visible text), slides (and each slide's shapes, by slide
- *  number), tables and sheets; the container members it holds (images, parts); and the image regions painted on each
- *  page. A map with no entry for a page or slide holds no fact for it, never zero: a page that paints no image is an
- *  entry with no regions. */
+ *  page index; a standalone image is one page whatever is held); its paragraphs (a web page's are those of its
+ *  visible text), slides (and each slide's shapes, by slide number), tables and sheets; the container members it holds
+ *  (images, parts); and the image regions painted on each page. A map with no entry for a page or slide holds no fact
+ *  for it, never zero: a page that paints no image is an entry with no regions. */
 export interface DocumentFacts {
   readonly container: ContainerKind;
   readonly pages: HeldCount;
@@ -352,8 +354,8 @@ export type BoundUnchecked =
   | "format_unbounded";
 
 /** The extent lies outside its document: which field, the value it names, and the figure it is outside (the page
- *  count, the deck's slides, the paragraph count, the format's grid); a sheet the document does not have carries no
- *  figure. */
+ *  count, the deck's slides, the paragraph count, the format's grid); a sheet the document does not have, and a region
+ *  of a standalone image, which has no user space, carry no figure. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export interface ExtentOutside {
   readonly ok: false;
@@ -364,8 +366,9 @@ export interface ExtentOutside {
 }
 
 /** The extent's kind, or the kind of an envelope item's anchor, does not address this kind of document: a page of a
- *  word-processing document, a shape anchoring a comment in one, or any place in a web page but a paragraph of its
- *  visible text, the one place its reader produces. */
+ *  word-processing document, a shape anchoring a comment in one, any place in a web page but a paragraph of its
+ *  visible text, the one place its reader produces, a paragraph, cell or shape of a standalone image, or a part
+ *  outside the body or an envelope item of a plain text or a standalone image, which hold none. */
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
 // canon:1p1nf9 — An extent inside a web page is refused by name while no reader produces one
 export interface ExtentWrongContainer {
@@ -407,7 +410,8 @@ export type ExtentBounds =
 
 /** Takes an extent and what the record knows of its document, and returns whether the extent lies inside it. A bound
  *  the facts do not settle is admitted as undetermined in one fixed shape, never refused and never read as zero. In a
- *  web page a paragraph is judged as in any document of paragraphs, and every other place is refused.
+ *  web page a paragraph is judged as in any document of paragraphs, and every other place is refused; a standalone
+ *  image is one page, page 0, and any page past it is outside the document.
  *  `slice/content` registers with `kernel/record` the check that an extent resolves, reading the facts it holds and
  *  calling this. Never throws. */
 // canon:azfgsa — There is one extent grammar, with one checker and one test of coverage

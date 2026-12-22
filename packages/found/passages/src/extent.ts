@@ -187,7 +187,7 @@ const FIELDS: { readonly [K in ExtentKind]: readonly string[] } = {
 
 const ENVELOPE_ITEMS: readonly EnvelopeItem[] = ["tracked-change", "comment", "core-property", "speaker-note"];
 
-/** The one kind no reader produces: a region of a web page. */
+/** The one kind no reader produces: a region of a web page's markup. */
 // canon:1p1nf9 — An extent inside a web page is refused by name while no reader produces one
 const UNPRODUCED = "dom";
 
