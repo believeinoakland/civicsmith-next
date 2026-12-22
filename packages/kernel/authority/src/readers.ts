@@ -1,13 +1,16 @@
-// The readers the composition root gives other packages: a project's fence, owners and counsel mark, the caller's
-// position and whether they are the founder, every project for the scheduler, and who keeps custody. Each is read from
-// the record at every call.
-import type { Id } from "@civicsmith/kernel-grammar";
+// The readers the composition root gives other packages: a project's fence, owners, counsel mark and hiding, the caller's
+// position and whether they are the founder, whether a member is active or has joined a project, every project for the
+// scheduler, and who keeps custody. Each is read from the record at every call.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type {
+  ActiveMemberReader,
   AuthorityRoot,
   CounselMatterReader,
   CustodyReader,
   FounderReader,
+  HiddenReader,
+  JoinedReader,
   PositionReader,
   ProjectFence,
   ProjectId,
@@ -17,7 +20,7 @@ import type {
 import { Authority } from "./authority.ts";
 import { isCounselMatter } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
-import { ownersOf, projectRow, seenBy } from "./seen.ts";
+import { ownersOf, participantRow, projectRow, seenBy } from "./seen.ts";
 import { MEMBERS, PROJECTS } from "./tables.ts";
 
 // canon:hjk254 — The assistant never reads material under a keep-away limit
@@ -121,4 +124,27 @@ export function founderReader(root: AuthorityRoot): FounderReader {
 export function counselMatterReader(root: AuthorityRoot): CounselMatterReader {
   const auth = Authority.of(root);
   return (project) => projectRow(auth, project) === null || isCounselMatter(auth, project);
+}
+
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+export function activeMemberReader(root: AuthorityRoot): ActiveMemberReader {
+  const auth = Authority.of(root);
+  return (member) => auth.member(member)?.active === true;
+}
+
+// canon:xchknf — A member's position in a project
+export function joinedReader(root: AuthorityRoot): JoinedReader {
+  const auth = Authority.of(root);
+  return (project, member) =>
+    participantRow(auth, project, member)?.joined === true && auth.member(member)?.active === true;
+}
+
+// canon:6c8cbn — A project is discoverable or hidden, and nothing else
+export function hiddenReader(root: AuthorityRoot): HiddenReader {
+  const auth = Authority.of(root);
+  return (project) => {
+    const row = auth.one(sql`SELECT sight, hidden_at FROM ${PROJECTS} WHERE project = ${project}`);
+    if (row === null) return null;
+    return { hidden: row.sight !== "discoverable", lastHidden: (row.hidden_at ?? null) as Instant | null };
+  };
 }

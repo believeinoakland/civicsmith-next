@@ -4,14 +4,20 @@ import { type CallerClass, declareOp, type ModelUse, type Op, shapes } from "@ci
 import type {
   ArgumentsMalformed,
   FiscalYearMalformed,
+  GivenDescription,
   NotAnAdministrator,
   PartReport,
   ProducingTeam,
   ProfileChoice,
   ProfileRepeated,
   ProfileUnknown,
+  PublicUnwarned,
+  TeamDescription,
   TeamFiscalYear,
+  TeamKindUnknown,
   TeamRecorded,
+  TeamTextMalformed,
+  TeamTextOver,
   TeamZone,
   ZoneUnknown,
 } from "../contract.ts";
@@ -67,6 +73,27 @@ function parseFiscalYear(input: unknown): Outcome<SentFiscalYear, ArgumentsMalfo
   const namedBy = memberOf(year, "namedBy");
   return typeof start === "string" && typeof namedBy === "string"
     ? { ok: true, value: { fiscalYear: { start, namedBy } } }
+    : { ok: false, code: "arguments_malformed" };
+}
+
+type SentDescription = { readonly description: GivenDescription | null };
+
+function parseDescription(input: unknown): Outcome<SentDescription, ArgumentsMalformed> {
+  const sent = memberOf(input, "description");
+  if (sent === null) return { ok: true, value: { description: null } };
+  const kinds = listOfStrings(memberOf(sent, "kinds"));
+  const focus = listOfStrings(memberOf(sent, "focus"));
+  const ownKind = memberOf(sent, "ownKind");
+  const purpose = memberOf(sent, "purpose");
+  const seenBy = memberOf(sent, "seenBy") ?? "members";
+  const warned = memberOf(sent, "warned") ?? false;
+  return kinds !== null &&
+    focus !== null &&
+    (ownKind === null || typeof ownKind === "string") &&
+    (purpose === null || typeof purpose === "string") &&
+    (seenBy === "members" || seenBy === "public") &&
+    typeof warned === "boolean"
+    ? { ok: true, value: { description: { kinds, ownKind, focus, purpose, seenBy, warned } } }
     : { ok: false, code: "arguments_malformed" };
 }
 
@@ -243,6 +270,46 @@ export const setTeamFiscalYear: Op<
     parse: parseFiscalYear,
   }),
   "set_team_fiscal_year",
+);
+
+export const teamDescription: Op<Nothing, { readonly description: TeamDescription | null }, never, "look"> = settled(
+  declareOp<Nothing, "one", { readonly description: TeamDescription | null }, never, "look">({
+    owner: INSTANCE_NAME,
+    name: "team_description",
+    classes: EVERY_CLASS,
+    nature: "look",
+    applies: "one",
+    target: null,
+    dryRun: false,
+    parse: takesNothing,
+    model: tells("Read what kind of team this is, what it focuses on and why it exists, in its own words."),
+  }),
+  "team_description",
+);
+
+type DescriptionCode =
+  ArgumentsMalformed | NotAnAdministrator | TeamKindUnknown | TeamTextMalformed | TeamTextOver | PublicUnwarned;
+
+export const setTeamDescription: Op<
+  SentDescription,
+  { readonly description: TeamDescription | null },
+  DescriptionCode,
+  "authored"
+> = settled(
+  declareOp<SentDescription, "one", { readonly description: TeamDescription | null }, DescriptionCode, "authored">({
+    owner: INSTANCE_NAME,
+    name: "set_team_description",
+    classes: SESSION,
+    nature: "authored",
+    // No entry assigns this act a rung.
+    // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
+    weight: { rung: "reasoned", neverUndone: false, effectOutside: false },
+    applies: "one",
+    target: null,
+    dryRun: false,
+    parse: parseDescription,
+  }),
+  "set_team_description",
 );
 
 export const instanceReport: Op<Nothing, readonly PartReport[], never, "look"> = settled(

@@ -20,7 +20,7 @@ The obligations dimension. The one obligation object, a duty, a prohibition or a
 
 What an act newly cites is asked of the record (`src/citations.ts`): a document not released for use, a passage its document does not hold, and any passage while the record has no passage reader are refused; one the record cannot place is admitted and stated on the version (`ObligationVersion.passagesUndetermined`). What is held already is never asked again. A search is answered from the record type `obligation` (`src/find.ts`: its fields, words and sight; `src/search.ts`: conditions, order, pages and the bound on one look). A recorded change's trigger is asked of its source by the item's reference (`TriggerAsk.ref`), since its date may have moved.
 
-Export classes: every table is exported.
+Export classes: every table is exported. `OBLIGATIONS_READINGS` (`src/readings.ts`) states what the rows name: each obligation's versions, as its history, and the one it stands at. A table added is stated there.
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 

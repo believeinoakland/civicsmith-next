@@ -2,7 +2,7 @@
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { DocumentId } from "@civicsmith/substrate-entities";
+import type { DocumentId, Page } from "@civicsmith/substrate-entities";
 import type {
   DueAsk,
   Event,
@@ -12,6 +12,7 @@ import type {
   FollowReader,
   HypothesisTest,
   InForceResolver,
+  LateStageMeasure,
   LiveDeadlineSource,
   OverduePosition,
   OverdueRaised,
@@ -21,7 +22,8 @@ import type {
   TimelineSource,
 } from "../contract.ts";
 import { dueDateRun } from "./due.ts";
-import { eventDocumentsRun, eventOfRun, eventsConcerningRun, PAGE_MAX } from "./event-reads.ts";
+import { eventDocumentsRun, eventOfRun, eventsConcerningRun, eventsListedRun, PAGE_MAX } from "./event-reads.ts";
+import { lateStageOf } from "./lateness.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overdueRaisedRun } from "./scan.ts";
 import { type KindNames, TimeState } from "./state.ts";
@@ -108,6 +110,22 @@ export function eventDocuments(
   id: unknown,
 ): Outcome<readonly DocumentId[], "arguments_malformed" | "event_unknown" | "when_stale"> {
   return eventDocumentsRun(TimeState.of(time).serve(), ctx, id);
+}
+
+// canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
+export function eventsListed(
+  time: Time,
+  ctx: CallContext,
+  after: string | null,
+  limit: number,
+): Outcome<Page<Event>, "arguments_malformed" | "position_malformed"> {
+  return eventsListedRun(TimeState.of(time).serve(), ctx, after, limit);
+}
+
+/** The measure of a stage met late; giving it closes no slot, since it is given at startup and serves later. */
+export function lateStage(time: Time): LateStageMeasure {
+  const state = TimeState.of(time);
+  return lateStageOf(() => state.serve());
 }
 
 export const EVENTS_CONCERNING_MAX = PAGE_MAX;

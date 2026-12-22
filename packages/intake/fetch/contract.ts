@@ -1177,6 +1177,8 @@ export type AttestFailure =
   | "unreadable"
   /** The timestamp it gave is over other bytes. */
   | "other_bytes"
+  /** The timestamp it gave answers another request: it echoes another nonce than the one sent, or none. */
+  | "other_request"
   /** The archive named no copy. */
   | "no_copy_named";
 

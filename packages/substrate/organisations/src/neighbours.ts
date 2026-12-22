@@ -16,7 +16,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { Line } from "../contract.ts";
 import { CAPACITIES, CLAIM_KINDS, LINE_KINDS, PACKAGE_NAME } from "./declare.ts";
 import { claimsOn } from "./identity.ts";
-import { isTie, lineView } from "./lines.ts";
+import { lineView } from "./lines.ts";
 import { accept } from "./outcome.ts";
 import type { KindNames, OrgState } from "./state.ts";
 import { LINE } from "./tables.ts";
@@ -73,7 +73,6 @@ function relationshipsAt(
     sql`SELECT * FROM ${LINE} WHERE (from_entity = ${node} OR to_entity = ${node}) ORDER BY id`,
   );
   for (const row of rows) {
-    if (isTie(row)) continue;
     const line = lineView(state, ctx, row, "no ties");
     if (line === null || line.withdrawn !== null || !("entity" in line.from)) continue;
     const kind = kindOfLine(names, line);

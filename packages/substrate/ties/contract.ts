@@ -18,6 +18,7 @@ import type {
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type {
   CallContext,
+  CallerClass,
   DryRunMismatch,
   ForeignCode,
   Op,
@@ -27,7 +28,14 @@ import type {
 } from "@civicsmith/kernel-ops";
 import type { EdgeKind, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
-import type { Actor, Clock, MeaningScope, PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
+import type {
+  Actor,
+  Clock,
+  MeaningScope,
+  OwnerReadings,
+  PackageDeclaration,
+  PackageStore,
+} from "@civicsmith/kernel-store";
 import type { Acceptance, Proposed, WorkHold, WorkKind, WorkProposalId } from "@civicsmith/kernel-work";
 import type {
   AsJson,
@@ -74,12 +82,14 @@ import {
 } from "./src/declare.ts";
 import {
   connectionKinds as connectionKindsImpl,
+  derivationsMade as derivationsMadeImpl,
   linksTo as linksToImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerOverlapKinds as registerOverlapKindsImpl,
   registerTextReader as registerTextReaderImpl,
   stepSourcesOf as stepSourcesOfImpl,
 } from "./src/handle.ts";
+import { TIES_READINGS as TIES_READINGSImpl } from "./src/readings.ts";
 import { startTies as startTiesImpl } from "./src/start.ts";
 
 // ---- binding ----
@@ -88,6 +98,13 @@ import { startTies as startTiesImpl } from "./src/start.ts";
  *  dependencies. */
 // canon:8va9ez — Entities, resolutions and connections belong to the shared record, not to a project
 export const TIES_PACKAGE: PackageDeclaration<MeaningScope> = TIES_PACKAGEImpl;
+
+/** What ties' rows name, for an export, stated for each table: each system rule's versions, from the first a member
+ *  wrote, as its history; and no file or text. The composition root registers it with the package that exports the
+ *  record. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const TIES_READINGS: OwnerReadings = TIES_READINGSImpl;
 
 /** Ties' handle, held by the composition root, which fills ties' slot through it. */
 export type Ties = Branded<object, "Ties">;
@@ -430,6 +447,52 @@ export const deriveThrough: Op<
   ArgumentsMalformed | BoundMalformed | ForeignCode,
   "authored"
 > = deriveThroughImpl;
+
+/** A position in the list of derivations made. Made only by `derivationsMade`. */
+export type DerivationPosition = Branded<number, "DerivationPosition">;
+
+/** One derivation through an entity as it was made, by the scheduler's consumer or by `deriveThrough`: its position; the
+ *  entity; whose call made it, of what class, and for which run (`null` for a call of none); when; every document it
+ *  considered under that call's sight, by id, strongest resolution first, empty where none resolves to the entity; how
+ *  many pairs it wrote, none among them; the bound applied; whether that bound kept documents out (`overBound`);
+ *  whether a pair was left out for a document not in use (`notInUse`); and the strongest connection it wrote with its
+ *  two ends, `null` where it wrote none. It is how the derivation went, never rewritten: what stands now is
+ *  `connectionsOf`'s to say, and the connection named may since have been replaced. */
+// canon:arfq6z — What each level's looks record
+export type DerivationMade = {
+  readonly position: DerivationPosition;
+  readonly entity: EntityId;
+  readonly by: Actor;
+  readonly class: CallerClass;
+  readonly run: Id<string> | null;
+  readonly at: Instant;
+  readonly documents: readonly DocumentId[];
+  readonly pairs: number;
+  readonly bound: number;
+  readonly overBound: boolean;
+  readonly notInUse: boolean;
+  readonly strongest: {
+    readonly connection: RelationshipId;
+    readonly from: DocumentId;
+    readonly to: DocumentId;
+  } | null;
+};
+
+/** Takes the handle, a position (or `null` for the start) and a limit (1 to 500; any other throws), and answers the
+ *  derivations made after it, one that found no pair included, oldest first, with the position to read after, which is
+ *  the one given where none was made since. One that was never made, the pair rule being off or the entity unknown, is
+ *  not in it. Read by the package that hands each derivation to the log of looks, on its own schedule and never inside
+ *  the deriving act. It takes no caller and applies no sight, and the documents named may be ones a member may not see
+ *  or that were purged since: what is shown of one is for the log to judge, by every document it names. A purge of the
+ *  whole store empties the list, and its positions begin again. */
+// canon:arfq6z — What each level's looks record
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+export const derivationsMade: (
+  ties: Ties,
+  after: DerivationPosition | null,
+  limit: number,
+) => { readonly derivations: readonly DerivationMade[]; readonly next: DerivationPosition | null } =
+  derivationsMadeImpl;
 
 /** The reference named is not one the entity's resolutions hold in that end's document. */
 export type MentionUnknown = "mention_unknown";

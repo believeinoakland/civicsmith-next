@@ -56,6 +56,26 @@ async function hiddenEvent(w: World) {
   return wrote(w, attest, { event: held.id, attestation: { datedFact: second.id, passage: null } });
 }
 
+/** Meetings, each followed by its minutes within ten days. */
+const MEETINGS = {
+  key: "meetings",
+  name: "Meetings",
+  follows: ["body"],
+  stages: [
+    { key: "meeting", name: "meeting", after: [], holds: "one", timing: null, required: "always" },
+    {
+      key: "minutes",
+      name: "minutes",
+      after: ["meeting"],
+      holds: "any",
+      timing: { due: "after", amount: 10, unit: "days" },
+      required: "always",
+    },
+  ],
+  basis: null,
+  revises: null,
+} as const;
+
 export const Cases = casesObject({
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
@@ -243,24 +263,7 @@ export const Cases = casesObject({
   "an instance's stages are read from the items and dates the call may see": async (s) => {
     const w = await world(s);
     const council = await entity(w, "body", "Harbor Council");
-    await wrote(w, declareProgression, {
-      key: "meetings",
-      name: "Meetings",
-      follows: ["body"],
-      stages: [
-        { key: "meeting", name: "meeting", after: [], holds: "one", timing: null, required: "always" },
-        {
-          key: "minutes",
-          name: "minutes",
-          after: ["meeting"],
-          holds: "any",
-          timing: { due: "after", amount: 10, unit: "days" },
-          required: "always",
-        },
-      ],
-      basis: null,
-      revises: null,
-    });
+    await wrote(w, declareProgression, MEETINGS);
     const held = await hiddenEvent(w);
     refusedWith(
       await act(
@@ -293,6 +296,23 @@ export const Cases = casesObject({
       ],
       "an item Bo may not see is not placed to him, and no date or grade of it reaches him",
     );
+  },
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a document the call may not see is not placed to it, and its id does not reach it": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "City Council");
+    await wrote(w, declareProgression, MEETINGS);
+    const held = await event(w, "meeting", "2026-11-02");
+    const minutes = document(w, true);
+    const instance = { progression: "meetings", entity: council };
+    await wrote(w, placeInStage, { ...instance, stage: "meeting", item: held.id });
+    await wrote(w, placeInStage, { ...instance, stage: "minutes", item: minutes });
+    const minutesTo = async (ctx?: CallContext) => {
+      const stage = value(await act(w, readInstance, instance, ctx)).stages.find((one) => one.stage === "minutes");
+      return [stage?.state, stage?.placed];
+    };
+    assert.deepEqual(await minutesTo(), ["present", [minutes]]);
+    assert.deepEqual(await minutesTo(w.ctx.bo), ["overdue", []], "Bo reads what he would were it never placed");
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility

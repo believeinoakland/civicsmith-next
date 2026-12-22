@@ -31,12 +31,12 @@ import {
   parseTieMatches,
   TIE_KINDS,
 } from "./declare.ts";
-import { entityAt, holdLine, isTie, lineRow, lineView, testimony } from "./lines.ts";
+import { entityAt, holdLine, isTie, lineRow, lineView, testimony, withdrawalOf } from "./lines.ts";
 import { accept, refuse } from "./outcome.ts";
 import { periodic, runPass } from "./passes.ts";
 import { json, memberText, pageLimit, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
-import { LINE, LINE_WITHDRAWAL, TIE_ATTESTATION, TIE_DISCLOSURE, TIE_NOTICED } from "./tables.ts";
+import { MEMBER_TIE, MEMBER_TIE_WITHDRAWAL, TIE_ATTESTATION, TIE_DISCLOSURE, TIE_NOTICED } from "./tables.ts";
 import { NOT_STATED } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -109,7 +109,7 @@ export async function declareTieRun(
 function tiesOfMember(state: OrgState, ctx: CallContext, member: string): readonly Line[] {
   if (!seesTiesOf(ctx, member)) return [];
   return state
-    .rows(sql`SELECT * FROM ${LINE} WHERE from_member = ${member} ORDER BY seq`)
+    .rows(sql`SELECT * FROM ${MEMBER_TIE} WHERE from_member = ${member} ORDER BY seq`)
     .map((row) => lineView(state, ctx, row, "ties"))
     .filter((line): line is Line => line !== null);
 }
@@ -317,7 +317,7 @@ export async function disclosedTiesRun(
   if (!isMember(ctx) || !(joined(state, ctx, project) || ctx.sight.administers)) return accept([]);
   const out: DisclosedTie[] = [];
   for (const row of state.rows(sql`SELECT * FROM ${TIE_DISCLOSURE} WHERE project = ${project} ORDER BY seq`)) {
-    const [tie] = state.rows(sql`SELECT * FROM ${LINE} WHERE id = ${text(row.tie)}`);
+    const [tie] = state.rows(sql`SELECT * FROM ${MEMBER_TIE} WHERE id = ${text(row.tie)}`);
     if (tie === undefined) continue;
     const attribution = text(row.attribution) as Attribution;
     const shownAs: ShownAs =
@@ -350,12 +350,12 @@ export async function disclosedTiesRun(
 /** A tie's fields a disclosure shows, read as its own sight would: its kind, capacity, validity and withdrawal. */
 function lineViewOfTie(state: OrgState, tie: Row): Pick<DisclosedTie, "kind" | "capacity" | "valid" | "withdrawn"> {
   const held = json<{ readonly valid: DisclosedTie["valid"]["valid"] }>(tie.valid);
-  const [withdrawal] = state.rows(sql`SELECT made_at FROM ${LINE_WITHDRAWAL} WHERE line = ${text(tie.id)}`);
+  const withdrawal = withdrawalOf(state, tie);
   return {
     kind: text(tie.kind) as DisclosedTie["kind"],
     capacity: tie.capacity === null ? null : (text(tie.capacity) as Capacity),
     valid: held as DisclosedTie["valid"],
-    withdrawn: withdrawal === undefined ? null : (text(withdrawal.made_at) as Instant),
+    withdrawn: withdrawal === null ? null : withdrawal.at,
   };
 }
 
@@ -423,11 +423,9 @@ export function matchTies(state: OrgState, ctx: CallContext, began: number): Pro
     begin: () => {},
     unit: async (project, pass) => {
       const concerns = reader === null ? null : reader.concerns(ctx, project as Id<string>);
-      const ties = state
-        .rows(sql`SELECT * FROM ${LINE} WHERE from_member IS NOT NULL ORDER BY seq`)
-        .filter(
-          (row) => state.rows(sql`SELECT 1 AS w FROM ${LINE_WITHDRAWAL} WHERE line = ${text(row.id)}`).length === 0,
-        );
+      const ties = state.rows(
+        sql`SELECT * FROM ${MEMBER_TIE} WHERE id NOT IN (SELECT line FROM ${MEMBER_TIE_WITHDRAWAL}) ORDER BY seq`,
+      );
       const wanted: {
         key: string;
         tie: string;
@@ -476,9 +474,7 @@ export function tieMatchesConsumer(state: OrgState): ConsumerSpec {
     "tie-matches",
     61,
     MATCH_EVERY_MS,
-    () =>
-      state.slots.projects !== null &&
-      state.rows(sql`SELECT 1 AS t FROM ${LINE} WHERE from_member IS NOT NULL LIMIT 1`).length > 0,
+    () => state.slots.projects !== null && state.rows(sql`SELECT 1 AS t FROM ${MEMBER_TIE} LIMIT 1`).length > 0,
     (ctx, began) => matchTies(state, ctx, began),
   );
 }

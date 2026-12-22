@@ -328,6 +328,10 @@ export const Cases = casesObject({
       [{ copy: { declared: "rumour", saysOfItself: [], currentThrough: null } }, "arguments_malformed"],
       [{ basis: { captures: [whole(doc)] } }, "arguments_malformed"],
       [{ citation: "  " }, "text_malformed"],
+      ...["\n", "\r", "\u2028", "\u2029"].map((mark): [Record<string, unknown>, string] => [
+        { citation: `Harbor Code${mark}5` },
+        "text_malformed",
+      ]),
       [{ reason: "" }, "text_malformed"],
       [{ reason: "x".repeat(2001) }, "text_malformed"],
       [{ issuer: { name: " " } }, "text_malformed"],

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { deleteBundle, expungeHistory, registerProjectReader, releaseRestriction } from "@civicsmith/kernel-record";
-import { type ExpungeGround, parseStoreName, purge, tombstones } from "@civicsmith/kernel-store";
+import { askHold, type ExpungeGround, parseStoreName, purge, tombstones } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   awaitingDetermination,
@@ -43,7 +43,9 @@ const remove = (w: World, held: Captured, ctx = w.ctx.ann) =>
   );
 
 const expunging = (w: World, document: Id<string>, ctx: CallContext = w.ctx.ann, on: ExpungeGround = ground) =>
-  inTx(w.intakeStore, (tx) => expungeDocument(w.provenance, tx, ctx, { document, ground: on }));
+  askHold(w.intakeStore, { form: "bundle", bundle: document }, (hold) =>
+    inTx(w.intakeStore, (tx) => expungeDocument(w.provenance, tx, ctx, { document, ground: on, hold })),
+  );
 
 /** Every row of provenance's own tables, as one text. */
 const rowsHeld = (w: World): string =>
@@ -78,16 +80,18 @@ export const Cases = casesObject({
       const other = capture(w, digest("another scan"), uploaded("Ben Tran"), { parts: [part("shared part", 0)] });
       assert.ok(rowsHeld(w).includes("Dana Ortiz") && rowsHeld(w).includes(secret));
       const done = value(
-        inTx(w.intakeStore, (tx) => {
-          value(
-            deleteBundle(w.intake, tx, w.ctx.ann, { bundle: held.document, base: held.version, reason: "Not ours." }),
-          );
-          const history = value(
-            expungeHistory(w.intake, tx, w.ctx.ann, { bundle: held.document, versions: "every", ground }),
-          );
-          assert.deepEqual(history.largeFiles, [secret]);
-          return expungeDocument(w.provenance, tx, w.ctx.ann, { document: held.document, ground });
-        }),
+        await askHold(w.intakeStore, { form: "bundle", bundle: held.document }, (hold) =>
+          inTx(w.intakeStore, (tx) => {
+            value(
+              deleteBundle(w.intake, tx, w.ctx.ann, { bundle: held.document, base: held.version, reason: "Not ours." }),
+            );
+            const history = value(
+              expungeHistory(w.intake, tx, w.ctx.ann, { bundle: held.document, versions: "every", ground, hold }),
+            );
+            assert.deepEqual(history.largeFiles, [secret]);
+            return expungeDocument(w.provenance, tx, w.ctx.ann, { document: held.document, ground, hold });
+          }),
+        ),
       );
       assert.deepEqual(done, { expunged: "document", bytes: [secret, digest("own part")].sort(), cutFrom: [] });
       assert.ok(!rowsHeld(w).includes("Dana Ortiz") && !rowsHeld(w).includes(secret));
@@ -101,7 +105,7 @@ export const Cases = casesObject({
         tombstones(w.provenanceStore, 0, 100)
           .tombstones.filter((one) => one.owner === "@civicsmith/kernel-provenance")
           .map((one) => [one.table, one.key, one.ground, one.by]),
-        ["register", "parts", "receipts", "determinations", "raised"].map((table) => [
+        ["register", "parts", "receipts", "givers", "determinations", "raised"].map((table) => [
           table,
           { document: held.document },
           ground,
@@ -120,17 +124,20 @@ export const Cases = casesObject({
     const bytes = digest("minutes");
     const held = capture(w, bytes, direct(), { restrictedTo: [ANNS] });
     for (const ctx of [w.ctx.assistant, w.ctx.scheduler, w.ctx.operator]) {
-      refusedWith(expunging(w, held.document, ctx), "expunging_unauthored", ctx.class);
+      refusedWith(await expunging(w, held.document, ctx), "expunging_unauthored", ctx.class);
     }
-    refusedWith(expunging(w, held.document), "document_live");
-    refusedWith(expunging(w, held.document, w.ctx.bo), "document_unheld", "out of sight");
+    refusedWith(await expunging(w, held.document), "document_live");
+    refusedWith(await expunging(w, held.document, w.ctx.bo), "document_unheld", "out of sight");
     remove(w, held);
-    refusedWith(expunging(w, held.document, w.ctx.bo), "document_unheld", "out of sight still");
-    refusedWith(expunging(w, id("DOC-2026-0404")), "document_unheld");
-    refusedWith(expunging(w, held.document, w.ctx.ann, { ground: "court_order", order: "" }), "ground_incomplete");
+    refusedWith(await expunging(w, held.document, w.ctx.bo), "document_unheld", "out of sight still");
+    refusedWith(await expunging(w, id("DOC-2026-0404")), "document_unheld");
+    refusedWith(
+      await expunging(w, held.document, w.ctx.ann, { ground: "court_order", order: "" }),
+      "ground_incomplete",
+    );
     assert.equal(receiptsOf(w.provenance, w.ctx.ann, bytes).length, 1, "nothing was removed");
-    assert.deepEqual(value(expunging(w, held.document)).bytes, [bytes]);
-    refusedWith(expunging(w, held.document), "document_unheld", "none is left");
+    assert.deepEqual(value(await expunging(w, held.document)).bytes, [bytes]);
+    refusedWith(await expunging(w, held.document), "document_unheld", "none is left");
   },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -146,13 +153,15 @@ export const Cases = casesObject({
           releaseRestriction(w.intake, tx, w.ctx.ann, { bundle: held.document, reason: "Read into the minutes." }),
         ),
       );
-      refusedWith(expunging(w, held.document, w.ctx.bo), "document_live");
+      refusedWith(await expunging(w, held.document, w.ctx.bo), "document_live");
       remove(w, held, w.ctx.bo);
       assert.deepEqual(receiptsOf(w.provenance, w.ctx.bo, bytes), [held.receipt], "a release is never undone");
-      const done = inTx(w.intakeStore, (tx) => {
-        value(expungeHistory(w.intake, tx, w.ctx.bo, { bundle: held.document, versions: "every", ground }));
-        return expungeDocument(w.provenance, tx, w.ctx.bo, { document: held.document, ground });
-      });
+      const done = await askHold(w.intakeStore, { form: "bundle", bundle: held.document }, (hold) =>
+        inTx(w.intakeStore, (tx) => {
+          value(expungeHistory(w.intake, tx, w.ctx.bo, { bundle: held.document, versions: "every", ground, hold }));
+          return expungeDocument(w.provenance, tx, w.ctx.bo, { document: held.document, ground, hold });
+        }),
+      );
       assert.deepEqual(value(done).bytes, [bytes]);
     },
 
@@ -173,16 +182,20 @@ export const Cases = casesObject({
       const letter = cut("letter", "inner");
       const hidden = cut("hidden", "packet", [ANNS]);
       capture(w, digest("another scan"), uploaded("Ben Tran"));
-      const expunged = (held: Captured, ctx: CallContext) => {
+      const expunged = async (held: Captured, ctx: CallContext) => {
         remove(w, held, ctx);
-        return value(expunging(w, held.document, ctx)).cutFrom;
+        return value(await expunging(w, held.document, ctx)).cutFrom;
       };
-      assert.deepEqual(expunged(packet, w.ctx.bo), [inner.document, letter.document].sort(), "the hidden one unsaid");
+      assert.deepEqual(
+        await expunged(packet, w.ctx.bo),
+        [inner.document, letter.document].sort(),
+        "the hidden one unsaid",
+      );
       assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, digest("letter")), [letter.receipt], "it stays as it was");
       assert.ok(rowsHeld(w).includes("Dana Ortiz"));
-      assert.deepEqual(expunged(inner, w.ctx.ann), [letter.document]);
-      assert.deepEqual(expunged(letter, w.ctx.ann), []);
-      assert.deepEqual(expunged(hidden, w.ctx.ann), []);
+      assert.deepEqual(await expunged(inner, w.ctx.ann), [letter.document]);
+      assert.deepEqual(await expunged(letter, w.ctx.ann), []);
+      assert.deepEqual(await expunged(hidden, w.ctx.ann), []);
       assert.ok(!rowsHeld(w).includes("Dana Ortiz"), "once each is expunged, the giver is named nowhere");
     },
 
@@ -205,7 +218,7 @@ export const Cases = casesObject({
       };
       if (how === "expunged") {
         remove(w, last);
-        value(expunging(w, last.document));
+        value(await expunging(w, last.document));
       } else {
         value(await purge(w.store, value(parseStoreName("oakland-team")), { form: "bundle", bundle: last.document }));
       }
@@ -215,4 +228,22 @@ export const Cases = casesObject({
       assert.equal(undeterminedRaised(w.provenance, at.raised, 100).raised.length, 1, how);
     }
   },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "under a hold a document's rows are not expunged as confidential, and are as unlawful to hold, the hold recorded":
+    async (s) => {
+      const standing = { now: true as boolean | null };
+      const w = await world(s, async () => standing.now);
+      const bytes = digest("minutes");
+      const held = capture(w, bytes);
+      remove(w, held);
+      refusedWith(await expunging(w, held.document), "hold_in_place");
+      standing.now = null;
+      refusedWith(await expunging(w, held.document), "hold_unknown");
+      assert.equal(receiptsOf(w.provenance, w.ctx.ann, bytes).length, 1, "nothing was removed");
+      standing.now = true;
+      value(await expunging(w, held.document, w.ctx.ann, { ground: "unlawful_to_hold" }));
+      const kept = tombstones(w.provenanceStore, 0, 100).tombstones;
+      assert.ok(kept.length > 0 && kept.every((one) => one.hold.stands === true));
+    },
 });

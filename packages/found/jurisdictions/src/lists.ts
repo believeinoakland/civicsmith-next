@@ -219,9 +219,9 @@ export const documentWordUses = Object.freeze({
   ] as const),
 } as const);
 
-// The kinds of word in a language's shared list (the words of the language itself, never a place's), each entry
-// `{pattern, value?}`; a profile names its language and may add entries with their basis. The kinds that carry a value
-// say what it is in `languageWordValues`.
+// The kinds of word in a language's shared list (the words of the language itself, never a place's; the last five are
+// the phrases a statement about sources is read by), each entry `{pattern, value?}`; a profile names its language and
+// may add entries with their basis. The kinds that carry a value say what it is in `languageWordValues`.
 export const languageWordKinds = Object.freeze([
   "months",
   "month_abbreviations",
@@ -250,6 +250,11 @@ export const languageWordKinds = Object.freeze([
   "frequencies",
   "relative_periods",
   "date_blanks",
+  "verdict_phrases",
+  "threshold_phrases",
+  "inference_block_phrases",
+  "scrutiny_phrases",
+  "pattern_phrases",
 ] as const);
 // What a value is for the kinds that carry one: a month's number (1 to 12), a weekday's (1, Monday, to 7), a number
 // word's value, the unit a time word is, which conjunction a word is, and which part of a date a blank stands for.

@@ -270,10 +270,21 @@ type PlacedItem = {
   readonly grade: Grade;
 };
 
-/** An item as the call may see it, or `null` for an event it may not see: an event's when only where it may see the
- *  governing attestation, and its grade likewise. */
+/** The strongest connection grade of each document that concerns the entity, as the call may see them. */
+function documentGrades(state: TimeState, ctx: CallContext, entity: EntityId): ReadonlyMap<string, Grade> {
+  const strongest = strongestByDocument(state.entities, ctx, entity, PAGE_MAX);
+  return new Map(strongest.ok ? strongest.value.documents.map((doc) => [doc.document, doc.strongest.grade]) : []);
+}
+
+/** An item as the call may see it, or `null` for an event or a document it may not see: an event's when only where it may
+ *  see the governing attestation, and its grade likewise. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function placedItem(state: TimeState, ctx: CallContext, entity: EntityId, item: string): PlacedItem | null {
+function placedItem(
+  state: TimeState,
+  ctx: CallContext,
+  item: string,
+  grades: () => ReadonlyMap<string, Grade>,
+): PlacedItem | null {
   const event = eventIdOf(item) === null ? null : standing(state, item);
   if (event !== null) {
     const view = eventView(state, ctx, event, true);
@@ -286,14 +297,8 @@ function placedItem(state: TimeState, ctx: CallContext, entity: EntityId, item: 
       grade: governs === undefined ? { scale: "connection", letter: null } : hopGrade(governs.grade),
     };
   }
-  const strongest = strongestByDocument(state.entities, ctx, entity, PAGE_MAX);
-  const resolution = strongest.ok ? strongest.value.documents.find((doc) => doc.document === item) : undefined;
-  return {
-    id: item,
-    when: null,
-    canceled: false,
-    grade: resolution === undefined ? { scale: "connection", letter: null } : resolution.strongest.grade,
-  };
+  if (!state.sees(ctx, item)) return null;
+  return { id: item, when: null, canceled: false, grade: grades().get(item) ?? { scale: "connection", letter: null } };
 }
 
 /** The stages that presuppose the stage, directly or not. */
@@ -323,7 +328,7 @@ function localDayOf(state: TimeState, from: DateTime): DateTime | null {
 /** How a stage's due is counted from its anchor's when: the anchor's local day itself, or an interval after it on the
  *  local calendar, counted by `found/civil-time`. */
 // canon:k9t99w — An upcoming meeting with no agenda is a different absence, due on the meeting date
-function stageDue(state: TimeState, timing: StageTiming, from: DateTime): Due | null {
+export function stageDue(state: TimeState, timing: StageTiming, from: DateTime): Due | null {
   if (timing.due === "before") return localDayOf(state, from);
   const rule =
     timing.unit === "months"
@@ -339,7 +344,7 @@ function stageDue(state: TimeState, timing: StageTiming, from: DateTime): Due | 
 }
 
 /** The last candidate of a due, the day by which it is past on every reading. */
-const latestOf = (due: Due): DateTime =>
+export const latestOf = (due: Due): DateTime =>
   "candidates" in due ? (due.candidates[due.candidates.length - 1] ?? (due.candidates[0] as DateTime)) : due;
 
 /** Whether the definition's basis names a norm not answered in force on the date; with no resolver, it is
@@ -375,10 +380,16 @@ function readStages(
   entity: EntityId,
 ): { readonly reads: readonly Read[]; readonly items: readonly PlacedItem[] } {
   const placed = new Map<string, PlacedItem[]>();
+  // Read once for the instance, and only where a document is placed in it.
+  let held: ReadonlyMap<string, Grade> | null = null;
+  const grades = () => {
+    held ??= documentGrades(state, ctx, entity);
+    return held;
+  };
   for (const row of state.rows(
     sql`SELECT stage, item FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
   )) {
-    const item = placedItem(state, ctx, entity, text(row.item));
+    const item = placedItem(state, ctx, text(row.item), grades);
     if (item === null) continue;
     const list = placed.get(text(row.stage)) ?? [];
     list.push(item);
@@ -510,7 +521,7 @@ export function instanceOf(
 
 /** Whether the entity is of a kind the definition follows; a definition that names no kind follows any. */
 // canon:1t7tht — An instance is assembled by following one entity
-function followed(state: TimeState, ctx: CallContext, def: Definition, entity: EntityId): boolean {
+export function followed(state: TimeState, ctx: CallContext, def: Definition, entity: EntityId): boolean {
   if (def.follows.length === 0) return true;
   const found = entityOf(state.entities, ctx, entity);
   return found.ok && def.follows.includes(found.value.kind);

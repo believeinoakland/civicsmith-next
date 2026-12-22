@@ -6,6 +6,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   append,
+  askHold,
   bindPackage,
   declareExposure,
   declareTable,
@@ -69,7 +70,11 @@ const write = (handle: PackageStore, statement: Statement) =>
   value(transact(handle, attribution(), (tx) => run(tx, statement)));
 
 const expungeKey = (handle: PackageStore, table: TableDeclaration, key: Record<string, string>) =>
-  transact(handle, attribution(), (tx) => expunge(tx, table, key, { ground: "unlawful_to_hold" }, actor("ana")));
+  askHold(handle, { form: "whole" }, (hold) =>
+    transact(handle, attribution(), (tx) =>
+      expunge(tx, table, key, { ground: "unlawful_to_hold" }, actor("ana"), hold),
+    ),
+  );
 
 const matches = (handle: PackageStore, words: TableDeclaration, word: string): number =>
   value(read(handle, sql`SELECT rowid FROM ${words} WHERE ${words} MATCH ${word}`)).length;
@@ -139,41 +144,42 @@ function setUp(state: DurableObjectState) {
 export const Cases = casesObject({
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:sp4px8 — The text index is kept inside the protected store
-  "a full-text table is written and matched, and an expunged document's words are gone from the index's own tables": (
-    state,
-  ) => {
-    const { handle, words } = setUp(state);
-    const [{ document, part }] = inDirectory(state) as [Told, Told, Told];
-    const kept = wordOf(document === 1 ? 2 : 1, 7);
-    assert.equal(matches(handle, words, wordOf(document, 0)), 1);
-    assert.deepEqual([...keptIn(state, part)].sort(), ["content", "data", "idx"]);
-    value(expungeKey(handle, words, { id: `d${document}` }));
-    assert.equal(matches(handle, words, wordOf(document, 0)), 0);
-    assert.deepEqual(keptIn(state, part), []);
-    assert.equal(matches(handle, words, kept), 1, "the other documents are still found");
-    assert.deepEqual(tombstones(handle, 0, 10).tombstones[0]?.key, { id: `d${document}` });
-  },
+  "a full-text table is written and matched, and an expunged document's words are gone from the index's own tables":
+    async (state) => {
+      const { handle, words } = setUp(state);
+      const [{ document, part }] = inDirectory(state) as [Told, Told, Told];
+      const kept = wordOf(document === 1 ? 2 : 1, 7);
+      assert.equal(matches(handle, words, wordOf(document, 0)), 1);
+      assert.deepEqual([...keptIn(state, part)].sort(), ["content", "data", "idx"]);
+      value(await expungeKey(handle, words, { id: `d${document}` }));
+      assert.equal(matches(handle, words, wordOf(document, 0)), 0);
+      assert.deepEqual(keptIn(state, part), []);
+      assert.equal(matches(handle, words, kept), 1, "the other documents are still found");
+      assert.deepEqual(tombstones(handle, 0, 10).tombstones[0]?.key, { id: `d${document}` });
+    },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  "a word is gone whatever the package set on its index, and an earlier wording goes with the row": (state) => {
+  "a word is gone whatever the package set on its index, and an earlier wording goes with the row": async (state) => {
     const { handle, words } = setUp(state);
     write(handle, sql`INSERT INTO ${words} (${words}, rank) VALUES ('secure-delete', 1)`);
     const [{ document, part }] = inDirectory(state) as [Told, Told, Told];
     write(handle, sql`UPDATE ${words} SET body = ${"reworded"} WHERE id = ${`d${document}`}`);
     assert.equal(matches(handle, words, wordOf(document, 0)), 0);
     assert.notDeepEqual(keptIn(state, part), [], "the engine alone leaves the word in the index's tables");
-    value(expungeKey(handle, words, { id: `d${document}` }));
+    value(await expungeKey(handle, words, { id: `d${document}` }));
     assert.deepEqual([...keptIn(state, part), ...keptIn(state, "reworded")], []);
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  "work that is refused after an expunging leaves the index as it was": (state) => {
+  "work that is refused after an expunging leaves the index as it was": async (state) => {
     const { handle, words } = setUp(state);
     const word = wordOf(3, 5);
-    const refused = transact(handle, attribution(), (tx) => {
-      value(expunge(tx, words, { id: "d3" }, { ground: "confidential" }, actor("ana")));
-      return { ok: false as const, code: "undone" as const };
-    });
+    const refused = await askHold(handle, { form: "whole" }, (hold) =>
+      transact(handle, attribution(), (tx) => {
+        value(expunge(tx, words, { id: "d3" }, { ground: "unlawful_to_hold" }, actor("ana"), hold));
+        return { ok: false as const, code: "undone" as const };
+      }),
+    );
     refusedWith(refused, "undone");
     assert.equal(matches(handle, words, word), 1);
   },
@@ -219,8 +225,8 @@ export const Cases = casesObject({
     );
     assert.equal(matches(handle, words, "quixotic"), 1);
     assert.deepEqual(keptIn(state, "quixotic"), ["data"]);
-    refusedWith(expungeKey(handle, words, { body: "quixotic zoning" }), "row_malformed");
-    value(expungeKey(handle, texts, { bundle: "B1" }));
+    refusedWith(await expungeKey(handle, words, { body: "quixotic zoning" }), "row_malformed");
+    value(await expungeKey(handle, texts, { bundle: "B1" }));
     assert.deepEqual(keptIn(state, "quixotic"), []);
     const one = value(await purge(store, STORE_NAME, { form: "bundle", bundle: "B2" as Id<string> }));
     assert.deepEqual(
@@ -237,7 +243,7 @@ export const Cases = casesObject({
     assert.equal(matches(handle, words, "xylophone"), 0);
   },
 
-  "an expunging names the rows of the table indexed, never an index that holds none of its own": (state) => {
+  "an expunging names the rows of the table indexed, never an index that holds none of its own": async (state) => {
     const texts = notesTable("texts");
     const words = index((t) => [sql`CREATE VIRTUAL TABLE ${t} USING fts5(id, body, content='${texts}')`], {
       derivedFrom: ["texts"],
@@ -246,8 +252,8 @@ export const Cases = casesObject({
     const handle = value(bind(storeOver(state), [texts, words]));
     write(handle, sql`INSERT INTO ${texts} (id, body) VALUES ('n1', 'zoning')`);
     write(handle, sql`INSERT INTO ${words} (rowid, id, body) SELECT rowid, id, body FROM ${texts}`);
-    refusedWith(expungeKey(handle, words, { id: "n1" }), "nothing_to_expunge");
-    assert.ok(expungeKey(handle, texts, { id: "n1" }).ok);
+    refusedWith(await expungeKey(handle, words, { id: "n1" }), "nothing_to_expunge");
+    value(await expungeKey(handle, texts, { id: "n1" }));
     assert.equal(matches(handle, words, "zoning"), 0);
   },
 
@@ -290,22 +296,21 @@ export const Cases = casesObject({
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:0c6kn6 — Purge
-  "a later change to the table indexed that leaves its index unreadable fails the binding, and the index stands": (
-    state,
-  ) => {
-    const texts = notesTable("texts");
-    const words = over(texts);
-    const handle = value(bind(storeOver(state), [texts, words]));
-    write(handle, sql`INSERT INTO ${texts} (id, body) VALUES ('n1', 'zoning')`);
-    write(handle, sql`INSERT INTO ${words} (rowid, body) SELECT rowid, body FROM ${texts}`);
-    const changed = (statements: Statements) =>
-      value(declareTable({ ...texts, migrations: [...texts.migrations, { step: 2, statements }] }));
-    const renamed = changed((t) => [sql`ALTER TABLE ${t} RENAME COLUMN body TO wording`]);
-    refusedWith(bind(storeOver(state), [renamed, over(renamed)]), "migration_failed");
-    const widened = changed((t) => [sql`ALTER TABLE ${t} ADD COLUMN title TEXT`]);
-    const again = over(widened);
-    const after = value(bind(storeOver(state), [widened, again]));
-    value(expungeKey(after, widened, { id: "n1" }));
-    assert.equal(matches(after, again, "zoning"), 0);
-  },
+  "a later change to the table indexed that leaves its index unreadable fails the binding, and the index stands":
+    async (state) => {
+      const texts = notesTable("texts");
+      const words = over(texts);
+      const handle = value(bind(storeOver(state), [texts, words]));
+      write(handle, sql`INSERT INTO ${texts} (id, body) VALUES ('n1', 'zoning')`);
+      write(handle, sql`INSERT INTO ${words} (rowid, body) SELECT rowid, body FROM ${texts}`);
+      const changed = (statements: Statements) =>
+        value(declareTable({ ...texts, migrations: [...texts.migrations, { step: 2, statements }] }));
+      const renamed = changed((t) => [sql`ALTER TABLE ${t} RENAME COLUMN body TO wording`]);
+      refusedWith(bind(storeOver(state), [renamed, over(renamed)]), "migration_failed");
+      const widened = changed((t) => [sql`ALTER TABLE ${t} ADD COLUMN title TEXT`]);
+      const again = over(widened);
+      const after = value(bind(storeOver(state), [widened, again]));
+      value(await expungeKey(after, widened, { id: "n1" }));
+      assert.equal(matches(after, again, "zoning"), 0);
+    },
 });

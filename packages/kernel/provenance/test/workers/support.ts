@@ -48,6 +48,7 @@ import {
   bindPackage,
   type Clock,
   type EveryScopeStores,
+  type HoldCheck,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -186,14 +187,14 @@ export type World = {
 export type Bound = Omit<World, "provenance" | "ctx">;
 
 /** Binds every package as the composition root would, short of starting provenance. */
-export function bound(state: DurableObjectState): Bound {
+export function bound(state: DurableObjectState, holds: HoldCheck = async () => false): Bound {
   const clock = testClock();
   const store = value(
     openStore(state.storage, value(parseStoreName("oakland-team")), clock, {
       fill: (bytes) => crypto.getRandomValues(bytes),
     }),
   );
-  value(registerHoldCheck(store, async () => false));
+  value(registerHoldCheck(store, holds));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, { fill: (bytes) => crypto.getRandomValues(bytes) });
   value(registerTeamReader(record, () => "oakland-team" as TeamSlug));
@@ -245,8 +246,8 @@ export function bound(state: DurableObjectState): Bound {
 }
 
 /** Binds every package, starts provenance, then admits the test callers. */
-export async function world(state: DurableObjectState): Promise<World> {
-  const b = bound(state);
+export async function world(state: DurableObjectState, holds?: HoldCheck): Promise<World> {
+  const b = bound(state, holds);
   const provenance = value(startProvenance(b.provenanceStore, b.provenanceHold, b.provenanceOps, b.clock));
   const made: Record<string, CallContext> = {};
   for (const name of Object.keys(CALLERS)) made[name] = value(await admitCaller(b.ops, name));

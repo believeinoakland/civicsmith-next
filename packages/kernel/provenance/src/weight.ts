@@ -112,7 +112,7 @@ export function weightOf(
       Object.freeze({
         route: receipt.route,
         fetched: receipt.fetched,
-        signedInAs: fetch?.signedInAs ?? null,
+        signedInAs: fetch?.signedInAs ?? (receipt.source?.source === "own_browser" ? receipt.source.signedInAs : null),
         hops: receipt.hops,
         length: receipt.hops.length,
         stated: receipt.hops.filter((hop) => hop.binding === "stated").length,

@@ -1,13 +1,12 @@
 // Purge: clearing the rows of declared tables, confirmed by the store's name and refused under a hold.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import { type Accepted, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type {
-  HoldCheck,
-  HoldCheckRegistered,
   HoldInPlace,
   HoldUnknown,
   NameMismatch,
   OneBundle,
   PackageName,
+  PackageStore,
   PurgeReport,
   Scope,
   Store,
@@ -16,28 +15,10 @@ import type {
   WholeStore,
 } from "../contract.ts";
 import { fullTextOf, holdsOwnRows, makeAgain } from "./fulltext.ts";
+import { onAnswer, targetOf } from "./holds.ts";
 import { accept, refuse } from "./outcome.ts";
-import { physicalName, prepare, SCOPES, StoreState, tableExists, withPermit } from "./state.ts";
+import { Handle, physicalName, prepare, purgesOf, SCOPES, StoreState, tableExists, withPermit } from "./state.ts";
 import { TableDecl } from "./tables.ts";
-
-// canon:6v3f9w — Nothing named in a litigation hold is purged
-export function registerHoldCheck(store: Store, check: HoldCheck): Outcome<true, HoldCheckRegistered> {
-  const state = StoreState.of(store);
-  if (state.holdCheck !== null) return refuse("hold_check_registered");
-  state.holdCheck = check;
-  return accept(true);
-}
-
-// Asks the registered check, answering `null` for no check, a check that fails, or any answer but a boolean.
-async function holdStands(state: StoreState, target: WholeStore | OneBundle): Promise<boolean | null> {
-  if (state.holdCheck === null) return null;
-  try {
-    const answer = await state.holdCheck(target);
-    return typeof answer === "boolean" ? answer : null;
-  } catch {
-    return null;
-  }
-}
 
 // Every declared table is reported, an exempt one and one with no bundle column as cleared of none; a table kept in
 // every scope is reported once, with the rows cleared in all of them. A package's full-text tables are made again where
@@ -49,21 +30,24 @@ async function holdStands(state: StoreState, target: WholeStore | OneBundle): Pr
 export async function purge(
   store: Store,
   confirm: StoreName,
-  target: WholeStore | OneBundle,
+  given: WholeStore | OneBundle,
 ): Promise<Outcome<PurgeReport, NameMismatch | HoldInPlace | HoldUnknown>> {
   const state = StoreState.of(store);
   if (confirm !== state.name) return refuse("name_mismatch");
+  const target = targetOf(given);
+  return onAnswer(state, target, (stands) => {
+    if (stands === null) return refuse("hold_unknown");
+    return stands ? refuse("hold_in_place") : clear(state, target);
+  });
+}
+
+function clear(state: StoreState, target: WholeStore | OneBundle): Accepted<PurgeReport> {
   const whole = target.form === "whole";
-  if (!whole && (target.form !== "bundle" || typeof target.bundle !== "string" || target.bundle === "")) {
-    throw new TypeError("a purge's target is the whole store or one bundle");
-  }
-  const held = await holdStands(state, target);
-  if (held === null) return refuse("hold_unknown");
-  if (held) return refuse("hold_in_place");
   const bundle = target.form === "bundle" ? target.bundle : null;
   prepare(state);
   const counts = state.engine.transactionSync(() => {
     const cleared: { owner: PackageName; table: TableName; cleared: number }[] = [];
+    const lost = new Map<Scope, { owner: PackageName; table: TableName }[]>();
     for (const entry of state.bound) {
       const scopes = entry.scope === "every" ? SCOPES : [entry.scope];
       const indexes = new Map(scopes.map((scope) => [scope, fullTextOf(state, entry, scope)]));
@@ -84,6 +68,7 @@ export async function purge(
             if (held === 0) continue;
             count += held;
             touched.add(scope);
+            lost.set(scope, [...(lost.get(scope) ?? []), { owner: entry.name, table: table.name }]);
             withPermit(state, physical, "delete", () => state.exec(`DELETE FROM ${physical}${where}`, ...bindings));
           }
         }
@@ -91,7 +76,23 @@ export async function purge(
       }
       for (const scope of touched) for (const index of indexes.get(scope) ?? []) makeAgain(state, index);
     }
+    const at = instantAt(state.clock.now(), "millisecond");
+    for (const scope of whole ? SCOPES : lost.keys()) {
+      state.exec(
+        `INSERT INTO ${purgesOf(scope)} (form, at, cleared) VALUES (?, ?, ?)`,
+        target.form,
+        at,
+        JSON.stringify(lost.get(scope) ?? []),
+      );
+    }
     return cleared;
   });
   return accept({ form: target.form, counts });
+}
+
+// canon:0c6kn6 — Purge
+export function lastWholePurge(store: PackageStore): Instant | null {
+  const { store: state, scope } = Handle.of(store);
+  const [last] = state.exec(`SELECT at FROM ${purgesOf(scope)} WHERE form = 'whole' ORDER BY position DESC LIMIT 1`);
+  return last === undefined ? null : (String(last.at) as Instant);
 }

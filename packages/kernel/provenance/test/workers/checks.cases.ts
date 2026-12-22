@@ -28,6 +28,7 @@ import {
   large,
   pkg,
   refusedWith,
+  uploaded,
   value,
   type World,
   world,
@@ -178,6 +179,8 @@ export const Cases = casesObject({
       const w = await world(s);
       capture(w, digest("stated"));
       assert.equal(publish(w, [large("evidence/minutes.pdf", digest("stated"))]).ok, true);
+      capture(w, digest("given"), uploaded());
+      assert.equal(publish(w, [large("evidence/given.pdf", digest("given"))]).ok, true, "attested by its giver");
       assert.equal(publish(w, [large("figure.png", digest("no capture at all"))]).ok, true, "not a capture");
       value(
         inTx(w.intakeStore, (tx) => {

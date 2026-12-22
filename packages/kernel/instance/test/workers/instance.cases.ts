@@ -1,5 +1,5 @@
 // Instance in workerd, over a real store and ops kernel: the team written once, the profiles chosen at install and
-// kept by an update, the team's zone and fiscal year, and the report asked of the runtime at every call.
+// kept by an update, the team's zone and fiscal year, who it says it is, and the report asked of the runtime at every call.
 import assert from "node:assert/strict";
 import { governingZone, list as heldProfiles, type ProfileId } from "@civicsmith/found-jurisdictions";
 import type { Outcome } from "@civicsmith/kernel-grammar";
@@ -40,16 +40,24 @@ import {
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   chooseProfiles,
+  type GivenDescription,
   INSTANCE_PACKAGE,
   type InstanceRoot,
   installInstance,
+  OWN_KIND_MAX,
   type PartReport,
   type PartsProbe,
   profiles,
   recordTeam,
+  setTeamDescription,
   setTeamFiscalYear,
   setTeamZone,
   startInstance,
+  TEAM_FOCUS_MAX,
+  TEAM_FOCUSES_MAX,
+  TEAM_KINDS,
+  TEAM_PURPOSE_MAX,
+  teamDescriptionReader,
   teamFiscalYearReader,
   teamReader,
 } from "../../contract.ts";
@@ -164,6 +172,16 @@ const ask = (w: World, op: string, credential?: string, args: unknown = {}) =>
 
 const context = async (w: World, credential: string): Promise<CallContext> =>
   value(await admitCaller(w.ops, credential));
+
+/** Who a made-up team says it is, for its members alone. */
+const RIDERS = {
+  kinds: ["issue_specific", "community"],
+  ownKind: "a riders' union",
+  focus: ["the 72 bus", "the transit agency"],
+  purpose: "Because it is late.\nEvery day.",
+} satisfies GivenDescription;
+
+const over = (changed: object) => ({ ...RIDERS, ...changed });
 
 export const Cases = casesObject({
   // canon:xvg0vd — The store's recorded producing team governs
@@ -619,7 +637,7 @@ export const Cases = casesObject({
   },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
-  "a store written under 1.0.0, with no fiscal-year table, gains it on restart, states none, and keeps the team, profiles and zone":
+  "a store written under 1.0.0, with no fiscal-year or description table, gains them on restart, states none, and keeps the team, profiles and zone":
     async (state) => {
       // The declaration and the rows as 1.0.0 wrote them: three tables, every write naming 1.0.0.
       const declared = (name: string, key: string, create: (t: MigratingTable) => Statement) =>
@@ -663,10 +681,11 @@ export const Cases = casesObject({
         }),
       );
 
-      // The same store opened under this release: the fourth table is migrated in, and reads none.
+      // The same store opened under this release: the tables it lacked are migrated in, and read none.
       const w = world(state);
       assert.deepEqual(await ask(w, "team_fiscal_year", "scheduler"), { ok: true, value: { fiscalYear: null } });
       assert.equal(teamFiscalYearReader(w.root)(), null);
+      assert.equal(teamDescriptionReader(w.root)(), null);
       assert.deepEqual(await ask(w, "producing_team"), { ok: true, value: { team: "river-town" } });
       assert.deepEqual(await ask(w, "team_profiles", "session-ann"), { ok: true, value: { profiles: [FIRST] } });
       assert.deepEqual(await ask(w, "team_zone"), { ok: true, value: { zone: "America/Los_Angeles" } });
@@ -676,6 +695,156 @@ export const Cases = casesObject({
       );
       assert.deepEqual(teamFiscalYearReader(world(state).root)(), { start: "07-01", namedBy: "end" });
       assert.deepEqual(await ask(w, "team_zone"), { ok: true, value: { zone: "America/Los_Angeles" } });
+    },
+
+  // canon:v74v0c — An administrator chooses the kind of team it is
+  // canon:sc094c — An administrator names what it focuses on: issues, places, offices or agencies it watches
+  // canon:58segb — An administrator writes in the team's own words why it exists, as long or short as it likes
+  // canon:n304vg — An administrator changes any of it at any time
+  "an administrator says who the team is, changes it and withdraws it, as their own act, and the newest stands": async (
+    state,
+  ) => {
+    const w = world(state);
+    const reader = teamDescriptionReader(w.root);
+    assert.equal(reader(), null);
+    const riders = { ...RIDERS, seenBy: "members" };
+    assert.deepEqual(await ask(w, "set_team_description", "session-ann", { description: RIDERS }), {
+      ok: true,
+      value: { written: { description: riders }, by: "ann", at: AT },
+    });
+    assert.deepEqual(reader(), riders, "read afresh, and as written");
+    assert.deepEqual(teamDescriptionReader(world(state).root)(), riders, "and after a restart");
+    const longest = {
+      kinds: [...TEAM_KINDS],
+      ownKind: "🚌".repeat(OWN_KIND_MAX),
+      focus: Array.from({ length: TEAM_FOCUSES_MAX }, (_, at) => String(at).padEnd(TEAM_FOCUS_MAX, "x")),
+      purpose: "🚌".repeat(TEAM_PURPOSE_MAX),
+    };
+    assert.equal((await ask(w, "set_team_description", "session-ann", { description: longest })).ok, true);
+    assert.deepEqual(reader(), { ...longest, seenBy: "members" });
+    for (const nothing of [null, { kinds: [], ownKind: null, focus: [], purpose: null, seenBy: "public" }]) {
+      assert.equal((await ask(w, "set_team_description", "session-ann", { description: RIDERS })).ok, true);
+      assert.deepEqual(await ask(w, "set_team_description", "session-ann", { description: nothing }), {
+        ok: true,
+        value: { written: { description: null }, by: "ann", at: AT },
+      });
+      assert.equal(reader(), null);
+    }
+  },
+
+  // canon:3yw02d — What kind of team it is, its focus and why it exists are public only if the team chooses, after a warning
+  // canon:8b7npp — An administrator chooses who sees it: members only (the default) or also the public page and the network directory
+  "the team alone reads who it is, until an administrator who was warned lets the public": async (state) => {
+    const w = world(state);
+    const seen = async (credential?: string) => ask(w, "team_description", credential);
+    const none = { ok: true, value: { description: null } };
+    assert.deepEqual([await seen(), await seen("session-bob")], [none, none]);
+    assert.equal((await ask(w, "set_team_description", "session-ann", { description: RIDERS })).ok, true);
+    const members = { ok: true, value: { description: { ...RIDERS, seenBy: "members" } } };
+    for (const credential of ["session-bob", "assistant", "scheduler", "operator"])
+      assert.deepEqual(await seen(credential), members, credential);
+    assert.deepEqual(await seen(), none, "the public is told what it is told of a team that said nothing");
+
+    const open = { ...RIDERS, seenBy: "public" } as const;
+    for (const description of [open, { ...open, warned: false }])
+      assert.deepEqual(await ask(w, "set_team_description", "session-ann", { description }), {
+        ok: false,
+        code: "public_unwarned",
+      });
+    assert.deepEqual(await seen(), none);
+    assert.equal(
+      (await ask(w, "set_team_description", "session-ann", { description: { ...open, warned: true } })).ok,
+      true,
+    );
+    assert.deepEqual(await seen(), { ok: true, value: { description: open } });
+    assert.equal((await ask(w, "set_team_description", "session-ann", { description: RIDERS })).ok, true);
+    assert.deepEqual(await seen(), none, "and is shown it no longer once the team says so");
+  },
+
+  // canon:xdg7jf — The team says who it is and why
+  "a member who is not an administrator, or any other caller, cannot say who the team is, and nothing changes": async (
+    state,
+  ) => {
+    const w = world(state);
+    // Nothing given is checked first: a caller who does not administer is told only that.
+    const unheld = { ...RIDERS, kinds: ["wizards"] };
+    for (const description of [RIDERS, unheld, null])
+      assert.deepEqual(await ask(w, "set_team_description", "session-bob", { description }), {
+        ok: false,
+        code: "not_an_administrator",
+      });
+    for (const [credential, code, refusedClass] of [
+      ["assistant", "assistant_fenced", "assistant"],
+      [undefined, "class_refused", "stranger"],
+      ["scheduler", "class_refused", "scheduler"],
+      ["operator", "class_refused", "operator"],
+    ] as const)
+      assert.deepEqual(await ask(w, "set_team_description", credential, { description: RIDERS }), {
+        ok: false,
+        code,
+        refusedClass,
+      });
+    assert.equal(teamDescriptionReader(w.root)(), null);
+  },
+
+  "a description not of its form, or with a kind not offered, a blank text or one too long, is refused and changes nothing":
+    async (state) => {
+      const w = world(state);
+      const long = (most: number) => "x".repeat(most + 1);
+      const refused: readonly (readonly [string, readonly unknown[]])[] = [
+        [
+          "arguments_malformed",
+          [
+            "riders",
+            {},
+            { ...RIDERS, kinds: "community" },
+            { ...RIDERS, focus: [7] },
+            { ...RIDERS, ownKind: undefined },
+            { ...RIDERS, purpose: 7 },
+            { ...RIDERS, seenBy: "everyone" },
+            { ...RIDERS, seenBy: "public", warned: "yes" },
+          ],
+        ],
+        ["team_kind_unknown", [{ kinds: ["wizards"] }, { kinds: ["community", "community"] }].map(over)],
+        [
+          "team_text_malformed",
+          [
+            { ownKind: "" },
+            { focus: [" \n"] },
+            { focus: ["the 72 bus", "the 72 bus"] },
+            { purpose: " " },
+            { purpose: "\ud800" },
+          ].map(over),
+        ],
+        [
+          "team_text_over",
+          [
+            { ownKind: long(OWN_KIND_MAX) },
+            { focus: [long(TEAM_FOCUS_MAX)] },
+            { focus: Array.from({ length: TEAM_FOCUSES_MAX + 1 }, (_, at) => `place ${at}`) },
+            { purpose: long(TEAM_PURPOSE_MAX) },
+          ].map(over),
+        ],
+      ];
+      for (const [code, descriptions] of refused)
+        for (const description of descriptions)
+          assert.deepEqual(
+            await ask(w, "set_team_description", "session-ann", { description }),
+            { ok: false, code },
+            JSON.stringify(description).slice(0, 80),
+          );
+      assert.deepEqual(await ask(w, "set_team_description", "session-ann"), {
+        ok: false,
+        code: "arguments_malformed",
+      });
+      // A package's call reaches the handler without the door's parser, and is held to the same check.
+      assert.deepEqual(
+        await call(w.desk, await context(w, "session-ann"), setTeamDescription, {
+          description: { ...RIDERS, purpose: "" },
+        }),
+        { ok: false, code: "team_text_malformed" },
+      );
+      assert.equal(teamDescriptionReader(w.root)(), null);
     },
 
   // canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
@@ -705,27 +874,28 @@ export const Cases = casesObject({
   },
 
   // canon:a19qth — Purge clears declared tables only, and names the store it clears
-  "a purge of the whole store clears neither the team, nor the profiles, nor the zone, nor the fiscal year": async (
-    state,
-  ) => {
-    const w = world(state);
-    installInstance(w.root, [FIRST]);
-    assert.equal((await ask(w, "record_team", "session-ann", { team: "river-town" })).ok, true);
-    assert.equal((await ask(w, "set_team_zone", "session-ann", { zone: "UTC" })).ok, true);
-    assert.equal(
-      (await ask(w, "set_team_fiscal_year", "session-ann", { fiscalYear: { start: "07-01", namedBy: "end" } })).ok,
-      true,
-    );
-    value(registerHoldCheck(w.store, async () => false));
-    value(await purge(w.store, STORE_NAME, { form: "whole" }));
-    assert.deepEqual(await ask(w, "producing_team"), { ok: true, value: { team: "river-town" } });
-    assert.deepEqual(await ask(w, "team_profiles", "session-ann"), { ok: true, value: { profiles: [FIRST] } });
-    assert.deepEqual(await ask(w, "team_zone"), { ok: true, value: { zone: "UTC" } });
-    assert.deepEqual(await ask(w, "team_fiscal_year"), {
-      ok: true,
-      value: { fiscalYear: { start: "07-01", namedBy: "end" } },
-    });
-  },
+  "a purge of the whole store clears neither the team, nor the profiles, nor the zone, nor the fiscal year, nor who it is":
+    async (state) => {
+      const w = world(state);
+      installInstance(w.root, [FIRST]);
+      assert.equal((await ask(w, "record_team", "session-ann", { team: "river-town" })).ok, true);
+      assert.equal((await ask(w, "set_team_zone", "session-ann", { zone: "UTC" })).ok, true);
+      assert.equal(
+        (await ask(w, "set_team_fiscal_year", "session-ann", { fiscalYear: { start: "07-01", namedBy: "end" } })).ok,
+        true,
+      );
+      assert.equal((await ask(w, "set_team_description", "session-ann", { description: RIDERS })).ok, true);
+      value(registerHoldCheck(w.store, async () => false));
+      value(await purge(w.store, STORE_NAME, { form: "whole" }));
+      assert.deepEqual(await ask(w, "producing_team"), { ok: true, value: { team: "river-town" } });
+      assert.deepEqual(await ask(w, "team_profiles", "session-ann"), { ok: true, value: { profiles: [FIRST] } });
+      assert.deepEqual(await ask(w, "team_zone"), { ok: true, value: { zone: "UTC" } });
+      assert.deepEqual(await ask(w, "team_fiscal_year"), {
+        ok: true,
+        value: { fiscalYear: { start: "07-01", namedBy: "end" } },
+      });
+      assert.equal(teamDescriptionReader(w.root)()?.purpose, RIDERS.purpose);
+    },
 
   "starting twice on one ops hold is refused, as is starting on another package's hold": (state) => {
     const store = value(

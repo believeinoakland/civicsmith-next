@@ -94,7 +94,7 @@ export async function withdrawLineRun(
   if (reason === null) return refuse("text_malformed", { detail: "reason" });
   const row = lineRow(state, args.value.line);
   if (row === null || lineView(state, ctx, row, "ties") === null) return refuse("line_unknown");
-  if (withdrawalOf(state, text(row.id)) !== null) return refuse("line_withdrawn");
+  if (withdrawalOf(state, row) !== null) return refuse("line_withdrawn");
   return inTransaction(state, ctx, (tx) => {
     holdWithdrawal(state, tx, row, reason, ctx.caller);
     return accept({ line: text(row.id) as LineId });
@@ -133,14 +133,13 @@ export async function importSourceLinesRun(
     const key = String(row.key);
     const sourceKey = `${String(row.system)}\u0000${key}`;
     const held = state
-      .rows(sql`SELECT id FROM ${LINE} WHERE source_key = ${sourceKey} ORDER BY seq`)
-      .find((one) => withdrawalOf(state, text(one.id)) === null);
+      .rows(sql`SELECT * FROM ${LINE} WHERE source_key = ${sourceKey} ORDER BY seq`)
+      .find((one) => withdrawalOf(state, one) === null);
     if (held !== undefined) {
       // A held line the call may not see (an event bounding it is out of its sight) is not named to it.
       // canon:p80hn5 — A fact from a public document follows that document's visibility
-      const row = lineRow(state, text(held.id));
       out.push(
-        row !== null && lineView(state, ctx, row, "no ties") !== null
+        lineView(state, ctx, held, "no ties") !== null
           ? { key, held: text(held.id) as LineId }
           : { key, refused: "event_unknown", detail: null },
       );
