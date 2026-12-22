@@ -93,9 +93,9 @@ export function dropManifest(query: Query, run: Run): void {
 export const partOf = ({ scope, owner, table }: Pick<TableStated, "scope" | "owner" | "table">): string =>
   `${scope}:${owner}:${table}`;
 
-/** What a table's pages were taken under: were its class or its key another, they would follow it no longer. */
+/** What a table's pages were taken under: were its class, its step or its key another, they would follow it no longer. */
 export const shapeOf = (table: TableStated & { readonly carried: "rows" }): string =>
-  JSON.stringify([table.class, table.key]);
+  JSON.stringify([table.class, table.step, table.key]);
 
 /** The shape of a scope's markers, which is always the same. */
 export const MARKERS_SHAPE = "markers";

@@ -6,11 +6,12 @@
 // paragraph can hold another, since a text box stands inside a run: the inner one takes the next number, and the outer
 // goes on after it. Runs are numbered within their paragraph wherever they stand, inside a link or a change too.
 
+import type { Extent } from "@civicsmith/found-passages";
 import type { TableRead } from "../../contract.ts";
 import { type Kept as KeptParagraph, Paragraphs } from "../office/paragraphs.ts";
 import type { Gathered } from "../office/parts.ts";
 import { type Attributes, oneBranch, type PartReader } from "../office/scan.ts";
-import { isVisible, symbolsIn } from "../units.ts";
+import { isVisible, STATED, symbolsIn } from "../units.ts";
 import { Kept, owned } from "./kept.ts";
 import { isOn, outlineOf } from "./styles.ts";
 import { type Cell, Tables } from "./tables.ts";
@@ -57,8 +58,8 @@ export type ListPlace = { readonly list: string | null; readonly level: number |
 export type Shows = { readonly shown: boolean; readonly hid: boolean; readonly by: ReadonlySet<string> };
 
 /** What may hide a drawing or a box: `gone` where the file hides it itself or a tracked change deleted it; else the run
- * it hangs from, and the text box that run is in, or -1. */
-export type Cover = { readonly gone: boolean; readonly run: Shows; readonly box: number };
+ * it hangs from, and what covers the text box that run is in, or null. */
+export type Cover = { readonly gone: boolean; readonly run: Shows; readonly within: Cover | null };
 
 /** What a file says of a picture or a drawing for those who cannot see it, and where it stands. */
 export type Described = { readonly at: Spot; readonly text: string; readonly cover: Cover };
@@ -66,16 +67,23 @@ export type Described = { readonly at: Spot; readonly text: string; readonly cov
 /** The same of a table, by its number, and the piece it is in. */
 export type TableSaid = { readonly table: number; readonly at: Spot; readonly lines: string[] };
 
-/** A note, a comment, or the whole of a header or footer: what its element states, each null where it does not. */
-export type Piece = {
+/** What a note, a comment, or the whole of a header or footer states of itself, each null where it does not; its number
+ * in the part, and its place. */
+export type Head = {
+  readonly index: number;
+  readonly place: Extent | null;
   readonly id: string | null;
   readonly type: string | null;
   readonly author: string | null;
   readonly date: string | null;
   readonly initials: string | null;
-  readonly text: string;
-  readonly shows: Shows;
 };
+
+/** The same with its words. */
+export type Piece = Head & { readonly text: string; readonly shows: Shows };
+
+/** A place something of a name stands at, and the piece it is in, null for none. */
+export type Mark = Spot & { readonly in: Head | null };
 
 /** A text box: its number, its first paragraph's place, the place in the text around it that it hangs from, and its
  * words. Words drawn as a picture, a watermark's, are a box at the paragraph that holds them. */
@@ -113,21 +121,40 @@ export type Action = { readonly type: string; readonly target: string };
  * page. */
 export type Picture = { readonly at: Spot; readonly box: number };
 
-/** What a part holds beside its paragraphs. A map's first entry for a name stands. */
+/** What of a part a reading keeps beside its text. A part may hold more than can be kept at once, so it is read again for
+ * each stretch of it: the paragraphs from `from` up to and without `to`, or of a part divided into pieces its pieces, with
+ * all that is named by one of them. A bookmark, and a mark of a note, is kept by its name wherever it stands, or, for
+ * null, all are; a mark by its place too, where that is what is asked. */
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+export type Reach = {
+  readonly from: number;
+  readonly to: number;
+  readonly bookmarks: ReadonlySet<string> | null;
+  readonly marks: { has(name: string, at: Spot): boolean } | null;
+};
+export const ALL: Reach = { from: 0, to: Number.POSITIVE_INFINITY, bookmarks: null, marks: null };
+export const NONE: Reach = { from: 0, to: 0, bookmarks: new Set(), marks: new Set() };
+
+/** What a part holds beside its paragraphs, as far as it was asked for; its counts, and what is told of its
+ * relationships, are of the whole. A map's first entry for a name stands. */
 export type Story = {
   readonly root: string | null;
   readonly paragraphs: number;
   readonly pieces: readonly Piece[];
   readonly tables: readonly TableRead[];
+  readonly tableCount: number;
   readonly boxes: readonly Box[];
   readonly changes: readonly Change[];
   readonly links: readonly Link[];
-  readonly bookmarks: ReadonlyMap<string, Spot>;
+  readonly bookmarks: ReadonlyMap<string, Mark>;
   /** Where each note and comment is marked, by its unit's name (`footnote 3`). */
-  readonly marks: ReadonlyMap<string, Spot>;
-  /** Where each relationship of the part is first used, by its id. */
-  readonly uses: ReadonlyMap<string, Spot>;
+  readonly marks: ReadonlyMap<string, Mark>;
+  /** Where each relationship of the part is first used, by its id, and where a link is first made by one. */
+  readonly uses: ReadonlyMap<string, Mark>;
+  readonly linked: ReadonlyMap<string, Mark>;
   readonly pictures: readonly Picture[];
+  /** All its places that show a picture: how many, and the first of them, as many as are stated one by one. */
+  readonly pictured: { readonly count: number; readonly first: readonly Spot[] };
   readonly actions: readonly Action[];
   readonly described: readonly Described[];
   readonly tablesSaid: readonly TableSaid[];
@@ -143,6 +170,8 @@ type OpenParagraph = {
   readonly number: number;
   readonly piece: number;
   readonly box: number;
+  /** What covers the text box it is in. */
+  readonly within: Cover | null;
   readonly cell: Cell | null;
   readonly text: Kept;
   run: number;
@@ -171,13 +200,20 @@ type OpenParagraph = {
 };
 type OpenSpot = { readonly piece: number; para: number; run: number | null };
 type OpenChange = Pick<Change, "change" | "author" | "date"> & {
+  /** Whether it is kept, as far as is known: one that began between paragraphs may prove to stand past what is asked. */
+  kept: boolean;
+  /** The characters counted for it. */
+  chars: number;
   readonly at: OpenSpot;
   readonly text: Kept;
+  /** Whether it has text, kept or not. */
+  said: boolean;
   /** Whether a paragraph began since its last text: what it holds of two paragraphs is two lines. */
   parted: boolean;
 };
 type OpenBox = {
   readonly index: number;
+  readonly kept: boolean;
   first: Spot | null;
   readonly from: Spot | null;
   /** The words of one that is drawn, which has no paragraphs. */
@@ -203,6 +239,7 @@ const NO_STYLES: ReadonlySet<string> = new Set();
 const SHOWN: Shows = { shown: true, hid: false, by: NO_STYLES };
 const HIDDEN: Shows = { shown: false, hid: true, by: NO_STYLES };
 const NO_WORDS: Shows = { shown: false, hid: false, by: NO_STYLES };
+const WORDLESS = { text: "", shows: NO_WORDS };
 
 // The elements of the older drawing markup that may say what they show.
 const DRAWN: ReadonlySet<string> = new Set(["shape", "rect", "roundrect", "oval", "line", "polyline", "arc", "group"]);
@@ -327,31 +364,52 @@ export class Lines {
   }
 }
 
-/** What takes a part's paragraphs as they are read, each with its number and in their order. One that is in no text box
- * is then the taker's to keep, and to count. */
+/** What takes a part's paragraphs as they are read, each with its number and in their order. A body's that is in no
+ * text box is then the taker's to keep, and to count. */
 export type Taker = (para: number, one: Paragraph) => void;
 
-/** Reads one part. `unit` is the element that divides it into pieces, null where the part is one text. `ids` are its
- * relationships' ids. With a `taker`, `paragraphs` holds only those it was not yet given. */
+/** How a part is read. `unit` is the element that divides it into pieces, null where the part is one text; `ids` are its
+ * relationships' ids; `place` gives each piece its place, asked in their order, and is null for the body, whose text is
+ * the taker's alone; `reach` is what is kept, all of it where it is not given; and `changed` is told the piece of every
+ * tracked change of the part, kept or not. */
+export type Asked = {
+  readonly unit: string | null;
+  readonly ids: ReadonlySet<string>;
+  readonly gathered: Gathered;
+  readonly taker: Taker;
+  readonly place: ((id: string | null) => Extent) | null;
+  readonly reach?: Reach;
+  readonly changed?: ((piece: number) => void) | undefined;
+};
+
+/** Reads one part. */
 export class StoryReader {
   /** What the scan of the part is told to. */
   readonly reader: PartReader;
-  readonly paragraphs = new Paragraphs<Cell, Told>(alike);
+  private readonly paragraphs = new Paragraphs<Cell, Told>(alike);
 
   private root: string | null = null;
   private readonly unit: string | null;
   private readonly ids: ReadonlySet<string>;
   private readonly gathered: Gathered;
-  private readonly taker: Taker | null;
-  // The words of the text boxes whose paragraphs were taken, by the box's index.
-  private readonly inTaken = new Map<number, Lines>();
+  private readonly taker: Taker;
+  private readonly place: Asked["place"];
+  private readonly reach: Reach;
+  private readonly changed: Asked["changed"];
+  // The words of the text boxes kept, by the box's index, and of the pieces, by theirs.
+  private readonly inBox = new Map<number, Lines>();
+  private readonly inPiece = new Map<number, Lines>();
 
   private readonly open: OpenParagraph[] = [];
   private count = 0;
   private piece = NOWHERE;
-  private readonly pieceOf: Omit<Piece, "text" | "shows">[] = [];
-  private readonly tables = new Tables();
+  // The piece in hand; of a part that is one text, that; and how many there were.
+  private head: Head | null = null;
+  private pieceCount = 0;
+  private readonly heads: Head[] = [];
+  private readonly tables: Tables;
   private readonly boxes: OpenBox[] = [];
+  private boxCount = 0;
   private readonly inBoxes: OpenBox[] = [];
   private readonly changes: (Change & { readonly at: OpenSpot })[] = [];
   private readonly insertions: OpenChange[] = [];
@@ -364,10 +422,12 @@ export class StoryReader {
   private readonly actions: Action[] = [];
   // What was opened since the last run and is open still, and so stands at the next one.
   private readonly waiting = new Set<OpenSpot>();
-  private readonly bookmarks = new Map<string, OpenSpot>();
-  private readonly marks = new Map<string, Spot>();
-  private readonly uses = new Map<string, Spot>();
+  private readonly bookmarks = new Map<string, OpenSpot & { readonly in: Head | null }>();
+  private readonly marks = new Map<string, Mark>();
+  private readonly uses = new Map<string, Mark>();
+  private readonly linked = new Map<string, OpenSpot & { readonly in: Head | null }>();
   private readonly pictures: Picture[] = [];
+  private readonly pictured: { count: number; readonly first: Spot[] } = { count: 0, first: [] };
   // The objects of other programs open, each with the paragraph it stands in.
   private readonly objects: { readonly para: OpenParagraph | null; embedded: boolean; pictured: boolean }[] = [];
   private readonly described: Described[] = [];
@@ -386,11 +446,19 @@ export class StoryReader {
   private reading: "text" | "deleted" | "code" | null = null;
   private former: { readonly name: string; depth: number } | null = null;
 
-  constructor(unit: string | null, ids: ReadonlySet<string>, gathered: Gathered, taker: Taker | null = null) {
+  constructor({ unit, ids, gathered, taker, place, reach = ALL, changed }: Asked) {
+    this.changed = changed;
     this.taker = taker;
     this.unit = unit;
     this.ids = ids;
     this.gathered = gathered;
+    this.place = place;
+    this.reach = reach;
+    this.tables = new Tables(() => this.keeps(this.count));
+    if (unit === null && place !== null) {
+      this.head = { index: 0, place: place(null), id: null, type: null, author: null, date: null, initials: null };
+      if (this.keepsText) this.heads.push(this.head);
+    }
     let told = false;
     const branch = oneBranch({
       open: (name, attrs, empty) => {
@@ -412,13 +480,12 @@ export class StoryReader {
     };
   }
 
-  /** What the part holds, once it is scanned; `paragraphs` are then whole. */
+  /** What the part holds, once it is scanned. */
   story(): Story {
     this.endLoose();
     while (this.open.length > 0) this.endParagraph();
     while (this.deletions.length > 0) this.endChange(this.deletions);
     while (this.insertions.length > 0) this.endChange(this.insertions);
-    const words = this.words();
     const last = this.count - 1;
     // What stands between two paragraphs is placed at the one after it, and after the last, at the last. A part with
     // no paragraph has no place for either.
@@ -428,21 +495,27 @@ export class StoryReader {
     }
     for (const at of this.bookmarks.values()) at.para = Math.min(at.para, last);
     for (const { at } of this.changes) at.para = Math.min(at.para, last);
-    for (const { text } of [...words.pieces, ...words.boxes]) this.held.chars += text.length;
+    const pieces = this.heads.map((head): Piece => ({ ...head, ...(this.inPiece.get(head.index)?.words ?? WORDLESS) }));
+    const boxes = this.boxes.flatMap(({ index, first, from, cover, drawn }): Box[] => {
+      const words = (this.inBox.get(index) ?? new Lines(drawn)).words;
+      return first === null ? [] : [{ index, first, from, cover, ...words }];
+    });
+    for (const { text } of [...pieces, ...boxes]) this.held.chars += text.length;
     return {
       root: this.root,
       paragraphs: this.count,
-      pieces: this.pieceOf.map((p, k) => ({ ...p, ...(words.pieces[k] ?? { text: "", shows: NO_WORDS }) })),
+      pieces,
       tables: this.tables.all(),
-      boxes: this.boxes.flatMap(({ index, first, from, cover }) =>
-        first === null ? [] : [{ index, first, from, cover, ...(words.boxes[index] ?? { text: "", shows: NO_WORDS }) }],
-      ),
+      tableCount: this.tables.count,
+      boxes,
       changes: this.changes,
       links: this.links,
       bookmarks: this.bookmarks,
       marks: this.marks,
       uses: this.uses,
+      linked: this.linked,
       pictures: this.pictures,
+      pictured: this.pictured,
       actions: this.actions,
       described: this.described,
       tablesSaid: this.tablesSaid,
@@ -452,15 +525,25 @@ export class StoryReader {
     };
   }
 
-  /** The words of each piece and each box, a line a paragraph; a box's are in no piece and in no box around it. */
-  private words(): { readonly pieces: readonly Words[]; readonly boxes: readonly Words[] } {
-    const pieces = this.pieceOf.map(() => new Lines());
-    const boxes = this.boxes.map((b) => this.inTaken.get(b.index) ?? new Lines(b.drawn));
-    for (const { text, of } of this.paragraphs) {
-      const { piece, box, shows } = of;
-      if (text !== "") (box === NOWHERE ? pieces[piece] : boxes[box])?.add(text, shows);
-    }
-    return { pieces: pieces.map((p) => p.words), boxes: boxes.map((b) => b.words) };
+  // ---- what is asked for ----
+
+  /** How far the reading has come, in what a reach counts: where one that proves too much is cut. */
+  get reached(): number {
+    return this.unit === null ? (this.para?.number ?? this.count) : Math.max(0, this.pieceCount - 1);
+  }
+
+  /** Whether what is named by this paragraph is asked for, in the piece in hand. */
+  private keeps(para: number, piece = this.piece): boolean {
+    const at = this.unit === null ? para : Math.max(0, piece);
+    return at >= this.reach.from && at < this.reach.to;
+  }
+  /** The words of a part that is one text are of its first stretch, all of them. */
+  private get keepsText(): boolean {
+    return this.reach.from === 0 && this.reach.to > 0;
+  }
+  /** The same of what stands here. */
+  private get keepsHere(): boolean {
+    return this.keeps(this.para?.number ?? this.count);
   }
 
   // ---- counting ----
@@ -510,7 +593,7 @@ export class StoryReader {
       const at = this.here();
       if (at === null) continue;
       this.holds(value);
-      this.uses.set(owned(value), at);
+      this.uses.set(owned(value), { ...at, in: this.head });
       if (GRAPHICS.has(attrs.element.slice(own.length))) this.graphics.set(owned(value), this.cover());
     }
   }
@@ -518,9 +601,9 @@ export class StoryReader {
   private mark(name: string, id: string | null): void {
     const at = this.here();
     const key = `${name} ${id ?? ""}`;
-    if (id === null || at === null || this.marks.has(key)) return;
+    if (id === null || at === null || this.marks.has(key) || this.reach.marks?.has(key, at) === false) return;
     this.holds(key);
-    this.marks.set(owned(key), at);
+    this.marks.set(owned(key), { ...at, in: this.head });
   }
 
   // ---- text ----
@@ -535,16 +618,14 @@ export class StoryReader {
       field.code.add(text);
     } else if (this.reading === "deleted" && this.deletions.length === 0) {
       this.loose ??= this.newLoose();
-      this.gathered.text(text.length);
       this.change(this.loose, text);
     } else this.put(text);
   }
 
   // canon:pzyr5w — Text from the envelope is never presented as the document's own text
   private newLoose(): OpenChange {
-    this.holds();
     const at = this.here() ?? { piece: this.piece, para: NOWHERE, run: null };
-    return { change: "deletion", author: null, date: null, at: { ...at }, text: new Kept(), parted: false };
+    return this.newChange("deletion", null, null, { ...at });
   }
 
   private endLoose(): void {
@@ -558,7 +639,6 @@ export class StoryReader {
     if (text === "") return;
     const deletion = this.deletions.at(-1);
     if (deletion !== undefined) {
-      this.gathered.text(text.length);
       this.change(deletion, text);
       return;
     }
@@ -569,10 +649,7 @@ export class StoryReader {
     this.gathered.text(text.length);
     para.text.add(text);
     this.showsIn(para, text);
-    for (const insertion of this.insertions) {
-      this.gathered.text(text.length);
-      this.change(insertion, text);
-    }
+    for (const insertion of this.insertions) this.change(insertion, text);
   }
 
   /** Takes what the run in hand says of whether its words show. */
@@ -618,7 +695,7 @@ export class StoryReader {
     const at = this.here();
     if (at === null) return;
     const text = said.filter((s) => s !== null && isVisible(s)).join("\n");
-    if (text === "" || this.said.has(text)) return;
+    if (text === "" || this.said.has(text) || !this.keeps(at.para)) return;
     this.holds(text);
     const own = owned(text);
     this.said.add(own);
@@ -628,7 +705,7 @@ export class StoryReader {
   /** The same of the table in hand, its caption and its description a line each. */
   private describeTable(said: string | null): void {
     const { table } = this.tables;
-    if (table === null || said === null || !isVisible(said)) return;
+    if (table === null || said === null || !isVisible(said) || !this.keeps(this.count)) return;
     this.holds(said);
     let one = this.tablesSaid.at(-1);
     if (one?.table !== table) {
@@ -652,16 +729,23 @@ export class StoryReader {
   private cover(): Cover {
     const { para } = this;
     const gone = this.deletions.length > 0 || (this.shapes.at(-1)?.hidden ?? false);
-    if (para === null) return { gone, run: SHOWN, box: this.inBoxes.at(-1)?.index ?? NOWHERE };
-    const { vanish, style, runStyle, box } = para;
-    if (vanish !== null) return { gone, run: vanish ? HIDDEN : SHOWN, box };
-    return { gone, run: { ...NO_WORDS, by: new Set([`${style ?? ""}\u0000${runStyle ?? ""}`]) }, box };
+    if (para === null) return { gone, run: SHOWN, within: this.inBoxes.at(-1)?.cover ?? null };
+    const { vanish, style, runStyle, within } = para;
+    if (vanish !== null) return { gone, run: vanish ? HIDDEN : SHOWN, within };
+    return { gone, run: { ...NO_WORDS, by: new Set([`${style ?? ""}\u0000${runStyle ?? ""}`]) }, within };
   }
 
   private change(change: OpenChange, text: string): void {
+    if (change.at.para === NOWHERE && this.para !== null) {
+      change.at.para = this.para.number;
+      this.lets(change);
+    }
+    change.said = true;
+    if (!change.kept) return;
+    this.gathered.text(text.length);
+    change.chars += text.length;
     if (change.parted && !change.text.empty) change.text.add("\n");
     change.parted = false;
-    if (change.at.para === NOWHERE && this.para !== null) change.at.para = this.para.number;
     change.text.add(text);
   }
 
@@ -689,8 +773,8 @@ export class StoryReader {
     }
     this.used(attrs);
     if (this.tables.open(name, attrs, empty)) {
-      if (name === "tbl") this.holds();
-      else if (name === "tc" && this.taker === null) this.gathered.paragraph();
+      if (name === "tbl" && this.keeps(this.count)) this.holds();
+      else if (name === "tc" && this.place !== null && this.keepsHere) this.gathered.paragraph();
       return;
     }
     const shape = HIDEABLE.has(name) && attrs.element.includes(":");
@@ -822,9 +906,10 @@ export class StoryReader {
         break;
       case "bookmarkStart": {
         const mark = attrs.get("name");
-        if (mark === null || this.bookmarks.has(mark)) break;
+        if (mark === null || this.bookmarks.has(mark) || this.reach.bookmarks?.has(mark) === false) break;
         this.holds(mark);
-        this.bookmarks.set(owned(mark), { piece: this.piece, para: para?.number ?? this.count, run: null });
+        const at = { piece: this.piece, para: para?.number ?? this.count, run: null, in: this.head };
+        this.bookmarks.set(owned(mark), at);
         break;
       }
       case "ddList": {
@@ -870,8 +955,10 @@ export class StoryReader {
     if (name === "pPr" && this.para !== null) this.para.inProperties = false;
     if (INSERTS.has(name)) this.endChange(this.insertions);
     else if (DELETES.has(name)) this.endChange(this.deletions);
-    else if (name === this.unit) this.piece = NOWHERE;
-    else if (name === "p") this.endParagraph();
+    else if (name === this.unit) {
+      this.piece = NOWHERE;
+      this.head = null;
+    } else if (name === "p") this.endParagraph();
     else if (name === "r" && this.para !== null) this.para.runs = Math.max(0, this.para.runs - 1);
     else if (name === "t" || name === "delText" || name === "instrText") this.reading = null;
     else if (name === "txbxContent") this.inBoxes.pop();
@@ -887,16 +974,24 @@ export class StoryReader {
       const value = attrs.get(local);
       return value === null ? null : owned(value);
     };
-    if (!empty) this.piece = this.pieceOf.length;
-    const piece = {
-      id: stated("id"),
+    const index = this.pieceCount++;
+    const id = stated("id");
+    const piece: Head = {
+      index,
+      place: this.place?.(id) ?? null,
+      id,
       type: stated("type"),
       author: stated("author"),
       date: stated("date"),
       initials: stated("initials"),
     };
+    if (!empty) {
+      this.piece = index;
+      this.head = piece;
+    }
+    if (!this.keeps(this.count, index)) return;
     this.holds(piece.id, piece.type, piece.author, piece.date, piece.initials);
-    this.pieceOf.push(piece);
+    this.heads.push(piece);
   }
 
   /** A picture stands here. The likeness of another program's object waits for the object's end, which tells whether the
@@ -907,13 +1002,16 @@ export class StoryReader {
     const object = this.objects.at(-1);
     if (object !== undefined && object.para === para) object.pictured = true;
     else if (para !== null) para.picture = true;
-    else {
-      this.holds();
-      this.pictures.push({
-        at: { piece: this.piece, para: NOWHERE, run: null },
-        box: this.inBoxes.at(-1)?.index ?? NOWHERE,
-      });
-    }
+    else
+      this.stands({ piece: this.piece, para: NOWHERE, run: null }, this.inBoxes.at(-1)?.index ?? NOWHERE, this.count);
+  }
+
+  /** Counts a place that shows a picture, and keeps it where the paragraph `para` or its piece is asked for. */
+  private stands(at: Spot, box: number, para: number): void {
+    if (this.pictured.count++ < STATED) this.pictured.first.push(at);
+    if (!this.keeps(para, at.piece)) return;
+    this.holds();
+    this.pictures.push({ at, box });
   }
 
   private endObject(): void {
@@ -922,20 +1020,26 @@ export class StoryReader {
   }
 
   private openBox(): void {
-    this.holds();
-    const box: OpenBox = { index: this.boxes.length, first: null, from: this.here(), drawn: null, cover: this.cover() };
-    this.boxes.push(box);
+    // It is named by the first paragraph in it, which is the next.
+    const kept = this.keeps(this.count);
+    const [index, from, cover] = [this.boxCount++, this.here(), this.cover()];
+    const box: OpenBox = { index, kept, first: null, from, drawn: null, cover };
     this.inBoxes.push(box);
+    if (!kept) return;
+    this.holds();
+    this.boxes.push(box);
   }
 
   /** Words a file draws, as a watermark is: they are in no paragraph's text. */
   private drawn(words: string): void {
     const from = this.here();
     if (words === "" || from === null) return;
+    const index = this.boxCount++;
+    if (!this.keeps(from.para)) return;
     this.holds();
     this.gathered.text(words.length);
     const first = { ...from, run: null };
-    this.boxes.push({ index: this.boxes.length, first, from, drawn: owned(words), cover: this.cover() });
+    this.boxes.push({ index, kept: true, first, from, drawn: owned(words), cover: this.cover() });
   }
 
   private openParagraph(empty: boolean): void {
@@ -945,6 +1049,7 @@ export class StoryReader {
       number: this.count++,
       piece: this.piece,
       box: box?.index ?? NOWHERE,
+      within: box?.cover ?? null,
       cell: this.tables.cell,
       text: new Kept(),
       run: NOWHERE,
@@ -983,47 +1088,77 @@ export class StoryReader {
     const list = para.list === null && para.level === null ? null : { list: para.list, level: para.level };
     const shows = this.showsOf(para);
     this.paragraphs.set(number, text, cell, { piece, box, style, outline, list, shows, endHidden, endDeleted });
-    if (para.picture) {
-      this.holds();
-      this.pictures.push({ at: { piece, para: number, run: null }, box });
-    }
-    if (this.taker === null) return;
+    if (para.picture) this.stands({ piece, para: number, run: null }, box, number);
     this.gathered.release(0, para.stated);
     // One that another stands in has the number before it, and is given first.
-    this.gives(this.taker, this.open[0]?.number ?? this.count);
+    this.gives(this.open[0]?.number ?? this.count);
   }
 
-  private gives(taker: Taker, end: number): void {
+  private gives(end: number): void {
     for (const [number, one] of this.paragraphs.taken(end)) {
       const { text, of } = one;
-      if (of.box === NOWHERE) this.gathered.release(1, text.length);
-      else if (text !== "") {
-        let lines = this.inTaken.get(of.box);
-        if (lines === undefined) {
-          lines = new Lines(this.boxes[of.box]?.drawn ?? null);
-          this.inTaken.set(of.box, lines);
-        }
-        lines.add(text, of.shows);
-      }
-      taker(number, one);
+      const lines = this.linesOf(of);
+      if (lines === null || text === "") this.gathered.release(1, text.length);
+      else lines.add(text, of.shows);
+      this.taker(number, one);
     }
+  }
+
+  /** The words of the box or the piece a paragraph is in, null where they are not kept. */
+  private linesOf({ box, piece }: Told): Lines | null {
+    const inBox = box !== NOWHERE;
+    const at = inBox ? box : Math.max(0, piece);
+    const all = inBox ? this.inBox : this.inPiece;
+    let lines = all.get(at);
+    if (lines === undefined) {
+      const kept = inBox
+        ? this.boxKept(box)
+        : this.place !== null && (this.unit === null ? this.keepsText : piece >= 0 && this.keeps(0, piece));
+      if (!kept) return null;
+      lines = new Lines();
+      all.set(at, lines);
+    }
+    return lines;
+  }
+
+  // The boxes kept stand in the order of their numbers.
+  private boxKept(index: number): boolean {
+    let [low, high] = [0, this.boxes.length];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((this.boxes[middle]?.index ?? index) < index) low = middle + 1;
+      else high = middle;
+    }
+    return this.boxes[low]?.index === index;
   }
 
   private openChange(change: Change["change"], into: OpenChange[], attrs: Attributes, empty: boolean): void {
     // One that holds nothing marks a paragraph's end, a row or a cell, and changes no text.
     if (empty) return;
-    const [author, date] = [attrs.get("author"), attrs.get("date")];
-    this.holds(author, date);
-    // Its words are held beside its places.
-    this.gathered.paragraph();
-    into.push({
+    into.push(this.newChange(change, attrs.get("author"), attrs.get("date"), this.ahead()));
+  }
+
+  private newChange(change: Change["change"], author: string | null, date: string | null, at: OpenSpot): OpenChange {
+    // One between paragraphs stands at the next or after it.
+    const kept = at.para !== NOWHERE || this.unit !== null ? this.keeps(at.para, at.piece) : this.count < this.reach.to;
+    if (kept) {
+      this.holds(author, date);
+      // Its words are held beside its places.
+      this.gathered.paragraph();
+    }
+    const own = (text: string | null): string | null => (text === null || !kept ? null : owned(text));
+    const chars = (author?.length ?? 0) + (date?.length ?? 0);
+    return {
       change,
-      author: author === null ? null : owned(author),
-      date: date === null ? null : owned(date),
-      at: this.ahead(),
+      kept,
+      chars,
+      author: own(author),
+      date: own(date),
+      at,
       text: new Kept(),
+      said: false,
       parted: false,
-    });
+    };
   }
 
   private endChange(from: OpenChange[]): void {
@@ -1032,21 +1167,38 @@ export class StoryReader {
   }
 
   // One with neither a run nor text in it marks a paragraph's end and changes no text.
-  private keepChange({ change, author, date, at, text }: OpenChange): void {
+  private keepChange(change: OpenChange): void {
+    const { author, date, at, text } = change;
     this.settle(at);
-    if (at.run === null && text.empty) return;
+    this.lets(change);
+    if (at.run === null && !change.said) return;
+    this.changed?.(at.piece);
+    if (!change.kept) return;
     const words = text.text();
     this.held.chars += words.length;
-    this.changes.push({ change, author, date, at, text: words });
+    this.changes.push({ change: change.change, author, date, at, text: words });
+  }
+
+  /** Lets go of a change that proved to stand past what is asked for. */
+  private lets(change: OpenChange): void {
+    const { author, date, at } = change;
+    if (!change.kept || this.keeps(at.para, at.piece)) return;
+    change.kept = false;
+    this.gathered.release(3, change.chars);
+    this.held.objects--;
+    this.held.chars -= (author?.length ?? 0) + (date?.length ?? 0);
   }
 
   /** A link an element makes, placed at its first run. */
   private link(name: string, rid: string | null, url: string | null, anchor: string | null, empty: boolean): void {
     const none = this.para === null || (rid === null && url === null && anchor === null);
     const own = (text: string | null): string | null => (text === null ? null : owned(text));
-    this.holds(...(none ? [] : [rid, url, anchor]));
-    const spot = none ? null : this.ahead();
-    if (spot !== null) this.links.push({ at: spot, rid: own(rid), url: own(url), anchor: own(anchor) });
+    const kept = this.keepsHere;
+    if (kept) this.holds(...(none ? [] : [rid, url, anchor]));
+    const first = rid !== null && this.ids.has(rid) && !this.linked.has(rid);
+    const spot = none || !(kept || first) ? null : Object.assign(this.ahead(), { in: this.head });
+    if (spot !== null && rid !== null && first) this.linked.set(owned(rid), spot);
+    if (spot !== null && kept) this.links.push({ at: spot, rid: own(rid), url: own(url), anchor: own(anchor) });
     if (!empty) this.linking.push({ name, spot });
     else if (spot !== null) this.settle(spot);
   }
@@ -1057,8 +1209,10 @@ export class StoryReader {
     if (link !== null) return link;
     const acts = actionOfField(code);
     if (acts === null) return null;
-    this.holds(acts.action.target);
-    this.actions.push(acts.action);
+    if (this.keepsHere) {
+      this.holds(acts.action.target);
+      this.actions.push(acts.action);
+    }
     return acts.url === null ? null : { url: acts.url, anchor: null };
   }
 
@@ -1090,7 +1244,7 @@ export class StoryReader {
       // What a field is read with is let go with it; what is kept of it is counted by itself.
       this.gathered.release(0, code.length);
       const link = this.does(code);
-      if (link !== null && field.at !== null) {
+      if (link !== null && field.at !== null && this.keeps(field.at.para, field.at.piece)) {
         this.holds(link.url, link.anchor);
         this.links.push({ at: field.at, rid: null, url: link.url, anchor: link.anchor });
       }
