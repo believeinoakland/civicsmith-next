@@ -16,6 +16,24 @@ import type {
   Outcome,
   Sha256Hex,
 } from "@civicsmith/kernel-grammar";
+import {
+  BASIS_FIELDS as BASIS_FIELDSImpl,
+  readQuestionBasis as readQuestionBasisImpl,
+  writeQuestionBasis as writeQuestionBasisImpl,
+} from "./src/document.ts";
+import { readFalsifier as readFalsifierImpl } from "./src/falsifier.ts";
+import {
+  againstBar as againstBarImpl,
+  DEPTH_BOUND as DEPTH_BOUNDImpl,
+  freezeStrength as freezeStrengthImpl,
+  GRADING_VERSION as GRADING_VERSIONImpl,
+  GRADING_VERSIONS as GRADING_VERSIONSImpl,
+  gradeFinding as gradeFindingImpl,
+} from "./src/grading.ts";
+import { independenceOf as independenceOfImpl, independentLegs as independentLegsImpl } from "./src/origins.ts";
+import { readLegTarget as readLegTargetImpl } from "./src/targets.ts";
+import { AXES as AXESImpl } from "./src/values.ts";
+import { compareVersions as compareVersionsImpl, compositionDigest as compositionDigestImpl } from "./src/versions.ts";
 
 // ---- what a leg rests on ----
 
@@ -94,7 +112,7 @@ export type Axis = "capture" | "connection" | "testimony";
 
 /** The three axes, in the order they are always answered. */
 // canon:yps7gc — A grade is on one of three axes: capture, connection and testimony
-export declare const AXES: readonly Axis[];
+export const AXES: readonly Axis[] = AXESImpl;
 
 /** Who wrote a part of a basis: a member, by the handle the record names them by, or the assistant. */
 export type Author = { readonly by: "member"; readonly member: string } | { readonly by: "machine" };
@@ -158,12 +176,18 @@ export type FalsifierUnaccounted = "falsifier_unaccounted";
 // canon:wkn4yw — An override missing its member or its date is refused
 export type FalsifierUnattributed = "falsifier_unattributed";
 
+/** The falsifier is accounted for in a form a document does not hold: its text is over more than one line, or it has a
+ *  field that such a falsifier has not. */
+export type FalsifierMalformed = "falsifier_malformed";
+
 /** Takes a value from outside, an act's argument or a document's field, and returns it as a falsifier, or refuses it. A
  *  falsifier belongs to a conclusion and not to a basis, so whoever keeps the conclusion names the field; the type is a
  *  front-matter value as it stands, and is written so and read back here. Never throws. */
 // canon:dj84ef — A conclusion's falsifier is accounted for: stated, or its absence stated
 // canon:wkn4yw — An override missing its member or its date is refused
-export declare function readFalsifier(value: unknown): Outcome<Falsifier, FalsifierUnaccounted | FalsifierUnattributed>;
+export const readFalsifier: (
+  value: unknown,
+) => Outcome<Falsifier, FalsifierUnaccounted | FalsifierUnattributed | FalsifierMalformed> = readFalsifierImpl;
 
 // ---- a basis and its versions ----
 
@@ -204,10 +228,13 @@ export type QuestionBasis = { readonly live: Basis; readonly versions: readonly 
 // ---- in a question's document ----
 
 /** The front-matter fields this package owns in a question's document. No other package reads or writes one. */
-export declare const BASIS_FIELDS: readonly string[];
+export const BASIS_FIELDS: readonly string[] = BASIS_FIELDSImpl;
 
 /** Where in a document a fault is: the version, by name (`null` for the live basis), and the leg, by its place from
- *  zero in that basis, or the ground, by label, each `null` where the fault is not one leg's or ground's. */
+ *  zero in that basis, or the ground, by label, each `null` where the fault is not one leg's or ground's. A version or a
+ *  ground that is given no name is `""`. A leg of a version the document does not hold is placed among those that name
+ *  the same version. Where two versions have one name, the legs and grounds under it are the first one's, so the second
+ *  is judged by its own row alone. */
 export type BasisPlace = {
   readonly version: string | null;
   readonly leg: number | null;
@@ -219,7 +246,8 @@ export type LegMalformed = "leg_malformed";
 /** The leg rests on something that is none of the eight kinds. */
 // canon:sxt8qr — What a leg may rest on, and nothing else
 export type LegKindUnknown = "leg_kind_unknown";
-/** The leg rests on something that is never a leg; the fault names which. */
+/** The leg rests on something that is never a leg, by its kind or by the id given in any field that asks for one, an end
+ *  of a derived connection included; the fault names which. */
 // canon:2f9qtn — An action is never a leg
 // canon:gy0ky6 — A hypothesis, a lead, a theme and an opinion are never legs, each refused by name
 export type LegNever = "leg_never";
@@ -242,7 +270,8 @@ export type LetterNotOnAxis = "letter_not_on_axis";
 export type CuttingLegInGround = "cutting_leg_in_ground";
 /** A leg names a ground its basis does not declare. */
 export type GroundUndeclared = "ground_undeclared";
-/** A ground's label is not 1 to 48 letters, digits, spaces, `-` or `_`, or its basis declares it twice. */
+/** A ground's label is not 1 to 48 letters, digits, spaces, `-` or `_`, or has a space at either end, or its basis
+ *  declares it twice. */
 export type GroundLabelRefused = "ground_label_refused";
 /** A ground holds no supporting leg, so it asserts nothing. */
 export type GroundEmpty = "ground_empty";
@@ -259,7 +288,8 @@ export type LegByMachine = "leg_by_machine";
 /** A leg the assistant wrote states a letter, which is a member's to state. */
 // canon:x1cjnm — A member's letter, where a rule allows one, is bounded by a ceiling the record computes
 export type LetterByMachine = "letter_by_machine";
-/** A version's name is not 1 to 64 letters, digits, spaces, `.`, `-` or `_`, or another version has it. */
+/** A version's name is not 1 to 64 letters, digits, spaces, `.`, `-` or `_`, or has a space at either end, or another
+ *  version has it. */
 export type VersionNameRefused = "version_name_refused";
 /** A version does not say what account it is. */
 // canon:p99pbn — Basis version
@@ -272,6 +302,10 @@ export type VersionOriginRefused = "version_origin_refused";
 export type RegroupUnattributed = "regroup_unattributed";
 /** A leg or a ground belongs to a version the document does not hold. */
 export type RowOrphaned = "row_orphaned";
+/** A ground's or a version's row is not of its form in a way no other fault names: it is no row, a field of it is
+ *  missing or not of its form, or it has a field no such row has. Or one of `BASIS_FIELDS` holds no list. The fault
+ *  names the field. */
+export type RowMalformed = "row_malformed";
 
 /** Everything a basis in a document may be refused for. */
 export type BasisFaultCode =
@@ -294,7 +328,8 @@ export type BasisFaultCode =
   | VersionUndescribed
   | VersionOriginRefused
   | RegroupUnattributed
-  | RowOrphaned;
+  | RowOrphaned
+  | RowMalformed;
 
 /** One fault: its code, where it is, the field it concerns (`null` where none), and for `leg_never` what the leg was
  *  resting on. */
@@ -322,40 +357,42 @@ export type BasisReading = "being_written" | "held";
 // canon:1vfvys — A leg that cuts against travels every path a supporting leg does, and is never part of a ground
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 // canon:p43tzz — A capture or testimony grade on a leg that points at an inquiry is refused, or named and not counted
-export declare function readQuestionBasis(
+export const readQuestionBasis: (
   question: Id<"INQ">,
   fields: FrontMatterFields,
   reading: BasisReading,
-): Outcome<QuestionBasis, BasisRefused, { readonly faults: readonly BasisFault[] }>;
+) => Outcome<QuestionBasis, BasisRefused, { readonly faults: readonly BasisFault[] }> = readQuestionBasisImpl;
 
 /** Takes a value from outside, such as an act's argument, and returns what it names as a leg's target, judged as
  *  `readQuestionBasis` judges one, or refuses it; `never` names what may not be a leg, and `field` the field a
  *  malformed one is refused for. Never throws. */
 // canon:sxt8qr — What a leg may rest on, and nothing else
 // canon:gy0ky6 — A hypothesis, a lead, a theme and an opinion are never legs, each refused by name
-export declare function readLegTarget(
+export const readLegTarget: (
   value: unknown,
-): Outcome<
+) => Outcome<
   LegTarget,
   LegMalformed | LegKindUnknown | LegNever,
   { readonly field: string | null; readonly never: NeverALeg | null }
->;
+> = readLegTargetImpl;
 
 /** Takes a basis and its versions and returns the front-matter fields that hold them, one per name in `BASIS_FIELDS`,
  *  in the grammar's restricted form. `readQuestionBasis` reads them back to the same value. A text holding a line
- *  break is a defect and throws: an act refuses one before it writes. */
-export declare function writeQuestionBasis(basis: QuestionBasis): { readonly [field: string]: FrontMatterValue };
+ *  break, U+2028 and U+2029 among them, is a defect and throws: an act refuses one before it writes. */
+export const writeQuestionBasis: (basis: QuestionBasis) => { readonly [field: string]: FrontMatterValue } =
+  writeQuestionBasisImpl;
 
 /** Takes a version and returns the SHA-256 of its composition: every field of it, in one canonical form, so two
  *  versions that differ in anything differ here. A version is frozen when this is what it was at writing, and
  *  inside the record a project's stance and a prepared case pin a version by its name and this digest. It is never
  *  published: a stranger could not make it again, and it would confirm a guess at the member who wrote the version. */
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
-export declare function compositionDigest(version: BasisVersion): Sha256Hex;
+export const compositionDigest: (version: BasisVersion) => Sha256Hex = compositionDigestImpl;
 
 /** What differs between two versions of one question: the fields that differ, the legs only one of them has, by place
- *  in their own version, and the legs both have, by place in each, whose role, ground, stated letter or mark as a hunch
- *  moved. Legs are the same when they rest on the same target in the same role. */
+ *  in their own version, and the legs both have, by place in each, whose ground, stated letter or mark as a hunch
+ *  moved. Legs are the same when they rest on the same target in the same role, so a leg whose role changed is one leg
+ *  of each. Where a version holds one leg twice, each is matched once, first to one that stands as it does. */
 export type VersionDifference = {
   readonly fields: readonly ("claim" | "description" | "grounds")[];
   readonly onlyFirst: readonly number[];
@@ -365,7 +402,7 @@ export type VersionDifference = {
 
 /** Takes two versions and returns what differs from the first to the second. */
 // canon:0rkcjg — A basis may hold several versions, each a complete alternative account
-export declare function compareVersions(first: BasisVersion, second: BasisVersion): VersionDifference;
+export const compareVersions: (first: BasisVersion, second: BasisVersion) => VersionDifference = compareVersionsImpl;
 
 // ---- origins ----
 
@@ -414,9 +451,9 @@ export type Independence = {
 /** Takes each supporting leg's ground and origins, and returns whether the grounds share an origin. A leg in no ground
  *  is needed by all of them and makes none dependent on another. */
 // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
-export declare function independenceOf(
+export const independenceOf: (
   legs: readonly { readonly ground: string | null; readonly origins: Origins }[],
-): Independence;
+) => Independence = independenceOfImpl;
 
 /** Where the evidence of a leg is itself taken from: the kinds of source that, shared, make two legs one piece of
  *  evidence and not two. A closed list, narrower than `OriginKind`: an event, an issuer, a standard, an obligation
@@ -455,7 +492,8 @@ export type EvidenceSources = { readonly found: readonly EvidenceSource[]; reado
  *  either. Doubt is never independence. The answer is the same both ways round. */
 // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
 // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
-export declare function independentLegs(legs: readonly EvidenceSources[]): readonly (readonly number[])[];
+export const independentLegs: (legs: readonly EvidenceSources[]) => readonly (readonly number[])[] =
+  independentLegsImpl;
 
 // ---- the grading method: what it reads ----
 
@@ -466,11 +504,11 @@ export type GradingVersion = "civicsmith-grading/1";
 
 /** The version a new reading is made under. */
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
-export declare const GRADING_VERSION: GradingVersion;
+export const GRADING_VERSION: GradingVersion = GRADING_VERSIONImpl;
 
 /** Every version published, oldest first. */
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
-export declare const GRADING_VERSIONS: readonly GradingVersion[];
+export const GRADING_VERSIONS: readonly GradingVersion[] = GRADING_VERSIONSImpl;
 
 /** What bounds the letter a leg has of its own on one axis, a closed list. */
 export type BoundKind =
@@ -560,12 +598,14 @@ export type LegFacts = {
   readonly applied: readonly AppliedStatement[];
 };
 
-/** The facts of every finding a reading needs, by a key the caller chooses, each finding's legs in their order. */
+/** The facts of a finding and of every finding it comes to rest on, by a key the caller chooses, each finding's legs in
+ *  their order. Those past `DEPTH_BOUND` change an answer only by closing a circle, which is seen only where all of it
+ *  is given. */
 export type ChainFacts = ReadonlyMap<string, readonly LegFacts[]>;
 
 /** How many findings deep a reading follows legs on findings, counting the one read. */
 // canon:0fa375 — Derivation through nested inquiries has a depth bound, and reaching it is undetermined
-export declare const DEPTH_BOUND: 6;
+export const DEPTH_BOUND: 6 = DEPTH_BOUNDImpl;
 
 // ---- the grading method: what it answers ----
 
@@ -632,7 +672,7 @@ export type LegReading = {
 export type SetReading =
   | { readonly state: "graded"; readonly letter: GradeLetter; readonly setBy: number }
   | { readonly state: "unrated"; readonly letter: null }
-  | { readonly state: "undetermined"; readonly letter: null; readonly legs: readonly number[] };
+  | { readonly state: "undetermined"; readonly letter: null; readonly undeterminedAt: readonly number[] };
 
 /** One axis: its answer; the legs every reading needs, read as one set (`null` where there are none); each ground
  *  read as its own set; and every leg on this axis, a leg that cuts against among them, whose letter is said here and
@@ -680,7 +720,9 @@ export type FindingNotGiven = "finding_not_given";
  *     edition froze it: inert where that is unrated, undetermined where that is, and otherwise at that letter. On
  *     connection alone, the leg's own connection letter bounds it too: it counts at the weaker of the two, and is
  *     undetermined where a bound of its own is one the record cannot tell. The leg's connection never touches
- *     capture or testimony. Its own capture or testimony letter refers to nothing and is not counted.
+ *     capture or testimony. Its own capture or testimony letter refers to nothing and is not counted. A leg whose
+ *     finding rests in turn on the finding that holds the leg is undetermined, whichever of them is read and however
+ *     long the circle; a hunch and a leg set aside make no such circle.
  *  4. A statement applied to the leg lowers its letter to the one named, never raises it, or sets the leg aside.
  *  5. Two kinds of letter count only where another leg of the same basis bears the leg out: every letter of a leg
  *     credited to the team or the project (its account, or its attestation of an off-the-record source), and each
@@ -693,7 +735,9 @@ export type FindingNotGiven = "finding_not_given";
  *     An undetermined ground beside a graded one could only be stronger, and leaves the answer graded. A set that is
  *     unrated is left out.
  *
- *  Any leg may be missing a fact and none is guessed. The same facts give the same answer. Never throws. */
+ *  Any leg may be missing a fact, said as its type says it (`null`, or an empty list), and none is guessed. Facts
+ *  that come from outside are checked to be of these types where they enter, as `slice/case-document` does in reading
+ *  a case, and not again here. The same facts give the same answer. Never throws. */
 // canon:1agfmv — Across legs all needed, strength is the weakest; across independent grounds, the strongest ground
 // canon:b9wq02 — A supporting leg in no ground is a necessary leg beside the grounds
 // canon:vpfkms — A leg that cuts against is in no part of the strength, and its grade is kept beside the answer
@@ -704,15 +748,15 @@ export type FindingNotGiven = "finding_not_given";
 // canon:fp5ec8 — Strength is one answer per axis, over two populations, reported side by side and never composed
 // canon:0fa375 — Derivation through nested inquiries has a depth bound, and reaching it is undetermined
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
-export declare function gradeFinding(
+export const gradeFinding: (
   version: string,
   facts: ChainFacts,
   finding: string,
-): Outcome<Strength, GradingVersionUnknown | FindingNotGiven>;
+) => Outcome<Strength, GradingVersionUnknown | FindingNotGiven> = gradeFindingImpl;
 
 /** Takes a strength and returns it as an edition freezes it: one state and letter per axis. */
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
-export declare function freezeStrength(strength: Strength): FrozenStrength;
+export const freezeStrength: (strength: Strength) => FrozenStrength = freezeStrengthImpl;
 
 // ---- the bar ----
 
@@ -738,4 +782,4 @@ export type AgainstBar =
  *  refuses is its caller's. */
 // canon:qf0mbd — A project's bar is a grade for capture and one for connection, with testimony shown beside them
 // canon:30aymh — The bar is never a gate on strength, a leg or concluding; it refuses mechanically at publication and an outward act
-export declare function againstBar(bar: Bar | null, strength: FrozenStrength): AgainstBar;
+export const againstBar: (bar: Bar | null, strength: FrozenStrength) => AgainstBar = againstBarImpl;
