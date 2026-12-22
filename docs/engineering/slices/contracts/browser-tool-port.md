@@ -93,3 +93,25 @@
 - no copy left in the page after each ending (V21).
 
 **Probe.** MHTML was tried through Chrome's debugging interface, outside the repository.
+
+## On landing (22 December 2026)
+
+`main` was merged in with no conflict; no package was changed by both sides. The whole tree type-checks, all 12 titles cited in the contract match the canon, and Biome is clean. No test was run: the package has none, and the one change elsewhere is a comment.
+
+**Made in another package:** the comment of `beginOwnBrowserFetch` (`intake/fetch`) now says that nothing is opened where the tool already holds the copy.
+
+**Left listed, and why:**
+
+| For | What | Why it was not made here |
+|---|---|---|
+| `kernel/provenance`, `intake/fetch`, `intake/capture` | the kind of copy, when the member's device says it was taken, and what was left out | three packages' code and stored receipts; fetch and capture are being changed on `claude/s-fetch-browser` |
+| `intake/fetch` | an `http` address accepted by `beginOwnBrowserFetch`, stated as unprotected | that branch does it for Civicsmith's own fetches, and not for this one |
+| `intake/fetch` | a way to ask whether an address would be taken, without beginning | new code in the same files |
+| `ui/shell`, `ui/screens`, `edge/words`, `app/browser-tool` | the `/give` page, its view, the words, and the tool's entry and store packages | none exists yet |
+| the canon | one rule beside `qpt20g`; an entry for `app/browser-tool` | the coordinator folds them |
+
+**Notices:** none was open on the package.
+
+## For harvest map §6, the next item
+
+**What the contract of Civicsmith's own browser tool decided before its code** (22 December 2026, decided by the session under Bob's delegation, items 208 and 243; `../engineering/slices/contracts/browser-tool.md`, choices 1 to 17, which hold every other point with its tradeoff). (a) *The copy goes from tab to tab inside the member's browser, never from the tool to the team's server;* the tool holds no credential and never learns who the member is (`ync1qf`). *Tradeoff:* a second tab and a second press. (b) *It asks the browser for no site, the team's own included.* *Tradeoff:* the team's pages can't tell whether it is installed. (c) *A team is known by the address the member kept, with no key pinned.* *Tradeoff:* if an address lapses and a stranger takes it, the tool opens the stranger's page. (d) *A web page is copied as it is shown, and says so at its head; a file is asked of the source again.* *Tradeoff:* a page's copy is never the bytes the source sent, pictures kept on another host are often missing, and a file may differ from what the tab showed; the member is told before. (e) *What a page hides, and what stands in a field, is left out and counted.* *Tradeoff:* a folded section has to be opened first, and a filled-in form is brought as a saved file. (f) *Capture's own limits, and 100 MiB at most.* *Tradeoff:* a larger file is saved and dropped in. (g) *Off in private windows, where the browser allows it.* *Tradeoff:* a member who reads there saves the file. (h) *The team's page can't tell this tool from another,* since Firefox gives no fixed origin to check. *Tradeoff:* another tool could offer a file, which the member sees before filing and which earns no more than any upload. (i) *Both sides of the exchange are in one package,* `tool/browser-capture`. *Tradeoff:* the interface imports a `tool/` package. (j) *An address fetch would refuse is refused before the member acts.* *Tradeoff:* a page of a site that offers only `http` can't be given until `intake/fetch` takes one from a member's browser, as `f79d4s` has it for the system's own fetches. (k) *No waiting is without an end:* a minute for an answer, ten for a copy, half an hour to sign in. *Tradeoff:* a slow member or page begins again. To fold: one rule beside `qpt20g` saying what the tool asks a browser for, keeps, takes and leaves; and a package entry, recommended as `app/browser-tool`, for its entry, pages, words and store packages. To try before the build: the handing over in Firefox, Safari and Edge, with a real press of the button; only Chrome was tried. One question is Bob's: in whose name the tool is published and who holds the stores' accounts (`qpt20g`).

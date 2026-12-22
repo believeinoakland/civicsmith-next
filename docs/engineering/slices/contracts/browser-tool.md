@@ -82,7 +82,7 @@ Read 22 December 2026. **This session's network does not allow `developer.chrome
 | Who | What |
 |---|---|
 | `kernel/provenance`, then `intake/fetch` and `intake/capture` | `OwnBrowser`, `HandOver` and `Arrival` should carry three things the member's browser states: the kind of copy (`as_sent` or `as_shown`), when it was taken by that device's clock, and what was left out. A reader ought to know that a page was put together in the member's browser, and when. Until then only a page's own head says so, and for a file nothing does |
-| `intake/fetch` | `beginOwnBrowserFetch`'s comment has the interface open the address afterwards. From the tool the page was open already and the source has been asked already, so nothing is opened. `began` is then when the member filed it, which can be long after the copy was taken: that is why the stated time above is needed beside it |
+| `intake/fetch` | *Done on landing:* `beginOwnBrowserFetch`'s comment says that nothing is opened where the tool already holds the copy. `began` is then when the member filed it, which can be long after the copy was taken: that is why the stated time above is needed beside it |
 | `intake/fetch` | `beginOwnBrowserFetch` refuses `http` (`address_not_https`), though `f79d4s` now takes a site that offers nothing else. It owes the same here: such an address accepted, and the connection stated as unprotected. The tool then adds that to its costs |
 | `intake/fetch` | A way to ask whether `beginOwnBrowserFetch` would take an address without beginning anything, the team's own hosts included. `ReceivingHost.takesAddress` needs it. Until then the page binds `readPublicAddress` and its own origin, and another of the team's hosts is refused only at filing |
 | `intake/capture` | Nothing else. A file from the tool is an ordinary `own_browser` upload with `means: "browser_tool"`. The page opens the ticket when the member files, so its hour is never short |
@@ -115,7 +115,7 @@ Read 22 December 2026. **This session's network does not allow `developer.chrome
 15. A tool older than their team takes from is refused, with what to do.
 16. The tool's page must stay open until the copy is handed over. Closing it ends the giving. The team's page must stay open until they file.
 
-**Truly Bob's**, for the coordinator to raise:
+**Truly Bob's**, for the coordinator to raise (written for him in `FOR-BOB-browser-tool.md`):
 
 17. **In whose name is the tool published, and who holds the stores' accounts?** Google, Mozilla, Microsoft and Apple each publish under a named account. Google asks a one-time fee and Apple a membership. Whoever holds the accounts can send an update to everyone who has the tool, so they matter as much as the key that signs a release. *Recommended:* the same organization that signs Civicsmith's releases, with two people able to reach each account. Kind: information only he holds. Entry: `qpt20g`. The code does not wait for it; the first submission to a store does.
 
