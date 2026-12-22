@@ -1,6 +1,6 @@
 # Tabnine
 
-Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed.
+Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed. The mark […] stands for text left out between the opening words of a list and the item quoted.
 
 The terms of use, privacy policy and pricing addresses on www.tabnine.com lead to pages of tricentis.com, a host the session could not reach. This form rests on the product documentation alone; no contract was read.
 
@@ -99,7 +99,7 @@ The terms of use, privacy policy and pricing addresses on www.tabnine.com lead t
 
 - **Applies to:** every account
 
-  > Everything your organization governs in interactive sessions also governs `run` mode
+  > Everything your organization governs in interactive sessions also governs `run` mode: agent guidelines, tool approvals, MCP governance, code-attribution checks, and quota and license limits all still apply.
 
   Docs: Scripts and CI, https://docs.tabnine.com/main/getting-started/tabnine-plugin-for-opencode/scripts-and-ci.md, no date shown; read 22 December 2026. Covers: the organization's rules in such runs.
 
@@ -113,7 +113,7 @@ The terms of use, privacy policy and pricing addresses on www.tabnine.com lead t
 
 - **Applies to:** every account
 
-  > **Regular Users** are human developers
+  > **Regular Users** are human developers who interact with Tabnine through an IDE (VS Code, JetBrains, Eclipse, etc.).
 
   Docs: Service Accounts and Token Limits, https://docs.tabnine.com/main/administering-tabnine/managing-your-team/user-management/service-accounts-and-token-limits.md, no date shown; read 22 December 2026. Covers: definition of a regular user.
 

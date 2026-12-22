@@ -52,8 +52,8 @@ function standardOf(
   return accept(standardRead(norm.value));
 }
 
-/** Reads the standards the call may see, in id order after a position, keeping those `keep` admits, until `limit` and
- *  one more are found or none is left. */
+/** Reads the standards the call may see, in the order they were declared after a position, keeping those `keep` admits,
+ *  until `limit` and one more are found or none is left. */
 function standardsWhere(
   state: StandardsState,
   ctx: CallContext,
@@ -81,7 +81,7 @@ function standardsWhere(
   }
 }
 
-/** Every edition held under a designation that the call may see, in id order. */
+/** Every edition held under a designation that the call may see, in the order they were declared. */
 function editionsOf(state: StandardsState, ctx: CallContext, designation: string): C.StandardRead[] {
   const all = standardsWhere(
     state,

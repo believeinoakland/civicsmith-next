@@ -31,6 +31,7 @@ import {
 import {
   type Actor,
   bindPackage,
+  type HoldCheck,
   openStore,
   type PackageDeclaration,
   parseActor,
@@ -39,6 +40,7 @@ import {
   purge,
   registerHoldCheck,
   type Store,
+  tombstones,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, type WorkHold } from "@civicsmith/kernel-work";
 import {
@@ -181,6 +183,7 @@ export async function world(
     readonly library?: readonly LibraryGuide[];
     readonly unregistered?: boolean;
     readonly admitNoOne?: boolean;
+    readonly holds?: HoldCheck;
   } = {},
 ): Promise<World> {
   let time = START;
@@ -193,7 +196,7 @@ export async function world(
   };
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
-  value(registerHoldCheck(store, async () => false));
+  value(registerHoldCheck(store, options.holds ?? (async () => false)));
   const guidesStore = value(bindPackage(store, GUIDES_PACKAGE));
   const ops = createOps<"credential_unknown", never>(clock);
   value(registerClassResolver(ops, async (name) => ({ ok: true, value: CALLERS[name as CallerName] })));
@@ -271,6 +274,13 @@ export const purged = async (w: World, bundle: Id<string> | null): Promise<void>
       bundle === null ? { form: "whole" } : { form: "bundle", bundle },
     ),
   );
+
+/** What each expunging left: its table, its key, and what the litigation hold was asked of and answered. */
+export const expungings = (w: World) =>
+  tombstones(w.start.store, 0, 100).tombstones.map(({ table, key, hold }) => [table, key, hold.over, hold.stands]);
+
+/** Whether a text stands anywhere in what guides holds. */
+export const holdsText = (w: World, text: string): boolean => rowsHeld(w).includes(text);
 
 /** Calls an op by a caller, as another package would. */
 export const ask = <A, T extends JsonValue, C extends string, N extends Nature>(

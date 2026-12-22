@@ -31,7 +31,7 @@ import { factSeen } from "./facts.ts";
 import { type HeldOver, heldOver } from "./inforce.ts";
 import { namedEvents, namedPassages, namesOf } from "./named.ts";
 import { textReadable, withdrawalOf } from "./norms.ts";
-import { accept } from "./outcome.ts";
+import { accept, POSITION_MALFORMED, refuse } from "./outcome.ts";
 import { dayBand, json, text, textOrNull } from "./shapes.ts";
 import type { NormsState } from "./state.ts";
 import { ADOPTION, DETAIL_NAMES, FACT, FORCE, IMPOSITION, KNOWN, NORM, OVERRIDE, PORTION, RELATION } from "./tables.ts";
@@ -55,12 +55,21 @@ export function findDeclared(state: NormsState): FindDeclaration | null {
     findField("ends", "date"),
     findField("declared", "date"),
   ];
-  return {
-    ...searchOver(
+  const search = (onUnplaced: () => void) =>
+    searchOver(
       fields,
       () => ({ zone: state.zone(), most: FIND_SCAN_MAX, places: /^$/ }),
-      (ctx, ask) => normsAsked(state.serve(), ctx, ask),
-    ),
+      (ctx, ask) => normsAsked(state.serve(), ctx, ask, onUnplaced),
+    );
+  return {
+    ...search(() => {}),
+    find: (ctx, ask) => {
+      let unplaced = false;
+      const page = search(() => {
+        unplaced = true;
+      }).find(ctx, ask);
+      return unplaced ? refuse(POSITION_MALFORMED) : page;
+    },
     recordedAt: (ctx, ask) => accept(recordedAt(state.serve(), ctx, ask)),
   };
 }
@@ -90,14 +99,15 @@ function wholeSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
   return events.every((one) => state.seesEvent(ctx, one));
 }
 
-/** The norms after an id the call may see whole, in id order, one at a time, read in batches. */
-function* norms(state: NormsState, ctx: CallContext, after: string): Generator<Row> {
+/** The norms after a place that the call may see whole, in the order they were declared, one at a time, read in
+ *  batches. */
+function* norms(state: NormsState, ctx: CallContext, after: number): Generator<Row> {
   for (let last = after; ; ) {
-    const batch = state.rows(sql`SELECT * FROM ${NORM} WHERE id > ${last} ORDER BY id LIMIT 200`);
+    const batch = state.declaredAfter(last, 200);
     for (const row of batch) if (wholeSeen(state, ctx, row)) yield row;
     const end = batch.at(-1);
     if (end === undefined) return;
-    last = text(end.id);
+    last = Number(end.write_order);
   }
 }
 
@@ -254,11 +264,14 @@ function itemOf(state: NormsState, ctx: CallContext, row: Row): ReturnType<FindR
   };
 }
 
-/** The norms the call may see whole, in id order, as a search looks at them. */
-function normsAsked(state: NormsState, ctx: CallContext, ask: CountAsk): FindSource {
+/** The norms the call may see whole, in the order they were declared, as a search looks at them. A position is the id
+ *  of a norm; where the call sees no such norm, `onUnplaced` is called and nothing is answered. */
+function normsAsked(state: NormsState, ctx: CallContext, ask: CountAsk, onUnplaced: () => void): FindSource {
   const holding = holdingOver(state, ctx, ask.on);
   return function* (after) {
-    for (const row of norms(state, ctx, after?.id ?? ""))
+    const from = after === null ? 0 : state.placeAfter(ctx, after.id);
+    if (from === null) return onUnplaced();
+    for (const row of norms(state, ctx, from))
       yield {
         place: { at: "", id: text(row.id) },
         type: NORM_TYPE,
@@ -325,8 +338,9 @@ function factsAt(state: NormsState, ctx: CallContext, document: string): readonl
     }));
 }
 
-/** The norms that cite one of the passages asked or a part of one, in id order and within a norm by passage, each once at
- *  one passage with who recorded it there first: the norm itself, or a portion or a standing fact beside it. */
+/** The norms that cite one of the passages asked or a part of one, in the order the norms were declared and within a
+ *  norm by passage, each once at one passage with who recorded it there first: the norm itself, or a portion or a
+ *  standing fact beside it. */
 function recordedAt(state: NormsState, ctx: CallContext, ask: RecordedAtAsk): RecordedAtAnswer {
   const { document } = ask;
   if (!state.sees(ctx, document)) return { items: [], bounded: false };
@@ -356,12 +370,12 @@ function recordedAt(state: NormsState, ctx: CallContext, ask: RecordedAtAsk): Re
         extent: one.extent as never,
         recordedBy: by as RecordedAt["recordedBy"],
       };
-      return [{ at: `${norm}\u0000${canonicalExtent(read.extent)}`, recorded }];
+      return [{ place: Number(normSeen(norm)?.write_order), at: canonicalExtent(read.extent), recorded }];
     }),
   );
   // A norm is declared before any fact beside it is recorded, and the sort keeps that order at one passage, so the
   // first there is the earliest.
-  cited.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  cited.sort((a, b) => a.place - b.place || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   return recordedWithin(
     cited.map((one) => one.recorded),
     ask,

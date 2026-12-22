@@ -23,6 +23,9 @@
       "path": "packages/found/query/test"
     },
     {
+      "path": "packages/found/ai-gate/test"
+    },
+    {
       "path": "packages/found/id-spaces/test"
     },
     {
@@ -164,6 +167,9 @@
       "path": "packages/slice/ai-accounts/test"
     },
     {
+      "path": "packages/dist/ai-list/test"
+    },
+    {
       "path": "packages/slice/guides/test"
     },
     {
@@ -177,6 +183,12 @@
     },
     {
       "path": "packages/fleet/file-scanner/test"
+    },
+    {
+      "path": "packages/fleet/ai-tester/test"
+    },
+    {
+      "path": "packages/fleet/browser/test"
     },
     {
       "path": "packages/slice/basis/test"

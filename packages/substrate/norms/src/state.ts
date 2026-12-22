@@ -123,6 +123,19 @@ export class NormsState {
     if (row === undefined) return null;
     return this.sees(ctx, id) ? row : null;
   }
+
+  /** Where in the order of declaring a page after the norm goes on from, or `null` where the call sees no such norm. An
+   *  id is drawn at random and orders nothing; the place itself counts hidden norms too, so it is never answered. */
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  placeAfter(ctx: CallContext, id: unknown): number | null {
+    const row = this.normRow(ctx, id);
+    return row === null ? null : Number(row.write_order);
+  }
+
+  /** The norms after a place in the order they were declared, at most so many, whether or not the call sees them. */
+  declaredAfter(place: number, limit: number): readonly Row[] {
+    return this.rows(sql`SELECT * FROM ${NORM} WHERE write_order > ${place} ORDER BY write_order LIMIT ${limit}`);
+  }
 }
 
 /** Whether the caller is a member acting in their own session: the only caller that declares, adopts, confirms or

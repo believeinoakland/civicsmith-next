@@ -1,6 +1,6 @@
 # OpenCode (program, Go plans, Zen / Console models)
 
-Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed.
+Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed. The mark […] stands for text left out between the opening words of a list and the item quoted.
 
 **Kinds of account in the documents read:** the open-source program run by the user; Go and Go Plus (individual subscriptions); Go Teams (per member); pay-as-you-go Console models (the address https://opencode.ai/docs/zen now leads to the page "Console models"); invoiced customers under a Customer Agreement.
 
@@ -34,7 +34,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** program
 
-  > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so
+  > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
   opencode repository LICENSE (MIT), https://raw.githubusercontent.com/anomalyco/opencode/dev/LICENSE, no date shown; read 22 December 2026. Covers: the program licence.
 
@@ -48,7 +48,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** Go, Console models
 
-  > Personal API key Service account key Created by Any member, for themselves Owners and admins Created in API keys in the account menu API › Service accounts Acts as The member who created it The service account Usage counted to The member’s budget The service account’s budget Best for Your own scripts and harnesses CI, shared machines, and integrations
+  > Personal API key Service account key Created by Any member, for themselves Owners and admins Created in API keys in the account menu API › Service accounts Acts as The member who created it The service account Usage counted to The member’s budget The service account’s budget Best for Your own scripts and harnesses CI, shared machines, and integrations Each key works in one workspace, chosen when it is created.
 
   Docs: Console API, https://opencode.ai/docs/console/api/, no date shown; read 22 December 2026. Covers: the two kinds of key and what each is for.
 
@@ -72,7 +72,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > attempts, in any manner, to obtain the password, account, or other security information from any other user;
+  > You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: […] attempts, in any manner, to obtain the password, account, or other security information from any other user;
 
   Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026; read 22 December 2026. Covers: other people's credentials.
 
@@ -128,13 +128,13 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** program
 
-  > Use opencode run to submit a prompt without opening the interactive interface. It is designed for scripts, CI jobs, and
+  > Use opencode run to submit a prompt without opening the interactive interface. It is designed for scripts, CI jobs, and other workflows that need model output directly in the terminal.
 
   Docs: CLI, https://opencode.ai/docs/cli, no date shown; read 22 December 2026. Covers: OpenCode's own program driven by other software.
 
 - **Applies to:** every account
 
-  > automatically or programmatically extracts data or Output (defined below);
+  > You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: […] automatically or programmatically extracts data or Output (defined below);
 
   Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026; read 22 December 2026. Covers: listed among the restrictions on use.
 
@@ -166,7 +166,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > creates, maintains, or uses accounts in bulk, or creates, maintains, or uses multiple accounts to circumvent usage limits, access restrictions, billing obligations, promotions, suspensions, or any other restriction or policy applicable to the Services;
+  > You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: […] creates, maintains, or uses accounts in bulk, or creates, maintains, or uses multiple accounts to circumvent usage limits, access restrictions, billing obligations, promotions, suspensions, or any other restriction or policy applicable to the Services;
 
   Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026; read 22 December 2026. Covers: several accounts.
 
@@ -194,7 +194,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > resells, sublicenses, or otherwise makes the Services, or any account, API key, credentials, or Credits, available to any third party, except as expressly approved by OpenCode in writing.
+  > You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: […] resells, sublicenses, or otherwise makes the Services, or any account, API key, credentials, or Credits, available to any third party, except as expressly approved by OpenCode in writing.
 
   Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026; read 22 December 2026. Covers: resale and making the service, a key or credits available to others.
 
@@ -214,7 +214,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > runs Maillist, Listserv, any form of auto-responder or "spam" on the Services, or any processes that run or are activated while you are not logged into the Services, or that otherwise interfere with the proper working of the Services (including by placing an unreasonable load on the Services' infrastructure);
+  > You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: […] runs Maillist, Listserv, any form of auto-responder or "spam" on the Services, or any processes that run or are activated while you are not logged into the Services, or that otherwise interfere with the proper working of the Services (including by placing an unreasonable load on the Services' infrastructure);
 
   Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026; read 22 December 2026. Covers: processes that run while the user is not logged in; listed among the restrictions on use.
 
@@ -240,31 +240,31 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > is dangerous, harmful, fraudulent, deceptive, threatening, harassing, defamatory, obscene, or otherwise objectionable;
+  > You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: […] is dangerous, harmful, fraudulent, deceptive, threatening, harassing, defamatory, obscene, or otherwise objectionable;
 
   Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026; read 22 December 2026. Covers: manner of use, listed among the restrictions.
 
 - **Applies to:** every account
 
-  > violates any law or regulation, including, without limitation, any applicable export control laws, privacy laws or any other purpose not reasonably intended by OpenCode;
+  > You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: […] violates any law or regulation, including, without limitation, any applicable export control laws, privacy laws or any other purpose not reasonably intended by OpenCode;
 
   Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026; read 22 December 2026. Covers: law, privacy law and intended purpose.
 
 - **Applies to:** every account
 
-  > Represent that the Output was human-generated when it was not;
+  > You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: […] Represent that the Output was human-generated when it was not;
 
   Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026; read 22 December 2026. Covers: labelling of the output.
 
 - **Applies to:** every account
 
-  > uses Output to develop artificial intelligence models that compete with the Services or any Third Party Models;
+  > You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: […] uses Output to develop artificial intelligence models that compete with the Services or any Third Party Models;
 
   Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026; read 22 December 2026. Covers: competing models.
 
 - **Applies to:** every account
 
-  > you (a) retain your ownership rights in Input and (b) own the Output.
+  > As between you and us, and to the extent permitted by applicable law, you (a) retain your ownership rights in Input and (b) own the Output.
 
   Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026; read 22 December 2026. Covers: who owns the output.
 
@@ -286,7 +286,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > Prompts are passed through to the upstream model provider to provide the services and are not stored, except by hosted agents, which keep sessions until 30 days without activity and email records until the inbox is disconnected
+  > Prompts are passed through to the upstream model provider to provide the services and are not stored, except by hosted agents, which keep sessions until 30 days without activity and email records until the inbox is disconnected (see Integrations with Third-Party Services).
 
   Privacy Policy, https://opencode.ai/legal/privacy-policy, effective December 1, 2026; read 22 December 2026. Covers: storage of prompts.
 
@@ -332,7 +332,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > except as expressly approved by OpenCode in writing.
+  > You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: […] resells, sublicenses, or otherwise makes the Services, or any account, API key, credentials, or Credits, available to any third party, except as expressly approved by OpenCode in writing.
 
   Terms of Use, https://opencode.ai/legal/terms-of-service, effective November 25, 2026; read 22 December 2026. Covers: written approval for resale or making the service, a key or credits available to a third party.
 
@@ -362,13 +362,13 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** Go
 
-  > OpenCode Go gives you reliable access to popular open coding models, with three plans: Plan Price Included usage Go $10/month Lower-cost access to the models below Go Plus $40/month Higher usage limits across the models below Go Teams $20/member/month Every member gets their own limits, $5/month higher than Go on every model
+  > OpenCode Go gives you reliable access to popular open coding models, with three plans: Plan Price Included usage Go $10/month Lower-cost access to the models below Go Plus $40/month Higher usage limits across the models below Go Teams $20/member/month Every member gets their own limits, $5/month higher than Go on every model Go and Go Plus also come in 3-, 6-, and 12-month terms, up to 10% cheaper per month.
 
   Docs: Go, https://opencode.ai/docs/console/go/, no date shown; read 22 December 2026. Covers: price of the plans.
 
 - **Applies to:** program
 
-  > to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software
+  > MIT License Copyright (c) 2025 opencode Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
   opencode repository LICENSE (MIT), https://raw.githubusercontent.com/anomalyco/opencode/dev/LICENSE, no date shown; read 22 December 2026. Covers: the program itself.
 

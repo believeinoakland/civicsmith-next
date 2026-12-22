@@ -21,6 +21,7 @@ function compiler() {
 // The one citation form (canon n51h7f): `// canon:key — Title`, alone on its line.
 const CITE_LINE = /^\/\/\s*canon:([0-9a-hjkmnp-tv-z]{6})\b(?:\s*[—–-]+\s*(.*?))?\s*$/;
 const SOURCE_FILE = /\.(ts|tsx|mts|cts)$/;
+// Folders inside a package that are not its source. A tier is not skipped, whatever its name: `packages/dist` is one.
 const SKIP_DIR = new Set(["node_modules", "dist", ".turbo"]);
 
 // ---------- where the files come from: the working tree, or a commit ----------
@@ -33,7 +34,7 @@ export function fsSource(root) {
         const abs = join(root, rel);
         if (!existsSync(abs)) return;
         for (const d of readdirSync(abs, { withFileTypes: true })) {
-          if (d.isDirectory()) { if (!SKIP_DIR.has(d.name)) walk(`${rel}/${d.name}`); }
+          if (d.isDirectory()) { if (rel === "packages" || !SKIP_DIR.has(d.name)) walk(`${rel}/${d.name}`); }
           else out.push(`${rel}/${d.name}`);
         }
       };
