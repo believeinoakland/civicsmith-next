@@ -33,6 +33,8 @@ import {
   deactivateMember as deactivateMemberImpl,
   deactivateProject as deactivateProjectImpl,
   declareExpertise as declareExpertiseImpl,
+  declareKindsOfWork as declareKindsOfWorkImpl,
+  declareStake as declareStakeImpl,
   directory as directoryImpl,
   endorseAdministrator as endorseAdministratorImpl,
   enroll as enrollImpl,
@@ -46,10 +48,12 @@ import {
   joinRequests as joinRequestsImpl,
   leaveAsOwner as leaveAsOwnerImpl,
   memberFacts as memberFactsImpl,
+  memberPauses as memberPausesImpl,
   membersWithExpertise as membersWithExpertiseImpl,
   ownFacts as ownFactsImpl,
   participants as participantsImpl,
   projectHistory as projectHistoryImpl,
+  projectMarks as projectMarksImpl,
   projectStanding as projectStandingImpl,
   proposeAdministrator as proposeAdministratorImpl,
   reactivateMember as reactivateMemberImpl,
@@ -60,6 +64,7 @@ import {
   rescueProject as rescueProjectImpl,
   roster as rosterImpl,
   setCapabilities as setCapabilitiesImpl,
+  setCounselMatter as setCounselMatterImpl,
   setJoinLink as setJoinLinkImpl,
   setPairingPublished as setPairingPublishedImpl,
   setProjectSight as setProjectSightImpl,
@@ -72,10 +77,20 @@ import {
   withdrawWebsiteKey as withdrawWebsiteKeyImpl,
 } from "./src/handles.ts";
 import {
+  counselMatterReader as counselMatterReaderImpl,
+  custodyReader as custodyReaderImpl,
+  founderReader as founderReaderImpl,
+  positionReader as positionReaderImpl,
+  projectFence as projectFenceImpl,
+  projectLister as projectListerImpl,
+  projectReader as projectReaderImpl,
+} from "./src/readers.ts";
+import {
   contributeReader as contributeReaderImpl,
   installClaim as installClaimImpl,
   registerKeepAway as registerKeepAwayImpl,
   registerMemberSecrets as registerMemberSecretsImpl,
+  registerPauseReader as registerPauseReaderImpl,
   startAuthority as startAuthorityImpl,
 } from "./src/start.ts";
 import {
@@ -317,6 +332,176 @@ export type ContributeReader = (ctx: CallContext) => boolean;
 // canon:16bxxq — Capabilities gate a session, not a credential
 export const contributeReader: (root: AuthorityRoot) => ContributeReader = contributeReaderImpl;
 
+// ---- readers for other packages ----
+
+// Each reader below is synchronous, reads the record as it stands at every call and is never kept between calls. The
+// composition root takes it with authority's hold and gives it to the packages that need it.
+
+/** The caller may learn of the project. */
+export type FenceOpen = "open";
+/** The caller may not learn of the project, or the id names none; the two answer alike. */
+export type FenceFenced = "fenced";
+
+/** Answers whether what names a project, or was made in one, may be shown to the call's caller: `open` when the call's
+ *  sight holds the project in full, or the project is discoverable; `fenced` for every other project, a hidden one the
+ *  caller is only invited to among them, and for an id that names no project. To a caller with no credential every
+ *  project is fenced, and to an assistant every project kept from AI is, though it be discoverable, as is every project
+ *  while what is kept cannot be read. An open project is one the caller may learn of, never one whose own thinking they
+ *  may read: that is the call's sight. */
+// canon:6c8cbn — A project is discoverable or hidden, and nothing else
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+export type ProjectFence = (ctx: CallContext, project: Id<string>) => FenceOpen | FenceFenced;
+
+/** Takes authority's hold, and returns the project fence. */
+// canon:6c8cbn — A project is discoverable or hidden, and nothing else
+export const projectFence: (root: AuthorityRoot) => ProjectFence = projectFenceImpl;
+
+/** A project's owners in order of handle: every one, and those among them who are active members, whom an item for the
+ *  owners is addressed to. */
+// canon:vabm8t — The rescue needs every owner inactive, never just one
+export type ProjectOwners = { readonly owners: readonly Actor[]; readonly active: readonly Actor[] };
+
+/** Answers a project's owners, or `null` when the id names no project. It asks no caller and judges no sight: whoever
+ *  holds it uses the answer to check an act or to address an item, and shows it to nobody. It fits `kernel/record`'s
+ *  `ProjectReader`, which authority does not import. */
+// canon:8xk4ea — Ownership is a set of joined participants
+export type ProjectReader = (project: Id<string>) => ProjectOwners | null;
+
+/** Takes authority's hold, and returns the reader of a project's owners. */
+// canon:8xk4ea — Ownership is a set of joined participants
+export const projectReader: (root: AuthorityRoot) => ProjectReader = projectReaderImpl;
+
+/** Answers the position of the call's caller in a project as participation, never as sight, or `null` when the caller
+ *  cannot see the project or the id names none: a member's own session has the position it holds, so an administrator
+ *  or the founder who sees a project they never joined is `uninvited`; an assistant is `joined` in the project its run
+ *  is over, while the call's sight holds it, and `null` for every other; the scheduler's and the operator's classes
+ *  take part in nothing, and are `uninvited` in every project; any other caller has `null`. */
+// canon:xchknf — A member's position in a project
+// canon:9vkpjy — Every act on a project checks the actor's own position
+// canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
+export type PositionReader = (ctx: CallContext, project: Id<string>) => Position | null;
+
+/** Takes authority's hold, and returns the reader of the caller's position, for the packages that gate an act on
+ *  having joined a project. */
+// canon:9vkpjy — Every act on a project checks the actor's own position
+export const positionReader: (root: AuthorityRoot) => PositionReader = positionReaderImpl;
+
+/** The call is not of the scheduler's class. */
+export type NotTheScheduler = "not_the_scheduler";
+
+/** A page of every project, hidden and closed ones included, in order of id, each with whether it is active: the limit
+ *  applied, whether more follow, and the id to read after (`null` for an empty page). */
+export type ProjectPage = {
+  readonly projects: readonly { readonly project: ProjectId; readonly active: boolean }[];
+  readonly limit: number;
+  readonly more: boolean;
+  readonly after: ProjectId | null;
+};
+
+/** Takes the call's context, the project to read after (or `null` for the start) and a limit, and answers a page of
+ *  every project, of at most 500 whatever limit is given; or refuses a call of any class but the scheduler's. A limit
+ *  that is not a whole number of at least 1 is a defect and throws. Ids are drawn at random, so a project created while
+ *  the pages are read may be missed until they are read again from the start. */
+// canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
+// canon:m3nb22 — A count is a disclosure
+export type ProjectLister = (
+  ctx: CallContext,
+  after: ProjectId | null,
+  limit: number,
+) => Outcome<ProjectPage, NotTheScheduler>;
+
+/** Takes authority's hold, and returns the lister of every project, for the housekeeping that reaches each. */
+// canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
+export const projectLister: (root: AuthorityRoot) => ProjectLister = projectListerImpl;
+
+/** Who keeps custody of the copy: the active administrators in order of handle, and the founder, or `null` before the
+ *  claim and while the founder is deactivated. The founder may administer no longer. */
+export type Custody = { readonly administrators: readonly Actor[]; readonly founder: Actor | null };
+
+/** Answers who keeps custody now, for a package that addresses an item to them or acts for no session. */
+export type CustodyReader = () => Custody;
+
+/** Takes authority's hold, and returns the reader of who administers and who the founder is. */
+export const custodyReader: (root: AuthorityRoot) => CustodyReader = custodyReaderImpl;
+
+/** Answers whether the call is the founder's own signed-in session, the founder being active; `false` for every other
+ *  caller, an assistant acting for the founder and the operator's class among them. */
+// canon:6xms4q — Every signed-in member may see what the governor is holding; among signed-in people only the founder changes an appetite
+export type FounderReader = (ctx: CallContext) => boolean;
+
+/** Takes authority's hold, and returns the reader of whether the caller is the founder. */
+// canon:6xms4q — Every signed-in member may see what the governor is holding; among signed-in people only the founder changes an appetite
+export const founderReader: (root: AuthorityRoot) => FounderReader = founderReaderImpl;
+
+/** Answers whether a project's material is to be treated as a counsel matter's: `false` only for a project that is held
+ *  and is not marked as one, so an id that names no project answers `true`. It asks no caller and judges no sight:
+ *  whoever holds it withholds by the answer, and never tells it to a caller who cannot see the project. */
+// canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+export type CounselMatterReader = (project: Id<string>) => boolean;
+
+/** Takes authority's hold, and returns the reader of a project's counsel mark. */
+// canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+export const counselMatterReader: (root: AuthorityRoot) => CounselMatterReader = counselMatterReaderImpl;
+
+// ---- what pauses when a member is deactivated ----
+
+/** A watch: what a member follows, or a policy whose text their act brought in. */
+export type WatchPause = "watch";
+/** A sweep a member stands behind. */
+export type SweepPause = "sweep";
+
+/** The two kinds of standing intent that fetch in a member's name, and pause when that member leaves. */
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+export type PauseKind = WatchPause | SweepPause;
+
+/** One thing a member stands behind: its id, and the project it is for, or `null` when it is for none. */
+export type StoodBehind = { readonly ref: Id<string>; readonly project: Id<string> | null };
+
+/** Takes a member, and answers everything of one kind that would pause were they deactivated now, or `null` when it
+ *  cannot be read; a rejection reads as `null`. It judges no sight: authority withholds what the caller may not see. */
+export type PauseReader = (member: Actor) => Promise<readonly StoodBehind[] | null>;
+
+/** A reader of that kind is already registered. */
+export type PauseReaderRegistered = "pause_reader_registered";
+
+/** Takes authority's hold, a kind and its reader, and registers it; there is one of each kind, filled by the package
+ *  that keeps it. Until both are registered nobody is deactivated: `memberPauses` and `deactivateMember` refuse with
+ *  `pauses_unready`. */
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+export const registerPauseReader: (
+  root: AuthorityRoot,
+  kind: PauseKind,
+  reader: PauseReader,
+) => Outcome<true, PauseReaderRegistered> = registerPauseReaderImpl;
+
+/** A reader of what a deactivation pauses is not registered yet; nothing was written. */
+export type PausesUnready = "pauses_unready";
+
+/** What the caller was shown of a member's pauses, as an opaque value to give back with the deactivation. */
+export type PausesSeen = Branded<string, "PausesSeen">;
+
+/** One watch or sweep that will pause. */
+export type WillPause = {
+  readonly kind: PauseKind;
+  readonly ref: Id<string>;
+  readonly project: Id<string> | null;
+};
+
+/** What a member's deactivation pauses, as the caller may see it: each watch and sweep for no project, or for one in
+ *  the caller's sight; whether any is withheld, being for a project outside it, with no count and no project named; the
+ *  kinds that could not be read; and the value to give back. */
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+// canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
+// canon:m3nb22 — A count is a disclosure
+export type MemberPauses = {
+  readonly items: readonly WillPause[];
+  readonly withheld: boolean;
+  readonly unread: readonly PauseKind[];
+  readonly seen: PausesSeen;
+};
+
 /** The password given is shorter than the least length kept. */
 export type PasswordWeak = "password_weak";
 
@@ -517,16 +702,41 @@ export type AdministratorNeedsVote = "administrator_needs_vote";
 /** The member is already in the status asked for. */
 export type StatusUnchanged = "status_unchanged";
 
-/** Takes a member and an optional reason, and deactivates them: access ends, history stays. Admitted to an
- *  administrator's session and to the operator's class, whose deactivation is recorded as the operator's; an
- *  administrator is refused to both, taking the removal vote, which the operator's class does not reach. */
+/** Takes a member, and answers what their deactivation would pause now. Admitted to an administrator's session and to
+ *  the operator's class. */
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+export const memberPauses: Op<
+  { readonly member: Actor },
+  MemberPauses,
+  ArgumentsMalformed | NotASession | NotAnAdministrator | MemberAbsent | PausesUnready,
+  "look"
+> = memberPausesImpl;
+
+/** Something pauses, is withheld or could not be read, and the value given is not that of what `memberPauses` answers
+ *  the caller now: none was given, or what pauses has changed since. Nothing was written. */
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+export type PausesUnseen = "pauses_unseen";
+
+/** Takes a member, an optional reason and the value `memberPauses` answered, which may be left out when nothing
+ *  pauses; deactivates the member: access ends, history stays; and answers what pauses with it. What could not be read
+ *  does not keep the member in, once the caller has been shown that it could not. Admitted to an administrator's
+ *  session and to the operator's class, whose deactivation is recorded as the operator's; an administrator is refused
+ *  to both, taking the removal vote, which the operator's class does not reach. */
 // canon:szpcqh — A member is never deleted
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:n7b2zp — Every change to a member's status records its actor
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 export const deactivateMember: Op<
-  { readonly member: Actor; readonly reason: Remark | null },
-  { readonly member: Actor },
-  ArgumentsMalformed | NotASession | NotAnAdministrator | MemberAbsent | AdministratorNeedsVote | StatusUnchanged,
+  { readonly member: Actor; readonly reason: Remark | null; readonly seen?: PausesSeen | null },
+  { readonly member: Actor; readonly pauses: MemberPauses },
+  | ArgumentsMalformed
+  | NotASession
+  | NotAnAdministrator
+  | MemberAbsent
+  | AdministratorNeedsVote
+  | StatusUnchanged
+  | PausesUnready
+  | PausesUnseen,
   "authored"
 > = deactivateMemberImpl;
 
@@ -876,28 +1086,42 @@ export const createProject: Op<
   "authored"
 > = createProjectImpl;
 
+/** The project is, or would be, a counsel matter, which stays hidden while it is one. */
+// canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+export type CounselMatterHidden = "counsel_matter_hidden";
+
 /** Takes a project the caller has joined, a new name and a sight setting or `null`; makes a clone with the caller its
  *  sole owner, no other participant, hidden when no setting is given, and a record of where it came from that
- *  discloses the original to nobody who could not see it; and answers the clone's id. Admitted to a session holding
- *  create-projects. */
+ *  discloses the original to nobody who could not see it; and answers the clone's id. The clone of a counsel matter is
+ *  one too, marked as the caller's act, until a member lifts the mark; it takes no other mark of the original's.
+ *  Admitted to a session holding create-projects. */
 // canon:qywyxp — A joined participant with create-projects may fork a project
 // canon:8q1yq0 — A fork does not disclose the original
 // canon:fywx56 — With no setting, a project is hidden
+// canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 export const forkProject: Op<
   { readonly project: ProjectId; readonly name: ProjectName; readonly sight: ProjectSight | null },
   { readonly project: ProjectId },
-  ArgumentsMalformed | NotASession | CapabilityMissing | ProjectAbsent | NotAParticipant | NotJoined | NameTaken,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | ProjectAbsent
+  | NotAParticipant
+  | NotJoined
+  | CounselMatterHidden
+  | NameTaken,
   "authored"
 > = forkProjectImpl;
 
 /** Takes a project, a sight setting and an optional reason, and records the setting as the owner's act, kept as a
- *  history; setting it hidden lapses every open request to join. Admitted to an owner's session. */
+ *  history; setting it hidden lapses every open request to join, and a counsel matter is not set discoverable. Admitted to an owner's session. */
 // canon:16csfn — Only an owner sets a project's sight, as a recorded act
 // canon:tzf9fq — Setting a project hidden lapses every open request
+// canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 export const setProjectSight: Op<
   { readonly project: ProjectId; readonly sight: ProjectSight; readonly reason: Remark | null },
   { readonly project: ProjectId; readonly sight: ProjectSight },
-  ArgumentsMalformed | NotASession | PositionCode,
+  ArgumentsMalformed | NotASession | PositionCode | CounselMatterHidden,
   "authored"
 > = setProjectSightImpl;
 
@@ -922,6 +1146,118 @@ export const reactivateProject: Op<
   ArgumentsMalformed | NotASession | PositionCode | LifecycleUnchanged,
   "authored"
 > = reactivateProjectImpl;
+
+// ---- projects: the counsel mark, kinds of work and stake ----
+
+/** What a project declares is already so; nothing was written. */
+export type MarkUnchanged = "mark_unchanged";
+/** The project is discoverable, so administrators outside it see it in full; its owners set it hidden before it is
+ *  marked a counsel matter. */
+// canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+// canon:cpep47 — Administrators and the founder see every discoverable project in full
+export type ProjectDiscoverable = "project_discoverable";
+
+/** Takes a project, whether it is a counsel matter and a reason, and marks it as one or lifts the mark, from now on;
+ *  every setting is kept. Only a hidden project is marked. Admitted to a joined member's session, whatever
+ *  capabilities they hold. */
+// canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+export const setCounselMatter: Op<
+  { readonly project: ProjectId; readonly counselMatter: boolean; readonly reason: Remark },
+  { readonly project: ProjectId; readonly counselMatter: boolean },
+  | ArgumentsMalformed
+  | NotASession
+  | ProjectAbsent
+  | NotAParticipant
+  | NotJoined
+  | ProjectDiscoverable
+  | MarkUnchanged,
+  "authored"
+> = setCounselMatterImpl;
+
+/** The kinds of work a project may declare. */
+// canon:1fheh6 — A project's declared kind of work shapes what the assistant suggests and nothing else
+export type KindOfWork = "reporting" | "fixing" | "legal" | "oversight" | "other";
+
+/** Takes a project and the kinds of work it does, an empty list declaring none; declares them in place of any before,
+ *  each once and in the order of the type; and answers them. They gate, filter and order nothing. Admitted to an
+ *  owner's session. */
+// canon:1fheh6 — A project's declared kind of work shapes what the assistant suggests and nothing else
+// canon:6cqbcc — Declare the project's kind of work
+export const declareKindsOfWork: Op<
+  { readonly project: ProjectId; readonly kinds: readonly KindOfWork[] },
+  { readonly project: ProjectId; readonly kinds: readonly KindOfWork[] },
+  ArgumentsMalformed | NotASession | PositionCode | MarkUnchanged,
+  "authored"
+> = declareKindsOfWorkImpl;
+
+/** What the team has at stake in a project's matter beyond its usual stake, in its members' own words: one line of 1 to
+ *  1,000 characters. */
+// canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+export type Stake = Branded<string, "Stake">;
+
+/** Takes a project and the team's stake in its matter, or `null` for none beyond its usual one, and declares it in
+ *  place of any before. It is read at the act that sends or publishes, and changes nothing already sent or published.
+ *  Admitted to the session of a joined member who holds contribute. */
+// canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+// canon:a1sssq — An invited member sees the skeleton; a joined one works
+export const declareStake: Op<
+  { readonly project: ProjectId; readonly stake: Stake | null },
+  { readonly project: ProjectId; readonly stake: Stake | null },
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | ProjectAbsent
+  | NotAParticipant
+  | NotJoined
+  | MarkUnchanged,
+  "authored"
+> = declareStakeImpl;
+
+/** A member marked the project a counsel matter or lifted the mark, with the reason; `null` where a fork carried it. */
+export type CounselMatterEntry = {
+  readonly kind: "counsel_matter";
+  readonly counselMatter: boolean;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: Remark | null;
+};
+/** An owner declared the project's kinds of work. */
+export type KindsOfWorkEntry = {
+  readonly kind: "kinds_of_work";
+  readonly kinds: readonly KindOfWork[];
+  readonly by: Actor;
+  readonly at: Instant;
+};
+/** A member declared the team's stake in the project's matter, or cleared it. */
+// canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+export type StakeEntry = {
+  readonly kind: "stake";
+  readonly stake: Stake | null;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+
+/** What a project declares of itself now, and every change to it, oldest first. */
+export type ProjectMarks = {
+  readonly project: ProjectId;
+  readonly counselMatter: boolean;
+  readonly kinds: readonly KindOfWork[];
+  readonly stake: Stake | null;
+  readonly history: readonly (CounselMatterEntry | KindsOfWorkEntry | StakeEntry)[];
+};
+
+/** Takes a project, and answers its marks to a caller who sees it in full: a joined participant, an administrator or
+ *  the founder where it is discoverable, and an assistant whose run is over it. Admitted to a member's session and to
+ *  the assistant's class, which is told a project outside its sight is absent. */
+// canon:1fheh6 — A project's declared kind of work shapes what the assistant suggests and nothing else
+// canon:7cvd5p — The skeleton excludes the project's own content and participants
+// canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
+export const projectMarks: Op<
+  { readonly project: ProjectId },
+  ProjectMarks,
+  ArgumentsMalformed | NotASession | ProjectAbsent | NotAParticipant | NotJoined,
+  "look"
+> = projectMarksImpl;
 
 // ---- projects: participation ----
 
