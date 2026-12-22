@@ -3712,6 +3712,25 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/tool/browser-capture:
+    dependencies:
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../../intake/fetch
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/tool/case-checker:
     dependencies:
       '@civicsmith/found-calc':

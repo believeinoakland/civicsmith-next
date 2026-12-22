@@ -221,6 +221,9 @@
       "path": "packages/slice/network/test"
     },
     {
+      "path": "packages/tool/browser-capture/test"
+    },
+    {
       "path": "packages/tool/case-checker/test"
     },
     {
