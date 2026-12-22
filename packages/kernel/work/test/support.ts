@@ -12,14 +12,18 @@ import {
   type Op,
   type OpDescription,
   type ResolvedCaller,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
+  shapes,
 } from "@civicsmith/kernel-ops";
 import {
   createWork,
   declareWorkKind,
   type HandOver,
+  type ProposalHeld,
   type Proposed,
+  parseProposed,
   type Route,
   type WorkKernel,
   type WorkKind,
@@ -60,6 +64,7 @@ export async function contexts(): Promise<Readonly<Record<CallerClass, CallConte
       return { ok: true, value: resolved };
     }),
   );
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(registerSightProducer(ops, () => ({ ok: true, value: { projects: [], skeleton: [], administers: false } })));
   const made: Partial<Record<CallerClass, CallContext>> = {};
   for (const callerClass of CLASSES) made[callerClass] = value(await admitCaller(ops, callerClass));
@@ -73,10 +78,16 @@ export type Candidate = { readonly text: string };
 /** What the test kinds ask: a question. */
 export type Question = { readonly question: string };
 
+/** What the test receivers tell a model. */
+export const RECEIVES = { purpose: "Propose a candidate.", args: shapes.record("The proposal.", {}) };
+
 /** Declares a receiving op of the owner's: one that proposes, admitting the member's and the assistant's classes. */
-export function receiver(owner: Owner, name: string): Op<Proposed<Candidate>, JsonValue, string, "propose"> {
+export function receiver(
+  owner: Owner,
+  name: string,
+): Op<Proposed<Candidate>, JsonValue & ProposalHeld, string, "propose"> {
   return value(
-    declareOp<Proposed<Candidate>, "one", JsonValue, string, "propose">({
+    declareOp<Proposed<Candidate>, "one", JsonValue & ProposalHeld, string, "propose">({
       owner,
       name,
       nature: "propose",
@@ -84,7 +95,8 @@ export function receiver(owner: Owner, name: string): Op<Proposed<Candidate>, Js
       applies: "one",
       target: null,
       dryRun: false,
-      parse: (input) => ({ ok: true, value: input as Proposed<Candidate> }),
+      parse: parseProposed,
+      model: RECEIVES,
     }),
   );
 }
@@ -112,19 +124,21 @@ export const kernel = (): WorkKernel => createWork(countingRandomness());
 // ---- routes ----
 
 /** What a test route was given, call by call. */
-export type Taken = { readonly ctx: CallContext; readonly request: WorkRequest; readonly handOver?: HandOver };
+export type Taken = { readonly ctx: CallContext; readonly request: WorkRequest };
 
-/** A member's route that keeps what it takes, or refuses with the code given. */
+/** A member's route that keeps what it takes, or refuses with the code given, and every hand-over it was given. */
 export function memberRoute(refusal: string | null = null) {
   const taken: Taken[] = [];
+  const handOvers: HandOver[] = [];
   const route: Route = {
     route: "member",
-    take: async (ctx, request, handOver) => {
-      taken.push({ ctx, request, handOver });
+    registered: (handOver) => void handOvers.push(handOver),
+    take: async (ctx, request) => {
+      taken.push({ ctx, request });
       return refusal === null ? { ok: true, value: true } : { ok: false, code: refusal as ForeignCode };
     },
   };
-  return { route, taken };
+  return { route, taken, handOvers };
 }
 
 /** An assistant's route that keeps what it takes while enabled, and refuses with its own code while disabled. */

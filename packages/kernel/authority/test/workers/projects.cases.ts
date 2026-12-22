@@ -19,6 +19,7 @@ import {
   projectStanding,
   type Remark,
   reactivateProject,
+  registerKeepAway,
   removeParticipant,
   requestToJoin,
   setCapabilities,
@@ -287,11 +288,6 @@ export const Cases = casesObject({
       });
       assert.deepEqual(await sight("session:bea"), { projects: [], skeleton: [invited], administers: false });
       assert.deepEqual(await sight("session:fay"), { projects: [open], skeleton: [], administers: true });
-      // canon:86wenk — An AI credential sees no more than the one it acts for
-      assert.deepEqual(await sight("ai:bea"), await sight("session:bea"));
-      assert.deepEqual(await sight("ai:fay"), { projects: [], skeleton: [open], administers: true });
-      // canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking
-      assert.deepEqual(await sight("ai-team"), { projects: [], skeleton: [], administers: false });
       // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
       assert.deepEqual(await sight("scheduler"), { projects: "all", skeleton: [], administers: false });
       // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
@@ -305,6 +301,70 @@ export const Cases = casesObject({
       refusedWith(await admitCaller(w.ops, "bare:nobody"), "sight_member_absent");
     },
 
+  // canon:86wenk — An AI credential sees no more than the one it acts for
+  // canon:4d7cme — A run names its context, a question or a project
+  // canon:15nf6d — The assistant is a named non-member, and its credential holds no capabilities
+  "an assistant sees only its run's own project, while its member has joined it, and nothing for a question or no run":
+    async (state) => {
+      const w = await team(state);
+      const joined = await w.project("ann", "Joined", null);
+      const second = await w.project("ann", "Second", "discoverable");
+      const invited = await w.project("ann", "Invited", null);
+      for (const project of [joined, second]) await w.joined(project, "ann", "bea");
+      await w.done("session:ann", inviteToProject, { project: invited, member: actor("bea") });
+      const sight = async (credential: string) => (await w.admit(credential)).sight;
+      const nothing = { projects: [], skeleton: [], administers: false };
+      assert.deepEqual(await sight(`ai:bea:project:${joined}`), { ...nothing, projects: [joined] });
+      assert.deepEqual(await sight("ai:bea:question:QUES-2026-abcdefgh12345678"), nothing);
+      assert.deepEqual(await sight(`ai:bea:question:${joined}`), nothing, "a question's run, whatever its id");
+      assert.deepEqual(await sight("ai:bea"), nothing, "a credential with no run");
+      assert.deepEqual(await sight(`ai:bea:project:${invited}`), nothing, "not even the skeleton");
+      assert.deepEqual(await sight(`ai:bea:project:${NOWHERE}`), nothing);
+      assert.deepEqual(await sight(`ai:fay:project:${second}`), nothing, "no administrator's custody, nor her office");
+      // canon:m3rm3b — An AI credential minted for the team sees only the team-wide record, never a project's own thinking
+      assert.deepEqual(await sight(`ai-team:project:${second}`), nothing);
+      // canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
+      await w.done("session:ann", removeParticipant, { project: joined, member: actor("bea"), comment: null });
+      assert.deepEqual(await sight(`ai:bea:project:${joined}`), nothing);
+    },
+
+  // canon:hjk254 — The assistant never reads material under a keep-away limit
+  // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+  // canon:50n2r8 — Keep-away binds every account
+  "what is kept from AI is out of an assistant's sight, a whole team kept away or an unreadable limit refuses it, and members are not touched":
+    async (state) => {
+      const w = await team(state);
+      const project = await w.project("ann", "Kept", null);
+      const run = `ai:ann:project:${project}`;
+      const seen = async (credential: string) => (await w.admit(credential)).sight.projects;
+      w.limit.away = { team: false, projects: [project] };
+      assert.deepEqual(await seen(run), []);
+      assert.deepEqual(await seen("session:ann"), [project]);
+      for (const [away, code] of [
+        [{ team: true, projects: [] }, "team_kept_away"],
+        [null, "keep_away_unreadable"],
+      ] as const) {
+        w.limit.away = away;
+        for (const credential of [run, "ai:ann", "ai-team"]) refusedWith(await admitCaller(w.ops, credential), code);
+        assert.deepEqual(await seen("session:ann"), [project]);
+      }
+      w.limit.away = { team: false, projects: [] };
+      assert.deepEqual(await seen(run), [project], "read afresh at each call");
+      refusedWith(
+        registerKeepAway(w.root, () => null),
+        "keep_away_registered",
+      );
+    },
+
+  // canon:hjk254 — The assistant never reads material under a keep-away limit
+  "until what is kept from AI has a reader, every assistant is refused and members are not": async (state) => {
+    const w = world(state, { keepAway: false });
+    await w.founded();
+    for (const credential of ["ai:fay", "ai-team"])
+      refusedWith(await admitCaller(w.ops, credential), "keep_away_unready");
+    assert.equal((await w.admit("session:fay")).caller, "fay");
+  },
+
   // canon:9vkpjy — Every act on a project checks the actor's own position
   "every class reads a project's standing through its sight": async (state) => {
     const w = await team(state);
@@ -316,17 +376,17 @@ export const Cases = casesObject({
     };
     assert.equal(await position("scheduler"), "uninvited");
     assert.equal(await position("operator"), "uninvited");
-    assert.equal(await position("ai:ann"), "joined");
-    assert.equal(await position("ai:bea"), "invited");
+    assert.equal(await position(`ai:ann:project:${hidden}`), "joined");
+    assert.equal(await position(`ai:bea:project:${hidden}`), "project_absent", "its member has not joined");
     // canon:86wenk — An AI credential sees no more than the one it acts for
     const open = await w.project("ann", "Open", "discoverable");
     assert.equal((await w.look("session:fay", projectStanding, { project: open })).position, "uninvited");
     refusedWith(
-      await w.act("ai:fay", projectStanding, { project: open }),
+      await w.act(`ai:fay:project:${open}`, projectStanding, { project: open }),
       "project_absent",
       "an assistant carries no custody, so it is never told it works where its member does not",
     );
-    assert.equal(await position("ai-team"), "project_absent");
+    assert.equal(await position(`ai-team:project:${hidden}`), "project_absent");
     assert.equal(await position(undefined), "project_absent");
     refusedWith(
       await w.door({ op: "project_standing", args: { project: "nope" }, credential: "scheduler" }),

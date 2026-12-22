@@ -17,6 +17,7 @@ import type {
   Transaction,
 } from "../contract.ts";
 import { engineValue, isStorable, withinValueLimit } from "./engine.ts";
+import { makeAgain } from "./fulltext.ts";
 import { isActor } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { columnsOf, commitsOf, Handle, RootTransaction, type StoreState, Tx, withPermit } from "./state.ts";
@@ -83,6 +84,7 @@ export function transact<T, C extends string>(
     return state.engine.transactionSync(() => {
       outcome = work(new Tx(root, handle) as unknown as Transaction);
       if (!outcome.ok) throw new WorkRefused();
+      for (const index of root.remake) makeAgain(state, index);
       if (root.wrote) recordCommit(state, root);
       return outcome;
     });

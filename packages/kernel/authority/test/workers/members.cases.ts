@@ -115,6 +115,7 @@ export const Cases = casesObject({
         mode: "mutable",
         key: ["member"],
         purge: "exempt",
+        exportClass: "exported",
         bundleColumn: null,
         migrations: [
           {

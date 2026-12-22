@@ -11,17 +11,20 @@ import {
   type CallerClass,
   createOps,
   declareOp,
+  type ModelUse,
   type Nature,
   type Op,
   type OpSpec,
   type Ops,
   type PackageOps,
   type ResolvedCaller,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   registerSourceKey,
   type SessionId,
   type Sight,
+  shapes,
   type Weight,
 } from "../contract.ts";
 
@@ -100,13 +103,15 @@ export type TestOps = Ops<ResolverCode, ProducerCode>;
 /** The key of caller sources the tests' kernels are given, as the composition root gives its binding's. */
 export const SOURCE_KEY = "a test key of caller sources, long enough";
 
-/** A kernel with the test resolver and producer and the key of caller sources registered, and its clock. */
-export function readyOps() {
+/** A kernel with the test resolver and producer and the key of caller sources registered, and its clock; with a gate
+ *  that passes every call of the assistant's unless `gated` is false. */
+export function readyOps(gated = true) {
   const clock = testClock();
   const ops = createOps<ResolverCode, ProducerCode>(clock);
   value(registerClassResolver(ops, resolve));
   value(registerSightProducer(ops, produce));
   value(registerSourceKey(ops, SOURCE_KEY));
+  if (gated) value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   return { ops, clock };
 }
 
@@ -136,6 +141,12 @@ export function parseNote(input: unknown): Outcome<NoteArgs, NoteCode> {
 /** The classes every test op admits unless it says otherwise. */
 export const EVERY_CLASS: readonly CallerClass[] = ["interface", "assistant", "stranger", "scheduler", "operator"];
 
+/** What the test ops tell a model. */
+export const NOTE_USE: ModelUse = {
+  purpose: "Read a note.",
+  args: shapes.record("The note.", { text: shapes.text("The note's text.") }),
+};
+
 /** What a test may set on an op's declaration; the rest are defaults. */
 export type OpOverrides = {
   readonly owner?: PackageName;
@@ -159,6 +170,7 @@ export function opOf<N extends Nature>(nature: N, overrides: OpOverrides = {}): 
     target: null,
     dryRun: false,
     parse: parseNote,
+    model: NOTE_USE,
     nature,
     ...overrides,
   } as unknown as OpSpec<NoteArgs, NoteCode, N, "one">;

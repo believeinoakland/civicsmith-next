@@ -1,18 +1,22 @@
 // Contracts' tables in the meaning scope, under no project. The contract's own record is its bundle in `kernel/record`;
 // these tables index it (which bundle holds each contract's record, its kind and its instrument), date each version of
 // its terms, and hold the subcontract joins, whose withdrawal is written beside them, never in their place.
-import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
 const table = (
   name: string,
+  exportClass: ExportClass,
   mode: "mutable" | "append-only",
   key: readonly string[],
   migrations: readonly Migration[],
 ): TableDeclaration =>
-  must(declareTable({ name, mode, key, purge: "clear", bundleColumn: null, migrations }), `the table ${name}`);
+  must(
+    declareTable({ name, mode, key, purge: "clear", exportClass, bundleColumn: null, migrations }),
+    `the table ${name}`,
+  );
 
 /** One row per contract entity with a record: the bundle that holds it, its kind, and, once terms are held, its
  *  instrument's key, or (`unpublished` 1, the key `NULL`) the instrument whose key reads unpublished at source, which
@@ -22,6 +26,7 @@ const table = (
 // canon:dfzs9q — A contract whose body publishes no number is held from its captured text
 export const CONTRACT = table(
   "contract",
+  "exported",
   "mutable",
   [],
   [
@@ -40,6 +45,7 @@ export const CONTRACT = table(
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
 export const VERSION = table(
   "version",
+  "exported",
   "append-only",
   ["entity", "version"],
   created((t) => [
@@ -52,6 +58,7 @@ export const VERSION = table(
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const SUBCONTRACT = table(
   "subcontract",
+  "exported",
   "mutable",
   [],
   created((t) => [

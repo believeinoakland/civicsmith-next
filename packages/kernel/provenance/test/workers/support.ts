@@ -23,6 +23,7 @@ import {
   type Ops,
   type PackageOps,
   type ResolvedCaller,
+  registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
   type SessionId,
@@ -61,6 +62,7 @@ import {
 } from "@civicsmith/kernel-store";
 import {
   type EvidenceClass,
+  type Fetch,
   type Observation,
   type Part,
   PROVENANCE_PACKAGE,
@@ -211,6 +213,7 @@ export function bound(state: DurableObjectState): Bound {
         : { ok: true as const, value: found };
     }),
   );
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(
     registerSightProducer(ops, (caller) => ({
       ok: true as const,
@@ -325,13 +328,31 @@ export function createDocument(
   ) as Promoted;
 }
 
+/** A fetch from the address that Ann asked for there and then, signed in nowhere, with the facts given in place. */
+export const fetchOf = (retrievedFrom: string, facts: Partial<Fetch> = {}): Fetch => ({
+  retrievedFrom,
+  onBehalfOf: actor("ann"),
+  directedBy: { directed: "none" },
+  signedInAs: null,
+  ...facts,
+});
+
+/** Material a member uploaded, held in hand, as the giver stated handed it over. */
+export const uploaded = (giver = "Dana Ortiz, city clerk"): Observation => ({
+  route: "upload",
+  locator: { locator: "in_hand", custody: "handed over at the council meeting" },
+  source: { source: "stated", giver },
+});
+
 /** A direct fetch of the address, the host alone supplying it. */
 export const direct = (
   address = "https://clerk.example.gov/minutes.pdf",
   servedBy = "clerk.example.gov",
+  fetch: Partial<Fetch> = {},
 ): Observation => ({
   route: "direct",
   locator: { locator: "address", address },
+  fetch: fetchOf(address, fetch),
   servedBy,
   hostAlone: true,
   otherOrigins: [],

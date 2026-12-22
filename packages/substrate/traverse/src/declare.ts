@@ -9,6 +9,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { ArgumentsMalformed, ChainVerified, Walked } from "../contract.ts";
 import type { ChainCode } from "./chain.ts";
+import { modelUses } from "./model-uses.ts";
 import { accept, refuse } from "./outcome.ts";
 import type { WalkCode } from "./walk.ts";
 
@@ -85,6 +86,7 @@ function lookOp<A, T extends JsonValue, C extends string>(
     dryRun: false,
     nature: "look",
     parse,
+    model: modelUses[name],
   });
   if (!op.ok) throw new TypeError(`traverse: the op ${name} breaks a fence (${op.code})`);
   return op.value;

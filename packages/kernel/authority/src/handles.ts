@@ -1,5 +1,6 @@
 // The handle of each of authority's ops: who it admits, what it is and what it weighs, and the parser its arguments
 // enter by. The contract binds each; `startAuthority` provides their handlers.
+import { shapes } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import * as args from "./args.ts";
 import { authoredOp, lookOp, OBSERVATION, OWN_SETTINGS, REASONED, WHO_MAY_ACT } from "./declare.ts";
@@ -342,6 +343,11 @@ export const projectStanding: typeof C.projectStanding = lookOp({
   name: "project_standing",
   classes: ["interface", "assistant", "stranger", "scheduler", "operator"],
   parse: args.projectArg,
+  model: {
+    purpose:
+      "Read a project's name, whether it is open, and where you stand in it. You see only the project your run is over.",
+    args: shapes.record("The project to read.", { project: shapes.text("The project's id.") }),
+  },
 });
 
 export const participants: typeof C.participants = lookOp({

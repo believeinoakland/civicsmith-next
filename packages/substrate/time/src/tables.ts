@@ -3,25 +3,31 @@
 // every other row is team data a whole-store purge clears. A withdrawal or a correction is written beside what it ends,
 // never in its place, save a source's row: it stands for the row as the source now publishes it, so a re-import writes
 // the date the row now states over the one it stated, the earlier date kept in the event's history.
-import { declareTable, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
 const table = (
   name: string,
+  exportClass: ExportClass,
   mode: "mutable" | "append-only",
   key: readonly string[],
   bundleColumn: string | null,
   migrations: readonly Migration[],
+  derivedFrom: readonly string[] = [],
 ): TableDeclaration =>
-  must(declareTable({ name, mode, key, purge: "clear", bundleColumn, migrations }), `the table ${name}`);
+  must(
+    declareTable({ name, mode, key, purge: "clear", exportClass, derivedFrom, bundleColumn, migrations }),
+    `the table ${name}`,
+  );
 
 /** Every dated fact: its id, the document and the passage (as JSON), its kind, its value with precision and zone, how
- *  it was read, its grade (as JSON), the request it answers, who drew it and when. */
+ *  it was read, its grade (as JSON), what asked for it (a request, or the proposal taken up), who drew it and when. */
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export const DATED_FACT = table(
   "dated_fact",
+  "exported",
   "append-only",
   ["id"],
   "document",
@@ -36,6 +42,7 @@ export const DATED_FACT = table(
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 export const EVENT = table(
   "event",
+  "exported",
   "mutable",
   [],
   null,
@@ -53,6 +60,7 @@ export const EVENT = table(
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 export const ATTESTATION = table(
   "attestation",
+  "exported",
   "mutable",
   [],
   null,
@@ -67,6 +75,7 @@ export const ATTESTATION = table(
  *  event governs. */
 export const CHOICE = table(
   "choice",
+  "exported",
   "mutable",
   [],
   null,
@@ -81,10 +90,12 @@ export const CHOICE = table(
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export const WHEN = table(
   "event_when",
+  "exported",
   "mutable",
   [],
   null,
   created((t) => [sql`CREATE TABLE ${t} (event TEXT PRIMARY KEY, governing TEXT, value TEXT)`]),
+  ["attestation", "choice", "dated_fact"],
 );
 
 /** What each event concerns, an entity or another event, and the attestation stating it, whose sight it keeps. A
@@ -92,6 +103,7 @@ export const WHEN = table(
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const CONCERN = table(
   "concern",
+  "exported",
   "mutable",
   [],
   null,
@@ -112,6 +124,7 @@ export const CONCERN = table(
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 export const PARTICIPANT = table(
   "participant",
+  "exported",
   "mutable",
   [],
   null,
@@ -127,6 +140,7 @@ export const PARTICIPANT = table(
 // canon:cjj2j1 — Relations between events are a closed, cited list, with no generic "related"
 export const RELATION = table(
   "relation",
+  "exported",
   "mutable",
   [],
   null,
@@ -141,6 +155,7 @@ export const RELATION = table(
 // canon:ca7gvc — The act a determination judges is an event
 export const ALIAS = table(
   "act_alias",
+  "exported",
   "mutable",
   [],
   null,
@@ -153,6 +168,7 @@ export const ALIAS = table(
 /** Every merge, split and other change to an event, in the order made, with its reason. */
 export const CHANGE = table(
   "event_change",
+  "exported",
   "mutable",
   [],
   null,
@@ -167,6 +183,7 @@ export const CHANGE = table(
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export const CASCADE = table(
   "cascade",
+  "exported",
   "mutable",
   [],
   null,
@@ -180,6 +197,7 @@ export const CASCADE = table(
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
 export const DEFINITION = table(
   "definition",
+  "exported",
   "append-only",
   ["progression", "version"],
   null,
@@ -192,6 +210,7 @@ export const DEFINITION = table(
 // canon:1t7tht — An instance is assembled by following one entity
 export const PLACEMENT = table(
   "placement",
+  "exported",
   "mutable",
   [],
   null,
@@ -206,6 +225,7 @@ export const PLACEMENT = table(
 // canon:7t12ha — A skipped stage is a finding only without an exception document
 export const DISCHARGE = table(
   "discharge",
+  "exported",
   "mutable",
   [],
   null,
@@ -218,6 +238,7 @@ export const DISCHARGE = table(
 // canon:drcy2j — Derived questions are gathered one per progression and stage
 export const DECISION = table(
   "decision",
+  "exported",
   "mutable",
   [],
   null,
@@ -231,6 +252,7 @@ export const DECISION = table(
 // canon:c5aw5h — Each member's confirmation, correction or dispute of a local fact is recorded, and only a member confirms
 export const FACT_ACT = table(
   "fact_act",
+  "exported",
   "mutable",
   [],
   null,
@@ -245,6 +267,7 @@ export const FACT_ACT = table(
 // canon:960hvr — A shipped profile names bodies by its own names, and a recurrence observed on a copy resolves to that copy's entity
 export const RECURRENCE = table(
   "recurrence",
+  "exported",
   "mutable",
   [],
   null,
@@ -254,15 +277,17 @@ export const RECURRENCE = table(
   ]),
 );
 
-/** Every proposal received, by the request it answers, held apart until a member takes it up; and its uptake. */
+/** Every proposal received, held apart under its own id until a member takes it up; the request it answers (`null` for
+ *  none); who proposed it and whether as machine work; and its uptake. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
+  "exported",
   "mutable",
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, proposal TEXT NOT NULL, proposer TEXT NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
   ]),
 );
 
@@ -271,6 +296,7 @@ export const PROPOSAL = table(
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const RAISED = table(
   "overdue_raised",
+  "exported",
   "mutable",
   [],
   null,
@@ -282,6 +308,7 @@ export const RAISED = table(
 /** The local days the overdue scan has read, one row each. */
 export const SCANNED = table(
   "scanned",
+  "exported",
   "mutable",
   [],
   null,

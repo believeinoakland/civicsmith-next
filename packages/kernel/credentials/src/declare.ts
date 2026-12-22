@@ -7,6 +7,7 @@ import {
   declareOp,
   type Handler,
   type LookNature,
+  type ModelUse,
   type Nature,
   type Op,
   type OpSpec,
@@ -21,6 +22,7 @@ type Spec<A, C extends string> = {
   readonly name: string;
   readonly classes: readonly CallerClass[];
   readonly parse: (input: unknown) => Outcome<A, C>;
+  readonly model?: ModelUse;
 };
 
 /** Declares an op through `declareOp`; a declaration a fence refuses is a defect in this package and throws at load. */
@@ -42,6 +44,7 @@ const common = <A, C extends string>(spec: Spec<A, C>) => ({
   target: null,
   dryRun: false,
   parse: spec.parse,
+  model: spec.model,
 });
 
 export const authoredOp = <A, T extends JsonValue, C extends string>(

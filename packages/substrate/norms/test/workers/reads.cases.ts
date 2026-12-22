@@ -93,6 +93,22 @@ export const Cases = casesObject({
       assert.equal(value(normOf(w.norms, w.ctx.ann, n.id)).passages[0]?.newerCaptureHolds, null);
     },
 
+  // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+  "a norm whose cited capture was withdrawn from use still says whether a newer capture holds its passage": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const n = await norm(w, {}, doc);
+    const live = value(readBundle(w.intake.hold, w.ctx.ann, doc as Id<string>));
+    for (const file of live.files) if (file.held === "large") w.withdrawn.add(file.sha256);
+    recapture(w, doc);
+    for (const holds of [true, false]) {
+      w.passages.holds = holds;
+      assert.equal(value(await act(w, readNorm, { norm: n.id })).norm.passages[0]?.newerCaptureHolds, holds);
+    }
+  },
+
   // canon:qczjb6 — What members read of a norm
   "readNorm answers the norm with its portions, forces and whom it binds; the assistant reads it too": async (s) => {
     const w = await world(s);

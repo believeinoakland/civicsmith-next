@@ -51,6 +51,7 @@ const tiesTable = () =>
       mode: "mutable",
       key: ["id"],
       purge: "clear",
+      exportClass: "exported",
       bundleColumn: null,
       migrations: [
         {

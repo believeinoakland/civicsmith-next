@@ -17,13 +17,16 @@ import {
   parsePackageName,
 } from "@civicsmith/kernel-store";
 import {
-  type Acceptance,
   declareWorkKind,
   type Proposed,
-  parseWorkRequestId,
+  parseAcceptance,
+  parseOpenProposalsAsked,
+  parseProposed,
   type WorkKind,
+  type WorkProposalId,
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
+import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
 import { isObject } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
@@ -225,21 +228,30 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
   );
 }
 
-/** Declares a look, which members in their session and the assistant reach. */
+const MODEL_USES = modelUses({
+  eventKinds: EVENT_KINDS,
+  datedFactKinds: DATED_FACT_KINDS,
+  roles: ROLES,
+  relationKinds: RELATION_KINDS,
+});
+
+/** Declares a look, which members in their session reach, and the assistant too unless the classes say otherwise. */
 function lookOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
+  classes: readonly CallerClass[] = ["interface", "assistant"],
 ): Op<A, T, Codes, LookNature> {
   return must(
     declareOp<A, "one", T, Codes, LookNature>({
       owner: PACKAGE_NAME,
       name,
-      classes: ["interface", "assistant"],
+      classes,
       applies: "one",
       target: null,
       dryRun: false,
       nature: "look",
       parse,
+      model: MODEL_USES[name],
     }),
     `the op ${name}`,
   );
@@ -455,7 +467,9 @@ export const localFact: typeof C.localFact = lookOp("local_fact", parseLocalFact
 
 export const parsePageArgs = parser<Args<typeof C.factsDue>>({ after: "text?", limit: "number" });
 export const factsDue: typeof C.factsDue = lookOp("facts_due", parsePageArgs);
-export const rulesDue: typeof C.rulesDue = lookOp("rules_due", parsePageArgs);
+// It answers administrators only, and the assistant never administers.
+// canon:74nses — An act the caller's class would be refused is not offered to that class
+export const rulesDue: typeof C.rulesDue = lookOp("rules_due", parsePageArgs, ["interface"]);
 
 // ---- recurrences ----
 
@@ -486,21 +500,12 @@ export const expectedMeetings: typeof C.expectedMeetings = lookOp("expected_meet
 
 // ---- what the assistant proposes ----
 
-/** Reads a proposal's envelope from outside: the request it answers and the proposal, held as given until judged. */
-export function parseProposed(input: unknown): Outcome<Proposed<C.TimeProposal>, C.ArgumentsMalformed> {
-  if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== "proposal"))
-    return { ok: false, code: "arguments_malformed" };
-  const request = parseWorkRequestId(input.request);
-  if (!request.ok || !isObject(input.proposal)) return { ok: false, code: "arguments_malformed" };
-  return { ok: true, value: { request: request.value, proposal: input.proposal as unknown as C.TimeProposal } };
-}
-
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToTime: typeof C.proposeToTime = must(
   declareOp<
     Proposed<C.TimeProposal>,
     "one",
-    { readonly held: true },
+    { readonly proposal: WorkProposalId },
     C.ArgumentsMalformed | C.EventUnknown | C.EntityUnknown | C.PassageUnknown,
     ProposeNature
   >({
@@ -512,35 +517,17 @@ export const proposeToTime: typeof C.proposeToTime = must(
     dryRun: false,
     nature: "propose",
     parse: parseProposed,
+    model: MODEL_USES.propose_to_time,
   }),
   "the op propose_to_time",
 );
 
-/** Reads an acceptance from outside: the request whose proposal is taken up, and how. */
-export function parseAcceptance(input: unknown): Outcome<Acceptance<C.TimeProposal>, C.ArgumentsMalformed> {
-  if (!isObject(input) || Object.keys(input).some((key) => key !== "request" && key !== "taken"))
-    return { ok: false, code: "arguments_malformed" };
-  const request = parseWorkRequestId(input.request);
-  const taken = input.taken;
-  if (!request.ok || !isObject(taken)) return { ok: false, code: "arguments_malformed" };
-  if (taken.uptake === "as_proposed" && Object.keys(taken).length === 1)
-    return { ok: true, value: { request: request.value, taken: { uptake: "as_proposed" } } };
-  if (
-    (taken.uptake === "edited" || taken.uptake === "own_words") &&
-    isObject(taken.content) &&
-    Object.keys(taken).length === 2
-  )
-    return {
-      ok: true,
-      value: {
-        request: request.value,
-        taken: { uptake: taken.uptake, content: taken.content as unknown as C.TimeProposal },
-      },
-    };
-  return { ok: false, code: "arguments_malformed" };
-}
+export const openTimeProposals: typeof C.openTimeProposals = lookOp("open_time_proposals", parseOpenProposalsAsked);
 
-export const acceptTimeProposal: typeof C.acceptTimeProposal = authoredOp("accept_time_proposal", parseAcceptance);
+export const acceptTimeProposal: typeof C.acceptTimeProposal = authoredOp(
+  "accept_time_proposal",
+  parseAcceptance<C.TimeProposal>,
+);
 
 /** The one kind of work time asks for: a proposal in time, received by `proposeToTime`. Taking one up never has a
  *  member vouch for a legal or authored statement. */

@@ -310,8 +310,8 @@ export const Cases = casesObject({
         const request = `work-${String(requests).padStart(32, "0")}`;
         return act(w, proposeToNorms, { request, proposal: { relation: { write: write(until), why: REASON } } });
       };
-      const take = (request: string, declaration: unknown = null) =>
-        act(w, acceptNormsProposal, { request, taken: { uptake: "as_proposed" }, declaration, reason: REASON });
+      const take = (proposal: string, declaration: unknown = null) =>
+        act(w, acceptNormsProposal, { proposal, taken: { uptake: "as_proposed" }, declaration, reason: REASON });
       // Recorded directly, the passage outside the text is refused; proposed, it is refused as the proposal.
       refusedWith(
         await act(w, recordTreatment, treatArgs("stayed", lower.id, later, { until: outside })),
@@ -319,8 +319,7 @@ export const Cases = casesObject({
       );
       refusedWith(await propose(outside), "detail_refused", "proposed outside the later judgment's text");
       // A stay proposed within the text, taken up with an end outside it, is refused at uptake.
-      value(await propose(within));
-      const taking = `work-${String(requests).padStart(32, "0")}`;
+      const { proposal: taking } = value(await propose(within));
       refusedWith(await take(taking, { detail: outside }), "detail_refused", "taken up outside the text");
       assert.deepEqual(
         value(relationsAt(w.norms, w.ctx.ann, lower.id, "court_treatment")),

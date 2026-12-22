@@ -42,6 +42,8 @@ import type {
   BranchUnknown,
   BundleUnknown,
   BundleView,
+  CaptureMoved,
+  CaptureUnknown,
   CheckReader,
   CheckSubject,
   ChecksFailed,
@@ -85,7 +87,7 @@ import { Hold, type Kernel } from "./kernel.ts";
 import { OperationValue } from "./operations.ts";
 import { accept, refuse } from "./outcome.ts";
 import { COMPUTED_FIELDS, type OwnContext, undeclaredChanges } from "./own-checks.ts";
-import { keepFeedKey } from "./positions.ts";
+import { keepFeedKey, nextPosition } from "./positions.ts";
 import { rowSeen } from "./row-kinds.ts";
 import {
   type BundleRow,
@@ -200,9 +202,9 @@ export function readReaches(hold: Hold): readonly Reach[] {
   return reaches;
 }
 
-// Reads the live view of a bundle where the reach is, as the sight given may see it (`null` for the record's own
-// read), or `null`.
-function viewIn(kernel: Kernel, reach: Reach, id: string, sight: Sight | null): BundleView | null {
+/** Reads the live view of a bundle where the reach is, as the sight given may see it (`null` for the record's own
+ *  read), or `null`. */
+export function viewIn(kernel: Kernel, reach: Reach, id: string, sight: Sight | null): BundleView | null {
   const row = bundleRow(reach, id);
   if (row === null) return null;
   if (sight !== null && !visible(sight, reach.project, restrictionOf(reach, id))) return null;
@@ -248,6 +250,7 @@ export function ownContext(
   at: Instant | null,
   legacyReadable: boolean,
   creating: boolean,
+  captureMoved: boolean,
   ctx: CallContext,
 ): OwnContext {
   const sight = ctx.sight;
@@ -257,6 +260,7 @@ export function ownContext(
     at,
     legacyReadable,
     creating,
+    captureMoved,
     // A bundle removed by a gated deletion is preserved in its history, so an edge to it still resolves.
     // canon:aj9ta0 — Every edge's target resolves
     // canon:vts0jw — A deletion needs a reason, preservation and a cascade
@@ -325,6 +329,7 @@ export function feed(
   at: Instant,
 ): void {
   add(reach, FEED, {
+    position: nextPosition(reach),
     bundle: change.bundle,
     project: reach.project,
     type: change.type,
@@ -502,6 +507,7 @@ export type Landing = {
   readonly stamp: number;
   readonly team: string | null;
   readonly files: readonly HeldFile[];
+  readonly capture: string | null;
   readonly texts: ReadonlyMap<string, string>;
   readonly subject: CheckSubject;
   readonly kind:
@@ -562,6 +568,7 @@ export function land(hold: Hold, reach: Reach, ctx: CallContext, landing: Landin
     at: landing.at,
     stamp: landing.stamp,
     files: JSON.stringify(landing.files),
+    capture: landing.capture,
     resolves: JSON.stringify(landing.resolves),
     note: landing.note,
   });
@@ -694,6 +701,8 @@ type PromoteCode =
   | FileOversize
   | BaseUnknown
   | BranchUnknown
+  | CaptureUnknown
+  | CaptureMoved
   | NotAccretive
   | FieldsUndeclared
   | CreationNotLowest
@@ -940,6 +949,17 @@ function prepare(
   });
   const givenHeld = files.value.held.map((file) => (file.path === DOCUMENT ? finalDocument : file));
   const newFiles = mergeFiles(baseFiles, givenHeld);
+  const capture = given.capture ?? base?.capture ?? null;
+  if (capture !== null && !judging && !newFiles.some((file) => file.path === capture && file.held === "large")) {
+    return refuse("capture_unknown");
+  }
+  const captureMoved = base !== null && capture !== base.capture;
+  // A migration captures nothing, so no reader is told of a newer capture by one.
+  // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+  const original = (held: readonly HeldFile[]) => held.find((file) => file.path === capture)?.sha256;
+  if (kind === "migrate" && !judging && (captureMoved || original(newFiles) !== original(baseFiles))) {
+    return refuse("capture_moved");
+  }
   const replaces = live === null || base === null ? null : viewOf(reach, live.row, base, ctx.sight);
   const findings = kind === "replay" ? read.findings : readDocument(finalText).findings;
   const subject = subjectOf(
@@ -957,10 +977,11 @@ function prepare(
 
   if (kind === "accrete" && replaces !== null && !judging) {
     const changed = notAccreted(replaces, subject, textReader(reach, id, replaces.files, new Map()));
+    if (captureMoved && replaces.capture !== null) changed.push(replaces.capture);
     if (changed.length > 0) return refuse("not_accretive", { paths: changed });
   }
   if (!creating && !judging) {
-    const undeclared = undeclaredChanges(subject);
+    const undeclared = undeclaredChanges(subject, captureMoved);
     if (undeclared.length > 0) return refuse("fields_undeclared", { fields: undeclared });
   }
 
@@ -973,7 +994,16 @@ function prepare(
     typeof entered === "string" &&
     entered !== live.view.state &&
     (type.schema(stamp.version)?.machine.retired.some((state) => state === entered) ?? false);
-  const own = ownContext(kernel, reach, id, kind === "replay" ? null : at, kind === "replay", creating, ctx);
+  const own = ownContext(
+    kernel,
+    reach,
+    id,
+    kind === "replay" ? null : at,
+    kind === "replay",
+    creating,
+    captureMoved,
+    ctx,
+  );
   const gate = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, ctx.sight), own);
   const landingKind = diverged
     ? "diverged"
@@ -994,6 +1024,7 @@ function prepare(
       stamp: stamp.version,
       team,
       files: newFiles,
+      capture,
       texts,
       subject,
       kind: landingKind,
@@ -1227,7 +1258,7 @@ export function prepareOwnWrite(
     textReader(reach, live.row.id, files, texts),
     live.view,
   );
-  const own = ownContext(kernel, reach, live.row.id, at, false, false, ctx);
+  const own = ownContext(kernel, reach, live.row.id, at, false, false, false, ctx);
   const findings = runGate(kernel, reach.scope, subject, readerFor(kernel, reach, ctx.sight), own);
   return {
     landing: {
@@ -1237,6 +1268,7 @@ export function prepareOwnWrite(
       stamp: live.row.stamp,
       team: live.row.team,
       files,
+      capture: live.version.capture,
       texts,
       subject,
       kind,

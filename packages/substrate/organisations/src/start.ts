@@ -47,7 +47,11 @@ import {
   sourceLinksOfRun,
   withdrawPersonFactRun,
 } from "./people.ts";
-import { acceptOrganisationsProposalRun, proposeToOrganisationsRun } from "./proposals.ts";
+import {
+  acceptOrganisationsProposalRun,
+  openOrganisationsProposalsRun,
+  proposeToOrganisationsRun,
+} from "./proposals.ts";
 import { OrgState } from "./state.ts";
 import {
   careerOfRun,
@@ -176,6 +180,7 @@ export function startOrganisations(
     provide(D.interestChecks, interestChecksRun),
     provide(D.checkResults, checkResultsRun),
     provide(D.proposeToOrganisations, proposeToOrganisationsRun),
+    provide(D.openOrganisationsProposals, openOrganisationsProposalsRun),
     provide(D.acceptOrganisationsProposal, acceptOrganisationsProposalRun),
   ];
   for (const provided of provisions) {

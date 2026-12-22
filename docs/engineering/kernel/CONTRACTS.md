@@ -62,8 +62,11 @@ The database, and a handle per package. Each package is bound once with its name
 - `append`: keyed appends to append-only tables.
 - `allocateId`: ids never reissued.
 - `acquireLease`: named, self-expiring holds.
+- `acquireClaim`: a self-expiring claim on a key that is not a bundle.
 - `schedulerMemory`: the scheduler's one value beside the alarm.
 - `expunge`, `purge`, `registerHoldCheck`: removal, and what stops it.
+- `nameExporter`, `exportTables`, `exportRows`, `exportTombstones`: the one reader of every declared table, by its export class.
+- `openFiles`, `fileKey`, `putFile`, `readFile`: files by digest, captured and published apart.
 - `obtainStorageObject`: finding the team's storage object.
 
 ### `kernel/ops` (level 2)

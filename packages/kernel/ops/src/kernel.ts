@@ -4,16 +4,21 @@ import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { Clock, PackageDeclaration, PackageName } from "@civicsmith/kernel-store";
 import type {
   AdmissionUnready,
+  AssistantGate,
+  BrowserIdentification,
   CallContext,
+  CallerRun,
   CallerSource,
   ClassResolver,
   DryRun,
   ForeignCode,
+  GateRegistered,
   Handler,
   Ops,
   PackageBound,
   PackageOps,
   ProducerRegistered,
+  ResolvedCaller,
   ResolverRegistered,
   Sight,
   SightProducer,
@@ -23,6 +28,11 @@ import type {
 } from "../contract.ts";
 import type { DeclaredOp } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
+
+/** What the door read from the request itself, beside the credential: where it came from, and the browser it names. */
+export type Arrival = { readonly source: CallerSource | null; readonly browser: BrowserIdentification | null };
+
+const NO_ARRIVAL: Arrival = Object.freeze({ source: null, browser: null });
 
 /** What an owner provided for one op: the op's handle, its handler, its dry run and its standing check. */
 export type Provided = {
@@ -37,6 +47,7 @@ export class Kernel {
   readonly clock: Clock;
   resolver: ClassResolver<string> | null = null;
   producer: SightProducer<string> | null = null;
+  gate: AssistantGate<string> | null = null;
   /** The secret the door digests a request's address under; never answered. */
   sourceKey: string | null = null;
   readonly packages = new Map<string, Hold>();
@@ -44,6 +55,9 @@ export class Kernel {
   readonly provided = new Map<string, Provided>();
   // The contexts this kernel made, so a context it did not make is told apart at once.
   readonly #contexts = new WeakSet<object>();
+  // The assistant's contexts handed to a handler once its gate has passed the call, so what the handler calls is not
+  // judged as calls of their own.
+  readonly #judged = new WeakSet<object>();
   // Set at the first admission: from then on the packages and their ops are fixed for the kernel's life.
   #closed = false;
 
@@ -69,8 +83,23 @@ export class Kernel {
     if (!this.#contexts.has(ctx)) throw new TypeError("ops: a call's context is made only by admitCaller");
   }
 
+  /** Whether the context is one a handler was given for a call the assistant's gate passed. */
+  judged(ctx: CallContext): boolean {
+    return this.#judged.has(ctx);
+  }
+
+  /** The context an admitted call's handler is given: a caller's own, or, for the assistant, a copy that says its gate
+   *  passed this call. The context presented is never marked, so the next op called under it is judged afresh. */
+  within(ctx: CallContext): CallContext {
+    if (ctx.class !== "assistant" || this.#judged.has(ctx)) return ctx;
+    const inner = Object.freeze({ ...ctx }) as unknown as CallContext;
+    this.#contexts.add(inner);
+    this.#judged.add(inner);
+    return inner;
+  }
+
   // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
-  async admit(presented: unknown, source: CallerSource | null = null): Promise<Outcome<CallContext, string>> {
+  async admit(presented: unknown, arrival: Arrival = NO_ARRIVAL): Promise<Outcome<CallContext, string>> {
     const { resolver, producer } = this;
     if (resolver === null || producer === null) return refuse<AdmissionUnready>("admission_unready");
     this.#closed = true;
@@ -79,10 +108,26 @@ export class Kernel {
     const sight = producer(resolved.value);
     if (!sight.ok) return refuse(sight.code);
     const { caller, class: callerClass, session } = resolved.value;
-    const ctx = Object.freeze({ caller, class: callerClass, sight: frozenSight(sight.value), session, source });
+    const ctx = Object.freeze({
+      caller,
+      class: callerClass,
+      sight: frozenSight(sight.value),
+      session,
+      source: arrival.source,
+      run: runOf(resolved.value),
+      // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+      browser: callerClass === "interface" ? arrival.browser : null,
+    });
     this.#contexts.add(ctx);
     return accept(ctx as unknown as CallContext);
   }
+}
+
+// The run an assistant's credential is for, copied; `null` for one that has none, and for every other class.
+// canon:4d7cme — A run names its context, a question or a project
+function runOf({ class: callerClass, run }: ResolvedCaller): CallerRun | null {
+  if (callerClass !== "assistant" || run === undefined || run === null) return null;
+  return Object.freeze({ id: run.id, context: Object.freeze({ kind: run.context.kind, item: run.context.item }) });
 }
 
 // A copy of the producer's sight that no package holding the context can change. A sight that breaks its type's
@@ -137,6 +182,16 @@ export function registerSightProducer<R extends string, P extends string>(
   const kernel = Kernel.of(ops);
   if (kernel.producer !== null) return refuse("producer_registered");
   kernel.producer = producer;
+  return accept(true);
+}
+
+export function registerAssistantGate<R extends string, P extends string, G extends string>(
+  ops: Ops<R, P>,
+  gate: AssistantGate<G>,
+): Outcome<true, GateRegistered> {
+  const kernel = Kernel.of(ops);
+  if (kernel.gate !== null) return refuse("gate_registered");
+  kernel.gate = gate;
   return accept(true);
 }
 

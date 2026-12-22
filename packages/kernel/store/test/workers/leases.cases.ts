@@ -64,7 +64,7 @@ export const Cases = casesObject({
 
   "a term that is not a positive whole number of milliseconds is refused, and nothing is held": (state) => {
     const { handle } = setUp(state);
-    for (const term of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 60]) {
+    for (const term of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 60, Number.MAX_SAFE_INTEGER]) {
       refusedWith(acquireLease(handle, BUNDLE, ana, term), "term_malformed", String(term));
     }
     assert.ok(acquireLease(handle, BUNDLE, ben, 1_000).ok);

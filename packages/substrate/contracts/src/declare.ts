@@ -50,6 +50,7 @@ import type {
   VersionStale,
   VersionUnknown,
 } from "../contract.ts";
+import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
 import { isObject } from "./passages.ts";
 import { TABLES } from "./tables.ts";
@@ -233,6 +234,8 @@ function authoredOp<A, T extends JsonValue, C extends string>(
   return op.value;
 }
 
+const MODEL_USES = modelUses(CONTRACT_KINDS);
+
 /** Declares a look, which members in their session and the assistant reach. */
 function lookOp<A, T extends JsonValue, C extends string>(
   name: string,
@@ -247,6 +250,7 @@ function lookOp<A, T extends JsonValue, C extends string>(
     dryRun: false,
     nature: "look",
     parse,
+    model: MODEL_USES[name],
   });
   if (!op.ok) throw new TypeError(`contracts: the op ${name} breaks a fence (${op.code})`);
   return op.value;
