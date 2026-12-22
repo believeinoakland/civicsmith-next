@@ -7,7 +7,7 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { openOle } from "../src/ole/index.ts";
 import { cat } from "./support/files.ts";
-import { ole } from "./support/ole.ts";
+import { ole, patched } from "./support/ole.ts";
 import * as X from "./support/xls.ts";
 
 const { u16, u32, f64, rec, num, str, label, formula, valued, short, long } = X;
@@ -109,25 +109,28 @@ test("shared strings are read whole wherever a record's end cuts them", async ()
   const first = "abcdef";
   const wideOne = "日本語の文";
   const head = (n: number, flags: number): Uint8Array => cat(u16(n), [flags]);
+  const pair = "ab\u{1F600}cd";
   const parts = [
     // Cut inside the characters, the rest written wider.
-    cat(u32(6, 6), head(6, 0), X.latin("abc")),
+    cat(u32(7, 7), head(6, 0), X.latin("abc")),
     cat([1], X.wide("def"), head(5, 1), X.wide("日本")),
     // Cut between two texts' bytes, then inside a text's own head.
     cat([1], X.wide("語の文"), head(4, 8), u16(2), X.latin("bold"), [1, 0, 0]),
     cat([0, 2, 0, 0, 0], head(2, 4), u32(5), X.latin("ph"), [9, 9]),
     cat([9, 9, 9], u16(3)),
-    cat([0], X.latin("end"), head(0, 0)),
+    // Cut between the two units of one character.
+    cat([0], X.latin("end"), head(0, 0), head(6, 1), X.wide(pair.slice(0, 3))),
+    cat([1], X.wide(pair.slice(3))),
   ];
   const strings = [rec(0x00fc, parts[0] ?? []), ...parts.slice(1).map((p) => rec(0x003c, p))];
   const r = await cells(
     one(
-      [0, 1, 2, 3, 4, 5, 6].map((i) => str(0, i, i)),
+      [0, 1, 2, 3, 4, 5, 6, 7].map((i) => str(0, i, i)),
       { after: strings },
     ),
   );
-  assert.deepEqual(r.rows, [[first, wideOne, "bold", "ph", "end", "", null]]);
-  assert.deepEqual(r.undetermined, [{ row: 1, column: 7, code: "shared-string-absent" }]);
+  assert.deepEqual(r.rows, [[first, wideOne, "bold", "ph", "end", "", pair, null]]);
+  assert.deepEqual(r.undetermined, [{ row: 1, column: 8, code: "shared-string-absent" }]);
 });
 
 test("cells written in any order are given in the order of rows and columns", async () => {
@@ -158,6 +161,26 @@ test("cells written in any order are given in the order of rows and columns", as
       ["E2", "A2", "9"],
     ],
   );
+});
+
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+test("a number whose style or format the file does not hold whole is undetermined where it may be a date", async () => {
+  const cut = rec(0x041e, u16(164, 9), [0], X.latin("yy"));
+  const before = [cut, ...X.styles({}, [0, 164, 165]), rec(0x00e0, u16(0))];
+  const unknown = { row: 1, code: "cell-type-unknown" };
+  const r = await cells(
+    one(
+      [0, 1, 2, 3, 4].map((style, i) => num(0, i, 45_413, style)),
+      { before },
+    ),
+  );
+  assert.deepEqual(r.rows, [["45413", null, null, null, null]]);
+  assert.deepEqual(
+    r.undetermined,
+    [2, 3, 4, 5].map((column) => ({ ...unknown, column })),
+  );
+  // One that no program shows as a date is a number whatever its style.
+  assert.deepEqual((await cells(one([num(0, 0, -1, 9)], { before }))).rows, [["-1"]]);
 });
 
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
@@ -221,6 +244,12 @@ test("a formula is written out from its tokens as a spreadsheet program shows it
     ],
     ["CHOOSE(1,2,3)", cat(INT(1), [0x19, 4], u16(2, 0, 0, 0), INT(2), INT(3), CALL(100, 3))],
     ["NOW()", cat([0x19, 1], u16(0), FIXED(74))],
+    // An area reached by a computation, with the area found after the tokens.
+    [
+      "SUM((A1,B2))",
+      cat([0x26], u32(0), u16(12), REF(0, 0), REF(1, 1), [0x10, 0x15], CALL(4, 1)),
+      cat(u16(2), u16(0, 0, 0, 0, 1, 1, 1, 1)),
+    ],
   ];
   const { formulas, undetermined } = await book(
     one(cases.map(([, tokens, extra], i) => formula(i, 0, tokens, { value: i, ...(extra && { extra }) }))),
@@ -248,9 +277,19 @@ test("a formula's kept value is given by its kind, and one no program computed i
     formula(0, 4, INT(1), { value: 0, flags: 3 }),
     formula(0, 5, INT(1), { value: valued(0) }),
     num(0, 6, 5),
+    // An empty text in a record of its own; a character cut in two; an array's formula of two records before its text.
+    formula(0, 7, INT(1), { value: valued(0) }),
+    rec(0x0207, u16(0), [0]),
+    formula(0, 8, INT(1), { value: valued(0) }),
+    rec(0x0207, u16(2), [1], X.wide("\ud83d")),
+    rec(0x003c, [1], X.wide("\ude00")),
+    formula(0, 9, cat([1], u16(0, 9)), { value: valued(0) }),
+    rec(0x0221, u16(0, 0), [9, 9], u16(0), u32(0), u16(3), [0x1e]),
+    rec(0x003c, u16(7)),
+    rec(0x0207, u16(4), [0], X.latin("kept")),
   ];
   const r = await cells(one(records));
-  assert.deepEqual(r.rows, [["words!", "TRUE", "#VALUE!", "", null, null, "5"]]);
+  assert.deepEqual(r.rows, [["words!", "TRUE", "#VALUE!", "", null, null, "5", "", "\u{1F600}", "kept"]]);
   assert.deepEqual(r.undetermined, [
     { row: 1, column: 5, code: "formula-uncached" },
     { row: 1, column: 6, code: "formula-uncached" },
@@ -265,8 +304,12 @@ test("a formula's kept value is given by its kind, and one no program computed i
       ["", null, null],
       [null, null, null],
       [null, null, null],
+      ["", null, null],
+      ["\u{1F600}", null, null],
+      ["kept", null, null],
     ],
   );
+  assert.equal(formulas.at(-1)?.formula, "7");
 });
 
 test("a formula several cells share is moved to each, an array's and a table's given with its range", async () => {
@@ -298,8 +341,77 @@ test("a formula several cells share is moved to each, an array's and a table's g
   );
 });
 
+test("each cell of a shared formula is given its own master's, whatever cell another's range begins at", async () => {
+  const at = (row: number, column: number): Uint8Array => cat([1], u16(row, column));
+  const shared = (r1: number, r2: number, c1: number, c2: number, tokens: Uint8Array): Uint8Array =>
+    rec(0x04bc, u16(r1, r2), [c1, c2, 0, 2], u16(tokens.length), tokens);
+  const { formulas, undetermined } = await book(
+    one([
+      formula(0, 0, at(0, 0)),
+      shared(0, 2, 0, 0, INT(111)),
+      formula(0, 1, at(0, 1)),
+      shared(0, 1, 0, 1, INT(222)),
+      formula(1, 1, at(0, 1)),
+      formula(2, 0, at(0, 0)),
+      // Named by its range's corner; the area is two columns to the left of the cell, one row down.
+      formula(4, 4, at(4, 3)),
+      shared(4, 5, 3, 4, cat([0x4d], u16(1, 2, 0xc0fe, 0xc0fe), CALL(4, 1))),
+      formula(5, 3, at(4, 3)),
+      // Off that range; and by a corner two ranges have.
+      formula(9, 9, at(4, 3)),
+      formula(10, 1, at(10, 0)),
+      shared(10, 11, 0, 1, INT(1)),
+      formula(10, 2, at(10, 0)),
+      shared(10, 11, 0, 2, INT(2)),
+      formula(11, 0, at(10, 0)),
+    ]),
+  );
+  assert.deepEqual(
+    formulas.map((f) => [f.cell, f.formula]),
+    [
+      ["A1", "111"],
+      ["B1", "222"],
+      ["B2", "222"],
+      ["A3", "111"],
+      ["E5", "SUM(C6:C7)"],
+      ["D6", "SUM(B7:B8)"],
+      ["J10", ""],
+      ["B11", "1"],
+      ["C11", ""],
+      ["A12", ""],
+    ],
+  );
+  assert.deepEqual(
+    undetermined.map((u) => [u.row, u.column, u.code]),
+    [
+      [10, 10, "formula-unreadable"],
+      [11, 3, "formula-unreadable"],
+      [12, 1, "formula-unreadable"],
+    ],
+  );
+});
+
+test("a table whose cell to put values in was deleted is written as a program shows it", async () => {
+  const table = (row: number, flags: number, ...cells: readonly number[]): Uint8Array[] => [
+    formula(row, 0, cat([2], u16(row, 0))),
+    rec(0x0236, u16(row, row), [0, 0], u16(flags), u16(...cells)),
+  ];
+  const { formulas } = await book(
+    one([
+      ...table(0, 0x18, 0xffff, 0xffff, 1, 1),
+      ...table(1, 0x28, 1, 1, 0xffff, 0xffff),
+      ...table(2, 0x14, 0xffff, 0xffff, 0, 0),
+      ...table(3, 0, 1, 1, 0, 0),
+    ]),
+  );
+  assert.deepEqual(
+    formulas.map((f) => f.formula),
+    ["TABLE(#REF!,B2)", "TABLE(B2,#REF!)", "TABLE(#REF!,)", "TABLE(,B2)"],
+  );
+});
+
 test("a formula that cannot be written out is listed as unreadable, with its kept value and no text", async () => {
-  const bad: readonly Uint8Array[] = [
+  const bad: Uint8Array[] = [
     // A token of a pivot table's; a function of no number known; a master no record holds; tokens cut short; two values.
     cat([0x18, 0x1d], u32(1)),
     cat([0x42, 0], u16(900)),
@@ -308,7 +420,11 @@ test("a formula that cannot be written out is listed as unreadable, with its kep
     cat(INT(1), INT(2)),
     Uint8Array.of(3),
   ];
-  const { formulas, undetermined } = await book(one(bad.map((tokens, i) => formula(i, 0, tokens, { value: 4 }))));
+  const records = bad.map((tokens, i) => formula(i, 0, tokens, { value: 4 }));
+  // One whose record says it is longer than it is, though what is there could be spelled.
+  bad.push(INT(1));
+  records.push(rec(0x0006, u16(6, 0, 0), f64(4), u16(0), u32(0), u16(9), INT(1)));
+  const { formulas, undetermined } = await book(one(records));
   assert.deepEqual(
     formulas.map((f) => [f.formula, f.cached]),
     bad.map(() => ["", "4"]),
@@ -339,9 +455,12 @@ const LINKS = [
   rec(0x0023, u16(0), u32(0), short("EDATE"), u16(0)),
   rec(0x01ae, u16(0), long("Prog\u0003Topic")),
   rec(0x0023, u16(0), u32(0), short("Item")),
+  // The sheet a formula stands on, and a link that nothing uses: neither leads out of the workbook.
+  rec(0x01ae, u16(0), long("\0")),
+  rec(0x01ae, u16(1), long(" "), long("x")),
   rec(
     0x0017,
-    u16(7),
+    u16(9),
     ...[
       [0, 0, 0],
       [0, 0, 1],
@@ -350,6 +469,8 @@ const LINKS = [
       [2, 0xfffe, 0xfffe],
       [3, 0xfffe, 0xfffe],
       [0, 0xfffe, 0xfffe],
+      [0, 2, 3],
+      [4, 0xfffe, 0xfffe],
     ].map((j) => u16(...j)),
   ),
 ];
@@ -361,6 +482,8 @@ test("names, and references to other sheets, files, add-ins and programs, are wr
     ["'My sheet'!$A$1", REF3(0, 0, 0)],
     ["SUM('My sheet:S'!$A$1:$B$4)", cat(AREA3(1), CALL(4, 1))],
     ["#REF!$A$1", REF3(2, 0, 0)],
+    ["One:Two!$A$1", REF3(7, 0, 0)],
+    ["$A$1", REF3(8, 0, 0)],
     ["'C:\\data\\[Other.xls]It''s far'!$B$3", REF3(3, 2, 1)],
     ["'My sheet'!#REF!", cat([0x3c], u16(0, 0, 0))],
     ["total*2", cat([0x43], u16(1, 0), INT(2), [5])],
@@ -373,7 +496,12 @@ test("names, and references to other sheets, files, add-ins and programs, are wr
   ];
   const r = await book(
     X.xls({
-      sheets: [{ name: "My sheet" }, { name: "S", records: cases.map(([, tokens], i) => formula(i, 0, tokens)) }],
+      sheets: [
+        { name: "My sheet" },
+        { name: "S", records: cases.map(([, tokens], i) => formula(i, 0, tokens)) },
+        { name: "One" },
+        { name: "Two" },
+      ],
       after: [
         ...LINKS,
         lbl("total", AREA3(0)),
@@ -398,6 +526,22 @@ test("names, and references to other sheets, files, add-ins and programs, are wr
     { part: "Workbook", type: "SupBook", target: "C:\\data\\Other.xls" },
     { part: "Workbook", type: "SupBook", target: "Prog|Topic" },
   ]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a workbook with a link that cannot be read, or a directory that may have lost its code, is refused", async () => {
+  const given = { sheets: [{ name: "S" }] };
+  const cutBook = { ...given, after: [rec(0x01ae, u16(1, 9), [0], X.latin("x"))] };
+  assert.deepEqual(await C.readWorkbook(X.xls(cutBook)), malformed("Workbook"));
+  const own = rec(0x0017, [9, 1, 1], X.latin("D"));
+  assert.deepEqual(await C.readWorkbook(one([own], { biff5: true })), malformed("Book/S"));
+  assert.deepEqual(await C.readWorkbook(one([rec(0x01b8, u16(0, 0))])), malformed("Workbook/S"));
+  const file = ole({ Workbook: X.stream(given), _VBA_PROJECT_CUR: { VBA: {} } });
+  const { macros } = await book(file.bytes);
+  assert.deepEqual(macros.parts, ["_VBA_PROJECT_CUR"]);
+  const broken = patched(file.bytes, [file.entryAt("Workbook") + 0x48, 900]);
+  assert.deepEqual(await C.readWorkbook(broken), malformed("directory"));
+  assert.deepEqual(await C.readCells(broken, { sheet: "S", range: null }), malformed("directory"));
 });
 
 // canon:vkfdk1 — What the envelope adds
@@ -466,7 +610,7 @@ test("a workbook of Excel 5 or 95 is read in the code page it states, its refere
   const OWN = cat(u16(0xffff), new Uint8Array(8));
   const records = [
     // The sheet's own list of what its formulas reach.
-    rec(0x0017, [6, 3], X.latin("S\xcf")),
+    rec(0x0017, [2, 3], X.latin("S\xcf")),
     rec(0x0017, [10, 1, 1], X.latin("D[b.xls]Z")),
     rec(0x0204, at(0, 0), X.long5("\xcf\xf0\xe8")),
     rec(0x0204, at(0, 1), X.long5("plain")),
@@ -490,12 +634,18 @@ test("a workbook of Excel 5 or 95 is read in the code page it states, its refere
     ["A1+$B$3", "T!$C$5", "'D:\\[b.xls]Z'!$A:$A", "two", '"xП"'],
   );
   assert.deepEqual(names, [{ name: "two", sheet: null, refersTo: "$A$1:$B$2" }]);
-  assert.deepEqual(externalLinks, []);
+  assert.deepEqual(externalLinks, [{ part: "Book/SП", type: "SupBook", target: "D:\\b.xls" }]);
 
   // A page this package does not decode leaves its plain texts read, and no other guessed.
   const dos = await cells(X.xls({ ...given, before: [rec(0x0042, u16(850))] }), "S\uFFFD");
   assert.deepEqual(dos.rows[0], [null, "plain"]);
   assert.deepEqual(dos.undetermined[0], { row: 1, column: 1, code: "encoding-undetermined" });
+  // The envelope has no place to say that a name of a sheet, or of what the workbook defines, is read in part.
+  const undecodable = { ok: false, code: "part-undecodable", part: "Book", detail: null };
+  const rough = { before: [rec(0x0042, u16(850))], biff5: true };
+  assert.deepEqual(await C.readWorkbook(X.xls({ sheets: [{ name: "S\xcf" }], ...rough })), undecodable);
+  const named = rec(0x0018, u16(0), [0, 2], u16(3, 0, 0), u32(0), X.latin("n\xcf"), INT(1));
+  assert.deepEqual(await C.readWorkbook(X.xls({ sheets: [{ name: "S" }], after: [named], ...rough })), undecodable);
 });
 
 test("of a file that holds a workbook in both forms the later is read", async () => {
@@ -649,12 +799,20 @@ test("a sheet with a cell lost, stated twice or off the grid is refused, never r
     { name: "S", records: [num(0, 0, 1)], open: true },
     { name: "S", records: [num(0, 0, 1), num(0, 0, 2)] },
     { name: "S", records: [num(0, 256, 1)] },
+    // Records too short for the value they are of, and one of three numbers that holds one.
+    ...[0x00fd, 0x027e, 0x0205, 0x0203, 0x0006].map((id) => ({ name: "S", records: [rec(id, u16(0, 0, 0))] })),
+    { name: "S", records: [rec(0x027e, u16(0, 0, 0), [1])] },
+    { name: "S", records: [rec(0x00bd, u16(0, 0), u16(0), u32(6), u16(2))] },
   ];
   for (const [i, sheet] of bad.entries()) {
     const bytes = X.xls({ sheets: [sheet] });
     assert.deepEqual(await C.readCells(bytes, { sheet: "S", range: null }), malformed("Workbook/S"), String(i));
     assert.deepEqual(await C.readWorkbook(bytes), malformed("Workbook/S"), String(i));
   }
+  // Two sheets said to begin at one place: nothing tells whose the cells there are.
+  const bytes = X.xls(X.sharing(X.stream({ sheets: [{ name: "S", records: [num(0, 0, 1)] }, { name: "T" }] }), 1));
+  assert.deepEqual(await C.readCells(bytes, { sheet: "S", range: null }), malformed("Workbook/S"));
+  assert.deepEqual(await C.readWorkbook(bytes), malformed("Workbook/S"));
 });
 
 test("a workbook over a limit is refused with the limit and its size", async () => {

@@ -122,7 +122,8 @@ export type CellUndeterminedCode =
   /** A formula that the file, an XLS, holds as tokens this package cannot write out: what stands for its text is empty,
    * and its cached value is given as any other's. Listed by `readWorkbook` alone. */
   | "formula-unreadable"
-  /** A cell whose type the format does not define. */
+  /** A cell whose type the format does not define; or, of an XLS, a number whose style or number format the file does not
+   * hold whole, so that nothing tells whether it is a date. */
   | "cell-type-unknown";
 
 /** A cell whose text is undetermined: its address and why. Its slot in the rows is `null`, never a guessed text. */
@@ -314,8 +315,9 @@ export type Macros = {
 /** A link out of the workbook, never followed: the part that states it, its kind as the file names it (`null` for
  * none), and its target. An XLSX link is each relationship whose target is external, hyperlinks included, with the
  * relationship's type; an ODS link is a linked sheet's source (`table-source`) or a hyperlink (`a`) whose target is
- * not inside the document. An XLS link is each other file or program its formulas lead to (`SupBook`) and each hyperlink
- * out of it (`HLink`), by the names of the records that hold them. A reference to another file written inside a formula is in that formula, not here. */
+ * not inside the document. An XLS link is each other file or program its formulas lead to (`SupBook`, stated by the
+ * workbook's own part or, before Excel 97, by a sheet's) and each hyperlink out of it (`HLink`), by the names of the
+ * records that hold them. A reference to another file written inside a formula is in that formula, not here. */
 export type ExternalLink = { readonly part: string; readonly type: string | null; readonly target: string };
 
 /** A workbook as captured: its format and variant (`xlsm` and the like; `null` for none), its sheets, formula cells,

@@ -1,13 +1,15 @@
 // The sheets, files and names a formula reaches by a number: BIFF8's one table of links for the workbook (MS-XLS
 // 2.2.2.1), and BIFF5's list of sheets, which each sheet may have again for itself.
 
+import { roomOf, type Taken } from "../rows/held.ts";
 import { quoted, type Scope } from "./formula.ts";
-import { u16 } from "./records.ts";
+import { KEPT, u16 } from "./records.ts";
 import { roughly, type Texts } from "./strings.ts";
 
-/** Where a link leads: this workbook, functions an add-in gives, another workbook, or another program's data. */
+/** Where a link leads: this workbook, functions an add-in gives, another workbook, another program's data, or nowhere,
+ * as one no formula uses or one that cannot be read. */
 type Supplier = {
-  readonly kind: "own" | "add-in" | "file" | "program";
+  readonly kind: "own" | "add-in" | "file" | "program" | "none";
   /** The file as the link names it, or the program and its document. */
   readonly target: string;
   readonly sheets: readonly string[];
@@ -17,6 +19,9 @@ type Supplier = {
   copied: boolean;
 };
 type Joint = { readonly supplier: number; readonly first: number; readonly last: number };
+
+/** The room a link of one sheet takes, which is three numbers. */
+const JOINT = 48;
 
 const signed = (n: number): number => (n >= 0x8000 ? n - 0x10000 : n);
 
@@ -41,6 +46,10 @@ function pathShown(written: string): string {
   return out;
 }
 
+/** Two sheets and those between them, quoted together where either must be. */
+const spanned = (a: string, b: string): string =>
+  quoted(a) === a && quoted(b) === b ? `${a}:${b}` : `'${`${a}:${b}`.replace(/'/g, "''")}'`;
+
 /** A file's folder and its own name. */
 function parted(path: string): readonly [string, string] {
   const at = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/")) + 1;
@@ -56,44 +65,70 @@ const inFile = (path: string, sheet: string): string => {
 /** A name the workbook defines: its text, and the number of the sheet it is of, from one, or 0. */
 export type OwnName = { readonly name: string; readonly sheet: number };
 
-/** What the links of a workbook, or of one BIFF5 sheet, lead to, gathered from their records. */
+/** What links lead to outside the workbook: the other files and programs, and how many of them it keeps a copy of. `lost`
+ * is how many links could not be read, and `rough` how many hold a character that could not be. */
+export type Outside = {
+  readonly targets: readonly string[];
+  readonly copied: number;
+  readonly lost: number;
+  readonly rough: number;
+};
+
+/** What the links of a workbook, or of one BIFF5 sheet, lead to, gathered from their records and counted in `taken`. */
 export class Links implements Scope {
   readonly texts: Texts;
   private readonly sheetNames: () => readonly string[];
   private readonly own: () => readonly OwnName[];
+  private readonly taken: Taken;
   private readonly suppliers: Supplier[] = [];
   private readonly joints: Joint[] = [];
+  private lost = 0;
+  private rough = 0;
 
-  constructor(texts: Texts, sheetNames: () => readonly string[], own: () => readonly OwnName[]) {
+  constructor(texts: Texts, sheetNames: () => readonly string[], own: () => readonly OwnName[], taken: Taken) {
     this.texts = texts;
     this.sheetNames = sheetNames;
     this.own = own;
+    this.taken = taken;
   }
 
   get empty(): boolean {
     return this.suppliers.length === 0;
   }
 
-  /** The other files and programs the links lead to, and how many of them the workbook keeps a copy of. */
-  get outside(): { readonly targets: readonly string[]; readonly copied: number } {
+  get outside(): Outside {
     const outside = this.suppliers.filter((s) => s.kind === "file" || s.kind === "program");
-    return { targets: [...new Set(outside.map((s) => s.target))], copied: outside.filter((s) => s.copied).length };
+    return {
+      targets: [...new Set(outside.map((s) => s.target))],
+      copied: outside.filter((s) => s.copied).length,
+      lost: this.lost,
+      rough: this.rough,
+    };
   }
 
   // ---- the records ----
+
+  private add(kind: Supplier["kind"], target = "", sheets: readonly string[] = []): void {
+    this.taken.keep(target, ...sheets);
+    this.taken.hold(KEPT);
+    this.suppliers.push({ kind, target, sheets, names: [], copied: false });
+  }
 
   /** BIFF8's record of a file and its sheets. */
   supBook(b: Uint8Array): void {
     const count = u16(b, 0);
     const length = u16(b, 2);
-    const add = (kind: Supplier["kind"], target = "", sheets: readonly string[] = []): void => {
-      this.suppliers.push({ kind, target, sheets, names: [], copied: false });
-    };
-    if (b.length <= 4 && length === 0x0401) return add("own");
-    if (b.length <= 4 && length === 0x3a01) return add("add-in");
+    if (b.length <= 4 && length === 0x0401) return this.add("own");
+    if (b.length <= 4 && length === 0x3a01) return this.add("add-in");
     const told = this.texts.body(b, 4, length);
-    if (told === null || told.text === null) return add("file");
-    if (count === 0) return add("program", told.text.replace("\u0003", "|"));
+    if (told === null || !told.text) {
+      this.lost++;
+      return this.add("none");
+    }
+    // A path of one NUL is the sheet a formula stands on, and of one space a link nothing uses (MS-XLS 2.4.271).
+    if (told.text === "\0") return this.add("own");
+    if (told.text === " ") return this.add("none");
+    if (count === 0) return this.add("program", told.text.replace("\u0003", "|"));
     const sheets: string[] = [];
     for (let at = told.end; sheets.length < count; ) {
       const sheet = this.texts.long(b, at);
@@ -101,11 +136,13 @@ export class Links implements Scope {
       sheets.push(sheet.text ?? "");
       at = sheet.end;
     }
-    add("file", pathShown(told.text), sheets);
+    this.add("file", pathShown(told.text), sheets);
   }
   /** BIFF8's list of which sheets of which file each link is; BIFF5's record of one sheet of one file. */
   externSheet(b: Uint8Array): void {
     if (this.texts.biff8) {
+      this.taken.hold(JOINT * Math.floor(b.length / 6));
+      if (this.taken.refusal !== null) return;
       for (let at = 2; at + 6 <= b.length; at += 6)
         this.joints.push({ supplier: u16(b, at), first: signed(u16(b, at + 2)), last: signed(u16(b, at + 4)) });
       return;
@@ -113,22 +150,24 @@ export class Links implements Scope {
     // The count leaves out the mark that begins an encoded name.
     const mark = b[1] ?? 0;
     const length = (b[0] ?? 0) + (mark > 0 && mark < 5 ? 1 : 0);
-    const told = this.texts.body(b, 1, Math.min(length, b.length - 1));
-    const text = told === null ? "" : roughly(told);
+    const told = this.texts.body(b, 1, length);
+    if (told === null || (mark === 1 && length < 2)) {
+      this.lost++;
+      return this.add("none");
+    }
+    if (told.text === null) this.rough++;
+    const text = roughly(told);
     const kind = mark === 0x3a ? "add-in" : mark === 1 ? "file" : "own";
     const target = kind === "file" ? pathShown(text) : text.replace(/^[\u0002-\u0004]/, "");
-    this.suppliers.push({
-      kind,
-      target: target.replace(/\[([^\]]*)\].*$/, "$1"),
-      sheets: [target],
-      names: [],
-      copied: false,
-    });
+    this.add(kind, target.replace(/\[([^\]]*)\].*$/, "$1"), [target]);
   }
   /** A name the last file or program gives. */
   externName(b: Uint8Array): void {
     const told = this.texts.short(b, 6);
-    this.suppliers.at(-1)?.names.push(told === null ? "" : roughly(told));
+    const name = told === null ? "" : roughly(told);
+    if (told?.text === null) this.rough++;
+    this.taken.hold(roomOf(name) + 32);
+    this.suppliers.at(-1)?.names.push(name);
   }
   /** Cells of the last file, copied. */
   copy(): void {
@@ -153,7 +192,7 @@ export class Links implements Scope {
     if (first < 0) return "";
     const names = this.sheetNames();
     const [a, b] = [names[first], names[last]];
-    return a === undefined || b === undefined ? null : `${quoted(first === last ? a : `${a}:${b}`)}!`;
+    return a === undefined || b === undefined ? null : `${first === last ? quoted(a) : spanned(a, b)}!`;
   }
 
   sheets(link: number): string | null {
@@ -171,7 +210,7 @@ export class Links implements Scope {
   linkedName(link: number, index: number): string | null {
     const joint = this.joints[link];
     const supplier = joint === undefined ? undefined : this.suppliers[joint.supplier];
-    if (supplier === undefined) return null;
+    if (supplier === undefined || supplier.kind === "none") return null;
     if (supplier.kind === "own") return this.ownName(index);
     const name = supplier.names[index - 1];
     if (name === undefined || supplier.kind === "add-in") return name ?? null;
@@ -181,7 +220,7 @@ export class Links implements Scope {
   sheets5(link: number, first: number, last: number): string | null {
     if (link <= 0) return this.ownSheets(signed(first), signed(last));
     const supplier = this.suppliers[link - 1];
-    if (supplier === undefined || supplier.kind === "add-in") return null;
+    if (supplier === undefined || supplier.kind === "add-in" || supplier.kind === "none") return null;
     // One of the workbook's own is named by the record itself; one with no name is the sheet the formula is on.
     const [sheet = ""] = supplier.sheets;
     return sheet === "" ? "" : `${quoted(sheet)}!`;

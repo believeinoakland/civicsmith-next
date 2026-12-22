@@ -48,3 +48,40 @@
 
 1. `xycnc7`: workbooks of Excel 2 to 4, and streams of records with no compound file around them, which some old web programs export as `.xls`, stay named and unread (`legacy-excel`). *Recommend* leaving them until a real file is met (`qxcxec`), and saying so in the entry.
 2. `xycnc7`: the words of BIFF5's text boxes are stated and not read, for want of a file to check against. *Recommend* the same.
+
+## Fixes
+
+After the blind verification (`xls-verify.md`), 22 December 2026. 26 findings: 26 fixed (one, V23, for `readWorkbook` only), none rejected whole. The new and changed tests fail on the code as it was; the memory cases exhaust their heap or do not end there.
+
+- **V1** fixed: a formula's master is looked for at the cell it was met at; a range's corner is asked only after, and only where one range has that corner and holds the cell. Else the formula is `formula-unreadable`.
+- **V2** fixed: a BIFF5 sheet's own links are in `externalLinks` and `active`, stated by the sheet's part. The old test's `[]` is now the link. That test's own-sheet record stated 6 characters and held 2; it now states 2.
+- **V3** fixed: a link that cannot be read refuses `readWorkbook` (`part-malformed`, the sheet), as for an XLSX. The hyperlink test asserts the refusal, and the list on a file without the damaged record.
+- **V4** fixed: `readWorkbook` and `readCells` refuse a directory known in part (`part-malformed`, `directory`), since what is missing may be the later form of the workbook, or its code.
+- **V5** fixed: a CONTINUE after a record that is not read ends nothing.
+- **V6** fixed: parts of a cut text are joined as units before a lone half is judged.
+- **V7** fixed: a text of no characters is empty, however it is written.
+- **V8** fixed: a part of an unordered sheet holds one cell a place; long records count as several cells, and formulas' text is counted.
+- **V9** fixed: one chart is gathered at a time, and one that shows nothing is not kept. The tables of a sheet's charts are counted together.
+- **V10** fixed: links, their sheets and names, defined names and formats are counted in what the workbook may hold; styles past the 65,536 a cell can name are not kept.
+- **V11** fixed: hidden columns are kept as columns, so runs that touch are now given as one.
+- **V12** fixed: an array's formula is spelled when a cell asks for it; the records kept are counted.
+- **V13** fixed: a record's first bytes are gathered in room of the size it needs, so each is copied once or twice. 48 MB of 1-byte pieces now take 13 s for `units`. No test times it (`56px7a`); one checks a shape in 1-byte pieces.
+- **V14** fixed: of sheets said to begin at one place none is read, since nothing tells whose the cells are (as `src/ole/` does for a sector two streams name); each is stated. A sheet's records end where the next sheet's begin, so no stretch is walked for two sheets.
+- **V15** fixed: a drawing cut short is counted as malformed. A description is found by the table of properties, whatever stands before it; one of more than 256 KiB is stated.
+- **V16** fixed: a chart's words and figures that cannot be read are counted, short number records among them.
+- **V17** fixed: of two texts under one number each is given as a note on no cell, and the notes that name the number are counted as unread.
+- **V18** fixed: a record too short for its value gives no cell; the document counts it, and the other readings refuse the sheet. So with a record of several numbers that does not hold as many as it states. A formula whose tokens are cut is `formula-unreadable`.
+- **V19** fixed: a number that may be a date, of a style or format the file does not hold whole, is `cell-type-unknown`. A workbook that states no style at all has the plain one.
+- **V20** fixed: the unused link and the sheet's own are no external link; one that cannot be read is stated by the document and refuses `readWorkbook`. The two marks are as the finding recalls them; the specification could not be looked up here.
+- **V21** fixed: `#REF!` for a deleted input.
+- **V22** fixed with V14.
+- **V23** fixed for `readWorkbook`, which refuses (`part-undecodable`), having no place to say that a name was read in part; `openDocument` now counts defined names and links' names too. Rejected for `readCells`: its answer holds no name but the one the caller gave, and `mnhdeq` keeps the grid.
+- **V24** fixed: sheets that need no quotes are joined without them.
+- **V25** fixed: each promise named has a test; the limits are tested in `xls-bounds.test.ts`, in a heap of 48 MB.
+- **V26** fixed: the head comment says what refuses and why.
+
+**Found while fixing, and fixed:** `readWorkbook` looked at notes, drawings and charts only for its links, and a chart over a limit could refuse it; it now walks for links alone. A record going on past 8 million bytes is refused, and BIFF5's pictures pass without being held; one cut short was hashed as whole and is now stated. A CONTINUE of a record outside the drawing is no longer read as drawing. The table of a chart's series (`src/office/graphics.ts`, all formats) took time by its rows times its columns; it now goes by the figures it holds.
+
+**Measured:** some 35 shapes of hostile file, most of 48 MB, in a heap of 128 MB: none runs out of memory, and the slowest reading takes 18 s.
+
+**Contract:** comments only, on `cell-type-unknown` and `ExternalLink`. `ExternalLink` and `CellUndeterminedCode` are named in no other package's contract.

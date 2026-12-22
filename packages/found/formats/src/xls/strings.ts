@@ -8,8 +8,8 @@ import { u16, u32 } from "./records.ts";
 /** A text read: null where its bytes are in an encoding this package does not decode; its bytes; and where it ends. */
 export type Told = { readonly text: string | null; readonly raw: Uint8Array; readonly end: number };
 
-/** Bytes as the characters of the same numbers. */
-export function low(b: Uint8Array): string {
+/** Bytes, or units of two of them, as the characters of the same numbers. */
+export function low(b: Uint8Array | Uint16Array): string {
   if (b.length <= 1024) return String.fromCharCode(...b);
   let out = "";
   for (let at = 0; at < b.length; at += 1024) out += String.fromCharCode(...b.subarray(at, at + 1024));
@@ -17,6 +17,11 @@ export function low(b: Uint8Array): string {
 }
 
 const wide = (b: Uint8Array): string => decoder("utf-16le")?.decode(b) ?? "";
+
+/** UTF-16 as its units stand, for a part of a text that may end between the two units of one character; and a text
+ * joined of such parts, where a unit left without its other is U+FFFD, as in one decoded at once. */
+const units = (b: Uint8Array): string => low(Uint16Array.from({ length: b.length >> 1 }, (_, i) => u16(b, 2 * i)));
+const joinedText = (text: string): string => text.replace(/\p{Surrogate}/gu, "\uFFFD");
 
 /** A text for a name that must be had: a character that cannot be read is U+FFFD. */
 export const roughly = (told: Told): string => told.text ?? low(told.raw).replace(/[\x80-\xff]/g, "\uFFFD");
@@ -85,12 +90,13 @@ export async function textOver(
   next: () => Promise<Uint8Array | null>,
 ): Promise<string | null> {
   let text = "";
-  for (let part = first; ; part = await next()) {
-    if (part === null || part.length < 2) return null;
+  for (let part = first; text.length < count; part = await next()) {
+    if (part === null || part.length === 0) return null;
     const left = count - text.length;
-    text += ((part[0] ?? 0) & 1) !== 0 ? wide(part.subarray(1, 1 + 2 * left)) : low(part.subarray(1, 1 + left));
-    if (text.length >= count) return text;
+    text += ((part[0] ?? 0) & 1) !== 0 ? units(part.subarray(1, 1 + 2 * left)) : low(part.subarray(1, 1 + left));
+    if (text.length >= count) break;
   }
+  return joinedText(text);
 }
 
 /** Reads the shared strings from the bytes of their record and of each CONTINUE record after it, pushed in order
@@ -162,10 +168,10 @@ function* stringsOf(take: (text: string) => void): Generator<undefined, void, Ui
         at = b.length;
         continue;
       }
-      text += width === 2 ? wide(own) : low(own);
+      text += width === 2 ? units(own) : low(own);
       at = end;
     }
-    take(text);
+    take(joinedText(text));
     while (after > b.length - at) {
       after -= b.length - at;
       yield* more();

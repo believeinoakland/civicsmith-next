@@ -3,21 +3,29 @@
 
 import type { DocumentRefusal } from "../../contract.ts";
 import { cellName } from "../address.ts";
+import { Gathered } from "../office/parts.ts";
 import { headerWords, type SheetNote } from "../rows/beside.ts";
 import { cellPlace } from "../rows/blocks.ts";
 import type { Taken } from "../rows/held.ts";
-import { type Book, GRID_COLUMNS, gridRows, malformed, type XlsSheet } from "./book.ts";
+import { type Book, GRID_COLUMNS, gridRows, malformed, recordsOf, type XlsSheet } from "./book.ts";
 import { Chart } from "./chart.ts";
-import { Drawing } from "./drawing.ts";
+import { Drawing, type PictureTaker } from "./drawing.ts";
 import type { At } from "./formula.ts";
 import { linkOf, type SheetLink } from "./hyperlink.ts";
-import { ID, joined, Records, u16, u32, walkSubstream } from "./records.ts";
+import { Links, type Outside } from "./links.ts";
+import { ID, joined, KEPT, type Records, u16, u32, walkSubstream } from "./records.ts";
 import { Texts, textOver } from "./strings.ts";
 
-/** A picture kept in a sheet's own record, as the older of the two forms keeps one. */
-export type OldPicture = { readonly extension: string; readonly bytes: Uint8Array };
+/** The links out of a sheet's cells and its formulas. */
+export type SheetLinks = {
+  readonly links: readonly SheetLink[];
+  /** Links whose record could not be read. */
+  readonly linksLost: number;
+  /** What the sheet's own list of links leads to, which the older of the two forms has. */
+  readonly outside: Outside;
+};
 
-export type Beside = {
+export type Beside = SheetLinks & {
   readonly notes: readonly SheetNote[];
   /** The words of text boxes, and what the file says of a picture or another drawing, in the drawing's order. */
   readonly shapes: readonly {
@@ -25,16 +33,15 @@ export type Beside = {
     readonly text: string;
     readonly at: At | null;
   }[];
-  /** The words of each chart, empty for one that shows none and null for one of more than may be kept. */
+  /** The words of each chart that shows any, null for one of more than may be kept. */
   readonly charts: readonly (string | null)[];
   readonly headers: readonly { readonly kind: "header" | "footer"; readonly text: string }[];
-  readonly links: readonly SheetLink[];
   readonly tables: readonly { readonly name: string; readonly range: string }[];
   /** Shapes that may hold words and that are not opened: those of the older form. */
   readonly unopened: number;
   /** Tables whose name could not be read. */
   readonly unnamed: number;
-  /** Records that could not be read as what they are. */
+  /** Other records that could not be read as what they are, and notes whose words cannot be told. */
   readonly broken: number;
 };
 
@@ -43,47 +50,111 @@ const NOTE = 0x19;
 // The older form's objects that may hold words: a text box, a button, and the controls of a dialog.
 const WORDED: ReadonlySet<number> = new Set([2, 3, 6, 7, 9, 11, 12, 13, 14, 15, 19, 20]);
 
+// The records whose drawing goes on after them.
+const DRAWN: ReadonlySet<number> = new Set([ID.drawing, ID.obj, ID.txO]);
+
 const visible = (text: string): boolean => /\S/.test(text);
 const lines = (text: string): string => text.replace(/\r\n?/g, "\n");
 
-/** Walks what stands beside a sheet's cells, each thing kept counted in `taken`. `picture` is given each picture the
- * sheet's records hold themselves. */
+/** Gathers a sheet's links from its records, each counted in `taken`. */
+class LinkRecords {
+  private readonly taken: Taken;
+  private readonly links: SheetLink[] = [];
+  private lost = 0;
+  private readonly own: Links;
+  constructor(texts: Texts, taken: Taken) {
+    this.taken = taken;
+    // What a sheet's list says of the workbook's own sheets and names is asked by its formulas alone.
+    const none = (): [] => [];
+    this.own = new Links(texts, none, none, taken);
+  }
+  record(r: Records): undefined | Promise<undefined> {
+    const { biff8 } = this.own.texts;
+    if (r.id === ID.hLink)
+      return r.entire().then((b) => {
+        const link = linkOf(b);
+        if (link === null) this.lost++;
+        else {
+          this.taken.keep(link.target, link.place);
+          this.links.push(link);
+        }
+        return undefined;
+      });
+    if (r.id === ID.externSheet && !biff8) this.own.externSheet(r.data);
+    else if (r.id === ID.crn && !biff8) this.own.copy();
+    return undefined;
+  }
+  get all(): SheetLinks {
+    return { links: this.links, linksLost: this.lost, outside: this.own.outside };
+  }
+}
+
+/** Walks a sheet for its links alone. */
+export async function linksOf(book: Book, sheet: XlsSheet, taken: Taken): Promise<SheetLinks | DocumentRefusal> {
+  const linked = new LinkRecords(book.texts, taken);
+  const walked = await walkSubstream(recordsOf(book, sheet), (r) =>
+    taken.refusal === null ? linked.record(r) : false,
+  );
+  if (taken.refusal !== null) return taken.refusal;
+  if (walked === null) return malformed(sheet.part);
+  return walked.ok ? linked.all : walked;
+}
+
+/** Walks what stands beside a sheet's cells, each thing kept counted in `taken`. `picture` takes each picture the
+ * sheet's records hold themselves, as the older of the two forms keeps one. */
 export async function besideOf(
   book: Book,
   sheet: XlsSheet,
   taken: Taken,
-  picture: (picture: OldPicture) => Promise<void> = async () => {},
+  picture: ((extension: string) => PictureTaker) | null = null,
   breathe?: () => Promise<void>,
 ): Promise<Beside | DocumentRefusal> {
   const { texts } = book;
   const { biff8 } = texts;
   const shapes: { kind: "text-box" | "picture-text"; text: string; at: At | null }[] = [];
-  const charts: Chart[] = [];
-  const chartOf = (n: number): Chart => {
-    const chart = charts[n] ?? new Chart(texts);
-    charts[n] = chart;
-    return chart;
+  const charts: (string | null)[] = [];
+  const together = new Gathered();
+  const endChart = (chart: Chart): void => {
+    broken += chart.broken;
+    const text = chart.words(together);
+    if (text === "") return;
+    taken.keep(text);
+    charts.push(text);
+  };
+  // A sheet that is a chart alone has the chart's records for its own. Of the charts in a sheet one's records follow
+  // another's, so what one gathers is let go before the next begins, and a file of many holds one.
+  const plot = sheet.kind === "chart" ? new Chart(texts) : null;
+  const drawn: { number: number; chart: Chart | null } = { number: -1, chart: null };
+  const chartOf = (number: number): Chart => {
+    if (drawn.chart !== null && drawn.number === number) return drawn.chart;
+    if (drawn.chart !== null) endChart(drawn.chart);
+    drawn.number = number;
+    drawn.chart = new Chart(texts);
+    return drawn.chart;
   };
   const headers: { kind: "header" | "footer"; text: string }[] = [];
-  const links: SheetLink[] = [];
+  const linked = new LinkRecords(texts, taken);
   const tables: { name: string; range: string }[] = [];
   let unopened = 0;
   let unnamed = 0;
   let broken = 0;
-  // A note's words are in an object of the drawing, and its record names the object.
-  const words = new Map<number, string>();
+  // A note's words are in an object of the drawing, and its record names the object by its number.
+  const words = new Map<number, string[]>();
   const marks: { row: number; column: number; object: number | null; author: string | null; parts: Uint8Array[] }[] =
     [];
   let anchor: At | null = null;
   // What the drawing says of the shape whose object comes next.
   let said: string | null = null;
+  // The last record that is not one going on: what goes on after another than a drawing's is none of the drawing.
+  let before = 0;
   let object: { readonly type: number; readonly id: number; readonly at: At | null } | null = null;
   const drawing = new Drawing({
     anchor(row, column) {
       anchor = row < gridRows(texts) && column < GRID_COLUMNS ? { row, column } : null;
     },
     said(text) {
-      said = text;
+      if (text === null) broken++;
+      else said = text;
     },
   });
   const header = (kind: "header" | "footer", told: { readonly text: string | null } | null): void => {
@@ -97,14 +168,14 @@ export async function besideOf(
     headers.push({ kind, text });
   };
 
-  const records = new Records(book.stream, sheet.from, book.stream.size, book.cipher);
+  const records = recordsOf(book, sheet);
   const walked = await walkSubstream(
     records,
     (r) => {
       const { id, data } = r;
       if (taken.refusal !== null) return false;
-      // A sheet that is a chart alone has the chart's records for its own.
-      if (sheet.kind === "chart") chartOf(0).record(r);
+      plot?.record(r);
+      if (id !== ID.continue) before = id;
       switch (id) {
         case ID.header:
         case ID.footer:
@@ -131,8 +202,8 @@ export async function besideOf(
         }
         case ID.drawing:
         case ID.continue:
-          // What is left of a drawing after an object's words may come as records that go on.
-          return biff8 ? drawing.push(data).then(() => undefined) : undefined;
+          // What is left of a drawing after an object or its words may come as records that go on.
+          return biff8 && DRAWN.has(before) ? drawing.push(data).then(() => undefined) : undefined;
         case ID.obj:
           if (biff8) {
             object = { type: u16(data, 4), id: u16(data, 6), at: anchor };
@@ -148,7 +219,7 @@ export async function besideOf(
             if (text === null) broken++;
             else if (object?.type === NOTE) {
               taken.keep(text);
-              words.set(object.id, lines(text));
+              words.set(object.id, [...(words.get(object.id) ?? []), lines(text)]);
             } else if (visible(text)) {
               taken.keep(text);
               shapes.push({ kind: "text-box", text: lines(text).trimEnd(), at: object?.at ?? null });
@@ -163,19 +234,9 @@ export async function besideOf(
           } else if (row === 0xffff) marks.at(-1)?.parts.push(data.slice(6));
           else marks.push({ row, column: u16(data, 2), object: null, author: null, parts: [data.slice(6)] });
           taken.keep();
-          taken.hold(data.length);
+          taken.hold(KEPT + data.length);
           return undefined;
         }
-        case ID.hLink:
-          return r.entire().then((b) => {
-            const link = linkOf(b);
-            if (link === null) broken++;
-            else {
-              taken.keep(link.target, link.place);
-              links.push(link);
-            }
-            return undefined;
-          });
         case ID.feature11:
         case ID.feature12:
           return r.entire().then((b) => {
@@ -188,32 +249,39 @@ export async function besideOf(
             return undefined;
           });
         case ID.imData:
-          return r.entire().then(async (b) => {
-            const extension = PICTURE_FORMS[u16(b, 0)];
-            if (extension !== undefined) await picture({ extension, bytes: b.subarray(8, 8 + u32(b, 4)) });
-            return undefined;
-          });
+          return pictureOf(r);
         default:
-          return undefined;
+          return linked.record(r);
       }
     },
     breathe,
     (_, n) => {
-      if (records.id === ID.txO) return wordsOf(records).then((text) => void chartOf(n).says(lines(text ?? "")));
+      if (taken.refusal !== null) return undefined;
+      if (records.id === ID.txO)
+        return wordsOf(records).then((text) => {
+          if (text === null) broken++;
+          else chartOf(n).says(lines(text));
+          return undefined;
+        });
       chartOf(n).record(records);
       return undefined;
     },
   );
+  for (const chart of [plot, drawn.chart]) if (chart !== null) endChart(chart);
   if (taken.refusal !== null) return taken.refusal;
   if (walked === null) return malformed(sheet.part);
   if (!walked.ok) return walked;
 
+  if (!drawing.whole) broken++;
+
   const notes: SheetNote[] = [];
   const used = new Set<number>();
   for (const { row, column, object: id, author, parts } of marks) {
-    let text = id === null ? texts.bytes(joined(parts)) : words.get(id);
-    if (id !== null) used.add(id);
-    if (text === null || text === undefined) {
+    // Where two objects have one number nothing says which of them the note's words are in.
+    const under = id === null ? [] : (words.get(id) ?? []);
+    let text = id === null ? texts.bytes(joined(parts)) : under.length === 1 ? (under[0] ?? null) : null;
+    if (id !== null && under.length === 1) used.add(id);
+    if (text === null) {
       broken++;
       text = "";
     }
@@ -226,8 +294,24 @@ export async function besideOf(
     });
   }
   // Words of a note no record gives a cell are still words the file holds.
-  for (const [id, text] of words) if (!used.has(id)) notes.push({ at: null, author: null, date: null, text });
-  return { notes, shapes, charts: charts.map((c) => c.all), headers, links, tables, unopened, unnamed, broken };
+  for (const [id, under] of words)
+    if (!used.has(id)) for (const text of under) notes.push({ at: null, author: null, date: null, text });
+  return { ...linked.all, notes, shapes, charts, headers, tables, unopened, unnamed, broken };
+
+  /** Hands on a picture as its records come. */
+  async function pictureOf(r: Records): Promise<undefined> {
+    const extension = PICTURE_FORMS[u16(r.data, 0)];
+    if (extension === undefined || picture === null) return;
+    const taker = picture(extension);
+    let left = u32(r.data, 4);
+    for (let b: Uint8Array | null = r.data.subarray(8); b !== null; ) {
+      const own = b.subarray(0, left);
+      left -= own.length;
+      await taker.bytes(own);
+      b = left > 0 ? await r.continued() : null;
+    }
+    await taker.end(left === 0);
+  }
 
   /** The words of the object whose record is in hand: they, and then their fonts, are in the records that go on. */
   async function wordsOf(r: Records): Promise<string | null> {

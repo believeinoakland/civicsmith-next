@@ -3,16 +3,17 @@
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DefinedName, DocumentRefusal, PartRefused } from "../../contract.ts";
-import { StringTable, Taken } from "../rows/held.ts";
+import { roomOf, StringTable, Taken } from "../rows/held.ts";
 import { BUILTIN_DATE_FORMATS, formatKind } from "../xlsx.ts";
 import { type Cipher, cipherOf } from "./cipher.ts";
 import { spell } from "./formula.ts";
 import { Links, type OwnName } from "./links.ts";
-import { ID, KIND, Records, type Stream, u16, u32, walkSubstream } from "./records.ts";
+import { ID, KEPT, KIND, Records, type Stream, u16, u32, walkSubstream } from "./records.ts";
 import { roughly, SharedStrings, Texts } from "./strings.ts";
 
 /** A sheet as the workbook lists it. `kind` is what it holds: cells, a macro's, a chart alone, or a module of an old
- * program's code. `part` names its own stretch of the stream, from `from`, `bytes` long. */
+ * program's code. `part` names its own stretch of the stream, from `from`, `bytes` long: up to the place of the next, and
+ * none where another sheet is said to begin at the same place, since nothing says whose it is. */
 export type XlsSheet = {
   readonly name: string;
   readonly state: "visible" | "hidden" | "very-hidden";
@@ -23,7 +24,7 @@ export type XlsSheet = {
 };
 
 /** A name as its record holds it. */
-type Lbl = OwnName & { readonly tokens: Uint8Array; readonly extra: Uint8Array };
+type Lbl = OwnName & { readonly tokens: Uint8Array; readonly extra: Uint8Array; readonly rough: boolean };
 
 /** The workbook read, but for its sheets' cells. */
 export type Book = {
@@ -39,10 +40,16 @@ export type Book = {
   readonly names: readonly Lbl[];
   /** Whether the workbook's own part, or its shared strings, are cut short. */
   readonly cut: boolean;
-  /** How many of its sheets' names hold a character that could not be read. */
+  /** How many names, of its sheets, of those it defines and of what its links lead to, hold a character that could not
+   * be read. */
   readonly rough: number;
-  dateStyle(style: number): boolean;
+  /** Whether a style shows a number as a date; null where the file does not hold the style, or not its format. */
+  dateStyle(style: number): boolean | null;
 };
+
+/** The records of a sheet's own stretch, which ends where the next sheet's begins, whether or not its records do. */
+export const recordsOf = (book: Book, { from, bytes }: XlsSheet): Records =>
+  new Records(book.stream, from, from + bytes, book.cipher);
 
 /** The grid of a sheet, which is smaller in the older of the two forms. */
 export const gridRows = (texts: Texts): number => (texts.biff8 ? 65_536 : 16_384);
@@ -72,6 +79,11 @@ const BUILTIN_NAMES = [
   "_FilterDatabase",
 ];
 
+// The most styles a cell can name one of.
+const STYLES = 0x10000;
+// The first number of a format that is the file's own to state.
+const OWN_FORMATS = 164;
+
 const VERSION_8 = 0x0600;
 const VERSION_5 = 0x0500;
 
@@ -94,8 +106,9 @@ export async function readBook(
   let broken = false;
   const listed: { name: string; state: XlsSheet["state"]; kind: XlsSheet["kind"]; from: number }[] = [];
   let rough = 0;
-  const styles: number[] = [];
-  const formats = new Map<number, string>();
+  const styles: (number | null)[] = [];
+  // A format or a style's format that its record does not give whole is kept as null.
+  const formats = new Map<number, string | null>();
   const names: Lbl[] = [];
   const sheetNames: string[] = [];
   const taken = new Taken();
@@ -105,6 +118,7 @@ export async function readBook(
       texts,
       () => sheetNames,
       () => names,
+      taken,
     );
     return links;
   };
@@ -115,6 +129,7 @@ export async function readBook(
     records,
     (r) => {
       const { data } = r;
+      if (taken.refusal !== null) return false;
       switch (r.id) {
         case ID.filePass:
           r.cipher = cipherOf(data, biff8);
@@ -127,11 +142,13 @@ export async function readBook(
           date1904 = u16(data, 0) === 1;
           return;
         case ID.xf:
-          styles.push(u16(data, 2));
+          if (styles.length < STYLES) styles.push(data.length < 4 ? null : u16(data, 2));
           return;
         case ID.format: {
           const code = biff8 ? texts.long(data, 2) : texts.short(data, 2);
-          if (code !== null) formats.set(u16(data, 0), roughly(code));
+          const text = code === null ? null : roughly(code);
+          if (text !== null) taken.hold(roomOf(text) + 32);
+          if (data.length >= 2) formats.set(u16(data, 0), text);
           return;
         }
         case ID.boundSheet: {
@@ -165,8 +182,9 @@ export async function readBook(
             const lbl = lblOf(b, texts);
             if (lbl === null) broken = true;
             else {
+              if (lbl.rough) rough++;
               taken.keep(lbl.name);
-              taken.hold(lbl.tokens.length + lbl.extra.length);
+              taken.hold(KEPT + lbl.tokens.length + lbl.extra.length);
               names.push(lbl);
             }
             return lbl === null || taken.refusal !== null ? false : undefined;
@@ -203,9 +221,21 @@ export async function readBook(
   const starts = [...new Set(listed.map((s) => s.from)), stream.size].sort((a, b) => a - b);
   const sheets = listed.map((s): XlsSheet => {
     const next = starts.find((at) => at > s.from) ?? stream.size;
-    return { ...s, part: `${part}/${s.name}`, bytes: Math.max(0, next - s.from) };
+    const sole = listed.every((other) => other === s || other.from !== s.from);
+    return { ...s, part: `${part}/${s.name}`, bytes: sole ? Math.max(0, next - s.from) : 0 };
   });
-  const known = new Map<number, boolean>();
+  const known = new Map<number, boolean | null>();
+  // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+  const dated = (style: number): boolean | null => {
+    // A workbook that states no style has the one every workbook begins with, which is plain.
+    const id = styles.length === 0 && style === 0 ? 0 : (styles[style] ?? null);
+    if (id === null) return null;
+    if (id === 0) return false;
+    const code = formats.get(id);
+    // A file may state again what the built-in formats are, for its own country.
+    if (code === undefined) return id < OWN_FORMATS ? BUILTIN_DATE_FORMATS.has(id) : null;
+    return code === null ? null : formatKind(code) === "date";
+  };
   return {
     part,
     stream,
@@ -217,14 +247,11 @@ export async function readBook(
     links: linked(),
     names,
     cut: walked.cut || stringsCut,
-    rough,
+    rough: rough + linked().outside.rough,
     dateStyle(style) {
       let date = known.get(style);
       if (date === undefined) {
-        const id = styles[style] ?? 0;
-        const code = formats.get(id);
-        // A file may state again what the built-in formats are, for its own country.
-        date = id !== 0 && (code === undefined ? BUILTIN_DATE_FORMATS.has(id) : formatKind(code) === "date");
+        date = dated(style);
         known.set(style, date);
       }
       return date;
@@ -249,6 +276,7 @@ function lblOf(b: Uint8Array, texts: Texts): Lbl | null {
     sheet: u16(b, 8),
     tokens: b.slice(told.end, end),
     extra: b.slice(end),
+    rough: told.text === null,
   };
 }
 

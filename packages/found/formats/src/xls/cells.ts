@@ -4,12 +4,13 @@
 
 import type { DocumentRefusal } from "../../contract.ts";
 import { columnLetters } from "../address.ts";
+import { roomOf, Taken } from "../rows/held.ts";
 import type { HiddenRun, WalkedCell } from "../sheet.ts";
 import { serialToIso } from "../xlsx.ts";
-import { type Book, GRID_COLUMNS, gridRows, malformed, type XlsSheet } from "./book.ts";
+import { type Book, GRID_COLUMNS, gridRows, malformed, recordsOf, type XlsSheet } from "./book.ts";
 import { type At, errorText, numeral, rangeName, type Scope, spell } from "./formula.ts";
 import { Links } from "./links.ts";
-import { f64, ID, KIND, Records, u16, u32, walkSubstream } from "./records.ts";
+import { f64, ID, KEPT, KIND, type Records, u16, u32, walkSubstream } from "./records.ts";
 import { textOver } from "./strings.ts";
 
 /** What a cell holds before its style is asked: a number; a shared string by its number; a text; a boolean or an error
@@ -43,25 +44,29 @@ export type Survey = {
   /** The rows to be read together, each a first and a last, where the cells are not in order. */
   readonly parts: readonly (readonly [number, number])[];
   readonly cut: boolean;
-  /** How many cells stand off the grid. */
-  readonly misplaced: number;
+  /** How many cells stand off the grid or have a record too short to hold them, and how many records of several numbers
+   * do not hold as many as they state. */
+  readonly lost: number;
 };
 
-// The cells held at once where a sheet's are not in order.
+// The cells held at once where a sheet's are not in order, one whose record is long counted as several: as many bytes of
+// a record take the room of a cell.
 const TOGETHER = 200_000;
+const CELL_BYTES = 200;
 
-const SINGLE: ReadonlySet<number> = new Set([
-  ID.labelSst,
-  ID.number,
-  ID.rk,
-  ID.label,
-  ID.rString,
-  ID.boolErr,
-  ID.formula,
+/** The records of one cell, each with the least bytes that hold its place, its style and its value; a text's own length
+ * is told apart, since a text cut short leaves its cell known. */
+const SINGLE: ReadonlyMap<number, number> = new Map([
+  [ID.labelSst, 10],
+  [ID.number, 14],
+  [ID.rk, 10],
+  [ID.label, 6],
+  [ID.rString, 6],
+  [ID.boolErr, 8],
+  [ID.formula, 22],
 ]);
-
-const recordsOf = (book: Book, sheet: XlsSheet): Records =>
-  new Records(book.stream, sheet.from, book.stream.size, book.cipher);
+/** How many whole numbers a record of several holds, after its row and first column and before its last. */
+const numbersIn = (data: Uint8Array): number => Math.max(0, Math.floor((data.length - 6) / 6));
 
 /** Whether the kind of substream found is one that holds cells. */
 const holdsCells = (kind: number): boolean => kind === KIND.sheet || kind === KIND.macro;
@@ -76,14 +81,14 @@ export async function survey(
   const used = { row: 0, column: 0 };
   let ordered = true;
   let last = -1;
-  let misplaced = 0;
-  const met = (row: number, first: number, to: number): void => {
+  let lost = 0;
+  const met = (row: number, first: number, to: number, weight: number): void => {
     if (to < first) return;
     // Of several numbers in one record those off the grid's edge are lost, and the others stand.
     const end = row < rows.length ? Math.min(to, GRID_COLUMNS - 1) : -1;
-    misplaced += to - Math.max(first - 1, end);
+    lost += to - Math.max(first - 1, end);
     if (end < first) return;
-    rows[row] = (rows[row] ?? 0) + end - first + 1;
+    rows[row] = (rows[row] ?? 0) + weight * (end - first + 1);
     if (row >= used.row) used.row = row + 1;
     if (end >= used.column) used.column = end + 1;
     if (row * GRID_COLUMNS + first <= last) ordered = false;
@@ -94,17 +99,25 @@ export async function survey(
     ({ id, data }) => {
       const row = u16(data, 0);
       const column = u16(data, 2);
-      if (SINGLE.has(id)) met(row, column, column);
-      else if (id === ID.mulRk) met(row, column, column + Math.floor((data.length - 6) / 6) - 1);
+      const least = SINGLE.get(id);
+      if (least !== undefined) {
+        if (data.length < least) lost++;
+        else met(row, column, column, 1 + Math.floor(data.length / CELL_BYTES));
+      } else if (id === ID.mulRk) {
+        const last = column + numbersIn(data) - 1;
+        if (data.length % 6 !== 0 || u16(data, data.length - 2) !== last) lost++;
+        met(row, column, last, 1);
+      }
       return undefined;
     },
     breathe,
   );
   if (walked === null) return malformed(sheet.part);
   if (!walked.ok) return walked;
+  if (walked.head.kind === KIND.globals) return malformed(sheet.part);
   // A chart's substream keeps a copy of the figures it draws, which are no cells of the workbook's.
   if (!holdsCells(walked.head.kind))
-    return { ordered: true, used: { row: 0, column: 0 }, parts: [], cut: walked.cut, misplaced: 0 };
+    return { ordered: true, used: { row: 0, column: 0 }, parts: [], cut: walked.cut, lost: 0 };
   const parts: [number, number][] = [];
   if (!ordered)
     for (let first = 0, row = 0, count = 0; row < used.row; row++) {
@@ -114,7 +127,7 @@ export async function survey(
       first = row + 1;
       count = 0;
     }
-  return { ordered, used, parts, cut: walked.cut, misplaced };
+  return { ordered, used, parts, cut: walked.cut, lost };
 }
 
 /** What a walk of a sheet's cells is asked: to spell their formulas; to give each cell, a row at a time and in order;
@@ -144,24 +157,38 @@ export async function walkCells(
   let again = 0;
   let hidden: readonly HiddenRun[] = [];
   for (const part of surveyed.parts) {
-    const cells: Cell[] = [];
-    const walked = await onePass(book, sheet, asked, part, (cell) => cells.push(cell));
+    // By their places, so of a cell stated again and again only the last is held.
+    const cells = new Map<number, Cell>();
+    // A formula of a few bytes may be spelled as much text.
+    const held = new Taken();
+    const stop = (): boolean => held.refusal !== null || asked.stop?.() === true;
+    const walked = await onePass(book, sheet, { ...asked, stop }, part, (cell) => {
+      const at = cell.row * GRID_COLUMNS + cell.column;
+      if (cells.has(at)) again++;
+      cells.set(at, cell);
+      if (cell.formula !== null) held.hold(roomOf(cell.formula));
+    });
+    if (held.refusal !== null) return held.refusal;
     if (!walked.ok) return walked;
     hidden = walked.hidden;
-    // The sort keeps the file's order between two of one place.
-    cells.sort((a, b) => a.row - b.row || a.column - b.column);
-    for (const [i, cell] of cells.entries()) {
-      const after = cells[i + 1];
-      if (after !== undefined && after.row === cell.row && after.column === cell.column) again++;
-      else give(cell);
+    for (const at of [...cells.keys()].sort((a, b) => a - b)) {
+      const cell = cells.get(at);
+      if (cell !== undefined) give(cell);
     }
     if (asked.stop?.() === true) break;
   }
   return { ok: true, again, hidden };
 }
 
-/** A formula that several cells share, spelled for each of them. */
-type Shared = { readonly tokens: Uint8Array; readonly extra: Uint8Array };
+/** What several cells share: the kind of its record, a formula moved to each, an array's or a table's; the record's
+ * bytes; and, once a cell asks for an array's or a table's, how it is written, which is the same for all. */
+type Master = { readonly id: number; readonly data: Uint8Array; written: Written | null };
+
+const placeOf = (row: number, column: number): number => row * 0x10000 + column;
+
+/** Whether a master's range holds a cell. */
+const covers = ({ data }: Master, { row, column }: At): boolean =>
+  row >= u16(data, 0) && row <= u16(data, 2) && column >= (data[4] ?? 0) && column <= (data[5] ?? 0);
 
 /** One walk of a sheet, giving the cells of the rows asked as they come. */
 async function onePass(
@@ -175,16 +202,21 @@ async function onePass(
   const lastRow = gridRows(texts);
   const hiddenRows = new Set<number>();
   const shownRows = new Set<number>();
-  const hidden: HiddenRun[] = [];
+  const hiddenColumns = new Set<number>();
   let restHidden = false;
+  // What the walk keeps to its end: the masters, and what the sheet's own links lead to.
+  const held = new Taken();
   const own = new Links(
     texts,
     () => book.sheets.map((s) => s.name),
     () => book.names,
+    held,
   );
   const scope = (): Scope => (own.empty ? book.links : own);
-  const shared = new Map<string, Shared>();
-  const arrays = new Map<string, Written>();
+  // The masters by the cell each was met at, which is the one its cells name; and by the corner of its range, which some
+  // programs name instead, null where two ranges have one corner.
+  const masters = new Map<number, Master>();
+  const corners = new Map<number, Master | null>();
   // The last formula's cell, and the formula while its value or its shared tokens may be in the records that follow.
   let met: At | null = null;
   let open:
@@ -205,21 +237,40 @@ async function onePass(
     if (!asked.formulas) return say(formulaOf(""));
     // A cell of a shared formula or an array holds only the place of the one it is.
     if (tokens[0] !== 0x01 && tokens[0] !== 0x02) return say(formulaOf(spell(tokens, extra, at, scope())));
-    const key = `${u16(tokens, 1)} ${u16(tokens, 3)}`;
-    const master = shared.get(key);
-    say(arrays.get(key) ?? formulaOf(master === undefined ? null : spell(master.tokens, master.extra, at, scope())));
+    const named = placeOf(u16(tokens, 1), u16(tokens, 3));
+    const corner = corners.get(named);
+    const master = masters.get(named) ?? (corner != null && covers(corner, at) ? corner : undefined);
+    say(master === undefined ? formulaOf(null) : writtenOf(master, at));
   };
-  /** Keeps what several cells share under the cell its range begins at and the one it was first met at: programs name
-   * either. */
-  const keep = <T>(into: Map<string, T>, data: Uint8Array, one: T): void => {
-    into.set(`${u16(data, 0)} ${data[4] ?? 0}`, one);
-    if (met !== null) into.set(`${met.row} ${met.column}`, one);
+  const writtenOf = (master: Master, at: At): Written => {
+    const { id, data } = master;
+    if (id === ID.shrFmla) return formulaOf(spelled(data, 10, u16(data, 8), at));
+    master.written ??=
+      id === ID.table
+        ? formulaOf(data.length < 16 ? null : tableText(data), rangeOf(data))
+        : formulaOf(spelled(data, 14, u16(data, 12), { row: u16(data, 0), column: data[4] ?? 0 }), rangeOf(data));
+    return master.written;
+  };
+  /** The formula of `size` bytes of tokens at `from`, null where the record ends before they do. */
+  const spelled = (data: Uint8Array, from: number, size: number, at: At): string | null => {
+    const end = from + size;
+    return end > data.length ? null : spell(data.subarray(from, end), data.subarray(end), at, scope());
+  };
+  const keep = (id: number, data: Uint8Array): undefined | false => {
+    const master: Master = { id, data: data.slice(), written: null };
+    const corner = placeOf(u16(data, 0), data[4] ?? 0);
+    corners.set(corner, corners.has(corner) ? null : master);
+    if (met !== null) masters.set(placeOf(met.row, met.column), master);
+    held.hold(KEPT + data.length);
+    return held.refusal === null ? undefined : false;
   };
 
   const walked = await walkSubstream(
     recordsOf(book, sheet),
     (r) => {
       const { id, data } = r;
+      // What goes on after a record not read is not read either, and a formula's own text may still follow it.
+      if (id === ID.continue) return undefined;
       const row = u16(data, 0);
       const column = u16(data, 2);
       const style = u16(data, 4);
@@ -230,24 +281,14 @@ async function onePass(
         });
       if (id === ID.shrFmla || id === ID.array || id === ID.table) {
         if (!asked.formulas) return undefined;
-        if (id === ID.shrFmla) {
-          const end = 10 + u16(data, 8);
-          keep(shared, data, { tokens: data.slice(10, end), extra: data.slice(end) });
-          return undefined;
-        }
-        if (id === ID.table) {
-          keep(arrays, data, formulaOf(tableText(data), rangeOf(data)));
-          return undefined;
-        }
-        return r.entire().then((b) => {
-          const end = 14 + u16(b, 12);
-          const at = { row: u16(b, 0), column: b[4] ?? 0 };
-          keep(arrays, b, formulaOf(spell(b.subarray(14, end), b.subarray(end), at, scope()), rangeOf(b)));
-          return undefined;
-        });
+        return id === ID.array ? r.entire().then((b) => keep(id, b)) : keep(id, data);
       }
       settle();
-      if (asked.stop?.() === true) return false;
+      if (held.refusal !== null || asked.stop?.() === true) return false;
+      if (data.length < (SINGLE.get(id) ?? 0)) {
+        met = null;
+        return undefined;
+      }
       if (id === ID.formula) {
         met = { row, column };
         if (!inside(row, column)) return undefined;
@@ -258,7 +299,7 @@ async function onePass(
           column,
           style,
           held: valueOf(data),
-          tokens: asked.formulas ? data.slice(22, end) : NONE,
+          tokens: !asked.formulas ? NONE : end > data.length ? CUT : data.slice(22, end),
           extra: asked.formulas ? data.slice(end) : NONE,
         };
         return undefined;
@@ -274,7 +315,7 @@ async function onePass(
           add(row, column, style, { is: "number", n: packed(u32(data, 6)) });
           return undefined;
         case ID.mulRk:
-          for (let i = 0; 4 + 6 * i + 6 <= data.length - 2; i++)
+          for (let i = 0; i < numbersIn(data); i++)
             add(row, column + i, u16(data, 4 + 6 * i), { is: "number", n: packed(u32(data, 6 + 6 * i)) });
           return undefined;
         case ID.label:
@@ -294,8 +335,8 @@ async function onePass(
           restHidden = (row & 2) !== 0;
           return undefined;
         case ID.colInfo:
-          if ((u16(data, 8) & 1) !== 0 && row <= column && row < GRID_COLUMNS)
-            hidden.push({ what: "columns", first: row + 1, last: Math.min(column + 1, GRID_COLUMNS) });
+          if ((u16(data, 8) & 1) !== 0)
+            for (let at = row; at <= column && at < GRID_COLUMNS; at++) hiddenColumns.add(at);
           return undefined;
         case ID.externSheet:
           own.externSheet(data);
@@ -310,12 +351,12 @@ async function onePass(
     asked.breathe,
   );
   settle();
+  if (held.refusal !== null) return held.refusal;
   if (walked === null) return malformed(sheet.part);
   if (!walked.ok) return walked;
   // Where every row is hidden that says nothing of itself, one that says nothing is.
   if (restHidden) for (let row = 0; row < lastRow; row++) if (!shownRows.has(row)) hiddenRows.add(row);
-  hidden.push(...runsOf(hiddenRows));
-  return { ok: true, again: 0, hidden };
+  return { ok: true, again: 0, hidden: [...runsOf("columns", hiddenColumns), ...runsOf("rows", hiddenRows)] };
 
   async function stringOf(r: Records): Promise<string | null> {
     const { data } = r;
@@ -325,15 +366,17 @@ async function onePass(
 }
 
 const NONE = new Uint8Array(0);
+// Tokens that are cut short: a token no formula has.
+const CUT = Uint8Array.of(0);
 
 const rangeOf = (data: Uint8Array): string => rangeName(u16(data, 0), data[4] ?? 0, u16(data, 2), data[5] ?? 0);
 
-function runsOf(rows: ReadonlySet<number>): HiddenRun[] {
-  const runs: { what: "rows"; first: number; last: number }[] = [];
-  for (const row of [...rows].sort((a, b) => a - b)) {
+function runsOf(what: HiddenRun["what"], all: ReadonlySet<number>): HiddenRun[] {
+  const runs: { what: HiddenRun["what"]; first: number; last: number }[] = [];
+  for (const one of [...all].sort((a, b) => a - b)) {
     const last = runs.at(-1);
-    if (last !== undefined && last.last === row) last.last = row + 1;
-    else runs.push({ what: "rows", first: row + 1, last: row + 1 });
+    if (last !== undefined && last.last === one) last.last = one + 1;
+    else runs.push({ what, first: one + 1, last: one + 1 });
   }
   return runs;
 }
@@ -377,9 +420,14 @@ function valueOf(data: Uint8Array): Held {
 /** A table of what a formula gives for a row of values, a column of them or both, as a spreadsheet program shows it. */
 function tableText(data: Uint8Array): string {
   const flags = u16(data, 6);
-  const cell = (at: number): string => `${columnLetters(u16(data, at + 2) + 1)}${u16(data, at) + 1}`;
-  if ((flags & 8) !== 0) return `TABLE(${cell(8)},${cell(12)})`;
-  return (flags & 4) !== 0 ? `TABLE(${cell(8)},)` : `TABLE(,${cell(8)})`;
+  // The record says which of the cells its values are put in was deleted.
+  const cell = (at: number, deleted: number): string => {
+    const [row, column] = [u16(data, at), u16(data, at + 2)];
+    return (flags & deleted) !== 0 || column >= GRID_COLUMNS ? "#REF!" : `${columnLetters(column + 1)}${row + 1}`;
+  };
+  const first = cell(8, 0x10);
+  if ((flags & 8) !== 0) return `TABLE(${first},${cell(12, 0x20)})`;
+  return (flags & 4) !== 0 ? `TABLE(${first},)` : `TABLE(,${first})`;
 }
 
 /** A cell as every spreadsheet reader gives one. */
@@ -399,8 +447,13 @@ function cellOf({ row, column, style, held, formula, unspelled, array }: Cell, b
     case "number": {
       if (!Number.isFinite(held.n)) return { ...base, text: null, undetermined: "cell-type-unknown" };
       const stored = numeral(held.n);
-      const date = book.dateStyle(style) ? serialToIso(stored, book.date1904) : null;
-      return date === null ? { ...base, text: stored } : { ...base, text: date, kind: "date", stored };
+      const dated = book.dateStyle(style);
+      const date = dated === false ? null : serialToIso(stored, book.date1904);
+      if (date === null) return { ...base, text: stored };
+      // Of a number that may be a date's and whose format is lost, neither reading is known.
+      return dated === null
+        ? { ...base, text: null, undetermined: "cell-type-unknown" }
+        : { ...base, text: date, kind: "date", stored };
     }
     case "shared": {
       const text = book.shared?.at(held.n);

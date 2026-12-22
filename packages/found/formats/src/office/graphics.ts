@@ -156,13 +156,30 @@ function table(series: readonly Series[], into: string[], gathered: Gathered): v
   const heads = [...by.map(() => ""), ...series.flatMap((s) => s.of.map((_, k) => (k === 0 ? s.name : "")))];
   // A series that keeps no figures has a name all the same.
   for (const s of series) if (s.of.length === 0 && s.name !== "") into.push(s.name);
-  const rows = [...new Set(columns.flatMap((c) => [...c.keys()]))].sort((a, b) => a - b);
-  for (const row of [null, ...rows]) {
-    // Counted before it is made: a few values may name as many rows and columns.
+  // By the cells that hold something: a few values may name as many rows as columns.
+  const rows = new Map<number, [column: number, value: string][]>();
+  for (const [k, column] of columns.entries())
+    for (const [at, value] of column) {
+      const row = rows.get(at);
+      if (row === undefined) rows.set(at, [[k, value]]);
+      else row.push([k, value]);
+    }
+  const add = (cells: Iterable<readonly [column: number, value: string]>): void => {
+    let line = "";
+    let at = 0;
+    for (const [k, value] of cells) {
+      line += "\t".repeat(k - at) + value;
+      at = k;
+    }
+    if (isVisible(line)) into.push(line.trimEnd());
+  };
+  gathered.text(columns.length);
+  add(heads.entries());
+  for (const at of [...rows.keys()].sort((a, b) => a - b)) {
+    // Counted before it is made.
     gathered.text(columns.length);
     if (gathered.refusal !== null) return;
-    const line = columns.map((c, k) => (row === null ? heads[k] : c.get(row)) ?? "").join("\t");
-    if (isVisible(line)) into.push(line.trimEnd());
+    add(rows.get(at) ?? []);
   }
 }
 

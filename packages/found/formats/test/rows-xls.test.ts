@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { deflateSync } from "node:zlib";
+import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { cat, losable, noise, served } from "./support/files.ts";
-import { ole } from "./support/ole.ts";
+import { ole, patched } from "./support/ole.ts";
 import { cellAt, linesOf, opened, placed, rangeAt, structureOf, told, unreadOf, whole } from "./support/rows.ts";
 import * as X from "./support/xls.ts";
 import { enc } from "./support/zip.ts";
@@ -19,19 +20,28 @@ const words = async (bytes: Uint8Array) => told(await whole(bytes, "xls"));
 
 const art = (kind: number, type: number, size: number, ...data: readonly Uint8Array[]): Uint8Array =>
   cat(u16(kind, type), u32(size), ...data);
+/** A shape's properties: a plain one, one of `fill` bytes, its name, and what is said of it. */
+const about = (said: string, fill = 0): Uint8Array => {
+  const name = wide("Shape\0");
+  const text = wide(`${said}\0`);
+  const listed = cat(
+    ...[u16(0x7f), u32(1), u16(0xc186), u32(fill), u16(0xc380), u32(name.length), u16(0xc381), u32(text.length)],
+  );
+  return art(0x43, 0xf00b, listed.length + fill + name.length + text.length, listed, noise(fill), name, text);
+};
+const object = (id: number, type: number): Uint8Array =>
+  rec(0x005d, u16(0x15, 0x12, type, id), new Uint8Array(14), u32(0));
+/** A drawing in records of at most `size` bytes. */
+const cut = (drawing: Uint8Array, size: number): Uint8Array[] =>
+  Array.from({ length: Math.ceil(drawing.length / size) }, (_, i) =>
+    rec(i === 0 ? 0x00ec : 0x003c, drawing.subarray(i * size, (i + 1) * size)),
+  );
 /** A shape of the drawing, up to where its object's own record comes, and that record. */
 const shape = (id: number, type: number, row: number, column: number, said = ""): Uint8Array[] => {
   const anchor = art(0, 0xf010, 18, u16(0, column, 0, row, 0, column + 1, 0, row + 1, 0));
-  const name = wide("Shape\0");
-  const about = wide(`${said}\0`);
-  // A shape's properties: a plain one, its name, and what is said of it.
-  const properties = cat(u16(0x7f), u32(1), u16(0xc380), u32(name.length), u16(0xc381), u32(about.length), name, about);
-  const described = said === "" ? [] : [art(0x33, 0xf00b, properties.length, properties)];
+  const described = said === "" ? [] : [about(said)];
   const inner = cat(art(2, 0xf00a, 8, u32(id, 0)), ...described, anchor, art(0, 0xf011, 0));
-  return [
-    rec(0x00ec, art(0xf, 0xf004, inner.length + 8), inner),
-    rec(0x005d, u16(0x15, 0x12, type, id), new Uint8Array(14), u32(0)),
-  ];
+  return [rec(0x00ec, art(0xf, 0xf004, inner.length + 8), inner), object(id, type)];
 };
 /** The words of the shape before it, divided between records at `cut`. */
 const worded = (text: string, cut = text.length): Uint8Array[] => [
@@ -67,7 +77,7 @@ test("a workbook gives each sheet's rows, then its notes, text boxes, headers an
           ...worded("   "),
           // What is left of a drawing after an object's words, in a record that goes on.
           rec(0x003c, art(0xf, 0xf004, 26), art(0, 0xf010, 18, u16(0, 0, 0, 0, 0, 1, 0, 1, 0))),
-          rec(0x005d, u16(0x15, 0x12, BOX, 4), new Uint8Array(14), u32(0)),
+          object(4, BOX),
           ...worded("Last"),
           note(2, 1, 1, "Bo"),
           rec(0x089c, new Uint8Array(28), u16(0, 0, 0, 5, 0), long("First")),
@@ -199,7 +209,14 @@ test("what of a workbook is not read is stated, and the rest is read", async () 
   const bytes = X.xls(
     {
       sheets: [
-        { name: "A", records: [num(0, 0, 1), num(0, 0, 2), num(1, 300, 3), str(2, 0, 7)] },
+        {
+          name: "A",
+          // One stated twice, one off the grid, one too short for its value, and three numbers of which one is there.
+          records: [
+            ...[num(0, 0, 1), num(0, 0, 2), num(1, 300, 3), str(2, 0, 7), rec(0x027e, u16(3, 0, 0))],
+            rec(0x00bd, u16(4, 0), u16(0), u32(6), u16(2)),
+          ],
+        },
         { name: "Cut", records: [num(0, 0, 4)], open: true },
       ],
       after: [rec(0x01ae, u16(1), long("\u0001x.xls"), long("S")), rec(0x005a, [0, 0], u16(0))],
@@ -210,7 +227,7 @@ test("what of a workbook is not read is stated, and the rest is read", async () 
   const read = await whole(bytes, "xls");
   assert.deepEqual(told(read), [
     // Of a cell stated twice the later is the cell.
-    ["sheet-rows", "A!A1:A3", "2"],
+    ["sheet-rows", "A!A1:A5", "2\n1"],
     ["sheet-rows", "Cut!A1:A1", "4"],
   ]);
   const by = (part: string): readonly C.Unread[] => read.unread.filter((u) => u.part === part);
@@ -226,10 +243,129 @@ test("what of a workbook is not read is stated, and the rest is read", async () 
         detail: "shared-string-absent",
         count: 1,
       }),
-      unreadOf("part-malformed", { part: "Workbook/A", count: 2 }),
+      unreadOf("part-malformed", { part: "Workbook/A", count: 4 }),
     ],
   );
   assert.deepEqual(by("Workbook/Cut"), [unreadOf("markup-unterminated", { part: "Workbook/Cut" })]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("words of a drawing, a chart or a note that cannot be read or told apart are stated, and none is lost", async () => {
+  const read = async (records: readonly Uint8Array[]) => {
+    const bytes = X.xls({ sheets: [{ name: "S", records: [num(0, 0, 1), ...records] }] });
+    const one = await whole(bytes, "xls");
+    const structure = await structureOf(bytes, "xls");
+    assert.deepEqual(structure.unread, one.unread);
+    return { units: told(one).slice(1), unread: one.unread, structure };
+  };
+  const broken = (count: number) => [unreadOf("part-malformed", { part: "Workbook/S", count })];
+
+  // What is said of a shape is found whatever stands before it, and however it is cut.
+  const filled = await read([
+    ...cut(about("A map", 300_000), 8000),
+    object(1, 8),
+    ...cut(about("A plan"), 1),
+    object(2, 8),
+  ]);
+  assert.deepEqual(filled.units, [
+    ["picture-text", "S picture", "A map"],
+    ["picture-text", "S picture #2", "A plan"],
+  ]);
+  assert.deepEqual(filled.unread, []);
+  assert.deepEqual((await read([rec(0x00ec, about("A map").subarray(0, 20)), object(1, 8)])).unread, broken(1));
+  const words = art(0x13, 0xf00b, 300_006, cat(u16(0xc381), u32(300_000)), new Uint8Array(300_000).fill(65));
+  const long = await read([...cut(words, 8000), object(1, 8)]);
+  assert.deepEqual([long.units, long.unread], [[], broken(1)]);
+  // What goes on after a record that is none of the drawing's.
+  assert.deepEqual((await read([rec(0x0850, u16(1)), rec(0x003c, u16(0, 0xf00b, 99, 0))])).unread, []);
+
+  // A chart's text box, title and figures cut short, beside a title that is whole.
+  const chart = (...records: readonly Uint8Array[]) => cat(X.bof(0x20), rec(0x1002), ...records, X.EOF);
+  const box = [rec(0x01b6, u16(0, 0, 0, 0, 0, 9, 16, 0, 0)), rec(0x003c, X.chars("Tree"))];
+  const drawn = await read([
+    chart(
+      ...box,
+      rec(0x100d, u16(0), [9], X.chars("Tree")),
+      rec(0x100d, u16(0), X.short("Elms")),
+      ...[rec(0x1065, u16(1)), rec(0x0203, u16(0, 0, 0)), rec(0x0205, u16(0, 0, 0)), rec(0x0204, u16(0, 0, 0, 9))],
+    ),
+  ]);
+  assert.deepEqual(drawn.units, [["graphic-text", "S chart", "Elms"]]);
+  assert.deepEqual(drawn.unread, broken(5));
+
+  // Two objects of one number: each text is given, and the notes that name it are said to have none that is known.
+  const notes = await read([
+    ...[...shape(1, NOTE, 0, 0), ...worded("first"), ...shape(1, NOTE, 1, 0), ...worded("second")],
+    ...[note(0, 0, 1, "Bo"), note(1, 0, 1, "Bo")],
+  ]);
+  assert.deepEqual(notes.units, [
+    ["cell-note", "S note", "first"],
+    ["cell-note", "S note #2", "second"],
+  ]);
+  assert.deepEqual(notes.unread, broken(2));
+});
+
+test("a chart of more words than may be kept, and a table whose name cannot be read, are stated", async () => {
+  const { retained_objects: bound } = readBounds.office;
+  const chart = cat(X.bof(0x20), rec(0x1065, u16(1)), X.repeated(num(0, 0, 1), bound.standard + 1), X.EOF);
+  const table = rec(0x0872, cat(u16(0x0872, 0, 0, 9, 0, 1), u16(5), new Uint8Array(20)));
+  const bytes = X.xls({ sheets: [{ name: "S", records: [num(0, 0, 1), chart, table] }] });
+  const read = await whole(bytes, "xls");
+  const over = unreadOf("part-unreadable", { part: "Workbook/S", detail: "over-limit", count: 1 });
+  assert.deepEqual(read.unread, [over]);
+  assert.equal(read.units.length, 1);
+  const { unread } = await structureOf(bytes, "xls");
+  assert.deepEqual(unread, [over, unreadOf("part-not-opened", { part: "Workbook/S", count: 1 })]);
+});
+
+test("a directory known in part, and names that cannot be read whole, are stated as the workbook opens", async () => {
+  const file = ole({ Workbook: X.stream({ sheets: [{ name: "S", records: [num(0, 0, 1)] }] }), Other: u16(1) });
+  const partial = await whole(patched(file.bytes, [file.entryAt("Workbook") + 0x48, 900]), "xls");
+  assert.deepEqual(partial.unread, [unreadOf("part-malformed", { part: "directory" })]);
+  assert.equal(partial.units.length, 1);
+  const name = rec(0x0018, u16(0), [0, 2], u16(3, 0, 0), u32(0), X.latin("n\xcf"), [0x1e], u16(1));
+  const lost = rec(0x0017, [9, 1, 1], X.latin("D"));
+  const old = X.xls({
+    biff5: true,
+    before: [rec(0x0042, u16(850))],
+    sheets: [{ name: "S\xcf", records: [num(0, 0, 1), rec(0x0017, [4, 1, 1], X.latin("Dx\xcf"))] }],
+    after: [name, lost],
+  });
+  assert.deepEqual((await whole(old, "xls")).unread, [
+    unreadOf("part-partly-decoded", { part: "Book", count: 2 }),
+    unreadOf("part-malformed", { part: "Book", count: 1 }),
+    unreadOf("part-partly-decoded", { part: "Book/S\uFFFD", count: 1 }),
+  ]);
+});
+
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+test("sheets said to begin at one place are not read, and one without its end ends where the next begins", async () => {
+  const sheets = [
+    { name: "A", records: [num(0, 0, 1)] },
+    { name: "B", records: [num(0, 0, 2)] },
+    { name: "C", records: [num(0, 0, 3)] },
+  ];
+  const shared = await whole(X.xls(X.sharing(X.stream({ sheets }), 2)), "xls");
+  assert.deepEqual(told(shared), [["sheet-rows", "A!A1:A1", "1"]]);
+  assert.deepEqual(
+    shared.unread,
+    ["B", "C"].map((s) => unreadOf("part-malformed", { part: `Workbook/${s}` })),
+  );
+  const boxed = [...shape(1, BOX, 0, 0), ...worded("box of B")];
+  const open = await whole(
+    X.xls({
+      sheets: [
+        { name: "A", records: [num(0, 0, 1)], open: true },
+        { name: "B", records: boxed },
+      ],
+    }),
+    "xls",
+  );
+  assert.deepEqual(told(open), [
+    ["sheet-rows", "A!A1:A1", "1"],
+    ["text-box", "B text box", "box of B"],
+  ]);
+  assert.deepEqual(open.unread, [unreadOf("markup-unterminated", { part: "Workbook/A" })]);
 });
 
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
@@ -286,7 +422,7 @@ test("each hyperlink is in its partition from its own cells, and names and table
   );
   const name = (text: string, tokens: Uint8Array): Uint8Array =>
     rec(0x0018, u16(0), [0, text.length], u16(tokens.length, 0, 0), u32(0), X.chars(text), tokens);
-  const bytes = X.xls({
+  const given = (...more: readonly Uint8Array[]): X.BookGiven => ({
     sheets: [
       {
         name: "A",
@@ -300,7 +436,7 @@ test("each hyperlink is in its partition from its own cells, and names and table
           hlink([7, 7, 0, 0], 0x08, counted("nowhere")),
           hlink([8, 8, 0, 0], 0x101, counted("mailto:a@example.org")),
           hlink([9, 9, 0, 0], 0x00),
-          rec(0x01b8, u16(0, 0)),
+          ...more,
         ],
       },
       { name: "B b", records: [rec(0x0872, table)] },
@@ -312,6 +448,7 @@ test("each hyperlink is in its partition from its own cells, and names and table
       name("sum", cat([0x1e], u16(4))),
     ],
   });
+  const bytes = X.xls(given(rec(0x01b8, u16(0, 0))));
   const { links, named, unread } = await structureOf(bytes, "xls");
   const from = cellAt;
   assert.deepEqual(links, [
@@ -330,7 +467,14 @@ test("each hyperlink is in its partition from its own cells, and names and table
     { name: "Costs", place: rangeAt("B b", "A2:B5") },
   ]);
   assert.deepEqual(unread, [unreadOf("part-malformed", { part: "Workbook/A", count: 1 })]);
-  const envelope = await C.readWorkbook(bytes);
+  // The envelope has no place to say that a link is missing from it.
+  assert.deepEqual(await C.readWorkbook(bytes), {
+    ok: false,
+    code: "part-malformed",
+    part: "Workbook/A",
+    detail: null,
+  });
+  const envelope = await C.readWorkbook(X.xls(given()));
   assert.ok(envelope.ok);
   assert.deepEqual(
     envelope.externalLinks.map((l) => [l.part, l.type, l.target]),
@@ -427,33 +571,35 @@ test("pictures and embedded files are known by their hash, a metafile by what it
 
 test("of a workbook of Excel 5 or 95 the notes are read, and the shapes that may hold words are stated", async () => {
   const long1 = "First part, ";
-  const read = await whole(
-    X.xls({
-      biff5: true,
-      before: [rec(0x0042, u16(1252))],
-      sheets: [
-        {
-          name: "S",
-          records: [
-            rec(0x0014, X.short5("&CCaf\xe9")),
-            num(16_383, 0, 1),
-            rec(0x001c, u16(0, 1, 23), X.latin(long1)),
-            rec(0x001c, u16(0xffff, 0, 11), X.latin("second part")),
-            rec(0x005d, u32(1), u16(6, 1), new Uint8Array(40)),
-            rec(0x005d, u32(1), u16(8, 2), new Uint8Array(40)),
-            rec(0x007f, u16(9, 1), u32(5), [1, 2, 3, 4, 5]),
-          ],
-        },
-      ],
-    }),
-    "xls",
-  );
+  const picture = noise(9000);
+  const records = [
+    rec(0x0014, X.short5("&CCaf\xe9")),
+    num(16_383, 0, 1),
+    rec(0x001c, u16(0, 1, 23), X.latin(long1)),
+    rec(0x001c, u16(0xffff, 0, 11), X.latin("second part")),
+    rec(0x005d, u32(1), u16(6, 1), new Uint8Array(40)),
+    rec(0x005d, u32(1), u16(8, 2), new Uint8Array(40)),
+    rec(0x0017, [10, 1, 1], X.latin("D[b.xls]Z")),
+  ];
+  const image = [rec(0x007f, u16(9, 1), u32(9000), picture.subarray(0, 2000)), rec(0x003c, picture.subarray(2000))];
+  const book = (...more: readonly Uint8Array[]): Uint8Array =>
+    X.xls({ biff5: true, before: [rec(0x0042, u16(1252))], sheets: [{ name: "S", records: [...records, ...more] }] });
+  const read = await whole(book(...image), "xls");
   assert.deepEqual(told(read), [
     ["sheet-rows", "S!A1:A16384", "1"],
     ["cell-note", "S!B1", "First part, second part"],
     ["header", "S header", "Café"],
   ]);
   assert.deepEqual(read.unread, [unreadOf("part-not-opened", { part: "Book/S", count: 1 })]);
+  const { images, active } = await structureOf(book(...image), "xls");
+  assert.deepEqual(
+    images?.map((i) => [i.part, i.mime]),
+    [[sha(picture), "image/bmp"]],
+  );
+  const link = { part: "Book/S", type: "SupBook", target: "D:\\b.xls" };
+  assert.deepEqual(active, [{ kind: "external", link }]);
+  const lost = await structureOf(book(image[0] ?? X.EOF), "xls");
+  assert.deepEqual(lost.imagesWhy, { code: "media-part-unreadable", name: "Book", cause: "member-truncated" });
 });
 
 // ---- detection and refusals ----

@@ -13,9 +13,8 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentRefusal } from "../../contract.ts";
 import { unpacker } from "../platform.ts";
 import { IMAGE_TYPES } from "../registry.ts";
-import type { OldPicture } from "./beside.ts";
 import type { Book } from "./book.ts";
-import { Drawing } from "./drawing.ts";
+import { Drawing, type PictureTaker } from "./drawing.ts";
 import { ID, Records, walkSubstream } from "./records.ts";
 
 /** Gathers a workbook's pictures, each once. */
@@ -34,10 +33,16 @@ export class Pictures {
     });
   }
 
-  readonly old = async ({ extension, bytes }: OldPicture): Promise<void> => {
+  /** Takes a picture a sheet's own record holds, as its bytes pass. */
+  readonly old = (extension: string): PictureTaker => {
     const hasher = sha256Hasher();
-    await hasher.update(bytes);
-    this.add(await hasher.finish(), extension);
+    return {
+      bytes: (b) => hasher.update(b),
+      end: async (whole) => {
+        if (whole) this.add(await hasher.finish(), extension);
+        else this.lost ??= "member-truncated";
+      },
+    };
   };
 
   /** Reads those the workbook keeps together. A metafile is packed in the file, and is known by what it is unpacked. */

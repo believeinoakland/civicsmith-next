@@ -1,5 +1,7 @@
 // An XLS for analysis: a sheet's cells, and the workbook's formulas, constants, hidden parts, names, macros and links.
-// Nothing here is read in part: a sheet with a record out of its form refuses the reading.
+// Neither answer has a place to say that something is missing from it, but for a cell's own text. So what `openDocument`
+// states as unread refuses here: a cell, a link or a stream that is lost, and a name that cannot be read. A note, a
+// drawing or a chart is no part of either answer and is not looked at.
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
@@ -20,11 +22,12 @@ import { overLimit } from "../package.ts";
 import { isOtherFormat } from "../registry.ts";
 import { Taken } from "../rows/held.ts";
 import type { WalkedCell } from "../sheet.ts";
-import { besideOf } from "./beside.ts";
+import { linksOf } from "./beside.ts";
 import { type Book, definedNames, malformed, type XlsSheet } from "./book.ts";
 import { type CellsAsked, type CellsWalked, survey, walkCells } from "./cells.ts";
 import { bookOf, codeOf, objectsOf } from "./file.ts";
 import { outsideOf } from "./hyperlink.ts";
+import type { Outside } from "./links.ts";
 
 /** Whether bytes are a compound file's, by how they begin. */
 export const isCompound = (bytes: Uint8Array): boolean => carries(bytes, OLE_SIGNATURE);
@@ -45,7 +48,10 @@ async function open(
     return { ok: false, code: "not-a-spreadsheet", detail: isOtherFormat(name) ? name : "legacy-office" };
   const book = await bookOf(ole);
   if (!("sheets" in book)) return inHand(book);
-  return book.cut ? malformed(book.part) : { ok: true, ole, book };
+  if (book.cut) return malformed(book.part);
+  // A stream missing from a damaged directory may be the workbook's later form, or its code.
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  return ole.partial ? malformed("directory") : { ok: true, ole, book };
 }
 
 /** A refusal of bytes in hand, which no source can fail to give. */
@@ -53,6 +59,12 @@ function inHand(refusal: { readonly code: string }): PartRefused | OverLimit {
   const known = refusal as PartRefused | OverLimit;
   if (known.code === "over-limit" || "part" in known) return known;
   throw new Error(`a file in hand refused as ${refusal.code}`);
+}
+
+/** The refusal of a part whose links, or the names in it, could not all be read, or null. */
+function linksRefused(links: Outside, rough: number, part: string): PartRefused | null {
+  if (links.lost > 0) return malformed(part);
+  return rough > 0 ? { ok: false, code: "part-undecodable", part, detail: null } : null;
 }
 
 /** Walks a sheet whose every cell must be told. */
@@ -63,7 +75,7 @@ async function walkWhole(
 ): Promise<CellsWalked | PartRefused | OverLimit> {
   const surveyed = await survey(book, sheet);
   if (!("parts" in surveyed)) return inHand(surveyed);
-  if (surveyed.cut || surveyed.misplaced > 0) return malformed(sheet.part);
+  if (surveyed.cut || surveyed.lost > 0) return malformed(sheet.part);
   const walked = await walkCells(book, sheet, surveyed, asked);
   if (!walked.ok) return inHand(walked);
   return walked.again > 0 ? malformed(sheet.part) : walked;
@@ -94,14 +106,16 @@ export async function readXlsWorkbook(bytes: Uint8Array): Promise<WorkbookRead |
   const opened = await open(bytes);
   if (!opened.ok) return opened;
   const { ole, book } = opened;
+  const refusal = linksRefused(book.links.outside, book.rough, book.part);
+  if (refusal !== null) return refusal;
   const sheets = book.sheets.filter((s) => s.kind !== "module");
   const cells = new Cells();
   const hidden: HiddenPart[] = [];
-  const externalLinks: ExternalLink[] = book.links.outside.targets.map((target) => ({
-    part: book.part,
-    type: "SupBook",
-    target,
-  }));
+  const externalLinks: ExternalLink[] = [];
+  const reach = (targets: readonly string[], part: string): void => {
+    for (const target of targets) externalLinks.push({ part, type: "SupBook", target });
+  };
+  reach(book.links.outside.targets, book.part);
   // A few bytes that name a shared formula, a sheet or a file may stand for much text.
   const taken = new Taken();
   for (const sheet of sheets) {
@@ -118,9 +132,13 @@ export async function readXlsWorkbook(bytes: Uint8Array): Promise<WorkbookRead |
     if (over !== null) return over;
     if (!walked.ok) return walked;
     for (const run of walked.hidden) hidden.push({ sheet: sheet.name, ...run });
-    const beside = await besideOf(book, sheet, new Taken());
-    if (!("links" in beside)) return inHand(beside);
-    for (const link of beside.links) {
+    const linked = await linksOf(book, sheet, new Taken());
+    if (!("links" in linked)) return inHand(linked);
+    const { outside } = linked;
+    const lost = linked.linksLost > 0 ? malformed(sheet.part) : linksRefused(outside, outside.rough, sheet.part);
+    if (lost !== null) return lost;
+    reach(outside.targets, sheet.part);
+    for (const link of linked.links) {
       const target = outsideOf(link);
       if (target !== null) externalLinks.push({ part: sheet.part, type: "HLink", target });
     }

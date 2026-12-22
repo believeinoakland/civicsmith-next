@@ -139,3 +139,24 @@ export const styles = (codes: Readonly<Record<number, string>>, formats: readonl
   ...Object.entries(codes).map(([id, code]) => rec(0x041e, u16(Number(id)), long(code))),
   ...formats.map((id) => rec(0x00e0, u16(0, id), new Uint8Array(16))),
 ];
+
+/** The stream with every sheet of its list but the first `from` said to begin where the one before it does. */
+export function sharing(given: Uint8Array, from: number): Uint8Array {
+  const out = given.slice();
+  const v = new DataView(out.buffer);
+  let last = 0;
+  for (let at = 0, n = 0; v.getUint16(at, true) !== 0x000a; at += 4 + v.getUint16(at + 2, true)) {
+    if (v.getUint16(at, true) !== 0x0085) continue;
+    if (n++ >= from) v.setUint32(at + 4, last, true);
+    last = v.getUint32(at + 4, true);
+  }
+  return out;
+}
+
+/** Records again and again, `times` over. */
+export function repeated(records: Uint8Array, times: number): Uint8Array {
+  const out = new Uint8Array(records.length * times);
+  out.set(records);
+  for (let filled = records.length; filled < out.length; filled *= 2) out.copyWithin(filled, 0, filled);
+  return out;
+}

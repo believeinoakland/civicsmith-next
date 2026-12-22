@@ -1,6 +1,7 @@
 // A workbook stream as its records (MS-XLS 2.1.4): each an id, a length and its bytes, one too long for a record going
 // on in CONTINUE records. The stream is read a window at a time, so a sheet of any length is walked without being held.
 
+import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentRefusal } from "../../contract.ts";
 import { sourceUnreadable } from "../source.ts";
 import type { Cipher } from "./cipher.ts";
@@ -70,6 +71,10 @@ export const ID = {
   siIndex: 0x1065,
 } as const;
 
+/** What a thing kept of a record costs in memory beside the bytes it is kept from: its object, and its own array. */
+export const KEPT = 256;
+
+const { piece_chars: IN_HAND } = readBounds.office;
 const WINDOW = 1 << 18;
 const EMPTY = new Uint8Array(0);
 
@@ -146,10 +151,18 @@ export class Records {
     return this.data;
   }
 
-  /** The record's bytes with those of every CONTINUE record after it. */
+  /** The record's bytes with those of every CONTINUE record after it. One of more than may be in hand ends the walk with
+   * that refusal: none read so is ever long, and what may be is read as it comes, by `continued`. */
   async entire(): Promise<Uint8Array> {
     const parts = [this.data];
-    for (let part = await this.continued(); part !== null; part = await this.continued()) parts.push(part);
+    let size = this.data.length;
+    for (let part = await this.continued(); part !== null; part = await this.continued()) {
+      parts.push(part);
+      size += part.length;
+      if (size <= IN_HAND.standard) continue;
+      this.lost = { ok: false, code: "over-limit", key: IN_HAND.key, limit: IN_HAND.standard, size };
+      break;
+    }
     return parts.length === 1 ? this.data : joined(parts);
   }
 }

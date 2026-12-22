@@ -2,10 +2,11 @@
 // cell as such: its titles and labels, the names of its series, and the categories and figures it keeps of them.
 
 import { type Column, chartWords, type Series } from "../office/graphics.ts";
-import { Gathered } from "../office/parts.ts";
+import type { Gathered } from "../office/parts.ts";
+import { Taken } from "../rows/held.ts";
 import { isVisible } from "../units.ts";
 import { errorText, numeral } from "./formula.ts";
-import { f64, ID, type Records, u16 } from "./records.ts";
+import { f64, ID, KEPT, type Records, u16 } from "./records.ts";
 import { roughly, type Texts } from "./strings.ts";
 
 // What the figures that follow a mark are of their series: its values, its categories, or its bubbles' sizes.
@@ -17,8 +18,10 @@ const NAME = 0;
 
 /** Gathers one chart's words from its records. */
 export class Chart {
+  /** Records of its words or figures that could not be read. */
+  broken = 0;
   private readonly texts: Texts;
-  private readonly gathered = new Gathered();
+  private readonly gathered = new Taken();
   private readonly titles: string[] = [];
   private readonly names: string[] = [];
   private readonly columns = new Map<number, Map<number, Column>>();
@@ -51,7 +54,10 @@ export class Chart {
         return;
       case ID.seriesText: {
         const told = this.texts.short(data, 2);
-        if (told === null) return;
+        if (told === null) {
+          this.broken++;
+          return;
+        }
         const text = roughly(told).trim();
         if (this.depth === 0) this.says(text);
         else if (this.link === NAME && this.names.at(-1) === "") {
@@ -64,14 +70,17 @@ export class Chart {
         this.what = u16(data, 0);
         return;
       case ID.number:
-        this.keeps(data, numeral(f64(data, 6)));
+        if (Number.isFinite(f64(data, 6))) this.keeps(data, numeral(f64(data, 6)));
+        else this.broken++;
         return;
       case ID.boolErr:
-        this.keeps(data, data[7] !== 0 ? (errorText(data[6] ?? 0) ?? "") : data[6] === 0 ? "FALSE" : "TRUE");
+        if (data.length < 8) this.broken++;
+        else this.keeps(data, data[7] !== 0 ? (errorText(data[6] ?? 0) ?? "") : data[6] === 0 ? "FALSE" : "TRUE");
         return;
       case ID.label: {
         const told = this.texts.long(data, 6);
-        if (told !== null) this.keeps(data, roughly(told).trim());
+        if (told === null) this.broken++;
+        else this.keeps(data, roughly(told).trim());
         return;
       }
     }
@@ -89,18 +98,23 @@ export class Chart {
     if (!isVisible(value) || this.gathered.refusal !== null) return;
     const [point, series] = [u16(data, 0), u16(data, 2)];
     const of = this.columns.get(this.what) ?? new Map<number, Column>();
-    const column = of.get(series) ?? new Map<number, string>();
+    let column = of.get(series);
+    if (column === undefined) {
+      column = new Map<number, string>();
+      this.gathered.hold(KEPT);
+    }
     this.columns.set(this.what, of.set(series, column.set(point, value)));
   }
 
-  /** The words, a line each, empty for a chart that shows none; null where they are more than may be kept. */
-  get all(): string | null {
+  /** The words, a line each, empty for a chart that shows none; null where they are more than may be kept, or than
+   * `together`, which counts those of every chart of a sheet, has left: a few figures may stand for a table of any size. */
+  words(together: Gathered): string | null {
     const columnsOf = (series: number, ...whats: readonly number[]): Column[] =>
       whats.flatMap((what) => this.columns.get(what)?.get(series) ?? []);
     const series = this.names.map(
       (name, i): Series => ({ name, by: columnsOf(i, CATEGORIES), of: columnsOf(i, VALUES, SIZES) }),
     );
-    const text = chartWords(this.titles, series, this.gathered);
-    return this.gathered.refusal === null ? text : null;
+    const text = chartWords(this.titles, series, together);
+    return this.gathered.refusal === null && together.refusal === null ? text : null;
   }
 }
