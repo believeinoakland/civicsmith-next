@@ -1081,7 +1081,7 @@ export const transitionsOf: Op<
 /** Takes the handle, the call's context, an obligation, an occurrence's key and a calendar day, and answers the state
  *  recorded as known on that day (the latest transition recorded on or before it that the call may see), or `null`
  *  when none was recorded, an occurrence just derived included.
- *  Read by `slice/action`, whose plan step in a project waits on it by date; no write crosses scopes. */
+ *  Read by `slice/plans`, whose plan step in a project waits on it by date; no write crosses scopes. */
 // canon:3w3fb6 — A recorded change of state commits in the obligations' own scope, and a plan step reads it by date
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
 export const stateKnownOn: (
@@ -1136,7 +1136,7 @@ export type MattersOver = "matters_over";
 /** Takes up to 200 matters (documents or proceedings) and an instant, and answers the standing obligations arising in
  *  them with their occurrences as of the instant, and whether every one has at least one occurrence and all are met or
  *  met late, which is not said where an occurrence of one may have been left out unread. An obligation the call may not see is neither answered nor counted, and the answer says some were not.
- *  Read by `slice/action`. */
+ *  Read by `slice/plans`. */
 export const arisingIn: Op<
   { readonly matters: readonly unknown[]; readonly asOf: string },
   { readonly obligations: readonly Arising[]; readonly allMet: boolean; readonly partial: boolean },
