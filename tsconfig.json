@@ -146,6 +146,9 @@
       "path": "packages/slice/publication/test"
     },
     {
+      "path": "packages/slice/network/test"
+    },
+    {
       "path": "packages/tool/case-checker/test"
     }
   ]
