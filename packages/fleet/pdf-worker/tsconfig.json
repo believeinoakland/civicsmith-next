@@ -4,9 +4,5 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": [
-    "contract.ts",
-    "src"
-  ],
-  "references": []
+  "include": ["contract.ts", "src/client.ts", "src/routes.ts"]
 }
