@@ -8,6 +8,7 @@ import { readPolicy, recordImplements, recordOverride, releasePolicy } from "../
 import {
   act,
   captured,
+  citedOver,
   event,
   norm,
   on,
@@ -302,4 +303,38 @@ export const Cases = casesObject({
     const p = await policy(w, { restrictedTo: [PROJECT_A] }, hidden);
     refusedWith(await act(w, releasePolicy, { policy: p.id, reason: "Published." }, w.ctx.ada), "projects_unreadable");
   },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  "a policy's acts are refused where a document is not in use or does not hold the passage, and say a place not told":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const [p, base] = [await policy(w, {}, doc), await policy(w, { citation: "HSO 1/10" })];
+      await portion(w, p, "3");
+      await portion(w, base, "12");
+      const cites = page(doc, 0);
+      const reason = "Order 4/21 says so.";
+      const implement = await citedOver(w, () =>
+        act(w, recordImplements, {
+          policy: { norm: p.id, path: null },
+          implemented: { norm: base.id, path: null },
+          cites,
+          reason,
+        }),
+      );
+      const override = await citedOver(w, () =>
+        act(w, recordOverride, {
+          by: { norm: p.id, path: "3" },
+          target: { norm: base.id, path: "12" },
+          until: { revision: true },
+          cites,
+          reason,
+        }),
+      );
+      for (const { refused, written } of [implement, override]) {
+        assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
+        assert.deepEqual(written.written.placeUndetermined, [cites]);
+      }
+    },
 });

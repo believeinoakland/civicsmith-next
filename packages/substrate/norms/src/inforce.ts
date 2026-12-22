@@ -149,15 +149,7 @@ export function versionAt(
   const start = readBound(state, ctx, period.start);
   const end = readBound(state, ctx, period.end);
   const ends = relationEnds(state, ctx, id, path);
-  const basis = basisSeen(state, ctx, row.basis === null ? null : json<C.VersionBasis>(row.basis));
-  let captures: { readonly after: string | null; readonly through: string | null } | null = null;
-  if (basis !== null && "captures" in basis) {
-    const [earlier, later] = basis.captures;
-    captures = {
-      after: retrievalDays(state, ctx, earlier.document)?.latest ?? null,
-      through: retrievalDays(state, ctx, later.document)?.earliest ?? null,
-    };
-  }
+  const captures = captureDays(state, ctx, row);
   // A stated bound that excludes the date decides first.
   if ("days" in start && start.days.earliest !== null && date < start.days.earliest)
     return decided("not_in_force", { excludedBy: "start", boundBy: null }, null);
@@ -217,9 +209,50 @@ export function versionAt(
   return answer;
 }
 
+/** Whether a version is in force on any of the days from one to another, both included: `in` on one of them, `out`
+ *  where a stated bound or a relation excludes each, else `undetermined`. A version is in force over one stretch of
+ *  days, and so is what is not excluded, so each is met from the first day asked or from the day it begins: only those
+ *  are read. */
+// canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
+export function heldOver(
+  state: NormsState,
+  ctx: CallContext,
+  row: Row,
+  from: string,
+  to: string,
+): "in" | "out" | "undetermined" {
+  const start = readBound(state, ctx, periodSeen(state, ctx, json<C.Period>(row.period)).start);
+  const captured = captureDays(state, ctx, row);
+  const begins = [
+    ...("days" in start ? [start.days.earliest, start.days.latest] : []),
+    captured === null || captured.after === null ? null : addDays(captured.after, 1),
+    captured?.through ?? null,
+  ].filter((day): day is string => day !== null && day > from && day <= to);
+  const answers = [from, ...begins].map((day) => versionAt(state, ctx, row, null, day).answer);
+  if (answers.includes("in_force")) return "in";
+  return answers.every((one) => one === "not_in_force") ? "out" : "undetermined";
+}
+
+/** The days a version resting on two captures starts between: after the earlier's last retrieval, and by the later's
+ *  first; `null` for one resting on none the call may see. */
+// canon:e1j1fb — A version resting on two captures starts between them, and never takes an enactment date it does not have
+function captureDays(
+  state: NormsState,
+  ctx: CallContext,
+  row: Row,
+): { readonly after: string | null; readonly through: string | null } | null {
+  const basis = basisSeen(state, ctx, row.basis === null ? null : json<C.VersionBasis>(row.basis));
+  if (basis === null || !("captures" in basis)) return null;
+  const [earlier, later] = basis.captures;
+  return {
+    after: retrievalDays(state, ctx, earlier.document)?.latest ?? null,
+    through: retrievalDays(state, ctx, later.document)?.earliest ?? null,
+  };
+}
+
 /** The override in force on the date over the version's portion, or `null`: an overriding norm the call may see, not
- *  itself excluded on the date, until an event (or its own key's next revision) not yet come. An end that cannot be read
- *  answers undetermined, never overridden. */
+ *  itself excluded on the date, until an event (or its own key's next revision) not yet come. An end that cannot be
+ *  read answers undetermined, never overridden. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 function overriddenAt(
   state: NormsState,

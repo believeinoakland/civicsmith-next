@@ -196,7 +196,8 @@ function stayNames(until: C.StayUntil): DetailPart[] {
 const LINK_NAMES: ReadonlySet<string> = new Set(LINK_KINDS.map((one) => `court_${one}`));
 
 /** Judges a relation's detail: a stay's end, held as given where its event is one the call may see and its dated
- *  passage lies in the later judgment's (the `from` end's) held text; `null` on every other treatment; none on a link, and a link requiring a policy only from an order. */
+ *  passage lies in the later judgment's (the `from` end's) held text; `null` on every other treatment; none on a link,
+ *  and a link requiring a policy only from an order. */
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 // canon:0n8ye2 — A fourth link, requires, runs from a decree paragraph or a court's or agency's order to a portion of a held policy
 function judgeRelation(

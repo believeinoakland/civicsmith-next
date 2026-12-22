@@ -18,6 +18,7 @@ import { JudgmentsState } from "../../src/state.ts";
 import {
   act,
   captured,
+  citedOver,
   detail,
   entity,
   facetArgs,
@@ -50,6 +51,7 @@ export const Cases = casesObject({
       kind: "commitment_suit",
       description: "Suit on the harbour dredging commitment",
       caption,
+      captionPlaceUndetermined: false,
       label: "Marlow County Court, MC-2026-114, Suit on the harbour dredging commitment",
       by: "ann",
       at: facet.at,
@@ -306,4 +308,31 @@ export const Cases = casesObject({
     for (const limit of [0, 201, 1.5])
       refusedWith(await act(w, proceedings, { forum: null, kind: null, after: null, limit }), "arguments_malformed");
   },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  "a caption is refused where its document is not in use or does not hold it, and a place not told is said to who sees it":
+    async (s) => {
+      const w = await world(s);
+      const forum = await entity(w, "institution", "Marlow County Court");
+      const held = await entity(w, "proceeding", "Harbour Trust v. Port Ellery");
+      const caption = page(captured(w, true), 0);
+      const registered = await citedOver(w, () => act(w, registerProceeding, facetArgs(held, forum, { caption })));
+      const reason = "The number was misread.";
+      const corrected = await citedOver(w, () =>
+        act(w, correctProceeding, { ...facetArgs(held, forum, { caption }), reason }),
+      );
+      for (const { refused, written } of [registered, corrected]) {
+        assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
+        assert.equal(written.written.captionPlaceUndetermined, true);
+      }
+      const seen = (ctx: typeof w.ctx.ann) => {
+        const facet = value(proceedingOf(w.judgments, ctx, held));
+        return [facet.caption, facet.captionPlaceUndetermined];
+      };
+      assert.deepEqual(seen(w.ctx.ann), [caption, true]);
+      assert.deepEqual(seen(w.ctx.bo), [null, false]);
+      const again = { ...facetArgs(held, forum, { caption }), reason };
+      assert.equal((await wrote(w, correctProceeding, again)).captionPlaceUndetermined, false);
+    },
 });

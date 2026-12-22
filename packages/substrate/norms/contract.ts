@@ -503,9 +503,9 @@ export type PassageUnknown = "passage_unknown";
 export type PassageOutsideDocument = "passage_outside_document";
 /** Why a passage newly cited is refused though the call sees its document: the document is not released for use; the
  *  passage lies outside it; or no passage can be judged, no passage reader being registered. Every act and proposal
- *  here that takes a passage asks the record of each one it names, its detail's included, once everything else about it
- *  is judged; the refusal of an unseen document comes first, in that act's own code. A fact already held is never
- *  refused or withheld for this. */
+ *  here that takes a passage asks the record of each one it names, its detail's included, once the rest of it is judged
+ *  but for whether a portion or a force is already held; the refusal of an unseen document comes first, in that act's
+ *  own code. A fact already held is never refused or withheld for this. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export type CitationRefused = DocumentNotInUse | PassageOutsideDocument | PassagesUnreadable;

@@ -6,6 +6,7 @@ import { relateLaw } from "../../contract.ts";
 import {
   act,
   captured,
+  citedOver,
   event,
   hiddenEvent,
   norm,
@@ -177,4 +178,15 @@ export const Cases = casesObject({
     ).written;
     assert.deepEqual([written.from.path, written.to.path], ["10(a)", null]);
   },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  "a relation is refused where its document is not in use or does not hold the passage, and says a place not told":
+    async (s) => {
+      const w = await world(s);
+      const { a, b } = await two(w);
+      const { refused, written } = await citedOver(w, () => act(w, relateLaw, amends(a, b)));
+      assert.deepEqual(refused, ["document_not_in_use", "passage_outside_document"]);
+      assert.deepEqual(written.written.placeUndetermined, [textOf(a)]);
+    },
 });

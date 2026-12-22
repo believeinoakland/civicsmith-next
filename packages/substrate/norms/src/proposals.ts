@@ -9,6 +9,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { judgeUptake, newProposalId, parseProposed } from "@civicsmith/kernel-work";
 import type { CitedPassage, PositionMalformed } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { acted, holdUndetermined, type Ready, undeterminedOf } from "./cited.ts";
 import {
   FORCES,
   NORMS_WORK_KIND,
@@ -263,6 +264,7 @@ function proposalFrom(state: NormsState, ctx: CallContext, row: Row): C.HeldProp
     by: text(row.proposer) as C.HeldProposal["by"],
     machine: Number(row.machine) === 1,
     at: text(row.made_at) as C.HeldProposal["at"],
+    placeUndetermined: undeterminedOf(state, ctx, text(row.id)),
     adoptedAs: madeSeen ? (made as Id<string>) : null,
   };
 }
@@ -275,7 +277,17 @@ export async function proposeToNormsRun(
   state: NormsState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly proposal: C.ProposalId }, Judged | C.DetailRefused | C.DetailNotTaken> {
+): Answer<{ readonly proposal: C.ProposalId }, ProposalCodes | C.CitationRefused> {
+  return acted(state, ctx, null, () => proposalJudged(state, ctx, given));
+}
+
+type ProposalCodes = Judged | C.DetailRefused | C.DetailNotTaken;
+
+function proposalJudged(
+  state: NormsState,
+  ctx: CallContext,
+  given: unknown,
+): Ready<{ readonly proposal: C.ProposalId }, ProposalCodes, OffendingItems> {
   const args = parseProposed<C.NormsProposal>(given);
   if (!args.ok) return args;
   const proposal = judged(state, ctx, args.value.proposal);
@@ -284,13 +296,19 @@ export async function proposeToNormsRun(
   if (typeof parts === "string") return refuse(parts);
   const names = parts.length === 0 ? null : canonical(parts);
   const project = "norm" in proposal ? proposal.norm.project : null;
-  const id = newProposalId(state.given.work);
-  return state.transact(ctx, (tx) => {
-    runIn(
-      tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonical(proposal)}, ${names}, ${project}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${state.now()})`,
-    );
-    return accept({ proposal: id });
+  return accept({
+    cites: named(proposal, parts).passages,
+    write: (undetermined) => {
+      const id = newProposalId(state.given.work);
+      return state.transact(ctx, (tx) => {
+        runIn(
+          tx,
+          sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonical(proposal)}, ${names}, ${project}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${state.now()})`,
+        );
+        holdUndetermined(tx, id, undetermined);
+        return accept({ proposal: id });
+      });
+    },
   });
 }
 
@@ -362,7 +380,7 @@ export async function acceptNormsProposalRun(
     const write = content.relation.write;
     const info = state.kindInfo.get(write.kind);
     if (info === undefined) return refuse("relation_kind_unregistered");
-    const written = writeRelationAs(
+    const written = await writeRelationAs(
       state,
       info.layer,
       ctx,

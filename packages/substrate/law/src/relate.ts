@@ -58,7 +58,7 @@ export async function relateLawRun(
   // A referential relation takes no effective date: it bounds no version.
   if (!isTemporal(role) && effective !== null) return refuse("arguments_malformed");
   if (effective !== null && "date" in effective && !calendarDate(effective.date)) return refuse("date_malformed");
-  const written = writeRelation(hold, ctx, {
+  const written = await writeRelation(hold, ctx, {
     kind: state.kinds()[role],
     from: { norm: from.norm as NormId, path: fromPath },
     to: { norm: to.norm as NormId, path: toPath },

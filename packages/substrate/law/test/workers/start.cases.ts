@@ -155,7 +155,7 @@ export const Cases = casesObject({
     for (const held of Object.values(w.law)) {
       let wrote = false;
       try {
-        wrote = writeRelation(held as never, w.ctx.ann, write).ok;
+        wrote = (await writeRelation(held as never, w.ctx.ann, write)).ok;
       } catch {
         wrote = false;
       }

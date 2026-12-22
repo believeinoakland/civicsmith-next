@@ -31,8 +31,9 @@ const created = (statements: Migration["statements"]): readonly Migration[] => [
 
 /** Every facet a proceeding has held, one row per version, never changed: the proceeding's entity, the version (1 when
  *  registered, one more at each correction), its forum, number, kind and description, its caption (a passage as JSON,
- *  or `null`), the reason it was corrected (`null` when registered), who recorded it and when. The highest version is
- *  the facet; the first version's write order is the order proceedings were registered in. */
+ *  or `null`) and whether that passage's place could not be told, the reason it was corrected (`null` when registered),
+ *  who recorded it and when. The highest version is the facet; the first version's write order is the order proceedings
+ *  were registered in. */
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 export const FACET = must(
   declareTable({
@@ -43,7 +44,7 @@ export const FACET = must(
     exportClass: "exported",
     bundleColumn: null,
     migrations: created((t) => [
-      sql`CREATE TABLE ${t} (proceeding TEXT NOT NULL, version INTEGER NOT NULL, forum TEXT NOT NULL, number TEXT NOT NULL, kind TEXT NOT NULL, description TEXT NOT NULL, caption TEXT, reason TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, PRIMARY KEY (proceeding, version))`,
+      sql`CREATE TABLE ${t} (proceeding TEXT NOT NULL, version INTEGER NOT NULL, forum TEXT NOT NULL, number TEXT NOT NULL, kind TEXT NOT NULL, description TEXT NOT NULL, caption TEXT, caption_undetermined INTEGER NOT NULL, reason TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, PRIMARY KEY (proceeding, version))`,
       sql`CREATE INDEX ${t}_by_forum ON ${t} (forum)`,
     ]),
   }),

@@ -10,8 +10,9 @@ import { heldAndVisible, readBundle, readPassage, type VersionKey } from "@civic
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { undeterminedOf } from "./cited.ts";
 import { normDetailSeen } from "./named.ts";
-import { json, text, textOrNull } from "./shapes.ts";
+import { json, text, textOrNull, within } from "./shapes.ts";
 import { fullySees, isMember, type NormsState } from "./state.ts";
 import { FACT, NORM, PORTION, PROPOSAL, WITHDRAWAL } from "./tables.ts";
 
@@ -107,14 +108,15 @@ function notPublicOf(state: NormsState, ctx: CallContext, row: Row): C.NotPublic
   return { releaseBy: view.value.restrictedTo };
 }
 
-/** The text passages as read now, each with its document's standing; whether a newer capture holds it is left `null`
- *  here and filled by `withNewer` where the passage reader can be asked. */
+/** The text passages as read now, each with its document's standing; whether a newer capture is held, and holds it, is
+ *  left unread here and filled by `withNewer` where the passage reader can be asked. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 function standings(state: NormsState, ctx: CallContext, held: C.Held): C.PassageStanding[] {
   if (held.state !== "text") return [];
   return held.text.map((one) => {
     const view = readBundle(state.record, ctx, one.document as Id<string>);
-    return { passage: one, standing: view.ok ? String(view.value.state) : "unknown", newerCaptureHolds: null };
+    const standing = view.ok ? String(view.value.state) : "unknown";
+    return { passage: one, standing, newerCapture: "unread", newerCaptureHolds: null };
   });
 }
 
@@ -129,6 +131,16 @@ export const normDetail = (state: NormsState, ctx: CallContext, row: Row): JsonV
     heldText(row),
     textReadable(state, ctx, text(row.kind), json(row.detail)),
   );
+
+/** The passages a norm was declared on whose place could not be told, as the call may read them: none of the held text
+ *  where that is kept from the caller. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function undeterminedSeen(state: NormsState, ctx: CallContext, row: Row): C.PlaceUndetermined {
+  const seen = undeterminedOf(state, ctx, text(row.id));
+  const held = heldText(row);
+  if (seen.length === 0 || held === null || textReadable(state, ctx, text(row.kind), json(row.detail))) return seen;
+  return seen.filter((one) => !within(one, held));
+}
 
 /** The norm built from its row, under the call's sight; the row must be one the call may see. */
 // canon:rf0twj — Every read of a norm carries who declared it and when
@@ -165,12 +177,14 @@ export function normFrom(state: NormsState, ctx: CallContext, row: Row): C.Norm 
     notPublic: notPublicOf(state, ctx, row),
     detail: normDetail(state, ctx, row),
     passages: standings(state, ctx, held),
+    placeUndetermined: undeterminedSeen(state, ctx, row),
   };
 }
 
-/** The norm with, for each passage, whether the newest later document of its document's address holds it, judged by the
- *  record's passage reader; `null` while none is newer, the address's history was not read or the reader cannot tell. */
+/** The norm with, for each passage, whether a later document of its document's address is held, and whether the newest
+ *  holds the passage, judged by the record's passage reader. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
+// canon:pr6j14 — "No newer version" is said only where the version history was read
 export async function withNewer(state: NormsState, ctx: CallContext, row: Row, norm: C.Norm): Promise<C.Norm> {
   if (norm.held.state !== "text") return norm;
   const all = json<C.Held>(row.held);
@@ -186,8 +200,9 @@ export async function withNewer(state: NormsState, ctx: CallContext, row: Row, n
       cited,
     );
     // A version withdrawn from use since it was cited is refused, and the refusal still names the newest later capture.
-    const newer = read.ok ? read.value.newer : (read.newer ?? null);
-    passages.push({ ...one, newerCaptureHolds: newer?.holds ?? null });
+    const { newer = null, historyRead = false } = read.ok ? read.value : read;
+    const newerCapture = newer !== null ? "held" : historyRead ? "none" : "unread";
+    passages.push({ ...one, newerCapture, newerCaptureHolds: newer?.holds ?? null });
   }
   return { ...norm, passages };
 }
@@ -211,12 +226,24 @@ export function portionRow(state: NormsState, norm: string, path: string): Row |
 }
 
 /** A portion as held. */
-export const portionFrom = (row: Row): C.HeldPortion => ({
+export const portionFrom = (state: NormsState, ctx: CallContext, row: Row): C.HeldPortion => ({
   id: text(row.id) as C.FactId,
   path: text(row.path) as C.HeldPortion["path"],
   passage: json(row.passage),
   requires: json(row.requires),
+  placeUndetermined: undeterminedOf(state, ctx, text(row.id)),
+  by: text(row.by) as C.HeldPortion["by"],
+  at: text(row.at) as C.HeldPortion["at"],
 });
+
+/** The passage a portion points at. */
+export const portionPassage = (row: Row): CitedPassage => json(row.passage);
+
+/** Every passage a portion names: the one it points at, and each it requires. */
+export const portionPassages = (row: Row): readonly CitedPassage[] => [
+  portionPassage(row),
+  ...json<CitedPassage[]>(row.requires),
+];
 
 /** Whether the call may see a portion of the norm: the norm's text is one it may read, and every passage the portion
  *  names lies in a document it may see. `false` for no portion. */
@@ -224,8 +251,7 @@ export const portionFrom = (row: Row): C.HeldPortion => ({
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function portionSeen(state: NormsState, ctx: CallContext, norm: Row, portion: Row | null): boolean {
   if (portion === null || !textReadable(state, ctx, text(norm.kind), json(norm.detail))) return false;
-  const held = portionFrom(portion);
-  return [held.passage, ...held.requires].every((one) => state.sees(ctx, one.document));
+  return portionPassages(portion).every((one) => state.sees(ctx, one.document));
 }
 
 /** Whether the call may see a force on a provision of the norm: the norm's text is one it may read, and the passage

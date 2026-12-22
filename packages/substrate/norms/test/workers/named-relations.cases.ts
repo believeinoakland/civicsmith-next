@@ -58,7 +58,7 @@ function relationProposed(kind: string, from: Norm, to: Norm, doc: string, detai
 
 /** Writes, as the caller given, that the policy implements the ordinance, citing the policy's document, with the detail
  *  given. */
-function implementsLaw(w: World, ctx: CallContext, from: Norm, to: Norm, doc: string, detail: unknown) {
+async function implementsLaw(w: World, ctx: CallContext, from: Norm, to: Norm, doc: string, detail: unknown) {
   const kinds = roleKinds(w.norms) as Record<string, string>;
   return writeRelation(w.layers.policies, ctx, {
     kind: kinds.implements as never,
@@ -83,7 +83,7 @@ export const Cases = casesObject({
       const { policy, law, doc } = await ends(w);
       const detail = { lone: whole(hidden), list: [whole(doc), whole(hidden)], when: lifted.id, words: "kept" };
       const withheld = { lone: null, list: [whole(doc)], when: null, words: "kept" };
-      const written = value(implementsLaw(w, w.ctx.ann, policy, law, doc, detail));
+      const written = value(await implementsLaw(w, w.ctx.ann, policy, law, doc, detail));
       assert.deepEqual(written.detail, detail, "Ann, who wrote it, is answered it whole");
       const page = (ctx: CallContext) =>
         act(
@@ -118,11 +118,11 @@ export const Cases = casesObject({
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
     const lifted = await hiddenEvent(w);
     const { policy, law, doc } = await ends(w);
-    refusedWith(implementsLaw(w, w.ctx.bo, policy, law, doc, { lone: whole(hidden) }), "relation_uncited");
-    refusedWith(implementsLaw(w, w.ctx.bo, policy, law, doc, { list: [whole(hidden)] }), "relation_uncited");
-    refusedWith(implementsLaw(w, w.ctx.bo, policy, law, doc, { when: lifted.id }), "event_unknown");
-    refusedWith(implementsLaw(w, w.ctx.ann, policy, law, doc, { when: "EVT-2026-9999" }), "event_unknown");
-    assert.deepEqual(value(implementsLaw(w, w.ctx.bo, policy, law, doc, { lone: whole(doc) })).detail, {
+    refusedWith(await implementsLaw(w, w.ctx.bo, policy, law, doc, { lone: whole(hidden) }), "relation_uncited");
+    refusedWith(await implementsLaw(w, w.ctx.bo, policy, law, doc, { list: [whole(hidden)] }), "relation_uncited");
+    refusedWith(await implementsLaw(w, w.ctx.bo, policy, law, doc, { when: lifted.id }), "event_unknown");
+    refusedWith(await implementsLaw(w, w.ctx.ann, policy, law, doc, { when: "EVT-2026-9999" }), "event_unknown");
+    assert.deepEqual(value(await implementsLaw(w, w.ctx.bo, policy, law, doc, { lone: whole(doc) })).detail, {
       lone: whole(doc),
     });
   },
