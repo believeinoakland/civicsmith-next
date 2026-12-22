@@ -270,7 +270,7 @@ export const OPS = {
   removeOwnAi: act<typeof C.removeOwnAi>("remove_own_ai", record({ ai: aiId })),
   startTest: act<typeof C.startTest>(
     "start_ai_test",
-    record({ ai: aiId, parts, withKey: flag, ceiling: money, password }),
+    record({ ai: aiId, parts, withKey: flag, ceiling: money, limitsTold, password }),
   ),
   stopTest: act<typeof C.stopTest>("stop_ai_test", record({ test: account as unknown as Read<C.AiTestId> })),
   sendTestResults: act<typeof C.sendTestResults>(

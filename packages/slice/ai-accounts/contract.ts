@@ -1,14 +1,15 @@
 // The contract of `slice/ai-accounts`: which AI account pays for a piece of AI work, which AIs it may use, what is kept
 // away from AI, what a member is told first, and what the work cost; and the list of AIs those answers rest on. It calls
 // no AI: `slice/assistant`, through whose one seam every AI call passes, asks here before each step and reports after
-// each call. No key and no provider's token ever comes here: a key goes from the browser to the gateway's store, a
-// subscription's sign-in stays with its provider's own program or the keyholder, and an organization's federated account
+// each call. No key and no provider's token ever comes here: a key goes from the browser, by the keyholder's own
+// address, to the gateway's store, or for a test stays with the keyholder while the test runs; a subscription's sign-in stays with its provider's own program or the keyholder, and an organization's federated account
 // has none. What reaches outside is given at the start by the composition root. No provider is named here or in the code
 // behind it: whatever is true of one provider, its plans, prices, terms and way of signing in, is data in the signed
 // list, each fact with the page it was read on and the day.
 
 import type {
   ConnectionName,
+  GatewayProvider,
   GiveForm,
   Keyholder,
   KeyholderLimit,
@@ -57,6 +58,7 @@ import {
   AI_TEST_ID as AI_TEST_IDImpl,
   OPS,
 } from "./src/declare.ts";
+import { gatewayKeys as gatewayKeysImpl } from "./src/gateway-keys.ts";
 import { readAiList as readAiListImpl } from "./src/list.ts";
 import { openingStatement as openingStatementImpl } from "./src/openings.ts";
 import { AI_ACCOUNTS_READINGS as AI_ACCOUNTS_READINGSImpl } from "./src/readings.ts";
@@ -413,6 +415,18 @@ export type KeyStore = {
   readonly remove: (place: KeyPlace) => Promise<Outcome<true, KeyStoreUnavailable>>;
 };
 
+/** Takes the keyholder's client, and what names a plan's provider as the gateway does, `null` for one the gateway is not
+ *  set up for; and returns the key store by it: the form sends a key from the browser to the keyholder's own address,
+ *  which puts it in Cloudflare's store and keeps nothing of it. A keyholder that is not there, was given no leave to the
+ *  store or does not answer is a store that is unavailable. The browser is sent on from the form with `KeyReturned`,
+ *  which proves nothing: `confirmKeyEntered` asks the store. */
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export const gatewayKeys: (
+  keyholder: Pick<Keyholder, "beginKey" | "keyHeld" | "dropKey">,
+  named: (plan: ListedPlan) => GatewayProvider | null,
+) => KeyStore = gatewayKeysImpl;
+
 /** The provider, or the program that reaches it, did not answer. Asked again, it may. */
 export type ProviderUnavailable = "provider_unavailable";
 /** This copy has not what signing in this way needs: the provider's program, the keyholder, or its registration with
@@ -473,8 +487,9 @@ export type TesterUnavailable = "tester_unavailable";
 
 /** The locked container that tests a team's own AI (`fleet/ai-tester`): `start` runs a test that stops before its
  *  spending passes the ceiling, and, for an AI that asks for a key, answers the form by which the browser gives the key
- *  straight to the container, which holds it for that run alone and waits for it before it asks the AI anything; `read`
- *  answers how far it is, or what it found; `stop` ends it. */
+ *  straight to the keyholder, which adds it to the test's calls, sends them to the address stated and nowhere else, and
+ *  destroys it when the test ends; the container never holds it, and waits for it before it asks the AI anything; `read`
+ *  answers how far it is, or what it found; `stop` ends it, and its key with it. */
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 export type AiTester = {
@@ -1823,18 +1838,21 @@ export const estimateTest: Op<
 export type TestRunning = "test_running";
 
 /** Takes an AI the team brought, the parts to test, whether its address asks for a key, a spending ceiling the test
- *  stops before, and the caller's password; and starts the test in the locked container. The key is entered for this
- *  one test in the form answered, which goes straight to the container: the one an account holds cannot be read back
- *  from the gateway, and none passes through here. While the team's material is kept away a test still runs, since it
+ *  stops before, what the caller was told of giving a key, and their password; and starts the test in the locked
+ *  container. The key is entered for this one test in the form answered, which goes straight to the keyholder: the one
+ *  an account holds cannot be read back from the gateway, and none passes through here or reaches the container. With a
+ *  key, `limitsTold` is all that `wayLimits("key")` names, since the same program takes it. While the team's material is kept away a test still runs, since it
  *  sends none of it. An administrator's act. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const startTest: Op<
   {
     readonly ai: AiId;
     readonly parts: readonly AiPart[];
     readonly withKey: boolean;
     readonly ceiling: Money;
+    readonly limitsTold: readonly KeyholderLimit[];
     readonly password: string;
   },
   { readonly test: AiTest; readonly give: SecretForm | null },
@@ -1844,6 +1862,7 @@ export const startTest: Op<
   | PasswordWrong
   | SignInPaused
   | AiUnknown
+  | LimitsNotTold
   | TestRunning
   | TesterUnavailable,
   "authored"
