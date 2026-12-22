@@ -25,11 +25,20 @@ import {
   parseStatementsOf,
   parseTimeline,
 } from "./declare.ts";
-import { entityHeld, eventView, isEventKind, linkedEvents, placeOf, seenStanding, standing } from "./events.ts";
+import {
+  entityHeld,
+  eventsWithin,
+  eventView,
+  isEventKind,
+  linkedEvents,
+  placeOf,
+  seenStanding,
+  standing,
+} from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idText, json, text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
-import { ALIAS, DATED_FACT, EVENT, RELATION } from "./tables.ts";
+import { ALIAS, DATED_FACT, RELATION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -321,18 +330,13 @@ function citesOf(state: TimeState, ctx: CallContext, event: Event): readonly Cit
   return out.filter((one) => state.sees(ctx, one.document));
 }
 
-/** The events a timeline over one id reads: an event, the events within it and those said to concern it by an
- *  attestation the call may see; an entity's events, linked to it by an attestation the call may see. */
+/** The events a timeline over one id reads: an event, the events within it and those said to concern it, each link
+ *  by an attestation the call may see; an entity's events, linked to it by an attestation the call may see. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function eventsOver(state: TimeState, ctx: CallContext, id: string): readonly EventId[] {
   const event = standing(state, id);
   if (event !== null) {
-    const inside = state
-      .rows(
-        sql`SELECT from_event AS event FROM ${RELATION} WHERE to_event = ${event} AND kind = 'within' AND withdrawn_at IS NULL UNION SELECT id AS event FROM ${EVENT} WHERE within = ${event} AND absorbed_into IS NULL`,
-      )
-      .map((row) => text(row.event) as EventId);
-    return [event, ...inside, ...linkedEvents(state, ctx, event, null, null)];
+    return [event, ...eventsWithin(state, ctx, event), ...linkedEvents(state, ctx, event, null, null)];
   }
   return entityHeld(state, ctx, id) === null ? [] : linkedEvents(state, ctx, id, null, null);
 }

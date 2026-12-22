@@ -66,3 +66,21 @@ None open: `canon notices substrate/time` answers "(no open notices)".
 None for Bob. Open (technical, for the coordinator): a `within` relation stated only by a hidden document still puts
 an event in the timeline over the larger event, and `Event.within` shows it; the same fix (the relation's attestation)
 would close it.
+
+## Fixes
+
+From the blind verification (`l4fix-time-verify.md`).
+
+- **V1, fixed.** `neighbours.ts` `citesOf` now reads a dated-fact attestation whose fact is no longer held (purged) as
+  unseen, as `events.ts` `attestationSeen` does (`p80hn5`); the walk's queries read the attestation's form for it.
+  Participations, concerns, relations, placements and `eventSeen` all go through it.
+- **V2, fixed.** `events.ts` `withinSeen` (for `Event.within`) and `eventsWithin` (for the timeline over an event)
+  read a `within` relation only through an attestation the call may see, and the event's own held `within` only where
+  the call may see that event (`p80hn5`). Contract doc comments of `Event` and `timeline` say so; no signature changed.
+  Users: `Event` is used by `substrate/obligations` (`src/occurrences.ts`, `src/powers.ts`), neither reading `within`;
+  `timeline` has no user outside time.
+- **V3, fixed.** `links.cases.ts`: the purge case now also walks the concern; new cases walk and read a `voted`
+  participation whose only stating document was purged, and read a `within` relation stated only by a hidden document
+  (timeline over the larger event and `readEvent`). All three fail against the code before this fix.
+- Totals: time 100 tests, all pass; checks `pnpm turbo run typecheck test --filter=...@civicsmith/substrate-time`
+  (41/41) and `pnpm exec biome check packages/substrate/time` pass. `tools/workers-test` not extended.

@@ -503,7 +503,8 @@ export type EventRelation = {
 
 /** An event: its id, kind and status; its when, derived from its governing attestation with precision and zone
  *  (`null` when none states one); where, if known; its participants; what it concerns; the larger event it is
- *  within; its attestations; and the old identifiers of acts that are its aliases. */
+ *  within, as the call may see it (held with the event where it sees that event, else by a `within` relation through
+ *  an attestation it may see); its attestations; and the old identifiers of acts that are its aliases. */
 // canon:gg86z4 — Event
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
@@ -889,8 +890,8 @@ export type Timeline = {
 };
 
 /** Takes a set of entities or events (at most 500), inclusive local days (or `null` at an open end) and a limit per
- *  lane, and answers the timeline. An entity's events, and the events said to concern an event, are read only through
- *  an attestation the call may see stating the link. Lateness and anomalies of sequence are calculations, never part
+ *  lane, and answers the timeline. An entity's events, and the events said to concern an event or by a relation to be
+ *  within it, are read only through an attestation the call may see stating the link. Lateness and anomalies of sequence are calculations, never part
  *  of it. */
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
 // canon:fb5vpr — Lateness and anomalies of sequence are calculations with a denominator from the registry, raised as "Noticed", never as violations

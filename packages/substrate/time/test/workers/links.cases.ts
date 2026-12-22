@@ -1,17 +1,23 @@
-// An entity's events, in every list of them, are those linked to it by an attestation the call may see: a participant
-// or concern stated only by a document the call may not see, or only by a purged one, lists nothing, though the event
-// itself is seen through another attestation.
+// An entity's events, in every list of them and in the exploration, are those linked to it by an attestation the call
+// may see: a participant, concern or `within` relation stated only by a document the call may not see, or only by a
+// purged one, links nothing, though the event itself is seen through another attestation.
 import assert from "node:assert/strict";
+import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { walk } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addParticipant,
   attest,
   chooseGoverning,
   type Event,
+  eventKinds,
   eventsFor,
   expectedMeetings,
   holdEvent,
   holdRecurrence,
+  readEvent,
+  relateEvents,
   statementsOf,
   timeline,
 } from "../../contract.ts";
@@ -62,6 +68,19 @@ async function hiddenlyNaming(w: World, kind: string, who: string, role: string,
     vote: null,
   });
   return held;
+}
+
+/** Whether the call's exploration reaches `to` from `from` in one hop of the kind given. */
+function reaches(w: World, from: string, to: string, kind: RelationshipKindName, ctx = w.ctx.ann): boolean | null {
+  return value(
+    walk(w.traverse, ctx, {
+      from: from as Id<string>,
+      to: to as Id<string>,
+      kinds: [kind],
+      at: "2026-12-21T00:00:00Z" as Instant,
+      depth: 1,
+    }),
+  ).reached;
 }
 
 const ids = (items: readonly { readonly id: string }[]) => items.map((one) => one.id);
@@ -171,5 +190,62 @@ export const Cases = casesObject({
     assert.deepEqual(await listed(), [], "the event stands on its testimony, but nothing left states the link");
     await fireOnce(w);
     assert.deepEqual(await listed(), [], "nor once its when is rebuilt");
+    assert.equal(reaches(w, held.id, council, eventKinds(w.time).concerns), false, "nor walked to");
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:vehp3e — Each participant cites the attestation that states it
+  "a participation whose only stating document was purged is neither read nor walked": async (s) => {
+    const w = await world(s);
+    const member = await entity(w, "person", "Cy Member");
+    const doc = document(w);
+    const fact = await datedFact(w, doc, "2026-11-01");
+    const held = await wrote(w, holdEvent, {
+      kind: "vote",
+      status: "scheduled",
+      attestation: { datedFact: fact.id, passage: null },
+      where: null,
+      concerns: [],
+      within: null,
+    });
+    await wrote(w, addParticipant, {
+      event: held.id,
+      entity: member,
+      role: "voted",
+      attestation: held.attestations[0]?.id,
+      vote: "aye",
+    });
+    await wrote(w, attest, { event: held.id, attestation: testimony("I was in the room.", "2026-11-03") });
+    const voted = eventKinds(w.time).roles.voted;
+    assert.equal(reaches(w, member, held.id, voted), true);
+    await w.purgeBundle(doc);
+    await fireOnce(w);
+    const listed = value(
+      await act(w, eventsFor, { entity: member, kinds: null, from: null, to: null, after: null, limit: 10 }),
+    );
+    assert.deepEqual(ids(listed.items), []);
+    assert.deepEqual(value(await act(w, readEvent, { event: held.id })).participants, []);
+    assert.equal(reaches(w, member, held.id, voted), false, "the exploration withholds it as the read does");
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "an event is within a larger one only through an attestation the call may see stating it": async (s) => {
+    const w = await world(s);
+    const big = await event(w, "meeting", "2026-12-01");
+    const small = await event(w, "vote", "2026-12-01");
+    const secret = await datedFact(w, document(w, true), "2026-12-01");
+    await wrote(w, relateEvents, {
+      from: small.id,
+      to: big.id,
+      kind: "within",
+      attestation: { datedFact: secret.id, passage: null },
+    });
+    const lane = async (ctx: typeof w.ctx.bo) =>
+      ids(value(await act(w, timeline, { over: [big.id], from: null, to: null, limit: 10 }, ctx)).whatTheyDid);
+    const inside = async (ctx: typeof w.ctx.bo) => value(await act(w, readEvent, { event: small.id }, ctx)).within;
+    assert.deepEqual((await lane(w.ctx.ann)).sort(), [big.id, small.id].sort());
+    assert.equal(await inside(w.ctx.ann), big.id);
+    assert.deepEqual(await lane(w.ctx.bo), [big.id], "Bo sees both events, but not that one is within the other");
+    assert.equal(await inside(w.ctx.bo), null);
   },
 });
