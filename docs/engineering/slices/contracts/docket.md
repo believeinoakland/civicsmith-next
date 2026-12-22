@@ -85,6 +85,8 @@ None that must be asked. 23 no longer goes past his words or against `5zc3q9`; r
 
 ## Technical questions, each recommendation followed
 
+*T2 and T4 to T7 are folded (harvest map §6 item 363).*
+
 - **T1. `8p0q9n` against `8ja28f`:** may a member keep the subject's response to the record alone? *Read:* no; the choice is for what isn't owed.
 - **T2. `mtb4xp` and the copy a docket entry carries** (23). *Recommend:* fold "an edition, or the captured copy an entry of its docket carries; the entry stays". `5zc3q9` stands as it is.
 - **T3. `0yrydr` (open): the owners' notice is not built.** *Recommend:* close it when this is built.
