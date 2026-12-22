@@ -167,6 +167,9 @@
       "path": "packages/slice/ai-accounts/test"
     },
     {
+      "path": "packages/dist/ai-list/test"
+    },
+    {
       "path": "packages/slice/guides/test"
     },
     {
