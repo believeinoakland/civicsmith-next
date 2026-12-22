@@ -568,7 +568,12 @@ class Frame {
     for (;;) {
       if (this.#literalLeft > 0) {
         const n = Math.min(this.#literalLeft, limit - pos);
-        for (let i = 0; i < n; i++) buf[pos++] = literals[literalAt++]!;
+        // A call costs more than a loop over a few bytes, and far less than one over many.
+        if (n > 64) {
+          buf.set(literals.subarray(literalAt, literalAt + n), pos);
+          pos += n;
+          literalAt += n;
+        } else for (let i = 0; i < n; i++) buf[pos++] = literals[literalAt++]!;
         this.#literalLeft -= n;
         if (this.#literalLeft > 0) break;
       }
@@ -602,7 +607,7 @@ class Frame {
   }
 }
 
-async function* frame(input: Input, allowed: number): AsyncGenerator<Uint8Array, void, void> {
+async function* frame(input: Input, window: Window): AsyncGenerator<Uint8Array, void, void> {
   const head = (await input.take(1))[0]!;
   if (head & 8) throw new Fault("unsupported");
   const single = (head & 0x20) !== 0;
@@ -624,7 +629,7 @@ async function* frame(input: Input, allowed: number): AsyncGenerator<Uint8Array,
   if (Number.isNaN(content)) throw new Fault("corrupt");
   if (single) reach = content ?? 0;
   const most = Math.min(blockMax, reach);
-  const window = new Window(reach, content, allowed);
+  window.begin(reach, content);
   const state = new Frame(window, reach);
   const hash = head & 4 ? new Xxh64() : null;
   for (let last = false; !last; ) {
@@ -651,12 +656,13 @@ async function* frame(input: Input, allowed: number): AsyncGenerator<Uint8Array,
 }
 
 async function* decode(input: Input, allowed: number): AsyncGenerator<Uint8Array, void, void> {
+  const window = new Window(allowed);
   for (let first = true; ; first = false) {
     const more = await input.fill(4);
     const magic = more ? u32(input.buf, input.pos) : 0;
     if (magic === frameMagic) {
       input.pos += 4;
-      yield* frame(input, allowed);
+      yield* frame(input, window);
     } else if ((magic & 0xfffffff0) >>> 0 === 0x184d2a50) {
       // A frame set aside for whoever wrote it, which holds no content.
       input.pos += 4;

@@ -58,3 +58,26 @@ All technical, for the coordinator; the recommendation is followed meanwhile.
 3. **`2r9zeb` describes "a captured ZIP".** *Recommend:* "a captured archive".
 
 For Bob's list of limits, as decided: an archive with something after its end is refused whole, as a ZIP already is (decision 7).
+
+## Fixes
+
+After the blind verification (`b5-archives-verify.md`), 22 December 2026. Fixed 11, rejected 0. Each has a test in `test/packed.test.ts`.
+
+- **V1, fixed.** What a 7z's decompressors write, summed over the archive, is held to `limit.archive.unpacked_bytes` on listing, and to `limit.archive.directory` for a compressed directory. A sum rather than each alone, since 32 coders of 2 GB each would still be 64 GB of work. Filters write what they read and are not counted.
+- **V2, fixed.** Zstandard frames and XZ blocks share one window, gzip members one buffer, and the fixed tables are made once. Beyond the finding: tables of a deflate block's own codes cover 10 bits and find longer codes another way, as a 28-byte block could call for two of 32,768 entries. For 1 MB that unpacks to nothing, before and after: Zstandard 7.0 s, 0.25 s; gzip of fixed blocks 6.9 s, 0.03 s; of coded blocks 3.7 s, 0.4 s; of empty members 0.9 s, 0.09 s. The test counts the memory made, not the time.
+- **V3, fixed.** Every coder of a folder counts to the bound: dictionaries, bzip2's blocks, deflate's buffer, and LZMA tables over 64 KB (smaller ones are left out, so a 32 MiB dictionary still fits inline). bzip2 in a 7z now takes memory by its content's size, so 31 nested coders over five bytes take little and are read.
+- **V4, fixed.** Packed streams and coders are each held to eight for each entry allowed, and a folder's inputs to 64. Also found and closed: records repeated in the directory made lists again or walked every entry each time.
+- **V5, fixed.** A volume label with bytes is `entry-carries-data`; one without is passed over as before.
+- **V6, fixed.** Every row is held against the archive's own entry (raw name, place, size, checksum, verdict) in every format, empty files too, and is cut once. A TAR's headers are read again on the way for this, so a cut that begins late in a plain TAR walks the headers before it. A single compressed file shows its size only at its end: a row that states too little is `row-invalid`, one that states too much is `member-corrupt`.
+- **V7, fixed.** Settings are checked on listing; a method found unsupported only as bytes are read (bzip2's old scrambling) is `member-method-unsupported` on the cut.
+- **V8, fixed.** Names use `decode.ts`'s rule. A name in an extended header is UTF-8 as POSIX declares, unless `hdrcharset=BINARY` says its encoding is not stated. A byte order mark stays in the name.
+- **V9, fixed.** A Unix mode of a device, pipe or socket is `special`.
+- **V10, fixed by stating it.** Compressed zeros are a file, and the contract says so: called an empty TAR, a real file of zeros would vanish without a word.
+- **V11, fixed.** Two tests unpack past 2 GiB, one of a single file and one through a TAR entry whose size counts to no total. They take 7 to 11 s, nearly all in the CRC-32.
+
+**Contract changes:** comments only, no type or signature: `PackedOptions` (the bound covers all of an archive's decoders), `PackedAmbiguity` (`entry-carries-data` names a volume label), `listPacked` (V1, V10), `PackedCutCode` (V7). No package's contract uses these items yet.
+
+**Final run:** the package's typecheck and tests once, and Biome, clean. By hand, not committed: 400 random gzip files of long codes equal by CRC-32, and directories of repeated records with a 128 MB heap, none of which ended the process.
+
+**Known costs:** a 7z whose files are truly compressed twice over is refused above about 1 GB unpacked, since both passes count; no tool writes one unasked. Files made to be slow, at the 500 MB upload limit, would by extrapolation take about 2 minutes (Zstandard) to 4 minutes (gzip) here, under a Worker's 300 seconds but not by much.
+A 7z of a few hundred KB may still unpack 2 GB on the way to a small file, within the limit; by the verifier's rate (not run again) that is about 2 minutes.

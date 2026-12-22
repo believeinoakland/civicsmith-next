@@ -805,8 +805,8 @@ export const sha256Hasher: () => Sha256Hasher = archive.sha256Hasher;
 // canon:qxcxec — The beta reads the file standard's types and their close relatives, and holds rarer types whole and named
 export type PackedFormat = "tar" | "seven-zip" | "gzip" | "bzip2" | "xz" | "zstd";
 
-/** How much memory a decoder's window may take, in bytes: `limit.archive.window_bytes`' inline figure where it is left
- * out, more where the caller has more. */
+/** How much memory an archive's decoders may take together for their windows and blocks, in bytes:
+ * `limit.archive.window_bytes`' inline figure where it is left out, more where the caller has more. */
 export interface PackedOptions {
   readonly windowBytes?: number;
 }
@@ -861,7 +861,8 @@ export type PackedAmbiguity =
   | "data-after-end"
   /** A TAR's header and its extended header state two sizes for one file. */
   | "sizes-disagree"
-  /** A link, a folder or a device in a TAR says bytes follow it, which some tools pass over and some do not. */
+  /** A link, a folder, a device or a volume's label in a TAR says bytes follow it, which some tools pass over and some
+   * do not. */
   | "entry-carries-data";
 
 /** Not read here, never refused: decoding needs a window of `declared` bytes and the caller allowed `bound`. The same
@@ -901,8 +902,10 @@ export type PackedRefusal =
 /**
  * Lists an archive of `format`, whole or as a range source. A TAR and a 7z are listed from their structures alone. A
  * compressed file is unpacked once to its end, held in windows and never whole, so its size is the file's own, every
- * checksum over it has been met, and a TAR inside it is found. Anything two careful tools could read two ways is
- * refused as ambiguous, and an archive over a limit is refused as soon as the limit is passed.
+ * checksum over it has been met, and a TAR inside it is found by its first header: content of zeros alone is a file,
+ * though a TAR of no entries may be such. What a 7z's coders unpack on the way to its files is held to the same limits
+ * as the files. Anything two careful tools could read two ways is refused as ambiguous, and an archive over a limit is
+ * refused as soon as the limit is passed.
  */
 // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 // canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
@@ -912,7 +915,8 @@ export const listPacked: (
   options?: PackedOptions,
 ) => Promise<PackedListing | PackedRefusal> = packed.listPacked;
 
-/** Why a cut was refused: the row's own verdict, before anything is read, or one of these. */
+/** Why a cut was refused: the row's own verdict, before anything is read, or one of these. A method may also show only
+ * as its bytes are read that it is used in a way not decoded, which is `member-method-unsupported` too. */
 export type PackedCutCode =
   | Exclude<PackedVerdict, "ok">
   /** The row is not one a listing of this archive gave, or was asked for twice. */

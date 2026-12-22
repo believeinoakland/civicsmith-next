@@ -26,6 +26,10 @@ const lengthMid = 130;
 const lengthHigh = 258;
 
 const startProbability = 1024;
+const probabilityCount = (contextBits: number): number => literals + (0x300 << contextBits);
+
+/** The memory an LZMA run's probabilities take, by the byte that states its context bits. */
+export const probabilityBytes = (byte: number): number => 2 * probabilityCount((byte % 9) + (Math.floor(byte / 9) % 5));
 
 class Lzma {
   readonly window: Window;
@@ -63,7 +67,7 @@ class Lzma {
     this.#literalContext = lc;
     this.#literalMask = (1 << lp) - 1;
     this.#positionMask = (1 << pb) - 1;
-    const size = literals + (0x300 << (lc + lp));
+    const size = probabilityCount(lc + lp);
     if (this.#probabilities.length !== size) this.#probabilities = new Uint16Array(size);
     this.reset();
   }
@@ -331,7 +335,8 @@ class Lzma {
 
 async function* lzma(input: Input, properties: Uint8Array, size: number, allowed: number) {
   const reach = (properties[1]! | (properties[2]! << 8) | (properties[3]! << 16) | (properties[4]! << 24)) >>> 0;
-  const window = new Window(reach, size, allowed);
+  const window = new Window(allowed);
+  window.begin(reach, size);
   const decoder = new Lzma(window, Math.max(reach, 1 << 12));
   decoder.properties(properties[0]!, false);
   await input.ahead(lookahead);
@@ -359,8 +364,8 @@ export function dictionaryOf(byte: number): number {
   return byte === 40 ? 0xffffffff : (2 | (byte & 1)) * 2 ** ((byte >> 1) + 11);
 }
 
-async function* lzma2(input: Input, reach: number, size: number | null, allowed: number) {
-  const window = new Window(reach, size, allowed);
+async function* lzma2(input: Input, reach: number, size: number | null, window: Window) {
+  window.begin(reach, size);
   const decoder = new Lzma(window, reach);
   let needsDictionary = true;
   let needsProperties = true;
@@ -411,7 +416,8 @@ async function* lzma2(input: Input, reach: number, size: number | null, allowed:
   yield window.flush();
 }
 
-/** An LZMA2 row of chunks, to the mark of its end; afterwards the input stands after it. */
-export function unlzma2(input: Input, reach: number, size: number | null, allowed: number): ByteStream {
-  return streamOf(lzma2(input, reach, size, allowed));
+/** An LZMA2 row of chunks, to the mark of its end; afterwards the input stands after it. Rows read one after another may
+ * share a window. */
+export function unlzma2(input: Input, reach: number, size: number | null, window: Window): ByteStream {
+  return streamOf(lzma2(input, reach, size, window));
 }

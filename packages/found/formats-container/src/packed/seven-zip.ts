@@ -4,16 +4,22 @@
 
 import { crc32, u32, u64 } from "../bytes.ts";
 import { archiveDirectoryMax, archiveNameMax, archiveTotalMax, type Ranged } from "../zip.ts";
-import { bunzip2 } from "./bzip2.ts";
+import { bunzip2, bunzip2Bytes } from "./bzip2.ts";
 import { undoArm64, undoBcj2, undoDelta, undoX86 } from "./filters.ts";
-import { inflate } from "./inflate.ts";
-import { dictionaryOf, unlzma, unlzma2 } from "./lzma.ts";
+import { inflate, inflateSpace } from "./inflate.ts";
+import { dictionaryOf, probabilityBytes, unlzma, unlzma2 } from "./lzma.ts";
 import { type Found, membersMax } from "./row.ts";
 import { Ambiguous, type ByteStream, exactly, Fault, FileRange, Input, Over } from "./stream.ts";
+import { Window, windowSize } from "./window.ts";
 
 export const magic = [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c] as const;
 const startSize = 32;
 const codersMax = 32;
+// The inputs of one folder's coders together, as the format's own tools hold them.
+const inputsMax = 64;
+// The coders, and the packed streams, of an archive as large as any read: the most a file's folder is given by any
+// tool, for as many files as are listed. A directory unpacks from almost nothing, so its counts cost nothing to state.
+const partsMax = 8 * membersMax;
 
 // ---- the directory's fields ----
 
@@ -92,11 +98,13 @@ type Folder = {
 };
 type FolderShape = Pick<Folder, "coders" | "bound" | "main"> & { readonly packedIns: readonly number[] };
 
-function readFolder(f: Fields): FolderShape {
+/** `spare` is told how many coders the folder has, and refuses more than the archive may still have. */
+function readFolder(f: Fields, spare: (coders: number) => void): FolderShape {
   const count = f.number();
   if (count === 0 || count > codersMax) throw new Fault("corrupt");
   const coders: Coder[] = [];
   let ins = 0;
+  spare(count);
   for (let i = 0; i < count; i++) {
     const head = f.byte();
     if (head & 0xc0) throw new Fault("unsupported");
@@ -104,7 +112,7 @@ function readFolder(f: Fields): FolderShape {
     const own = head & 0x10 ? f.number() : 1;
     // A coder of several outputs was dropped from the format before it was in use.
     if (head & 0x10 && f.number() !== 1) throw new Fault("unsupported");
-    if (own === 0 || own > codersMax) throw new Fault("corrupt");
+    if (own === 0 || ins + own > inputsMax) throw new Fault("corrupt");
     coders.push({ method, firstIn: ins, ins: own, properties: head & 0x20 ? f.bytes(f.number()) : new Uint8Array(0) });
     ins += own;
   }
@@ -152,8 +160,9 @@ function readStreams(f: Fields, packedEnd: number): Streams {
   if (id === 6) {
     let start = startSize + f.number();
     const count = f.count();
+    if (count > partsMax) throw new Over("limit.archive.members", membersMax);
     for (id = f.number(); id !== 0; id = f.number()) {
-      if (id === 9) {
+      if (id === 9 && packed.length === 0) {
         for (let i = 0; i < count; i++) {
           const size = f.number();
           packed.push({ start, size });
@@ -171,7 +180,12 @@ function readStreams(f: Fields, packedEnd: number): Streams {
     const count = f.count();
     if (count > membersMax) throw new Over("limit.archive.members", membersMax);
     f.notElsewhere();
-    const shapes = Array.from({ length: count }, () => readFolder(f));
+    let coders = 0;
+    const spare = (more: number): void => {
+      coders += more;
+      if (coders > partsMax) throw new Over("limit.archive.members", membersMax);
+    };
+    const shapes = Array.from({ length: count }, () => readFolder(f, spare));
     f.is(12);
     const sizes = shapes.map((s) => s.coders.map(() => f.number()));
     let crcs: (number | null)[] = new Array<null>(count).fill(null);
@@ -195,8 +209,10 @@ function readStreams(f: Fields, packedEnd: number): Streams {
   const files: { folder: number; size: number; crc: number | null }[] = [];
   const whole = (i: number): number => folders[i]!.sizes[folders[i]!.main]!;
   let crcsRead = false;
+  let isCut = false;
   const cut = (stated: boolean): void => {
-    if (files.length > 0) return;
+    if (isCut) return;
+    isCut = true;
     if (counts.reduce((a, b) => a + b, 0) > membersMax) throw new Over("limit.archive.members", membersMax);
     counts.forEach((n, i) => {
       let left = whole(i);
@@ -212,8 +228,8 @@ function readStreams(f: Fields, packedEnd: number): Streams {
   };
   if (id === 8) {
     for (id = f.number(); id !== 0; id = f.number()) {
-      if (id === 13 && files.length === 0) counts = counts.map(() => f.number());
-      else if (id === 9 && files.length === 0) cut(true);
+      if (id === 13 && !isCut) counts = counts.map(() => f.number());
+      else if (id === 9 && !isCut) cut(true);
       else if (id === 10 && !crcsRead) {
         cut(false);
         crcsRead = true;
@@ -242,20 +258,49 @@ const x86 = ["03030103", "04"];
 const arm64 = "0a";
 const bcj2 = "0303011b";
 const aes = "06f10701";
-const single = [copy, lzma, lzma2, deflate, bzip2, delta, ...x86, arm64];
+const converters = [copy, ...x86, arm64];
 
 const isEncrypted = (f: Folder): boolean => f.coders.some((c) => c.method === aes);
-const isRead = (f: Folder): boolean =>
-  f.coders.every((c) => (c.method === bcj2 ? c.ins === 4 : c.ins === 1 && single.includes(c.method)));
 
-function dictionary(c: Coder): number {
-  if (c.method === lzma && c.properties.length === 5) return u32(c.properties, 1);
-  if (c.method === lzma2 && c.properties.length === 1) return dictionaryOf(c.properties[0]!);
-  return 0;
+// Whether a coder is undone here with the settings it states. A converter may be told to count from another place than
+// the content's start, which shifts every address; no tool does so.
+function isCoderRead({ method, ins, properties: p }: Coder): boolean {
+  if (method === bcj2) return ins === 4 && p.length === 0;
+  if (ins !== 1) return false;
+  if (method === lzma) return p.length === 5 && p[0]! < 225;
+  if (method === lzma2) return p.length === 1 && p[0]! <= 40;
+  if (method === delta) return p.length === 1;
+  return p.length === 0 && (method === deflate || method === bzip2 || converters.includes(method));
+}
+const isRead = (f: Folder): boolean => f.coders.every(isCoderRead);
+
+// Tables as large as every tool's own settings need are not counted, so a window of just the bound still fits it.
+const tablesMax = 1 << 16;
+
+/** The memory a coder that is read works in, but for a few small tables. */
+function memoryOf({ method, properties: p }: Coder, size: number): number {
+  if (method === lzma) {
+    const tables = probabilityBytes(p[0]!);
+    return windowSize(u32(p, 1), size) + (tables > tablesMax ? tables : 0);
+  }
+  if (method === lzma2) return windowSize(dictionaryOf(p[0]!), size);
+  if (method === bzip2) return bunzip2Bytes(size);
+  return method === deflate ? inflateSpace : 0;
 }
 
-/** The memory a folder's windows take together: each its dictionary, or its whole output where that is less. */
-const windowsOf = (f: Folder): number => f.coders.reduce((sum, c, i) => sum + Math.min(dictionary(c), f.sizes[i]!), 0);
+// A folder's coders all work at once, so what they take is held to the bound together, before any of them starts.
+function holdToMemory(f: Folder, allowed: number): void {
+  const need = f.coders.reduce((sum, c, i) => sum + memoryOf(c, f.sizes[i]!), 0);
+  if (need > allowed) throw new Fault("window", need);
+}
+
+/** What a folder's decompressors write between them, in full whatever little of it the last of them makes a file. The
+ * converters write what they read, and are not counted again. */
+const unpackedBy = (f: Folder): number =>
+  f.coders.reduce(
+    (sum, c, i) => sum + (c.method === bcj2 || converters.includes(c.method) || c.method === delta ? 0 : f.sizes[i]!),
+    0,
+  );
 
 function outputOf(src: Ranged, f: Folder, i: number, allowed: number): ByteStream {
   const c = f.coders[i]!;
@@ -275,13 +320,12 @@ function outputOf(src: Ranged, f: Folder, i: number, allowed: number): ByteStrea
   if (c.method === copy) return exactly(only, size);
   if (c.method === lzma) return exactly(unlzma(new Input(only), c.properties, size, allowed), size);
   if (c.method === lzma2 && byte !== undefined)
-    return exactly(unlzma2(new Input(only), dictionaryOf(byte), size, allowed), size);
+    return exactly(unlzma2(new Input(only), dictionaryOf(byte), size, new Window(allowed)), size);
   if (c.method === deflate) return exactly(inflate(new Input(only)), size);
-  if (c.method === bzip2) return exactly(bunzip2(new Input(only)), size);
+  if (c.method === bzip2) return exactly(bunzip2(new Input(only), size), size);
   if (c.method === delta && byte !== undefined) return exactly(undoDelta(only, byte + 1), size);
   if (x86.includes(c.method)) return exactly(undoX86(only), size);
-  // A start other than the content's own shifts every address, and no tool sets one.
-  if (c.method === arm64 && c.properties.length === 0) return exactly(undoArm64(only), size);
+  if (c.method === arm64) return exactly(undoArm64(only), size);
   throw new Fault("unsupported");
 }
 
@@ -300,10 +344,14 @@ const fileTime = (b: Uint8Array): number => (u64Rounded(b) - 116_444_736_000_000
 // ten-thousandth of a second.
 const u64Rounded = (b: Uint8Array): number => u32(b, 4) * 0x100000000 + u32(b, 0);
 
+// What a Unix mode calls a file or a folder, or where it says neither.
+const ordinaryTypes = [0, 0o100000, 0o040000];
+
 function readFiles(f: Fields, streams: Streams): Pick<SevenZip, "found" | "folderOf"> {
   const count = f.number();
   if (count > membersMax) throw new Over("limit.archive.members", membersMax);
   let empty = new Array<boolean>(count).fill(false);
+  let empties = 0;
   let emptyFile: boolean[] = [];
   let anti: boolean[] = [];
   const names = new Array<Uint8Array | null>(count).fill(null);
@@ -311,9 +359,10 @@ function readFiles(f: Fields, streams: Streams): Pick<SevenZip, "found" | "folde
   const attributes = new Array<number>(count).fill(0);
   for (let id = f.number(); id !== 0; id = f.number()) {
     const p = new Fields(f.bytes(f.number()));
-    const empties = empty.filter(Boolean).length;
-    if (id === 14) empty = p.flags(count);
-    else if (id === 15) emptyFile = p.flags(empties);
+    if (id === 14) {
+      empty = p.flags(count);
+      empties = empty.filter(Boolean).length;
+    } else if (id === 15) emptyFile = p.flags(empties);
     else if (id === 16) anti = p.flags(empties);
     else if (id === 17) {
       p.notElsewhere();
@@ -347,12 +396,14 @@ function readFiles(f: Fields, streams: Streams): Pick<SevenZip, "found" | "folde
   for (let i = 0; i < count; i++) {
     const a = attributes[i]!;
     // The high half is a Unix mode where the 0x8000 flag says so; 0x400 is a Windows link.
-    const link = (a & 0x8000 && ((a >>> 16) & 0o170000) === 0o120000) || (a & 0x400) !== 0;
-    const about = { name: names[i]!, wide: true, modified: times[i]! };
+    const type = a & 0x8000 ? (a >>> 16) & 0o170000 : 0;
+    const link = type === 0o120000 || (a & 0x400) !== 0;
+    const other = link ? "symlink" : ordinaryTypes.includes(type) ? null : "special";
+    const about = { name: names[i]!, encoding: "utf-16le", modified: times[i]! } as const;
     if (empty[i]) {
       const isFile = emptyFile[nextEmpty] ?? false;
       // An entry that says a file is to be deleted.
-      const kind = anti[nextEmpty] ? "special" : link ? "symlink" : isFile ? "file" : "dir";
+      const kind = anti[nextEmpty] ? "special" : (other ?? (isFile ? "file" : "dir"));
       nextEmpty++;
       found.push({
         ...about,
@@ -375,8 +426,8 @@ function readFiles(f: Fields, streams: Streams): Pick<SevenZip, "found" | "folde
     if (total > archiveTotalMax) throw new Over("limit.archive.unpacked_bytes", archiveTotalMax);
     found.push({
       ...about,
-      kind: link ? "symlink" : "file",
-      size: link ? 0 : s.size,
+      kind: other ?? "file",
+      size: other ? 0 : s.size,
       crc32: s.crc,
       encrypted: isEncrypted(folder),
       unread: !isRead(folder),
@@ -395,7 +446,9 @@ async function wholeFolder(src: Ranged, streams: Streams, allowed: number): Prom
   if (isEncrypted(folder)) throw new Fault("encrypted");
   if (!isRead(folder)) throw new Fault("unsupported");
   const size = folder.sizes[folder.main]!;
-  if (size > archiveDirectoryMax) throw new Over("limit.archive.directory", archiveDirectoryMax);
+  if (unpackedBy(folder) > archiveDirectoryMax || size > archiveDirectoryMax)
+    throw new Over("limit.archive.directory", archiveDirectoryMax);
+  holdToMemory(folder, allowed);
   const input = new Input(outputOf(src, folder, folder.main, allowed));
   const b = await input.take(size);
   // Reading on proves the stream ended where it said.
@@ -451,10 +504,10 @@ export async function readSevenZip(src: Ranged, allowed: number): Promise<SevenZ
       next = f.number();
     } else if (streams.files.length > 0) throw new Fault("corrupt");
     if (next !== 0) throw new Fault("corrupt");
-    for (const folder of streams.folders) {
-      const need = isRead(folder) ? windowsOf(folder) : 0;
-      if (need > allowed) throw new Fault("window", need);
-    }
+    const read = streams.folders.filter((folder) => !isEncrypted(folder) && isRead(folder));
+    const unpacked = read.reduce((sum, folder) => sum + unpackedBy(folder), 0);
+    if (unpacked > archiveTotalMax) throw new Over("limit.archive.unpacked_bytes", archiveTotalMax);
+    for (const folder of read) holdToMemory(folder, allowed);
     return { ...files, open };
   }
 }

@@ -74,9 +74,10 @@ const joined = (a: Uint8Array, b: Uint8Array): Uint8Array => {
   return out;
 };
 
-/** Reads every header from the input's place to the archive's end, passing over the files' bytes. */
-export async function readTar(input: Input): Promise<Found[]> {
-  const found: Found[] = [];
+/** Every entry from the input's place to the archive's end. While one is held the input stands where its bytes begin, and
+ * may be moved on over them; the rest are passed over when the next is asked for. */
+export async function* tarEntries(input: Input): AsyncGenerator<Found, void, void> {
+  let count = 0;
   const everywhere = new Map<string, Uint8Array>();
   let here = new Map<string, Uint8Array>();
   let longName: Uint8Array | null = null;
@@ -96,7 +97,7 @@ export async function readTar(input: Input): Promise<Found[]> {
     if (isZero(b)) {
       // Tools stop at the zeros, or read on past them; only where nothing follows do they read the same files.
       if (!(await input.onlyZerosLeft())) throw new Ambiguous("data-after-end");
-      return found;
+      return;
     }
     if (!isHeader(b)) throw new Fault("corrupt");
     const type = b[156] === 0 ? "0" : String.fromCharCode(b[156]!);
@@ -122,9 +123,9 @@ export async function readTar(input: Input): Promise<Found[]> {
       continue;
     }
     if (type === "M") throw new Fault("volumes");
-    // A label names the archive and is no entry of it.
+    // A label names the archive and is no entry of it; one with bytes is a file to some tools.
     if (type === "V") {
-      await input.skip(padded(ownSize));
+      if (ownSize > 0) throw new Ambiguous("entry-carries-data");
       continue;
     }
 
@@ -142,12 +143,11 @@ export async function readTar(input: Input): Promise<Found[]> {
     // The field before the name is a prefix to it only under POSIX's own mark; GNU keeps other things there.
     const prefix = ascii(b.subarray(257, 263)) === "ustar\0" ? text(b, 345, 155) : own.subarray(0, 0);
     const sparseIn = [...here.keys()].some((k) => k.startsWith("GNU.sparse."));
-    const name = (
-      said("GNU.sparse.name") ??
-      said("path") ??
-      longName ??
-      (prefix.length > 0 ? joined(prefix, own) : own)
-    ).slice();
+    // An extended header is UTF-8, unless it says its names are bytes of no stated encoding.
+    const extended = said("GNU.sparse.name") ?? said("path");
+    const encoding =
+      extended && ascii(said("hdrcharset")?.subarray(0, 16) ?? own.subarray(0, 0)) !== "BINARY" ? "utf-8" : null;
+    const name = (extended ?? longName ?? (prefix.length > 0 ? joined(prefix, own) : own)).slice();
     if (name.length > archiveNameMax) throw new Over("limit.archive.name", archiveNameMax);
 
     let kind: Found["kind"];
@@ -169,13 +169,14 @@ export async function readTar(input: Input): Promise<Found[]> {
     } else if (sparseIn) stated = decimal(said("GNU.sparse.realsize") ?? said("GNU.sparse.size")) ?? size;
     if (!Number.isSafeInteger(stated)) throw new Fault("corrupt");
 
-    if (found.length === membersMax) throw new Over("limit.archive.members", membersMax);
+    if (count++ === membersMax) throw new Over("limit.archive.members", membersMax);
     if (kind === "file") total += stated;
     if (total > archiveTotalMax) throw new Over("limit.archive.unpacked_bytes", archiveTotalMax);
     const time = decimal(said("mtime")) ?? numberField(b, 136, 12);
-    found.push({
+    const end = input.at + padded(size);
+    yield {
       name,
-      wide: false,
+      encoding,
       kind,
       size: kind === "file" ? stated : 0,
       crc32: null,
@@ -183,8 +184,8 @@ export async function readTar(input: Input): Promise<Found[]> {
       encrypted: false,
       unread: sparse,
       offset: input.at,
-    });
-    await input.skip(padded(size));
+    };
+    await input.skip(end - input.at);
     here = new Map();
     longName = null;
   }

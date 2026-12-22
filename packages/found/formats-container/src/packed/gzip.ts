@@ -4,7 +4,7 @@
 import { u16, u32 } from "../bytes.ts";
 import { archiveDirectoryMax, archiveNameMax } from "../zip.ts";
 import { Crc32 } from "./checks.ts";
-import { inflate } from "./inflate.ts";
+import { inflate, inflateSpace } from "./inflate.ts";
 import { type ByteStream, Fault, type Input, Over, streamOf } from "./stream.ts";
 
 /** What a gzip member's header says of the file: its name's bytes, and its time in seconds, each null if not said. */
@@ -41,8 +41,9 @@ export async function gzipHeader(input: Input): Promise<GzipSays> {
 }
 
 async function* decode(input: Input): AsyncGenerator<Uint8Array, void, void> {
+  const space = new Uint8Array(inflateSpace);
   for (;;) {
-    const content = inflate(input);
+    const content = inflate(input, space);
     const crc = new Crc32();
     let size = 0;
     for (;;) {

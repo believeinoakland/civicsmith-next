@@ -21,10 +21,10 @@ import { archiveDirectoryMax, archiveTotalMax, overLimit, type Ranged, sourceOf,
 import { bunzip2 } from "./bzip2.ts";
 import { Crc32 } from "./checks.ts";
 import { type GzipSays, gunzip, gzipHeader } from "./gzip.ts";
-import { membersMax, rowsOf } from "./row.ts";
+import { type Found, isRowOf, membersMax, rowsOf } from "./row.ts";
 import { readSevenZip, type SevenZip, magic as sevenZipMagic } from "./seven-zip.ts";
 import { Ambiguous, type ByteStream, Fault, FileRange, Input, Over } from "./stream.ts";
-import { blockSize, isHeader, readTar } from "./tar.ts";
+import { blockSize, isHeader, tarEntries } from "./tar.ts";
 import { unxz } from "./xz.ts";
 import { unzstd } from "./zstd.ts";
 
@@ -79,6 +79,24 @@ async function opened(
   return { says: nothing, content: unzstd(input, allowed) };
 }
 
+async function all(entries: AsyncIterable<Found>): Promise<Found[]> {
+  const found: Found[] = [];
+  for await (const entry of entries) found.push(entry);
+  return found;
+}
+
+/** The one file a compressed file holds that is not a TAR. */
+const onlyFile = (says: GzipSays, size: number, crc32: number): Found => ({
+  ...says,
+  encoding: null,
+  kind: "file",
+  size,
+  crc32,
+  encrypted: false,
+  unread: false,
+  offset: 0,
+});
+
 const everything = (src: Ranged): Input => new Input(new FileRange(src, 0, src.size));
 
 async function rowsIn(
@@ -88,13 +106,14 @@ async function rowsIn(
 ): Promise<{ rows: PackedRow[]; tar: boolean }> {
   if (format === "seven-zip") return { rows: rowsOf((await readSevenZip(src, allowed)).found), tar: false };
   const input = everything(src);
-  if (format === "tar") return { rows: rowsOf(await readTar(input)), tar: true };
+  if (format === "tar") return { rows: rowsOf(await all(tarEntries(input))), tar: true };
 
   const { says, content } = await opened(format, input, allowed);
   const inner = new Input(heldTo(content, streamMax));
+  // Only a header tells a TAR from a file, so zeros alone are a file of zeros, though a TAR of no entries may be such.
   const tar = (await inner.fill(blockSize)) && isHeader(inner.buf.subarray(inner.pos, inner.pos + blockSize));
   let rows: PackedRow[];
-  if (tar) rows = rowsOf(await readTar(inner));
+  if (tar) rows = rowsOf(await all(tarEntries(inner)));
   else {
     const crc = new Crc32();
     let size = 0;
@@ -105,8 +124,7 @@ async function rowsIn(
       size += chunk.length;
       if (size > archiveTotalMax) throw new Over("limit.archive.unpacked_bytes", archiveTotalMax);
     }
-    const only = { ...says, wide: false, kind: "file", encrypted: false, unread: false, offset: 0 } as const;
-    rows = rowsOf([{ ...only, size, crc32: crc.value }]);
+    rows = rowsOf([onlyFile(says, size, crc.value)]);
   }
   // The content was read to its end, so every checksum over it has been met; what follows it belongs to nothing.
   if (!(await input.onlyZerosLeft())) throw new Ambiguous("data-after-end");
@@ -159,36 +177,66 @@ export async function listPacked(
 
 // ---- the cut ----
 
-// Where the wanted files' bytes are read from, in the archive's order. `at` brings the input that holds a row's bytes
-// to where they begin, or answers null where the row is none of this archive's.
+// Where the wanted files' bytes are read from, in the archive's order. `at` answers the input that holds a row's bytes,
+// standing where they begin, or null where the row is none a listing of this archive gives. `ended`, asked once the
+// bytes are read, answers whether the file ends there, where only that shows it.
 interface Contents {
   at(row: PackedRow): Promise<Input | null>;
+  ended?(): Promise<boolean>;
 }
 
-function contentsOf(src: Ranged, archive: PackedArchive, allowed: number): Contents {
-  if (archive.format === "seven-zip") return new FromSevenZip(src, allowed);
-  return new FromOneStream(src, archive, allowed);
+function contentsOf(src: Ranged, { format, tar }: PackedArchive, allowed: number): Contents {
+  if (format === "seven-zip") return new FromSevenZip(src, allowed);
+  if (format === "tar") return new FromTar(async () => everything(src));
+  const open = () => opened(format, everything(src), allowed);
+  return tar ? new FromTar(async () => new Input((await open()).content)) : new FromOneFile(open);
 }
 
-/** Moves on to a row's place, which must not lie behind. */
-async function moved(input: Input, row: PackedRow): Promise<Input | null> {
-  if (row.offset < input.at) return null;
-  await input.skip(row.offset - input.at);
-  return input;
-}
-
-class FromOneStream implements Contents {
+// The headers are read again on the way, as the listing read them, so each row is held against its own.
+class FromTar implements Contents {
   readonly #open: () => Promise<Input>;
-  #input: Promise<Input> | null = null;
-  constructor(src: Ranged, { format }: PackedArchive, allowed: number) {
-    this.#open = async () => {
-      const input = everything(src);
-      return format === "tar" ? input : new Input((await opened(format as Compressed, input, allowed)).content);
-    };
+  #opened: Promise<{ readonly input: Input; readonly entries: AsyncIterator<Found, void> }> | null = null;
+  #entry: Found | null = null;
+  #index = -1;
+  // Headers that failed once are over; asked again, they say why.
+  #failure: { readonly why: unknown } | null = null;
+  constructor(open: () => Promise<Input>) {
+    this.#open = open;
   }
   async at(row: PackedRow): Promise<Input | null> {
-    this.#input ??= this.#open();
-    return moved(await this.#input, row);
+    this.#opened ??= this.#open().then((input) => ({ input, entries: tarEntries(input) }));
+    const { input, entries } = await this.#opened;
+    if (this.#failure) throw this.#failure.why;
+    while (this.#index < row.index) {
+      try {
+        this.#entry = (await entries.next()).value ?? null;
+      } catch (why) {
+        this.#failure = { why };
+        throw why;
+      }
+      if (this.#entry === null) return null;
+      this.#index++;
+    }
+    return this.#entry && this.#index === row.index && isRowOf(row, this.#entry) ? input : null;
+  }
+}
+
+class FromOneFile implements Contents {
+  readonly #open: () => ReturnType<typeof opened>;
+  #input: Input | null = null;
+  constructor(open: () => ReturnType<typeof opened>) {
+    this.#open = open;
+  }
+  async at(row: PackedRow): Promise<Input | null> {
+    if (row.index !== 0 || row.crc32 === null) return null;
+    const { says, content } = await this.#open();
+    // The file's size and checksum are known only once it is read, and are held to the row's then.
+    if (!isRowOf(row, onlyFile(says, row.size, row.crc32))) return null;
+    this.#input = new Input(content);
+    return this.#input;
+  }
+  async ended(): Promise<boolean> {
+    return !(await this.#input?.fill(1));
   }
 }
 
@@ -205,13 +253,16 @@ class FromSevenZip implements Contents {
     const archive = await this.#archive;
     const found = archive.found[row.index];
     const folder = archive.folderOf[row.index];
-    if (!found || folder === undefined || folder < 0) return null;
-    if (found.offset !== row.offset || found.size !== row.size || found.crc32 !== row.crc32) return null;
+    if (!found || folder === undefined || !isRowOf(row, found)) return null;
+    // An empty file has no bytes to be anywhere.
+    if (row.size === 0) return new Input({ next: async () => null });
     if (folder !== this.#folder || this.#input === null) {
       this.#folder = folder;
       this.#input = new Input(archive.open(folder));
     }
-    return moved(this.#input, row);
+    // The rows come in the archive's order, so none lies behind.
+    await this.#input.skip(row.offset - this.#input.at);
+    return this.#input;
   }
 }
 
@@ -243,10 +294,9 @@ async function* cut(contents: Contents, row: PackedRow, allowed: number): AsyncG
   const crc = new Crc32();
   const sha = sha256Hasher();
   try {
-    // An empty file has no bytes to be anywhere.
-    const input = size === 0 ? null : await contents.at(row);
-    if (size > 0 && input === null) return refused("row-invalid", index);
-    for (let left = size; left > 0 && input; ) {
+    const input = await contents.at(row);
+    if (input === null) return refused("row-invalid", index);
+    for (let left = size; left > 0; ) {
       const chunk = (await input.some(Math.min(left, 1 << 20)))?.slice();
       if (!chunk) throw new Fault("truncated");
       left -= chunk.length;
@@ -254,8 +304,11 @@ async function* cut(contents: Contents, row: PackedRow, allowed: number): AsyncG
       await sha.update(chunk);
       yield chunk;
     }
+    if (contents.ended && !(await contents.ended())) return refused("row-invalid", index);
   } catch (e) {
     if (e instanceof Unreadable) return refused("source-unreadable", index);
+    // Some methods say only as they are read that they are used in a way this package does not undo.
+    if (e instanceof Fault && e.code === "unsupported") return refused("member-method-unsupported", index);
     if (e instanceof Fault && e.code === "window") return { ...overInline(e.size, allowed), index };
     if (!(e instanceof Fault || e instanceof Over || e instanceof Ambiguous)) throw e;
     return { ok: false, code: "member-corrupt", detail: "decode-failed", index };
@@ -277,8 +330,11 @@ export async function* cutPacked(
   const src = sourceOf(source);
   const contents = src && contentsOf(src, archive, allowed);
   const inOrder = [...rows].sort((a, b) => (a?.index ?? -1) - (b?.index ?? -1));
+  // The last row that was this archive's, which is not cut again.
+  let cutBefore = -1;
   for (const row of inOrder) {
-    const early = refusalOf(row) ?? (contents ? null : refused("source-unreadable", row.index));
+    const twice = row?.index === cutBefore ? refused("row-invalid", cutBefore) : null;
+    const early = refusalOf(row) ?? twice ?? (contents ? null : refused("source-unreadable", row.index));
     if (early || !contents) {
       yield { row, chunks: none(), done: Promise.resolve(early ?? refused("source-unreadable", row.index)) };
       continue;
@@ -303,5 +359,7 @@ export async function* cutPacked(
       await relayed.next();
       await relayed.return();
     }
+    const ending = await done;
+    if (ending.ok || ending.code !== "row-invalid") cutBefore = row.index;
   }
 }

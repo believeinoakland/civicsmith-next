@@ -9,6 +9,8 @@ const chunkSize = 1 << 17;
 const outputLimit = history + chunkSize - 258;
 // The most input one symbol takes, with what the bit buffer may hold besides.
 const lookahead = 16;
+// The longest header of a block: 17 bits, 19 lengths of 3, and 316 lengths of at most 7 bits and 7 more.
+const headerMax = 600;
 
 const lengthBase = Uint16Array.of(
   3,
@@ -138,9 +140,31 @@ const distExtra = Uint8Array.of(
 );
 const codeLengthOrder = Uint8Array.of(16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15);
 
-// A code as a table looked up by the next `bits` bits, each entry a symbol above four bits of its length; an entry of
-// 0 is no code.
-type Code = { readonly table: Uint16Array; readonly bits: number };
+// A code as a table looked up by the next bits, each entry a symbol above four bits of its length. A table may be made
+// again for every few bytes of a file, so it covers codes of at most `tableBits`; an entry of 0 is a longer code, found
+// from the `count` of codes of each length and the `symbols` in the codes' order, or no code. `bits` is the longest.
+type Code = {
+  readonly table: Uint16Array;
+  readonly bits: number;
+  readonly count: Uint16Array;
+  readonly symbols: Uint16Array;
+};
+const tableBits = 10;
+
+/** The entry for a code the table does not hold, or 0 where the next bits are no code. */
+function longCode({ bits, count, symbols }: Code, next: number): number {
+  let code = 0;
+  let first = 0;
+  let index = 0;
+  for (let l = 1; l <= bits; l++) {
+    code = (code << 1) | ((next >>> (l - 1)) & 1);
+    const n = count[l]!;
+    if (code - first < n) return (symbols[index + code - first]! << 4) | l;
+    index += n;
+    first = (first + n) << 1;
+  }
+  return 0;
+}
 
 function codeOf(lengths: Uint8Array, mayBeSingle: boolean): Code {
   const count = new Uint16Array(16);
@@ -149,6 +173,7 @@ function codeOf(lengths: Uint8Array, mayBeSingle: boolean): Code {
   let bits = 15;
   while (bits > 1 && count[bits] === 0) bits--;
   const next = new Uint16Array(16);
+  const place = new Uint16Array(16);
   let left = 1;
   let codes = 0;
   for (let l = 1, code = 0; l <= 15; l++) {
@@ -156,31 +181,38 @@ function codeOf(lengths: Uint8Array, mayBeSingle: boolean): Code {
     if (left < 0) throw new Fault("corrupt");
     code = (code + count[l - 1]!) << 1;
     next[l] = code;
+    place[l] = codes;
     codes += count[l]!;
   }
   // A code that leaves bit patterns unused is only allowed where one distance, or none, is ever used.
   if (left > 0 && !(mayBeSingle && codes <= 1 && bits === 1)) throw new Fault("corrupt");
-  const table = new Uint16Array(1 << bits);
+  const table = new Uint16Array(1 << Math.min(bits, tableBits));
+  const symbols = new Uint16Array(codes);
   for (let symbol = 0; symbol < lengths.length; symbol++) {
     const l = lengths[symbol]!;
     if (l === 0) continue;
+    symbols[place[l]!++] = symbol;
+    if (l > tableBits) continue;
     // Codes are packed with their first bit lowest, so the table is filled at the reversed code.
     let reversed = 0;
     for (let i = 0, c = next[l]!++; i < l; i++, c >>= 1) reversed = (reversed << 1) | (c & 1);
     for (let i = reversed; i < table.length; i += 1 << l) table[i] = (symbol << 4) | l;
   }
-  return { table, bits };
+  return { table, bits, count, symbols };
 }
 
-function fixedCodes(): { readonly literals: Code; readonly distances: Code } {
-  const l = new Uint8Array(288).fill(8, 0, 144).fill(9, 144, 256).fill(7, 256, 280).fill(8, 280);
-  return { literals: codeOf(l, false), distances: codeOf(new Uint8Array(32).fill(5), false) };
-}
+const fixedLiterals = codeOf(
+  new Uint8Array(288).fill(8, 0, 144).fill(9, 144, 256).fill(7, 256, 280).fill(8, 280),
+  false,
+);
+const fixedDistances = codeOf(new Uint8Array(32).fill(5), false);
+
+/** The memory one inflater works in: the last 32 KB written, then the chunk being filled. */
+export const inflateSpace = history + chunkSize;
 
 class Inflate implements ByteStream {
   readonly #in: Input;
-  // The last 32 KB written, then the chunk being filled.
-  readonly #out = new Uint8Array(history + chunkSize);
+  readonly #out: Uint8Array;
   #at = history;
   #written = 0;
   #bits = 0;
@@ -191,23 +223,28 @@ class Inflate implements ByteStream {
   #literals: Code | null = null;
   #distances: Code | null = null;
 
-  constructor(input: Input) {
+  constructor(input: Input, space: Uint8Array) {
     this.#in = input;
+    this.#out = space;
   }
 
   async next(): Promise<Uint8Array | null> {
     while (this.#at <= outputLimit && this.#state !== "done") {
-      if (this.#state === "header") await this.#header();
-      else if (this.#state === "stored") await this.#stored();
+      // A block may be a few bits long, so the input is waited for only where it is short.
+      const input = this.#in;
+      if (this.#state === "header") {
+        if (input.end - input.pos < headerMax) await input.ahead(headerMax);
+        this.#header();
+      } else if (this.#state === "stored") await this.#stored();
       else {
-        await this.#in.ahead(lookahead);
+        if (input.end - input.pos < lookahead) await input.ahead(lookahead);
         this.#codes();
         this.#settle();
       }
     }
     if (this.#at === history) return null;
     const chunk = this.#out.slice(history, this.#at);
-    this.#out.copyWithin(0, this.#at - history, this.#at);
+    if (this.#state !== "done") this.#out.copyWithin(0, this.#at - history, this.#at);
     this.#written += chunk.length;
     this.#at = history;
     return chunk;
@@ -238,7 +275,7 @@ class Inflate implements ByteStream {
       this.#bits |= this.#in.buf[this.#in.pos++]! << this.#count;
       this.#count += 8;
     }
-    const e = code.table[this.#bits & (code.table.length - 1)]!;
+    const e = code.table[this.#bits & (code.table.length - 1)] || longCode(code, this.#bits);
     if (e === 0) throw new Fault("corrupt");
     this.#bits >>>= e & 15;
     this.#count -= e & 15;
@@ -252,14 +289,12 @@ class Inflate implements ByteStream {
     this.#count = 0;
   }
 
-  async #header(): Promise<void> {
+  #header(): void {
     if (this.#last) {
       this.#align();
       this.#state = "done";
       return;
     }
-    // The longest header: 17 bits, 19 lengths of 3, and 316 lengths of at most 7 bits and 7 more.
-    await this.#in.ahead(600);
     this.#last = this.#take(1) === 1;
     const type = this.#take(2);
     if (type === 0) {
@@ -274,9 +309,8 @@ class Inflate implements ByteStream {
       this.#storedLeft = length;
       this.#state = "stored";
     } else if (type === 1) {
-      const fixed = fixedCodes();
-      this.#literals = fixed.literals;
-      this.#distances = fixed.distances;
+      this.#literals = fixedLiterals;
+      this.#distances = fixedDistances;
       this.#state = "codes";
     } else if (type === 2) {
       this.#dynamic();
@@ -351,7 +385,7 @@ class Inflate implements ByteStream {
         bits |= buf[pos++]! << count;
         count += 8;
       }
-      let e = literals[bits & literalMask]!;
+      let e = literals[bits & literalMask] || longCode(this.#literals!, bits);
       if (e === 0) throw new Fault("corrupt");
       bits >>>= e & 15;
       count -= e & 15;
@@ -378,7 +412,7 @@ class Inflate implements ByteStream {
         bits |= buf[pos++]! << count;
         count += 8;
       }
-      e = distances[bits & distanceMask]!;
+      e = distances[bits & distanceMask] || longCode(this.#distances!, bits);
       if (e === 0) throw new Fault("corrupt");
       bits >>>= e & 15;
       count -= e & 15;
@@ -403,7 +437,8 @@ class Inflate implements ByteStream {
   }
 }
 
-/** One deflate stream's content; when it has answered null, the input stands at the byte after the stream. */
-export function inflate(input: Input): ByteStream {
-  return decoding(input, new Inflate(input));
+/** One deflate stream's content; when it has answered null, the input stands at the byte after the stream. A caller of
+ * many streams one after another gives them one `space` of `inflateSpace` bytes. */
+export function inflate(input: Input, space: Uint8Array = new Uint8Array(inflateSpace)): ByteStream {
+  return decoding(input, new Inflate(input, space));
 }

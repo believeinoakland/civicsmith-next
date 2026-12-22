@@ -8,6 +8,7 @@ import { Crc32, Crc64 } from "./checks.ts";
 import { undoArm64, undoDelta, undoX86 } from "./filters.ts";
 import { dictionaryOf, unlzma2 } from "./lzma.ts";
 import { type ByteStream, Fault, type Input, streamOf } from "./stream.ts";
+import { Window } from "./window.ts";
 
 const magic = [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00] as const;
 // The largest index field is a number of nine bytes; one over what a number holds exactly is no size at all.
@@ -108,6 +109,7 @@ async function padding(input: Input, from: number): Promise<void> {
 }
 
 async function* decode(input: Input, allowed: number): AsyncGenerator<Uint8Array, void, void> {
+  const window = new Window(allowed);
   for (;;) {
     const head = await input.take(12);
     if (!magic.every((m, i) => head[i] === m)) throw new Fault("corrupt");
@@ -126,7 +128,7 @@ async function* decode(input: Input, allowed: number): AsyncGenerator<Uint8Array
       const start = input.at;
       const check = checkOf(flags[1]!);
       let content = 0;
-      let stream = unlzma2(input, header.dictionary, header.content, allowed);
+      let stream = unlzma2(input, header.dictionary, header.content, window);
       for (const filter of header.filters) stream = filter(stream);
       for (;;) {
         const chunk = await stream.next();

@@ -5,8 +5,16 @@ import { bzipCrcTable } from "./checks.ts";
 import { type ByteStream, decoding, Fault, type Input, streamOf } from "./stream.ts";
 
 const chunkSize = 1 << 18;
-// A block's coded symbols take at most 20 bits each, and one follows for each byte at the most, beside its tables.
-const lookahead = 900_000 * 3;
+const blockBytesMax = 900_000;
+// The most input a block takes: a symbol of at most 20 bits for each byte, beside its tables.
+const lookaheadFor = (block: number): number => Math.min(3 * block + 50_000, 3 * blockBytesMax);
+// A block holds five bytes at the most for four of its content, since a run of four is followed by a count.
+const blockFor = (content: number | null): number =>
+  content === null ? blockBytesMax : Math.min(blockBytesMax, Math.ceil(content * 1.25));
+
+/** The memory a content of `content` bytes is read in: a block's vector, and the input looked ahead at, which stands
+ * twice over beside its padding where the input ends. */
+export const bunzip2Bytes = (content: number): number => 4 * blockFor(content) + 3 * lookaheadFor(blockFor(content));
 const selectorsMax = 18_002;
 
 class Bits {
@@ -172,7 +180,7 @@ function readBlock(bits: Bits, vector: Uint32Array, blockMax: number): Block {
   return { count, origin };
 }
 
-async function* decode(input: Input): AsyncGenerator<Uint8Array, void, void> {
+async function* decode(input: Input, content: number | null): AsyncGenerator<Uint8Array, void, void> {
   const bits = new Bits(input);
   let vector = new Uint32Array(0);
   let out = new Uint8Array(chunkSize);
@@ -181,11 +189,11 @@ async function* decode(input: Input): AsyncGenerator<Uint8Array, void, void> {
     const head = await input.take(4);
     const level = head[3]! - 0x30;
     if (head[0] !== 0x42 || head[1] !== 0x5a || head[2] !== 0x68 || level < 1 || level > 9) throw new Fault("corrupt");
-    const blockMax = level * 100_000;
+    const blockMax = Math.min(level * 100_000, blockFor(content));
     if (vector.length < blockMax) vector = new Uint32Array(blockMax);
     let combined = 0;
     for (;;) {
-      await input.ahead(lookahead);
+      await input.ahead(lookaheadFor(blockMax));
       const magicHigh = bits.take(24);
       const magicLow = bits.take(24);
       const stated = bits.take32();
@@ -242,7 +250,8 @@ async function* decode(input: Input): AsyncGenerator<Uint8Array, void, void> {
   if (at > 0) yield out.subarray(0, at);
 }
 
-/** The content of every bzip2 stream from the input's place on; afterwards the input stands after the last. */
-export function bunzip2(input: Input): ByteStream {
-  return decoding(input, streamOf(decode(input)));
+/** The content of every bzip2 stream from the input's place on; afterwards the input stands after the last. Where
+ * the content's size is known, no more memory is taken than it calls for. */
+export function bunzip2(input: Input, content: number | null = null): ByteStream {
+  return decoding(input, streamOf(decode(input, content)));
 }
