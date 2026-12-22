@@ -29,17 +29,18 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
   sync-cites [--since <sha>]   send the packages' citations and uses to the canon (CI): only the packages
                            changed since <sha>, or every package without it
   stale <package>  [--local]   citations whose title differs from the entry's current title (--local: this
-                           checkout's, for an unmerged branch); the package by key or folder
+                           checkout's, for an unmerged branch)
   uses <package>           who uses the package's contract items, and where
   merged --base <sha> --head <sha> [--dry-run]   after a merge to main (CI, after sync-cites): notices for
                            entries it newly cites that changed after its branch left main, and for the
                            users of contract items it changed
   notices [package] [--take]   a package's open notices with their diffs (--take: take them all);
                            without a package, the packages that have open notices, lowest tier first
-  notice <package> <subject> <file> --kind flaw|contract [--packages <key>,<key>]
+  notice <package> <subject> <file> --kind flaw|contract [--packages <package>,...]
                            raise a flaw in a package's contract, or a contract change for the packages that use it
   notices-done <id>[,<id>...] --by <pr>   close notices, naming the pull request that did the work
-  package-keys <package-dir>   rewrite the key list between the markers in the package's CLAUDE.md`;
+  package-keys <package-dir>   rewrite the key list between the markers in the package's CLAUDE.md
+A <package> is given by its key, its name (kernel/record) or its folder; one the canon does not have is refused.`;
 
 // Provisional citation form until the commenting standard is written: "canon:k7m2qx" or "canon k7m2qx".
 export const CITE_RE = /\bcanon[: ]+([0-9a-hjkmnp-tv-z]{6})\b/g;
@@ -159,11 +160,16 @@ function departure(base, head) {
   return new Date(git("show", "-s", "--format=%cI", from)).toISOString();
 }
 
-// A package named by its entry's key or by its folder.
+// A package named by its entry's key, its name (`tier/name`) or its folder. One the canon does not have is refused:
+// asked by a name it does not know, the server would answer that there is nothing.
 function packageArg(arg, pkgs) {
-  if (!arg) throw new Error("name the package, by its key or its folder (packages/<tier>/<name>)");
-  if (/^[0-9a-hjkmnp-tv-z]{6}$/.test(arg)) return arg;
-  const key = packageOf(`${arg.replace(/\/+$/, "")}/`, pkgs);
+  if (!arg) throw new Error("name the package, by its key, its name (<tier>/<name>) or its folder (packages/<tier>/<name>)");
+  if (/^[0-9a-hjkmnp-tv-z]{6}$/.test(arg)) {
+    if (!pkgs.some((e) => e.key === arg)) throw new Error(`no current package entry has the key ${arg}`);
+    return arg;
+  }
+  const name = arg.replace(/^packages\//, "").replace(/\/+$/, "");
+  const key = packageOf(`packages/${name}/`, pkgs);
   if (!key) throw new Error(`no package entry is titled for ${arg}`);
   return key;
 }
@@ -249,12 +255,17 @@ async function main() {
       if (args["dry-run"]) return print(body, (d) => JSON.stringify(d, null, 2));
       return print(await api("POST", "/api/merged", body), (d) => d.raised.map((r) => `${r.kind} notice on ${r.package}: ${r.subject}`).join("\n") || "no notices to raise");
     }
-    case "notices":
+    case "notices": {
       if (!rest[0]) return print(await api("GET", "/api/notices"), (d) => d.map((r) => `tier ${String(r.tier ?? "?").padEnd(6)} ${r.package}  ${r.notices} open  ${r.title || ""}`).join("\n") || "(no open notices)");
-      if (args.take) return print(await api("POST", "/api/notices/take", { package: rest[0] }), (d) => d.map(printNotice).join("\n\n") || "(no open notices)");
-      return print(await api("GET", `/api/notices?package=${enc(rest[0])}${args.state ? `&state=${enc(args.state)}` : ""}`), (d) => d.map(printNotice).join("\n\n") || "(no open notices)");
-    case "notice": return print(await api("POST", "/api/notice", { package: rest[0], subject: rest[1], kind: args.kind,
-      detail: readFileSync(rest[2], "utf8").trim(), packages: args.packages ? args.packages.split(",").filter(Boolean) : undefined }), (d) => `raised for ${d.raised.join(", ")}`);
+      const pkg = packageArg(rest[0], await api("GET", "/api/packages"));
+      if (args.take) return print(await api("POST", "/api/notices/take", { package: pkg }), (d) => d.map(printNotice).join("\n\n") || "(no open notices)");
+      return print(await api("GET", `/api/notices?package=${enc(pkg)}${args.state ? `&state=${enc(args.state)}` : ""}`), (d) => d.map(printNotice).join("\n\n") || "(no open notices)");
+    }
+    case "notice": {
+      const pkgs = await api("GET", "/api/packages"), users = args.packages?.split(",").filter(Boolean).map((p) => packageArg(p, pkgs));
+      return print(await api("POST", "/api/notice", { package: packageArg(rest[0], pkgs), subject: rest[1], kind: args.kind,
+        detail: readFileSync(rest[2], "utf8").trim(), packages: users }), (d) => `raised for ${d.raised.join(", ")}`);
+    }
     case "notices-done": return print(await api("POST", "/api/notices/done", { ids: rest.join(",").split(",").filter(Boolean), by: args.pr }), (d) => `${d.done} closed`);
     case "package-keys": {
       // The list a package's CLAUDE.md holds between its markers: the entries its package entry implements, with
