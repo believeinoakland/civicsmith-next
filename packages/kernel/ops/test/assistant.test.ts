@@ -178,12 +178,14 @@ test("the assistant is offered only what its gate would pass, each with its purp
   );
 });
 
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 test("an assistant's context carries the run its credential is for; one with none, and every other class, carries none", async () => {
   const run: CallerRun = { id: "r-1" as RunId, context: { kind: "question", item: id("QUES-1") } };
+  const outside: CallerRun = { id: "r-2" as RunId, context: { kind: "record" } };
   const ops = createOps<ResolverCode, ProducerCode>(testClock());
   const callers: Readonly<Record<string, ResolvedCaller>> = {
     running: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null, run },
+    outside: { caller: actor("ai-3"), class: "assistant", actsFor: actor("ann"), session: null, run: outside },
     idle: { caller: actor("ai-2"), class: "assistant", actsFor: actor("ann"), session: null },
     member: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, run },
   };
@@ -192,6 +194,9 @@ test("an assistant's context carries the run its credential is for; one with non
   const { run: carried } = value(await admitCaller(ops, "running"));
   assert.deepEqual(carried, run);
   assert.ok(Object.isFrozen(carried) && Object.isFrozen(carried?.context));
+  const { run: record } = value(await admitCaller(ops, "outside"));
+  assert.deepEqual(record, outside, "a run over the record names no item");
+  assert.ok(Object.isFrozen(record?.context));
   for (const other of ["idle", "member"]) assert.equal(value(await admitCaller(ops, other)).run, null, other);
 });
 
