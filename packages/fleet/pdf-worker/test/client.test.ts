@@ -11,7 +11,7 @@ const read = {
   build: "1.2.3",
   pageCount: 5,
   from: 2,
-  pages: [{ page: 2, text: "words", unread: null }],
+  pages: [{ page: 2, text: "words", unread: null, undetermined: 0 }],
   cutShort: false,
 };
 
@@ -27,6 +27,8 @@ test("an answer of the contract's is given as it came", async () => {
     { ok: false, build: "1", code: "no-file-at-digest" },
     { ok: false, build: "1", code: "password-required" },
     { ok: false, build: "1", code: "document-unreadable" },
+    { ok: false, build: "1", code: "digest-mismatched" },
+    { ok: false, build: "1", code: "request-unrecognized" },
     { ok: false, build: "1", code: "file-store-unbound" },
     { ok: false, build: "1", code: "file-store-failed" },
   ];
@@ -52,6 +54,13 @@ test("an answer the contract does not describe is never passed on as one", async
     { ...read, pages: [{ ...page, page: 3 }] },
     { ...read, pages: [page, page] },
     { ...read, pageCount: 2 },
+    { ...read, pages: [{ ...page, undetermined: undefined }] },
+    { ...read, pages: [{ ...page, undetermined: -1 }] },
+    { ...read, pages: [{ ...page, text: " \n" }] },
+    { ...read, pages: [{ ...page, text: "" }] },
+    { ...read, pages: [{ ...page, unread: "no-text-recovered" }] },
+    { ...read, pages: [{ ...page, unread: "page-unreadable", undetermined: null }] },
+    { ...read, pages: [{ ...page, text: "", unread: "page-unreadable" }] },
     { ok: false, build: "1", code: "a code of a later build's" },
     { ok: false, build: "1", code: "toString" },
     { ok: false, build: "1", code: "request-malformed" },
@@ -64,8 +73,35 @@ test("an answer the contract does not describe is never passed on as one", async
       JSON.stringify(answer),
     );
   }
+  const unrecognized = { ok: false, build: "1", code: "request-unrecognized" };
+  assert.deepEqual(await pdfWorker(answering(unrecognized)).version(), unrecognized);
   for (const answer of [null, { ok: true, build: "1" }, { ok: true, worker: "another-worker", build: "1" }]) {
     assert.deepEqual(await pdfWorker(answering(answer)).version(), { ok: false, code: "answer-unrecognized" });
+  }
+});
+
+test("an answer to another range than the one asked for is never passed on", async () => {
+  const pages = Array.from({ length: 5 }, (_, page) => ({ page, text: "words", unread: null, undetermined: 0 }));
+  const answerOf = async (
+    range: { readonly from?: number; readonly count?: number },
+    from: number,
+    held: typeof pages,
+  ): Promise<boolean> => {
+    const answer = { ...read, from, pages: held };
+    return (await pdfWorker(answering(answer)).readText({ capture: request.capture, namespace: "bio", ...range })).ok;
+  };
+  for (const [range, from, held, isAnswer] of [
+    [{ count: 3 }, 0, pages.slice(0, 3), true],
+    [{ count: 3 }, 0, pages.slice(0, 2), false],
+    [{ count: 3 }, 0, [], false],
+    [{ count: 3 }, 0, pages, false],
+    [{ count: 3 }, 1, pages.slice(1, 4), false],
+    [{}, 0, pages, true],
+    [{}, 0, pages.slice(0, 4), false],
+    [{ from: 3, count: 9 }, 3, pages.slice(3), true],
+    [{ from: 9 }, 9, [], true],
+  ] as const) {
+    assert.equal(await answerOf(range, from, [...held]), isAnswer, JSON.stringify([range, from, held.length]));
   }
 });
 

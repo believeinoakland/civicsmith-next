@@ -8,7 +8,9 @@ import type {
   PdfWorker,
   PdfWorkerBinding,
   ReadAnswer,
+  ReadRequest,
   RequestMalformed,
+  RequestUnrecognized,
   Unanswered,
   UnansweredCode,
   VersionAnswer,
@@ -23,6 +25,7 @@ const notRead: Readonly<Record<NotReadCode, true>> = {
   "no-file-at-digest": true,
   "password-required": true,
   "document-unreadable": true,
+  "digest-mismatched": true,
   "file-store-unbound": true,
   "file-store-failed": true,
 };
@@ -46,29 +49,40 @@ const isBuild = (value: unknown): value is string | null => value === null || ty
 
 function pageOf(value: unknown): PageText | null {
   if (!isFields(value)) return null;
-  const { page, text, unread } = value;
+  const { page, text, unread, undetermined } = value;
   if (!isCount(page) || typeof text !== "string") return null;
   if (unread !== null && !isOneOf(pageUnread, unread)) return null;
-  return { page, text, unread };
+  if (undetermined !== null && !isCount(undetermined)) return null;
+  // A page holds text or says why it holds none, never both and never neither.
+  if (unread === null ? text.trim() === "" : text !== "") return null;
+  if (unread === "page-unreadable" && undetermined !== null) return null;
+  return { page, text, unread, undetermined };
 }
 
-function pagesReadOf(answer: Fields): PagesRead | null {
+function pagesReadOf(answer: Fields, request: ReadRequest): PagesRead | null {
   const { build, pageCount, from, pages, cutShort } = answer;
   if (!isBuild(build) || !isCount(pageCount) || !isCount(from)) return null;
   if (!Array.isArray(pages) || typeof cutShort !== "boolean") return null;
+  // A page missing from its range would read as a page the document does not have.
+  const left = Math.max(0, pageCount - from);
+  if (from !== (request.from ?? 0) || pages.length !== Math.min(left, request.count ?? left)) return null;
   const read: PageText[] = [];
   for (const each of pages) {
     const page = pageOf(each);
     // A page out of its place would be merged into another page's text.
-    if (page === null || page.page !== from + read.length || page.page >= pageCount) return null;
+    if (page === null || page.page !== from + read.length) return null;
     read.push(page);
   }
   return { ok: true, build, pageCount, from, pages: read, cutShort };
 }
 
-function readAnswerOf(answer: unknown): ReadAnswer | null {
+function unrecognizedOf({ ok, build, code }: Fields): RequestUnrecognized | null {
+  return ok === false && isBuild(build) && code === "request-unrecognized" ? { ok, build, code } : null;
+}
+
+function readAnswerOf(answer: unknown, request: ReadRequest): ReadAnswer | null {
   if (!isFields(answer)) return null;
-  if (answer.ok === true) return pagesReadOf(answer);
+  if (answer.ok === true) return pagesReadOf(answer, request);
   const { ok, build, code, field, size, bound, key } = answer;
   if (ok !== false || !isBuild(build)) return null;
   if (isOneOf(notRead, code)) return { ok, build, code };
@@ -76,13 +90,14 @@ function readAnswerOf(answer: unknown): ReadAnswer | null {
   if (code === "over-worker-bound" && isCount(size) && isCount(bound) && key === "limit.pdf.worker_bytes") {
     return { ok, build, code, size, bound, key };
   }
-  return null;
+  return unrecognizedOf(answer);
 }
 
-function versionAnswerOf(answer: unknown): VersionAnswer | null {
+function versionAnswerOf(answer: unknown): VersionAnswer | RequestUnrecognized | null {
   if (!isFields(answer)) return null;
   const { ok, worker, build } = answer;
-  return ok === true && worker === "pdf-worker" && isBuild(build) ? { ok, worker, build } : null;
+  if (ok === true && worker === "pdf-worker" && isBuild(build)) return { ok, worker, build };
+  return unrecognizedOf(answer);
 }
 
 const unanswered = (code: UnansweredCode): Unanswered => ({ ok: false, code });
@@ -110,7 +125,7 @@ export function pdfWorker(binding: PdfWorkerBinding): PdfWorker {
   }
 
   return {
-    readText: (request) => ask(routes.read, request, readAnswerOf),
+    readText: (request) => ask(routes.read, request, (answer) => readAnswerOf(answer, request)),
     version: () => ask(routes.version, undefined, versionAnswerOf),
   };
 }

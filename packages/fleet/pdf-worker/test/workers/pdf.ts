@@ -2,6 +2,7 @@
 // the worker read with what was written.
 
 import { createCipheriv, createHash } from "node:crypto";
+import { deflateSync } from "node:zlib";
 
 const latin1 = (text: string): Uint8Array => Uint8Array.from(text, (character) => character.charCodeAt(0));
 
@@ -20,12 +21,12 @@ const hex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toSt
 /** The digest a file is stored under. */
 export const digestOf = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
-/** An object's body: its text, or a stream's bytes. */
-export type Body = string | Uint8Array;
+/** An object's body: its text, or a stream's bytes, compressed when `deflated`. */
+export type Body = string | Uint8Array | { readonly deflated: Uint8Array };
 
 /** A document's encryption: its method, and the password a reader must give, empty for none. */
 export interface Encryption {
-  readonly method: "rc4" | "aes";
+  readonly method: "rc4" | "aes" | "aes256";
   readonly user: string;
 }
 
@@ -59,8 +60,42 @@ const passwordPad = Uint8Array.from(
   (byte) => Number.parseInt(byte, 16),
 );
 
-/** The standard security handler: revision 3 for RC4, revision 4 for AES, both with 128-bit keys. */
+const sha256 = (...parts: readonly Uint8Array[]): Uint8Array =>
+  new Uint8Array(createHash("sha256").update(concat(parts)).digest());
+
+/** The standard security handler's revision 5, whose key owes nothing to the document's identifier. */
+function security256(user: string) {
+  const key = sha256(latin1("the document's key"));
+  const wrapped = (by: Uint8Array): Uint8Array => {
+    const aes = createCipheriv("aes-256-cbc", by, new Uint8Array(16)).setAutoPadding(false);
+    return concat([new Uint8Array(aes.update(key)), new Uint8Array(aes.final())]);
+  };
+  const salts = [latin1("validate"), latin1("key salt")] as const;
+  const entry = (password: string, after: Uint8Array) => ({
+    check: concat([sha256(latin1(password), salts[0], after), ...salts]),
+    key: wrapped(sha256(latin1(password), salts[1], after)),
+  });
+  const forUser = entry(user, new Uint8Array(0));
+  const forOwner = entry("the owner's password", forUser.check);
+  return {
+    id: hex(md5(latin1("the document's id"))),
+    dictionary:
+      "<< /Filter /Standard /V 5 /R 5 /Length 256 /StmF /StdCF /StrF /StdCF /P -4 " +
+      "/CF << /StdCF << /CFM /AESV3 /AuthEvent /DocOpen /Length 32 >> >> " +
+      `/O <${hex(forOwner.check)}> /OE <${hex(forOwner.key)}> /U <${hex(forUser.check)}> /UE <${hex(forUser.key)}> ` +
+      `/Perms <${"00".repeat(16)}> >>`,
+    encrypt(object: number, data: Uint8Array): Uint8Array {
+      const start = md5(Uint8Array.of(object));
+      const aes = createCipheriv("aes-256-cbc", key, start);
+      return concat([start, new Uint8Array(aes.update(data)), new Uint8Array(aes.final())]);
+    },
+  };
+}
+
+/** The standard security handler: revision 3 for RC4 and revision 4 for AES, both with 128-bit keys made from the
+ *  document's identifier too, and revision 5 for AES with a 256-bit key. */
 function securityOf({ method, user }: Encryption) {
+  if (method === "aes256") return security256(user);
   const padded = (password: string): Uint8Array => concat([latin1(password), passwordPad]).subarray(0, 32);
   const id = md5(latin1("the document's id"));
   const permissions = Uint8Array.of(0xfc, 0xff, 0xff, 0xff);
@@ -109,8 +144,10 @@ export function pdfOf(bodies: readonly Body[], encryption?: Encryption): Uint8Ar
   bodies.forEach((body, i) => {
     offsets.push(length);
     if (typeof body === "string") return add(latin1(`${i + 1} 0 obj\n${body}\nendobj\n`));
-    const data = security?.encrypt(i + 1, body) ?? body;
-    add(latin1(`${i + 1} 0 obj\n<< /Length ${data.length} >>\nstream\n`));
+    const plain = body instanceof Uint8Array ? body : new Uint8Array(deflateSync(body.deflated));
+    const data = security?.encrypt(i + 1, plain) ?? plain;
+    const filter = body instanceof Uint8Array ? "" : " /Filter /FlateDecode";
+    add(latin1(`${i + 1} 0 obj\n<< /Length ${data.length}${filter} >>\nstream\n`));
     add(data);
     add(latin1("\nendstream\nendobj\n"));
   });
@@ -158,6 +195,35 @@ export function textPdf(
   });
   return pdfOf(objects, options.encryption);
 }
+
+/** The part of a file before its closing index: every object whole, and neither index nor trailer. */
+export const beforeIndex = (bytes: Uint8Array): Uint8Array =>
+  bytes.slice(0, new TextDecoder("latin1").decode(bytes).lastIndexOf("xref\n0 "));
+
+/** A document of one page 612 by 792 points, showing `content` with Helvetica as `/F1`, and the `fonts` named with their
+ *  entries. Its catalog is object 1, its page object 3; `others` are numbered from 6. */
+export const pageOf = (
+  content: string,
+  fonts = "",
+  others: readonly Body[] = [],
+  catalog = "/Type /Catalog",
+): Uint8Array =>
+  pdfOf([
+    `<< ${catalog} /Pages 2 0 R >>`,
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R ${fonts} >> >> /Contents 4 0 R >>`,
+    latin1(content),
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    ...others,
+  ]);
+
+/** A font of two-byte glyph numbers, on the character map and the collection named, of which the file states nothing
+ *  that says what character a number stands for, save what `extra` adds. */
+export const compositeFont = (name: string, encoding: string, ordering: string, extra = ""): string =>
+  `<< /Type /Font /Subtype /Type0 /BaseFont /${name} /Encoding /${encoding} ${extra} /DescendantFonts [<< /Type /Font ` +
+  `/Subtype /CIDFontType2 /BaseFont /${name} /DW 1000 /CIDSystemInfo << /Registry (Adobe) /Ordering (${ordering}) ` +
+  `/Supplement 0 >> /FontDescriptor << /Type /FontDescriptor /FontName /${name} /Flags 4 /FontBBox [0 0 1000 1000] ` +
+  "/ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 80 >> >>] >>";
 
 /** The lines of page `page`, from zero, that no other page has. */
 export const linesOf = (page: number, count = 4): readonly string[] =>

@@ -5,7 +5,7 @@ import { boundOf } from "@civicsmith/found-runtime-limits";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type PagesRead, type PdfWorker, type PdfWorkerBinding, pdfWorker, type ReadRequest } from "../../contract.ts";
 import worker, { type Env } from "../../src/worker.ts";
-import { type Body, digestOf, linesOf, pdfOf, textPdf } from "./pdf.ts";
+import { type Body, beforeIndex, compositeFont, digestOf, linesOf, pageOf, pdfOf, textPdf } from "./pdf.ts";
 
 /** A service binding to the worker deployed with `env`. */
 const bindingTo = (env: Env): PdfWorkerBinding => ({
@@ -64,11 +64,11 @@ async function readOf(bytes: Uint8Array, range: Pick<ReadRequest, "from" | "coun
   return answer;
 }
 
-const linesIn = (text: string): readonly string[] =>
-  text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "");
+const linesIn = (text: string): readonly string[] => (text === "" ? [] : text.split("\n"));
+
+const latin1 = (text: string): Uint8Array => Uint8Array.from(text, (character) => character.charCodeAt(0));
+
+const joined = (...parts: readonly Uint8Array[]): Uint8Array => new Uint8Array(Buffer.concat(parts));
 
 const pagesOfLines = (count: number, lines = 4): readonly (readonly string[])[] =>
   Array.from({ length: count }, (_, page) => linesOf(page, lines));
@@ -88,6 +88,57 @@ export const Cases = casesObject({
       pages.map((lines, page) => [page, lines, null]),
     );
     assert.deepEqual([read.pageCount, read.from, read.cutShort], [6, 0, false]);
+  },
+
+  "a line feed stands between one line and the next, and nowhere else": async () => {
+    const read = await readOf(textPdf([["one line", "and the next", "the last"], ["alone"]]));
+    assert.deepEqual(
+      read.pages.map((page) => page.text),
+      ["one line\nand the next\nthe last", "alone"],
+    );
+  },
+
+  "text placed outside the page's box is left out": async () => {
+    const shown = "BT /F1 12 Tf 72 700 Td (inside) Tj 0 -2000 Td (below) Tj 1000 2000 Td (right) Tj ET";
+    assert.equal((await readOf(pageOf(shown))).pages[0]?.text, "inside");
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:0aqrrp — Tiers merge page by page, and tier 2 wins a page only when it admits fewer undetermined characters and decodes more glyphs
+  "a character the engine cannot decode is left out and counted, never given as its glyph's number": async () => {
+    const glyphs = "/F2 12 Tf <0024002500260027> Tj";
+    const amongText = `BT /F1 12 Tf 72 700 Td (Total due) Tj 0 -20 Td ${glyphs} /F1 12 Tf 0 -20 Td (end) Tj ET`;
+    const map = latin1(
+      "begincmap 1 begincodespacerange <0000> <FFFF> endcodespacerange 2 beginbfchar <0024> <0041> <0026> <0042> endbfchar endcmap",
+    );
+    const unmapped = compositeFont("Unmapped", "Identity-H", "Identity");
+    const read = async (content: string, others: readonly Body[]) => {
+      const [page] = (await readOf(pageOf(content, "/F2 6 0 R", others))).pages;
+      return [page?.text, page?.unread, page?.undetermined];
+    };
+    assert.deepEqual(await read(amongText, [unmapped]), ["Total due\n\nend", null, 4]);
+    assert.deepEqual(await read(`BT 72 700 Td ${glyphs} ET`, [unmapped]), ["", "no-text-recovered", 4]);
+    // The font in force before the state was saved is in force again once it is restored.
+    const restored =
+      "BT /F1 12 Tf 72 700 Td (kept) Tj ET q BT /F2 12 Tf 72 680 Td <0024> Tj ET Q BT 72 660 Td (too) Tj ET";
+    assert.deepEqual(await read(restored, [unmapped]), ["kept\n\ntoo", null, 1]);
+    const partly = [compositeFont("Partly", "Identity-H", "Identity", "/ToUnicode 7 0 R"), map];
+    assert.deepEqual(await read(`BT 72 700 Td ${glyphs} ET`, partly), ["AB", null, 2]);
+    // Glyph 0x41 is not decoded and would be given as the letter that glyph 0x24 truly shows.
+    assert.deepEqual(await read("BT 72 700 Td /F2 12 Tf <002400410026> Tj ET", partly), ["", "no-text-recovered", 3]);
+  },
+
+  "a page showing text in a font the engine cannot open says its undetermined characters are not counted": async () => {
+    const content =
+      "BT /F1 12 Tf 72 700 Td (Total due) Tj 0 -20 Td /F2 12 Tf <0024002500260027> Tj 0 -20 Td /F1 12 Tf (end) Tj ET";
+    for (const [encoding, ordering] of [
+      ["90ms-RKSJ-H", "Japan1"],
+      ["Identity-H", "Japan1"],
+      ["UniGB-UCS2-H", "GB1"],
+    ] as const) {
+      const read = await readOf(pageOf(content, "/F2 6 0 R", [compositeFont("Predefined", encoding, ordering)]));
+      assert.deepEqual(read.pages, [{ page: 0, text: "Total due\nend", unread: null, undetermined: null }], encoding);
+    }
   },
 
   // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
@@ -117,6 +168,67 @@ export const Cases = casesObject({
     }
   },
 
+  "only the pages asked for are decoded": async () => {
+    const contents = Array.from({ length: 10 }, (_, page) => ({
+      deflated: latin1(`BT /F1 10 Tf 72 700 Td (page ${page}) Tj ET`),
+    }));
+    const bytes = pdfOf([
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      `<< /Type /Pages /Kids [${contents.map((_, page) => `${4 + 2 * page} 0 R`).join(" ")}] /Count 10 >>`,
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+      ...contents.flatMap((content, page): Body[] => [
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + 2 * page} 0 R >>`,
+        content,
+      ]),
+    ]);
+    // Every page's content is compressed, and each is decompressed by the platform when it is decoded.
+    const runtime = globalThis as unknown as { DecompressionStream: typeof DecompressionStream };
+    const platforms = runtime.DecompressionStream;
+    let decoded = 0;
+    runtime.DecompressionStream = class extends platforms {
+      constructor(format: ConstructorParameters<typeof DecompressionStream>[0]) {
+        super(format);
+        decoded++;
+      }
+    };
+    const decodedFor = async (range: Pick<ReadRequest, "from" | "count">): Promise<number> => {
+      decoded = 0;
+      const read = await readOf(bytes, range);
+      assert.ok(read.pages.every(({ page, text }) => text === `page ${page}`));
+      return decoded;
+    };
+    try {
+      const forOne = await decodedFor({ from: 4, count: 1 });
+      assert.ok(forOne > 0);
+      assert.equal(await decodedFor({ from: 3, count: 2 }), 2 * forOne);
+      assert.equal(await decodedFor({}), 10 * forOne);
+    } finally {
+      runtime.DecompressionStream = platforms;
+    }
+  },
+
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  "whole pages beyond the number the page tree states are read, not called unreadable": async () => {
+    const pages = pagesOfLines(5);
+    for (const encryption of [undefined, { method: "aes", user: "" }] as const) {
+      for (const count of [2, 0, -1]) {
+        const file = holding(textPdf(pages, { count, ...(encryption === undefined ? {} : { encryption }) }));
+        const read = await file.worker.readText(file.request);
+        assert.ok(read.ok);
+        assert.deepEqual([read.pageCount, read.cutShort], [5, false]);
+        assert.deepEqual(
+          read.pages.map((page) => linesIn(page.text)),
+          pages,
+        );
+      }
+    }
+    const cut = await readOf(beforeIndex(textPdf(pages, { count: 2 })), { from: 3 });
+    assert.deepEqual(
+      [cut.pageCount, cut.cutShort, cut.pages.map((page) => linesIn(page.text))],
+      [5, true, pages.slice(3)],
+    );
+  },
+
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a damaged page, and those after it that the engine cannot reach, are named and never dropped": async () => {
     const page = (contents: number): string =>
@@ -135,9 +247,9 @@ export const Cases = casesObject({
       ]),
     );
     assert.deepEqual(read.pages, [
-      { page: 0, text: "first", unread: null },
-      { page: 1, text: "", unread: "page-unreadable" },
-      { page: 2, text: "", unread: "page-unreadable" },
+      { page: 0, text: "first", unread: null, undetermined: 0 },
+      { page: 1, text: "", unread: "page-unreadable", undetermined: null },
+      { page: 2, text: "", unread: "page-unreadable", undetermined: null },
     ]);
   },
 
@@ -165,19 +277,52 @@ export const Cases = casesObject({
     const cut = new Uint8Array(whole.length + revision.length);
     cut.set(whole);
     cut.set(revision, whole.length);
-    // The last object still whole is followed by the first revision's closing index.
-    assert.equal((await readOf(cut)).cutShort, false);
-    const second = new TextEncoder().encode("9 0 obj\n<< >>\nendobj\n");
-    const later = new Uint8Array(whole.length + second.length + revision.length);
-    later.set(whole);
-    later.set(second, whole.length);
-    later.set(revision, whole.length + second.length);
-    const read = await readOf(later);
-    assert.equal(read.cutShort, true);
-    assert.deepEqual(
-      read.pages.map((page) => linesIn(page.text)),
-      pagesOfLines(3),
-    );
+    const second = latin1("9 0 obj\n<< >>\nendobj\n");
+    // The first is cut before any object of the later revision ends, and the second after one has.
+    for (const file of [cut, joined(whole, second, revision)]) {
+      const read = await readOf(file);
+      assert.equal(read.cutShort, true);
+      assert.deepEqual(
+        read.pages.map((page) => linesIn(page.text)),
+        pagesOfLines(3),
+      );
+    }
+    // What follows a whole file and is no object is no later revision.
+    assert.equal((await readOf(joined(whole, latin1("\0".repeat(3000))))).cutShort, false);
+  },
+
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  "a cut file is read by its catalog, however its catalog is written and whatever else mentions one": async () => {
+    const shown = "BT /F1 12 Tf 72 700 Td (first) Tj ET";
+    const longCatalog = `/Lang (en) /ViewerPreferences << /Note (${"y".repeat(300)}) >> /Type /Catalog`;
+    for (const file of [
+      pageOf(shown, "", [], longCatalog),
+      pageOf(shown, "", ["<< /Title (records /Catalog) >>", "<< /Kind /Catalog >>", "<< /Type /Catalog >>"]),
+    ]) {
+      const read = await readOf(beforeIndex(file));
+      assert.deepEqual([read.cutShort, read.pages.map((page) => page.text)], [true, ["first"]]);
+    }
+  },
+
+  "a cut encrypted document is read or refused as a whole one is, and unreadable once its key is lost": async () => {
+    const pages = pagesOfLines(3);
+    const answerTo = async (bytes: Uint8Array): Promise<unknown> => {
+      const { worker, request } = holding(bytes);
+      const answer = await worker.readText(request);
+      return answer.ok ? answer.pages.map((page) => linesIn(page.text)) : answer.code;
+    };
+    const cut = (method: "rc4" | "aes" | "aes256", user: string): Uint8Array =>
+      beforeIndex(textPdf(pages, { encryption: { method, user } }));
+    assert.deepEqual(await answerTo(cut("aes256", "")), pages);
+    assert.equal(await answerTo(cut("aes256", "secret")), "password-required");
+    // Each of these keys is made from the identifier that went with the trailer.
+    for (const method of ["rc4", "aes"] as const) {
+      for (const user of ["", "secret"]) assert.equal(await answerTo(cut(method, user)), "document-unreadable");
+    }
+    // A trailer at the front, as a linearized file has, names an encryption dictionary that was cut away.
+    const front = latin1("%PDF-1.7\ntrailer\n<< /Root 1 0 R /Encrypt 99 0 R /ID [<00> <00>] >>\n");
+    const lost = cutAt(textPdf(pages, { encryption: { method: "aes", user: "" } }), 0.5);
+    assert.equal(await answerTo(joined(front, lost)), "document-unreadable");
   },
 
   "a cut file that declares more pages than a document may have is read for the pages it holds": async () => {
@@ -286,6 +431,55 @@ export const Cases = casesObject({
     assert.equal(opened, 1);
   },
 
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "a file over the bound is refused the same when the store fails as it is let go": async () => {
+    const size = boundOf("pdf", "worker_bytes") + 1;
+    const files = new Files(() => {
+      const body = new ReadableStream({ cancel: () => Promise.reject(new Error("the connection was lost")) });
+      return { size, body, arrayBuffer: () => Promise.reject(new Error("the file was asked for")) };
+    });
+    const answer = await pdfWorker(bindingTo({ CAPTURES: files.store, VERSION: "1.2.3" })).readText({
+      capture: digestOf(tenPages),
+      namespace: "bio",
+    });
+    assert.deepEqual([answer.ok, "code" in answer && answer.code], [false, "over-worker-bound"]);
+  },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "bytes that are not the capture's are not read as it": async () => {
+    const files = new Files(() => stored(tenPages));
+    const client = pdfWorker(bindingTo({ CAPTURES: files.store, VERSION: "1.2.3" }));
+    assert.deepEqual(await client.readText({ capture: "b".repeat(64), namespace: "bio" }), {
+      ok: false,
+      build: "1.2.3",
+      code: "digest-mismatched",
+    });
+  },
+
+  "a cut file the store loses, fails to give or gives short at its second reading is a failure of the store":
+    async () => {
+      const cut = cutAt(tenPages, 0.7);
+      const short = { ...stored(cut.slice(1)), size: cut.length };
+      const seconds: readonly (() => Stored | null)[] = [
+        () => null,
+        () => {
+          throw new Error("the store is down");
+        },
+        () => short,
+      ];
+      for (const second of seconds) {
+        let asked = 0;
+        const files = new Files(() => (asked++ === 0 ? stored(cut) : second()));
+        const client = pdfWorker(bindingTo({ CAPTURES: files.store, VERSION: "1.2.3" }));
+        assert.deepEqual(await client.readText({ capture: digestOf(cut), namespace: "bio" }), {
+          ok: false,
+          build: "1.2.3",
+          code: "file-store-failed",
+        });
+        assert.equal(asked, 2);
+      }
+    },
+
   "a file store not bound, one that fails, and a file that breaks off are each said": async () => {
     const request = { capture: digestOf(tenPages), namespace: "bio" } as const;
     const codeOver = async (env: Env): Promise<unknown> => {
@@ -344,7 +538,8 @@ export const Cases = casesObject({
   },
 
   // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
-  "nothing else is answered": async () => {
+  // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
+  "a request of another build's is refused by name, with the build it reached": async () => {
     const env = { VERSION: "1.2.3" };
     for (const [method, path] of [
       ["GET", "/read"],
@@ -356,7 +551,8 @@ export const Cases = casesObject({
     ] as const) {
       const request = new Request<unknown, IncomingRequestCfProperties>(`https://pdf-worker${path}`, { method });
       const response = await worker.fetch(request, env);
-      assert.deepEqual([response.status, await response.text()], [404, ""], `${method} ${path}`);
+      const refused = { ok: false, build: "1.2.3", code: "request-unrecognized" };
+      assert.deepEqual([response.status, await response.json()], [404, refused], `${method} ${path}`);
     }
   },
 });

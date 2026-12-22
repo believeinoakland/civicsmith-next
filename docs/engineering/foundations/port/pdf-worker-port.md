@@ -55,3 +55,34 @@ Doc comments only: what `no-text-recovered` and `page-unreadable` cover, how `pa
 ## Limit
 
 After a damaged entry in the page tree the engine reaches no later page. Those pages are named, not read.
+
+## Fixes
+
+From the blind verification (`pdf-worker-verify.md`). Each finding was checked against the sources; all 15 are real, V1 in part. Where this section and those above differ, this one holds: `src/cut-file.ts` is now `src/repair.ts`, an undecodable character has a place in the answer, and the contract and client no longer compile with the Workers types.
+
+- **V1, fixed, one part rejected.** A cut file's mended trailer carries the encryption dictionary and identifier still in the file, so it is read, or answered `password-required`, as a whole one is. One that has lost what its key is made from is `document-unreadable`. Rejected: the four files cut at 0.7 have lost the dictionary itself and nothing left in them says they are encrypted, so `no-text-recovered` with `cutShort` stands, and the contract's comment now says it covers this.
+- **V2, fixed.** `PageText.undetermined` counts the characters not decoded, which are left out of the text; null when the engine could not open the font and so gives no count. The engine's own account of each glyph and font tells them.
+- **V3, fixed.** An object header after the last `startxref` now also tells a cut; the test that asserted `false` asserts `true`.
+- **V4, fixed.** A cancel that fails no longer changes the answer.
+- **V5, fixed.** The second load leaves room after the file, and the tail is written into it: one buffer, no copy.
+- **V6, fixed.** The PDF reader parses each candidate, and only an object that is a catalog with a page tree is taken, wherever its `/Type` stands.
+- **V7, fixed.** Where the page tree's root understates its count, a second read is given a root that states none, and the engine counts the pages itself.
+- **V8, fixed.** The client checks an answer against the request, and each page's text against its reason.
+- **V9, fixed.** The bytes are hashed at each load, and `digest-mismatched` answers bytes that are not the capture's.
+- **V10, fixed.** The contract says a line feed stands between lines, and the tests compare the text as it is.
+- **V11, fixed.** Tests added for the pages decoded, the page's box, and the second read's failures.
+- **V12, fixed.** Eight separate requests are the first to load the engine, in a cases file of their own. Calls to other objects are separate requests, so `tools/workers-test` is unchanged.
+- **V13, fixed.** An unknown route or method answers `request-unrecognized` with the build, still with status 404.
+- **V14, fixed.** The Worker has its own project, `src/tsconfig.json`; the contract and client compile without the Workers types.
+- **V15, fixed.** The comment is wrapped.
+
+### Tradeoffs and limits
+
+- Counting undecoded characters makes the engine go through each page twice: 300 dense pages took about 1.2 s in Node where they took 0.5 to 0.7 s. Images are now never decoded. Memory in a deployed Worker is still not measured, and should be before the size ceiling is relied on.
+- When a font shows a character both for a code it decodes and for one it does not, nothing that font shows on the page is kept, since the text cannot say which is which. All of it is counted.
+- An embedded symbolic TrueType font that states neither an encoding nor a character map is decoded by the engine through a default encoding, and is not counted as undetermined. This was read in the engine's code, not tried on a file.
+- A catalog or page tree held only in a compressed object stream of a cut file is still not recovered.
+
+### Question
+
+- The engine's build carries no tables for the predefined East Asian character maps, so text in those fonts is never decoded by this worker, only said to be undetermined. Adding the tables enlarges this Worker's bundle. Recommend a later change, once such documents are seen in the record.
