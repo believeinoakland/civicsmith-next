@@ -1,0 +1,1245 @@
+// The contract of `intake/fetch`: every request the team's copy makes to an outside host, and what others can check a
+// capture by. Whose act a fetch is and what directed it; the pace each host is kept to; one fetch of a public address by
+// whatever route reaches it (the publisher, a Drive export, another public route of the same publisher, a web archive);
+// a page's parts and its rendering; the logins members give for a source; a fetch in a member's own browser; timestamps,
+// archive saves and the team's own signed receipts.
+// It keeps no evidence: it answers bytes and what was observed, and the package that captures them hashes, stores and
+// receipts them. Every refusal is a code with what was tried and what could be done next; the words are the edge's.
+
+import type { Fence, FetchStep } from "@civicsmith/found-html-capture";
+import type {
+  ArgumentsMalformed,
+  CapabilityMissing,
+  ContributeReader,
+  NotASession,
+} from "@civicsmith/kernel-authority";
+import type { SealedSecretId, SecretPurpose, SecretsHold } from "@civicsmith/kernel-credentials";
+import type { Accepted, Branded, Id, Instant, Outcome, Refused, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type {
+  CaptureUnseen,
+  DirectedByNone,
+  DirectingAct,
+  DirectingActKind,
+  Fetch as FetchMade,
+  Provenance,
+} from "@civicsmith/kernel-provenance";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
+import type {
+  Actor,
+  Clock,
+  CorpusScope,
+  PackageDeclaration,
+  PackageStore,
+  Randomness,
+  Transaction,
+} from "@civicsmith/kernel-store";
+
+// ---- what fetch is given ----
+
+/** One request as it goes out: an https address, a method, its headers and its body (`null` for none). */
+export type OutgoingRequest = {
+  readonly address: PublicAddress;
+  readonly method: "GET" | "POST";
+  readonly headers: readonly Header[];
+  readonly body: Uint8Array | null;
+};
+
+/** A header, by name (lower case) and value. */
+export type Header = { readonly name: string; readonly value: string };
+
+/** What came back: the status, the headers in the order received, and the body in pieces (`null` for none), with any
+ *  compression the transfer used already undone. */
+export interface IncomingAnswer {
+  readonly status: number;
+  readonly headers: readonly Header[];
+  readonly body: AsyncIterable<Uint8Array> | null;
+}
+
+/** What came of a request that got no answer: the host could not be reached; no answer began in the time allowed; or the
+ *  platform allows this invocation no further request, and nothing was sent. */
+export type Unanswered = { readonly unanswered: "unreachable" | "no_answer" | RequestsSpent };
+
+/** The runtime's network, given by the composition root to this package alone. It sends one request and answers what
+ *  came back, waiting for the answer to begin no longer than the milliseconds given; it follows no redirect, and adds no
+ *  header that tells of a browser or a member. */
+// canon:9xhdps — Every outbound fetch to another party's server is paced per host
+export type Network = (request: OutgoingRequest, answerWithinMs: number) => Promise<IncomingAnswer | Unanswered>;
+
+/** Answers whether that member is an active member of the team now, or `null` when it cannot tell, which refuses. Given
+ *  by the composition root from `kernel/authority`, read at each fetch and never kept. */
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+export type ActiveMemberReader = (member: Actor) => boolean | null;
+
+/** Answers the hosts that are the team's own: each a host's name, or a name beginning with a dot for every host under
+ *  it. The address members reach Civicsmith at, its workers' and the team's own domain are among them. `null` when it
+ *  cannot tell, which refuses every fetch. Given by the composition root and read at each fetch. */
+export type OwnHostsReader = () => readonly string[] | null;
+
+/** The team's own figures, as bound from outside: how many requests a minute it is willing to send one host, and when
+ *  the archive fallback is due (after so many failures in a row, or after fewer once the first is so many days old). A
+ *  value absent, or not a positive number, is ignored and its default holds: 12 a minute; 3 failures, or 2 with the
+ *  first 14 days old. */
+// canon:9ycse2 — The governor's figures
+// canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
+export type FetchSettings = {
+  readonly appetitePerMinute?: unknown;
+  readonly fallbackAfterFailures?: unknown;
+  readonly fallbackAfterFewerFailures?: unknown;
+  readonly fallbackAfterDays?: unknown;
+};
+
+/** What fetch is given at startup: its store handle; its holds on ops, the scheduler and the sealed secrets, the last
+ *  bound with `SOURCE_LOGIN`; provenance's handle, whose receipts say what the system took in; the readers of the
+ *  contribute capability, of active members, of the team's own hosts and of the locale its jurisdiction names (`null`
+ *  for none); the network; the runtime's browser binding, `null` where it has none; the team's signing key as bound from
+ *  outside (an Ed25519 private key), absent where none is set; the team's settings; the clock and the randomness. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export type FetchStart = {
+  readonly store: PackageStore;
+  readonly ops: PackageOps;
+  readonly scheduler: SchedulerHold;
+  readonly secrets: SecretsHold;
+  readonly provenance: Provenance;
+  readonly contribute: ContributeReader;
+  readonly activeMember: ActiveMemberReader;
+  readonly ownHosts: OwnHostsReader;
+  readonly locale: () => string | null;
+  readonly network: Network;
+  readonly browser: unknown;
+  readonly signingKey: unknown;
+  readonly settings: FetchSettings;
+  readonly clock: Clock;
+  readonly randomness: Randomness;
+};
+
+// ---- binding ----
+
+/** What fetch declares to the store, to ops and to the scheduler: its name, the corpus, its tables, no id kind, and its
+ *  dependencies. The tables that keep each host's pace and the logins' entries are exempt from purge. */
+// canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
+// canon:pn1b6y — A cool-off survives a purge of the record
+export declare const FETCH_PACKAGE: PackageDeclaration<CorpusScope>;
+
+/** The purpose a source's login is kept under: it opens only in a call of the interface's class. */
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+export declare const SOURCE_LOGIN: SecretPurpose;
+
+/** Fetch's handle, given by the composition root to the packages that fetch or attest. */
+export type Fetching = Branded<object, "Fetching">;
+
+/** Fetch's consumer could not be registered; the detail carries the scheduler's code. */
+export type ConsumerUnregistered = "consumer_unregistered";
+
+/** Takes what fetch is given; provides every op below; registers the consumer `attest-captures`, which asks for what
+ *  `oweAttestations` recorded as owed and has no wake while nothing is; and returns the handle, or refuses. A signing key
+ *  that cannot be read is no key. Called once by the composition root, at startup. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+// canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
+export declare const startFetch: (
+  start: FetchStart,
+) => Outcome<Fetching, ConsumerUnregistered | OpNotOwned | OpNameTaken, { readonly schedulerCode?: string }>;
+
+// ---- addresses ----
+
+/** An address that may be fetched, judged by its text: https, with a host's name of two labels or more that is no
+ *  number, `localhost` or a `.local` or `.localhost` name, and no user name or password. Its scheme and host are lower
+ *  case, its fragment is dropped, and the rest is as given. What the name resolves to is not judged. Made by
+ *  `readPublicAddress`. */
+// canon:f79d4s — Fetches are of public hosts over https only
+export type PublicAddress = Branded<string, "PublicAddress">;
+
+/** The value is not text that spells an address. */
+export type AddressMalformed = "address_malformed";
+/** The address is not https. It is never changed into one that is. */
+export type AddressNotHttps = "address_not_https";
+/** The address names no public host, or carries a user name or a password. */
+export type AddressNotPublic = "address_not_public";
+
+/** Why a value is no public address. */
+export type AddressCode = AddressMalformed | AddressNotHttps | AddressNotPublic;
+
+/** Takes a value from outside and returns it as a public address, or refuses it. Pure: it asks no one. */
+// canon:f79d4s — Fetches are of public hosts over https only
+export declare const readPublicAddress: (value: unknown) => Outcome<PublicAddress, AddressCode>;
+
+/** Takes fetch's handle and returns the fence `found/html-capture` asks of each part a page names: whether the address
+ *  is public and none of the team's own hosts. While those hosts cannot be read it passes none. */
+// canon:f79d4s — Fetches are of public hosts over https only
+export declare const fenceOf: (fetching: Fetching) => Fence;
+
+/** What a Google Drive address is. `document`, `spreadsheet` and `presentation` are fetched as the OpenDocument export
+ *  named; `file`, whose address does not say its kind, is asked for as it was uploaded; `published` is an ordinary page.
+ *  `folder` is a list, and `unknown` a form not known here: neither is a document. */
+// canon:s8x8sk — A Google Drive link keeps the link as the address, and the capture is the OpenDocument export with its hop recorded
+export type DriveAddress =
+  | {
+      readonly shape: "document" | "spreadsheet" | "presentation";
+      readonly export: PublicAddress;
+      readonly format: "odt" | "ods" | "odp";
+    }
+  | { readonly shape: "file"; readonly download: PublicAddress }
+  | { readonly shape: "published" | "folder" | "unknown" };
+
+/** Takes a public address and returns what it is on Google Drive, or `null` when it is on none of Drive's hosts. The
+ *  address to fetch is made here from the link alone. Pure. */
+// canon:s8x8sk — A Google Drive link keeps the link as the address, and the capture is the OpenDocument export with its hop recorded
+export declare const readDriveAddress: (address: PublicAddress) => DriveAddress | null;
+
+// ---- whose act a fetch is, and what directed it ----
+
+/** What an act that directs fetches authorizes, as the package that keeps it answers now: the member it is done for;
+ *  whether it names that address, asked of the address itself and again of each address a redirect leads to; and
+ *  whether it only finishes what a member asked for in their own session, which a pause of unattended fetching does not
+ *  stop. An address an assistant's run asks for is covered only where the run's owner found it word for word in what the
+ *  system fetched during the run. */
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
+export type Mandate = {
+  readonly member: Actor;
+  readonly covers: (address: PublicAddress, reached: "asked" | "by_redirect") => boolean;
+  readonly finishes: boolean;
+};
+
+/** Takes the call's context and an act's id, and answers what the act authorizes; or `null` when it is not held, the
+ *  call may not see it, or it is not in force (unratified, paused, closed, over). Read at each fetch. */
+export type MandateReader = (ctx: CallContext, act: Id<string>) => Mandate | null;
+
+/** A reader is already registered for acts of that kind. */
+export type MandateReaderRegistered = "mandate_reader_registered";
+
+/** Takes fetch's handle, a kind of directing act and the reader the package that keeps such acts offers, and registers
+ *  it; there is one for each kind. Until a kind has one, no act of it directs a fetch. */
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+// canon:f5meeh — Fetching is governed by policy, never by the caller
+export declare const registerMandateReader: (
+  fetching: Fetching,
+  kind: DirectingActKind,
+  reader: MandateReader,
+) => Outcome<true, MandateReaderRegistered>;
+
+/** Answers whether unattended fetching may run now: `false` while an administrator has paused it, `null` when that
+ *  cannot be told, which stops it too. */
+// canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
+export type UnattendedGate = () => boolean | null;
+
+/** A gate is already registered. */
+export type UnattendedGateRegistered = "unattended_gate_registered";
+
+/** Takes fetch's handle and the gate, and registers it; there is one, filled by the package that keeps the pause. It is
+ *  asked at every fetch made in the scheduler's call, save one that finishes what a member asked for. Until it is
+ *  registered those fetches are refused. */
+// canon:4ser98 — Unattended fetching can be paused, and the due slate exported to run by hand
+export declare const registerUnattendedGate: (
+  fetching: Fetching,
+  gate: UnattendedGate,
+) => Outcome<true, UnattendedGateRegistered>;
+
+/** Takes fetch's handle and the context of a member's own call, and keeps the identification that member's browser
+ *  presented, in place of the one kept before, for the fetches later made for them when they are not there. A package
+ *  calls it where a member's act creates or takes over standing intent; fetch does so itself at each of its own ops and
+ *  fetches. A browser that presents none is kept as presenting none. A context of any other class keeps nothing. No item
+ *  answers what is kept. */
+// canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+export declare const keepBrowser: (fetching: Fetching, ctx: CallContext) => void;
+
+/** How a fetch is signed in: a login held for the source, and what the member was shown that the source charges, `null`
+ *  where the login states no charge. */
+// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act with their own credential, the price shown first
+export type SignIn = { readonly login: SourceLoginId; readonly chargeShown: string | null };
+
+/** What is to be fetched, and by what right. With no directing act, the address is one the member named in this very
+ *  call. A fetch is signed in only in a member's own call, under no act or a request. */
+// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+export type Order = {
+  readonly address: PublicAddress;
+  readonly directedBy: DirectingAct | DirectedByNone;
+  readonly signIn: SignIn | null;
+};
+
+/** The call may direct no such fetch: a stranger's or the operator's; an assistant's, save under the act that is its own
+ *  run; the scheduler's with no act; or a fetch signed in that is not a member's own call, or is
+ *  under a sweep, something followed or a run. */
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+export type FetchNotCallers = "fetch_not_callers";
+/** No act of that id, in force and seen by the call, directs a fetch; the cases are not told apart. */
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+export type ActNotInForce = "act_not_in_force";
+/** The act does not name that address. */
+// canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
+export type AddressNotCovered = "address_not_covered";
+/** Unattended fetching is paused, or whether it is cannot be told. */
+// canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
+export type UnattendedPaused = "unattended_paused";
+/** The member the fetch is for is not an active member, or that cannot be told. */
+// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
+export type MemberGone = "member_gone";
+/** The member's browser has never been read, so there is nothing true to present as; their next act in Civicsmith mends
+ *  it. */
+// canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+export type BrowserUnread = "browser_unread";
+/** The address, or one a redirect leads to, is one of the team's own hosts, or those cannot be read. */
+export type OwnHost = "own_host";
+/** The login is not one the caller may use, or was withdrawn; one that is another member's own is not told apart. */
+export type LoginAbsent = "login_absent";
+/** The login is for another host. */
+export type LoginOtherHost = "login_other_host";
+/** The source charges, and the member was not shown the charge the login states. */
+// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act with their own credential, the price shown first
+export type ChargeUnshown = "charge_unshown";
+/** The login cannot be opened: no key is set to open it by, or it was sealed under another. */
+export type LoginUnreadable = "login_unreadable";
+
+/** Why a fetch is not made at all: nothing was sent. */
+export type OrderCode =
+  | FetchNotCallers
+  | ActNotInForce
+  | AddressNotCovered
+  | UnattendedPaused
+  | MemberGone
+  | BrowserUnread
+  | OwnHost
+  | LoginAbsent
+  | LoginOtherHost
+  | ChargeUnshown
+  | LoginUnreadable;
+
+// ---- the pace of a host ----
+
+/** A host that refused is left alone until the instant given. Only too many requests, a forbidding and an unavailability
+ *  count as such a refusal; no other outcome changes a host's pace. */
+// canon:gmxz18 — A refusal starts a cool-off that lengthens with each consecutive refusal, up to a cap
+// canon:spy7an — Any other outcome is not a capacity signal and changes nothing in the governor
+// canon:h5w9ba — Cool-off
+export type CoolingOff = "cooling_off";
+/** The team's own allowance for the host is spent until the instant given. */
+// canon:kaesh3 — Appetite
+export type AllowanceSpent = "allowance_spent";
+
+/** What a request to a host would be answered now: admitted, after a gap of at most 8,000 milliseconds; or held, with
+ *  why and until when. A longer gap is a hold. */
+export type HostAnswer =
+  | { readonly admitted: true; readonly waitMs: number }
+  | { readonly admitted: false; readonly why: CoolingOff | AllowanceSpent; readonly until: Instant };
+
+/** Takes fetch's handle and an address, and returns what a request to its host would be answered at this instant,
+ *  having written, spent and counted nothing. The jittered gap after a request is drawn when that request is admitted,
+ *  so asking and then fetching at the same instant answer alike. */
+// canon:z6eks0 — An admission may be asked without booking
+// canon:fze6hd — The gap between admitted fetches is jittered, never fixed
+export declare const askHost: (fetching: Fetching, address: PublicAddress) => HostAnswer;
+
+/** The most requests a minute the founder, or a part that knows a party, may set for one host: 60. */
+// canon:padczr — Fetches keep no faster than a person's own pace per host, as a courtesy, and learn another party's capacity only by being refused
+export declare const APPETITE_MOST: 60;
+
+/** The figure is not a number above zero, or, for a host documents are fetched from, is over `APPETITE_MOST`. */
+export type AppetiteMalformed = "appetite_malformed";
+
+/** Takes fetch's handle, a host's name and a number of requests a minute, and states it as that host's appetite, for the
+ *  part of the system that knows the party. It stands above the team's figure for every host and below the founder's own
+ *  for this one, and is stated afresh at each start. This package states the web archive's, 24. */
+// canon:cwk1n8 — The governor names no host
+// canon:d06ah1 — An archive's index record is an immutable historical fact, never fetched again for an answer the record holds
+export declare const stateAppetite: (
+  fetching: Fetching,
+  host: string,
+  perMinute: number,
+) => Outcome<true, HostMalformed | AppetiteMalformed>;
+
+/** Whose figure a host's appetite is: the founder's for that host, a part's that knows the party, the team's for every
+ *  host, or the default. */
+// canon:9ycse2 — The governor's figures
+export type AppetiteSource = "founder" | "part" | "team" | "default";
+
+/** One host as members see it: its name, its appetite and whose figure that is, and, while it is held, until when and
+ *  which kind of refusal began it. It counts no request and names no address, no member and no act. */
+// canon:6xms4q — Every signed-in member may see what the governor is holding; among signed-in people only the founder changes an appetite
+export type HostPace = {
+  readonly host: string;
+  readonly perMinute: number;
+  readonly from: AppetiteSource;
+  readonly held: { readonly until: Instant; readonly after: "too_many" | "forbidden" | "unavailable" } | null;
+};
+
+/** Takes nothing, and answers the hosts held now and those the founder set a figure for, by name. Admitted to every
+ *  member's session and to the operator. */
+// canon:6xms4q — Every signed-in member may see what the governor is holding; among signed-in people only the founder changes an appetite
+// canon:gs8532 — That a host is being held is shown in place: the capture is paced, not broken
+export declare const hostPaces: Op<Record<never, never>, readonly HostPace[], ArgumentsMalformed, "look">;
+
+/** The session is not the founder's. */
+// canon:6xms4q — Every signed-in member may see what the governor is holding; among signed-in people only the founder changes an appetite
+export type NotTheFounder = "not_the_founder";
+
+/** Takes a host and a number of requests a minute, or `null` to go back to the figure that would hold without it, and
+ *  answers the host's pace. A cool-off in force stands. Admitted to the founder's session and to the operator. */
+// canon:6xms4q — Every signed-in member may see what the governor is holding; among signed-in people only the founder changes an appetite
+// canon:tw15x6 — Administrators do not run the copy
+// canon:9y77tq — During a cool-off the instance sends that host nothing, whatever appetite is configured
+export declare const setHostAppetite: Op<
+  { readonly host: string; readonly perMinute: number | null },
+  HostPace,
+  ArgumentsMalformed | NotTheFounder | HostMalformed | AppetiteMalformed,
+  "authored"
+>;
+
+// ---- what a source answered ----
+
+/** Why a source refused, read from the status and headers of its answer and never guessed from the words of a page. */
+// canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
+export type SourceReason =
+  /** It asks for a login. */
+  | "login"
+  /** It asks for a payment. */
+  | "fee"
+  /** It refuses automated readers, or forbids without saying why, which is how most sources say so. */
+  | "forbidden"
+  /** It has had too many requests. */
+  | "too_many"
+  /** It is unavailable for now. */
+  | "unavailable"
+  /** It holds nothing at the address, or no longer does. */
+  | "not_found"
+  /** It may not serve the document for a legal reason. */
+  | "legal"
+  /** Another refusal; the status is beside it. */
+  | "other";
+
+/** What stopped an answer from being one. */
+export type FailureReason =
+  /** The host could not be reached, or its connection failed. */
+  | "unreachable"
+  /** No answer began within the time allowed. */
+  | "no_answer"
+  /** The source answered that it failed. */
+  | "source_error"
+  /** The answer held no bytes. */
+  | "empty";
+
+/** One redirect followed: from where, to where, and the status that sent it. */
+export type Redirect = { readonly from: PublicAddress; readonly to: PublicAddress; readonly status: number };
+
+/** What was observed of an answer: the headers sent, but for a login's and the member's browser identification, of which
+ *  only whether one was presented is told; each redirect followed; the address the
+ *  bytes came from and its host; the status and the headers, in the order received, but for any that sets a cookie or
+ *  repeats a login; the media type stated, if any; the sizes the source stated, never used as a check; and the instant
+ *  the request went out. No address in it carries a login. */
+export type Observed = {
+  readonly requested: PublicAddress;
+  readonly sent: readonly Header[];
+  readonly presented: boolean;
+  readonly redirects: readonly Redirect[];
+  readonly servedFrom: PublicAddress;
+  readonly servedBy: string;
+  readonly status: number;
+  readonly headers: readonly Header[];
+  readonly mediaType: string | null;
+  readonly statedBytes: number | null;
+  readonly at: Instant;
+};
+
+/** What a source gave to ask later whether its answer has changed: its entity tag and its modification date, as sent. */
+export type Validators = { readonly etag: string | null; readonly lastModified: string | null };
+
+/** The body is larger than the bound given, as the source stated or as it arrived; no more of it is read. */
+// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+export type BodyTooLarge = "body_too_large";
+/** The body ended before the source had finished it. */
+export type BodyInterrupted = "body_interrupted";
+
+/** A body as it arrives, never held whole here. `begins` is the offset of its first byte in the whole. `next` returns
+ *  the next piece, or `null` at the end, and refuses once and for all when the body breaks off or passes its bound.
+ *  `stop` drops the rest. A caller reads to the end or stops it. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+export interface Body {
+  readonly begins: number;
+  next(): Promise<Outcome<Uint8Array | null, BodyTooLarge | BodyInterrupted>>;
+  stop(): Promise<void>;
+}
+
+// ---- a fetch ----
+
+/** Served by the publisher at the document's own address, or where its redirects ended. */
+// canon:6hst3j — The team captures directly from the publisher wherever it can; a web archive is a backup
+export type FromPublisher = { readonly route: "publisher" };
+/** Served by the publisher through another public route to the same record, such as its open-data interface. */
+// canon:0k1v7p — The public sources of any jurisdiction are reached with no setup by a member or administrator
+export type FromOtherRoute = { readonly route: "other_route"; readonly address: PublicAddress };
+/** Served by Google Drive: the OpenDocument export it made of the document as it was asked, or, for a file it did not
+ *  convert, the file as uploaded (`format` `null`). */
+// canon:s8x8sk — A Google Drive link keeps the link as the address, and the capture is the OpenDocument export with its hop recorded
+// canon:8qphvx — A Drive export keeps capture grade B, and its conversion step's cap is undetermined until calibrated
+export type FromDrive = {
+  readonly route: "drive";
+  readonly address: PublicAddress;
+  readonly format: "odt" | "ods" | "odp" | null;
+};
+/** Served by a web archive: which one, the address it says it copied and when, the status it recorded, and its digest as
+ *  its own claim. Everything here is the archive's statement, with nothing signed. The bytes are asked for as the archive
+ *  took them in, without what it adds to show them. An address that is itself an archived copy's is answered so too. */
+// canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
+// canon:yy9vs7 — An archive capture names the archive as who served the bytes, and reaches the publisher by a second hop
+// canon:wy1a64 — An archive's own digest is its claim, never a check; the record is keyed on the team's own SHA-256
+export type FromArchive = {
+  readonly route: "archive";
+  readonly archive: string;
+  readonly original: string;
+  readonly archivedAt: Instant;
+  readonly status: number | null;
+  readonly claimedDigest: string | null;
+};
+
+/** The route the bytes came by. */
+export type Through = FromPublisher | FromOtherRoute | FromDrive | FromArchive;
+
+/** Leave to take up the parts of one page on the admission already given for it, for ten minutes. A plain value, good
+ *  only for the page and the member it was given for. */
+// canon:y0zxhv — How a fetch is admitted
+export type Visit = Branded<string, "Visit">;
+
+/** Bytes were served: the route; what was observed; how the fetch was made, as provenance records it; the body, to be
+ *  read by the caller, who hashes it; the source's validators; and the page's visit. */
+// canon:nb25g1 — A self-recorded hash proves integrity since capture, not origin
+// canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
+export type Served = {
+  readonly answer: "served";
+  readonly through: Through;
+  readonly observed: Observed;
+  readonly made: FetchMade;
+  readonly body: Body;
+  readonly validators: Validators;
+  readonly visit: Visit;
+};
+
+/** The source answered that what it holds is what the validators given describe. It served no bytes. */
+export type Unchanged = { readonly answer: "unchanged"; readonly observed: Observed; readonly made: FetchMade };
+
+/** The host is held or the team's allowance for it is spent: a fact about the team's copy, never about the source. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+// canon:q547cn — A refused or cooling host is answered to the caller at once, with how long to wait
+export type HostHeld = "host_held";
+/** The source refused, or holds nothing there. */
+// canon:jdn93k — A refusal by a source is recorded as a refusal
+export type SourceRefused = "source_refused";
+/** The source did not answer, or not with a document. */
+export type SourceFailed = "source_failed";
+/** A redirect led where the fetch does not go: to an address that is not public, to one of the team's own hosts, to one
+ *  the directing act does not cover, or on past ten redirects. The target is given and was not asked. */
+// canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
+export type RedirectRefused = "redirect_refused";
+/** The address is a Drive folder, or of a form on Drive not known here. */
+export type DriveNotADocument = "drive_not_a_document";
+/** Drive answered with its own page in place of the document. */
+// canon:dy96k0 — A Drive shell, the page and not the export, is refused by name
+export type DriveShell = "drive_shell";
+/** The platform allows this invocation no further request; the same fetch may be made in a later one. It is no failure
+ *  of the source's. */
+export type RequestsSpent = "requests_spent";
+
+/** Why a fetch brought no bytes, with what each case can say. */
+export type FetchRefusal =
+  | Refused<OrderCode | DriveNotADocument | DriveShell | BodyTooLarge | RequestsSpent>
+  | Refused<HostHeld, { readonly host: string; readonly why: CoolingOff | AllowanceSpent; readonly until: Instant }>
+  | Refused<
+      SourceRefused,
+      {
+        readonly reason: SourceReason;
+        readonly status: number;
+        readonly signedIn: boolean;
+        /** Whether the refusal states a sign-in that a login held here can answer. */
+        readonly takesLogin: boolean;
+        readonly until: Instant | null;
+      }
+    >
+  | Refused<SourceFailed, { readonly reason: FailureReason; readonly status: number | null }>
+  | Refused<
+      RedirectRefused,
+      { readonly target: string; readonly why: AddressCode | OwnHost | AddressNotCovered | "too_many" }
+    >;
+
+/** One route this fetch tried, and how it came out: a refusal's code, or `nothing_held` for an archive with no usable
+ *  copy. It speaks of this fetch alone, never of what was tried before or for anyone else. */
+export type Tried = {
+  readonly route: Through["route"];
+  readonly outcome: FetchRefusal["code"] | "nothing_held";
+  readonly at: Instant;
+};
+
+/** What could be done next to get the document, in the order that asks least of the member. */
+// canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
+export type NextStep =
+  /** Wait: the host may be asked again from the instant given. */
+  | { readonly step: "wait"; readonly until: Instant }
+  /** Give a login for the source, or use one held. */
+  | { readonly step: "sign_in" }
+  /** Fetch it in the member's own browser. */
+  | { readonly step: "own_browser" }
+  /** Upload a copy the member obtained. */
+  | { readonly step: "upload" }
+  /** Send the body a records request. */
+  | { readonly step: "records_request" };
+
+/** What accompanies every fetch that brought no bytes: each route tried, in order, and the steps left. An address or an
+ *  order refused before anything was sent has none tried; the steps are empty where none would help. Under the
+ *  assistant's class it is the same, so that every provider's assistant is told of a refusal, and may offer what comes
+ *  next, alike. */
+// canon:sm9h8n — A refused source is explained in plain words, with what was tried and the one next step a member can take
+// canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
+export type Explained = { readonly tried: readonly Tried[]; readonly next: readonly NextStep[] };
+
+/** How a fetch is bounded. `routes`: `publisher` asks the document's own address only (its Drive export or file for a
+ *  Drive link); `any` goes on, when that fails, to what needs no one: the publisher's other public routes, then a web
+ *  archive once the fallback is due. `mostBytes` bounds the body and `answerWithinMs` the wait for an answer to begin.
+ *  `unlessChanged` gives the validators of the copy held. `from` takes up a body broken off at that offset: the source is
+ *  asked for the rest only on its strong entity tag, and where it sends the whole again the body begins at 0. */
+export type FetchBounds = {
+  readonly routes: "publisher" | "any";
+  readonly mostBytes: number;
+  readonly answerWithinMs: number;
+  readonly unlessChanged: Validators | null;
+  readonly from: { readonly offset: number; readonly etag: string } | null;
+};
+
+/** Takes fetch's handle, the call's context, an order and its bounds, and answers the bytes and what was observed, or
+ *  the refusal with what was tried and what could be done next.
+ *
+ *  The order is judged first, and nothing is sent when it is refused. The request presents the browser identification of
+ *  the member it is for, as this call carried it or as last kept, and no other header that would tell of a browser or of
+ *  them. It books one admission of the host, waits the gap, and is refused at once with the time to come back where the host
+ *  is held, as `askHost` answers; so it is with each host a redirect leads to. A pace that cannot be read or written never stops a
+ *  fetch. A login goes only to its own host, never on to one a redirect leads to nor to another route, and where the
+ *  source refuses it no other is tried.
+ *
+ *  The act that directs a fetch is asked of the document's address, of each address its redirects lead to and of each
+ *  other public route, and a route it does not cover is not tried. It is not asked of what this package itself makes
+ *  from the address, Drive's file or an archive's copy, nor of where those redirect; each is still public and none of
+ *  the team's own hosts.
+ *
+ *  Where no route brought bytes, the refusal answered is the publisher's own. What came of asking the publisher is
+ *  recorded for `reachabilityOf` before it is answered, and a body that breaks off is recorded as a failure when it does.
+ *  No evidence is written. */
+// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+// canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
+// canon:9xhdps — Every outbound fetch to another party's server is paced per host
+// canon:q547cn — A refused or cooling host is answered to the caller at once, with how long to wait
+// canon:jk6t0d — A governor that cannot be reached never blocks a fetch
+// canon:0k1v7p — The public sources of any jurisdiction are reached with no setup by a member or administrator
+// canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+export declare const fetchAddress: (
+  fetching: Fetching,
+  ctx: CallContext,
+  order: Order,
+  bounds: FetchBounds,
+) => Promise<Accepted<Served | Unchanged> | (FetchRefusal & Explained)>;
+
+/** Answers the other public addresses by which the publisher itself serves the record at an address, best first; none
+ *  where it knows none. It makes them from what the system knows of the publisher's own interfaces. */
+// canon:0k1v7p — The public sources of any jurisdiction are reached with no setup by a member or administrator
+export type OtherRoutes = (address: PublicAddress) => readonly PublicAddress[];
+
+/** Other routes are already registered. */
+export type OtherRoutesRegistered = "other_routes_registered";
+
+/** Takes fetch's handle and the reader of a publisher's other public routes, and registers it; there is one. Until it is
+ *  registered none is tried. */
+// canon:0k1v7p — The public sources of any jurisdiction are reached with no setup by a member or administrator
+export declare const registerOtherRoutes: (
+  fetching: Fetching,
+  routes: OtherRoutes,
+) => Outcome<true, OtherRoutesRegistered>;
+
+// ---- a page's parts ----
+
+/** The visit is over, or is another page's or member's: the caller opens one with `openVisit`. */
+export type VisitOver = "visit_over";
+
+/** Takes fetch's handle, the call's context and the order a page was fetched under, judges the order again, books one
+ *  admission of the page's host, and returns a visit for taking up parts still to come, asking the host nothing. */
+// canon:y0zxhv — How a fetch is admitted
+export declare const openVisit: (
+  fetching: Fetching,
+  ctx: CallContext,
+  order: Order,
+) => Promise<Accepted<Visit> | FetchRefusal>;
+
+/** A part served: what was observed, how it was fetched, and its body. */
+export type PartServed = { readonly observed: Observed; readonly made: FetchMade; readonly body: Body };
+
+/** Takes fetch's handle, the call's context, the page's order and visit, the step `found/html-capture` planned from the
+ *  page's own markup, and bounds, and answers the part, or refuses. Parts ride the page's admission, each after a small
+ *  random stagger, whatever host serves them; a host that is held is asked nothing, and one that refuses is held for all.
+ *  The page's login goes only with a part on the login's host. No archive or other route is tried for a part. */
+// canon:y0zxhv — How a fetch is admitted
+// canon:f79d4s — Fetches are of public hosts over https only
+export declare const fetchPart: (
+  fetching: Fetching,
+  ctx: CallContext,
+  order: Order,
+  visit: Visit,
+  step: FetchStep,
+  bounds: Pick<FetchBounds, "mostBytes" | "answerWithinMs">,
+) => Promise<Accepted<PartServed> | FetchRefusal | Refused<VisitOver>>;
+
+// ---- a page as a visitor saw it ----
+
+/** One thing a page loaded as it rendered: its address, the kind the browser gave it, what became of it, and its bytes
+ *  where the browser gave them. `blocked` is one this package did not let out. */
+export type RenderLoad = {
+  readonly address: string;
+  readonly kind: string;
+  readonly outcome: "completed" | "failed" | "blocked" | "still_open";
+  readonly status: number | null;
+  readonly bytes: Uint8Array | null;
+};
+
+/** How the wait for the page ended: nothing was in flight; nothing but requests held open by design was; or the time
+ *  allowed ran out, and the page may not be whole. It is stated beside the page and never read into its grade. */
+// canon:61jach — A rendered capture's completeness is stated apart from its grade
+export type RenderEnded = "settled" | "settled_with_open_requests" | "timed_out";
+
+/** A page as rendered: the address it ended at; the document after rendering, as UTF-8 bytes; how the wait ended; the
+ *  browser's own name and version, the size of its window, its locale and its time zone, each `null` where it did not
+ *  say; whether the host alone supplied the page's data and ran its code, `null` where the browser could not say, and
+ *  every other origin that did either; how the fetch was made; and the instant. */
+// canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
+// canon:mfgg9y — Authority follows the data, not the code that rendered it
+export type Rendered = {
+  readonly servedFrom: PublicAddress;
+  readonly document: Uint8Array;
+  readonly ended: RenderEnded;
+  readonly engine: string | null;
+  readonly viewport: { readonly width: number; readonly height: number } | null;
+  readonly locale: string | null;
+  readonly timeZone: string | null;
+  readonly hostAlone: boolean | null;
+  readonly otherOrigins: readonly string[];
+  readonly made: FetchMade;
+  readonly at: Instant;
+};
+
+/** The runtime has no browser. */
+export type RenderUnavailable = "render_unavailable";
+/** As many pages are being rendered as the team's copy renders at once, ten; or the day's twenty minutes of rendering
+ *  are spent. The instant says when to ask again. */
+export type RenderWaits = "render_waits";
+/** The browser gave no document, or one with nothing in it. */
+export type RenderEmpty = "render_empty";
+
+/** Takes fetch's handle, the call's context, the order and visit of a page already served, and what takes each load as
+ *  it completes, and answers the page as a visitor's browser shows it, or refuses. The browser presents the member's
+ *  identification in place of its own, and none of its engine's other hints. Every request the page makes is held until
+ *  its address is known to be public and none of the team's own, and is blocked otherwise; the page's login goes only to
+ *  its own host. The visit's admission covers the page and what it loads, and a host that is held is asked nothing. Loads
+ *  are handed over one at a time and never kept here. The document's bound is `found/runtime-limits`' for a rendered
+ *  page. */
+// canon:rfv6pz — Capture a page as a visitor saw it, from a web archive, or from a Drive link
+// canon:y0zxhv — How a fetch is admitted
+// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+export declare const renderPage: (
+  fetching: Fetching,
+  ctx: CallContext,
+  order: Order,
+  visit: Visit,
+  take: (load: RenderLoad) => Promise<void>,
+) => Promise<
+  | Accepted<Rendered>
+  | FetchRefusal
+  | Refused<VisitOver | RenderUnavailable | RenderEmpty>
+  | Refused<RenderWaits, { readonly until: Instant }>
+>;
+
+// ---- reachability ----
+
+/** How asking a publisher came out. */
+export type AttemptOutcome = "served" | "unchanged" | "refused" | "failed" | "held";
+
+/** What the team's own asking says of an address: how many times in a row its publisher has failed or refused since it
+ *  last served, and since when; how many times the team's own pace held it back in that time, counted apart; when it last
+ *  served; and whether the archive fallback is due. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+// canon:fyjjkw — The governor records capacity signals only, and its refusal is never counted as the source failing
+export type Reachability = {
+  readonly failures: number;
+  readonly firstFailure: Instant | null;
+  readonly held: number;
+  readonly lastServed: Instant | null;
+  readonly fallbackDue: boolean;
+};
+
+/** Takes fetch's handle and an address, and returns what asking its publisher has come to, or `null` for one never
+ *  asked. It takes no context and names no member, project or act: a caller shows it only to someone who may see an act
+ *  that asks for that address, since that it was asked for is itself something the evidence does not tell. */
+// canon:g578c6 — The archive fallback fires only after sustained failure of the direct fetch
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+export declare const reachabilityOf: (fetching: Fetching, address: PublicAddress) => Reachability | null;
+
+/** A position in the feed of attempts. Positions only increase. */
+export type AttemptPosition = Branded<number, "AttemptPosition">;
+
+/** One asking of a publisher: its position, the address, how it came out, the source's reason or the failure's where
+ *  there is one, where a redirect ended if one was followed, and the instant. */
+// canon:jdn93k — A refusal by a source is recorded as a refusal
+// canon:9jg1bq — A removal is confirmed only by a look 24 hours after the first, and a redirect is recorded as a move
+export type Attempt = {
+  readonly position: AttemptPosition;
+  readonly address: PublicAddress;
+  readonly outcome: AttemptOutcome;
+  readonly reason: SourceReason | FailureReason | CoolingOff | AllowanceSpent | null;
+  readonly movedTo: string | null;
+  readonly at: Instant;
+};
+
+/** Takes fetch's handle, a position to read after (`null` for the start) and a limit, and returns the attempts recorded
+ *  after it, in order, with the position to read the next page after. It is for the packages that follow addresses, and
+ *  is shown as `reachabilityOf` says. */
+export declare const attemptsAfter: (
+  fetching: Fetching,
+  after: AttemptPosition | null,
+  limit: number,
+) => { readonly attempts: readonly Attempt[]; readonly next: AttemptPosition | null };
+
+// ---- what web archives hold ----
+
+/** One row of an archive's index, as the archive states it and as first read here: which archive; the address and the
+ *  instant it copied; the status the source gave it; its media type and digest, each the archive's claim; whether it
+ *  says the bytes were the same as an earlier copy's; whether it may stand for the document, which only a successful
+ *  answer with a body does; and when it was read. */
+// canon:cevn43 — An archive index row is used only when it records a successful response with a non-empty body
+// canon:yd8gkb — What a web archive can attest
+// canon:wy1a64 — An archive's own digest is its claim, never a check; the record is keyed on the team's own SHA-256
+export type ArchiveRow = {
+  readonly archive: string;
+  readonly original: string;
+  readonly archivedAt: Instant;
+  readonly status: number | null;
+  readonly mediaType: string | null;
+  readonly claimedDigest: string | null;
+  readonly sameAsEarlier: boolean;
+  readonly usable: boolean;
+  readonly read: Instant;
+};
+
+/** Takes fetch's handle, the call's context, an order and the instant the question is about, and returns what the web
+ *  archives say they held of the address up to then, newest first. What was read before is answered from the record; an
+ *  archive is asked only for the time no earlier reading covers, through its standard interface for past copies, at its
+ *  own pace, and what it says is kept. `whole` is false where an archive could not be asked, so that a gap never reads as
+ *  nothing held. It fetches no copy. */
+// canon:d06ah1 — An archive's index record is an immutable historical fact, never fetched again for an answer the record holds
+// canon:yd8gkb — What a web archive can attest
+// canon:6d4f1e — Archive interchange and per-document checking, the direction for the future
+export declare const archiveRows: (
+  fetching: Fetching,
+  ctx: CallContext,
+  order: Order,
+  upTo: Instant,
+) => Promise<Accepted<{ readonly rows: readonly ArchiveRow[]; readonly whole: boolean }> | Refused<OrderCode>>;
+
+// ---- a source's login ----
+
+/** A login's id: the sealed secret's own. It opens nothing by itself. */
+export type SourceLoginId = SealedSecretId;
+
+/** How a login is presented: a name and password, by the web's own sign-in; or a key, in the header the source reads
+ *  it from. A sign-in that is a form on a page is neither: a member signs in to such a source in their own browser. */
+export type LoginKind = "password" | "key";
+
+/** A login as those who may use it see it, never any part of the secret: its id; the one host it is for; whether it is
+ *  the caller's own or the team's; its kind; what the source charges in the words of whoever gave it, or `null`; who gave
+ *  it and when; and when it was withdrawn, or `null`. */
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+export type SourceLogin = {
+  readonly id: SourceLoginId;
+  readonly host: string;
+  readonly whose: "own" | "team";
+  readonly kind: LoginKind;
+  readonly charge: string | null;
+  readonly givenBy: Actor;
+  readonly given: Instant;
+  readonly withdrawn: Instant | null;
+};
+
+/** What a member gives: the host; whose account it is; the login by its kind; and what the source charges, or `null`.
+ *  There is no project's login. */
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+export type LoginGiven = {
+  readonly host: string;
+  readonly whose: "own" | "team";
+  readonly login:
+    | { readonly kind: "password"; readonly name: string; readonly password: string }
+    | { readonly kind: "key"; readonly header: string; readonly key: string };
+  readonly charge: string | null;
+};
+
+/** The host is not a public host's name. */
+export type HostMalformed = "host_malformed";
+/** The login is empty, too long to keep, or names a header that tells of a browser, a cookie or a host. */
+export type LoginMalformed = "login_malformed";
+/** No key is set to seal logins under, so none is kept. */
+export type LoginsUnready = "logins_unready";
+
+/** Takes a login and keeps it sealed for that one host, answering its entry. Admitted to a session of a member who holds
+ *  contribute. */
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+export declare const supplySourceLogin: Op<
+  LoginGiven,
+  SourceLogin,
+  ArgumentsMalformed | NotASession | CapabilityMissing | HostMalformed | OwnHost | LoginMalformed | LoginsUnready,
+  "authored"
+>;
+
+/** Takes nothing, and answers the caller's own logins and the team's, withdrawn ones included, the team's only to a
+ *  member who holds contribute. No one is told that another member has a login, an administrator included. Admitted to a
+ *  member's session. */
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+export declare const sourceLogins: Op<
+  Record<never, never>,
+  readonly SourceLogin[],
+  ArgumentsMalformed | NotASession,
+  "look"
+>;
+
+/** Takes a login and destroys what is sealed, keeping its entry; one withdrawn already is answered as it stands. A
+ *  member withdraws their own, and any member who holds contribute one of the team's. Admitted to a member's session. */
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+export declare const withdrawSourceLogin: Op<
+  { readonly login: SourceLoginId },
+  SourceLogin,
+  ArgumentsMalformed | NotASession | LoginAbsent,
+  "authored"
+>;
+
+// ---- a fetch in a member's own browser ----
+
+/** What fetching in one's own browser tells others, each shown to the member before they act: */
+// canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+export type OwnBrowserCost =
+  /** the source sees the member's own network address, and can tell when they asked; */
+  | "source_sees_your_address"
+  /** the source sees whatever the member's browser is signed in as, and its cookies; */
+  | "source_sees_your_sign_in"
+  /** the record names the member as the one who brought the copy, to everyone who may see the document. */
+  | "record_names_you";
+
+/** Every such cost, in the order shown. */
+// canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+export declare const OWN_BROWSER_COSTS: readonly OwnBrowserCost[];
+
+/** The one-time mark of one fetch a member began in their own browser. It is no credential: it carries no one's name
+ *  and lets in no bytes by itself. */
+// canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
+export type HandOverTicket = Branded<string, "HandOverTicket">;
+
+/** The member was not shown every cost. */
+export type CostsUnshown = "costs_unshown";
+
+/** Takes an address and the costs the member was shown, and begins one fetch of it in their own browser, answering its
+ *  ticket and when that ends, an hour on. The interface then opens the address on the member's device, over their own
+ *  network, and Civicsmith asks the source nothing. Its effect cannot be taken back once the source is asked. Admitted
+ *  to a member's session alone, so that none is ever begun by the assistant or unattended. */
+// canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+export declare const beginOwnBrowserFetch: Op<
+  { readonly address: PublicAddress; readonly costsShown: readonly OwnBrowserCost[] },
+  { readonly ticket: HandOverTicket; readonly address: PublicAddress; readonly until: Instant },
+  ArgumentsMalformed | NotASession | AddressCode | OwnHost | CostsUnshown,
+  "authored"
+>;
+
+/** How the bytes came from the member's browser into their session: read by Civicsmith's own page, where the source lets
+ *  other sites read it; a file the member saved and gave; or read by a tool installed in the browser, which gives them to
+ *  Civicsmith's page. */
+export type HandOverMeans = "page" | "saved_file" | "browser_tool";
+
+/** What a hand-over states of the bytes the member brings: the address, the member, when they began and by what means the
+ *  bytes came, and whose account the browser was signed in under at the source, as the member says. That the bytes are
+ *  what the address served is the member's statement, bound by nothing: they are received, not fetched, and take the grade
+ *  of received material. */
+// canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+// canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
+// canon:hdyjxk — A received capture's grade is the member's authored letter, bounded by the computed ceiling
+export type HandOver = {
+  readonly address: PublicAddress;
+  readonly member: Actor;
+  readonly began: Instant;
+  readonly means: HandOverMeans;
+  readonly signedInAs: FetchMade["signedInAs"];
+};
+
+/** No hand-over of the caller's own is open under that ticket: it is over, was taken, or is another's. */
+export type HandOverAbsent = "hand_over_absent";
+
+/** Takes fetch's handle, the open transaction of the commit that captures the bytes, which it joins, the call's context,
+ *  a ticket from outside, the means and the account the member states, and spends the ticket, returning what the capture
+ *  is to record; or refuses. It is spent once, in the session of the member who began it, and only if the commit
+ *  lands. */
+// canon:qpt20g — A fetch from a member's own browser or network, by their own act, is to be designed
+// canon:fxd85v — Another package's handle may join a transaction open in the same scope
+export declare const takeHandOver: (
+  fetching: Fetching,
+  tx: Transaction,
+  ctx: CallContext,
+  ticket: unknown,
+  means: HandOverMeans,
+  signedInAs: FetchMade["signedInAs"],
+) => Outcome<HandOver, HandOverAbsent>;
+
+// ---- timestamps and archive saves ----
+
+/** Why asking for an attestation brought none. */
+export type AttestFailure =
+  /** The service is held by the team's own pace, or did not answer. */
+  | "not_reached"
+  /** The service refused. */
+  | "refused"
+  /** Its answer could not be read. */
+  | "unreadable"
+  /** The timestamp it gave is over other bytes. */
+  | "other_bytes"
+  /** The archive named no copy. */
+  | "no_copy_named";
+
+/** Whether an attestation was asked for as the capture came in, or later by a member's act, when it shows only that the
+ *  bytes, or the address, stood so by then. */
+// canon:a91wgz — Document
+export type Asked = "at_capture" | "later";
+
+/** A trusted timestamp held over a capture's digest: the authority; the instant the token itself states, `null` where it
+ *  cannot be read; the token's digest, by which `timestampToken` answers it; and when it was asked for and how. It proves
+ *  that the bytes existed then, and nothing of where they came from. */
+// canon:mwv4q5 — A timestamp proves the capture existed at the claimed instant
+// canon:7bffs7 — Co-attestation's words state the question it answers: when these exact bytes existed
+export type TimestampHeld = {
+  readonly kind: "timestamp";
+  readonly outcome: "held";
+  readonly service: string;
+  readonly states: Instant | null;
+  readonly token: Sha256Hex;
+  readonly asked: Asked;
+  readonly at: Instant;
+};
+/** A copy a public archive made of the capture's address, and where anyone may see it. It is the archive's own fetch,
+ *  and its bytes are not compared with the capture's. */
+// canon:yevgcz — Co-attestation
+export type ArchiveCopyHeld = {
+  readonly kind: "archive_save";
+  readonly outcome: "held";
+  readonly service: string;
+  readonly copy: string;
+  readonly asked: Asked;
+  readonly at: Instant;
+};
+/** An asking that brought nothing, kept beside those that did. */
+// canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
+export type AttestationFailed = {
+  readonly kind: "timestamp" | "archive_save";
+  readonly outcome: "failed";
+  readonly service: string;
+  readonly why: AttestFailure;
+  readonly asked: Asked;
+  readonly at: Instant;
+};
+/** One asking and how it came out. */
+export type AttestationAttempt = TimestampHeld | ArchiveCopyHeld | AttestationFailed;
+
+/** Why no archive save is asked of a capture: it was declined at the act that captured it; the capture was received and
+ *  not fetched; it was fetched signed in; or it came from an archive. */
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+export type NoArchiveSave = "declined" | "received" | "signed_in" | "from_archive";
+
+/** The team's signature over a statement: the exact text signed, the signature as an armored SSH signature that
+ *  `ssh-keygen -Y verify` checks in the namespace `TEAM_NAMESPACE`, and the public key. */
+// canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
+// canon:azw8qf — A trust primitive with no verification path outside Civicsmith is not adopted
+export type TeamSignature = { readonly statement: string; readonly signature: string; readonly publicKey: string };
+
+/** What the record holds to show when a capture's bytes existed: every asking, oldest first; which are still owed; why no
+ *  archive save is asked, or `null`; whether it is co-attested, which takes both a timestamp and an archive's copy; the
+ *  team's signed receipts of a copy fetched from an archive; and, for a file cut from a captured archive, the container's
+ *  own, which it carries unchanged, nearest first. */
+// canon:yevgcz — Co-attestation
+// canon:jnt858 — A co-attested Grade B is sufficient to publish
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+export type Attestations = {
+  readonly attempts: readonly AttestationAttempt[];
+  readonly owed: readonly ("timestamp" | "archive_save" | "signed_receipt")[];
+  readonly noArchiveSave: NoArchiveSave | null;
+  readonly coAttested: boolean;
+  readonly signedReceipts: readonly TeamSignature[];
+  readonly carried: readonly { readonly container: Sha256Hex; readonly attempts: readonly AttestationAttempt[] }[];
+};
+
+/** Takes fetch's handle, the open transaction in which a capture's receipt was recorded, which it joins, the capture's
+ *  digest, its document, and whether the act that captured it lets a public archive be asked, and records what is owed: a
+ *  timestamp always; an archive save where that act asks and the capture allows one; and the team's signed receipt where
+ *  an archive served it. What is held already is not owed again. It asks no one, so a slow service delays no capture. The consumer then asks, only over a capture
+ *  provenance answers a receipt of; where every service failed it asks again an hour and a day later, and then leaves it
+ *  as failed. A receipt waits for a signing key. */
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+// canon:yx50q3 — A timestamp is requested only over bytes the system's own receipt shows it took in
+// canon:9s2frx — The team signs its own receipt for an archive-sourced capture
+// canon:rmtktn — The consequences of a change are written before the record of the change
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+export declare const oweAttestations: (
+  fetching: Fetching,
+  tx: Transaction,
+  capture: Sha256Hex,
+  document: Id<string>,
+  archiveSave: "ask" | "declined",
+) => void;
+
+/** Takes fetch's handle, the call's context and a capture's digest, and returns its attestations, or refuses a capture of
+ *  which the context may see no receipt, held or not. A container's are carried only where its own receipt may be seen. */
+// canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
+export declare const attestationsOf: (
+  fetching: Fetching,
+  ctx: CallContext,
+  capture: Sha256Hex,
+) => Outcome<Attestations, CaptureUnseen>;
+
+/** The capture holds no such token. */
+export type TokenUnknown = "token_unknown";
+
+/** Takes fetch's handle, the call's context, a capture and the digest of a timestamp's token, and returns the token's
+ *  own bytes, for anyone to check with a standard tool, or refuses. */
+// canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
+// canon:n6erg1 — The formats: SHA-256, RFC 3161 timestamps, WARC or WACZ, public archives and documented plain JSON
+export declare const timestampToken: (
+  fetching: Fetching,
+  ctx: CallContext,
+  capture: Sha256Hex,
+  token: Sha256Hex,
+) => Outcome<Uint8Array, CaptureUnseen | TokenUnknown>;
+
+/** Takes fetch's handle, the call's context and a capture, asks now for whichever of its attestations is not held and
+ *  may be asked, an archive save declined at the capture excepted, and returns its attestations as they then stand. It is
+ *  for the retry before a case is signed. */
+// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+// canon:yx50q3 — A timestamp is requested only over bytes the system's own receipt shows it took in
+export declare const retryAttestations: (
+  fetching: Fetching,
+  ctx: CallContext,
+  capture: Sha256Hex,
+) => Promise<Outcome<Attestations, CaptureUnseen>>;
+
+/** Takes a capture and asks now for a trusted timestamp over it, answering how that came out. The service is sent the
+ *  digest alone. Admitted to a member's session. */
+// canon:erg9nx — Get a trusted timestamp or co-attest a capture
+// canon:yx50q3 — A timestamp is requested only over bytes the system's own receipt shows it took in
+export declare const requestTimestamp: Op<
+  { readonly capture: Sha256Hex },
+  TimestampHeld | AttestationFailed,
+  ArgumentsMalformed | NotASession | CaptureUnseen,
+  "authored"
+>;
+
+/** No archive save may be asked of the capture: it was received, was fetched signed in, or came from an archive. */
+export type NotArchivable = "not_archivable";
+
+/** Takes a capture and asks a public archive now to copy its address, answering how that came out. It publishes that
+ *  someone is interested in the address, which cannot be taken back; the request says nothing of the team or the member.
+ *  One declined at the capture may be asked here. Admitted to a member's session. */
+// canon:a91wgz — Document
+// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+export declare const requestArchiveSave: Op<
+  { readonly capture: Sha256Hex },
+  ArchiveCopyHeld | AttestationFailed,
+  ArgumentsMalformed | NotASession | CaptureUnseen | NotArchivable,
+  "authored"
+>;
+
+/** Takes fetch's handle and bytes the team itself made, such as a sealed summary, and asks for a trusted timestamp over
+ *  them, returning the authority, the instant the token states (`null` where it cannot be read) and the token; or why
+ *  none was given. It takes the bytes, never a digest, so none is asked over what was not seen; and it keeps nothing. */
+// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+// canon:yx50q3 — A timestamp is requested only over bytes the system's own receipt shows it took in
+export declare const timestampMade: (
+  fetching: Fetching,
+  made: Uint8Array,
+) => Promise<
+  Outcome<{ readonly service: string; readonly states: Instant | null; readonly token: Uint8Array }, AttestFailure>
+>;
+
+// ---- the team's own signature ----
+
+/** The namespace every signature of the team's own key is made in, so that none is read as a member's or a release's. */
+export declare const TEAM_NAMESPACE: "civicsmith-team";
+
+/** What kind of statement the team signs for another package: lower-case words of `[a-z0-9]` joined by hyphens, a slash
+ *  and a version. It is never the receipt's own kind. Made by `parseStatementKind`. */
+export type StatementKind = Branded<string, "StatementKind">;
+
+/** The value is not a statement's kind, or is the receipt's. */
+export type StatementKindMalformed = "statement_kind_malformed";
+
+/** Takes a value and returns it as a statement's kind, or refuses it. */
+export declare const parseStatementKind: (value: unknown) => Outcome<StatementKind, StatementKindMalformed>;
+
+/** No signing key is set, or the one set cannot be read. */
+export type SigningKeyMissing = "signing_key_missing";
+
+/** Takes fetch's handle, a kind and a digest, and signs, with the team's key, a statement of the two; or refuses.
+ *  Whether the statement may be made is its caller's to judge. */
+export declare const signStatement: (
+  fetching: Fetching,
+  kind: StatementKind,
+  digest: Sha256Hex,
+) => Promise<Outcome<TeamSignature, SigningKeyMissing>>;
+
+/** Takes fetch's handle, and returns every public key the team has signed with and when it first did, oldest first, so
+ *  that what was signed before a key was replaced can still be checked. The private key is never kept or answered. */
+export declare const teamKeys: (
+  fetching: Fetching,
+) => readonly { readonly publicKey: string; readonly firstUsed: Instant }[];
+
+// ---- requests in a service's own protocol ----
+
+/** A service another package speaks to in the service's own protocol, such as an AI provider, or the team's own domain
+ *  as it answers the public. Held by the package that declared it. */
+export type Service = Branded<object, "Service">;
+
+/** Takes fetch's handle, a host's name, the requests a minute the service allows, or `null` for the ordinary appetite,
+ *  and whether the host is an outside party's or the team's own, and returns the service, or refuses. It is for a party
+ *  whose protocol the declaring package itself speaks; a document, a search and anything a member or the assistant names
+ *  goes through `fetchAddress`. An outside service is never one of the team's own hosts, and an own one always is. */
+// canon:9xhdps — Every outbound fetch to another party's server is paced per host
+// canon:cwk1n8 — The governor names no host
+export declare const declareService: (
+  fetching: Fetching,
+  host: string,
+  perMinute: number | null,
+  whose: "outside" | "own",
+) => Outcome<Service, HostMalformed | AppetiteMalformed | OwnHost | NotOwnHost>;
+
+/** The host is not one of the team's own, or those cannot be read. */
+export type NotOwnHost = "not_own_host";
+
+/** The address is not on the service's host. */
+export type ServiceOtherHost = "service_other_host";
+
+/** What a service answered, whatever its status. */
+export type ServiceAnswer = { readonly status: number; readonly headers: readonly Header[]; readonly body: Body };
+
+/** Takes fetch's handle, a service, a request to its host and bounds, and returns what it answered, or refuses. It keeps
+ *  the host's one allowance and cool-off, follows no redirect, presents no member's browser, and neither keeps nor logs
+ *  the request. */
+// canon:9xhdps — Every outbound fetch to another party's server is paced per host
+// canon:fta7mj — There is one allowance and one cool-off per host for the whole instance, and admissions are serialized
+// canon:p762cz — Logs carry codes, keys, ids and measured numbers only
+export declare const callService: (
+  fetching: Fetching,
+  service: Service,
+  request: OutgoingRequest,
+  bounds: Pick<FetchBounds, "mostBytes" | "answerWithinMs">,
+) => Promise<
+  | Accepted<ServiceAnswer>
+  | Refused<ServiceOtherHost | RequestsSpent | BodyTooLarge>
+  | Refused<HostHeld, { readonly host: string; readonly why: CoolingOff | AllowanceSpent; readonly until: Instant }>
+  | Refused<SourceFailed, { readonly reason: FailureReason; readonly status: number | null }>
+>;
