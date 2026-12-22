@@ -142,6 +142,8 @@ export type Drawn = {
   /** The shapes it says are hidden. */
   readonly hidden: readonly number[];
   readonly links: readonly LinkMade[];
+  /** What the part says of its pictures and other drawings, each at its shape. */
+  readonly described: readonly { readonly shape: number | null; readonly hidden: boolean; readonly text: string }[];
   /** The shape each relationship asked for is first used at. */
   readonly at: ReadonlyMap<string, number | null>;
 };
@@ -169,6 +171,7 @@ export async function readDrawn(
   const apart = new Map<number, Pick<ApartText, "box" | "hidden"> & { readonly text: Paragraphs }>();
   const pictures = new Set<number | null>();
   const hidden: number[] = [];
+  const described: { shape: Shape | null; text: string }[] = [];
   const ids = new Set((drawing.uses ?? []).map((r) => r.id));
   const at = new Map<string, number | null>();
   let root = true;
@@ -206,6 +209,15 @@ export async function readDrawn(
       if (root) notShown = saysNotShown(name, attrs);
       root = false;
       const standing = shapes.innermost;
+      if (name === "cNvPr") {
+        // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+        const text = [attrs.get("title"), attrs.get("descr")].filter((t) => t !== null && isVisible(t)).join("\n");
+        if (text !== "") {
+          gathered.object();
+          gathered.text(text.length);
+          described.push({ shape: standing, text });
+        }
+      }
       if (name === "tc" || name === "AlternateContent") gathered.object();
       else if (name === "cNvPr" && standing !== null && isTrue(attrs.get("hidden"))) {
         gathered.object();
@@ -252,6 +264,7 @@ export async function readDrawn(
       shapes: found.length === 0 ? shapes.count : null,
       hidden,
       links: links.made,
+      described: described.map((d) => ({ shape: d.shape?.n ?? null, hidden: d.shape?.hidden ?? false, text: d.text })),
       at,
     },
   };
@@ -267,9 +280,11 @@ class Met extends Error {}
 export async function isNotShown(file: OfficeFile, slide: Slide): Promise<boolean | DocumentRefusal> {
   if (slide.unshown) return true;
   let notShown = false;
+  let met = false;
   const reader: PartReader = {
     open(name, attrs) {
       notShown = saysNotShown(name, attrs);
+      met = true;
       throw new Met();
     },
     close() {},
@@ -277,7 +292,7 @@ export async function isNotShown(file: OfficeFile, slide: Slide): Promise<boolea
   };
   try {
     const scan = await scanAt(file, slide.part, reader, null, [], new Gathered());
-    if (typeof scan !== "boolean") return scan;
+    if (typeof scan !== "boolean" && !met) return scan;
   } catch (e) {
     // A root the part's last characters open is met outside the reading, which would else answer for it.
     if (!(e instanceof Met)) throw e;

@@ -9,6 +9,7 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentLink, DocumentRefusal, DocumentStructure, EnvelopeRead, Unread } from "../../contract.ts";
 import { cellName, corner, GRID_COLUMNS, GRID_ROWS, range } from "../address.ts";
 import { activeParts } from "../office/active.ts";
+import { graphicParts, readGraphic } from "../office/graphics.ts";
 import { embeddedLinks, outsideLink } from "../office/links.ts";
 import {
   bytesInFile,
@@ -43,14 +44,13 @@ import { lenient } from "./lenient.ts";
 import { placeOfReference, SheetNames } from "./names.ts";
 import { noteOfEnvelope, sheetFacts } from "./structure.ts";
 
-// The parts that may hold text and that are not opened: charts, diagrams, embedded files, and the copies of other data a
+// The parts that may hold text and that are not opened: embedded files, and the copies of other data a
 // pivot table, a link to another workbook and a shared workbook's log keep. A threaded comment is not among them: the
 // comments part repeats it whole. Each is known by the relationship that names it, as a program reaches it, wherever it
 // stands; and by its place, for one no relationship names.
-const NOT_OPENED_BY_RELATIONSHIP =
-  /\/(?:chart|chartEx|chartUserShapes|diagramData|oleObject|package|pivotCacheRecords|externalLink|revisionLog)$/;
+const NOT_OPENED_BY_RELATIONSHIP = /\/(?:oleObject|package|pivotCacheRecords|externalLink|revisionLog)$/;
 const NOT_OPENED =
-  /^xl\/(?:charts\/chart[^/]*\.xml|charts\/chartex[^/]*\.xml|diagrams\/data[^/]*\.xml|embeddings\/[^/]+|pivotCache\/pivotCacheRecords[^/]*\.xml|externalLinks\/externalLink[^/]*\.xml|revisions\/revisionLog[^/]*\.xml)$/i;
+  /^xl\/(?:embeddings\/[^/]+|pivotCache\/pivotCacheRecords[^/]*\.xml|externalLinks\/externalLink[^/]*\.xml|revisions\/revisionLog[^/]*\.xml)$/i;
 
 /** The parts of the package that may hold text and are not opened, in its order. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -227,12 +227,7 @@ async function walkSheet(
   const scan = await scanPart(file, part, reader, taken);
   if (!scan.ok) {
     if (taken.refusal !== null || !refusesPart(scan)) return scan;
-    const declared = declaredBytes(file, part);
-    // A sheet the container leaves unread for its size is told with the figure it is over.
-    const { key, alpha } = readBounds.archive.member_bytes;
-    const large = "detail" in scan && scan.detail === "over-inline-bound";
-    const lost: DocumentRefusal = large ? { ok: false, code: "over-limit", key, limit: alpha, size: declared } : scan;
-    return { ...unreadable(lost, part), unread: [lostPart(scan, part)] };
+    return unreadable(scan, part);
   }
   const notes: Unread[] = [...scan.unread];
   // A row the part's end cuts, or that its markup never closes, holds the cells that were whole.
@@ -376,11 +371,11 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
             });
         }
         for (const part of drawings) {
-          const shapes = shapesReader(taken, (text, at) => {
+          const shapes = shapesReader(taken, (kind, text, at) => {
             taken.keep(text);
             elements.push({
-              kind: "text-box",
-              place: places.place(part, `${sheet.name} text box`),
+              kind,
+              place: places.place(part, `${sheet.name} ${kind === "text-box" ? "text box" : "picture"}`),
               text,
               hidden,
               anchor: at === null ? null : cellPlace(sheet.name, at.row, at.column),
@@ -402,6 +397,24 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
       },
     };
   };
+
+  // The sheet a chart or a diagram is drawn on is the one whose drawing leads to it.
+  const graphicOf = (part: string): Section => ({
+    bytes: bytesInFile(file, part),
+    async read() {
+      const leads = (from: string): boolean =>
+        (relationships.of.get(from) ?? []).some(
+          (r) => !r.external && sameName(resolveTarget(from, r.target)) === sameName(part),
+        );
+      const on = sheets.find((_, i) => beside[i]?.drawings.some(leads));
+      const unread: Unread[] = [];
+      const read = await readGraphic(file, part, unread);
+      if (!read.ok) return read;
+      const hidden = on !== undefined && on.state !== "visible";
+      const place = new PartPlaces().place(part, null);
+      return { ok: true, elements: [{ kind: "graphic-text", place, text: read.text, hidden }], unread };
+    },
+  });
 
   // ---- what it holds beside its text ----
   // canon:2j973e — A container's extents have three states, and are never zero
@@ -487,7 +500,7 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
   return {
     ok: true,
     title: titleOf(properties.properties?.title ?? null),
-    sections: [...sheets.flatMap(rowsOf), ...sheets.map(besideOf)],
+    sections: [...sheets.flatMap(rowsOf), ...sheets.map(besideOf), ...graphicParts(file, relationships).map(graphicOf)],
     unread: opening,
     structure,
   };

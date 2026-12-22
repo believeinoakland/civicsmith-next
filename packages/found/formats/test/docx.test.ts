@@ -121,7 +121,8 @@ test("each paragraph is a unit by its number, inserted text in it and deleted te
     ["tracked-deletion", "word/document.xml|\u00b61 run 3", "gone", "0.2"],
   ]);
   assert.deepEqual(piece.totals, { paragraphs: 6, rows: null, words: 9, setAside: 0 });
-  assert.deepEqual(piece.unread, []);
+  // The check box is a symbol font's own character, which stands for no text.
+  assert.deepEqual(unreads(piece.unread), [["symbols-unread", "word/document.xml", "-", 1]]);
 });
 
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
@@ -595,18 +596,20 @@ test("what is not read is stated: a picture alone, a chart, a diagram, an embedd
     ["0", "words"],
     ["3", "tail"],
   ]);
-  const [last, ...rest] = unreads(piece.unread).reverse();
-  assert.deepEqual(last?.slice(0, 3), ["part-unreadable", "word/comments.xml", "-"]);
-  assert.deepEqual(rest.reverse(), [
+  const stated = unreads(piece.unread);
+  const [comments] = stated.splice(5, 1);
+  assert.deepEqual(comments?.slice(0, 3), ["part-unreadable", "word/comments.xml", "-"]);
+  assert.deepEqual(stated, [
     ["picture-unread", "word/document.xml", "1", null],
-    ["part-not-opened", "word/charts/chart1.xml", "2.0", null],
-    ["part-not-opened", "word/diagrams/data1.xml", "-", null],
     ["part-not-opened", "word/embeddings/sheet.xlsx", "-", null],
     ["part-malformed", "word/footnotes.xml", "-", null],
     ["picture-unread", "word/logo.xml", "word/logo.xml|word/logo.xml", null],
     ["part-malformed", "word/footer1.xml", "-", null],
+    ["part-not-opened", "word/charts/chart1.xml", "2.0", null],
+    ["part-not-opened", "word/diagrams/data1.xml", "-", null],
   ]);
-  assert.deepEqual((await hold(bytes)).unread, piece.unread);
+  // Whether a drawing's own part was read is its words' to say.
+  assert.deepEqual((await hold(bytes)).unread, piece.unread.slice(0, -2));
   const many = readBounds.reading.piece_units.standard + 5;
   const pictures = await read(docx(p(picture).repeat(many) + p(r("end"))));
   assert.equal(pictures.unread.length, many - 4);

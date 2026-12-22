@@ -97,13 +97,13 @@ test("white space in the markup is one space and none at a paragraph's start, an
   );
 });
 
-test("a drawing's title, a script and bytes held in the markup are no text", async () => {
+test("a drawing's title is no text of its paragraph, and a script and bytes held in the markup are none at all", async () => {
   const { piece, structure } = await read(
     `<text:p>Seen<draw:frame><draw:image><office:binary-data>iVBORw0KGgo=</office:binary-data></draw:image><svg:title>A map</svg:title><svg:desc>of the ward</svg:desc></draw:frame><text:script script:language="JavaScript">alert(1)</text:script><draw:frame><draw:object><math:math><math:mi>x</math:mi></math:math></draw:object></draw:frame></text:p>`,
   );
   assert.deepEqual(
     piece.units.map((u) => u.text),
-    ["Seen"],
+    ["Seen", "A map\nof the ward"],
   );
   assert.deepEqual(piece.unread, [unread("part-not-opened", { at: para(0) })]);
   assert.deepEqual(structure.active, [{ kind: "script-event", part: "content.xml" }]);

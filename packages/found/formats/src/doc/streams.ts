@@ -14,6 +14,7 @@ export type Places = {
   readonly count: number;
   /** The place of a record, and at `count` the end of the last. */
   cp(n: number): number;
+  /** A record, zeros for one past the last. */
   record(n: number): DataView;
 };
 
@@ -26,7 +27,10 @@ export function placesOf(b: Uint8Array | null, size: number): Places {
   return {
     count,
     cp: (n) => (4 * n + 4 <= v.byteLength ? v.getUint32(4 * n, true) : 0),
-    record: (n) => new DataView(v.buffer, v.byteOffset + 4 * (count + 1) + n * size, size),
+    record: (n) =>
+      n < count
+        ? new DataView(v.buffer, v.byteOffset + 4 * (count + 1) + n * size, size)
+        : new DataView(new ArrayBuffer(size)),
   };
 }
 
@@ -78,6 +82,15 @@ export class Streams {
       return null;
     }
     return this.part(stream, offset, length);
+  }
+
+  /** The stream of tables from the beginning of one, for what stands after it and is in no table's length; as much of
+   * it as a small part may be. */
+  async tableOnward(fib: Fib, name: TableName): Promise<Uint8Array | null> {
+    const { offset, length } = fib.at(name);
+    const stream = this.ole.find(fib.tables);
+    if (length === 0 || stream === null || offset > stream.size) return null;
+    return this.part(stream, offset, Math.min(stream.size - offset, readBounds.office.structural_part_bytes.standard));
   }
 
   /** States that a part's tables are not what they should be. */

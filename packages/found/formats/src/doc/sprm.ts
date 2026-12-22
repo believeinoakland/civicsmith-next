@@ -27,6 +27,10 @@ export const SPRM = {
   depth: 0x6649,
   deeper: 0x664a,
   outline: 0x2640,
+  list: 0x460b,
+  listLevel: 0x260a,
+  /** Word 6's own way to number a paragraph, which later ones keep beside theirs. */
+  numbered: 0x2601,
   longParagraph: 0x6646,
   longRow: 0x646b,
   row: 0xd608,
@@ -78,6 +82,7 @@ const OLD_LENGTHS: ReadonlyMap<number, Length> = new Map<number, Length>([
  * too, whichever Word wrote it. */
 const OLD_CODES: ReadonlyMap<number, number> = new Map([
   [2, SPRM.style],
+  [13, SPRM.numbered],
   [24, SPRM.inTable],
   [25, SPRM.rowEnd],
   [65, SPRM.deleted],

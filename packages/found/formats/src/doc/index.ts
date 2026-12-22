@@ -17,7 +17,7 @@ import type {
 import { outsideLink } from "../office/links.ts";
 import { Gathered } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
-import { artOf, bareMetafile, type Picture, pictureAt, picturesOf, type Stored } from "../ole/art.ts";
+import { type Art, artIn, bareMetafile, type Picture, pictureAt, picturesOf, type Stored } from "../ole/art.ts";
 import { embeddedLink, kindOf } from "../ole/embedded.ts";
 import { type OleEntry, pathOf } from "../ole/index.ts";
 import { readSummary } from "../ole/properties.ts";
@@ -26,6 +26,7 @@ import { type Element, isVisible, PartPlaces, paraPlace, refused, unread } from 
 import { FIB_BYTES, type Fib, fibOf, type Range } from "./fib.ts";
 import { textsOf, timeOf } from "./lists.ts";
 import { DATA_STREAM, MACROS, MAIN_STREAM, OBJECT_POOL } from "./names.ts";
+import { numberingOf } from "./numbering.ts";
 import { type Side, type Sides, sidesOf } from "./sides.ts";
 import { answered, malformed, stop } from "./stop.ts";
 import { type Change, type Paragraph, paragraphAt, type Story, StoryReader } from "./story.ts";
@@ -155,6 +156,7 @@ class Doc {
       ({ drawings }) => drawings === null || drawings.some((cp) => this.sides.pictureAt(cp) ?? this.sides.art === null),
     );
     return [
+      ...(story.symbols === 0 ? [] : [unread("symbols-unread", { part: MAIN_STREAM, count: story.symbols })]),
       ...story.unended.map((at) => unread("markup-unterminated", { part: MAIN_STREAM, at: place(at) })),
       ...listed(
         "picture-unread",
@@ -191,37 +193,53 @@ class Doc {
     const sides = [footnotes, endnotes, headers, comments, boxes].filter((s) => s.length > 0);
     return [
       { bytes: this.text.bytes(body), read: () => this.bodySection() },
-      ...sides.map(
-        (side) => ({
-          bytes: side.reduce((n, s) => n + this.text.bytes(s), 0),
-          read: () => this.sideSection(side),
-        }),
-      ),
+      ...sides.map((side) => ({
+        bytes: side.reduce((n, s) => n + this.text.bytes(s), 0),
+        read: () => this.sideSection(side),
+      })),
       { bytes: 0, read: () => this.lastSection() },
     ];
   }
 
   private async bodySection(): Promise<SectionRead> {
-    const { paragraphs, story, unread: notes } = await this.body();
-    const elements = paragraphs.map(({ text, cell, style, outline, hidden }, para): Element => {
+    const { paragraphs, story, unread: read } = await this.body();
+    const notes = [...read];
+    const stated = this.streams.unread.length;
+    // It counts as it is asked, so each reading has its own.
+    const numbering = await numberingOf(this.streams, this.fib);
+    for (const one of this.settled(stated)) notes.push(one);
+    const elements: Element[] = [];
+    let unnumbered = 0;
+    for (const [
+      para,
+      { text, cell, style, outline, hidden, endHidden, list, level, numbered },
+    ] of paragraphs.entries()) {
+      // Every paragraph of a list is counted, one that shows nothing too, but for one no reader is shown.
+      const named = hidden && endHidden ? null : this.styles.listOf(style, list, level);
+      // The list of number 0 is none.
+      const of = named?.list === "0" ? null : named;
+      const number = numbered ? null : of === null ? "" : (numbering?.next(of) ?? null);
+      if (!isVisible(text)) continue;
+      if (number === null) unnumbered++;
       // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
-      const place = paraPlace(para);
-      if (cell !== null) return { kind: "table-cell", place, text, hidden, cell: cellPlace(cell) };
-      const heading = this.styles.heading(style, outline);
-      return heading === null
-        ? { kind: "body", place, text, hidden }
-        : { kind: "heading", place, text, hidden, level: heading.level };
-    });
+      const element = { place: paraPlace(para), text, hidden, lead: number ?? "" };
+      const heading = cell === null ? this.styles.heading(style, outline) : null;
+      if (cell !== null) elements.push({ kind: "table-cell", ...element, cell: cellPlace(cell) });
+      else if (heading !== null) elements.push({ kind: "heading", ...element, level: heading.level });
+      else elements.push({ kind: "body", ...element });
+    }
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    if (unnumbered > 0) notes.push(unread("list-numbers-unread", { part: MAIN_STREAM, count: unnumbered }));
     const count = paragraphsOf(story, notes);
     return { ok: true, elements, unread: notes, ...(count === null ? {} : { paragraphs: count }) };
   }
 
-  /** The pieces of one kind of text beside the body, then the deletions in them. */
+  /** The pieces of one kind of text beside the body, then the deletions in them and what is said of their pictures. */
   // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
   private async sideSection(sides: readonly Side[]): Promise<SectionRead> {
     const { story: body } = await this.bodyKnown();
     const elements: Element[] = [];
-    const deletions: Element[] = [];
+    const after: Element[] = [];
     const notes: Unread[] = [];
     const places = new PartPlaces();
     for (const side of sides) {
@@ -230,15 +248,22 @@ class Doc {
       elements.push({ kind, place, text, hidden, anchor });
       for (const { change, text: words } of story.changes)
         if (change === "deletion")
-          deletions.push({
+          after.push({
             kind: "tracked-deletion",
             place: places.place(MAIN_STREAM, `${name} deletion`),
             text: words,
             anchor,
           });
+      for (const { words } of await this.described(story))
+        after.push({
+          kind: "picture-text",
+          place: places.place(MAIN_STREAM, `${name} (picture)`),
+          text: words,
+          anchor,
+        });
       for (const one of here) notes.push(one);
     }
-    return { ok: true, elements: [...elements, ...deletions], unread: notes };
+    return { ok: true, elements: [...elements, ...after], unread: notes };
   }
 
   /** One piece beside the body, its paragraphs a line each. */
@@ -257,7 +282,17 @@ class Doc {
     };
   }
 
-  /** What the body holds outside its running text: its deletions, and the words its drawings draw. */
+  /** What the file says of the pictures in a story's text, and where each stands. */
+  private async described(story: Story): Promise<readonly { readonly at: number; readonly words: string }[]> {
+    const described: { readonly at: number; readonly words: string }[] = [];
+    for (const [offset, at] of story.pictures)
+      for (const { description } of (await this.inText(offset))?.shapes ?? [])
+        if (description !== null) described.push({ at, words: description });
+    return described;
+  }
+
+  /** What the body holds outside its running text: its deletions, the words its drawings draw, and what the file says of
+   * its pictures and of the drawings, those of the headers and footers among them. */
   // canon:pzyr5w — Text from the envelope is never presented as the document's own text
   private async lastSection(): Promise<SectionRead> {
     const { story } = await this.bodyKnown();
@@ -276,7 +311,15 @@ class Doc {
         anchor: this.bodyPlace(story, anchor),
       }),
     );
-    return { ok: true, elements: [...deleted, ...drawn], unread: [] };
+    const inText = (await this.described(story)).map(({ at, words }) => ({ anchor: at, words, beside: null }));
+    const described = [...inText, ...this.sides.described].map(({ anchor, words, beside }): Element => {
+      const at = this.bodyPlace(story, anchor);
+      const name = beside ?? (at?.kind === "doc-para" ? nameOf(at.para) : MAIN_STREAM);
+      // Named apart from what the header's own section names, whose pictures stand in its text.
+      const place = places.place(MAIN_STREAM, `${name} (${beside === null ? "picture" : "drawing"})`);
+      return { kind: "picture-text", place, text: words, anchor: at };
+    });
+    return { ok: true, elements: [...deleted, ...drawn, ...described], unread: [] };
   }
 
   // ---- what the document holds beside its text ----
@@ -390,12 +433,15 @@ class Doc {
         stored.delayed ? this.streams.main : tables,
         stored.delayed ? stored : { ...stored, at: offset + stored.at },
       );
-    // Word 6 keeps its pictures in the stream of its text.
-    const data = this.fib.old ? this.streams.main : ole.find(DATA_STREAM);
-    const inText = new Set(stories.flatMap((s) => [...s.pictures]));
-    for (const at of inText) {
-      if (data === null) lost ??= DATA_STREAM;
-      else if (!(await this.inText(data, at, add, found))) lost ??= pathOf(data);
+    const data = this.data();
+    for (const at of new Set(stories.flatMap((s) => [...s.pictures.keys()]))) {
+      const held = await this.inText(at);
+      if (held === null || data === null) {
+        lost ??= data === null ? DATA_STREAM : pathOf(data);
+        continue;
+      }
+      if (held.bare !== null) found.push({ ...held.bare, stream: data });
+      for (const stored of held.stored) await add(stored.delayed ? this.streams.main : data, stored);
     }
     if (lost !== null)
       return {
@@ -407,41 +453,37 @@ class Doc {
     return { images: read.images, imagesWhy: read.why };
   }
 
-  /** Finds the pictures of one mark in the text: a drawing's, or a bare metafile; false where its head is damaged. */
-  private async inText(
-    data: OleEntry,
-    at: number,
-    add: (stream: OleEntry, stored: Pick<Stored, "at" | "name">) => Promise<void>,
-    found: Picture[],
-  ): Promise<boolean> {
-    const head = await this.streams.range(data, at, 8);
-    if (!(head instanceof Uint8Array) || head.length < 8) return false;
+  /** The stream the pictures in the text are in, which in Word 6 is the text's own. */
+  private data(): OleEntry | null {
+    return this.fib.old ? this.streams.main : this.file.ole.find(DATA_STREAM);
+  }
+
+  /** What stands at the place of a picture in the text: a drawing's shapes and pictures, or a bare metafile; null where
+   * it is damaged. */
+  private async inText(at: number): Promise<(Art & { readonly bare: Omit<Picture, "stream"> | null }) | null> {
+    const data = this.data();
+    if (data === null) return null;
+    const read = async (offset: number, length: number): Promise<Uint8Array | null> => {
+      const bytes = await this.streams.range(data, offset, length);
+      return bytes instanceof Uint8Array ? bytes : null;
+    };
+    const head = await read(at, 8);
+    if (head === null || head.length < 8) return null;
     const v = new DataView(head.buffer, head.byteOffset, head.byteLength);
     const [length, before, kind] = [v.getUint32(0, true), v.getUint16(4, true), v.getUint16(6, true)];
-    if (length < before || at + length > data.size) return false;
-    if (kind === METAFILE) {
-      const from = at + before;
-      if (length > before)
-        found.push({ stream: data, at: from, length: length - before, kind: bareMetafile, unpacked: null, name: "" });
-      return true;
-    }
-    if (kind !== DRAWN && kind !== LINKED) return true;
-    let from = at + before;
-    if (kind === LINKED) {
-      const name = await this.streams.range(data, from, 1);
-      from += 1 + (name instanceof Uint8Array ? (name[0] ?? 0) : 0);
-    }
-    // Only the records' heads are wanted, but a picture's are within its whole.
-    const size = at + length - from;
-    if (size <= 0) return true;
-    if (size > readBounds.office.text_bytes.standard) return false;
-    const bytes = await this.streams.range(data, from, size);
-    const art = bytes instanceof Uint8Array ? artOf(bytes) : null;
-    if (art === null) return false;
-    for (const stored of art.stored)
-      if (stored.delayed) await add(this.streams.main, stored);
-      else await add(data, { ...stored, at: from + stored.at });
-    return true;
+    const [from, end] = [at + before, at + length];
+    if (length < before || end > data.size) return null;
+    if (kind === METAFILE)
+      return {
+        shapes: [],
+        stored: [],
+        bare: from === end ? null : { at: from, length: end - from, kind: bareMetafile, unpacked: null, name: "" },
+      };
+    if (kind !== DRAWN && kind !== LINKED) return { shapes: [], stored: [], bare: null };
+    // The name of the file a picture is linked to stands before its drawing, behind its length.
+    const name = kind === LINKED ? 1 + ((await read(from, 1))?.[0] ?? 0) : 0;
+    const art = await artIn(read, from + name, end);
+    return art === null ? null : { ...art, bare: null };
   }
 
   // canon:2c79mb — Every link is put in one of four partitions

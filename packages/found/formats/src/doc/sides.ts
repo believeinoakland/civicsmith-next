@@ -23,6 +23,10 @@ export type Side = Range & {
 /** Words a shape draws as a picture, a watermark's. */
 export type DrawnWords = { readonly name: string; readonly words: string; readonly anchor: number | null };
 
+/** What the file says of a drawing for those who cannot see it: the drawing's place in the body, or the header or footer
+ * it is in and that one's place. */
+export type Described = { readonly words: string; readonly anchor: number | null; readonly beside: string | null };
+
 export type Sides = {
   readonly footnotes: readonly Side[];
   readonly endnotes: readonly Side[];
@@ -30,6 +34,7 @@ export type Sides = {
   readonly comments: readonly Side[];
   readonly boxes: readonly Side[];
   readonly drawn: readonly DrawnWords[];
+  readonly described: readonly Described[];
   /** Where each section of the body ends. */
   readonly sections: readonly number[];
   /** The drawings and the pictures' store; null where they could not be read. */
@@ -136,6 +141,10 @@ async function headersOf(streams: Streams, fib: Fib, sections: Uint8Array | null
     for (let section = 0; section < ends.count; section++)
       for (const which of bits(await headerKinds(streams, ends.record(section).getUint32(2, true))))
         add(all[n++], section, which);
+    // Those no section claims are read all the same, though nothing says what they are.
+    const left = all.slice(n).filter(({ from, to }) => to - from > 1);
+    if (left.length > 0) streams.broken(fib.tables);
+    for (const range of left) sides.push({ ...range, ...none, kind: "header", name: "headers", anchor: null });
   }
   // Read in the order a page shows them: every header, then every footer.
   return [...sides.filter((s) => s.kind === "header"), ...sides.filter((s) => s.kind === "footer")];
@@ -185,12 +194,11 @@ export async function sidesOf(streams: Streams, fib: Fib): Promise<Sides> {
   if (art === null) streams.broken(fib.tables);
   const inBody = await marksOf(streams, fib, "shapes", stories.body);
   const inHeaders = await marksOf(streams, fib, "headerShapes", stories.headers);
-  const anchorOf = (shape: number): number | null => {
-    const body = inBody.get(shape);
-    if (body !== undefined) return body;
-    const header = inHeaders.get(shape);
-    return header === undefined ? null : (headers.find((h) => header >= h.from && header < h.to)?.anchor ?? null);
+  const headerOf = (shape: number): Side | undefined => {
+    const at = inHeaders.get(shape);
+    return at === undefined ? undefined : headers.find((h) => at >= h.from && at < h.to);
   };
+  const anchorOf = (shape: number): number | null => inBody.get(shape) ?? headerOf(shape)?.anchor ?? null;
 
   const boxes: Side[] = [];
   for (const [table, story] of [
@@ -201,15 +209,24 @@ export async function sidesOf(streams: Streams, fib: Fib): Promise<Sides> {
     const box = (range: Range, anchor: number | null): void => {
       boxes.push({ ...range, ...none, kind: "text-box", name: `text box ${boxes.length + 1}`, anchor });
     };
-    const text = placesOf(await streams.table(fib, table), BOX_BYTES);
     // Word 6 ties a box to its place through its frame, which is not read: its boxes' words are given together.
-    if (text.count === 0) box(story, null);
+    if (fib.old) {
+      box(story, null);
+      continue;
+    }
+    const text = placesOf(await streams.table(fib, table), BOX_BYTES);
     for (const [n, range] of ranges(streams, fib, text.count, text.cp, story).entries())
       if (range.to > range.from) box(range, anchorOf(text.record(n).getUint32(14, true)));
   }
   const drawn: DrawnWords[] = [];
-  for (const { id, words } of art?.shapes ?? [])
-    if (words !== null) drawn.push({ name: `drawn text ${drawn.length + 1}`, words, anchor: anchorOf(id) });
+  const described: Described[] = [];
+  for (const { id, words, description, group } of art?.shapes ?? []) {
+    // A shape in a group is placed as the group is.
+    const placed = group?.id ?? id;
+    const anchor = anchorOf(placed);
+    if (words !== null) drawn.push({ name: `drawn text ${drawn.length + 1}`, words, anchor });
+    if (description !== null) described.push({ words: description, anchor, beside: headerOf(placed)?.name ?? null });
+  }
 
   const shapeAt = new Map([...inBody].map(([shape, cp]) => [cp, shape]));
   const shows = new Map((art?.shapes ?? []).map((s) => [s.id, s.picture]));
@@ -220,6 +237,7 @@ export async function sidesOf(streams: Streams, fib: Fib): Promise<Sides> {
     headers,
     boxes,
     drawn,
+    described,
     sections: Array.from({ length: ends.count }, (_, n) => ends.cp(n + 1)),
     art,
     pictureAt: (cp) => shows.get(shapeAt.get(cp) ?? -1),

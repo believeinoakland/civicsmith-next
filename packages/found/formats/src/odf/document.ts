@@ -22,6 +22,7 @@ import { titleOf } from "../office/properties.ts";
 import type { OfficeFile, OfficeReader, Section } from "../reader.ts";
 import { type Element, isVisible, PartPlaces, paraPlace, unread, unreadOf } from "../units.ts";
 import type { Changes } from "./changes.ts";
+import { readChart } from "./chart.ts";
 import { type MasterPiece, Masters } from "./master.ts";
 import {
   activeOf,
@@ -87,6 +88,8 @@ export type BodyRead = {
   readonly paragraphs?: number;
   readonly facts: Pick<DocumentFacts, "container" | "paragraphs" | "slides" | "shapes" | "tables">;
   readonly tables: readonly TableRead[] | null;
+  /** Whether what stands at this place is not shown. */
+  hides(at: Extent | null): boolean;
   readonly envelope: readonly EnvelopeRead[];
   /** The place a name within the document stands for, `null` for one of a kind no place is known for, `undefined` where
    * the document holds nothing of the name. */
@@ -106,6 +109,8 @@ type Loaded = {
   readonly read: BodyRead;
   readonly body: Body;
   readonly masters: Masters | null;
+  /** The words of the charts drawn in it. */
+  readonly charts: readonly Element[];
   /** The place each object is drawn at, by its member's name. */
   readonly drawn: ReadonlyMap<string, () => Extent | null>;
   /** Why the master pages were not read, or null. */
@@ -156,9 +161,9 @@ export const opensOdf =
           unread: body,
           ...(read.paragraphs === undefined ? {} : { paragraphs: read.paragraphs }),
         })),
-        section(STYLES_PART, ({ read, unread: [, masters] }) => ({
+        section(STYLES_PART, ({ read, charts, unread: [, masters] }) => ({
           ok: true,
-          elements: read.beside,
+          elements: [...read.beside, ...charts],
           unread: masters,
         })),
       ],
@@ -272,17 +277,36 @@ async function load<B extends Body>(
     besides.push(unread(missed.code, { part: STYLES_PART, at: places.at(missed.in) }));
   const drawn = placesOf(body, masters, places);
   const objects = objectsOf(file, drawn.keys());
-  const unopened = [...objects.parts].map(([name, part]) => {
+  const unopened: Unread[] = [];
+  const charts: Element[] = [];
+  for (const [name, part] of objects.parts) {
     const at = drawn.get(name)?.() ?? null;
-    return hasPart(file, part)
-      ? unread("part-not-opened", { part, at })
-      : unread("part-unreadable", { part, at, detail: "part-absent" });
-  });
+    const lost: Unread[] = [];
+    const locked = encrypted(manifest, part);
+    if (locked !== null) lost.push(unreadOf(locked, part));
+    else if (!hasPart(file, part)) lost.push(unread("part-unreadable", { part, detail: "part-absent" }));
+    // An object kept as one member is another program's own.
+    else if (part === name) lost.push(unread("part-not-opened", { part }));
+    else {
+      const chart = await readChart(file, part, lost);
+      if (!chart.ok) return chart;
+      if (chart.text !== null)
+        charts.push({
+          kind: "graphic-text",
+          place: new PartPlaces().place(part, null),
+          text: chart.text,
+          anchor: at,
+          hidden: read.hides(at),
+        });
+    }
+    for (const u of lost) unopened.push({ ...u, at });
+  }
   return {
     ok: true,
     read,
     body,
     masters,
+    charts,
     drawn,
     lost,
     unread: [

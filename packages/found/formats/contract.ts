@@ -1,6 +1,6 @@
 // The contract of `found/formats`: the one place a format is known, and the readers of office, delimited and text
 // formats. It tells what a file is from its bytes and then its declared type, and names what has no reader. It reads
-// DOCX, PPTX, XLSX, ODT, ODS, ODP, delimited files, web pages, plain text, JSON and XML as units of text, one shape
+// DOCX, DOC, PPTX, XLSX, ODT, ODS, ODP, delimited files, web pages, plain text, JSON and XML as units of text, one shape
 // for all, each with its kind and the place a citation names it by, a piece at a time; and says what a document holds
 // beside its text. PDF and pictures are named here and read by other packages. For analysis it reads the cells of a
 // delimited file or of a sheet's range of a workbook to their end, or refuses; reads a workbook's formulas beside
@@ -447,9 +447,10 @@ export const formatRows: readonly FormatRow[] = formatRowsImpl;
  * same. */
 // canon:xjdx5a — A format the system cannot read is still captured, and the record says its content could not be inspected
 export type UnreadFormat =
-  /** Office before 2007: a compound file told Word, Excel or PowerPoint by what it holds, or, where it is too damaged to
-   * look into or older than that file, by its declared type. */
+  /** Word before 6, whose files are no compound file, told by its declared type alone. */
   | "legacy-word"
+  /** Office before 2007: a compound file told Excel or PowerPoint by what it holds, or, where it is too damaged to look
+   * into or is none, by its declared type. */
   | "legacy-excel"
   | "legacy-powerpoint"
   /** A compound file that is none of them: an older office file, a mail message, or an encrypted office file. */
@@ -546,6 +547,10 @@ export type UnitKind =
   | "footer"
   /** The words of a text box, which are in no other unit. */
   | "text-box"
+  /** The words of a chart or a diagram, which the document draws and its text does not hold: titles and labels, a line
+   * each; and of a chart the names of its series and the categories and figures it keeps of them, a line a category, told
+   * apart by a tab. */
+  | "graphic-text"
   /** The text of a slide, notes or handout master, a slide layout or an OpenDocument master page. */
   | "master-text"
   /** A reviewer's comment, or an annotation. */
@@ -554,7 +559,10 @@ export type UnitKind =
   | "tracked-deletion"
   | "speaker-note"
   /** A comment on a sheet's cell. */
-  | "cell-note";
+  | "cell-note"
+  /** What the file says of a picture or another drawing for those who cannot see it: its alternative text, written by the
+   * author or by a program and not shown. The picture itself is still unread. */
+  | "picture-text";
 
 /** What each kind of unit is, so that no rule tests a kind's name: whether its text is what the document says, or the
  * envelope's, which is never presented as the document's own. */
@@ -586,14 +594,15 @@ export type Unit = {
   readonly place: Extent;
   /** Its text, with at least one visible character. */
   readonly text: string;
-  /** What stands before `text` and is not in it, for a search or a reader who needs it: the last words before the seam
-   * of a run after the first, or the sheet's first row before a later block of its rows, its first cells alone where it
+  /** What stands before `text` and is not in it, for a search or a reader who needs it: the number a list gives a Word
+   * document's paragraph (`3.`, `(a)`), which a program counts and the file does not write; the last words before the seam
+   * of a run after the first; or the sheet's first row before a later block of its rows, its first cells alone where it
    * is longer than an eighth of a unit; empty otherwise. */
   readonly lead: string;
   /** The words the unit adds to the document's: a word a seam divides is counted once, and `lead` never. */
   readonly words: number;
-  /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape or a
-   * hidden sheet. Its text is read all the same. */
+  /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape, a
+   * hidden sheet, or a word-processing document's paragraph, note or box whose every word is formatted as hidden. Its text is read all the same. */
   readonly hidden: boolean;
   /** A heading's level from 1, `null` where the file gives none and for every other kind. */
   readonly level: number | null;
@@ -628,6 +637,11 @@ export type UnreadCode =
   | "part-partly-decoded"
   /** A part that may hold text and that this package does not open: a chart, a diagram, an embedded object. */
   | "part-not-opened"
+  /** Numbers a word-processing document gives its paragraphs in lists that could not be told: the list is not defined, or
+   * counts in a form that is not read. `count` is how many paragraphs. */
+  | "list-numbers-unread"
+  /** Characters named by a symbol font's own code, which stand for no text: a check box, an arrow. `count` is how many. */
+  | "symbols-unread"
   /** A tag longer than `limit.xml.tag`, read as no markup; or, in a web page, one longer than `limit.reading.page_tag`,
    * read by its first characters to that limit, so that a role, class or id after them did not tell whether it is
    * furniture. `count` is how many. */
@@ -675,7 +689,10 @@ export type DocumentCode =
   /** The text declares an encoding this package does not decode; `detail` is its name. It is never read as another. */
   | "encoding-unsupported"
   /** The cursor was not made from this file as this reader reads it. */
-  | "cursor-differs";
+  | "cursor-differs"
+  /** The reader itself failed, by a defect of its own and no fault of the file's: nothing is said of the file, and the
+   * same reader would fail on it again. */
+  | "reader-failed";
 
 /** A document refused for a reason of its own. */
 export type DocumentRefused = { readonly ok: false; readonly code: DocumentCode; readonly detail: string | null };
@@ -781,9 +798,11 @@ export interface OpenedDocument {
  * together, so `limit.office.decoded_chars` counts the bytes they take in memory.
  *
  * Per format:
- * - `docx`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes, endnotes,
+ * - `docx`, `doc`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes, endnotes,
  *   headers, footers, comments, tracked deletions, text boxes. Inserted text is body text. Where a file writes one
- *   content twice for older programs, one branch is read, the producer's first.
+ *   content twice for older programs, one branch is read, the producer's first. A `doc` is Word's from 6 to 2003 and any
+ *   later one saved in that form; its parts are the streams of its compound file, and one that is encrypted is refused
+ *   as a part that is.
  * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
  *   its text boxes and the words of its hidden shapes, before the next slide; then the speaker notes, the comments
  *   made on them and the master text, each a unit of its own. A shape that groups others gives their text once.
@@ -802,6 +821,7 @@ export interface OpenedDocument {
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
 // canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
 // canon:6zw72x — A document has three kinds of region: evidentiary, presentational and mechanical
 // canon:ctbwte — A paragraph of a captured web page is an indexed unit and can be cited

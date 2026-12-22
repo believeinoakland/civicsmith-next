@@ -18,9 +18,17 @@ const PROPERTIES: ReadonlySet<number> = new Set([0xf00b, 0xf121, 0xf122]);
 
 const DRAWN_WORDS = 0xc0;
 const PICTURE = 0x104;
+const DESCRIPTION = 0x381;
 
-/** A shape: its number, the words it draws as a picture (a watermark's), and whether it shows a picture. */
-export type Shape = { readonly id: number; readonly words: string | null; readonly picture: boolean };
+/** A shape: its number, the words it draws as a picture (a watermark's), what the file says of it for those who cannot
+ * see it, whether it shows a picture, and the shape that places its group, null for one in none. */
+export type Shape = {
+  readonly id: number;
+  readonly words: string | null;
+  readonly description: string | null;
+  readonly picture: boolean;
+  readonly group: Shape | null;
+};
 
 /** A picture a store names: in the drawings' own bytes, or in the stream kept for them, at an offset. */
 export type Stored = { readonly at: number; readonly length: number; readonly delayed: boolean; readonly name: string };
@@ -63,7 +71,7 @@ export function artOf(b: Uint8Array, gap = 0): Art | null {
       }
       at = end;
       if (type === SHAPE) {
-        const drawn: Drawn = { id: 0, words: null, picture: false, group: group.leader };
+        const drawn: Drawn = { id: 0, words: null, description: null, picture: false, group: group.leader };
         group.leader ??= drawn;
         shapes.push(drawn);
         inside.push({ from, to: end, shape: drawn, group });
@@ -81,7 +89,13 @@ export function artOf(b: Uint8Array, gap = 0): Art | null {
   return sound ? { shapes, stored } : null;
 }
 
-type Drawn = { id: number; words: string | null; picture: boolean; readonly group: Drawn | null };
+type Drawn = {
+  id: number;
+  words: string | null;
+  description: string | null;
+  picture: boolean;
+  readonly group: Drawn | null;
+};
 type Holder = {
   readonly from: number;
   readonly to: number;
@@ -89,8 +103,41 @@ type Holder = {
   readonly group: { leader: Drawn | null };
 };
 
+/** What stands from `at` to `end` of a stream in records of a drawing: its shapes read, and its pictures by where they
+ * are, none of their bytes asked for; null where a record runs past the end. */
+export async function artIn(
+  read: (offset: number, length: number) => Promise<Uint8Array | null>,
+  at: number,
+  end: number,
+): Promise<Art | null> {
+  const shapes: Shape[] = [];
+  const stored: Stored[] = [];
+  for (let from = at; from + HEADER <= end; ) {
+    const head = await read(from, HEADER + ENTRY_BYTES + NAME_BYTES);
+    if (head === null || head.length < HEADER) return null;
+    const type = u16(head, 2);
+    const next = from + HEADER + u32(head, 4);
+    if (next > end) return null;
+    if (type === STORE_ENTRY)
+      for (const one of entryAt(head, HEADER, next - from))
+        stored.push(one.delayed ? one : { ...one, at: from + one.at });
+    else if (isBlip(type)) stored.push({ at: from, length: next - from, delayed: false, name: "" });
+    else if (next - from <= readBounds.office.structural_part_bytes.standard) {
+      const bytes = await read(from, next - from);
+      const art = bytes === null ? null : artOf(bytes);
+      if (art === null) return null;
+      shapes.push(...art.shapes);
+      for (const one of art.stored) stored.push(one.delayed ? one : { ...one, at: from + one.at });
+    } else return null;
+    from = next;
+  }
+  return { shapes, stored };
+}
+
 const NOWHERE = 0xffffffff;
 const ENTRY_BYTES = 36;
+/** The most bytes of a picture's name, whose length is one byte. */
+const NAME_BYTES = 255;
 
 /** A store's entry: the picture after it, or where in the other stream it is; none for a place left free. */
 function entryAt(b: Uint8Array, from: number, end: number): Stored[] {
@@ -103,7 +150,7 @@ function entryAt(b: Uint8Array, from: number, end: number): Stored[] {
   return length === 0 || uses === 0 || offset === NOWHERE ? [] : [{ at: offset, length, delayed: true, name }];
 }
 
-function propertiesOf(b: Uint8Array, count: number, shape: { words: string | null; picture: boolean }): void {
+function propertiesOf(b: Uint8Array, count: number, shape: Drawn): void {
   let long = 6 * count;
   for (let i = 0; i < count && 6 * i + 6 <= b.length; i++) {
     const id = u16(b, 6 * i);
@@ -112,7 +159,9 @@ function propertiesOf(b: Uint8Array, count: number, shape: { words: string | nul
     if (number === PICTURE && value !== 0) shape.picture = true;
     // A long value stands after all the properties, in their order.
     if ((id & 0x8000) === 0) continue;
-    if (number === DRAWN_WORDS && long + value <= b.length) shape.words = wide(b.subarray(long, long + value)) || null;
+    const words = long + value <= b.length ? wide(b.subarray(long, long + value)) || null : null;
+    if (number === DRAWN_WORDS) shape.words = words;
+    else if (number === DESCRIPTION) shape.description = words;
     long += value;
   }
 }

@@ -141,6 +141,7 @@ export const formatRows: readonly FormatRow[] = Object.freeze([
     macro("word", "document"),
     macro("word", "template"),
   ),
+  // canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
   row(
     {
       format: "doc",

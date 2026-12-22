@@ -1,4 +1,5 @@
-// OpenDocument decks: the slides, each one unit followed by its text boxes and the words of its hidden shapes, then the
+// OpenDocument decks: the slides, each one unit followed by its text boxes, the words of its hidden shapes and what is
+// said of its pictures, then the
 // slides' notes, their comments and the text of the master pages, each a unit of its own kind.
 
 import type { EnvelopeRead } from "../../contract.ts";
@@ -36,6 +37,11 @@ const deck: Kind<Deck> = {
         // The names of what hangs on a slide are part of the addresses of what is cited in it: a shape's is from zero.
         const box = places.name(walked.part, `slide ${number} shape ${shape.number}`);
         body.push({ kind: "text-box", place: box, text: shape.text, hidden: unshown, anchor: at });
+      }
+      for (const { piece, shape, within, hidden: own } of slide.described) {
+        const of = [`slide ${number}`, shape === null ? null : `shape ${shape}`].filter((s) => s !== null).join(" ");
+        places.give(piece, `${of} (${within === null ? "" : `${within}, `}picture)`);
+        body.push(...places.element(piece, { hidden: hidden || own, anchor: slidePlace(number, shape) }));
       }
       if (notes !== null) {
         places.give(notes, `slide ${number} (notes)`);
@@ -92,6 +98,7 @@ const deck: Kind<Deck> = {
       },
       tables: null,
       envelope: envelope.items,
+      hides: (at) => at?.kind === "slide-shape" && walked.slides[at.slide - 1]?.hidden === true,
       named(fragment) {
         const slide = walked.names.get(fragment);
         if (slide !== undefined) return slidePlace(slide);

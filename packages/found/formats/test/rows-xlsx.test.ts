@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { losable, served } from "./support/files.ts";
+import { chart, diagram } from "./support/graphics.ts";
 import { cellAt, linesOf, opened, placed, rangeAt, structureOf, told, unreadOf, whole } from "./support/rows.ts";
 import { readWithin } from "./support/small-heap.ts";
 import { enc, type Member, REL, rels, sheet, sst, styles, type XlsxSpec, xlsx, zip } from "./support/zip.ts";
@@ -471,14 +472,51 @@ test("a part that is not opened is stated by the relationship that names it, whe
   });
   assert.deepEqual(
     (await whole(bytes, "xlsx")).unread,
-    ["xl/graphs/g1.xml", "xl/stuff/o ne.bin", "xl/diagrams/data1.xml"].map((part) =>
+    ["xl/stuff/o ne.bin", "xl/graphs/g1.xml", "xl/diagrams/data1.xml"].map((part) =>
       unreadOf("part-not-opened", { part }),
     ),
   );
 });
 
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("the words of a workbook's charts and what it says of its pictures are units, hidden with their sheet", async () => {
+  const said =
+    '<xdr:twoCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:row>4</xdr:row></xdr:from><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Picture 1" descr="The seal"/></xdr:nvPicPr></xdr:pic></xdr:twoCellAnchor>';
+  const bytes = xlsx({
+    sheets: [
+      { name: "Shown", xml: sheet(row(1, inline("A1", "x"))) },
+      {
+        name: "Kept",
+        state: "hidden",
+        xml: sheet(row(1, inline("A1", "y"))),
+        rels: rels([{ id: "d", type: `${REL}/drawing`, target: "/xl/drawings/drawing1.xml" }]),
+      },
+    ],
+    extra: [
+      { name: "xl/drawings/drawing1.xml", data: `<xdr:wsDr xmlns:xdr="x">${said}</xdr:wsDr>` },
+      {
+        name: "xl/drawings/_rels/drawing1.xml.rels",
+        data: rels([{ id: "g", type: `${REL}/chart`, target: "../charts/Chart1.xml" }]),
+      },
+      { name: "xl/charts/chart1.xml", data: chart },
+      { name: "xl/diagrams/data1.xml", data: diagram("Plan") },
+    ],
+  });
+  const read = await whole(bytes, "xlsx");
+  placed(read, await structureOf(bytes, "xlsx"));
+  assert.deepEqual(
+    read.units.slice(2).map((u) => [u.kind, u.place.ref, u.text.split("\n")[0], u.hidden, u.anchor?.ref ?? null]),
+    [
+      ["picture-text", "Kept picture", "The seal", true, "Kept!B5"],
+      ["graphic-text", "xl/charts/chart1.xml", "Spending by year", true, null],
+      ["graphic-text", "xl/diagrams/data1.xml", "Plan", false, null],
+    ],
+  );
+  assert.deepEqual(read.unread, []);
+});
+
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-test("a workbook none of whose sheets can be read is refused by what lost its first, a size with its figure", async () => {
+test("a workbook none of whose sheets can be read is refused by what lost its first, and one past what is held whole is read", async () => {
   const bad = sheet(row(1, inline("A1", "bad &#0; mark")));
   const refusal = async (bytes: Uint8Array): Promise<unknown> => (await opened(bytes, "xlsx")).units(null);
   assert.deepEqual(await refusal(xlsx({ sheets: ["A", "B"].map((name) => ({ name, xml: bad })) })), {
@@ -487,9 +525,8 @@ test("a workbook none of whose sheets can be read is refused by what lost its fi
     part: "xl/worksheets/sheet1.xml",
     detail: null,
   });
-  // A sheet the container leaves unread for its size, beside one that is read and then alone.
-  const { alpha: limit, key } = readBounds.archive.member_bytes;
-  const size = limit + 1;
+  // A sheet that states more than is ever held whole is passed in pieces, so what is found wrong is that it is shorter.
+  const size = readBounds.archive.member_bytes.alpha + 1;
   const large = (n: number): Uint8Array => {
     const main = '<workbook xmlns:r="q"><sheets>';
     const sheets = Array.from({ length: n }, (_, i) => `<sheet name="S${i}" r:id="r${i}"/>`).join("");
@@ -508,8 +545,9 @@ test("a workbook none of whose sheets can be read is refused by what lost its fi
   };
   const read = await whole(large(2), "xlsx");
   assert.deepEqual(told(read), [["sheet-rows", "S1!A1:A1", "read"]]);
-  assert.deepEqual(read.unread, [unreadOf("part-unreadable", { part: "xl/s0.xml", detail: "over-inline-bound" })]);
-  assert.deepEqual(await refusal(large(1)), { ok: false, code: "over-limit", key, limit, size });
+  assert.deepEqual(read.unread, [unreadOf("part-unreadable", { part: "xl/s0.xml", detail: "size-mismatch" })]);
+  const lost = { ok: false, code: "part-unreadable", part: "xl/s0.xml", detail: "size-mismatch" };
+  assert.deepEqual(await refusal(large(1)), lost);
 });
 
 // canon:pwc60v — A Worker has a 128 MB memory ceiling

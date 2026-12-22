@@ -23,8 +23,13 @@ export type Paragraph = {
   readonly style: number;
   readonly outline: number | null;
   readonly cell: Cell | null;
-  /** Whether it has words and shows none of them. */
+  /** The list it states itself to be in, and its level there; and whether Word 6 numbers it. */
+  readonly list: number | null;
+  readonly level: number | null;
+  readonly numbered: boolean;
+  /** Whether it has words and shows none of them, and whether its mark is hidden too: it then takes no number. */
   readonly hidden: boolean;
+  readonly endHidden: boolean;
 };
 
 /** A tracked change: whose, by a number in the file's list, when, in the file's form, and its words. */
@@ -46,14 +51,16 @@ export type Story = {
   readonly changes: readonly Change[];
   readonly links: readonly Link[];
   readonly actions: readonly Action[];
-  /** Where in the data stream each picture in the text is. */
-  readonly pictures: ReadonlySet<number>;
+  /** Where in the data stream each picture in the text is, and where it is first shown. */
+  readonly pictures: ReadonlyMap<number, number>;
   /** The number of each object's storage, and where it is first shown. */
   readonly objects: ReadonlyMap<number, number>;
   /** Paragraphs that show no word and hold a picture, or a drawing, by the drawing's place. */
   readonly pictured: readonly { readonly at: number; readonly drawings: readonly number[] | null }[];
   /** Where a field begins that nothing ends; what follows it is read as text. */
   readonly unended: readonly number[];
+  /** How many characters are a symbol font's own, which stand for no text. */
+  readonly symbols: number;
   readonly held: { readonly objects: number; readonly chars: number };
 };
 
@@ -105,7 +112,8 @@ export class StoryReader {
   private readonly actions: Action[] = [];
   private readonly fields: OpenField[] = [];
   private readonly unended: number[] = [];
-  private readonly pictures = new Set<number>();
+  private symbols = 0;
+  private readonly pictures = new Map<number, number>();
   private readonly objects = new Map<number, number>();
   private readonly pictured: { at: number; drawings: number[] | null }[] = [];
   private readonly held = { objects: 0, chars: 0 };
@@ -132,7 +140,7 @@ export class StoryReader {
       if (this.gathered.refusal !== null) stop(this.gathered.refusal);
     });
     // Words that no mark ends are those of a text cut short.
-    if (this.begun) await this.endParagraph(text, this.at, null);
+    if (this.begun) await this.endParagraph(text, this.at, null, null);
     this.endChange();
     this.restore();
     if (this.gathered.refusal !== null) stop(this.gathered.refusal);
@@ -146,6 +154,7 @@ export class StoryReader {
       objects: this.objects,
       pictured: this.pictured,
       unended: this.unended,
+      symbols: this.symbols,
       held: this.held,
     };
   }
@@ -171,10 +180,10 @@ export class StoryReader {
     switch (code) {
       case PARAGRAPH_END:
       case CELL_END:
-        await this.endParagraph(text, cp + 1, code);
+        await this.endParagraph(text, cp + 1, code, run);
         return;
       case PAGE_BREAK:
-        if (this.sections.has(cp + 1)) await this.endParagraph(text, cp + 1, code);
+        if (this.sections.has(cp + 1)) await this.endParagraph(text, cp + 1, code, run);
         else this.put("\n", run);
         return;
       case FIELD_BEGIN:
@@ -195,7 +204,9 @@ export class StoryReader {
         else if (!run.data) this.picture = true;
         return;
       case SYMBOL:
-        if (run.symbol !== null) this.put(symbolOf(run.symbol), run);
+        if (run.symbol === null) return;
+        if (symbolOf(run.symbol) === "") this.symbols++;
+        this.put(symbolOf(run.symbol), run);
         return;
       default: {
         const words = TEXT_OF.get(code);
@@ -221,7 +232,7 @@ export class StoryReader {
       this.objects.set(picture, cp);
     } else if (!this.pictures.has(picture)) {
       this.holds();
-      this.pictures.add(picture);
+      this.pictures.set(picture, cp);
     }
   }
 
@@ -286,7 +297,7 @@ export class StoryReader {
 
   // ---- paragraphs ----
 
-  private async endParagraph(text: DocText, end: number, mark: number | null): Promise<void> {
+  private async endParagraph(text: DocText, end: number, mark: number | null, run: Run | null): Promise<void> {
     const marked = await text.paragraphAt(end - 1);
     if (mark === null) Object.assign(marked, { depth: 0, rowEnd: false });
     const depth = mark === CELL_END ? Math.max(1, marked.depth) : marked.depth;
@@ -299,10 +310,11 @@ export class StoryReader {
     const words = this.words.text();
     const cell = this.tables.cellAt(depth);
     if (mark === CELL_END || marked.cellEnd) this.tables.endCell(depth);
-    const { style, outline } = marked;
+    const { style, outline, list, level, numbered } = marked;
     const hidden =
       this.shown.size > 0 && [...this.shown.values()].every((r) => this.styles.hidden(r.hidden, r.style, style));
-    this.paragraphs.push({ end, text: words, style, outline, cell, hidden });
+    const endHidden = run !== null && this.styles.hidden(run.hidden, run.style, style);
+    this.paragraphs.push({ end, text: words, style, outline, cell, list, level, numbered, hidden, endHidden });
     this.ends.push(end);
     if (!isVisible(words) && (this.picture || this.drawings.length > 0)) {
       this.holds();

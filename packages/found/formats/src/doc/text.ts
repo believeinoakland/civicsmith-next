@@ -39,6 +39,11 @@ export type Run = {
 export type Marked = {
   style: number;
   outline: number | null;
+  /** The list it states itself to be in, by its number from one, 0 for none, and its level there. */
+  list: number | null;
+  level: number | null;
+  /** Whether Word 6 numbers it. */
+  numbered: boolean;
   /** How many tables it stands in. */
   depth: number;
   cellEnd: boolean;
@@ -273,7 +278,7 @@ export class DocText {
   /** The properties of the paragraph that the mark at a place ends. */
   async paragraphAt(cp: number): Promise<Marked> {
     const piece = this.pieces[lastAtOrBefore(this.starts, cp)];
-    const none: Marked = { style: 0, outline: null, depth: 0, cellEnd: false, rowEnd: false, row: null };
+    const none = unmarked(0);
     if (piece === undefined) return none;
     const { value } = await this.paragraphs.at(piece.at + (cp - piece.from) * (piece.wide ? 2 : 1));
     if (piece.changes === null && piece.short === null) return value ?? none;
@@ -406,15 +411,20 @@ function applyRun(run: Run, list: Uint8Array, old: boolean): void {
   }
 }
 
+const unmarked = (style: number): Marked => ({
+  style,
+  outline: null,
+  list: null,
+  level: null,
+  numbered: false,
+  depth: 0,
+  cellEnd: false,
+  rowEnd: false,
+  row: null,
+});
+
 async function markedOf(streams: Streams, list: Uint8Array, old: boolean): Promise<Marked> {
-  const marked: Marked = {
-    style: u16(list, 0),
-    outline: null,
-    depth: 0,
-    cellEnd: false,
-    rowEnd: false,
-    row: null,
-  };
+  const marked = unmarked(u16(list, 0));
   await change(streams, marked, list.subarray(2), old);
   return marked;
 }
@@ -432,6 +442,16 @@ async function change(streams: Streams, marked: Marked, list: Uint8Array, old: b
         break;
       case SPRM.outline:
         marked.outline = (list[at] ?? 9) <= 9 ? (list[at] ?? 9) : null;
+        break;
+      case SPRM.list:
+        marked.list = u16(list, at);
+        break;
+      case SPRM.listLevel:
+        marked.level = list[at] ?? 0;
+        break;
+      case SPRM.numbered:
+        // 11 is a bullet, which says no number.
+        marked.numbered = old && on && list[at] !== 11;
         break;
       case SPRM.inTable:
         marked.depth = on ? Math.max(1, marked.depth) : 0;

@@ -51,6 +51,8 @@ const TABLES = {
   authors: [51, 0x1fa],
   boxTexts: [56, 0],
   headerBoxTexts: [58, 0],
+  lists: [73, 0],
+  listUses: [74, 0],
   commentDates: [112, 0],
 } as const;
 export type TableKey = keyof typeof TABLES;
@@ -67,6 +69,8 @@ export type DocSpec = {
   readonly lists?: readonly (readonly number[])[];
   /** Word 6's form: a byte a character, as `encode` gives them. */
   readonly old?: { readonly language: number; readonly encode?: (text: string) => number[]; readonly pieces?: boolean };
+  /** What stands after the table of lists and is no part of its length: their levels. */
+  readonly levels?: readonly number[];
   readonly flags?: number;
   readonly version?: number;
   /** Bytes put in the main stream after the text's tables, at the offset `extraAt` gives. */
@@ -104,7 +108,9 @@ export function styles(all: readonly (StyleSpec | null)[], old = false): number[
     const { id = 0xffe, kind = 1, basedOn = 0xfff, name, paragraph = [], run = [] } = s;
     const lists = kind === 1 ? [[...u16(0), ...paragraph], run] : [run];
     const head = [...u16(id, kind | (basedOn << 4), lists.length, 0), ...(old ? [] : u16(0))];
-    const named = old ? [name.length, ...[...name].map((c) => c.charCodeAt(0)), 0] : [...u16(name.length), ...wide(name), 0, 0];
+    const named = old
+      ? [name.length, ...[...name].map((c) => c.charCodeAt(0)), 0]
+      : [...u16(name.length), ...wide(name), 0, 0];
     let body = even([...head, ...named]);
     for (const list of lists) body = even([...body, ...u16(list.length), ...list]);
     return [...u16(body.length), ...body];
@@ -136,7 +142,8 @@ export function doc(spec: DocSpec): DocFile {
   let text = "";
   for (const name of STORIES) {
     const begun = text.length;
-    for (const { runs: words, mark = "\r", style = 0, properties = [], markProperties = [] } of spec.stories[name] ?? []) {
+    for (const { runs: words, mark = "\r", style = 0, properties = [], markProperties = [] } of spec.stories[name] ??
+      []) {
       const from = text.length;
       for (const run of [...words, [mark, markProperties] as const]) {
         const [said, list] = typeof run === "string" ? [run, []] : run;
@@ -272,7 +279,7 @@ export function doc(spec: DocSpec): DocFile {
     while (tables.length % 2 === 1) tables.push(0);
     head.setUint32(place, tables.length, true);
     head.setUint32(place + 4, bytes.length, true);
-    for (const b of bytes) tables.push(b);
+    for (const b of [...bytes, ...(name === "lists" ? (spec.levels ?? []) : [])]) tables.push(b);
   }
   if (old) head.setUint32(0x20, main.length, true);
   else head.setUint32(0x40, main.length, true);
@@ -281,7 +288,9 @@ export function doc(spec: DocSpec): DocFile {
   // A stream shorter than this is kept among the small ones, where Word never puts its own.
   const filled = new Uint8Array(Math.max(4096, mainBytes.length));
   filled.set(mainBytes);
-  const tableBytes = Uint8Array.from(old ? [] : [...tables, ...new Array<number>(Math.max(0, 4096 - tables.length)).fill(0)]);
+  const tableBytes = Uint8Array.from(
+    old ? [] : [...tables, ...new Array<number>(Math.max(0, 4096 - tables.length)).fill(0)],
+  );
   const tree: Tree = { WordDocument: filled, ...(old ? {} : { "1Table": tableBytes }), ...spec.streams };
   return { bytes: ole(tree).bytes, main: filled, tables: tableBytes, tree, extraAt: EXTRA_AT, text };
 }

@@ -48,6 +48,8 @@ const TABLES = {
   authors: [51, 0x1fa],
   boxTexts: [56, null],
   headerBoxTexts: [58, null],
+  lists: [73, null],
+  listUses: [74, null],
   commentDates: [112, null],
 } as const satisfies Record<string, readonly [number, number | null]>;
 export type TableName = keyof typeof TABLES;

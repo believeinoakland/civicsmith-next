@@ -16,6 +16,7 @@ import type {
   Unread,
 } from "../../contract.ts";
 import { activeParts } from "../office/active.ts";
+import { draws, graphicParts, readGraphic } from "../office/graphics.ts";
 import {
   bytesInFile,
   Gathered,
@@ -30,9 +31,10 @@ import type { OfficeOpened, OfficeReader, Section, SectionRead } from "../reader
 import { IMAGE_TYPES } from "../registry.ts";
 import { type Element, isVisible, PartPlaces, paraPlace, refused, unread } from "../units.ts";
 import { linksOf, type Told } from "./links.ts";
+import { readNumbering } from "./numbering.ts";
 import { SIDES, type SideKind, type SidePart, toldElsewhere, WordParts } from "./parts.ts";
-import { type Paragraph, type Piece, type Spot, type Story, StoryReader } from "./story.ts";
-import { readStyles } from "./styles.ts";
+import { Lines, type Paragraph, type Piece, type Spot, type Story, StoryReader } from "./story.ts";
+import { readStyles, type Styles } from "./styles.ts";
 import { cellPlace } from "./tables.ts";
 
 /** A body's or a side part's reading: its paragraphs, what it holds beside them, and what of it was not read. */
@@ -76,6 +78,21 @@ export const openDocx: OfficeReader = async (file) => {
 
   const idsOf = (part: string): ReadonlySet<string> =>
     new Set((relationships.of.get(part) ?? []).flatMap((r) => (r.id === null ? [] : [r.id])));
+
+  // The styles and what of them was not read, kept once they are known.
+  let styled: { readonly styles: Styles; readonly unread: readonly Unread[] } | null = null;
+  const stylesOf = async (
+    into: Unread[] = [],
+  ): Promise<{ readonly ok: true; readonly styles: Styles } | DocumentRefusal> => {
+    if (styled === null) {
+      const notes: Unread[] = [];
+      const read = await readStyles(file, parts.styles(), notes);
+      if (!read.ok) return read;
+      styled = { styles: read.styles, unread: notes };
+    }
+    into.push(...styled.unread);
+    return { ok: true, styles: styled.styles };
+  };
 
   let known: { readonly story: Story; readonly unread: readonly Unread[] } | null = null;
   const readBody = async (): Promise<Read | DocumentRefusal> => {
@@ -165,7 +182,15 @@ export const openDocx: OfficeReader = async (file) => {
       if ("ok" in beside) return beside;
       anchors = anchors.map((anchor, k) => anchor ?? beside.get(nameIn(kind, story.pieces[k]) ?? "") ?? null);
     }
-    const { elements: aside, boxes } = asides(part, story, places, (spot) => anchors[pieceAt(spot)] ?? null);
+    const styles = await stylesOf();
+    if (!styles.ok) return styles;
+    const { elements: aside, boxes } = asides(
+      part,
+      story,
+      places,
+      styles.styles,
+      (spot) => anchors[pieceAt(spot)] ?? null,
+    );
     const pictured = new Set(story.pictures.flatMap((p) => (p.box < 0 ? [pieceAt(p.at)] : [])));
     const inBoxes = new Set(story.pictures.map((p) => p.box));
     const pictures = [
@@ -173,6 +198,7 @@ export const openDocx: OfficeReader = async (file) => {
       ...story.boxes.flatMap((b, k) => (inBoxes.has(b.index) && !isVisible(b.text) ? [boxes[k] ?? null] : [])),
     ];
     for (const place of pictures) into.push(unread("picture-unread", { part, at: place }));
+    into.push(...symbolsUnread(part, story));
     for (const one of absent(part, story, (spot) => at[pieceAt(spot)] ?? null)) into.push(one);
     return { ok: true, story, at, anchors, aside };
   };
@@ -189,6 +215,7 @@ export const openDocx: OfficeReader = async (file) => {
     }
     return [
       ...scanned,
+      ...symbolsUnread(file.mainPart, story),
       ...listed(
         "picture-unread",
         story.pictures.map((p) => ({ part: file.mainPart, at: bodyPlace(p.at) })),
@@ -207,23 +234,37 @@ export const openDocx: OfficeReader = async (file) => {
       const read = await readBody();
       if (!read.ok) return read;
       const notes = bodyUnread(read.story, read.unread);
-      const styles = await readStyles(file, parts.styles(), notes);
-      if (!styles.ok) return styles;
+      const known = await stylesOf(notes);
+      if (!known.ok) return known;
+      const { styles } = known;
+      const lists = await readNumbering(file, parts.numbering(), notes);
+      if (!lists.ok) return lists;
+      const { numbering } = lists;
       const elements: Element[] = [];
-      read.paragraphs.forEach(({ box, cell, text, style, outline }, para) => {
+      let unnumbered = 0;
+      read.paragraphs.forEach(({ box, cell, text, style, outline, list, shows, endHidden }, para) => {
         // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
         if (box >= 0) return;
+        const hidden = styles.hides(shows);
+        // Every paragraph of a list is counted, one that shows nothing too, but for one no reader is shown.
+        const of = hidden && endHidden ? null : styles.listOf(style, list);
+        const number = of === null ? "" : (numbering?.next(of) ?? null);
+        if (!isVisible(text)) return;
+        if (number === null) unnumbered++;
         // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
-        const place = paraPlace(para);
-        if (cell !== null) {
-          elements.push({ kind: "table-cell", place, text, cell: cellPlace(cell) });
-          return;
-        }
-        const heading = styles.styles.heading(style, outline);
-        elements.push(
-          heading === null ? { kind: "body", place, text } : { kind: "heading", place, text, level: heading.level },
-        );
+        const element = {
+          place: paraPlace(para),
+          text,
+          ...(hidden ? { hidden } : {}),
+          ...(number === null || number === "" ? {} : { lead: number }),
+        };
+        const heading = cell === null ? styles.heading(style, outline) : null;
+        if (cell !== null) elements.push({ kind: "table-cell", ...element, cell: cellPlace(cell) });
+        else if (heading !== null) elements.push({ kind: "heading", ...element, level: heading.level });
+        else elements.push({ kind: "body", ...element });
       });
+      // canon:8ghvb1 — Undetermined is a first-class answer
+      if (unnumbered > 0) notes.push(unread("list-numbers-unread", { part: file.mainPart, count: unnumbered }));
       const paragraphs = paragraphsOf(read.story, read.unread);
       return { ok: true, elements, unread: notes, ...(paragraphs === null ? {} : { paragraphs }) };
     },
@@ -239,11 +280,21 @@ export const openDocx: OfficeReader = async (file) => {
       if (read === null) return { ok: true, elements: [], unread: notes };
       if (!read.ok) return read;
       const { story, at, anchors, aside } = read;
+      const styles = await stylesOf();
+      if (!styles.ok) return styles;
       const elements = story.pieces.flatMap((piece, k): Element[] => {
         const place = at[k];
         return place === undefined || SEPARATOR.test(piece.type ?? "")
           ? []
-          : [{ kind: side.kind, place, text: piece.text, anchor: anchors[k] ?? null }];
+          : [
+              {
+                kind: side.kind,
+                place,
+                text: piece.text,
+                anchor: anchors[k] ?? null,
+                hidden: styles.styles.hides(piece.shows),
+              },
+            ];
       });
       return { ok: true, elements: [...elements, ...aside], unread: notes };
     },
@@ -254,19 +305,43 @@ export const openDocx: OfficeReader = async (file) => {
     read: async (): Promise<SectionRead | DocumentRefusal> => {
       const main = await body();
       if (!main.ok) return main;
+      const styles = await stylesOf();
+      if (!styles.ok) return styles;
+      const places = new PartPlaces();
       return {
         ok: true,
-        elements: asides(file.mainPart, main.story, new PartPlaces(), (_, from) => bodySpot(from)).elements,
+        elements: asides(file.mainPart, main.story, places, styles.styles, (_, from) => bodySpot(from)).elements,
         unread: [],
       };
     },
   };
 
+  const graphicSection = (part: string): Section => ({
+    bytes: bytesInFile(file, part),
+    read: async (): Promise<SectionRead | DocumentRefusal> => {
+      const main = await body();
+      if (!main.ok) return main;
+      const lost: Unread[] = [];
+      const read = await readGraphic(file, part, lost);
+      if (!read.ok) return read;
+      const use = (relationships.of.get(file.mainPart) ?? []).find(
+        (r) => draws(r) && r.id !== null && main.story.uses.has(r.id) && parts.target(file.mainPart, r).part === part,
+      );
+      const anchor = bodySpot(use?.id === undefined || use.id === null ? null : main.story.uses.get(use.id));
+      const place = new PartPlaces().place(part, null);
+      return {
+        ok: true,
+        elements: [{ kind: "graphic-text", place, text: read.text, anchor }],
+        unread: lost.map((u) => ({ ...u, at: anchor })),
+      };
+    },
+  });
+
   const structure = async (): Promise<DocumentStructure | DocumentRefusal> => {
     const main = await body();
     if (!main.ok) return main;
     const notes = [...whole, ...bodyUnread(main.story, main.unread)];
-    const styles = await readStyles(file, parts.styles(), notes);
+    const styles = await stylesOf(notes);
     if (!styles.ok) return styles;
     // Every part's story is held at once here, so what they hold together is counted, besides each part's own count.
     const kept = new Gathered();
@@ -335,7 +410,12 @@ export const openDocx: OfficeReader = async (file) => {
   const opened: OfficeOpened = {
     ok: true,
     title: titleOf(properties.properties?.title ?? null),
-    sections: [bodySection, ...sides.map(sideSection), asideSection],
+    sections: [
+      bodySection,
+      ...sides.map(sideSection),
+      asideSection,
+      ...graphicParts(file, relationships).map(graphicSection),
+    ],
     unread: whole,
     structure,
   };
@@ -348,6 +428,11 @@ function listed(code: Unread["code"], all: readonly Partial<Unread>[]): readonly
   const each = all.slice(0, most).map((one) => unread(code, one));
   return all.length > most ? [...each, unread(code, { count: all.length - most })] : each;
 }
+
+/** The characters of symbol fonts in a part, which stand for no text. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const symbolsUnread = (part: string, { symbols }: Story): readonly Unread[] =>
+  symbols === 0 ? [] : [unread("symbols-unread", { part, count: symbols })];
 
 /** Whether a part's markup never closes. A body that breaks off is counted no further than it was read, which is no
  * count of the document. */
@@ -362,14 +447,11 @@ const paragraphsOf = (story: Story, read: readonly Unread[]): number | null =>
 const pieceAt = ({ piece }: Spot): number => Math.max(0, piece);
 
 /** A header or a footer as the one piece it is, its text boxes' words left out. */
-const pieceOf = (paragraphs: readonly Paragraph[]): Piece => ({
-  id: null,
-  type: null,
-  author: null,
-  date: null,
-  initials: null,
-  text: paragraphs.flatMap((p) => (p.box < 0 && p.text !== "" ? [p.text] : [])).join("\n"),
-});
+function pieceOf(paragraphs: readonly Paragraph[]): Piece {
+  const lines = new Lines();
+  for (const { box, text, shows } of paragraphs) if (box < 0 && text !== "") lines.add(text, shows);
+  return { id: null, type: null, author: null, date: null, initials: null, ...lines.words };
+}
 
 /** The name of a note or a comment in its part, which its mark names too; null for one with no id. */
 const nameIn = (kind: SideKind, piece: Piece | undefined): string | null =>
@@ -395,26 +477,33 @@ function placesOf(
 
 const nameOf = ({ para, run }: Spot): string => `¶${para + 1}${run === null ? "" : ` run ${run + 1}`}`;
 
-/** What a part holds outside its running text: its deletions, then its text boxes, each named by its paragraph; and the
- * place of each of those boxes. */
+/** What a part holds outside its running text: its deletions, then its text boxes, then what it says of its pictures,
+ * each named by its paragraph; and the place of each of those boxes. */
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
 function asides(
   part: string,
   story: Story,
   places: PartPlaces,
+  styles: Styles,
   anchor: (at: Spot, from: Spot | null) => Extent | null,
 ): { readonly elements: readonly Element[]; readonly boxes: readonly Extent[] } {
-  const element = (kind: UnitKind, at: Spot, text: string, from: Spot | null): Element => ({
+  const element = (kind: UnitKind, at: Spot, text: string, from: Spot | null, name = nameOf(at)): Element => ({
     kind,
-    place: places.place(part, nameOf(at)),
+    place: places.place(part, name),
     text,
     anchor: anchor(at, from),
   });
   const deleted = story.changes.flatMap((c) =>
     c.change === "deletion" && c.text !== "" ? [element("tracked-deletion", c.at, c.text, c.at)] : [],
   );
-  const boxed = story.boxes.map((b) => element("text-box", b.first, b.text, b.from));
-  return { elements: [...deleted, ...boxed], boxes: boxed.map((b) => b.place) };
+  const boxed = story.boxes.map((b) => ({
+    ...element("text-box", b.first, b.text, b.from),
+    hidden: styles.hides(b.shows),
+  }));
+  const described = story.described.map(({ at, text }) =>
+    element("picture-text", at, text, at, `${nameOf({ ...at, run: null })} (picture)`),
+  );
+  return { elements: [...deleted, ...boxed, ...described], boxes: boxed.map((b) => b.place) };
 }
 
 /** The envelope's items as they are found, each numbered among those of its kind that share its part and its anchor. */

@@ -65,6 +65,8 @@ const unreadCounts: { readonly [C in UnreadCode]: "skipped" | "owed" | null } = 
   "part-malformed": "skipped",
   "part-partly-decoded": "skipped",
   "part-not-opened": "skipped",
+  "list-numbers-unread": "skipped",
+  "symbols-unread": "skipped",
   "tag-over-limit": "skipped",
   "markup-unterminated": "skipped",
   // All of the page was read, and its furniture with it.
@@ -90,14 +92,16 @@ async function takePiece(
   const { document, tally } = reading;
   if (document === null) throw new Error("a piece of no document");
   if (!answer.ok) {
-    if ("again" in answer) {
-      if (answer.again) return reading;
-      if (!at.started) return refusedWhole(reading, failedWhy(answer));
-      // Only a piece says where the next begins, so what follows this one is unread too.
-      return finished({ ...reading, tally: { ...tally, failed: tally.failed + 1 } }, failedWhy(answer));
-    }
-    if (answer.code === "source-unreadable") return reading;
-    return refusedWhole(reading, { why: "refused", refusal: answer });
+    if (!("again" in answer) && answer.code !== "reader-failed")
+      return answer.code === "source-unreadable"
+        ? reading
+        : refusedWhole(reading, { why: "refused", refusal: answer });
+    // A defect of the reader's own is no fault of the file, however it is told.
+    const failure: StepFailed = "again" in answer ? answer : { ok: false, code: answer.code, again: false, ended: false };
+    if (failure.again) return reading;
+    if (!at.started) return refusedWhole(reading, failedWhy(failure));
+    // Only a piece says where the next begins, so what follows this one is unread too.
+    return finished({ ...reading, tally: { ...tally, failed: tally.failed + 1 } }, failedWhy(failure));
   }
   const { head, structure, piece } = answer;
   const whole = structure?.ok ? structure : null;
