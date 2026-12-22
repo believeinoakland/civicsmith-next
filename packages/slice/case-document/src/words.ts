@@ -636,6 +636,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.rests_on": "rests on {cites}",
   "label.thinking_question": "A question the project drew on: {text}",
   "label.thinking_ruled_out": "Ruled out by {credit} at {at}: {text}",
+  "label.thinking_hunch_cleared": "A hunch cleared by {credit} at {at}: {text}",
   "label.thinking_concluded": "Concluded by {credit} at {at}: {text}",
   "label.thinking_taken_back": "Taken back by {credit} at {at}: {text}",
   "label.thinking_why": "Why: {why}",

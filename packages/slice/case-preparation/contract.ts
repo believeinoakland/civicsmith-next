@@ -556,7 +556,7 @@ export type HourToldBy =
   | "record_words";
 
 /** Where a fault is, as `slice/case-document` says it. */
-type FaultPlace = Omit<CheckFault, "check">;
+type FaultPlace = Omit<CheckFault, "check" | "hour">;
 /** One fault: the check, of either kind, and where; for a person named without a recorded basis, or a name that would
  *  tell of a source, that name; what tells the hour, for `hour_told`; and who may be told of it: whoever reads a review
  *  copy, the members who have joined, or the owners alone, where why would tell of a person, a source or a tie. A fault
@@ -960,6 +960,8 @@ export declare const CHECK_VOIDS: {
   readonly contradiction_undisclosed: readonly ["conflict_moved"];
   readonly material_not_in_use: readonly ["material_removed"];
   readonly source_not_consented: readonly ["source_lapsed"];
+  readonly withheld_source_misstated: readonly ["check_fails"];
+  readonly self_attested_misstated: readonly ["check_fails"];
   readonly withdrawal_waiting: readonly ["source_lapsed"];
   readonly person_without_basis: readonly ["check_fails"];
   readonly acceptance_lapsed: readonly ["acceptance_lapsed"];

@@ -705,12 +705,13 @@ const machineDraft: Shape<MachineDraft> = object<MachineDraft>({
   part: (value, at) => (isRow(value) ? object({ finding: text })(value, at) : oneOf(PARTS)(value, at)),
   then: oneOf<MachineDraft["then"]>({ revised: true, adopted: true }),
 });
-const actedOn = <W extends "ruled_out" | "concluded" | "taken_back">(is: W) =>
+const actedOn = <W extends "ruled_out" | "hunch_cleared" | "concluded" | "taken_back">(is: W) =>
   object({ is: word(is), text, why: orNull(text), by: credit, at: moment });
 // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
 const thinking: Shape<OpenedThinking> = tagged<OpenedThinking, "is">("is", {
   question: object({ is: word("question"), text }),
   ruled_out: actedOn("ruled_out"),
+  hunch_cleared: actedOn("hunch_cleared"),
   concluded: actedOn("concluded"),
   taken_back: actedOn("taken_back"),
   withheld: object({

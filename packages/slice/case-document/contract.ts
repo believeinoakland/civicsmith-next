@@ -1372,7 +1372,7 @@ export type DraftablePart =
 export type MachineDraft = { readonly part: DraftablePart; readonly then: "revised" | "adopted" };
 
 /** One thing opened from the project's own thinking by the publisher's choice, labeled as thinking and never relied on: a
- *  question it drew on; what it ruled out, concluded or took back, with why, `null` where no reason was given, by whom,
+ *  question it drew on; what it ruled out, a hunch it cleared, what it concluded or took back, with why, `null` where no reason was given, by whom,
  *  credited as they chose, and when; or, in place of any of these, that it is withheld, for a source's sake or because
  *  its material is limited to some projects. A shared note, a status report, an interview and what a member recalled have
  *  no form here. */
@@ -1381,7 +1381,7 @@ export type MachineDraft = { readonly part: DraftablePart; readonly then: "revis
 export type OpenedThinking =
   | { readonly is: "question"; readonly text: string }
   | {
-      readonly is: "ruled_out" | "concluded" | "taken_back";
+      readonly is: "ruled_out" | "hunch_cleared" | "concluded" | "taken_back";
       readonly text: string;
       readonly why: string | null;
       readonly by: Credit;

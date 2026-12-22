@@ -300,7 +300,7 @@ test("a hunch anywhere in the chain is uncleared, whatever finding holds it", ()
 
 // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
 // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
-// canon:qbvmsv — Evidence from a source whose identity is withheld counts one letter lower in a published case than from a named source
+// canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
 test("an anonymous attestation, or a withheld source nobody named vouches for, needs independent evidence beside it at any depth", () => {
   const alone = (attestations: Material["attestations"], over: object, legFacts = facts()) => ({

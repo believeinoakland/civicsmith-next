@@ -972,6 +972,13 @@ export function everyForm(): CaseDocument {
     thinking: [
       { is: "question", text: "Was it a clerical slip?" },
       { is: "ruled_out", text: "A clerical slip", why: "The clerk logged it twice", by: ANA, at: instant() },
+      {
+        is: "hunch_cleared",
+        text: "The clerk owns a berth",
+        why: "The register names another",
+        by: ANA,
+        at: instant(),
+      },
       { is: "concluded", text: "There was a second lease", why: null, by: { level: "team" }, at: instant() },
       { is: "taken_back", text: "The berth was empty", why: "A photo shows a boat", by: ANA, at: instant() },
       { is: "withheld", for: "source" },
