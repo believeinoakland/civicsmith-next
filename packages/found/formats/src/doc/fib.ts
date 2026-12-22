@@ -36,6 +36,8 @@ const TABLES = {
   paragraphPages: [13, 0xc0],
   bookmarkNames: [21, 0x100],
   bookmarkStarts: [22, 0x108],
+  /** The macros of a Word 6 file, which later ones keep in a storage of their own. */
+  oldMacros: [26, 0x128],
   settings: [31, 0x150],
   associations: [32, 0x158],
   pieces: [33, 0x160],

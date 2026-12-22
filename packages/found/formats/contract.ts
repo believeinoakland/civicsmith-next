@@ -224,7 +224,7 @@ export type CellsRefusal = CellsRefused | OverLimit | PackageRefused | PartRefus
 /**
  * Reads the cells of `extent` in `bytes` to their end, or refuses; a short table is never made. A sheet extent's
  * bytes are told XLSX or ODS from their own parts; a whole delimited extent's bytes are never told from their own
- * signature. Formulas give their cached values, never computed here; an XLSX text's `_xHHHH_` escapes are decoded.
+ * signature. A cell that a merge covers gives the text it keeps, at its own place. Formulas give their cached values, never computed here; an XLSX text's `_xHHHH_` escapes are decoded.
  */
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
 // canon:4paph4 — A format is detected by its leading bytes first and its declared type second
@@ -447,7 +447,7 @@ export const formatRows: readonly FormatRow[] = formatRowsImpl;
  * same. */
 // canon:xjdx5a — A format the system cannot read is still captured, and the record says its content could not be inspected
 export type UnreadFormat =
-  /** Word before 6, whose files are no compound file, told by its declared type alone. */
+  /** A file declared as Word's that is too damaged to look into, or is Word's from before 6. */
   | "legacy-word"
   /** Office before 2007: a compound file told Excel or PowerPoint by what it holds, or, where it is too damaged to look
    * into or is none, by its declared type. */
@@ -576,7 +576,7 @@ export const unitKinds: { readonly [K in UnitKind]: { readonly says: "document" 
  * `place` is what a citation of the unit names: `doc-para` for a paragraph (of a word-processing document in body
  * order, tables included; of a plain text; of a web page's visible text), `slide-shape` for a slide or a hidden shape
  * on it, `sheet-range` for rows, `pdf-page` for a page, and `doc-part` for text outside the body, its `element` naming
- * that piece alone within its part (`footnote 3`, `comment 12`), and for a slide the deck's order gives no number. No
+ * that piece alone within its part (`footnote 3`, `comment 12`, `¶3 (picture)`), and for a slide the deck's order gives no number. No
  * two units share a place.
  *
  * `seq` is the place of the unit's element in the document, from zero, the same however the document was cut into
@@ -635,7 +635,8 @@ export type UnreadCode =
   | PartCode
   /** A part's text was decoded with more than 1 character in 200 replaced; `count` is how many. */
   | "part-partly-decoded"
-  /** A part that may hold text and that this package does not open: a chart, a diagram, an embedded object. */
+  /** A part that may hold text and that this package does not open: an embedded file or another program's object, or one
+   * said to be a chart or a diagram and that is none. */
   | "part-not-opened"
   /** Numbers a word-processing document gives its paragraphs in lists that could not be told: the list is not defined, or
    * counts in a form that is not read. `count` is how many paragraphs. */
@@ -798,17 +799,21 @@ export interface OpenedDocument {
  * together, so `limit.office.decoded_chars` counts the bytes they take in memory.
  *
  * Per format:
- * - `docx`, `doc`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes, endnotes,
- *   headers, footers, comments, tracked deletions, text boxes. Inserted text is body text. Where a file writes one
- *   content twice for older programs, one branch is read, the producer's first. A `doc` is Word's from 6 to 2003 and any
- *   later one saved in that form; its parts are the streams of its compound file, and one that is encrypted is refused
- *   as a part that is.
+ * - `docx`, `doc`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes,
+ *   endnotes, headers, footers, comments, tracked deletions, text boxes, what is said of its pictures, and, but for a
+ *   `doc`, the words of its charts and diagrams. Inserted text is body text. Where a file writes one content twice for
+ *   older programs, one branch is read, the producer's first. A paragraph of a `docx` or a `doc` in a numbered list has
+ *   its number for its `lead`; the numbers inside a note, a header or a box, and those an `odt`'s lists count, are not
+ *   given. A `doc` is Word's from 6 to 2003, and any later one saved in that form; its parts are the streams of its
+ *   compound file, and one that is encrypted is refused as a part that is.
  * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
- *   its text boxes and the words of its hidden shapes, before the next slide; then the speaker notes, the comments
- *   made on them and the master text, each a unit of its own. A shape that groups others gives their text once.
+ *   its text boxes, the words of its hidden shapes and what is said of its pictures, before the next slide; then the
+ *   speaker notes, the comments made on them, the master text and the words of its charts and diagrams, each a unit of
+ *   its own. A shape that groups others gives their text once. The numbers a slide's lists count are not given.
  * - `xlsx`, `ods`, `delimited`: each sheet's used range as `sheet-rows` in blocks of whole rows, dates as dates, a
- *   formula as its cached value; then the notes on cells, the words of text boxes and the pages' headers and footers,
- *   less what a program puts in as it prints. A delimited file is one sheet named `csv`.
+ *   formula as its cached value; then the notes on cells, the words of text boxes, what is said of pictures, the pages'
+ *   headers and footers, less what a program puts in as it prints, and the words of charts and diagrams. A delimited
+ *   file is one sheet named `csv`.
  * - `html`: the visible text of the page's `main`, else its `article`, else the page, with its furniture set aside.
  *   A script, a style, a template and a comment are no text; an unresolved template token is no passage.
  *   A page of more tags and texts than `limit.reading.page_tokens` is read whole, its furniture with it, and says so. Text that the

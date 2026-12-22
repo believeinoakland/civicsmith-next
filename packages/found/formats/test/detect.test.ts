@@ -236,7 +236,7 @@ test("an office file from before 2007 is told by what it holds, whatever is decl
 
 test("one too damaged to look into, or older than its container, is what it is declared to be", async () => {
   const file = cat(OLE, noise(600));
-  await is(file, "application/msword", known("doc", "signature", "same"));
+  await is(file, "application/msword", unread("legacy-word", "signature", "same"));
   await is(file, "application/vnd.ms-excel", unread("legacy-excel", "signature", "same"));
   await is(file, "application/vnd.ms-powerpoint", unread("legacy-powerpoint", "signature", "same"));
   await is(file, null, unread("legacy-office", "signature"));

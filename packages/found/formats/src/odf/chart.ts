@@ -3,10 +3,10 @@
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
-import { Gathered } from "../office/parts.ts";
+import { Gathered, hasPart } from "../office/parts.ts";
 import type { OfficeFile } from "../reader.ts";
-import { isVisible, unread } from "../units.ts";
-import { walkSidePart } from "./package.ts";
+import { isVisible, unread, unreadOf } from "../units.ts";
+import { encrypted, type Manifest, walkSidePart } from "./package.ts";
 import type { TreeReader } from "./tree.ts";
 import { Paragraph } from "./walk.ts";
 
@@ -57,7 +57,7 @@ class ChartWords implements TreeReader {
 /** The words of an embedded object that is a chart, a line each; null for one that is none, or could not be read or
  * holds more than may be kept, which is stated among `into`. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-export async function readChart(
+async function readChart(
   file: OfficeFile,
   part: string,
   into: Unread[],
@@ -81,4 +81,23 @@ export async function readChart(
   }
   into.push(...notes);
   return { ok: true, text: read ? words.lines.join("\n") : null };
+}
+
+/** An embedded object of the package, by its name and the part that holds its text: its words where it is a chart, else
+ * null, with why among `into`. */
+// canon:66ax1y — What an OpenDocument reader does not open, stated
+export async function readObject(
+  file: OfficeFile,
+  manifest: Manifest,
+  name: string,
+  part: string,
+  into: Unread[],
+): ReturnType<typeof readChart> {
+  const locked = encrypted(manifest, part);
+  if (locked === null && hasPart(file, part) && part !== name) return readChart(file, part, into);
+  if (locked !== null) into.push(unreadOf(locked, part));
+  else if (!hasPart(file, part)) into.push(unread("part-unreadable", { part, detail: "part-absent" }));
+  // An object kept as one member is another program's own.
+  else into.push(unread("part-not-opened", { part }));
+  return { ok: true, text: null };
 }

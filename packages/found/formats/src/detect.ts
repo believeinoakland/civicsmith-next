@@ -65,8 +65,8 @@ export function readHead(
 ): { readonly named: Named | null; readonly text: string | null } {
   for (const s of SIGNATURES)
     if (carries(bytes, s.bytes, s.at) && (s.holds?.(bytes) ?? true)) {
-      const told = s.kindDeclared && legacyOf(declared) !== null ? declared : null;
-      return { named: nameOf(told ?? s), text: null };
+      const legacy = s.kindDeclared ? legacyOf(declared) : null;
+      return { named: legacy === null ? nameOf(s) : { unread: legacy }, text: null };
     }
   const head = headOf(bytes, cut);
   for (const o of OPENINGS) if (o.opens(head)) return { named: nameOf(o), text: null };
@@ -89,10 +89,14 @@ export function tellCompound(ole: Ole): Named {
 }
 
 const same = (a: Named, b: Named): boolean =>
-  "format" in a ? "format" in b && a.format === b.format : a.unread === ("unread" in b ? b.unread : legacyOf(b));
+  "format" in a ? "format" in b && a.format === b.format : "unread" in b && a.unread === b.unread;
 
-const agrees = (found: Named, declared: Named | null): DeclaredAgrees =>
-  declared === null ? "none" : same(found, declared) ? "same" : "other";
+// A file too old or too damaged for its format's reader is still what it was declared to be.
+const agrees = (found: Named, declared: Named | null): DeclaredAgrees => {
+  if (declared === null) return "none";
+  const legacy = legacyOf(declared);
+  return same(found, declared) || (legacy !== null && same(found, { unread: legacy })) ? "same" : "other";
+};
 
 /** Tells what a file is. */
 // canon:4paph4 — A format is detected by its leading bytes first and its declared type second

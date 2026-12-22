@@ -746,7 +746,11 @@ test("every picture is known by its hash, wherever the file keeps it, and a pack
     ...after,
   ];
   const parts = [
-    inline(0x64, ...shape(1, { picture: true, says: "The bridge from the south" }), ...entry(png(0x6e1))),
+    inline(
+      0x64,
+      ...shape(1, { picture: true, words: "SOUTH", says: "The bridge from the south" }),
+      ...entry(png(0x6e1)),
+    ),
     inline(0x66, 3, 97, 98, 99, ...shape(2, { picture: true }), ...png()),
     inline(8, ...METAFILE.subarray(0, 50)),
   ];
@@ -781,6 +785,7 @@ test("every picture is known by its hash, wherever the file keeps it, and a pack
   // The group that shows a picture stands alone in its paragraph; the shape beside words shows none.
   assert.deepEqual(await unreadOf(bytes), ["picture-unread WordDocument ¶2"]);
   assert.deepEqual((await linesOf(bytes)).slice(2), [
+    "text-box ¶1 (drawn text): SOUTH",
     "picture-text ¶1 (picture): The bridge from the south",
     "picture-text ¶2 (picture): A plan",
   ]);
@@ -1079,6 +1084,8 @@ test("a file Word 6 or 95 wrote is read as later ones are", async () => {
     ["table 1, A1", "table 1, A1", "table 1, C1"],
   );
   assert.deepEqual(await unreadOf(bytes), ["symbols-unread WordDocument 1", "list-numbers-unread WordDocument 1"]);
+  const macros = D.doc({ ...spec, tables: { oldMacros: [1, 0] } });
+  assert.ok((await unreadOf(macros.bytes)).includes("part-not-opened WordDocument"));
   const { envelope, links } = await structureOf(bytes);
   assert.deepEqual(
     envelope.map((e) => [e.author, e.initials, e.date]),

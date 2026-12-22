@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
+import { scanPart } from "../src/office/parts.ts";
 import { openerOf } from "../src/open.ts";
-import type { OfficeReader, TextFile, TextReader } from "../src/reader.ts";
+import type { CompoundReader, OfficeReader, TextFile, TextReader } from "../src/reader.ts";
 import { paraPlace } from "../src/units.ts";
 import { cat, noise, PACKAGES, served } from "./support/files.ts";
 import { enc } from "./support/zip.ts";
@@ -144,11 +145,12 @@ const officeReader: OfficeReader = async (file) => ({
   unread: [],
   structure,
 });
+const compound: CompoundReader = async () => assert.fail();
+const allOf = <T>(o: T) => ({ docx: o, odt: o, pptx: o, odp: o, xlsx: o, ods: o, doc: { compound } });
 const opener = (text: TextReader) => {
-  const [t, o] = [{ text }, { office: officeReader }];
+  const t = { text };
   return openerOf({
-    doc: { compound: async () => assert.fail() },
-    ...{ docx: o, odt: o, pptx: o, odp: o, xlsx: o, ods: o },
+    ...allOf({ office: officeReader }),
     ...{ delimited: t, html: t, text: t, json: t, xml: t },
   });
 };
@@ -235,6 +237,41 @@ test("a text whose end cannot be read when its cursor is made is unreadable, and
   const deck = await opened(open(PACKAGES.docx?.() ?? bytes, "docx", { yieldNow }));
   assert.deepEqual(texts(await deck.units(null)), ["s0", "s1"]);
   assert.equal(yields, 3);
+});
+
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+test("a reader that fails by a defect of its own answers so by code, and never says that the file is damaged", async () => {
+  const failed = refusal("reader-failed");
+  const fails = (): never => {
+    throw new TypeError("a defect");
+  };
+  const [bytes, deck] = [enc("words"), PACKAGES.docx?.() ?? enc("")];
+  const [text, office] = [
+    { text: async () => fails() },
+    { office: async (...given: Parameters<OfficeReader>) => ({ ...(await officeReader(...given)), structure: fails }) },
+  ];
+  const open = openerOf({
+    ...allOf(office),
+    ...{ delimited: text, html: text, text, json: text, xml: text },
+  });
+  assert.deepEqual(await open(bytes, "text"), failed);
+  const doc = await opened(open(deck, "docx"));
+  assert.deepEqual(texts(await doc.units(null)), ["s0", "s1"]);
+  assert.deepEqual(await doc.structure(), failed);
+  // One that throws while its part passes, which the container answers for it.
+  const scans: OfficeReader = async (file) => {
+    const read = async () => {
+      const scan = await scanPart(file, file.mainPart, { open: fails, close() {}, text() {} });
+      return scan.ok ? { ok: true as const, elements: [], unread: [] } : scan;
+    };
+    return { ok: true, title: null, sections: [{ bytes: 1, read }], unread: [], structure };
+  };
+  const scanning = openerOf({
+    ...allOf({ office: scans }),
+    ...{ delimited: text, html: text, text, json: text, xml: text },
+  });
+  assert.deepEqual(await (await opened(scanning(deck, "docx"))).units(null), failed);
 });
 
 test("a container over a limit of its directory is refused with the limit", async () => {

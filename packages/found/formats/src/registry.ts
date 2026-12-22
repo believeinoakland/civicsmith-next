@@ -359,15 +359,15 @@ export function namedAs(flavour: string): Named | null {
 }
 
 const LEGACY: ReadonlySet<UnreadFormat> = new Set<UnreadFormat>(["legacy-word", "legacy-excel", "legacy-powerpoint"]);
-/** What a file of a type is that carries no signature: a program's before it wrote compound files. */
-const BEFORE: ReadonlyMap<FormatKey, UnreadFormat> = new Map([["doc", "legacy-word"]]);
 
-/** The legacy office kind a declared type names, or null: of a file with no signature, that alone tells it. */
-export function legacyOf(declared: Named | null): UnreadFormat | null {
+/** The legacy office kind a declared type names, or null. */
+export const legacyOf = (declared: Named | null): UnreadFormat | null => {
   if (declared === null) return null;
-  if ("format" in declared) return BEFORE.get(declared.format) ?? null;
+  if ("format" in declared) return LEGACY_OF[declared.format] ?? null;
   return LEGACY.has(declared.unread) ? declared.unread : null;
-}
+};
+// What a file declared as one of these is called where it is not in the form its reader reads.
+const LEGACY_OF: { readonly [F in FormatKey]?: UnreadFormat } = { doc: "legacy-word" };
 
 /** What the root of a compound file holds that tells which office program wrote it, asked in this order. */
 // canon:hwqetm — A file's kind is decided from its structure, whatever its size and name

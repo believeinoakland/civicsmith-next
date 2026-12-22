@@ -63,7 +63,9 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
   if (!summary.ok) return stop(summary);
   if (ole.partial) streams.broken("directory");
   // A template's own second document, of the texts it keeps to insert, is not opened.
-  if (fib.glossary) streams.state(unread("part-not-opened", { part: MAIN_STREAM }));
+  // Nor are Word 6's macros, which are in a form of their own.
+  if (fib.glossary || (fib.old && fib.at("oldMacros").length > 0))
+    streams.state(unread("part-not-opened", { part: MAIN_STREAM }));
   const doc = new Doc(file, streams, fib, text, styles, sides);
   // The tables are read as they are needed and what is wrong with them is gathered as they are, so two readings asked
   // for at once are done one after the other.
@@ -254,10 +256,10 @@ class Doc {
             text: words,
             anchor,
           });
-      for (const { words } of await this.described(story))
+      for (const { kind: of, words } of await this.inPictures(story))
         after.push({
-          kind: "picture-text",
-          place: places.place(MAIN_STREAM, `${name} (picture)`),
+          kind: of,
+          place: places.place(MAIN_STREAM, `${name} (${of === "text-box" ? "drawn text" : "picture"})`),
           text: words,
           anchor,
         });
@@ -282,13 +284,17 @@ class Doc {
     };
   }
 
-  /** What the file says of the pictures in a story's text, and where each stands. */
-  private async described(story: Story): Promise<readonly { readonly at: number; readonly words: string }[]> {
-    const described: { readonly at: number; readonly words: string }[] = [];
+  /** The words that the pictures in a story's text draw, and what the file says of each, and where it stands. */
+  private async inPictures(
+    story: Story,
+  ): Promise<readonly { readonly at: number; readonly kind: "text-box" | "picture-text"; readonly words: string }[]> {
+    const found: { readonly at: number; readonly kind: "text-box" | "picture-text"; readonly words: string }[] = [];
     for (const [offset, at] of story.pictures)
-      for (const { description } of (await this.inText(offset))?.shapes ?? [])
-        if (description !== null) described.push({ at, words: description });
-    return described;
+      for (const { words, description } of (await this.inText(offset))?.shapes ?? []) {
+        if (words !== null) found.push({ at, kind: "text-box", words });
+        if (description !== null) found.push({ at, kind: "picture-text", words: description });
+      }
+    return found;
   }
 
   /** What the body holds outside its running text: its deletions, the words its drawings draw, and what the file says of
@@ -311,13 +317,14 @@ class Doc {
         anchor: this.bodyPlace(story, anchor),
       }),
     );
-    const inText = (await this.described(story)).map(({ at, words }) => ({ anchor: at, words, beside: null }));
-    const described = [...inText, ...this.sides.described].map(({ anchor, words, beside }): Element => {
+    const pictured = (await this.inPictures(story)).map((p) => ({ ...p, anchor: p.at, beside: null }));
+    const drawings = this.sides.described.map((d) => ({ ...d, kind: "picture-text" as const }));
+    const described = [...pictured, ...drawings].map(({ kind, anchor, words, beside }): Element => {
       const at = this.bodyPlace(story, anchor);
       const name = beside ?? (at?.kind === "doc-para" ? nameOf(at.para) : MAIN_STREAM);
       // Named apart from what the header's own section names, whose pictures stand in its text.
-      const place = places.place(MAIN_STREAM, `${name} (${beside === null ? "picture" : "drawing"})`);
-      return { kind: "picture-text", place, text: words, anchor: at };
+      const what = kind === "text-box" ? "drawn text" : beside === null ? "picture" : "drawing";
+      return { kind, place: places.place(MAIN_STREAM, `${name} (${what})`), text: words, anchor: at };
     });
     return { ok: true, elements: [...deleted, ...drawn, ...described], unread: [] };
   }
