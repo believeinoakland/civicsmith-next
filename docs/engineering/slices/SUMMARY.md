@@ -40,9 +40,12 @@
 
 ## What comes later
 
-- **Before the beta, but not in the first build:** redacting a document inside Civicsmith; reading mail, calendar and the other extra file types you ruled in; fetching through a member's own browser, which still has to be designed.
-- **After the beta, as you ruled:** publishing at a set time, "working on" notices, and team translations.
-- **After the beta, my recommendation:** a team testing its own unlisted AI.
+Only what you ruled comes later:
+
+- **After the beta:** publishing at a set time, "working on" notices, team translations, and rebuilding and judging the route a document took to reach the team.
+- **After the first full release:** audio, video and discussion-forum formats.
+
+An earlier version of this page also put off redacting a document inside Civicsmith, the extra file types (mail, calendar and others), fetching through a member's own browser, and a team testing its own unlisted AI. Those were the sessions' choices, not yours, and are withdrawn: all four are in the build. How a fetch through a member's browser works is still to be designed.
 
 **One gap to know about.** Your rule says no part of the assistant reaches members until its AI passes a test. That test, and the small service that publishes the approved list of AIs, aren't in the plan yet. I'll add them before the assistant's turn.
 
