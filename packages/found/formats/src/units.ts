@@ -51,6 +51,9 @@ export const unitKinds: { readonly [K in UnitKind]: { readonly says: "document" 
 
 // ---- words and runs ----
 
+/** How much of a text is formatted as hidden: every word, some or none. */
+export type HiddenWords = "all" | "part" | "none";
+
 // White space as a regular expression's `\s` has it, by code unit: a document's every character is asked.
 const isSpace = (c: number): boolean =>
   c === 0x20 ||
@@ -81,6 +84,13 @@ const VISIBLE = /[^\s\p{Cc}\p{Cf}]/u;
 
 /** Whether a text shows anything: a character that is not white space, a control or an invisible mark. */
 export const isVisible = (text: string): boolean => VISIBLE.test(text);
+
+// The characters a font alone gives a form: the range Word writes a symbol font's own codes in, and the rest of it.
+const SYMBOL = /[\uE000-\uF8FF]/g;
+
+/** How many characters of a text stand for no character of Unicode's, such as a symbol font's check box. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const symbolsIn = (text: string): number => text.match(SYMBOL)?.length ?? 0;
 
 const isHigh = (c: number): boolean => c >= 0xd800 && c <= 0xdbff;
 const isLow = (c: number): boolean => c >= 0xdc00 && c <= 0xdfff;
@@ -333,3 +343,35 @@ export const unreadOf = (refusal: PartRefused | OverLimit, part: string): Unread
   refusal.code === "over-limit"
     ? unread("part-unreadable", { part, detail: "over-limit" })
     : unread(refusal.code, { part: refusal.part, detail: refusal.detail });
+
+/** Things not read for one reason, one by one up to as many as a piece holds units, and the rest by their count. */
+export function stating(code: Unread["code"], all: readonly Partial<Unread>[]): readonly Unread[] {
+  const most = readBounds.reading.piece_units.standard;
+  const each = all.slice(0, most).map((one) => unread(code, one));
+  return all.length > most ? [...each, unread(code, { count: all.length - most })] : each;
+}
+
+/** The characters of symbol fonts in a part. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const symbolsUnread = (part: string | null, count: number, at: Extent | null = null): readonly Unread[] =>
+  count === 0 ? [] : [unread("symbols-unread", { part, at, count })];
+
+/** Paragraphs of lists whose numbers are not given. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const numbersUnread = (part: string, count: number, at: Extent | null = null): readonly Unread[] =>
+  count === 0 ? [] : [unread("list-numbers-unread", { part, at, count })];
+
+/** The texts that hold hidden words among others, each at its place. */
+// canon:vkfdk1 — What the envelope adds
+export const hiddenKept = (
+  part: string | null,
+  count: number,
+  at: (index: number) => Extent | null,
+): readonly Unread[] =>
+  stating(
+    "hidden-words-kept",
+    Array.from({ length: count }, (_, k) => {
+      const place = at(k);
+      return { part: place?.kind === "doc-part" ? place.part : part, at: place };
+    }),
+  );

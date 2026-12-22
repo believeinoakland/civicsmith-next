@@ -9,7 +9,7 @@
 import type { TableRead } from "../../contract.ts";
 import type { Gathered } from "../office/parts.ts";
 import { type Attributes, oneBranch, type PartReader } from "../office/scan.ts";
-import { isVisible } from "../units.ts";
+import { isVisible, symbolsIn } from "../units.ts";
 import { Kept, owned } from "./kept.ts";
 import { isOn, outlineOf } from "./styles.ts";
 import { type Cell, Tables } from "./tables.ts";
@@ -31,18 +31,26 @@ export type Paragraph = {
   readonly shows: Shows;
   /** Whether its own end is formatted as hidden: a hidden paragraph whose end is hidden too takes no number. */
   readonly endHidden: boolean;
+  /** Whether its own end was deleted with changes tracked: as the text now stands, it and the next are one. */
+  readonly endDeleted: boolean;
 };
 
 /** A list by its number and a level in it from zero, each null where it is not stated. */
 export type ListPlace = { readonly list: string | null; readonly level: number | null };
 
-/** What says whether a text is hidden: `sure` where some of it is formatted as shown, and else the styles the visible
- * parts of it are in, each a paragraph's and a run's with a NUL between them. All of it is hidden where every one of
- * those hides it, and where there are none. */
-export type Shows = { readonly sure: boolean; readonly by: ReadonlySet<string> };
+/** What says whether a text's words are hidden: whether some are themselves formatted as shown, and some as hidden; and
+ * the styles of the others, each a paragraph's and a run's with a NUL between them. */
+export type Shows = { readonly shown: boolean; readonly hid: boolean; readonly by: ReadonlySet<string> };
+
+/** What may hide a drawing or a box: `gone` where the file hides it itself or a tracked change deleted it; else the run
+ * it hangs from, and the text box that run is in, or -1. */
+export type Cover = { readonly gone: boolean; readonly run: Shows; readonly box: number };
 
 /** What a file says of a picture or a drawing for those who cannot see it, and where it stands. */
-export type Described = { readonly at: Spot; readonly text: string };
+export type Described = { readonly at: Spot; readonly text: string; readonly cover: Cover };
+
+/** The same of a table, by its number, and the piece it is in. */
+export type TableSaid = { readonly table: number; readonly at: Spot; readonly lines: string[] };
 
 /** A note, a comment, or the whole of a header or footer: what its element states, each null where it does not. */
 export type Piece = {
@@ -63,6 +71,7 @@ export type Box = {
   readonly from: Spot | null;
   readonly text: string;
   readonly shows: Shows;
+  readonly cover: Cover;
 };
 
 /** A tracked change: a move is a deletion where the text was and an insertion where it went. */
@@ -106,6 +115,9 @@ export type Story = {
   readonly pictures: readonly Picture[];
   readonly actions: readonly Action[];
   readonly described: readonly Described[];
+  readonly tablesSaid: readonly TableSaid[];
+  /** What covers each chart or diagram, by the relationship it is first drawn by. */
+  readonly graphics: ReadonlyMap<string, Cover>;
   /** How many characters of symbol fonts stand in it, which name no character. */
   readonly symbols: number;
   /** How many things are kept here, paragraphs apart, and the characters of their texts, names and addresses. */
@@ -127,11 +139,16 @@ type OpenParagraph = {
   list: string | null;
   level: number | null;
   endHidden: boolean;
+  endDeleted: boolean;
+  /** Whether its own properties are open. */
+  inProperties: boolean;
   /** What the run in hand states of itself: whether it is hidden, and its style. */
   vanish: boolean | null;
   runStyle: string | null;
-  /** Whether some visible text of it is formatted as shown, some is in no style of its own, and the styles others are in. */
-  sure: boolean;
+  /** Whether some visible text of it is itself formatted as shown, some as hidden, some is in no style of its own, and
+   * the styles others are in. */
+  shown: boolean;
+  hid: boolean;
   plain: boolean;
   runStyles: Set<string> | null;
 };
@@ -148,6 +165,7 @@ type OpenBox = {
   readonly from: Spot | null;
   /** The words of one that is drawn, which has no paragraphs. */
   readonly drawn: string | null;
+  readonly cover: Cover;
 };
 /** An element that links while it is open, `spot` null for one that proved no link. */
 type OpenLink = { readonly name: string; readonly spot: OpenSpot | null };
@@ -156,12 +174,16 @@ type OpenField = { readonly at: Spot | null; readonly code: Kept; told: boolean 
 const NOWHERE = -1;
 
 const NO_STYLES: ReadonlySet<string> = new Set();
-/** A text shown for sure, and one with nothing shown for sure and no style to ask. */
-const SHOWN: Shows = { sure: true, by: NO_STYLES };
-const HIDDEN: Shows = { sure: false, by: NO_STYLES };
+const SHOWN: Shows = { shown: true, hid: false, by: NO_STYLES };
+const HIDDEN: Shows = { shown: false, hid: true, by: NO_STYLES };
+const NO_WORDS: Shows = { shown: false, hid: false, by: NO_STYLES };
 
 // The elements of the older drawing markup that may say what they show.
 const DRAWN: ReadonlySet<string> = new Set(["shape", "rect", "roundrect", "oval", "line", "polyline", "arc", "group"]);
+// Those that may be hidden, with all that stands in them: a drawing, and the shapes and groups in it.
+const HIDEABLE: ReadonlySet<string> = new Set([...DRAWN, "drawing", "pict", "wsp", "wgp", "grpSp", "pic"]);
+const UNSEEN = /(?:^|;)\s*visibility\s*:\s*hidden/i;
+const GRAPHICS: ReadonlySet<string> = new Set(["chart", "relIds"]);
 
 const INSERTS: ReadonlySet<string> = new Set(["ins", "moveTo"]);
 const DELETES: ReadonlySet<string> = new Set(["del", "moveFrom"]);
@@ -260,7 +282,8 @@ type Words = { readonly text: string; readonly shows: Shows };
 /** The words of several paragraphs, a line each, and what says whether they are all hidden. */
 export class Lines {
   private readonly lines: string[] = [];
-  private sure = false;
+  private shown = false;
+  private hid = false;
   private readonly by = new Set<string>();
   /** `drawn` are words that are no paragraph's, and are shown. */
   constructor(drawn: string | null = null) {
@@ -268,12 +291,13 @@ export class Lines {
   }
   add(line: string, shows: Shows): void {
     this.lines.push(line);
-    if (this.sure || !isVisible(line)) return;
-    this.sure = shows.sure;
+    if (!isVisible(line)) return;
+    this.shown ||= shows.shown;
+    this.hid ||= shows.hid;
     for (const styles of shows.by) this.by.add(styles);
   }
   get words(): Words {
-    return { text: this.lines.join("\n"), shows: { sure: this.sure, by: this.by } };
+    return { text: this.lines.join("\n"), shows: { shown: this.shown, hid: this.hid, by: this.by } };
   }
 }
 
@@ -312,6 +336,11 @@ export class StoryReader {
   private readonly uses = new Map<string, Spot>();
   private readonly pictures: Picture[] = [];
   private readonly described: Described[] = [];
+  private readonly tablesSaid: TableSaid[] = [];
+  private readonly graphics = new Map<string, Cover>();
+  // The drawings and shapes open, each with whether the file hides it or one around it; and the most ever open at once.
+  private readonly shapes: { readonly name: string; hidden: boolean }[] = [];
+  private deepest = 0;
   // What the drawing in hand was said to show: a picture repeats what its frame says.
   private said = new Set<string>();
   private symbols = 0;
@@ -367,10 +396,10 @@ export class StoryReader {
     return {
       root: this.root,
       paragraphs: this.count,
-      pieces: this.pieceOf.map((p, k) => ({ ...p, ...(words.pieces[k] ?? { text: "", shows: HIDDEN }) })),
+      pieces: this.pieceOf.map((p, k) => ({ ...p, ...(words.pieces[k] ?? { text: "", shows: NO_WORDS }) })),
       tables: this.tables.all(),
-      boxes: this.boxes.flatMap(({ index, first, from }) =>
-        first === null ? [] : [{ index, first, from, ...(words.boxes[index] ?? { text: "", shows: HIDDEN }) }],
+      boxes: this.boxes.flatMap(({ index, first, from, cover }) =>
+        first === null ? [] : [{ index, first, from, cover, ...(words.boxes[index] ?? { text: "", shows: NO_WORDS }) }],
       ),
       changes: this.changes,
       links: this.links,
@@ -380,6 +409,8 @@ export class StoryReader {
       pictures: this.pictures,
       actions: this.actions,
       described: this.described,
+      tablesSaid: this.tablesSaid,
+      graphics: this.graphics,
       symbols: this.symbols,
       held: this.held,
     };
@@ -442,6 +473,7 @@ export class StoryReader {
       if (at === null) continue;
       this.holds(value);
       this.uses.set(owned(value), at);
+      if (GRAPHICS.has(attrs.element.slice(own.length))) this.graphics.set(owned(value), this.cover());
     }
   }
 
@@ -457,6 +489,7 @@ export class StoryReader {
 
   private told(text: string): void {
     if (this.reading === null) return;
+    if (this.reading !== "code") this.symbols += symbolsIn(text);
     if (this.reading === "code") {
       const field = this.fields.at(-1);
       if (field === undefined || field.told) return;
@@ -505,9 +538,9 @@ export class StoryReader {
   /** Takes what the run in hand says of whether its words show. */
   private showsIn(para: OpenParagraph, text: string): void {
     const { vanish, runStyle } = para;
-    if (para.sure || vanish === true || (vanish === null && runStyle === null && para.plain) || !isVisible(text))
-      return;
-    if (vanish === false) para.sure = true;
+    if ((vanish === null && runStyle === null && para.plain) || !isVisible(text)) return;
+    if (vanish === false) para.shown = true;
+    else if (vanish === true) para.hid = true;
     else if (runStyle === null) para.plain = true;
     else {
       para.runStyles ??= new Set();
@@ -515,15 +548,23 @@ export class StoryReader {
     }
   }
 
-  private showsOf({ sure, plain, runStyles, style }: OpenParagraph): Shows {
-    if (sure) return SHOWN;
-    if (runStyles === null && !plain) return HIDDEN;
+  private showsOf({ shown, hid, plain, runStyles, style }: OpenParagraph): Shows {
+    if (runStyles === null && !plain) return shown ? (hid ? { ...SHOWN, hid } : SHOWN) : hid ? HIDDEN : NO_WORDS;
     const own = `${style ?? ""}\u0000`;
-    if (runStyles !== null)
-      return { sure, by: new Set([...(plain ? [own] : []), ...Array.from(runStyles, (run) => own + run)]) };
+    if (runStyles !== null) {
+      // Each is a text of its own, the paragraph's style in it.
+      for (const run of runStyles) this.gathered.text(own.length + run.length);
+      if (this.gathered.refusal !== null) return NO_WORDS;
+    }
+    if (runStyles !== null || shown || hid)
+      return {
+        shown,
+        hid,
+        by: new Set([...(plain ? [own] : []), ...Array.from(runStyles ?? [], (run) => own + run)]),
+      };
     let known = this.inStyle.get(own);
     if (known === undefined) {
-      known = { sure, by: new Set([own]) };
+      known = { shown, hid, by: new Set([own]) };
       this.inStyle.set(own, known);
     }
     return known;
@@ -539,7 +580,40 @@ export class StoryReader {
     this.holds(text);
     const own = owned(text);
     this.said.add(own);
-    this.described.push({ at, text: own });
+    this.described.push({ at, text: own, cover: this.cover() });
+  }
+
+  /** The same of the table in hand, its caption and its description a line each. */
+  private describeTable(said: string | null): void {
+    const { table } = this.tables;
+    if (table === null || said === null || !isVisible(said)) return;
+    this.holds(said);
+    let one = this.tablesSaid.at(-1);
+    if (one?.table !== table) {
+      one = { table, at: { piece: this.piece, para: this.count, run: null }, lines: [] };
+      this.tablesSaid.push(one);
+    }
+    one.lines.push(owned(said));
+  }
+
+  // ---- what is not shown ----
+
+  private openShape(name: string, attrs: Attributes): void {
+    const hidden = (this.shapes.at(-1)?.hidden ?? false) || (DRAWN.has(name) && UNSEEN.test(attrs.get("style") ?? ""));
+    this.shapes.push({ name, hidden });
+    if (this.shapes.length <= this.deepest) return;
+    this.deepest = this.shapes.length;
+    this.gathered.object();
+  }
+
+  /** What may hide what is drawn here. */
+  private cover(): Cover {
+    const { para } = this;
+    const gone = this.deletions.length > 0 || (this.shapes.at(-1)?.hidden ?? false);
+    if (para === null) return { gone, run: SHOWN, box: this.inBoxes.at(-1)?.index ?? NOWHERE };
+    const { vanish, style, runStyle, box } = para;
+    if (vanish !== null) return { gone, run: vanish ? HIDDEN : SHOWN, box };
+    return { gone, run: { ...NO_WORDS, by: new Set([`${style ?? ""}\u0000${runStyle ?? ""}`]) }, box };
   }
 
   private change(change: OpenChange, text: string): void {
@@ -577,10 +651,14 @@ export class StoryReader {
       else if (name === "tc") this.gathered.object();
       return;
     }
+    const shape = HIDEABLE.has(name) && attrs.element.includes(":");
+    if (shape) this.openShape(name, attrs);
+    if (this.para?.inProperties === true && DELETES.has(name)) this.para.endDeleted = true;
     if (INSERTS.has(name)) this.openChange("insertion", this.insertions, attrs, empty);
     else if (DELETES.has(name)) this.openChange("deletion", this.deletions, attrs, empty);
     else if (name === this.unit) this.openPiece(attrs, empty);
     else this.openedInText(name, attrs, empty);
+    if (shape && empty) this.shapes.pop();
   }
 
   private openedInText(name: string, attrs: Attributes, empty: boolean): void {
@@ -644,8 +722,16 @@ export class StoryReader {
       case "pict":
         this.said = new Set();
         break;
+      case "pPr":
+        if (para !== null && para.runs === 0) para.inProperties = !empty;
+        break;
+      case "tblCaption":
+      case "tblDescription":
+        this.describeTable(attrs.get("val"));
+        break;
       case "docPr":
       case "cNvPr":
+        this.hideShape(attrs);
         this.describe(attrs.get("title"), attrs.get("descr"));
         break;
       case "pStyle":
@@ -698,6 +784,11 @@ export class StoryReader {
     }
   }
 
+  private hideShape(attrs: Attributes): void {
+    const shape = this.shapes.at(-1);
+    if (shape !== undefined && /^(?:1|true)$/.test(attrs.get("hidden") ?? "")) shape.hidden = true;
+  }
+
   private closed(name: string): void {
     this.endLoose();
     if (this.former !== null) {
@@ -708,6 +799,8 @@ export class StoryReader {
       this.former = null;
     }
     this.tables.close(name);
+    if (this.shapes.at(-1)?.name === name) this.shapes.pop();
+    if (name === "pPr" && this.para !== null) this.para.inProperties = false;
     if (INSERTS.has(name)) this.endChange(this.insertions);
     else if (DELETES.has(name)) this.endChange(this.deletions);
     else if (name === this.unit) this.piece = NOWHERE;
@@ -740,7 +833,7 @@ export class StoryReader {
 
   private openBox(): void {
     this.holds();
-    const box: OpenBox = { index: this.boxes.length, first: null, from: this.here(), drawn: null };
+    const box: OpenBox = { index: this.boxes.length, first: null, from: this.here(), drawn: null, cover: this.cover() };
     this.boxes.push(box);
     this.inBoxes.push(box);
   }
@@ -751,7 +844,8 @@ export class StoryReader {
     if (words === "" || from === null) return;
     this.holds();
     this.gathered.text(words.length);
-    this.boxes.push({ index: this.boxes.length, first: { ...from, run: null }, from, drawn: owned(words) });
+    const first = { ...from, run: null };
+    this.boxes.push({ index: this.boxes.length, first, from, drawn: owned(words), cover: this.cover() });
   }
 
   private openParagraph(empty: boolean): void {
@@ -771,9 +865,12 @@ export class StoryReader {
       list: null,
       level: null,
       endHidden: false,
+      endDeleted: false,
+      inProperties: false,
       vanish: null,
       runStyle: null,
-      sure: false,
+      shown: false,
+      hid: false,
       plain: false,
       runStyles: null,
     };
@@ -790,10 +887,11 @@ export class StoryReader {
   }
 
   private keep(para: OpenParagraph): void {
-    const { number, piece, box, cell, style, outline, endHidden } = para;
+    const { number, piece, box, cell, style, outline, endHidden, endDeleted } = para;
     const text = para.text.text();
     const list = para.list === null && para.level === null ? null : { list: para.list, level: para.level };
-    this.paragraphs[number] = { piece, box, cell, text, style, outline, list, shows: this.showsOf(para), endHidden };
+    const shows = this.showsOf(para);
+    this.paragraphs[number] = { piece, box, cell, text, style, outline, list, shows, endHidden, endDeleted };
     if (!para.picture || isVisible(text)) return;
     this.holds();
     this.pictures.push({ at: { piece, para: number, run: null }, box });

@@ -264,9 +264,15 @@ test("what a reader stated unread is counted: text for good, a picture owed, a l
     "partial",
     null,
   ]);
-  assert.deepEqual(await counted(["symbols-unread"]), [1, 0, "partial", null]);
+  for (const code of ["symbols-unread", "list-numbers-unread"] as const)
+    assert.deepEqual(await counted([code]), [1, 0, "partial", null]);
   assert.deepEqual(await counted(["picture-unread"]), [0, 1, "partial", null]);
-  assert.deepEqual(await counted(["links-unread", "properties-unread", "furniture-kept"]), [0, 0, "whole", 1]);
+  assert.deepEqual(await counted(["links-unread", "properties-unread", "furniture-kept", "hidden-words-kept"]), [
+    0,
+    0,
+    "whole",
+    1,
+  ]);
 });
 
 test("a structure that cannot be read does not lose the text, and the paragraphs counted at the end stand", async () => {

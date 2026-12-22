@@ -545,8 +545,8 @@ export type UnitKind =
   | "speaker-note"
   /** A comment on a sheet's cell. */
   | "cell-note"
-  /** What the file says of a picture or another drawing for those who cannot see it: its alternative text, written by the
-   * author or by a program and not shown. The picture itself is still unread. */
+  /** What the file says of a picture, another drawing or a table for those who cannot see it: its alternative text,
+   * written by the author or by a program and not shown. A picture itself is still unread. */
   | "picture-text";
 
 /** What each kind of unit is, so that no rule tests a kind's name: whether its text is what the document says, or the
@@ -580,14 +580,17 @@ export type Unit = {
   /** Its text, with at least one visible character. */
   readonly text: string;
   /** What stands before `text` and is not in it, for a search or a reader who needs it: the number a list gives a Word
-   * document's paragraph (`3.`, `(a)`), which a program counts and the file does not write; the last words before the seam
+   * document's paragraph (`3.`, `(a)`), which a program counts and the file does not write, counted here as the text
+   * stands with its tracked deletions gone; the last words before the seam
    * of a run after the first; or the sheet's first row before a later block of its rows, its first cells alone where it
    * is longer than an eighth of a unit; empty otherwise. */
   readonly lead: string;
   /** The words the unit adds to the document's: a word a seam divides is counted once, and `lead` never. */
   readonly words: number;
   /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape, a
-   * hidden sheet, or a word-processing document's paragraph, note or box whose every word is formatted as hidden. Its text is read all the same. */
+   * hidden sheet or section, or a word-processing document's paragraph, note or box whose every word is formatted as
+   * hidden; and with any of these, or with a tracked deletion, the picture, the box or the chart that stands in it. Its
+   * text is read all the same. */
   readonly hidden: boolean;
   /** A heading's level from 1, `null` where the file gives none and for every other kind. */
   readonly level: number | null;
@@ -623,11 +626,17 @@ export type UnreadCode =
   /** A part that may hold text and that this package does not open: an embedded file or another program's object, or one
    * said to be a chart or a diagram and that is none. */
   | "part-not-opened"
-  /** Numbers a word-processing document gives its paragraphs in lists that could not be told: the list is not defined, or
-   * counts in a form that is not read. `count` is how many paragraphs. */
+  /** Numbers that paragraphs in lists are shown with and that are not given: a Word document's where the list is not
+   * defined, counts in a form that is not read, or stands in a note, a header, a comment or a box, or where the
+   * paragraph's end is deleted with changes tracked; every one of an OpenDocument text's or a deck's. A bullet is no
+   * number. `count` is how many paragraphs. */
   | "list-numbers-unread"
-  /** Characters named by a symbol font's own code, which stand for no text: a check box, an arrow. `count` is how many. */
+  /** Characters of an office document named by a symbol font's own code, which stand for no text: a check box, an arrow.
+   * One written among the words stays there as the file has it. `count` is how many. */
   | "symbols-unread"
+  /** A word-processing document's paragraph, note or box, at `at`, with words formatted as hidden among others that show:
+   * all of them are in its text, and no reader of the document sees the hidden ones. */
+  | "hidden-words-kept"
   /** A tag longer than `limit.xml.tag`, read as no markup; or, in a web page, one longer than `limit.reading.page_tag`,
    * read by its first characters to that limit, so that a role, class or id after them did not tell whether it is
    * furniture. `count` is how many. */
@@ -788,11 +797,12 @@ export interface OpenedDocument {
  *   headers, footers, comments, tracked deletions, text boxes, what is said of its pictures, and the words of its charts
  *   and diagrams. Inserted text is body text. Where a file writes one content twice for older programs, one branch is
  *   read, the producer's first. A `docx`'s paragraph in a numbered list has its number for its `lead`; the numbers inside
- *   a note, a header or a box, and those an `odt`'s lists count, are not given.
+ *   a note, a header or a box, and those an `odt`'s lists count, are not given, and are stated.
  * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
  *   its text boxes, the words of its hidden shapes and what is said of its pictures, before the next slide; then the
  *   speaker notes, the comments made on them, the master text and the words of its charts and diagrams, each a unit of
- *   its own. A shape that groups others gives their text once. The numbers a slide's lists count are not given.
+ *   its own. A shape that groups others gives their text once. The numbers a slide's lists count are not given, and are
+ *   stated where the slide itself, and not its master, says that it numbers them.
  * - `xlsx`, `ods`, `delimited`: each sheet's used range as `sheet-rows` in blocks of whole rows, dates as dates, a
  *   formula as its cached value; then the notes on cells, the words of text boxes, what is said of pictures, the pages'
  *   headers and footers, less what a program puts in as it prints, and the words of charts and diagrams. A delimited
@@ -900,6 +910,8 @@ export type ActivePart =
  * not establish `null` and never zero; `images` every image the container holds, by its hash, or `null` with why;
  * `named` a workbook's defined names, tables and database ranges that are one rectangle of one sheet. A web page's
  * links, images and active content are `found/html-capture`'s, so its lists here are `null`; a text's are empty.
+ * `unread` is what of the document was not read, its charts and diagrams included; a list's numbers, and hidden words
+ * among others that show, are of the text alone and are stated with the units.
  */
 // canon:2j973e — A container's extents have three states, and are never zero
 // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document

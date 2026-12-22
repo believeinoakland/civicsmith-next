@@ -4,8 +4,10 @@
 import type { Relationship } from "@civicsmith/found-formats-container";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
+import { isOn } from "../docx/styles.ts";
 import type { OfficeFile } from "../reader.ts";
-import { isVisible, unread } from "../units.ts";
+import { isVisible, symbolsIn, symbolsUnread, unread } from "../units.ts";
+import { formatKind, serialToIso } from "../xlsx.ts";
 import { Gathered, partNames, type Relationships, resolveTarget, sameName, scanSidePart } from "./parts.ts";
 import { type Attributes, oneBranch, type PartReader } from "./scan.ts";
 
@@ -31,6 +33,8 @@ type Series = { name: string; readonly by: Column[]; readonly of: Column[] };
 /** What of a series its figures are set beside: its categories, or its first axis. */
 const BY: ReadonlySet<string> = new Set(["cat", "xVal", "strDim"]);
 
+const writesDates = (code: string | null): boolean => code !== null && formatKind(code) === "date";
+
 /** The words of one graphic as its part passes. */
 class Words implements PartReader {
   root: string | null = null;
@@ -46,12 +50,19 @@ class Words implements PartReader {
   private naming = false;
   private by = false;
   private column: Column | null = null;
+  // Whether the figures in hand are written as dates, and the one of them; and which day the first is.
+  private dates = false;
+  private date = false;
+  private date1904 = false;
+  // A title in hand: its words as formatted, and the same as a program keeps them beside without formatting.
+  private title: { readonly lines: string[]; readonly plain: string[] } | null = null;
   constructor(gathered: Gathered) {
     this.gathered = gathered;
   }
 
   open(name: string, attrs: Attributes, empty: boolean): void {
     this.root ??= name;
+    if (name === "date1904") this.date1904 = isOn(attrs);
     if (empty) {
       if (name === "br") this.put("\n");
       return;
@@ -61,13 +72,19 @@ class Words implements PartReader {
       this.line = "";
     } else if (name === "t") this.inText = this.line !== null;
     else if (this.root !== "chartSpace") return;
+    else if (name === "tx" && this.one === null) this.title = { lines: [], plain: [] };
     else if (name === "ser" || name === "data") {
       this.gathered.object();
       this.one = { name: "", by: [], of: [] };
     } else if (name === "tx" && this.one !== null) this.naming = true;
     else if (BY.has(name)) this.by = true;
-    else if (this.one !== null && !this.naming && (/(?:Cache|Lit)$/.test(name) || name === "lvl")) this.begins(name);
+    else if (this.one !== null && !this.naming && (/(?:Cache|Lit)$/.test(name) || name === "lvl")) {
+      this.dates = writesDates(attrs.get("formatCode"));
+      this.begins(name);
+    } else if (name === "formatCode") this.value = { in: name, text: "" };
     else if (name === "pt") {
+      const own = attrs.get("formatCode");
+      this.date = own === null ? this.dates : writesDates(own);
       this.at = Number(/^\d{1,9}$/.exec(attrs.get("idx") ?? "")?.[0] ?? 0);
       this.value = { in: name, text: "" };
     } else if (name === "v" || name === "name") this.value = { in: name, text: "" };
@@ -81,8 +98,13 @@ class Words implements PartReader {
     else if (name === "ser" || name === "data") {
       if (this.one !== null) this.series.push(this.one);
       this.one = this.column = null;
-    } else if (name === "tx") this.naming = false;
-    else if (BY.has(name)) this.by = false;
+    } else if (name === "tx") {
+      this.naming = false;
+      this.titled();
+    } else if (name === "formatCode" && this.value?.in === name) {
+      this.dates = writesDates(this.value.text);
+      this.value = null;
+    } else if (BY.has(name)) this.by = false;
     else if (name === this.value?.in) {
       // A trend line's name is a label of the chart.
       if (name === "name") this.says(this.value.text.trim());
@@ -107,8 +129,17 @@ class Words implements PartReader {
   }
 
   private says(line: string): void {
-    // A title is written with its formatting and once more without it.
-    if (isVisible(line) && this.lines.at(-1) !== line) this.lines.push(line);
+    if (isVisible(line)) (this.title?.lines ?? this.lines).push(line);
+  }
+
+  /** A title ended: written with its formatting and once more without it, it is given once. */
+  private titled(): void {
+    if (this.title === null) return;
+    const { lines, plain } = this.title;
+    this.title = null;
+    const words = (all: readonly string[]): string => all.join(" ").replace(/\s+/g, " ").trim();
+    if (words(lines) !== words(plain)) this.lines.push(...plain);
+    this.lines.push(...lines);
   }
 
   // Categories of several levels are a cache that holds a column for each.
@@ -124,13 +155,18 @@ class Words implements PartReader {
   private keeps(value: string): void {
     this.gathered.object();
     if (!isVisible(value)) return;
-    if (this.one === null) this.says(value.trim());
+    if (this.one === null) (this.title?.plain ?? this.lines).push(value.trim());
     else if (this.naming) this.one.name ||= value.trim();
-    else if (this.column !== null && !this.column.has(this.at)) this.column.set(this.at, value.trim());
+    else if (this.column !== null && !this.column.has(this.at)) {
+      // canon:m7p351 — A spreadsheet's date cells are read as dates, with the stored number kept beside
+      const iso = this.date ? serialToIso(value, this.date1904) : null;
+      this.column.set(this.at, iso ?? value.trim());
+    }
   }
 
   /** Every line: the titles and labels, then a table for the series that share their categories, headed by their names. */
   get all(): string {
+    this.titled();
     const { lines, gathered } = this;
     for (let from = 0; from < this.series.length && gathered.refusal === null; ) {
       const first = this.series[from];
@@ -195,5 +231,7 @@ export async function readGraphic(
     return none;
   }
   const text = words.all;
-  return gathered.refusal === null ? { ok: true, text } : over();
+  if (gathered.refusal !== null) return over();
+  into.push(...symbolsUnread(part, symbolsIn(text)));
+  return { ok: true, text };
 }

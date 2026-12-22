@@ -77,6 +77,9 @@ const deck: Kind<Deck> = {
         envelope.items.push(item);
       }
     }
+    const hiddenShapes = new Set(
+      walked.slides.flatMap((s) => s.shapes.flatMap((shape) => (shape.hidden ? [`${s.number} ${shape.number}`] : []))),
+    );
     const beside: Element[] = [...said, ...remarks];
     for (const { piece, name } of walked.running) {
       places.give(piece, name);
@@ -98,7 +101,10 @@ const deck: Kind<Deck> = {
       },
       tables: null,
       envelope: envelope.items,
-      hides: (at) => at?.kind === "slide-shape" && walked.slides[at.slide - 1]?.hidden === true,
+      kept: { body: [], beside: [] },
+      hides: (at) =>
+        at?.kind === "slide-shape" &&
+        (walked.slides[at.slide - 1]?.hidden === true || hiddenShapes.has(`${at.slide} ${at.shape}`)),
       named(fragment) {
         const slide = walked.names.get(fragment);
         if (slide !== undefined) return slidePlace(slide);

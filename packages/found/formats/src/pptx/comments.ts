@@ -7,6 +7,7 @@ import type { DocumentRefusal, Unread } from "../../contract.ts";
 import { Gathered } from "../office/parts.ts";
 import { oneBranch } from "../office/scan.ts";
 import type { OfficeFile } from "../reader.ts";
+import { symbolsUnread } from "../units.ts";
 import { type SidePart, scanAt } from "./deck.ts";
 import { type LinkMade, LinksMade, ParagraphReader } from "./slide.ts";
 
@@ -62,6 +63,7 @@ export async function readComments(
   const scan = await scanAt(file, side.part, reader, at, into, gathered);
   if (typeof scan !== "boolean") return scan;
   paragraphs.end();
+  if (scan) into.push(...symbolsUnread(side.part, paragraphs.symbols, at));
   return {
     ok: true,
     links: scan ? links.made : [],

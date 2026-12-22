@@ -16,8 +16,8 @@ type Level = {
   start: number;
   /** How a count is written, `bullet` for a mark that says nothing. */
   format: string;
-  /** The number's text, `%1` standing for the count of the first level. */
-  text: string;
+  /** The number's text, `%1` standing for the count of the first level; null for one too long to be a number's. */
+  text: string | null;
   /** The level, from one, that begins this one's count again: any before it where it is null, none where it is 0. */
   restart: number | null;
   /** Whether every count in it is written in figures. */
@@ -28,11 +28,14 @@ type Abstract = { readonly levels: Map<number, Level>; is: string | null; as: st
 type Override = { start: number | null; level: Level | null };
 type List = { readonly id: string; abstract: string | null; readonly overrides: Map<number, Override> };
 
+/** The list that is none: it takes a paragraph out of its style's. */
+const NO_LIST = "0";
 const LEVELS = 9;
 /** The most characters of a number: one longer is no number a reader would know a clause by. */
 const NUMBER_CHARS = 256;
 /** The most times a letter is repeated for a count past the alphabet, and the highest count written in Roman figures. */
 const LETTERS_MOST = 8;
+const ZEROS = /^0{1,8}1$/;
 const ROMAN_MOST = 4999;
 
 const ROMAN: readonly (readonly [number, string])[] = [
@@ -78,7 +81,7 @@ function written(count: number, format: string): string | null {
     }
     default:
       // Figures filled out with zeros, as `001` shows them.
-      return /^0+1$/.test(format) ? String(count).padStart(format.length, "0") : null;
+      return ZEROS.test(format) ? String(count).padStart(format.length, "0") : null;
   }
 }
 
@@ -88,7 +91,7 @@ export class Numbering {
   private readonly lists = new Map<string, List>();
   // The counts of each abstract list, which every list made from it goes on with.
   private readonly counts = new Map<string, (number | null)[]>();
-  // The levels that a list of its own begins again, once it has.
+  // The levels a list states a start of its own for, once it has counted them.
   private readonly begun = new Set<string>();
 
   addAbstract(id: string): Abstract {
@@ -105,17 +108,12 @@ export class Numbering {
   /** The number of the next paragraph, in the document's order: empty for one in no list or marked by a bullet, null
    * where it cannot be told. `by` is the style that puts it in the list, which may name its level. */
   next({ list: named, level: stated, by }: ListIn): string | null {
-    // A list of this number is none: it takes a paragraph out of its style's.
-    if (named === "0") return "";
-    const list = this.lists.get(named);
-    const id = list?.abstract ?? null;
-    const abstract = id === null ? undefined : this.linked(id);
-    if (list === undefined || id === null || abstract === undefined) return null;
-    const at = stated ?? this.levelOf(abstract, by);
-    if (at >= LEVELS) return null;
-    const level = (n: number): Level | undefined => list.overrides.get(n)?.level ?? abstract.levels.get(n);
-    const own = level(at);
-    if (own === undefined) return null;
+    if (named === NO_LIST) return "";
+    const place = this.placed({ list: named, level: stated, by });
+    if (place === null) return null;
+    const { list, id, at, level, own } = place;
+    // A start the list states for a level is where it begins each time, first or again.
+    const start = (n: number): number => list.overrides.get(n)?.start ?? level(n)?.start ?? 1;
 
     const counts = this.counts.get(id) ?? new Array<number | null>(LEVELS).fill(null);
     this.counts.set(id, counts);
@@ -123,17 +121,36 @@ export class Numbering {
     const key = `${list.id} ${at}`;
     const now = counts[at] ?? null;
     if (again !== null && !this.begun.has(key)) counts[at] = again;
-    else counts[at] = now === null ? own.start : now + 1;
+    else counts[at] = now === null ? start(at) : now + 1;
     this.begun.add(key);
     for (let deeper = at + 1; deeper < LEVELS; deeper++) {
       const restart = level(deeper)?.restart ?? null;
       if (restart === null || at < restart) counts[deeper] = null;
     }
     if (own.format === "bullet") return "";
-    return this.text(own, (n) => counts[n] ?? level(n)?.start ?? 1, level);
+    return this.text(own, (n) => counts[n] ?? start(n), level);
+  }
+
+  /** Whether a paragraph so placed has a number, for one that is not counted here: so too where it cannot be told. */
+  numbers(one: ListIn): boolean {
+    if (one.list === NO_LIST) return false;
+    const own = this.placed(one)?.own;
+    return own === undefined || (own.format !== "bullet" && own.text !== "");
+  }
+
+  private placed({ list: named, level: stated, by }: ListIn) {
+    const list = this.lists.get(named);
+    const id = list?.abstract ?? null;
+    const abstract = id === null ? undefined : this.linked(id);
+    if (list === undefined || id === null || abstract === undefined) return null;
+    const at = stated ?? this.levelOf(abstract, by);
+    const level = (n: number): Level | undefined => list.overrides.get(n)?.level ?? abstract.levels.get(n);
+    const own = at < LEVELS ? level(at) : undefined;
+    return own === undefined ? null : { list, id, at, level, own };
   }
 
   private text(own: Level, count: (n: number) => number, level: (n: number) => Level | undefined): string | null {
+    if (own.text === null) return null;
     let known = true;
     const text = own.text.replace(/%([1-9])/g, (_, digit: string) => {
       const n = Number(digit) - 1;
@@ -223,7 +240,7 @@ export async function readNumbering(
           // A form of the author's own is shown by its first members: `001, 002, 003`.
           const shown = value === "custom" ? /^0+1(?=,|$)/.exec(attrs.get("format") ?? "")?.[0] : null;
           level.format = own(shown ?? value) || "decimal";
-        } else if (name === "lvlText") level.text = own(value);
+        } else if (name === "lvlText") level.text = (value?.length ?? 0) > NUMBER_CHARS ? null : own(value);
         else if (name === "lvlRestart") level.restart = count(value);
         else if (name === "isLgl") level.figures = isOn(attrs);
         else if (name === "pStyle") level.style = own(value) || null;

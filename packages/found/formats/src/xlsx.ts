@@ -160,10 +160,14 @@ function attrOfPrefix(attrs: readonly Attr[], local: string): string | null {
    32-35 and 45-47 carry only a time and stay numbers. */
 const BUILTIN_DATE_FORMATS = new Set([14, 15, 16, 17, 22, 27, 28, 29, 30, 31, 36, 50, 51, 52, 53, 54, 55, 56, 57, 58]);
 
+/** The most characters of a format code that is looked into: a program writes no more than 255. */
+const FORMAT_CHARS = 1024;
+
 /** A custom format code's kind: `date` when it carries a year, a day or a month, `time` when only time tokens, else
  * null. Quoted text, escapes, fills, colours and conditions are not tokens; `m` is a minute after an hour or before a
  * second, else a month. */
 export function formatKind(code: string): "date" | "time" | null {
+  if (code.length > FORMAT_CHARS) return null;
   let f = code
     .replace(/"[^"]*"/g, "")
     .replace(/\\./g, "")

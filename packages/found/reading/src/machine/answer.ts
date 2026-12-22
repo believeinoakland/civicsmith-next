@@ -67,6 +67,8 @@ const unreadCounts: { readonly [C in UnreadCode]: "skipped" | "owed" | null } = 
   "part-not-opened": "skipped",
   "list-numbers-unread": "skipped",
   "symbols-unread": "skipped",
+  // The words were read, with those they stand among.
+  "hidden-words-kept": null,
   "tag-over-limit": "skipped",
   "markup-unterminated": "skipped",
   // All of the page was read, and its furniture with it.

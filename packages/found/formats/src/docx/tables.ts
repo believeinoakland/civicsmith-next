@@ -61,6 +61,11 @@ export class Tables {
     return this.stack.at(-1)?.cell ?? null;
   }
 
+  /** The index of the innermost table open. */
+  get table(): number | null {
+    return this.stack.at(-1)?.table ?? null;
+  }
+
   /** Takes an element of a table, and says whether it was one. */
   open(name: string, attrs: Attributes, empty: boolean): boolean {
     if (name === "tbl") {

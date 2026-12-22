@@ -6,7 +6,18 @@ import type { TableRead } from "../../contract.ts";
 import { cellName, GRID_COLUMNS, GRID_ROWS } from "../address.ts";
 import { Changes } from "../odf/changes.ts";
 import type { Rests } from "../odf/hidden.ts";
-import { Frames, Holder, LINKS, type Made, type Missed, type Paragraph, Piece, unsigned, Walk } from "../odf/walk.ts";
+import {
+  type Drawn,
+  Frames,
+  Holder,
+  LINKS,
+  type Made,
+  type Missed,
+  type Paragraph,
+  Piece,
+  unsigned,
+  Walk,
+} from "../odf/walk.ts";
 import type { Attributes } from "../office/scan.ts";
 import { type Element, isVisible, type ParagraphElement, paraPlace, tablePlace } from "../units.ts";
 
@@ -60,13 +71,13 @@ export class TextBody extends Walk {
   readonly pieces: Piece[] = [];
   /** Those of them that take their names after every other. */
   readonly later = new Set<Piece>();
-  /** What is said of pictures, named apart from every other piece. */
-  readonly pictureTexts = new Set<Piece>();
+  /** What is said of pictures, named apart from every other piece, and of tables, each with its table's number. */
+  readonly pictureTexts = new Map<Piece, number | null>();
   readonly changes: Changes;
   readonly links: Made[] = [];
   readonly missed: Missed[] = [];
   /** The place each embedded object is drawn at, by its member's name as the part writes it. */
-  readonly objects = new Map<string, () => Element["place"] | null>();
+  readonly objects = new Map<string, Drawn>();
   readonly tables: Table[] = [];
   /** The paragraph each bookmark stands in, and each named table. */
   readonly bookmarks = new Map<string, number>();
@@ -87,8 +98,6 @@ export class TextBody extends Walk {
   private citedFirst = 0;
   private readonly openTables: Table[] = [];
   private readonly frames = new Frames();
-  // Whether each section open is hidden by the file.
-  private readonly sections: boolean[] = [];
   private readonly headings: (number | null | undefined)[] = [];
 
   constructor(part: string, gathered: ConstructorParameters<typeof Walk>[1], placeOf: TextBody["placeOf"]) {
@@ -198,6 +207,11 @@ export class TextBody extends Walk {
     }
     if (this.changes.declaring) {
       this.changes.enter(name, attrs);
+      const { holder } = this;
+      const href = name === "draw:object" || name === "draw:object-ole" ? attrs.get("href") : null;
+      // What a deletion drew is at the paragraph it is marked at, known at the end.
+      if (href !== null && holder instanceof Piece)
+        this.drawn(href, () => (holder.para === null ? null : paraPlace(holder.para)));
       return;
     }
     if (name === "text:tracked-changes") {
@@ -209,11 +223,6 @@ export class TextBody extends Walk {
       this.opens(name, new Piece(kind, this.part, this.here));
       this.apart++;
       return;
-    }
-    if (name === "text:section") {
-      const hidden = attrs.get("display") === "none";
-      this.sections.push(hidden);
-      if (hidden) this.hiddenSections++;
     }
     this.draws(name, attrs);
     if (LINKS.has(name)) this.linked(attrs.get("href"));
@@ -248,7 +257,6 @@ export class TextBody extends Walk {
       this.changes.leave(name);
       return;
     }
-    if (name === "text:section" && this.sections.pop() === true) this.hiddenSections--;
     if (name === "text:note") {
       this.closes(name);
       this.apart--;
@@ -262,13 +270,14 @@ export class TextBody extends Walk {
     }
   }
 
-  protected override described(text: string): void {
+  protected override described(text: string, table: boolean): void {
     if (!this.inBody) return;
     this.gathered.object();
     const piece = new Piece("picture-text", this.part, this.changes.declaring ? null : this.here);
     piece.lines.push(text);
+    piece.cover = this.cover();
     this.pieces.push(piece);
-    this.pictureTexts.add(piece);
+    this.pictureTexts.set(piece, table ? (this.openTables.at(-1)?.index ?? null) : null);
   }
 
   private opens(name: string, piece: Piece): void {
@@ -291,15 +300,23 @@ export class TextBody extends Walk {
     if (name === "draw:object" || name === "draw:object-ole") {
       const href = attrs.get("href");
       const at = this.place();
-      this.keeps(href ?? "");
-      if (href === null) this.missed.push({ code: "part-not-opened", at });
-      else if (!this.objects.has(href)) this.objects.set(href, at);
+      if (href === null) {
+        this.gathered.object();
+        this.missed.push({ code: "part-not-opened", at });
+      } else this.drawn(href, at);
       return;
     }
     if (!SHAPES.has(name)) return;
     const paragraph = this.holder?.paragraphs.at(-1);
     if (paragraph !== undefined && name !== "draw:image") paragraph.box = true;
-    this.opens(name, new Piece("text-box", this.part, this.here));
+    const box = new Piece("text-box", this.part, this.here);
+    box.cover = this.cover();
+    this.opens(name, box);
+  }
+
+  private drawn(href: string, at: Drawn["at"]): void {
+    this.keeps(href);
+    if (!this.objects.has(href)) this.objects.set(href, { at, cover: this.cover() });
   }
 
   /** A picture stands here, in a paragraph, a piece or the body itself. */

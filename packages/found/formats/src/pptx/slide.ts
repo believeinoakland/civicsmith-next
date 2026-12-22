@@ -6,7 +6,7 @@ import type { DocumentRefusal, Unread } from "../../contract.ts";
 import { Gathered } from "../office/parts.ts";
 import { type Attributes, oneBranch, type PartReader } from "../office/scan.ts";
 import type { OfficeFile } from "../reader.ts";
-import { isVisible } from "../units.ts";
+import { isVisible, symbolsIn, symbolsUnread } from "../units.ts";
 import { isFalse, isTrue, type Slide, scanAt } from "./deck.ts";
 
 // The elements that are shapes. Every one takes the next number of its slide as it opens, a group before its members,
@@ -30,6 +30,8 @@ class Paragraphs {
 export class ParagraphReader {
   /** Whether any words met are the author's own: a field's (a slide's number, the date) are the program's. */
   worded = false;
+  /** How many characters of their words stand for no character of Unicode's. */
+  symbols = 0;
   private line: string | null = null;
   private inText = false;
   private inField = false;
@@ -60,6 +62,7 @@ export class ParagraphReader {
     if (this.line === null) return;
     this.line += text;
     this.gathered.text(text.length);
+    this.symbols += symbolsIn(text);
     if (!this.worded && !this.inField) this.worded = isVisible(text);
   }
   /** Ends the paragraph in hand: one the part breaks off in is read as far as it goes. */
@@ -68,6 +71,35 @@ export class ParagraphReader {
     this.line = null;
     this.inText = false;
     this.inField = false;
+  }
+}
+
+/** Tells whether the paragraph in hand is numbered, by what it states itself, or else by what its own shape states of
+ * its level. What a master or a layout states of either is not asked. */
+class Bullets {
+  private readonly levels = new Map<number, boolean>();
+  private inLevels = false;
+  private level = 1;
+  private own: boolean | null = null;
+  open(name: string, attrs: Attributes, empty: boolean): void {
+    if (name === "txBody") this.levels.clear();
+    else if (name === "lstStyle") this.inLevels = !empty;
+    else if (name === "p") {
+      this.level = 1;
+      this.own = null;
+    } else if (name === "pPr") this.level = Number(/^[0-8]$/.exec(attrs.get("lvl") ?? "")?.[0] ?? 0) + 1;
+    else if (/^lvl[1-9]pPr$/.test(name)) this.level = Number(name.charAt(3));
+    else if (/^bu(?:AutoNum|None|Char|Blip)$/.test(name)) {
+      const numbered = name === "buAutoNum";
+      if (this.inLevels) this.levels.set(this.level, numbered);
+      else this.own = numbered;
+    }
+  }
+  close(name: string): void {
+    if (name === "lstStyle") this.inLevels = false;
+  }
+  get numbered(): boolean {
+    return this.own ?? this.levels.get(this.level) ?? false;
   }
 }
 
@@ -146,6 +178,10 @@ export type Drawn = {
   readonly described: readonly { readonly shape: number | null; readonly hidden: boolean; readonly text: string }[];
   /** The shape each relationship asked for is first used at. */
   readonly at: ReadonlyMap<string, number | null>;
+  /** Those of them first used in a shape that is hidden. */
+  readonly unseen: ReadonlySet<string>;
+  /** How many paragraphs with words are numbered. */
+  readonly numbered: number;
 };
 
 /** How a part is to be read: the place what is not read is stated at; whether text boxes and hidden shapes stand apart
@@ -174,11 +210,15 @@ export async function readDrawn(
   const described: { shape: Shape | null; text: string }[] = [];
   const ids = new Set((drawing.uses ?? []).map((r) => r.id));
   const at = new Map<string, number | null>();
+  const unseen = new Set<string>();
+  const bullets = new Bullets();
+  let numbered = 0;
   let root = true;
   let notShown = false;
   const paragraphs = new ParagraphReader(gathered, (line) => {
     const shape = shapes.innermost;
     if (line === "") return;
+    if (bullets.numbered && isVisible(line)) numbered++;
     if (!drawing.apart || shape === null || !(shape.box || shape.hidden)) {
       own.add(line);
       return;
@@ -194,7 +234,10 @@ export async function readDrawn(
   const use = (attrs: Attributes, shape: number | null): void => {
     if (ids.size === 0) return;
     for (const { name, value } of attrs.all())
-      if (name.includes(":") && ids.has(value) && !at.has(value)) at.set(value, shape);
+      if (name.includes(":") && ids.has(value) && !at.has(value)) {
+        at.set(value, shape);
+        if (shapes.innermost?.hidden === true) unseen.add(value);
+      }
   };
   let told = false;
   const branch = oneBranch({
@@ -204,6 +247,7 @@ export async function readDrawn(
       if (SHAPES.has(name)) paragraphs.end();
       const shape = shapes.open(name, empty);
       paragraphs.open(name, empty);
+      bullets.open(name, attrs, empty);
       links.open(name, attrs, shape);
       use(attrs, shape);
       if (root) notShown = saysNotShown(name, attrs);
@@ -232,6 +276,7 @@ export async function readDrawn(
     close(name) {
       if (SHAPES.has(name)) paragraphs.end();
       paragraphs.close(name);
+      bullets.close(name);
       shapes.close(name);
     },
     text: (text) => paragraphs.text(text),
@@ -252,6 +297,7 @@ export async function readDrawn(
   into.push(...found);
   if (!scan) return { ok: true, drawn: null };
   paragraphs.end();
+  into.push(...symbolsUnread(part, paragraphs.symbols, drawing.at));
   const texts = Array.from(apart, ([shape, t]) => ({ shape, box: t.box, hidden: t.hidden, text: t.text.text }));
   return {
     ok: true,
@@ -266,6 +312,8 @@ export async function readDrawn(
       links: links.made,
       described: described.map((d) => ({ shape: d.shape?.n ?? null, hidden: d.shape?.hidden ?? false, text: d.text })),
       at,
+      unseen,
+      numbered,
     },
   };
 }

@@ -630,6 +630,66 @@ test("an embedded file, and a chart or a diagram that is none, are stated as not
   ]);
 });
 
+test("a chart of a hidden shape is hidden on a slide that is shown, and one cut short is stated with the structure too", async () => {
+  const drawn = (id: string, more = ""): string =>
+    `<p:grpSp><p:cNvPr id="1" name="g"${more}/><p:graphicFrame><c:chart r:id="${id}"/></p:graphicFrame></p:grpSp>`;
+  const deck: DeckSpec = {
+    slides: [
+      {
+        file: "a.xml",
+        shapes: drawn("r1", ' hidden="1"') + drawn("r2"),
+        rels: [rel("r1", "chart", "../charts/chart1.xml"), rel("r2", "chart", "../charts/chart2.xml")],
+      },
+    ],
+    extra: [
+      { name: "ppt/charts/chart1.xml", data: chart },
+      { name: "ppt/charts/chart2.xml", data: chart.slice(0, -30) },
+    ],
+  };
+  const piece = await whole(deck);
+  assert.deepEqual(
+    piece.units.map((u) => u.hidden),
+    [true, false],
+  );
+  const cut = [unread("markup-unterminated", { part: "ppt/charts/chart2.xml", at: slide(1) })];
+  assert.deepEqual(piece.unread, cut);
+  assert.deepEqual((await structureOf(deck)).unread, cut);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a deck's numbers and symbol characters are stated where they stand, and a bullet or a slide with neither is not", async () => {
+  const line = (words: string, own = ""): string => `<a:p>${own}<a:r><a:t>${words}</a:t></a:r></a:p>`;
+  const auto = '<a:buAutoNum type="arabicPeriod"/>';
+  const styles = `<a:lstStyle><a:lvl1pPr>${auto}</a:lvl1pPr><a:lvl2pPr><a:buChar char="o"/></a:lvl2pPr></a:lstStyle>`;
+  const text = (...lines: readonly string[]): string => `<p:sp><p:txBody>${lines.join("")}</p:txBody></p:sp>`;
+  const { units, unread: stated } = await whole({
+    slides: [
+      {
+        file: "a.xml",
+        shapes:
+          text(
+            line("one", `<a:pPr>${auto}</a:pPr>`),
+            line("mark", '<a:pPr><a:buChar char="o"/></a:pPr>'),
+            line("plain"),
+          ) +
+          text(
+            styles,
+            line("by its box"),
+            line("a level of marks", '<a:pPr lvl="1"/>'),
+            line("none", "<a:pPr><a:buNone/></a:pPr>"),
+            line(" "),
+          ),
+      },
+      { file: "b.xml", shapes: text(line("\uf0fe yes")) },
+    ],
+  });
+  assert.equal(units[1]?.text, "\uf0fe yes");
+  assert.deepEqual(stated, [
+    unread("list-numbers-unread", { part: "ppt/slides/a.xml", at: slide(1), count: 2 }),
+    unread("symbols-unread", { part: "ppt/slides/b.xml", at: slide(2), count: 1 }),
+  ]);
+});
+
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 test("the words of charts and diagrams and what a deck says of its pictures are units apart from the slides' own", async () => {
   const told = (descr: string, more = ""): string =>

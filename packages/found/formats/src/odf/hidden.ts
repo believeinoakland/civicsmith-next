@@ -3,25 +3,43 @@
 // are known, so what a text rests on is kept as it is read, and asked of the styles once both are.
 
 import { owned } from "../docx/kept.ts";
+import { Nearest, type StyleSays } from "../office/nearest.ts";
 import type { Attributes } from "../office/scan.ts";
-import { isVisible } from "../units.ts";
+import { type HiddenWords, isVisible } from "../units.ts";
 
-type Family = "paragraph" | "text";
 type Style = { readonly parent: string | null; hidden: boolean | null };
 
-/** What the visible words of a text rest on: for each stretch, its styles from the paragraph's inward, joined. */
-export type Rests = ReadonlySet<string>;
+/** A stretch of text by its style and the stretch it stands in, the outermost its paragraph's. A file nests them as deep
+ * as it likes, so those alike are one, and its answer is kept with it. */
+export class Stretch {
+  readonly style: string;
+  readonly around: Stretch | null;
+  /** Whether it is hidden, once that was asked. */
+  hidden: boolean | null;
+  /** Those that stand in it, by their styles. */
+  within: Map<string, Stretch> | null = null;
+  /** What rests on it alone. */
+  alone: Rests | null = null;
+  constructor(style: string, around: Stretch | null, hidden: boolean | null = null) {
+    this.style = style;
+    this.around = around;
+    this.hidden = hidden;
+  }
+}
 
-const BETWEEN = "\u0000";
-/** What rests on no style: words in a section or a paragraph the file hides whole. */
-export const HIDDEN = "\u0001";
+/** The stretches the visible words of a text stand in. */
+export type Rests = ReadonlySet<Stretch>;
+
+/** What words rest on that the file hides whole, whatever their style: in a section or a paragraph it hides. */
+export const HIDDEN: Stretch = Object.freeze(new Stretch("", null, true));
+const ALL_HIDDEN: Rests = new Set([HIDDEN]);
 const NONE: Rests = new Set();
 
 /** The styles a part defines, and what texts rest on them. */
 export class HidingStyles {
   private readonly styles = new Map<string, Style>();
   private style: Style | null = null;
-  private readonly single = new Map<string, Rests>();
+  private readonly paragraphs = new Map<string, Stretch>();
 
   /** Takes an element that stands outside the part's text; counts the characters it keeps. */
   see(name: string, attrs: Attributes, keeps: (chars: number) => void): void {
@@ -40,46 +58,75 @@ export class HidingStyles {
     }
   }
 
-  /** What a paragraph's stretches rest on, one set for all that rest on one stretch alone. */
-  rests(stretches: ReadonlySet<string> | null): Rests {
-    if (stretches === null) return NONE;
-    const [one] = stretches;
-    if (one === undefined || stretches.size > 1) return stretches;
-    let known = this.single.get(one);
-    if (known === undefined) {
-      known = new Set([owned(one)]);
-      this.single.set(known.values().next().value ?? one, known);
+  /** The stretch of this style in `around`; `made` is told of a new one within another. */
+  stretch(style: string, around: Stretch | null, made: () => void): Stretch {
+    if (around !== null) around.within ??= new Map();
+    const alike = around?.within ?? this.paragraphs;
+    let one = alike.get(style);
+    if (one === undefined) {
+      one = new Stretch(owned(style), around);
+      alike.set(one.style, one);
+      if (around !== null) made();
     }
-    return known;
+    return one;
   }
 
-  private stated(family: Family, name: string): Style | undefined {
-    return this.styles.get(`${family} ${name}`);
+  /** What a paragraph's words rest on, one set for all that rest on one stretch alone. */
+  rests(stretches: Rests | null): Rests {
+    const [one] = stretches ?? NONE;
+    if (stretches === null || one === undefined) return NONE;
+    if (stretches.size > 1) return stretches;
+    if (one === HIDDEN) return ALL_HIDDEN;
+    one.alone ??= stretches;
+    return one.alone;
   }
 
-  /** Whether every stretch is hidden, by these styles and by those of the document's other part. */
-  // canon:vkfdk1 — What the envelope adds
-  static hides(rests: Rests, styles: readonly HidingStyles[]): boolean {
-    if (rests.size === 0) return false;
-    const ofStyle = (family: Family, named: string): boolean | null => {
-      const passed = new Set<string>();
-      for (let at: string | null = named; at !== null && !passed.has(at); ) {
-        passed.add(at);
-        const name: string = at;
-        const style: Style | undefined = styles.map((s) => s.stated(family, name)).find((s) => s !== undefined);
-        if (style === undefined) return null;
-        if (style.hidden !== null) return style.hidden;
-        at = style.parent;
+  /** What a style of the family says of hiding, by a name of the form `family name`. */
+  says(named: string): StyleSays<boolean> | undefined {
+    const style = this.styles.get(named);
+    if (style === undefined) return undefined;
+    const family = named.slice(0, named.indexOf(" "));
+    return { value: style.hidden, basedOn: style.parent === null ? null : `${family} ${style.parent}` };
+  }
+}
+
+/** Answers what is hidden, by the styles of all a document's parts. */
+export class Hiding {
+  private readonly styles: Nearest<boolean>;
+  constructor(parts: readonly HidingStyles[]) {
+    this.styles = new Nearest((named) => {
+      for (const part of parts) {
+        const says = part.says(named);
+        if (says !== undefined) return says;
       }
-      return null;
-    };
+      return undefined;
+    });
+  }
+
+  /** How much of a text is hidden; one with no visible words hides none. */
+  // canon:vkfdk1 — What the envelope adds
+  of(rests: Rests): HiddenWords {
+    let some = false;
+    let shows = false;
     for (const stretch of rests) {
-      if (stretch === HIDDEN) continue;
-      const [paragraph = "", ...runs] = stretch.split(BETWEEN);
-      const said = runs.reduceRight<boolean | null>((s, run) => s ?? ofStyle("text", run), null);
-      if (!(said ?? ofStyle("paragraph", paragraph) ?? false)) return false;
+      if (some && shows) break;
+      if (this.hides(stretch)) some = true;
+      else shows = true;
     }
-    return true;
+    return some ? (shows ? "part" : "all") : "none";
+  }
+
+  hides(stretch: Stretch): boolean {
+    const passed: Stretch[] = [];
+    let said: boolean | null = null;
+    for (let at: Stretch | null = stretch; at !== null && said === null; at = at.around) {
+      said = at.hidden;
+      if (said !== null) break;
+      passed.push(at);
+      said = this.styles.of(`${at.around === null ? "paragraph" : "text"} ${at.style}`)?.value ?? null;
+    }
+    for (const one of passed) one.hidden = said ?? false;
+    return said ?? false;
   }
 }
 
@@ -88,23 +135,27 @@ export class Standing {
   /** Whether the paragraph says itself that it is hidden, all of it. */
   hidden = false;
   private readonly styles: string[];
-  private joined: string | null = null;
+  // The stretches of the first of them, made when words or a drawing first stand there.
+  private readonly stretches: Stretch[] = [];
   constructor(style: string | null) {
     this.styles = [style ?? ""];
   }
   enter(style: string | null): void {
     this.styles.push(style ?? "");
-    this.joined = null;
   }
   leave(): void {
     this.styles.pop();
-    this.joined = null;
+    if (this.stretches.length > this.styles.length) this.stretches.pop();
+  }
+  /** The stretch that stands here. */
+  stretch(of: HidingStyles, made: () => void): Stretch | null {
+    for (const style of this.styles.slice(this.stretches.length))
+      this.stretches.push(of.stretch(style, this.stretches.at(-1) ?? null, made));
+    return this.stretches.at(-1) ?? null;
   }
   /** What words said here rest on, or null for words that do not show. */
-  under(text: string, within: boolean): string | null {
+  under(text: string, within: boolean, of: HidingStyles, made: () => void): Stretch | null {
     if (!isVisible(text)) return null;
-    if (within) return HIDDEN;
-    this.joined ??= this.styles.join(BETWEEN);
-    return this.joined;
+    return within ? HIDDEN : this.stretch(of, made);
   }
 }

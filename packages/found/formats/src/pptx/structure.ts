@@ -13,6 +13,7 @@ import type {
   Unread,
 } from "../../contract.ts";
 import { activeParts } from "../office/active.ts";
+import { readGraphic } from "../office/graphics.ts";
 import { embeddedLinks, outsideLink } from "../office/links.ts";
 import { linksUnread, partNames } from "../office/parts.ts";
 import type { OfficeFile } from "../reader.ts";
@@ -108,6 +109,16 @@ class Beside {
     const read = await readDrawn(this.file, part, { at: null, apart: false }, this.unread);
     if (!read.ok) return read;
     this.keepLinks(part, null, read.drawn?.links ?? []);
+    return null;
+  }
+
+  /** Reads a chart or a diagram for what of it is not read: its words are the text's. */
+  async graphic(part: PartName): Promise<Refused> {
+    const lost: Unread[] = [];
+    const read = await readGraphic(this.file, part, lost);
+    if (!read.ok) return read;
+    const at = this.deck.owners.get(part)?.slide.place ?? null;
+    for (const u of lost) this.unread.push({ ...u, at });
     return null;
   }
 
@@ -238,6 +249,7 @@ export async function readStructure(
   for (const side of deck.notes) if (no === null) no = await beside.notes(side);
   if (no === null) no = await beside.comments(deck.comments);
   for (const part of deck.masters) if (no === null) no = await beside.master(part);
+  for (const part of deck.graphics) if (no === null) no = await beside.graphic(part);
   if (no !== null) return no;
 
   const active = await activeParts(file, deck.relationships, "ppt/");

@@ -6,6 +6,7 @@ import type { Extent } from "@civicsmith/found-passages";
 import type { UnitKind } from "../../contract.ts";
 import {
   DECK_NO_TEXT,
+  type Drawn,
   Frames,
   Holder,
   LINKS,
@@ -111,7 +112,7 @@ export class Deck extends Walk {
   readonly running: { readonly piece: Piece; readonly name: string }[] = [];
   readonly links: Made[] = [];
   readonly missed: Missed[] = [];
-  readonly objects = new Map<string, () => Extent | null>();
+  readonly objects = new Map<string, Drawn>();
   readonly names = new Map<string, number>();
   /** The place each named shape is at. */
   readonly shapeNames = new Map<string, Extent>();
@@ -376,7 +377,7 @@ export class Deck extends Walk {
     const at = this.place();
     this.keeps(href ?? "");
     if (href === null) this.missed.push({ code: "part-not-opened", at });
-    else if (!this.objects.has(href)) this.objects.set(href, at);
+    else if (!this.objects.has(href)) this.objects.set(href, { at, cover: null });
   }
 
   private shaped(name: string, attrs: Attributes, slide: Slide): void {

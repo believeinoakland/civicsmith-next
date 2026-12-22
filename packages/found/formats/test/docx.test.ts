@@ -608,8 +608,7 @@ test("what is not read is stated: a picture alone, a chart, a diagram, an embedd
     ["part-not-opened", "word/charts/chart1.xml", "2.0", null],
     ["part-not-opened", "word/diagrams/data1.xml", "-", null],
   ]);
-  // Whether a drawing's own part was read is its words' to say.
-  assert.deepEqual((await hold(bytes)).unread, piece.unread.slice(0, -2));
+  assert.deepEqual((await hold(bytes)).unread, piece.unread);
   const many = readBounds.reading.piece_units.standard + 5;
   const pictures = await read(docx(p(picture).repeat(many) + p(r("end"))));
   assert.equal(pictures.unread.length, many - 4);

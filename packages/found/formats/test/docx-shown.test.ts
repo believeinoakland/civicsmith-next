@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkExtentBounds } from "@civicsmith/found-passages";
+import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { DOCX_MAIN, opc } from "./support/files.ts";
 import { chart, chartEx, diagram } from "./support/graphics.ts";
@@ -161,6 +162,125 @@ test("a number that cannot be told is stated and never guessed, and a bullet is 
   }
 });
 
+test("a start of its own is where a list begins a level each time, and where a level not yet used stands", async () => {
+  const levels = abstract(0, level(0, "decimal", "%1."), level(1, "decimal", "%1.%2"));
+  const begins = (n: number, at: number): string =>
+    `<w:lvlOverride w:ilvl="${n}"><w:startOverride w:val="${at}"/></w:lvlOverride>`;
+  const numbering =
+    levels +
+    num(1, 0, begins(1, 5)) +
+    abstract(3, level(0, "decimal", "%1."), level(1, "decimal", "%1.%2")) +
+    num(2, 3, begins(0, 5));
+  const body =
+    p(list(1), r("A")) +
+    p(list(1, 1), r("a")) +
+    p(list(1), r("B")) +
+    p(list(1, 1), r("b")) +
+    p(list(1, 1), r("c")) +
+    p(list(2, 1), r("under a level not used"));
+  assert.deepEqual(
+    (await numbers(body, { numbering })).map(([lead]) => lead),
+    ["1.", "1.5", "2.", "2.5", "2.6", "5.1"],
+  );
+});
+
+test("a paragraph whose end is deleted is one with the next: it takes no number, and one that shows words says so", async () => {
+  const gone = '<w:rPr><w:del w:id="1"/></w:rPr>';
+  const deleted = '<w:del w:id="2"><w:r><w:delText>gone</w:delText></w:r></w:del>';
+  const body =
+    p(list(1), r("first")) +
+    p(list(1) + gone, deleted) +
+    p(list(1), r("second")) +
+    p(list(1) + gone, r("joined to")) +
+    p(list(1), r("third"));
+  const numbering = abstract(0, level(0, "decimal", "%1.")) + num(1, 0);
+  const { units, unread } = await read(docx(body, { numbering }));
+  assert.deepEqual(
+    units.filter((u) => u.kind === "body").map((u) => [u.lead, u.text]),
+    [
+      ["1.", "first"],
+      ["2.", "second"],
+      ["", "joined to"],
+      ["3.", "third"],
+    ],
+  );
+  assert.deepEqual(
+    unread.map((u) => [u.code, u.count]),
+    [["list-numbers-unread", 1]],
+  );
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("numbers in a note, a header or a box are not given and are stated by their part, a bullet's never", async () => {
+  const numbering = abstract(0, level(0, "decimal", "%1."), level(1, "bullet", "o")) + num(1, 0);
+  const box = (inner: string): string => `<w:r><w:drawing><w:txbxContent>${inner}</w:txbxContent></w:drawing></w:r>`;
+  const notes = part("footnotes", `<w:footnote w:id="1">${p(list(1), r("n"))}${p(list(1, 1), r("m"))}</w:footnote>`);
+  const { unread } = await read(
+    docx(p(list(1), r("a"), box(p(list(1), r("b")) + p(list(1, 1), r("c")) + p(list(1)))), {
+      numbering,
+      extra: [
+        { name: "word/footnotes.xml", data: notes },
+        { name: "word/header1.xml", data: part("hdr", p(list(1, 1), r("h"))) },
+      ],
+    }),
+  );
+  assert.deepEqual(
+    unread.map((u) => [u.code, u.part, u.count]),
+    [
+      ["list-numbers-unread", "word/document.xml", 1],
+      ["list-numbers-unread", "word/footnotes.xml", 1],
+    ],
+  );
+});
+
+// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+test("a chain of styles or a number as long as a file may write is followed once, whatever number of paragraphs asks", async () => {
+  const LONG = 20_000;
+  const chain = Array.from(
+    { length: LONG },
+    (_, n) => `<w:style w:type="paragraph" w:styleId="s${n}"><w:basedOn w:val="s${n + 1}"/></w:style>`,
+  ).join("");
+  const styles = `${chain}<w:style w:type="paragraph" w:styleId="s${LONG}"><w:pPr>${list(1)}</w:pPr><w:rPr><w:vanish/></w:rPr></w:style>`;
+  const numbering =
+    abstract(
+      0,
+      level(0, "decimal", "%1."),
+      level(1, "decimal", "%1".repeat(30_000)),
+      level(2, `${"0".repeat(60_000)}1`, "%3"),
+    ) + num(1, 0);
+  const each = [p('<w:pStyle w:val="s0"/>', r("a")), p(list(1, 1), r("b")), p(list(1, 2), r("c"))].join("");
+  const doc = await C.openDocument(docx(each.repeat(LONG), { styles, numbering }), "docx");
+  assert.ok(doc.ok);
+  const piece = await doc.units(null);
+  assert.ok(piece.ok);
+  assert.deepEqual(
+    piece.units.slice(0, 4).map((u) => [u.lead, u.hidden]),
+    [
+      ["1.", true],
+      ["", false],
+      ["", false],
+      ["2.", true],
+    ],
+  );
+  assert.deepEqual(
+    piece.unread.map((u) => [u.code, u.count]),
+    [["list-numbers-unread", 2 * LONG]],
+  );
+});
+
+test("a numbering part over its limit is stated, with the paragraphs left without a number", async () => {
+  const numbering = `${abstract(0, level(0, "decimal", "%1."))}${num(1, 0)}<!--${" ".repeat(readBounds.office.structural_part_bytes.standard)}-->`;
+  const { units, unread } = await read(docx(p(list(1), r("a")), { numbering }));
+  assert.equal(units[0]?.lead, "");
+  assert.deepEqual(
+    unread.map((u) => [u.code, u.part, u.detail, u.count]),
+    [
+      ["part-unreadable", "word/numbering.xml", "over-limit", null],
+      ["list-numbers-unread", "word/document.xml", null, 1],
+    ],
+  );
+});
+
 // ---- hidden words ----
 
 // canon:vkfdk1 — What the envelope adds
@@ -219,7 +339,141 @@ test("a hidden note and a hidden box are marked, and a hidden paragraph whose en
   );
 });
 
+// canon:vkfdk1 — What the envelope adds
+test("words hidden among others are in the text, and each paragraph, note or box that holds some is stated at its place", async () => {
+  const secret = [r("The bid is "), r("SECRET 5m", "<w:vanish/>"), r(" today")];
+  const styles = '<w:style w:type="character" w:styleId="Hide"><w:rPr><w:vanish/></w:rPr></w:style>';
+  const box = `<w:r><w:drawing><w:txbxContent>${p("", ...secret)}</w:txbxContent></w:drawing></w:r>`;
+  const body =
+    p("", ...secret) +
+    p("", r("all shown")) +
+    p("", r("by a style", '<w:rStyle w:val="Hide"/>'), r(" and not")) +
+    p("", r("x"), box);
+  const notes = part("footnotes", `<w:footnote w:id="1">${p("", ...secret)}</w:footnote>`);
+  const { units, unread } = await read(docx(body, { styles, extra: [{ name: "word/footnotes.xml", data: notes }] }));
+  assert.equal(units[0]?.text, "The bid is SECRET 5m today");
+  assert.ok(units.every((u) => !u.hidden));
+  assert.deepEqual(
+    unread.map((u) => [u.code, u.part, u.at?.ref]),
+    [
+      ["hidden-words-kept", "word/document.xml", "¶1"],
+      ["hidden-words-kept", "word/document.xml", "¶3"],
+      ["hidden-words-kept", "word/footnotes.xml", "footnote 1"],
+      ["hidden-words-kept", "word/document.xml", "¶5"],
+    ],
+  );
+});
+
+test("a picture, a box or a chart is hidden with its shape, its run, the box around it or a deletion", async () => {
+  const drawing = (inner: string, own = ""): string =>
+    `<w:drawing><wp:inline><wp:docPr id="1" name="d"${own}/>${inner}</wp:inline></w:drawing>`;
+  const told = (words: string, own = ""): string => drawing("", ` descr="${words}"${own}`);
+  const box = (inner: string): string => `<w:txbxContent>${p("", inner)}</w:txbxContent>`;
+  const run = (inner: string, props = ""): string => `<w:r><w:rPr>${props}</w:rPr>${inner}</w:r>`;
+  const hide = "<w:vanish/>";
+  const chartOf = (id: string): string => drawing(`<c:chart xmlns:c="c" r:id="${id}"/>`);
+  const body =
+    p("", run(told("shown") + drawing(box(r("shown box"))))) +
+    p("", run(told("hidden drawing", ' hidden="1"') + drawing(box(r("in a hidden shape")), ' hidden="true"'))) +
+    p("", run(told("hidden run") + drawing(box(r("in a hidden run") + run(told("in its box")))), hide)) +
+    p("", `<w:del w:id="1">${run(told("deleted"))}${run(chartOf("rId2"))}</w:del>`) +
+    p(
+      "",
+      '<w:r><w:pict><v:rect style="left:0;visibility:hidden" alt="older"><v:textbox>' +
+        box(r("older box")) +
+        "</v:textbox></v:rect></w:pict></w:r>",
+    ) +
+    p("", run(chartOf("rId1"), hide), run(chartOf("rId3")));
+  const { units } = await read(
+    docx(body, {
+      links: [1, 2, 3].map((n): [string, string, string] => [`rId${n}`, "chart", `charts/chart${n}.xml`]),
+      extra: [1, 2, 3].map((n) => ({ name: `word/charts/chart${n}.xml`, data: chart })),
+    }),
+  );
+  const [shown, hidden] = [false, true].map((h) =>
+    units
+      .filter((u) => u.kind !== "body" && u.hidden === h)
+      .map((u) => (u.kind === "graphic-text" ? u.place.ref : u.text)),
+  );
+  assert.deepEqual(shown, ["shown box", "shown", "word/charts/chart3.xml"]);
+  assert.deepEqual(hidden, [
+    "in a hidden shape",
+    "in a hidden run",
+    "older box",
+    "hidden drawing",
+    "hidden run",
+    "in its box",
+    "deleted",
+    "older",
+    "word/charts/chart1.xml",
+    "word/charts/chart2.xml",
+  ]);
+});
+
 // ---- pictures, charts and diagrams ----
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("what a file says of a table is a unit named by the table, apart from its cells", async () => {
+  const table = (said: string, words: string): string =>
+    `<w:tbl><w:tblPr>${said}</w:tblPr><w:tr><w:tc>${p("", r(words))}</w:tc></w:tr></w:tbl>`;
+  const said = '<w:tblCaption w:val="Fees"/><w:tblDescription w:val="What each permit costs"/>';
+  const header = part("hdr", table('<w:tblCaption w:val="Seal"/>', "h"));
+  const { units } = await read(
+    docx(table("", "a") + table(said, "b"), { extra: [{ name: "word/header1.xml", data: header }] }),
+  );
+  assert.deepEqual(
+    units.filter((u) => u.kind === "picture-text").map((u) => [u.place.ref, u.text, u.anchor?.ref ?? null]),
+    [
+      ["table 1 (description)", "Seal", null],
+      ["table 2 (description)", "Fees\nWhat each permit costs", "table 2"],
+    ],
+  );
+});
+
+test("equal words of a diagram are each given, and a title kept twice is given once", async () => {
+  const { units } = await read(
+    docx(p("", r("a")), {
+      extra: [{ name: "word/diagrams/data1.xml", data: diagram("Director", "Vacant", "Vacant", "Clerk") }],
+    }),
+  );
+  assert.equal(units.at(-1)?.text, "Director\nVacant\nVacant\nClerk");
+});
+
+// canon:m7p351 — A spreadsheet's date cells are read as dates, with the stored number kept beside
+test("dates among a chart's figures are given as dates, by the form the chart states for all of them or for one", async () => {
+  const points = (code: string, ...of: readonly string[]): string =>
+    `<c:numRef><c:numCache><c:formatCode>${code}</c:formatCode>${of.join("")}</c:numCache></c:numRef>`;
+  const pt = (n: number, value: string, own = ""): string => `<c:pt idx="${n}"${own}><c:v>${value}</c:v></c:pt>`;
+  const of = (more: string): string =>
+    `<c:chartSpace xmlns:c="c">${more}<c:chart><c:ser><c:cat>${points("m/d/yyyy", pt(0, "45292"), pt(1, "45292.5"), pt(2, "x"), pt(3, "7", ' formatCode="0"'))}</c:cat><c:val>${points("0.0%", pt(0, "0.123"))}</c:val></c:ser></c:chart></c:chartSpace>`;
+  const { units } = await read(
+    docx(p("", r("a")), {
+      extra: [
+        { name: "word/charts/chart1.xml", data: of("") },
+        { name: "word/charts/chart2.xml", data: of('<c:date1904 val="1"/>') },
+      ],
+    }),
+  );
+  assert.deepEqual(
+    units.slice(1).map((u) => u.text.split("\n")),
+    [
+      ["2024-01-01\t0.123", "2024-01-01T12:00:00", "x", "7"],
+      ["2028-01-02\t0.123", "2028-01-02T12:00:00", "x", "7"],
+    ],
+  );
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a symbol font's characters written among the words stay there and are counted with those named apart", async () => {
+  const { units, unread } = await read(
+    docx(p("", r("\uf0fe yes \uf0a8 no"), '<w:r><w:sym w:font="Wingdings" w:char="F0FE"/></w:r>')),
+  );
+  assert.equal(units[0]?.text, "\uf0fe yes \uf0a8 no");
+  assert.deepEqual(
+    unread.map((u) => [u.code, u.count]),
+    [["symbols-unread", 3]],
+  );
+});
 
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 test("what a file says of its pictures is a unit of its own kind, once for a picture, and never the paragraph's", async () => {

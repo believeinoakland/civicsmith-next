@@ -54,7 +54,7 @@ Cursors stored under the earlier form are refused (`cursor-differs`), as `FORM` 
 3. **`picture-text` is the envelope's:** no reader of the document sees it, and programs write much of it. *Cost:* it is never classified as the document's words.
 4. **A chart's figures are given with its words, as a table**, from what the chart itself keeps. *Cost:* they repeat a sheet's cells in a workbook.
 5. **`symbols-unread` makes a reading partial.** A form's check boxes carry meaning. *Cost:* such forms never read as whole.
-6. **A chart or diagram is placed by its part**, anchored where the body or slide draws it; the structure does not repeat what of it went unread.
+6. **A chart or diagram is placed by its part**, anchored where the body, slide or sheet draws it; the structure states what of it went unread, as the units do.
 
 ## Canon folds asked for, not folded
 
@@ -62,6 +62,50 @@ Questions 9 to 14: `6zw72x` (web furniture rules, and a page of too many tags re
 
 ## Still open (technical; recommendations)
 
-1. `x48v7a`: ODT and PowerPoint count list numbers too, and these are neither given nor stated in `unread`; only the contract says so. *Recommend* ODT as Word's; a slide is one unit, so its numbers need a place decided first.
+1. `x48v7a`: ODT and PowerPoint count list numbers too, and these are stated and not given (V12 below). *Recommend* ODT as Word's; a slide is one unit, so its numbers need a place decided first.
 2. `63h1kb`: a text past 500,000 paragraphs and cells, or 67 million characters, is still refused though within 100 MB. *Recommend* reading a long body by windows, as sheets are.
 3. The integration report's item 4 (skipping a piece the platform keeps ending) and item 8 (duplicate cases in `spine.test.ts`) are untouched: the task did not name them.
+
+## Fixes
+
+22 December 2026, after `open-verify.md`. All 18 findings were checked in the code and are real: 18 fixed, none rejected.
+
+| Id | | Why, and what was done |
+|---|---|---|
+| V1 | fixed | A chain of styles is followed once and its answer kept (`src/office/nearest.ts`), for lists, levels and hiding. |
+| V2 | fixed | A level text over 256 characters is no number and is stated. A custom form of zeros had the same fault and is held to nine figures. |
+| V3 | fixed | The same for OpenDocument. Nested spans were kept as joined names, so their memory grew with the square of their depth; each stretch is now held once. |
+| V4 | fixed | A stated start holds each time its level begins, and for a level not yet used. |
+| V5 | fixed | Only a title written with and without formatting is given once; equal neighbours are kept. |
+| V6 | fixed | A workbook's chart is anchored at its cell, and so is what of it was not read. The test's `null` was kept where the drawing gives no cell. |
+| V7 | fixed | What is said of a deleted picture is hidden, and so is a deleted chart's text; in ODT both stand at the deletion's mark. |
+| V8 | fixed | A picture, box or chart is hidden with its shape, run, section, paragraph or outer box, in Word (older drawings too), ODT, PowerPoint, ODP, Excel and ODS. |
+| V9 | fixed | `text:hidden-text` and a section with `is-hidden` true are hidden. A condition with no stated outcome is given as shown. |
+| V10 | fixed | A paragraph whose end is deleted takes no number; one that still shows words is counted as not given. |
+| V11 | fixed | New code `hidden-words-kept`, at each paragraph, note or box that hides some of its words. |
+| V12 | fixed | `list-numbers-unread` is stated for ODT, ODP, PowerPoint, and Word's notes, headers, comments and boxes; a bullet is none. |
+| V13 | fixed | Private-use characters in the text of any office file are counted as `symbols-unread`, and stay in the text so that no quotation changes. |
+| V14 | fixed | Every format's structure states what of a chart was not read, ODS's too. List numbers and hidden words are stated with the units alone, and the contract says so. |
+| V15 | fixed | Figures whose stated form is a date's are given as dates, in either date system. |
+| V16 | fixed | A value without a paragraph is given; repeated and covered cells and repeated rows are followed, and an endless repeat is refused with the chart. |
+| V17 | fixed | A table's caption and description are one `picture-text` unit, `table 2 (description)`, in Word; the same of an ODT table's title and description. |
+| V18 | fixed | Tests for each, and for all of the above. |
+
+**Contract changes**, all in `found/formats`; the one contract that uses this package is `found/reading`'s:
+
+| Item | Change | Reason |
+|---|---|---|
+| `UnreadCode` | `hidden-words-kept` added; wording of `list-numbers-unread` and `symbols-unread` | V11; V10, V12, V13 |
+| `UnitKind` `picture-text` | covers a table | V17 |
+| `Unit.hidden`, `Unit.lead`, `openDocument`, `DocumentStructure` | wording | V7, V8, V10, V12, V14 |
+
+`found/reading` maps the new code to no loss, as it does `furniture-kept`: every word was read.
+
+**Tests.** 22 added in `found/formats`, one widened in `found/reading`. Four expectations changed on purpose: the DOCX and ODS structures state charts and objects not read (V14), an ODT list item's number is stated (V12), and `hidden-words-kept` joins the codes that lose no text. Final run: `found/formats` 387, `found/reading` 131, all passed; type check of both, `substrate/analysis` and `fleet/sheet-worker`, and Biome, clean. In a 128 MB heap, 300,000 paragraphs each in a style of its own (Word, ODT), 330,000 run-styled Word paragraphs and 400,000 ODT paragraphs with a span are still read.
+
+**Consequences and limits**
+
+- `list-numbers-unread` makes a reading partial, so every ODT and deck with a numbered list now reads as partial until its numbers are given.
+- A deck's numbering that comes only from its master or layout is not looked up, so it is not stated.
+- LibreOffice, from memory, may keep the words of a hidden conditional text in an attribute alone (`text:string-value`). They are not read; no file was at hand to check it.
+- That a paragraph with a deleted end yields its number to the next, and that a stated start applies at every restart, are from knowledge of Word and ECMA-376, not checked against a file Word made.

@@ -28,12 +28,12 @@ import { outsideLink } from "../office/links.ts";
 import { bytesInFile, hasPart, partNames, scanPart } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
 import type { Attributes, PartReader } from "../office/scan.ts";
-import type { OfficeFile, OfficeOpened } from "../reader.ts";
+import type { OfficeFile, OfficeOpened, SectionRead } from "../reader.ts";
 import { type Element, isVisible, PartPlaces, unread } from "../units.ts";
 import { attr, qattr } from "../xml.ts";
 import type { SheetNote } from "./beside.ts";
 import { type Block, cellPlace, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
-import { Hand, kept, type RowsWalked, rowSections, scanSide, Taken } from "./held.ts";
+import { Hand, kept, type RowsWalked, rowSections, scanSide, symbolsOf, Taken } from "./held.ts";
 import { placeOfAddress, SheetNames } from "./names.ts";
 import { noteOfEnvelope, sheetFacts } from "./structure.ts";
 
@@ -106,6 +106,8 @@ type Beside = {
   readonly kind: "cell-note" | "text-box" | "picture-text";
   readonly sheet: Sheet;
   readonly words: SheetNote;
+  /** Whether the file hides the drawing it is of. */
+  readonly hidden: boolean;
 };
 
 /** What a walk of the content told; `links` is each address with the cell it is made from. */
@@ -117,13 +119,23 @@ type Content = {
   /** What it names to be fetched or run. */
   readonly acts: Acts;
   /** The sheet and the cell each embedded object is drawn at, by its member's name. */
-  readonly objects: ReadonlyMap<string, { readonly sheet: Sheet; readonly at: Extent | null }>;
+  readonly objects: ReadonlyMap<
+    string,
+    { readonly sheet: Sheet; readonly at: Extent | null; readonly hidden: boolean }
+  >;
   readonly unread: readonly Unread[];
 };
 
 type Cell = Parameters<typeof cellOf>[0] & { readonly copies: number; readonly paragraphs: string[] };
 /** Words being gathered, and the shape element they stand in. */
-type Open = { local: string; depth: number; author: string | null; date: string | null; readonly lines: string[] };
+type Open = {
+  local: string;
+  depth: number;
+  author: string | null;
+  date: string | null;
+  readonly lines: string[];
+  readonly hidden: boolean;
+};
 
 /** Walks the content part, giving each sheet's blocks to `take` as each is whole. */
 // canon:66ax1y — What an OpenDocument reader does not open, stated
@@ -142,7 +154,7 @@ async function walkContent(
   const links: { url: string; from: Extent | null }[] = [];
   const named: { name: string; address: string }[] = [];
   const acts = new Acts(part, taken);
-  const objects = new Map<string, { sheet: Sheet; at: Extent | null }>();
+  const objects = new Map<string, { sheet: Sheet; at: Extent | null; hidden: boolean }>();
   const notes: Unread[] = [];
   let spreadsheet = false;
   let malformed = false;
@@ -174,14 +186,22 @@ async function walkContent(
     if (cell === null && note === null && shape === null && paragraphs.length === 0) hand.empty();
   };
 
-  const opened = (local: string): Open => ({ local, depth: 1, author: null, date: null, lines: [] });
+  const opened = (local: string, hidden = false): Open => ({
+    local,
+    depth: 1,
+    author: null,
+    date: null,
+    lines: [],
+    hidden,
+  });
   const here = (on: Sheet): SheetNote["at"] =>
     cell === null || rowAt > GRID_ROWS || cell.column > GRID_COLUMNS ? null : cellPlace(on.name, rowAt, cell.column);
   const words = (kind: Beside["kind"], { author, date, lines }: Pick<Open, "author" | "date" | "lines">): void => {
     const text = kept(lines.join("\n"));
     if (sheet === null || !/\S/.test(text)) return;
     taken.keep(text, author, date);
-    beside.push({ kind, sheet, words: { at: here(sheet), author, date, text } });
+    const hidden = kind !== "cell-note" && shape?.hidden === true;
+    beside.push({ kind, sheet, words: { at: here(sheet), author, date, text }, hidden });
   };
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   const says = (text: string | null): void => {
@@ -377,11 +397,12 @@ async function walkContent(
           const drawn = memberOf(attr(all, "href") ?? "").replace(/\/+$/, "");
           if (sheet === null || drawn === "" || objects.has(drawn)) return;
           taken.keep(drawn);
-          objects.set(drawn, { sheet, at: here(sheet) });
+          objects.set(drawn, { sheet, at: here(sheet), hidden: shape?.hidden === true });
           return;
         }
         default:
-          if (name.startsWith("draw:") && !empty && sheet !== null && shape === null) shape = opened(local);
+          if (name.startsWith("draw:") && !empty && sheet !== null && shape === null)
+            shape = opened(local, attr(all, "display") === "none");
       }
     },
     close(local) {
@@ -550,12 +571,37 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
     return known;
   };
 
+  /** The words of the charts drawn on its sheets, and what of them and of its other objects was not read. */
+  const chartsOf = async (drawings: Content["objects"]): Promise<SectionRead | DocumentRefusal> => {
+    const elements: Element[] = [];
+    const notes: Unread[] = [];
+    for (const [name, part] of objectsOf(file, drawings.keys()).parts) {
+      const drawn = drawings.get(name);
+      const lost: Unread[] = [];
+      const read = await readObject(file, manifest, name, part, lost);
+      if (!read.ok) return read;
+      const at = drawn?.at ?? null;
+      for (const u of lost) notes.push({ ...u, at });
+      if (read.text !== null)
+        elements.push({
+          kind: "graphic-text",
+          place: new PartPlaces().place(part, null),
+          text: read.text,
+          hidden: drawn !== undefined && (drawn.sheet.hidden || drawn.hidden),
+          anchor: at,
+        });
+    }
+    return { ok: true, elements, unread: notes };
+  };
+
   // canon:2j973e — A container's extents have three states, and are never zero
   // canon:7fk8vj — A sheet is bounded by what the format can hold, never by the range the capture uses
   const structure = async (): Promise<DocumentStructure | DocumentRefusal> => {
     const content = await walkContent(file, new Taken(markup), () => {});
     if ("ok" in content) return content;
-    const missing: Unread[] = [...content.unread, ...manifest.unread, ...meta.unread];
+    const charts = await chartsOf(content.objects);
+    if (!charts.ok) return charts;
+    const missing: Unread[] = [...content.unread, ...charts.unread, ...manifest.unread, ...meta.unread];
     const names = new SheetNames(content.sheets.map((s) => s.name));
     const facts = new Map<string, SheetFacts>(
       content.sheets.map((s) => [s.name, { formatRows: null, formatColumns: null, usedRange: usedRange(s.rows.used) }]),
@@ -632,7 +678,7 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
           const content = await besideRows();
           if ("ok" in content) return content;
           const places = new PartPlaces();
-          for (const { kind, sheet, words } of content.beside)
+          for (const { kind, sheet, words, hidden } of content.beside)
             elements.push({
               kind,
               place: places.place(
@@ -642,11 +688,12 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
                   : `${sheet.name} ${kind === "text-box" ? "text box" : "picture"}`,
               ),
               text: words.text,
-              hidden: sheet.hidden,
+              hidden: sheet.hidden || hidden,
               anchor: words.at,
             });
           const headers = await readHeaders(file, notes);
           if ("ok" in headers) return headers;
+          notes.push(...symbolsOf(file.mainPart, elements), ...symbolsOf(STYLES_PART, headers.elements));
           elements.push(...headers.elements);
           return { ok: true, elements, unread: notes };
         },
@@ -656,25 +703,7 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
         async read() {
           const content = await besideRows();
           if ("ok" in content) return content;
-          const elements: Element[] = [];
-          const notes: Unread[] = [];
-          for (const [name, part] of objectsOf(file, content.objects.keys()).parts) {
-            const drawn = content.objects.get(name);
-            const lost: Unread[] = [];
-            const read = await readObject(file, manifest, name, part, lost);
-            if (!read.ok) return read;
-            const at = drawn?.at ?? null;
-            for (const u of lost) notes.push({ ...u, at });
-            if (read.text !== null)
-              elements.push({
-                kind: "graphic-text",
-                place: new PartPlaces().place(part, null),
-                text: read.text,
-                hidden: drawn?.sheet.hidden ?? false,
-                anchor: at,
-              });
-          }
-          return { ok: true, elements, unread: notes };
+          return chartsOf(content.objects);
         },
       },
     ],

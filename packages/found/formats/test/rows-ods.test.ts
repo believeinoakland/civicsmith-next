@@ -292,6 +292,7 @@ test("a workbook's package is read as any OpenDocument's: charts, pictures, file
   // A workbook without the part that holds its properties says so.
   assert.deepEqual(structure.unread, [
     unreadOf("part-not-opened", { part: "content.xml", count: 1 }),
+    unreadOf("part-not-opened", { part: "Object 2" }),
     unreadOf("properties-unread", { part: "meta.xml", detail: "part-absent" }),
   ]);
   const manifest =
@@ -302,6 +303,29 @@ test("a workbook's package is read as any OpenDocument's: charts, pictures, file
     part: "content.xml",
     detail: "member-encrypted",
   });
+});
+
+// canon:vkfdk1 — What the envelope adds
+test("a drawing the file hides on a sheet that is shown is hidden, with what is said of it and its chart", async () => {
+  const frame = (inner: string, own = ""): string => `<draw:frame xmlns:draw="${DRAW}"${own}>${inner}</draw:frame>`;
+  const of = (own: string, n: number): string =>
+    frame(`<draw:object xlink:href="./Object ${n}"/><svg:title>${n}</svg:title>`, own) +
+    frame(`<draw:text-box><text:p>box ${n}</text:p></draw:text-box>`, own);
+  const svg = ' xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"';
+  const shapes = `<table:shapes>${of(' draw:display="none"', 1)}${of("", 2)}</table:shapes>`;
+  const extra = [1, 2].map((n) => ({ name: `Object ${n}/content.xml`, data: chartOf(`chart ${n}`, []) }));
+  const { units } = await whole(ods(table("S", shapes, svg), { extra }), "ods");
+  assert.deepEqual(
+    units.map((u) => [u.text, u.hidden]),
+    [
+      ["1", true],
+      ["box 1", true],
+      ["2", false],
+      ["box 2", false],
+      ["chart 1", true],
+      ["chart 2", false],
+    ],
+  );
 });
 
 test("elements are told by their namespace, whatever prefix the file writes, and another namespace's are passed over", async () => {

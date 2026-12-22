@@ -161,8 +161,11 @@ export class Masters extends Walk {
     return piece;
   }
 
-  protected override described(text: string): void {
-    if (this.own !== null) this.piece("picture-text", "picture", null).lines.push(text);
+  protected override described(text: string, table: boolean): void {
+    if (this.own === null) return;
+    const piece = this.piece("picture-text", table ? "table" : "picture", null);
+    piece.lines.push(text);
+    piece.cover = this.cover();
   }
 
   /** The page's own text begins, in the element `slot`. */

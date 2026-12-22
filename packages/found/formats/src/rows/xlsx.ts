@@ -9,7 +9,7 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentLink, DocumentRefusal, DocumentStructure, EnvelopeRead, Unread } from "../../contract.ts";
 import { cellName, corner, GRID_COLUMNS, GRID_ROWS, range } from "../address.ts";
 import { activeParts } from "../office/active.ts";
-import { graphicParts, readGraphic } from "../office/graphics.ts";
+import { draws, graphicParts, readGraphic } from "../office/graphics.ts";
 import { embeddedLinks, outsideLink } from "../office/links.ts";
 import {
   bytesInFile,
@@ -23,7 +23,7 @@ import {
   scanPart,
 } from "../office/parts.ts";
 import { readProperties, titleOf } from "../office/properties.ts";
-import type { OfficeFile, OfficeOpened, Section } from "../reader.ts";
+import type { OfficeFile, OfficeOpened, Section, SectionRead } from "../reader.ts";
 import { IMAGE_TYPES } from "../registry.ts";
 import { type Element, PartPlaces, refused, rowsPlace, unread } from "../units.ts";
 import {
@@ -37,9 +37,9 @@ import {
   type XlsxSupport,
 } from "../xlsx.ts";
 import { type Attr, attr } from "../xml.ts";
-import { headerText, notesReader, type SheetNote, shapesReader } from "./beside.ts";
+import { type DrawnAt, headerText, notesReader, type SheetNote, shapesReader } from "./beside.ts";
 import { type Block, cellPlace, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
-import { Hand, kept, lostPart, refusesPart, rowSections, StringTable, scanSide, Taken } from "./held.ts";
+import { Hand, kept, lostPart, refusesPart, rowSections, StringTable, scanSide, symbolsOf, Taken } from "./held.ts";
 import { lenient } from "./lenient.ts";
 import { placeOfReference, SheetNames } from "./names.ts";
 import { noteOfEnvelope, sheetFacts } from "./structure.ts";
@@ -283,6 +283,7 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
     comments: part === null ? [] : related(part, /\/comments$/),
     drawings: part === null ? [] : related(part, /\/drawing$/),
   }));
+  const graphics = graphicParts(file, relationships);
   const opening: Unread[] = [...scan.unread, ...linksUnread(relationships)];
   for (const part of notOpened(file, relationships)) opening.push(unread("part-not-opened", { part }));
 
@@ -377,8 +378,8 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
               kind,
               place: places.place(part, `${sheet.name} ${kind === "text-box" ? "text box" : "picture"}`),
               text,
-              hidden,
-              anchor: at === null ? null : cellPlace(sheet.name, at.row, at.column),
+              hidden: hidden || at.hidden,
+              anchor: cellAt(sheet, at),
             });
           });
           const from = elements.length;
@@ -393,28 +394,70 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
         }
         for (const { kind, text } of headers.get(sheet) ?? [])
           elements.push({ kind, place: places.place(sheet.part ?? sheet.name, `${sheet.name} ${kind}`), text, hidden });
+        notes.push(...symbolsOf(sheet.part, elements));
         return { ok: true, elements, unread: notes };
       },
     };
   };
 
-  // The sheet a chart or a diagram is drawn on is the one whose drawing leads to it.
-  const graphicOf = (part: string): Section => ({
-    bytes: bytesInFile(file, part),
-    async read() {
-      const leads = (from: string): boolean =>
-        (relationships.of.get(from) ?? []).some(
-          (r) => !r.external && sameName(resolveTarget(from, r.target)) === sameName(part),
+  type Drawn = { readonly sheet: XlsxSheet; readonly at: DrawnAt };
+  // Where each chart and diagram is first drawn, by its part's name, told by the drawings of all the sheets together.
+  let drawings: ReadonlyMap<string, Drawn> | null = null;
+  const drawnAt = async (): Promise<ReadonlyMap<string, Drawn> | DocumentRefusal> => {
+    if (drawings !== null) return drawings;
+    const found = new Map<string, Drawn>();
+    // What a part draws, at a place told by the id of the relationship that leads there, or at none.
+    const leads = (from: string, sheet: XlsxSheet, at: (id: string) => DrawnAt): void => {
+      for (const r of relationships.of.get(from) ?? []) {
+        if (!draws(r)) continue;
+        const target = sameName(resolveTarget(from, r.target));
+        if (found.has(target)) continue;
+        const drawn = { sheet, at: at(r.id ?? "") };
+        found.set(target, drawn);
+        // The shapes a chart carries are where it is.
+        const own = names.get(target);
+        if (own !== undefined) leads(own, sheet, () => drawn.at);
+      }
+    };
+    const names = new Map(graphics.map((part) => [sameName(part), part]));
+    for (const [i, sheet] of sheets.entries())
+      for (const part of beside[i]?.drawings ?? []) {
+        const uses = new Map<string, DrawnAt>();
+        const taken = new Taken();
+        const reader = shapesReader(
+          taken,
+          () => {},
+          (id, at) => {
+            if (uses.has(id)) return;
+            taken.keep(id);
+            uses.set(kept(id), at);
+          },
         );
-      const on = sheets.find((_, i) => beside[i]?.drawings.some(leads));
-      const unread: Unread[] = [];
-      const read = await readGraphic(file, part, unread);
-      if (!read.ok) return read;
-      const hidden = on !== undefined && on.state !== "visible";
-      const place = new PartPlaces().place(part, null);
-      return { ok: true, elements: [{ kind: "graphic-text", place, text: read.text, hidden }], unread };
-    },
-  });
+        // What of the drawing is not read is stated with its sheet.
+        const read = await scanSide(file, part, reader, [], taken);
+        if (typeof read !== "boolean") return read;
+        leads(part, sheet, (id) => uses.get(id) ?? { corner: null, hidden: false });
+      }
+    drawings = found;
+    return found;
+  };
+  const readDrawing = async (part: string): Promise<SectionRead | DocumentRefusal> => {
+    const all = await drawnAt();
+    if ("ok" in all) return all;
+    const on = all.get(sameName(part));
+    const lost: Unread[] = [];
+    const read = await readGraphic(file, part, lost);
+    if (!read.ok) return read;
+    const anchor = on === undefined ? null : cellAt(on.sheet, on.at);
+    const hidden = on !== undefined && (on.at.hidden || on.sheet.state !== "visible");
+    const place = new PartPlaces().place(part, null);
+    return {
+      ok: true,
+      elements: [{ kind: "graphic-text", place, text: read.text, hidden, anchor }],
+      unread: lost.map((u) => ({ ...u, at: anchor })),
+    };
+  };
+  const graphicOf = (part: string): Section => ({ bytes: bytesInFile(file, part), read: () => readDrawing(part) });
 
   // ---- what it holds beside its text ----
   // canon:2j973e — A container's extents have three states, and are never zero
@@ -460,6 +503,11 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
         for (const [n, note] of found.comments.entries()) envelope.push(noteOfEnvelope(note, sheet.name, part, n));
       }
     }
+    for (const part of graphics) {
+      const read = await readDrawing(part);
+      if (!read.ok) return read;
+      missing.push(...read.unread);
+    }
     // A table or a name may stand on a later sheet than the link to it, so the links are resolved last.
     for (const { sheet, link } of made) {
       const relationship = (relationships.of.get(sheet.part ?? "") ?? []).find(
@@ -500,11 +548,15 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
   return {
     ok: true,
     title: titleOf(properties.properties?.title ?? null),
-    sections: [...sheets.flatMap(rowsOf), ...sheets.map(besideOf), ...graphicParts(file, relationships).map(graphicOf)],
+    sections: [...sheets.flatMap(rowsOf), ...sheets.map(besideOf), ...graphics.map(graphicOf)],
     unread: opening,
     structure,
   };
 }
+
+/** The cell something is drawn at, or null for none. */
+const cellAt = (sheet: XlsxSheet, { corner }: DrawnAt): Extent | null =>
+  corner === null ? null : cellPlace(sheet.name, corner.row, corner.column);
 
 /** What a part takes in the file, and the most characters its markup may hold, which is its bytes unpacked. */
 const sizesOf = (file: OfficeFile, part: string) => ({

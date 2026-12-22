@@ -55,7 +55,7 @@ test("every paragraph of the body is a unit at its own number, tables included, 
     ].map(([n, text]) => [para(n as number), text]),
   );
   assert.deepEqual([piece.totals?.paragraphs, structure.facts.paragraphs, structure.facts.tables], [9, 9, 1]);
-  assert.deepEqual(piece.unread, []);
+  assert.deepEqual(piece.unread, [unread("list-numbers-unread", { count: 1 })]);
   const empty = await read("");
   assert.deepEqual([empty.piece.units, empty.structure.facts.paragraphs, empty.structure.tables], [[], 0, []]);
 });

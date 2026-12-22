@@ -3,8 +3,8 @@
 
 import type { DocParaExtent } from "@civicsmith/found-passages";
 import { Envelope, type Kind, opensOdf } from "../odf/document.ts";
-import { HidingStyles, type Rests } from "../odf/hidden.ts";
-import type { Piece } from "../odf/walk.ts";
+import { Hiding } from "../odf/hidden.ts";
+import type { Cover, Piece } from "../odf/walk.ts";
 import type { OfficeReader } from "../reader.ts";
 import { type Element, paraPlace, tablePlace } from "../units.ts";
 import { TextBody } from "./body.ts";
@@ -34,27 +34,43 @@ const text: Kind<TextBody> = {
     // the order they stand, and the others after them.
     const first = body.pieces.filter((p) => !body.later.has(p) && !body.pictureTexts.has(p));
     for (const piece of [...first, ...deletions, ...body.later, ...remarks]) places.give(piece, nameOf(piece));
-    for (const piece of body.pictureTexts) places.give(piece, `${nameOf(piece)} (picture)`);
+    for (const [piece, table] of body.pictureTexts) {
+      // One in a deletion is where that is marked.
+      piece.para ??= piece.cover?.piece?.para ?? null;
+      places.give(piece, table === null ? `${nameOf(piece)} (picture)` : `${tablePlace(table).ref} (description)`);
+    }
     const running = masters?.pieces ?? [];
     for (const piece of running) places.give(piece, piece.name);
 
     const pieces: readonly Piece[] = [...body.pieces, ...remarks, ...deletions, ...running];
-    const styles = [body.styles, ...(masters === null ? [] : [masters.styles])];
+    const hiding = new Hiding([body.styles, ...(masters === null ? [] : [masters.styles])]);
+    // What is drawn is hidden with the words it stands among and with the box around it, which is asked before it.
+    const unseen = new Map<Piece, boolean>();
+    const covered = ({ gone, standing, stretch, piece }: Cover): boolean =>
+      gone ||
+      standing?.hidden === true ||
+      (stretch !== null && hiding.hides(stretch)) ||
+      (piece !== null && unseen.get(piece) === true);
+    for (const piece of pieces) unseen.set(piece, piece.cover !== null && covered(piece.cover));
+    const parted: Element["place"][] = [];
     const of = (kind: Element["kind"]): readonly Element[] =>
       pieces
         .filter((p) => p.kind === kind)
-        .flatMap((p) => places.element(p, { anchor: at(p.para), hidden: HidingStyles.hides(p.rests, styles) }));
-    // Most paragraphs rest on few styles, so what each hides is asked once.
-    const asked = new Map<Rests, boolean>();
-    const hides = (rests: Rests | undefined): boolean => {
-      if (rests === undefined) return false;
-      let hidden = asked.get(rests);
-      if (hidden === undefined) {
-        hidden = HidingStyles.hides(rests, styles);
-        asked.set(rests, hidden);
-      }
-      return hidden;
-    };
+        .flatMap((p) => {
+          const table = body.pictureTexts.get(p) ?? null;
+          const words = hiding.of(p.rests);
+          const hidden = words === "all" || unseen.get(p) === true;
+          const given = places.element(p, { anchor: table === null ? at(p.para) : tablePlace(table), hidden });
+          if (words === "part" && !hidden) for (const { place } of given) parted.push(place);
+          return given;
+        });
+    const some: number[] = [];
+    const elements = body.elements.map((element, k) => {
+      const rests = body.rests[k];
+      const words = rests === undefined ? "none" : hiding.of(rests);
+      if (words === "part") some.push(element.para);
+      return words === "all" ? { ...element, hidden: true } : element;
+    });
 
     const envelope = new Envelope(body.part);
     envelope.reviews(
@@ -63,7 +79,8 @@ const text: Kind<TextBody> = {
     );
 
     return {
-      body: body.elements.map((element, k) => (hides(body.rests[k]) ? { ...element, hidden: true } : element)),
+      body: elements,
+      kept: { body: some, beside: parted },
       beside: [
         ...of("footnote"),
         ...of("endnote"),
@@ -84,7 +101,7 @@ const text: Kind<TextBody> = {
       },
       tables: body.tablesRead,
       envelope: envelope.items,
-      hides: () => false,
+      hides: (_, cover) => cover !== null && covered(cover),
       named(fragment) {
         const bookmark = body.bookmarks.get(fragment);
         if (bookmark !== undefined) return paraPlace(bookmark);

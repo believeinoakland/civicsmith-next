@@ -5,10 +5,11 @@
 import type { PartName } from "@civicsmith/found-formats-container";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
+import { Nearest } from "../office/nearest.ts";
 import { Gathered, scanSidePart } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
 import type { OfficeFile } from "../reader.ts";
-import { unread } from "../units.ts";
+import { type HiddenWords, unread } from "../units.ts";
 import { owned } from "./kept.ts";
 import type { ListPlace, Shows } from "./story.ts";
 
@@ -27,6 +28,13 @@ type Style = {
   vanish: boolean | null;
 };
 const blank = (): Style => ({ name: null, basedOn: null, outline: null, list: null, level: null, vanish: null });
+
+/** What each style of a kind states of one thing. */
+const nearest = <T>(styles: ReadonlyMap<string, Style>, stated: (style: Style) => T | null): Nearest<T> =>
+  new Nearest((id) => {
+    const style = styles.get(id);
+    return style === undefined ? undefined : { value: stated(style), basedOn: style.basedOn };
+  });
 
 /** A toggle of formatting as an element states it: on, unless it says otherwise. */
 export const isOn = (attrs: Attributes): boolean => !/^(?:0|false|off)$/.test(attrs.get("val") ?? "");
@@ -48,7 +56,10 @@ function headingNamed(name: string): Heading | undefined {
 export class Styles {
   private readonly byId = new Map<string, Style>();
   private readonly ofRuns = new Map<string, Style>();
-  private readonly hiding = new Map<string, boolean>();
+  private readonly lists = nearest(this.byId, (s) => s.list);
+  private readonly levels = nearest(this.byId, (s) => s.level);
+  private readonly vanishing = nearest(this.byId, (s) => s.vanish);
+  private readonly vanishingRuns = nearest(this.ofRuns, (s) => s.vanish);
   private readonly known = new Map<string, Heading | null>();
   private usual: string | null = null;
 
@@ -67,42 +78,30 @@ export class Styles {
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   listOf(style: string | null, own: ListPlace | null): ListIn | null {
     const at = style ?? this.usual;
-    const by = own?.list === undefined || own.list === null ? this.nearest(this.byId, at, "list") : null;
+    const by = own?.list === undefined || own.list === null ? this.lists.of(at) : null;
     const list = own?.list ?? by?.value ?? null;
     if (list === null) return null;
-    return { list, level: own?.level ?? this.nearest(this.byId, at, "level")?.value ?? null, by: by?.id ?? null };
+    return { list, level: own?.level ?? this.levels.of(at)?.value ?? null, by: by?.id ?? null };
   }
 
-  /** Whether a text is all hidden. Hiding is a toggle: a run's style turns about what its paragraph's says. */
+  /** How much of a text is hidden. */
   // canon:vkfdk1 — What the envelope adds
-  hides({ sure, by }: Shows): boolean {
-    if (sure) return false;
+  hidden({ shown, hid, by }: Shows): HiddenWords {
+    let some = hid;
+    let shows = shown;
     for (const styles of by) {
-      let hidden = this.hiding.get(styles);
-      if (hidden === undefined) {
-        const [paragraph = "", run = ""] = styles.split("\u0000");
-        const ofParagraph = this.nearest(this.byId, paragraph || this.usual, "vanish")?.value ?? false;
-        hidden = ofParagraph !== (this.nearest(this.ofRuns, run || null, "vanish")?.value ?? false);
-        this.hiding.set(styles, hidden);
-      }
-      if (!hidden) return false;
+      if (some && shows) break;
+      if (this.hides(styles)) some = true;
+      else shows = true;
     }
-    return true;
+    return shows ? (some ? "part" : "none") : "all";
   }
 
-  /** What a style states of itself, or the nearest of those it is based on that states it. */
-  private nearest<K extends "list" | "level" | "vanish">(
-    styles: ReadonlyMap<string, Style>,
-    id: string | null,
-    field: K,
-  ): { readonly id: string; readonly value: NonNullable<Style[K]> } | null {
-    const passed = new Set<string>();
-    for (let at = id; at !== null && !passed.has(at); at = styles.get(at)?.basedOn ?? null) {
-      const value = styles.get(at)?.[field];
-      if (value !== undefined && value !== null) return { id: at, value };
-      passed.add(at);
-    }
-    return null;
+  // Hiding is a toggle: a run's style turns about what its paragraph's says.
+  private hides(styles: string): boolean {
+    const [paragraph = "", run = ""] = styles.split("\u0000");
+    const ofParagraph = this.vanishing.of(paragraph || this.usual)?.value ?? false;
+    return ofParagraph !== (this.vanishingRuns.of(run || null)?.value ?? false);
   }
 
   /** What a paragraph of this style and outline level of its own is; null for no heading. */

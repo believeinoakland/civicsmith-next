@@ -20,7 +20,18 @@ import { outsideLink } from "../office/links.ts";
 import { bytesInFile, Gathered, hasPart, textOver } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
 import type { OfficeFile, OfficeReader, Section } from "../reader.ts";
-import { type Element, isVisible, type ParagraphElement, PartPlaces, paraPlace, unread, unreadOf } from "../units.ts";
+import {
+  type Element,
+  hiddenKept,
+  isVisible,
+  numbersUnread,
+  type ParagraphElement,
+  PartPlaces,
+  paraPlace,
+  symbolsUnread,
+  unread,
+  unreadOf,
+} from "../units.ts";
 import type { Changes } from "./changes.ts";
 import { readObject } from "./chart.ts";
 import { type MasterPiece, Masters } from "./master.ts";
@@ -41,14 +52,25 @@ import {
   walkPart,
   walkSidePart,
 } from "./package.ts";
-import { Acts, leadsOut, type Made, type Missed, memberOf, type Piece, type Signed, type Walk } from "./walk.ts";
+import {
+  Acts,
+  type Cover,
+  type Drawn,
+  leadsOut,
+  type Made,
+  type Missed,
+  memberOf,
+  type Piece,
+  type Signed,
+  type Walk,
+} from "./walk.ts";
 
 /** A walk of `content.xml`, as both formats' readers give one. */
 export interface Body extends Walk {
   readonly found: boolean;
   readonly links: readonly Made[];
   readonly missed: readonly Missed[];
-  readonly objects: ReadonlyMap<string, () => Extent | null>;
+  readonly objects: ReadonlyMap<string, Drawn>;
 }
 
 /** The place each piece outside the body is cited by, given in the order they are named. */
@@ -90,8 +112,10 @@ export type BodyRead = {
   readonly paragraphs?: number;
   readonly facts: Pick<DocumentFacts, "container" | "paragraphs" | "slides" | "shapes" | "tables">;
   readonly tables: readonly TableRead[] | null;
-  /** Whether what stands at this place is not shown. */
-  hides(at: Extent | null): boolean;
+  /** The paragraphs of the body that hide some of their words, by their numbers, and the pieces beside it that do. */
+  readonly kept: { readonly body: readonly number[]; readonly beside: readonly Element["place"][] };
+  /** Whether an object drawn at this place, under this cover, is not shown. */
+  hides(at: Extent | null, cover: Cover | null): boolean;
   readonly envelope: readonly EnvelopeRead[];
   /** The place a name within the document stands for, `null` for one of a kind no place is known for, `undefined` where
    * the document holds nothing of the name. */
@@ -114,11 +138,13 @@ type Loaded = {
   /** The words of the charts drawn in it. */
   readonly charts: readonly Element[];
   /** The place each object is drawn at, by its member's name. */
-  readonly drawn: ReadonlyMap<string, () => Extent | null>;
+  readonly drawn: ReadonlyMap<string, Drawn>;
   /** Why the master pages were not read, or null. */
   readonly lost: Unread | null;
   /** What of the body, and of the master pages, was not read. */
   readonly unread: readonly [readonly Unread[], readonly Unread[]];
+  /** What is said of their text besides: the numbers not given, and the hidden words given with the rest. */
+  readonly said: readonly [readonly Unread[], readonly Unread[]];
 };
 
 /** The reader of an OpenDocument format. */
@@ -157,16 +183,16 @@ export const opensOdf =
       ok: true,
       title: titleOf(meta.properties?.title ?? null),
       sections: [
-        section(file.mainPart, ({ read, unread: [body] }) => ({
+        section(file.mainPart, ({ read, unread: [body], said: [bodySaid] }) => ({
           ok: true,
           elements: read.body,
-          unread: body,
+          unread: [...body, ...bodySaid],
           ...(read.paragraphs === undefined ? {} : { paragraphs: read.paragraphs }),
         })),
-        section(STYLES_PART, ({ read, charts, unread: [, masters] }) => ({
+        section(STYLES_PART, ({ read, charts, unread: [, masters], said: [, mastersSaid] }) => ({
           ok: true,
           elements: [...read.beside, ...charts],
-          unread: masters,
+          unread: [...masters, ...mastersSaid],
         })),
       ],
       unread: [],
@@ -178,7 +204,7 @@ export const opensOdf =
         const fonts = new Set([...body.acts.fonts, ...(masters?.acts.fonts ?? [])]);
         const embedded = await embeddedOf(file, manifest, fonts, (part) => {
           const object = objects.of(part.startsWith("ObjectReplacements/") ? part.slice(19) : part);
-          return object === null ? null : (drawn.get(object)?.() ?? null);
+          return object === null ? null : (drawn.get(object)?.at() ?? null);
         });
         if (!embedded.ok) return embedded;
         const pictures = await picturesOf(file);
@@ -233,14 +259,14 @@ export const opensOdf =
 
 // The place each object is first drawn at, by its member's name, however each drawing spells it. An address that leads
 // out of the package names no member.
-function placesOf(body: Body, masters: Masters | null, places: Places): ReadonlyMap<string, () => Extent | null> {
-  const drawn = new Map<string, () => Extent | null>();
-  const draws = (href: string, at: () => Extent | null): void => {
+function placesOf(body: Body, masters: Masters | null, places: Places): ReadonlyMap<string, Drawn> {
+  const drawn = new Map<string, Drawn>();
+  const draws = (href: string, at: Drawn): void => {
     const name = memberOf(href).replace(/\/+$/, "");
     if (!leadsOut(href) && !drawn.has(name)) drawn.set(name, at);
   };
   for (const [href, at] of body.objects) draws(href, at);
-  for (const [href, piece] of masters?.objects ?? []) draws(href, () => places.at(piece));
+  for (const [href, piece] of masters?.objects ?? []) draws(href, { at: () => places.at(piece), cover: null });
   return drawn;
 }
 
@@ -277,12 +303,14 @@ async function load<B extends Body>(
   const read = kind.read(body, masters, places);
   for (const missed of masters?.missed ?? [])
     besides.push(unread(missed.code, { part: STYLES_PART, at: places.at(missed.in) }));
+  if (masters !== null) besides.push(...symbolsUnread(STYLES_PART, masters.symbols));
   const drawn = placesOf(body, masters, places);
   const objects = objectsOf(file, drawn.keys());
   const unopened: Unread[] = [];
   const charts: Element[] = [];
   for (const [name, part] of objects.parts) {
-    const at = drawn.get(name)?.() ?? null;
+    const object = drawn.get(name);
+    const at = object?.at() ?? null;
     const lost: Unread[] = [];
     const chart = await readObject(file, manifest, name, part, lost);
     if (!chart.ok) return chart;
@@ -292,10 +320,12 @@ async function load<B extends Body>(
         place: new PartPlaces().place(part, null),
         text: chart.text,
         anchor: at,
-        hidden: read.hides(at),
+        hidden: read.hides(at, object?.cover ?? null),
       });
     for (const u of lost) unopened.push({ ...u, at });
   }
+  const lists = [body.lists, ...(masters === null ? [] : [masters.lists])];
+  const { kept } = read;
   return {
     ok: true,
     read,
@@ -305,8 +335,23 @@ async function load<B extends Body>(
     drawn,
     lost,
     unread: [
-      [...walked.unread, ...body.missed.map((m) => unread(m.code, { part: body.part, at: m.at() })), ...unopened],
+      [
+        ...walked.unread,
+        ...symbolsUnread(body.part, body.symbols),
+        ...body.missed.map((m) => unread(m.code, { part: body.part, at: m.at() })),
+        ...unopened,
+      ],
       besides,
+    ],
+    said: [
+      [
+        ...numbersUnread(body.part, body.lists.numbered(lists)),
+        ...hiddenKept(body.part, kept.body.length, (k) => paraPlace(kept.body[k] ?? 0)),
+      ],
+      [
+        ...(masters === null ? [] : numbersUnread(STYLES_PART, masters.lists.numbered(lists))),
+        ...hiddenKept(null, kept.beside.length, (k) => kept.beside[k] ?? null),
+      ],
     ],
   };
 }
