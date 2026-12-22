@@ -2,4 +2,4 @@
 
 import { workersSuite } from "../suite.ts";
 
-workersSuite(new URL("./workers/runtime.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/runtime.cases.ts", import.meta.url), { data: [".bin"] });

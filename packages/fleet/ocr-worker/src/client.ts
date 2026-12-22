@@ -1,0 +1,239 @@
+// The client over the service binding: what arrives is checked, field by field, against the contract's answers.
+
+import type { PixelsCode, PixelsRoute } from "@civicsmith/found-images";
+import { readBounds } from "@civicsmith/found-runtime-limits";
+import { anchorOf, type CapLetter, confidenceOf } from "@civicsmith/found-text-chain";
+import type {
+  Answerer,
+  AnswerUnreadable,
+  EngineFault,
+  FailedStage,
+  NoSuchRoute,
+  OcrBinding,
+  OcrClient,
+  OcrLine,
+  OcrVersion,
+  PageImage,
+  PageKind,
+  PageReading,
+  PageRefusal,
+  ReadingNote,
+  Unreachable,
+} from "../contract.ts";
+import { PAGE_URL, VERSION_URL } from "./wire.ts";
+
+type Check = (value: unknown) => boolean;
+/** A check of every field of `T`, so that a field added to the contract does not compile until it is checked. */
+type Checks<T> = { readonly [K in keyof T]-?: Check };
+
+const text: Check = (v) => typeof v === "string";
+const filled: Check = (v) => typeof v === "string" && v !== "";
+const count: Check = (v) => Number.isSafeInteger(v) && (v as number) >= 0;
+const size: Check = (v) => Number.isSafeInteger(v) && (v as number) > 0;
+const digest: Check = (v) => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
+const orNull =
+  (check: Check): Check =>
+  (v) =>
+    v === null || check(v);
+const optional =
+  (check: Check): Check =>
+  (v) =>
+    v === undefined || check(v);
+const listOf =
+  (check: Check): Check =>
+  (v) =>
+    Array.isArray(v) && v.every(check);
+const oneOf =
+  <T extends string>(values: { readonly [K in T]: true }): Check =>
+  (v) =>
+    typeof v === "string" && Object.hasOwn(values, v);
+const object =
+  <T>(checks: Checks<T>): Check =>
+  (v) =>
+    typeof v === "object" &&
+    v !== null &&
+    Object.entries<Check>(checks).every(([field, check]) => check((v as Record<string, unknown>)[field]));
+
+const boundKey: Check = (v) => {
+  const [limit, kind = "", name = "", ...more] = typeof v === "string" ? v.split(".") : [];
+  if (limit !== "limit" || more.length > 0 || !Object.hasOwn(readBounds, kind)) return false;
+  return Object.hasOwn(readBounds[kind as keyof typeof readBounds], name);
+};
+
+const facts: Check = (v) =>
+  typeof v === "object" &&
+  v !== null &&
+  !Array.isArray(v) &&
+  Object.values(v).every((x) => x === null || ["string", "number", "boolean"].includes(typeof x));
+
+const kind = oneOf<PageKind>({ page: true, picture: true });
+const fault = oneOf<EngineFault>({ "core-not-compiled": true, "model-not-measured": true });
+const stage = oneOf<FailedStage>({ capture: true, image: true, engine: true });
+const cap = oneOf<CapLetter>({ A: true, B: true, C: true });
+const notes = listOf(oneOf<ReadingNote>({ "partly-legible": true, "orientation-undetermined": true }));
+const dropped = object<PageReading["dropped"]>({ blank: count, unanchored: count });
+const legibility: Check = (v) =>
+  object<{ words: number; read: number }>({ words: size, read: count })(v) &&
+  (v as { words: number; read: number }).read <= (v as { words: number; read: number }).words;
+
+const route = oneOf<PixelsRoute>({
+  "passthrough-dct": true,
+  "decoded-dct": true,
+  "decoded-ccitt-g4": true,
+  "decoded-jbig2": true,
+  "decoded-jpx": true,
+  "raw-samples-1bit": true,
+  "raw-samples-grey8": true,
+  "raw-samples-rgb8": true,
+  "decoded-picture": true,
+});
+
+const pixelsCode = oneOf<PixelsCode>({
+  "not-a-picture": true,
+  "no-such-page": true,
+  "page-unreadable": true,
+  "page-has-text-layer": true,
+  "not-image-only": true,
+  "no-image-on-page": true,
+  "multiple-images-on-page": true,
+  "image-unreadable": true,
+  "unsupported-filter": true,
+  "unsupported-samples": true,
+  "truncated-image-data": true,
+  "decode-failed": true,
+  "unsupported-jpeg-process": true,
+  "image-too-large": true,
+  "pixels-undetermined": true,
+});
+
+const answerer = object<Answerer>({
+  build: orNull(filled),
+  engine: object<Answerer["engine"]>({
+    name: filled,
+    version: filled,
+    model: filled,
+    coreSha256: digest,
+    modelSha256: digest,
+  }),
+});
+
+const quarterTurn: Check = (v) => v === 0 || v === 90 || v === 180 || v === 270;
+const positive: Check = (v) => Number.isFinite(v) && (v as number) > 0;
+
+const image = object<PageImage>({
+  width: size,
+  height: size,
+  route,
+  rotateDeg: orNull(quarterTurn),
+  turnedDeg: quarterTurn,
+  dpi: orNull(object<{ x: number; y: number }>({ x: positive, y: positive })),
+  maxEdge: orNull(size),
+  pixelsSha256: digest,
+});
+
+const lineOf = (page: number): Check =>
+  object<OcrLine>({
+    text: (v) => typeof v === "string" && v.trim() !== "",
+    // canon:yjehwf — Confidence is recorded where the engine supplies it, and a confidence the engine did not compute is refused
+    confidence: (v) => confidenceOf(v).ok,
+    // canon:jp2ka4 — A machine reading of a page image carries the rectangle of the image it read
+    source: (v) => {
+      const read = anchorOf(v);
+      return read.ok && read.anchor.page === page && read.anchor.space === "image-px";
+    },
+  });
+
+const reading = (page: number): Check =>
+  object<Omit<PageReading, "ok" | keyof Answerer>>({
+    page: (v) => v === page,
+    kind,
+    lines: (v) => Array.isArray(v) && v.length > 0 && v.every(lineOf(page)),
+    dropped,
+    image,
+    legibility: orNull(legibility),
+    notes,
+    cap,
+    measuredBy: filled,
+  });
+
+const REFUSALS: {
+  readonly [R in PageRefusal as R["code"]]: Checks<Omit<R, "ok" | "code" | keyof Answerer>>;
+} = {
+  "bad-request": {
+    field: oneOf<"body" | "sha256" | "store" | "page">({ body: true, sha256: true, store: true, page: true }),
+  },
+  "no-such-route": {},
+  "not-configured": {},
+  "engine-absent": { fault },
+  "capture-not-found": {},
+  "capture-too-large": { size: count, bound: count, key: boundKey },
+  "neither-pdf-nor-picture": {},
+  "no-such-page": { pages: count },
+  "page-not-renderable": {
+    why: pixelsCode,
+    feature: optional(text),
+    detail: optional(text),
+    facts: optional(facts),
+    size: optional(count),
+    bound: optional(count),
+    key: optional(boundKey),
+  },
+  "frame-too-large": { width: size, height: size, size: count, bound: count, key: boundKey },
+  "frame-too-long": { width: size, height: size, bound: count },
+  "nothing-read": { kind, dropped, notes },
+  "not-legible": { kind, legibility, notes },
+  "reading-failed": { stage, error: text, detail: text },
+};
+
+const refusal: Check = (v) => {
+  const code = (v as { readonly code?: unknown }).code;
+  return (
+    typeof code === "string" && Object.hasOwn(REFUSALS, code) && object(REFUSALS[code as keyof typeof REFUSALS])(v)
+  );
+};
+
+function isPageAnswer(v: unknown, page: number): v is PageReading | PageRefusal {
+  if (!answerer(v)) return false;
+  const ok = (v as { readonly ok?: unknown }).ok;
+  return ok === true ? reading(page)(v) : ok === false && refusal(v);
+}
+
+const isVersion = (v: unknown): v is OcrVersion | NoSuchRoute =>
+  answerer(v) &&
+  (object<Pick<OcrVersion, "ok" | "fault">>({ ok: (ok) => ok === true, fault: orNull(fault) })(v) ||
+    object<Pick<NoSuchRoute, "ok" | "code">>({ ok: (ok) => ok === false, code: (c) => c === "no-such-route" })(v));
+
+/** The contract's `ocrClient`. */
+export function ocrClient(binding: OcrBinding): OcrClient {
+  async function ask<T>(
+    is: (v: unknown) => v is T,
+    ...call: Parameters<OcrBinding["fetch"]>
+  ): Promise<T | Unreachable | AnswerUnreadable> {
+    let status: number | null = null;
+    let answered = false;
+    try {
+      const response = await binding.fetch(...call);
+      status = response.status;
+      const answer = await response.json();
+      if (is(answer)) return answer;
+      // Only a Worker of ours names its build and engine; the platform, answering in its place, does not.
+      // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
+      answered = answerer(answer);
+    } catch {
+      // What was thrown says nothing the caller can use: the call did not arrive, or its body is not JSON.
+    }
+    return answered || status === 200
+      ? { ok: false, code: "answer-unreadable" }
+      : { ok: false, code: "unreachable", status };
+  }
+
+  return {
+    readPage: ({ sha256, store, page }) =>
+      ask((v) => isPageAnswer(v, page), PAGE_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ sha256, store, page }),
+      }),
+    version: () => ask(isVersion, VERSION_URL, { method: "GET" }),
+  };
+}

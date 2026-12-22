@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  tesseract-wasm@0.11.0:
+    hash: 34a9067ae38187d0322243c3554657b435999a25d9cca4f40611deacf7f54f20
+    path: packages/fleet/ocr-worker/patches/tesseract-wasm@0.11.0.patch
+
 importers:
 
   .:
@@ -37,6 +42,22 @@ importers:
         version: 7.1.2
 
   packages/fleet/ocr-worker:
+    dependencies:
+      '@civicsmith/found-formats-pdf':
+        specifier: workspace:*
+        version: link:../../found/formats-pdf
+      '@civicsmith/found-images':
+        specifier: workspace:*
+        version: link:../../found/images
+      '@civicsmith/found-runtime-limits':
+        specifier: workspace:*
+        version: link:../../found/runtime-limits
+      '@civicsmith/found-text-chain':
+        specifier: workspace:*
+        version: link:../../found/text-chain
+      tesseract-wasm:
+        specifier: 0.11.0
+        version: 0.11.0(patch_hash=34a9067ae38187d0322243c3554657b435999a25d9cca4f40611deacf7f54f20)
     devDependencies:
       '@civicsmith/workers-test':
         specifier: workspace:*
@@ -1994,6 +2015,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  comlink@4.4.2:
+    resolution: {integrity: sha512-OxGdvBmJuNKSCMO4NTl1L47VRp6xn2wG4F/2hYzB6tiCb709otOxtEYCSvK80PtjODfXXZu8ds+Nw5kVCjqd2g==}
+
   cookie@1.1.1:
     resolution: {integrity: sha512-ei8Aos7ja0weRpFzJnEA9UHJ/7XQmqglbRwnf2ATjcB9Wq874VKH9kfjjirM6UhU2/E5fFYadylyhFldcqSidQ==}
     engines: {node: '>=18'}
@@ -2040,6 +2064,9 @@ packages:
   supports-color@10.2.2:
     resolution: {integrity: sha512-SS+jx45GF1QjgEXQx4NJZV9ImqmO2NPz5FNsIHrsDjh2YsHnawpan7SNQ1o8NuhrbHZy9AZhIoCUiCeaW/C80g==}
     engines: {node: '>=18'}
+
+  tesseract-wasm@0.11.0:
+    resolution: {integrity: sha512-a6TTRXTRKL6/zVa7lijMWEglLipqY10n7kG9QWr7rckknHkox+5PAzLbSluk+MfpbLgeXm6uoDI9ytezmJJr7Q==}
 
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
@@ -2464,6 +2491,8 @@ snapshots:
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
 
+  comlink@4.4.2: {}
+
   cookie@1.1.1: {}
 
   detect-libc@2.1.2: {}
@@ -2553,6 +2582,10 @@ snapshots:
       '@types/node': 22.20.8
 
   supports-color@10.2.2: {}
+
+  tesseract-wasm@0.11.0(patch_hash=34a9067ae38187d0322243c3554657b435999a25d9cca4f40611deacf7f54f20):
+    dependencies:
+      comlink: 4.4.2
 
   tslib@2.9.1:
     optional: true

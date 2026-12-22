@@ -1,11 +1,12 @@
 {
   "extends": "../../../../../tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "../../dist/test/workers",
-    "rootDir": ".",
-    "types": ["@cloudflare/workers-types", "node"]
+    "outDir": "../../dist/test",
+    "rootDir": "..",
+    "types": ["@cloudflare/workers-types", "node"],
+    "resolveJsonModule": true
   },
-  "include": ["*.ts"],
+  "include": ["*.ts", "../fixtures/page-words.json"],
   "references": [
     {
       "path": "../.."
