@@ -12,15 +12,15 @@
 //
 // A prepared case is working material. It is told to members who have joined its project; to everyone else, an
 // administrator who has not joined included, a draft, a prepared case, a check and a project answer as ones that do not
-// exist. One person outside a project may be told that a case is being made: a member whose own account, or whose word
-// for a document, it would carry, once an owner asks them how they would be named.
+// exist. One person outside a project may be told that some project is making a case, and never which: a member whose own
+// account, whose word for a document or whose method note it would carry.
 //
 // A case is composed under the sight of the owner who prepares it. What they may not see is never put in it, and never
 // passed over in silence: the finding that rests on it is named to them as one they cannot publish.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { Acquiring } from "@civicsmith/intake-acquisition";
-import type { Capturing } from "@civicsmith/intake-capture";
+import type { Capturing, ReceivedLetter } from "@civicsmith/intake-capture";
 import type { Fetching } from "@civicsmith/intake-fetch";
 import type { AsData, FileSafety, HoldRelease } from "@civicsmith/intake-file-safety";
 import type { Shown, Sources } from "@civicsmith/intake-sources";
@@ -67,7 +67,7 @@ import type {
   RangeMalformed,
 } from "@civicsmith/kernel-store";
 import type { Axis, Bar, CreditLevel, FrozenStrength } from "@civicsmith/slice-basis";
-import type { Bias } from "@civicsmith/slice-bias";
+import type { Bias, DebtStands } from "@civicsmith/slice-bias";
 import type {
   CaseDay,
   CaseDocument,
@@ -93,7 +93,7 @@ import type {
   MissingToldTo,
 } from "@civicsmith/slice-case-drafts";
 import type { Contents, CopyUnmade, ObservationId } from "@civicsmith/slice-content";
-import type { CandidateId, Contradictions } from "@civicsmith/slice-contradiction";
+import type { CandidateId, Contradictions, ToDisclose } from "@civicsmith/slice-contradiction";
 import type { Docket } from "@civicsmith/slice-docket";
 import type { Importing } from "@civicsmith/slice-import";
 import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
@@ -140,9 +140,12 @@ export type Preparing = Branded<object, "Preparing">;
 
 /** What this package is given at startup: its store handle, which names no project yet; its holds on ops, the scheduler
  *  and items, bound with `CASE_PREPARATION_ITEMS`; the handles of the packages a case is composed from; authority's
- *  readers; the team's slug; the team's jurisdiction, in whose zone a day is read; the kinds of lawful demand; the clock
- *  and the randomness. */
+ *  readers; the team's slug; the team's jurisdiction, by whose calendar and zone the days of the world are read (a
+ *  period of a calculation, an event's day, a meeting's); the kinds of lawful demand; the clock and the randomness. The
+ *  day an unnamed source's material came in, and every time cut to a day for its sake, is never read in that zone: it is
+ *  by UTC (`dayOf` of `slice/case-document`). */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export type CasePreparationStart = {
   readonly store: ProjectScopes;
   readonly ops: PackageOps;
@@ -200,7 +203,7 @@ export type RegistrationRefused = "registration_refused";
  *  root, at startup.
  *
  *  The composer judges by the same checks as `checkCase`, all of them. It gives each thing wanted as the check it would
- *  fail (`WANTED_AS`), and each fault with who may be told it (`CaseFault.told`). A member who has not said how they
+ *  fail (`WANTED_AS`, `UNREAD_AS`), and each fault and want with who may be told it (`told`). A member who has not said how they
  *  would be named is credited to the team in a copy, which names nobody, and the case is said to lack it.
  *
  *  The consumer, `prepared-cases`, reads what moved in the packages a prepared case rests on, records for good that a
@@ -265,11 +268,11 @@ export type CreditChosen =
   | { readonly level: Extract<CreditLevel, "name">; readonly name: string };
 
 /** One thing a member is credited for in a case being made: what; whether it is the caller's own; the level in force,
- *  since when, and whether it was carried from the last published edition, `null` where none is; when its member was
- *  asked, `null` for never; and whether they can still choose, `false` once they have left the team. The name chosen is
- *  given to its own member alone, and the level says nothing of who they are. For an observation or a word for a
- *  document, one with no level in force holds back whatever rests on it, and so does the publisher's own. For everything
- *  else, a member who chose nothing is credited to the team. */
+ *  since when, and whether it was carried from the last published edition, `null` where none is; and when its member was
+ *  asked, `null` for never. The name chosen is given to its own member alone, and nothing here says who they are: not
+ *  that they have left the team, by which a colleague could name them, and not that two of these are one member's. For an
+ *  observation or a word for a document, one with no level in force holds back whatever rests on it, and so does the
+ *  publisher's own. For everything else, a member who chose nothing is credited to the team. */
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 // canon:9xr2xx — Choose how I am named for my observation in a case
 export type CreditShown = {
@@ -282,7 +285,6 @@ export type CreditShown = {
     readonly carried: boolean;
   } | null;
   readonly asked: Instant | null;
-  readonly canChoose: boolean;
 };
 
 /** Takes a draft, a position (or `null`) and a limit, and answers what the case it would make credits members for: each
@@ -298,38 +300,56 @@ export declare const credits: Op<
   "look"
 >;
 
-/** The id of a request put to a member, opaque. */
+/** The id of a request put to a member, opaque. It alone finds what was asked: it tells no project, and two of them do
+ *  not tell whether they come from one. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type CreditAskId = Branded<string, "CreditAskId">;
-/** Takes a draft, and asks each member whose observation, or whose word for a document, its case would carry and who has
- *  no level in force how they would be named, answering how many were asked now and how many can no longer be. One
- *  already asked is not asked again. It tells a member who has not joined the project that a case the team has not
- *  published would carry what they wrote, and the project's opaque id, and nothing else: neither its name, nor who asks,
- *  nor what the case is about. The screen says so before the owner asks. Admitted to a session of an owner. Rung:
- *  reversible. */
+/** Takes a draft, and asks how they would be named the member behind each observation, and each word for a document,
+ *  that its case would carry, that the caller may see, and for which no level was chosen for this edition, one carried
+ *  from the last included. It answers how many of these it asked for now, and in `withheld` whether the case reaches
+ *  some the caller may not see, for which nobody is asked: an owner who sees them asks. One already asked for is not
+ *  asked again. It counts contributions and never members. One whose author has left the team counts and stands as asked
+ *  like any other, so that no answer tells it; an owner to whom no answer comes does without that evidence.
+ *
+ *  It tells a member who has not joined the project that a case some project has not published would carry what they
+ *  wrote, and nothing else: neither which project, nor who asks, nor what the case is about. The screen says so before
+ *  the owner asks. Admitted to a session of an owner. Rung: reversible. */
 // canon:9xr2xx — Choose how I am named for my observation in a case
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 // canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:m3nb22 — A count is a disclosure
+// canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 export declare const askForCredits: Op<
   DraftNamed,
-  { readonly asked: number; readonly cannotBeAsked: number },
+  { readonly asked: number; readonly withheld: boolean },
   OwnerRefused | DraftPublished | DraftAside,
   "authored"
 >;
 
-/** No request of that id was put to the caller in that project, or no such project. */
-// canon:yw3b6b — A hidden project answers as an id that names nothing
+/** No request of that id was put to the caller. */
 export type AskUnknown = "ask_unknown";
 /** Takes a request put to the caller, and answers what it asks: what they would be credited for, when they were asked,
- *  their choice in force, and whether it can still be made. Admitted to a session of the member asked, who need not have
- *  joined the project, and is told nothing more of it. */
+ *  their choice in force, and whether it can still be made, which ends only when the case is published. That the case
+ *  came to carry what they wrote no more is not told to one who has not joined the project. Admitted to a session of the
+ *  member asked, who need not have joined it, and is told nothing more of it. */
 // canon:9xr2xx — Choose how I am named for my observation in a case
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export declare const creditAsked: Op<
-  { readonly project: string; readonly ask: string },
+  { readonly ask: string },
   { readonly for: CreditedFor; readonly at: Instant; readonly chosen: CreditShown["chosen"]; readonly open: boolean },
   ArgumentsMalformed | NotASession | AskUnknown,
   "look"
 >;
+
+/** A contribution as the caller names their own: by the request put to them, or by a draft that would carry it. */
+export type MyContribution =
+  | { readonly ask: string }
+  | {
+      readonly project: string;
+      readonly draft: string;
+      readonly for: { readonly observation: string } | { readonly attested: string } | "publishing" | "everything_else";
+    };
 
 /** The caller did not write the observation, nor give their word for the document: how a member is named is that
  *  member's alone to choose, and no owner or administrator chooses for them. */
@@ -340,34 +360,23 @@ export type NotInTheCase = "not_in_the_case";
 /** They chose their cover, and the roster holds none for them. */
 export type CoverAbsent = "cover_absent";
 
-/** Takes what the caller is credited for, named by a draft or by the request put to them, how they would be named, and
- *  why, and records it as in force for the edition that draft stands for, answering it. It holds for the case's later
- *  editions too, until they choose again. It becomes permanent when the edition is published, which the screen says in a
+/** Takes what the caller is credited for, how they would be named, and why, and records it as in force for the edition
+ *  that draft stands for, answering it. It becomes permanent when the edition is published, which the screen says in a
  *  full dialog; until then it may be chosen again, and a case already prepared with the other level is void. The reason
- *  stays inside the team. A level of `team` or `project` lowers what an observation counts for: it then counts only
- *  beside an independent leg. The screen says that too. Admitted to a session of the member whose contribution it is;
- *  `publishing` to an owner. Rung: reasoned. */
+ *  stays inside the team, and no read gives it. Of an observation or a word for a document, the level the last edition
+ *  published it at is carried to the next, since that very thing is public at it already, and its member is asked anew
+ *  (`askForCredits`) and may choose otherwise; no name is carried to anything else, and neither `publishing` nor
+ *  `everything_else` is carried. A level of `team` or `project` lowers what an observation counts for: it then counts
+ *  only beside an independent leg. The screen says that too. A choice made by a request is taken whether or not the case
+ *  still carries the thing, and is refused only once it is published. Admitted to a session of the member whose
+ *  contribution it is; `publishing` to an owner. Rung: reasoned. */
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 // canon:51xhbz — How a firsthand observation is attributed is the member's choice among four levels
 // canon:9xr2xx — Choose how I am named for my observation in a case
 // canon:qf5gjf — What an observation counts for follows the level of attribution chosen
 // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
 export declare const chooseCredit: Op<
-  {
-    readonly project: string;
-    readonly on:
-      | { readonly ask: string }
-      | {
-          readonly draft: string;
-          readonly for:
-            | { readonly observation: string }
-            | { readonly attested: string }
-            | "publishing"
-            | "everything_else";
-        };
-    readonly credit: CreditChosen;
-    readonly reason: string;
-  },
+  { readonly on: MyContribution; readonly credit: CreditChosen; readonly reason: string },
   CreditShown,
   | ArgumentsMalformed
   | NotASession
@@ -384,37 +393,70 @@ export declare const chooseCredit: Op<
 
 // ---- making the evidence ready ----
 
-/** Why a document is not co-attested: which of the two that confirm a capture from outside the team is not held. */
+/** What a case could not show of a document's capture: a timestamp, or an archive's copy. It is one of which none is
+ *  held, or none that this case could show, and which of the two is never said: that a timestamp may not be shown would
+ *  tell that somebody gave the document. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 export type Lacking = "timestamp" | "archive_save";
 
-/** What came of making one document ready: which confirmations of its capture are still not held after asking again; and,
- *  where its source is unnamed and no timestamp asked after the day had ended is held, when one will have been asked
- *  for, `null` where none is owed. */
+/** What came of making one document ready: what the case still could not show of its capture after asking again; and
+ *  whether a timestamp of it `waits` to be asked for after a day has ended, which is not said why. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 export type MadeReady = {
   readonly document: Id<string>;
   readonly lacking: readonly Lacking[];
-  readonly dayEndDue: Instant | null;
+  readonly waits: boolean;
 };
 /** The most documents one act asks for, since each is a request to an outside service. */
 export declare const READY_AT_ONCE: 10;
-/** Takes a draft and a document to begin after (or `null`), and asks again, for each document its relied-on findings
- *  rest on, for whatever would confirm its capture and is not held: a timestamp, and an archive's copy only where the
- *  member who captured it, or the team, had asked for one. For material from an unnamed source it owes a timestamp to be
- *  asked for after a day has ended, where none such is held. It answers what came of each and, as `next`, where to go
- *  on, `null` at the end. A service that fails refuses nothing: a document that stays without is acknowledged
- *  (`acknowledgeForCase`), or published without. Admitted to a session of a member who has joined the project and holds
- *  contribute. Rung: reversible; its effect is outside the team. */
+/** Takes a draft and a position to begin after (or `null`), and asks again, for each document its relied-on findings
+ *  rest on that the caller may see, for whatever the case could not show of its capture: a timestamp, though an earlier
+ *  one is held that this case may not show; and an archive's copy only where the member who captured it, or the team, had
+ *  asked for one. It answers what came of each; as `next`, where to go on, `null` at the end; and in `withheld` whether
+ *  the findings rest on some the caller may not see, for which nothing is asked.
+ *
+ *  A timestamp is asked for at once, but where it would tell the hour: for material from an unnamed source; and for every
+ *  document of a case in which such material came in on this very day, by UTC. There it is owed, to be asked for after
+ *  the day has ended, and `waits`. So nothing asked here is a cause of `hour_told`, unless such material comes in later
+ *  that same day, when it can be left out (`leaveOutOfCase`).
+ *
+ *  A service that fails refuses nothing: a document that stays without is acknowledged (`acknowledgeForCase`). Admitted
+ *  to a session of a member who has joined the project and holds contribute. Rung: reversible; its effect is outside the
+ *  team. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 export declare const readyEvidence: Op<
   DraftNamed & { readonly after: string | null },
-  { readonly made: readonly MadeReady[]; readonly next: string | null },
+  { readonly made: readonly MadeReady[]; readonly next: string | null; readonly withheld: boolean },
   ArgumentsMalformed | NotASession | DraftUnknown | CapabilityMissing | DraftPublished | DraftAside | PositionMalformed,
+  "authored"
+>;
+
+/** What an owner may leave out of a case with an unnamed source, of one document: its timestamps dated on a day such
+ *  material came in; the address of its archived copy; or the signed accounts of its capture. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+export type LeavesOut = "timestamp" | "archived_copy" | "signed_accounts";
+/** No unnamed source is behind anything in the case; or the timestamp or the address named would not tell the hour. It
+ *  is not left out: nothing goes unsaid in a case for another reason. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+export type TellsNoHour = "tells_no_hour";
+/** Takes a draft, a document of its case and what of it would tell the hour an unnamed source's material came in, and
+ *  leaves that out of the case whole, or puts it back, answering how it stands. It is never cut or changed. The record
+ *  keeps it, and it holds for this draft. Whether a signed account tells the hour only a reader can judge, so any is
+ *  taken; a member may sign another instead. Without its timestamp a document reads as one that lacks it, so that a later
+ *  one is asked for (`readyEvidence`) or the want of one is acknowledged. The case doesn't say that something was left
+ *  out. Admitted to a session of an owner. Rung: reversible. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+export declare const leaveOutOfCase: Op<
+  DraftNamed & { readonly document: string; readonly what: LeavesOut; readonly leftOut: boolean },
+  { readonly document: Id<string>; readonly what: LeavesOut; readonly leftOut: boolean },
+  OwnerRefused | DraftPublished | DraftAside | NotInTheCase | TellsNoHour,
   "authored"
 >;
 
@@ -427,55 +469,117 @@ export type AsShown = Branded<string, "AsShown">;
 /** It stands otherwise than it was shown, or is there no more. Nothing is written: `checkCase` is read again. */
 // canon:343836 — A write over a stale base is never silently applied
 export type ShownMoved = "shown_moved";
+/** Nobody asked again for what confirms the document's capture since this draft came to rest on it: it is asked for first
+ *  (`readyEvidence`), and acknowledged only if it is still missing. */
+// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+export type NotAskedAgain = "not_asked_again";
 
+/** Which owner acknowledged something, and when. */
+// canon:kz6rn4 — The disclosure is stated and attributed
+export type Acknowledged = { readonly by: Actor; readonly at: Instant };
 /** Takes one thing the case may carry only where an owner says that they know of it, as `checkCase` showed it, and
  *  records that this owner acknowledged it, and when:
  *  - a conflict in the record that bears on a finding, which the case then states with who acknowledged it. The
  *    publisher's words on it, if any, are the draft's;
- *  - a document a relied-on finding rests on that nothing outside the team confirms, with why the case relies on it all
- *    the same. The case marks it "self-attested only". A capture a named member made is one like any other.
+ *  - a document a relied-on finding rests on of whose capture the case can't show what confirms it, with why the case
+ *    relies on it all the same. The case marks it "self-attested only". A capture a named member made is one like any
+ *    other. It is taken only once that was asked for again, a timestamp that waits for a day to end counting as asked;
+ *  - in a member's own matter, that nothing in the case as it was shown is about a private person the matter concerns.
  *
  *  It holds for this draft while the thing stands as it was shown, and ends when that moves. Acknowledged again, the
  *  later stands. It is no confirmation of anything, and nothing is acknowledged by default or all at once. Admitted to a
- *  session of an owner. Rung: reasoned for the document, reversible for the conflict. */
+ *  session of an owner. Rung: reasoned for the document, reversible for the others. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:kz6rn4 — The disclosure is stated and attributed
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
 // canon:jcf09z — A named member's own capture may still carry a case, with a stated reason
+// canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
 export declare const acknowledgeForCase: Op<
   DraftNamed & {
     readonly shown: string;
     readonly of:
       | { readonly conflict: string; readonly finding: string }
-      | { readonly selfAttested: string; readonly reason: string };
+      | { readonly selfAttested: string; readonly reason: string }
+      | { readonly ownMatter: true };
   },
-  { readonly by: Actor; readonly at: Instant },
-  OwnerRefused | DraftPublished | DraftAside | ShownMoved | TextMalformed,
+  Acknowledged,
+  OwnerRefused | DraftPublished | DraftAside | ShownMoved | NotAskedAgain | TextMalformed,
   "authored"
 >;
 
 // ---- the checks ----
 
-/** One fault: the check, of either kind, and where, as `slice/case-document` says it; for a person named without a
- *  recorded basis, or a name that would tell of a source, that name; and who may be told of it: whoever reads a review
+/** What in the case tells the hour an unnamed source's material came in, by what is to be done of it:
+ *  - `timestamp`, `archived_copy`: another document's, dated on such a day. It is left out (`leaveOutOfCase`), or the
+ *    finding does without the document;
+ *  - `signed_account`: a signed account that gives the time. It is left out, or signed anew without it;
+ *  - `older_id`: the material is held under an id that tells its place among what came in. It is captured again;
+ *  - `no_day`: the record doesn't say on which day the material came in, so nobody could judge. A member states it;
+ *  - `receipt_id`: a receipt's id stands in some words, from which the hour could be worked out;
+ *  - `draft_words`: the draft's own words give a time of that day. They are written again;
+ *  - `record_words`: words the record holds do, such as a title, what a hop did, an act or an outcome. Whoever keeps them
+ *    changes them, or the case does without. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+export type HourToldBy =
+  | "timestamp"
+  | "archived_copy"
+  | "signed_account"
+  | "older_id"
+  | "no_day"
+  | "receipt_id"
+  | "draft_words"
+  | "record_words";
+
+/** Where a fault is, as `slice/case-document` says it. */
+type FaultPlace = Omit<CheckFault, "check">;
+/** One fault: the check, of either kind, and where; for a person named without a recorded basis, or a name that would
+ *  tell of a source, that name; what tells the hour, for `hour_told`; and who may be told of it: whoever reads a review
  *  copy, the members who have joined, or the owners alone, where why would tell of a person, a source or a tie. A fault
- *  is stated by its codes and what the case itself holds, and never says who a source or an unnamed member is. */
+ *  is stated by its codes and what the case itself holds, and never says who a source or an unnamed member is. Of a
+ *  withdrawal that waits, that one waits is all that is said, and never at which document, though the owner may see it.
+ *
+ *  In a member's own matter, a person named as a private party, or on their consent alone, is one named without a basis
+ *  (`person_without_basis`). */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 // canon:h3n85m — A case cannot be published while a hunch it leans on is uncleared
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
-export type CaseFault = Omit<CheckFault, "check"> & {
-  readonly check: DocumentCheck | RecordCheck;
-  readonly name: string | null;
-  readonly told: MissingToldTo;
-};
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
+// canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
+export type CaseFault = { readonly told: MissingToldTo } & (
+  | ({ readonly check: "withdrawal_waiting"; readonly name: null; readonly hour: null } & {
+      readonly [Place in keyof FaultPlace]: null;
+    })
+  | ({ readonly check: "hour_told"; readonly name: null; readonly hour: HourToldBy } & FaultPlace)
+  | ({
+      readonly check: Exclude<DocumentCheck | RecordCheck, "withdrawal_waiting" | "hour_told">;
+      readonly name: string | null;
+      readonly hour: null;
+    } & FaultPlace)
+);
 
-/** Something the case needs and does not have yet, for want of which part of it cannot be stated. */
-export type CaseWant =
-  /** An observation, or a member's word for a document, has no level of credit in force; or the publisher has not said
-   *  how they would be named. Whose it is is not said. */
-  // canon:9xr2xx — Choose how I am named for my observation in a case
+/** How a conflict in the record stands in a case, one of the four things it says of any: in tension and not yet
+ *  resolved; explained, and not yet shown; held irreconcilable by the team; or that the finding rests on a side in
+ *  conflict with a record not shown, which is highlighted. It is the last where the owner may not see the other side,
+ *  and also where they see it and not every member may. */
+// canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+// canon:cg6zej — Publication ceremony
+export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record_not_shown";
+
+/** Something the case needs and does not have yet, for want of which part of it cannot be stated; and who may be told that
+ *  it is wanted. A word for a document, which tells that it came off the record, a conflict, a part out of the owner's
+ *  sight, a document nothing confirms and a member's own matter are told to the owners alone; an observation with no
+ *  level chosen, to the members who have joined at most. */
+// canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
+// canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
+export type CaseWant = {
+  readonly told: MissingToldTo;
+} & /** An observation, or a member's word for a document, has no level of credit in force; or the publisher has not said
+ *  how they would be named. Whose it is is not said. */
+// canon:9xr2xx — Choose how I am named for my observation in a case
+(
   | { readonly want: "credit"; readonly for: Exclude<CreditedFor, "everything_else"> }
   /** A photo, one that only supports a finding included, that no member has checked. */
   // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
@@ -483,12 +587,13 @@ export type CaseWant =
   /** The copy of a photo, or of a document a member supplied, is still being made. */
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   | { readonly want: "copy"; readonly document: Id<string> }
-  /** No copy can be made of a photo, or of a document a member supplied that a relied-on finding rests on, and why. */
+  /** No copy can be made of a photo, whatever finding rests on it, or of a document a member supplied that a relied-on
+   *  finding rests on, and why. A photo never travels as its fingerprint for want of a copy: it holds the case back. */
   // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   | { readonly want: "other_material"; readonly document: Id<string>; readonly why: CopyUnmade }
-  /** A conflict in the record bears on a finding and no owner has acknowledged it. Of one whose other side the owner may
-   *  not see, that and no more is said. */
+  /** A conflict in the record bears on a finding and no owner has acknowledged it; and what the case would say of it. Of
+   *  one whose other side the owner may not see (`unseen`), that and no more is said. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   // canon:kz6rn4 — The disclosure is stated and attributed
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
@@ -497,18 +602,26 @@ export type CaseWant =
       readonly want: "conflict_acknowledged";
       readonly finding: QuestionId;
       readonly conflict: CandidateId;
+      readonly stated: ConflictStated;
       readonly unseen: boolean;
       readonly shown: AsShown;
     }
-  /** Nothing outside the team confirms the capture of a document a relied-on finding rests on, and no owner has said why
-   *  the case relies on it all the same. */
+  /** The case can't show what confirms the capture of a document a relied-on finding rests on, and no owner has said why
+   *  it relies on it all the same; and when that was last asked for again for this draft, `null` for never, when it is
+   *  asked for before it can be acknowledged. */
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+  // canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
   | {
       readonly want: "self_attested_acknowledged";
       readonly document: Id<string>;
       readonly lacking: readonly Lacking[];
+      readonly askedAgain: Instant | null;
       readonly shown: AsShown;
     }
+  /** The project is a member's own matter, and its owner has not said, of the case as it stands, that nothing in it is
+   *  about a private person the matter concerns. No check can read that in the words, so nothing is published without. */
+  // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
+  | { readonly want: "own_matter_stated"; readonly shown: AsShown }
   /** Something missing from another team's finding, or not shown of it, has no words yet from whoever accepted it. */
   // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
   | { readonly want: "acceptance_words"; readonly finding: QuestionId; readonly leg: number }
@@ -525,11 +638,16 @@ export type CaseWant =
   | { readonly want: "factual_only" }
   /** The team has no public address yet, which every case gives as its point of contact. */
   // canon:e21jw9 — A case's point of contact is the team's public page, and its status and challenges are the docket's
-  | { readonly want: "team_address" };
+  | { readonly want: "team_address" }
+);
 
 /** The check each thing wanted would fail were the case published without it, by which a review copy lists it. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
-export declare const WANTED_AS: Readonly<Record<CaseWant["want"], DocumentCheck | RecordCheck>>;
+export declare const WANTED_AS: Readonly<Record<Exclude<CaseWant["want"], "readable">, DocumentCheck | RecordCheck>>;
+/** The same for a part that could not be read: the check that holds a case to that part. */
+// canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
+// canon:8ghvb1 — Undetermined is a first-class answer
+export declare const UNREAD_AS: Readonly<Record<EvidencePart, DocumentCheck | RecordCheck>>;
 
 /** Something in the case only a reader can judge, where a source is unnamed: whether its words tell the hour or the day
  *  the source's material came in, or who they are. */
@@ -566,7 +684,7 @@ export type CaseNotice =
   // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
   | { readonly notice: "told_before"; readonly document: Id<string>; readonly at: EditionRef }
   /** An unnamed source's material has no timestamp it can show yet; when one is to be asked for, `null` where none is
-   *  owed. The case can be published without. */
+   *  owed. The case says that it has none it can show. */
   // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
   | { readonly notice: "no_timestamp_to_show"; readonly document: Id<string>; readonly due: Instant | null }
   /** Something the owner reads for themself, since no check can. */
@@ -575,9 +693,9 @@ export type CaseNotice =
   /** A row of a register holds what may be a person's name. */
   // canon:0pq0q9 — The check covers every place a case names someone
   | { readonly notice: "names_in_a_row"; readonly document: Id<string>; readonly names: readonly string[] }
-  /** The project is one member's own: nothing about a private person their matter concerns may be published. */
-  // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
-  | { readonly notice: "own_matter" }
+  /** Something was left out of the case because it would tell the hour (`leaveOutOfCase`). */
+  // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+  | { readonly notice: "left_out"; readonly document: Id<string>; readonly what: LeavesOut }
   /** A file the case carries was once held by the safety check, and how it was released. */
   // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
   | {
@@ -585,21 +703,40 @@ export type CaseNotice =
       readonly document: Id<string>;
       readonly releases: readonly AsData<HoldRelease>[];
     }
-  /** Material under supporting findings alone travels as its fingerprint, labeled as not included, and why. */
+  /** Material under supporting findings alone travels as its fingerprint, labeled as not included, and why. A photo never
+   *  does for want of a copy (`other_material`, `copy`). */
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
   | {
       readonly notice: "not_included";
       readonly document: Id<string>;
       readonly why: "copy_unmade" | "copy_waiting" | "not_whole";
     }
-  /** A conflict whose other side the owner may not see is stated in the case, and highlighted there. */
+  /** A conflict in the record that an owner acknowledged and the case states: what it says of it, `record_not_shown`
+   *  being highlighted there; whether the other side is one the owner may not see; and who acknowledged it. */
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
-  | { readonly notice: "conflict_highlighted"; readonly finding: QuestionId }
+  // canon:kz6rn4 — The disclosure is stated and attributed
+  // canon:cg6zej — Publication ceremony
+  | {
+      readonly notice: "conflict_stated";
+      readonly finding: QuestionId;
+      readonly conflict: CandidateId;
+      readonly stated: ConflictStated;
+      readonly unseen: boolean;
+      readonly acknowledged: Acknowledged;
+    }
   /** One side of a conflict that bore on a finding was found wrong, and it is the finding's own. */
   | { readonly notice: "own_side_found_wrong"; readonly finding: QuestionId; readonly conflict: CandidateId }
   /** Something the finding rests on moved since the project concluded it. */
   // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
   | { readonly notice: "look_again"; readonly finding: QuestionId; readonly lookAgain: AsData<LookAgain> }
+  /** The project concluded the finding under another declared bias than the one now in force and hasn't looked again; or
+   *  that isn't compared yet, or can't be told. It holds nothing back, and the case says so of the finding. */
+  // canon:mha29n — Hunch debt blocks ratification; bias debt is disclosed and blocks nothing
+  | {
+      readonly notice: "bias_debt";
+      readonly finding: QuestionId;
+      readonly stands: Extract<DebtStands, "open" | "not_compared" | "undetermined">;
+    }
   /** Another team's work the finding rests on: whether it is shown to be theirs, and how many issues flagged on it are
    *  open, each of which the case states. */
   // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
@@ -642,6 +779,23 @@ export type FindingWeighed = {
   readonly below: readonly Axis[];
 };
 
+/** One document of the case as its owners are shown it before signing: the grade of its capture, as the case states it,
+ *  `null` for an observation; whether the case shows it co-attested, and what it could not show; which owner
+ *  acknowledged that and why, `null` where none did; and the signed accounts of its capture, with whether the case shows
+ *  each. Whose account one is, is not said here: the case says it only of a member credited by name. */
+// canon:jnt858 — A co-attested Grade B is sufficient to publish
+// canon:cg6zej — Publication ceremony
+// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+// canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
+export type DocumentShown = {
+  readonly document: Id<string>;
+  readonly grade: ReceivedLetter | null;
+  readonly coAttested: boolean;
+  readonly lacking: readonly Lacking[];
+  readonly acknowledged: (Acknowledged & { readonly reason: string }) | null;
+  readonly accounts: readonly { readonly words: string; readonly at: Instant; readonly inTheCase: boolean }[];
+};
+
 /** Someone or some body the case concerns, a vendor its money facts name included, against whom an owner looks for a tie
  *  of their own before saying that they have none undeclared: which, by name; and whether they declared a tie to it,
  *  which the case then discloses at the level they chose. */
@@ -649,14 +803,15 @@ export type FindingWeighed = {
 // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
 export type ConcernsShown = { readonly entity: EntityId; readonly name: string; readonly declared: boolean };
 
-/** How a case stood when it was checked, opaque: the draft, every version and state it was composed from, and all that
- *  was wanted, shown and to be attested. */
+/** How a case stood when it was checked, opaque: the draft, every version and state it was composed from, all that was
+ *  wanted, shown and to be attested, and the prepared case it would replace, or that there was none. So of two owners who
+ *  checked together, or of one act sent twice, the second is refused (`check_moved`) and voids nothing. */
 // canon:343836 — A write over a stale base is never silently applied
 export type CheckedOver = Branded<string, "CheckedOver">;
 
 /** A case checked: which edition of which case it would be; whether it may be prepared as it stands, but for the
  *  owner's word on their ties; every fault, those of the document in the order `CHECKS` lists them and then those of the
- *  record; everything wanted; everything the owner is shown; each finding against the bar, `bar` being the project's or
+ *  record; everything wanted; everything the owner is shown; each document; each finding against the bar, `bar` being the project's or
  *  `null` for none; whom it concerns; and the prepared case of the same edition that a new one would replace. Nothing is
  *  cut short: what one case may hold bounds it. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
@@ -668,6 +823,7 @@ export type CaseChecked = {
   readonly faults: readonly CaseFault[];
   readonly wants: readonly CaseWant[];
   readonly notices: readonly CaseNotice[];
+  readonly documents: readonly DocumentShown[];
   readonly bar: Bar | null;
   readonly findings: readonly FindingWeighed[];
   readonly concerns: readonly ConcernsShown[];
@@ -703,36 +859,102 @@ export type CheckMoved = "check_moved";
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 export type TiesUnattested = "ties_unattested";
 
-/** Why a check is void: a later preparation of the same edition took its place; an owner ended it; a finding it pins is
- *  at another version, or concluded by the project no longer; what may be published of a source changed, a withdrawal
- *  that waits included; an acceptance of another team's finding lapsed, or its issues changed; a photo's marks or a
- *  document's copy changed; a document or a question it states was removed or taken out of use; a member chose another
- *  level of credit; the bar, the bias in force or the stakes changed; a conflict in the record came to bear on a
- *  finding, or one it states moved; a calculation it states changed; or another edition of the case was published, or a
- *  court order began or ended, since. */
+/** The signing act is another's: this owner did not prepare the case, whose text names its publisher and carries that
+ *  member's word on their own ties. They prepare it again. */
+// canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
+// canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
+export type PreparedByAnother = "prepared_by_another";
+
+/** Why a check is void. `edition_overtaken` is that another edition of the case was published since, or another edition
+ *  it states moved on; `order_moved`, that a court order on what it states began or ended, which says nothing of an
+ *  edition. `check_fails` is a check with no cause of its own here, or one whose cause is told to owners alone: a person
+ *  named without a basis, a tie, evidence that is not independent. `checkCase` tells an owner which. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type VoidCause =
+  /** A later preparation of the same edition took its place; or its draft, as it was named when the case was prepared,
+   *  is not the one now named for the edition, as a preparation that was stopped may leave it. */
+  // canon:cs1yvh — A draft is bound to its case only by the publisher's named act
   | "replaced"
+  /** An owner ended it. */
   | "ended"
+  /** Whoever prepared it is an owner no more, or may no longer see all that it rests on. */
+  // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
+  | "preparer_changed"
+  /** The project or a finding came to be a counsel matter. */
+  // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+  | "counsel_matter"
+  /** A finding it pins is at another version, or concluded by the project no longer. */
   | "finding_moved"
+  /** What may be published of a source changed, a withdrawal that waits included. */
   | "source_lapsed"
+  /** An acceptance of another team's finding lapsed, or its issues changed. */
   | "acceptance_lapsed"
+  /** A photo's marks or a document's copy changed. */
   | "copy_lapsed"
+  /** A document or a question it states was removed or taken out of use. */
   | "material_removed"
+  /** A member chose another level of credit. */
   | "credit_changed"
   | "bar_changed"
+  /** The declared bias in force changed. */
   | "lens_changed"
   | "stake_changed"
+  /** A conflict in the record came to bear on a finding, or one it states moved. */
   | "conflict_moved"
+  /** A calculation it states changed, its method note or a check of it included. */
   | "calculation_changed"
-  | "edition_overtaken";
+  /** A standard it states is held otherwise now: how its text may be had, or whether it binds the body. */
+  | "standard_changed"
+  /** A register's row it states changed, went or came back. */
+  | "register_changed"
+  /** The team's outward acts, or the risk class a member stated, changed. */
+  | "actions_changed"
+  | "edition_overtaken"
+  | "order_moved"
+  | "check_fails";
+
+/** For each check that needs the record, the causes a held case is void by once that check would fail. Every check a
+ *  second judging could refuse has one, so no case that signing would refuse is told as held. The three with none are
+ *  judged of the moment and the words the case was prepared with, which don't move: what was searched, which of its
+ *  parts began as a machine's draft, and which of its sentences were framed. A want that comes to be is a cause too:
+ *  `copy_lapsed` for a photo or a copy, `conflict_moved`, `credit_changed`, `acceptance_lapsed`, `preparer_changed` for
+ *  sight, and `check_fails` for the rest; a part that can't be read is `undetermined`. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+export declare const CHECK_VOIDS: {
+  readonly counsel_matter: readonly ["counsel_matter"];
+  readonly finding_moved: readonly ["finding_moved"];
+  readonly contradiction_undisclosed: readonly ["conflict_moved"];
+  readonly material_not_in_use: readonly ["material_removed"];
+  readonly source_not_consented: readonly ["source_lapsed"];
+  readonly withdrawal_waiting: readonly ["source_lapsed"];
+  readonly person_without_basis: readonly ["check_fails"];
+  readonly acceptance_lapsed: readonly ["acceptance_lapsed"];
+  readonly statement_repeated: readonly ["edition_overtaken"];
+  readonly copy_outdated: readonly ["copy_lapsed"];
+  readonly unpublished_reference: readonly ["check_fails"];
+  readonly independence_misstated: readonly ["check_fails"];
+  readonly edition_misstated: readonly ["edition_overtaken", "order_moved"];
+  readonly tie_undisclosed: readonly ["check_fails"];
+  readonly standard_misstated: readonly ["standard_changed"];
+  readonly stake_misstated: readonly ["stake_changed"];
+  readonly extract_misstated: readonly ["register_changed"];
+  readonly calculation_misstated: readonly ["calculation_changed"];
+  readonly actions_misstated: readonly ["actions_changed"];
+  readonly lens_misstated: readonly ["lens_changed"];
+  readonly searched_misstated: readonly [];
+  readonly machine_drafts_misstated: readonly [];
+  readonly framing_carried: readonly [];
+};
 
 /** Where a prepared case stands, worked out at each read: `held`, everything it was checked over being as it was, with
  *  no limit of time; `void`, with every cause found, and the findings that moved; `published`, as the edition signed
  *  from it; or `undetermined`, where something it rests on could not be read, which is never `held`. Void is for good:
- *  putting back what changed gives no check back. A change made and undone between two looks still voids it where the
- *  package that owns the thing tells of each change, as all do but for the stakes. It is a state, and no fault. */
+ *  putting back what changed gives no check back. A change made and undone between two looks voids it too where the
+ *  package that owns the thing tells of every change; of one that doesn't, a change is seen only if it stands at a look.
+ *  It is a state, and no fault. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -743,12 +965,14 @@ export type HeldState =
   | { readonly is: "undetermined" };
 
 /** A prepared case as it is listed: its id; the draft; the case and the edition it would be; who prepared it and when;
- *  the digest of its text, which a signature would be over; each finding at the version it pins, with its role; how far
+ *  the digest of its text, which a signature would be over; each finding the caller may see, at the version it pins, with
+ *  its role; `unseen`, whether the case rests on anything the caller may not see, and no more of it; how far
  *  the project's thinking would be opened; whether the draft's words have changed since, which leaves this text and its
  *  check as they are, and is said so that nobody signs the older words unawares; and where it stands. */
 // canon:v3y5jf — An owner may run a case through every publication check and hold it unsigned
 // canon:cva6z9 — Publishing pins versions; a finding changed after publication becomes a new version
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 export type PreparedShown = {
   readonly preparation: PreparationId;
   readonly draft: CaseDraftId;
@@ -761,6 +985,7 @@ export type PreparedShown = {
     readonly version: string;
     readonly role: FindingRole;
   }[];
+  readonly unseen: boolean;
   readonly opens: OpenedTo;
   readonly draftMoved: boolean;
   readonly state: HeldState;
@@ -774,9 +999,11 @@ export type PreparedShown = {
  *
  *  Whoever prepares is the publisher the text names, so whoever would sign prepares: another owner prepares it again. A
  *  new case's id is drawn at its first preparation and stays the draft's. Preparing again voids the case prepared before
- *  for that edition, from whichever draft. What was searched, and when the case was prepared, are fixed here. A call
- *  stopped before the end leaves no prepared case, and what it leaves, a tie attested or a draft named, is taken up by
- *  the next. Admitted to a session of an owner. Rung: reversible. */
+ *  for that edition, from whichever draft, which the owner was shown first (`CaseChecked.replaces`). What was searched,
+ *  and when the case was prepared, are fixed here. The draft is named last before the case is recorded, with nothing
+ *  waited for between. A call stopped before the end leaves no new prepared case; a tie it attested is taken up by the
+ *  next; and where it had named a draft, the case held before for that edition is void (`replaced`), at every read from
+ *  then on, since the published record would no longer bind it to its draft. Admitted to a session of an owner. Rung: reversible. */
 // canon:v3y5jf — An owner may run a case through every publication check and hold it unsigned
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:36t8tj — The checks before signing
@@ -817,16 +1044,25 @@ export declare const preparedCases: Op<
 >;
 
 /** Takes a prepared case, and answers it with its text exactly as it would be signed, `null` once the check is void or
- *  the edition is published; and what an owner is shown before signing it, `null` to whoever is no owner: what the check
- *  found, with what turns on the day (`came_in_today`) judged for today. The text says what a stranger would read, so a
- *  source it withholds is withheld here too. Admitted to a session of a member who has
- *  joined the project. */
+ *  the edition is published, and `null` to a member who may not see all that it rests on (`unseen`); and what an owner is
+ *  shown before signing it, `null` to whoever is no owner, or may not see all of it. That is judged over this text as the
+ *  record stands at this read, by the same functions as `checkCase`, and not as it stood when the case was prepared: the
+ *  weeks it would open, what is to be looked at again, a timestamp that is due and what turns on the day are today's. The
+ *  text says what a stranger would read, so a source it withholds is withheld here too. Admitted to a session of a member
+ *  who has joined the project. */
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:cg6zej — Publication ceremony
+// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 export declare const readPrepared: Op<
   { readonly project: string; readonly preparation: string },
-  PreparedShown & { readonly text: string | null; readonly notices: readonly CaseNotice[] | null },
+  PreparedShown & {
+    readonly text: string | null;
+    readonly notices: readonly CaseNotice[] | null;
+    readonly documents: readonly DocumentShown[] | null;
+  },
   ArgumentsMalformed | NotASession | PreparationUnknown,
   "look"
 >;
@@ -846,20 +1082,28 @@ export declare const endHold: Op<
 
 // ---- removing what may not be held ----
 
-/** Words held here that no other act takes away: a member's reason for how they would be named, and the name they gave;
- *  an owner's reason for relying on a document; or why a hold was ended. */
+/** Words held here that no other act takes away: the reasons for how a contribution is credited, and the names given for
+ *  it, by the contribution and never by its member, `everything_else` being every member's in that draft; an owner's
+ *  reason for relying on a document; or why a hold was ended. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 export type ExpungedPlace =
-  | { readonly at: "credit"; readonly member: string; readonly draft: string }
+  | {
+      readonly at: "credit";
+      readonly draft: string;
+      readonly for: { readonly observation: string } | { readonly attested: string } | "publishing" | "everything_else";
+    }
   | { readonly at: "acknowledgment"; readonly draft: string; readonly document: string }
   | { readonly at: "hold_ended"; readonly preparation: string };
-/** Nothing is held at a place named. */
+/** Nothing is held at a place named, or it is one the caller may not see. It is never the answer for a credit whose
+ *  contribution the caller may see: that nobody chose there is not told, and it is answered as one removed. */
+// canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 export type NothingThere = "nothing_there";
 /** No active profile lists a lawful demand of the kind named. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes a project, what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground,
- *  by whom and when. A check that stood on a name removed is void. A published edition does not change. Under a
+ *  by whom and when; and answers how many places it dealt with. A check that stood on a name removed is void. A published edition does not change. Under a
  *  litigation hold the confidential ground waits, and the other three go on. The text of a prepared case is no place of
  *  its own: it goes when what it quotes does, or by `endHold`. Admitted to a session of an owner. Rung: terminal; it can
  *  never be undone. */
@@ -880,6 +1124,30 @@ export declare const expungeFromPreparation: Op<
   | NotASession
   | ProjectUnknown
   | NotAnOwner
+  | NothingThere
+  | GroundIncomplete
+  | DemandKindUnlisted
+  | HoldInPlace
+  | HoldUnknown
+  | TextMalformed,
+  "authored"
+>;
+
+/** Takes a contribution of the caller's own, the ground and why, and removes for good every reason they gave for how it is
+ *  credited and every name, as `expungeFromPreparation` does. No level is then in force for it until they choose again.
+ *  Admitted to a session of the member whose contribution it is, who need be no owner nor have joined the project. Rung:
+ *  terminal; it can never be undone. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export declare const expungeMyCredit: Op<
+  { readonly on: MyContribution; readonly ground: AsData<ExpungeGround>; readonly reason: string },
+  { readonly expunged: true },
+  | ArgumentsMalformed
+  | NotASession
+  | DraftUnknown
+  | AskUnknown
+  | NotYourContribution
   | NothingThere
   | GroundIncomplete
   | DemandKindUnlisted
@@ -920,22 +1188,25 @@ export declare const preparationsExpungedUnderHold: (
 // canon:cva6z9 — Publishing pins versions; a finding changed after publication becomes a new version
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 // canon:zy2tx8 — The case document is signed first; a finding is signed only at the version a signed case names
-export type PreparedCase = Omit<PreparedShown, "state"> & {
+export type PreparedCase = Omit<PreparedShown, "state" | "unseen"> & {
   readonly project: Id<string>;
   readonly text: string;
   readonly document: CaseDocument;
 };
 
 /** Takes the handle, the context of an owner's session or of a look made for them while they are away, a project and a
- *  prepared case from outside, and returns it whole while its check is held, or refuses. */
+ *  prepared case from outside, and returns it whole while its check is held, or refuses. It is given to the owner who
+ *  prepared it and to no other, since the text names them and attests for them. */
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
+// canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
 export declare const preparedFor: (
   preparing: Preparing,
   ctx: CallContext,
   project: Id<string>,
   preparation: unknown,
-) => Outcome<PreparedCase, PreparationUnknown | NotAnOwner | NotHeld>;
+) => Outcome<PreparedCase, PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld>;
 
 /** Why a prepared case may not be signed or published now: its check is void or cannot be told, with where it stands;
  *  and what fails or is wanted, where the checks were run again. */
@@ -946,9 +1217,10 @@ export type RecheckDetail = {
 };
 /** Takes the handle, the context of the member who prepared it, in their session or for them while they are away, and a
  *  prepared case, and runs every check again over its own text as the record stands now, returning when that was, or
- *  refuses. The same functions judge as in `checkCase`. Two things are judged as of the case's writing and not as of
- *  now, since they are statements of that moment: what was searched, and when the case was prepared. It writes nothing.
- *  A case set to publish later is judged by this at that time. */
+ *  refuses. The same functions judge as in `checkCase`. What is a statement of the moment the case was prepared, or of
+ *  the words it was prepared from, is judged as of then: when it was prepared, and what `CHECK_VOIDS` gives no cause for.
+ *  That whoever prepared it is an owner still is judged as of now. It writes nothing. A case set to publish later is
+ *  judged by this at that time. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:36t8tj — The checks before signing
 // canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
@@ -957,10 +1229,16 @@ export declare const recheck: (
   preparing: Preparing,
   ctx: CallContext,
   prepared: PreparedCase,
-) => Promise<Outcome<{ readonly at: Instant }, PreparationUnknown | NotHeld | CaseNotReady, RecheckDetail>>;
+) => Promise<
+  Outcome<
+    { readonly at: Instant },
+    PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld | CaseNotReady,
+    RecheckDetail
+  >
+>;
 
 /** Takes the same, and answers at once, waiting for nothing, whether anything the case shows of a source lacks consent
- *  or a public record of it, whether a withdrawal waits, whether an acceptance it states lapsed, whether a copy it
+ *  or a public record of it, whether whoever prepared it is an owner still, whether a withdrawal waits, whether an acceptance it states lapsed, whether a copy it
  *  states is another now, and whether its check is held. It is asked last, in the turn in which the case becomes public,
  *  so that no withdrawal is outrun. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
@@ -971,18 +1249,22 @@ export declare const lastLook: (
   preparing: Preparing,
   ctx: CallContext,
   prepared: PreparedCase,
-) => Outcome<true, PreparationUnknown | NotHeld | CaseNotReady, RecheckDetail>;
+) => Outcome<true, PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld | CaseNotReady, RecheckDetail>;
 
 /** The prepared case carries no such file. */
 export type FileNotOwed = "file_not_owed";
 /** Takes the handle, the context as `recheck` does, a prepared case, one file the published record says it is owed and a
- *  range, and returns those bytes with the file's whole size, a range past the end cut there; or refuses. It is the one
+ *  range, and returns those bytes with the file's whole size, a range past the end cut there; or refuses. Whether the
+ *  check is held is judged at every call, right before the bytes are given: a file carried to the published store is
+ *  never taken back from it, so none is given once the case can't be published. It is the one
  *  way evidence reaches a case file, and what it gives is what the text states: a document that travels whole, its
  *  extracted text, the copy of a photo or of a document a member supplied and never its original, a timestamp's token,
  *  an archive, a calculation's inputs and readings, or a workbook's cleaned copy. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
 export declare const readOwedFile: (
   preparing: Preparing,
   ctx: CallContext,
@@ -992,7 +1274,7 @@ export declare const readOwedFile: (
 ) => Promise<
   Outcome<
     { readonly bytes: Uint8Array; readonly size: number },
-    PreparationUnknown | FileNotOwed | RangeMalformed | FileAbsent | FilesUnavailable
+    PreparationUnknown | NotHeld | FileNotOwed | RangeMalformed | FileAbsent | FilesUnavailable
   >
 >;
 
@@ -1024,16 +1306,18 @@ export type HeldFinding = {
   readonly checkedAt: Instant;
 };
 /** Takes the handle, the call's context, a project and a question from outside, and returns each prepared case of that
- *  project that is held and has the finding, newest first; none for a project the caller has not joined. One whose state
- *  cannot be told is not among them. */
+ *  project that is held and has the finding, newest first; and in `untold` whether there are others with it whose state
+ *  cannot be told, which are never given as held and never passed over in silence. For a project the caller has not
+ *  joined, or a finding they may not see, it answers none and `false`, as for one that does not exist. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
+// canon:8ghvb1 — Undetermined is a first-class answer
 export declare const heldFindings: (
   preparing: Preparing,
   ctx: CallContext,
   project: unknown,
   question: unknown,
-) => readonly HeldFinding[];
+) => { readonly held: readonly HeldFinding[]; readonly untold: boolean };
 /** Takes the handle, a project and a prepared case, and returns where it stands, `null` for none such. Internal: it
  *  applies no sight, for the package whose record rests on it. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
@@ -1107,20 +1391,23 @@ export type NoteTravelsCode = "method_note_in_a_case";
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog.
  *
  *  A To-do for a member an owner asked how they would be named (`askForCredits`), seen by them alone. It leaves by
- *  `chooseCredit`, and by itself once the case no longer carries what they wrote, or is published. It says no more than
- *  `creditAsked`.
+ *  `chooseCredit`, and by itself once the case is published; for a member who has joined the project, also once the case
+ *  no longer carries what they wrote, which one who has not is never told. It says no more than `creditAsked`.
  *
  *  A Status for a check that came to be void other than by an owner's own act, to the project's owners, seen by who has
  *  joined. It leaves by itself once the edition is prepared again or published. A held case raises nothing: it is a
  *  state and no fault.
  *
- *  A Status for the member who wrote a method note that a prepared case would publish, where they have joined the
- *  project; one who has not is told nothing, and the owner is shown the note. */
+ *  A Status for the member who wrote a method note that a prepared case would publish word for word, raised when the case
+ *  is prepared, so before it can be signed. One who has not joined the project is told that a case some project has not
+ *  published would carry the note, and nothing else, as `askForCredits` tells an author. It leaves by itself once the
+ *  case is published; for a member who has joined, also once no case would carry the note. */
 // canon:9xr2xx — Choose how I am named for my observation in a case
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
+// canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 export declare const CASE_PREPARATION_ITEMS: readonly [
   ItemKind<CreditAskedCode>,
   ItemKind<CheckVoidCode>,
