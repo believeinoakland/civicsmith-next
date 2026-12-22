@@ -9,6 +9,8 @@
   "exclude": [
     "client.ts",
     "configuration.ts",
+    "freeze.ts",
+    "key-doors.ts",
     "limits.ts",
     "program-client.ts",
     "program-reach.ts",

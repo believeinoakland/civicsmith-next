@@ -1,6 +1,6 @@
 # `fleet/keyholder`
 
-The contract is `contract.ts`; it is this package's only export: the provider rows, the client the main program calls, and what an installation sets. This is the keyholder: the one program, in the team's own account, that can open an AI account's token. It also passes a pasted API key from the browser to the gateway's store, and holds the key of one test of an AI for as long as that test runs. Where a provider's own program runs for a member (`fleet/provider-programs`), it keeps that program's sign-in and is its one way out. It holds no record and writes nothing to it (canon `qjapzr`).
+The contract is `contract.ts`; it is this package's only export: the provider rows, the doors where a key is taken, the client the main program calls, and what an installation sets. This is the keyholder: the one program, in the team's own account, that can open an AI account's token. It also passes a pasted API key from the browser to the gateway's store, and holds the key of one test of an AI for as long as that test runs. Where a provider's own program runs for a member (`fleet/provider-programs`), it keeps that program's sign-in and is its one way out. It holds no record and writes nothing to it (canon `qjapzr`).
 
 ## Keys this package implements
 
@@ -38,6 +38,7 @@ A browser's return is confirmed in two steps. The keyholder cannot tell who is a
 - What the store's credential can do is far more than this program does with it (`WorkerConfiguration`). It is used in `src/key-store.ts` alone, and only a place drawn at random can be named there.
 - A test's key goes to its one address and no other. Whether a name leads to a private address is the platform's to judge at each request; it can't be tested here, and `compatibilityFlags` must stay set.
 - A provider differs by its row in `src/providers.ts`. No other file names one, but that a test's call may carry its key in either of two headers. A row states where it was read.
+- Where a provider takes an API key is its row in `src/key-doors.ts` (`keyDoors`). The keyholder makes no call by it: the gateway does, and adds the key. A provider the gateway doesn't know by itself is told to it at the installation, by the row's `custom`. A row is written from the provider's own page, and its test holds the address the page gives. What a provider's terms allow is never said there.
 
 ## Tests
 
