@@ -1378,6 +1378,22 @@ export declare const heldMovedAfter: (
   readonly next: PreparationPosition | null;
 };
 
+// ---- for the package that keeps litigation holds ----
+
+/** Takes the handle, the call's context, and a project and a case's id from outside, and returns the case with its
+ *  project where an edition of it was prepared there, void or published since included, and the caller has joined the
+ *  project; `null` for anything else, alike. A case not yet published can then be held by its id. Whoever has not joined
+ *  cannot see it, and holds the project. */
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+// canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export declare const preparedCaseSeen: (
+  preparing: Preparing,
+  ctx: CallContext,
+  project: unknown,
+  id: unknown,
+) => { readonly case: Id<"CASE">; readonly project: Id<string> } | null;
+
 // ---- the slot a higher package fills ----
 
 /** What the package that keeps the team's outward acts says of a project for its case: each act the case's record of
