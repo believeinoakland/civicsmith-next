@@ -39,7 +39,8 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     known: { signIn: "run", answers: "run", toolsOff: "run" },
     words: [
       {
-        text: "Codex SDK, codex exec, and scriptable workflows | ChatGPT Plus · Available | ChatGPT Pro · Available | ChatGPT Business · Available | Enterprise / Education · Available | API Key · Available |",
+        // A row of a table, a line to each of its cells.
+        text: "Codex SDK, codex exec, and scriptable workflows\nChatGPT Plus · Available\nChatGPT Pro · Available\nChatGPT Business · Available\nEnterprise / Education · Available\nAPI Key · Available",
         page: "https://learn.chatgpt.com/docs/pricing",
         read: READ,
       },
@@ -99,7 +100,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     statesUse: true,
     toolsOff: "uses-refused",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
-    words: [],
+    words: [
+      {
+        text: "The Vibe CLI signs in with your Mistral account in the browser by default. You need a Mistral API key only for non-Mistral providers, automation, troubleshooting, or a custom key.",
+        page: "https://docs.mistral.ai/vibe/code/cli/api-keys-profiles",
+        read: READ,
+      },
+    ],
     memoryMib: 1024,
     source: "pypi",
   },
@@ -208,19 +215,19 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
   {
     program: "cursor",
     provider: "Cursor",
-    name: "Cursor SDK",
-    version: "1.6.1",
+    name: "Cursor CLI",
+    version: null,
     signInEnds: "page-only",
-    modelNeeded: true,
+    modelNeeded: false,
     modelTaken: true,
-    promptBytes: BY_FILE,
+    promptBytes: BY_ARGUMENT,
     inPieces: false,
-    statesUse: true,
-    toolsOff: "none-offered",
-    known: { signIn: "read", answers: "read", toolsOff: "read" },
+    statesUse: false,
+    toolsOff: "container-only",
+    known: { signIn: "reported", answers: "reported", toolsOff: "reported" },
     words: [],
     memoryMib: 1024,
-    source: "npm",
+    source: "supplied",
   },
   {
     program: "amp",
@@ -235,7 +242,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "reported", answers: "read", toolsOff: "read" },
-    words: [],
+    words: [
+      {
+        text: "Free usage must be used through Amp. Free credits, free tier usage, and Amp Free usage may only be used through Amp products and services. You may not use free usage as raw inference or as a generic model backend outside the Amp product experience.",
+        page: "https://ampcode.com/terms/aup",
+        read: READ,
+      },
+    ],
     memoryMib: 1024,
     source: "npm",
   },
@@ -269,7 +282,18 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     statesUse: true,
     toolsOff: "container-only",
     known: { signIn: "reported", answers: "reported", toolsOff: "reported" },
-    words: [],
+    words: [
+      {
+        text: "Regular licensed user accounts are intended for human developer activity.",
+        page: "https://docs.tabnine.com/main/administering-tabnine/managing-your-team/user-management/service-accounts-and-token-limits",
+        read: READ,
+      },
+      {
+        text: "For automated workflows, use a Service Account rather than a regular user account.",
+        page: "https://docs.tabnine.com/main/administering-tabnine/managing-your-team/user-management/service-accounts-and-token-limits",
+        read: READ,
+      },
+    ],
     memoryMib: 1024,
     signInMs: 5 * 60_000,
     source: "supplied",

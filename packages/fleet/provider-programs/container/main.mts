@@ -23,8 +23,12 @@ if (existsSync(PLATFORM_CA)) {
 const door = JSON.parse(process.env.KEYHOLDER_DOOR ?? "null") as Door | null;
 if (door === null) throw new Error("the container was started without a door to the keyholder");
 
+const key = process.env.HOST_KEY ?? "";
+if (key === "") throw new Error("the container was started without the key its requests bring");
+
 createHost({
   program,
+  key,
   door,
   adapter,
   runs: {

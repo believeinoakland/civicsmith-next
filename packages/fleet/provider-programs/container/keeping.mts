@@ -3,7 +3,8 @@
 // when it was written, and at nothing in it.
 
 import { spawn } from "node:child_process";
-import { chmod, chown, lstat, mkdir, readdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { chmod, chown, lstat, mkdir, open, readdir, readlink, realpath, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, sep } from "node:path";
 import type { Writable } from "node:stream";
 import type { programDoor } from "@civicsmith/fleet-keyholder";
@@ -85,11 +86,38 @@ export async function put(home: string, path: string, text: string, owner: Owner
   return file;
 }
 
-/** What a program wrote into the folder it works in, for an adapter; null when it is not there. Nothing of a sign-in is
- *  in that folder, and no other is read. */
+/** What a program wrote into the folder it works in, for an adapter; null when no file of its own is there. A link, at
+ *  the end of the path or on the way, and a second name of a file elsewhere are not read: they may lead to its sign-in.
+ *  That is judged of the file once it is open, so that nothing put in its place meanwhile is read. */
 export async function readWork(home: string, path: string): Promise<string | null> {
-  if (!join(home, path).startsWith(join(home, "work") + sep)) throw new Error("only the working folder is read");
-  return readFile(join(home, path), "utf8").catch(() => null);
+  const root = await realpath(home);
+  const place = join(root, path);
+  if (!place.startsWith(join(root, "work") + sep)) throw new Error("only the working folder is read");
+  // Not waited for, should it be a pipe.
+  const { O_RDONLY, O_NOFOLLOW, O_NONBLOCK } = constants;
+  const file = await open(place, O_RDONLY | O_NOFOLLOW | O_NONBLOCK).catch(() => null);
+  if (file === null) return null;
+  try {
+    const stat = await file.stat();
+    const isThere = stat.isFile() && stat.nlink === 1 && (await readlink(`/proc/self/fd/${file.fd}`)) === place;
+    return isThere ? await file.readFile("utf8") : null;
+  } finally {
+    await file.close();
+  }
+}
+
+/** The folders of a machine that any user may write in. */
+const SHARED = ["/tmp", "/var/tmp", "/dev/shm", "/run/lock"];
+
+/** Deletes what a program left in the folders open to all: it is told of a folder of its own for such files, and may not
+ *  heed it. What is its own is known by its user, so nothing is done where it runs as the host's. */
+export async function clearShared(user: Owner): Promise<void> {
+  if (user === null) return;
+  for (const folder of SHARED)
+    for (const name of await readdir(folder).catch(() => [])) {
+      const stat = await lstat(join(folder, name)).catch(() => null);
+      if (stat?.uid === user.uid) await rm(join(folder, name), { recursive: true, force: true, maxRetries: 5 });
+    }
 }
 
 /** Runs a command that is none of ours, as the program's user, with what it is told on its input. Its output is returned,

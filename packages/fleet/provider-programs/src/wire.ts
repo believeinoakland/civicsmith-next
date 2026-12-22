@@ -28,6 +28,8 @@ export const HOST = {
 } as const;
 
 export const HOST_PORT = 8080;
+/** The header by which a request to the program host shows that it is the Worker's. */
+export const HOST_KEY_HEADER = "x-host-key";
 
 /** What the worker names a sign-in by: 16 bytes in base64url. */
 export const SIGN_IN = /^[\w-]{22}$/;

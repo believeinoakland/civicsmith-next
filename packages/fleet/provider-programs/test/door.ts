@@ -13,6 +13,10 @@ export interface StandInDoor {
   filesOf(ref: HostRef): Readonly<Record<string, string>>;
   /** How often files were kept. */
   readonly times: number;
+  /** Begins to keep a sign-in: one that was not begun is answered 404. */
+  begin(ref: HostRef): void;
+  /** Erases it. */
+  end(ref: HostRef): void;
   give(ref: HostRef, code: string): void;
   /** Answers the next requests to keep files as a keyholder that is down does. */
   down(times: number): void;
@@ -21,17 +25,38 @@ export interface StandInDoor {
 
 const nameOf = (ref: HostRef): string => JSON.stringify([ref.signIn, ref.member, ref.holder]);
 
-/** As the keyholder judges it: nothing empty, and JSON that can be read. */
+/** The keyholder's own limits, which its contract leaves unsaid. */
+const FILES_MAX = 64;
+const FILES_MAX_BYTES = 512 * 1024;
+
+/** Files a database has beside its own while it is open: they come, go, and lie empty. */
+const BESIDE = /-(?:wal|shm|journal)$/;
+
+const isPlace = (path: string): boolean =>
+  /^[\x20-\x7e]{1,512}$/.test(path) &&
+  path.split("/").every((part) => part !== "" && part !== "." && part !== "..") &&
+  !/["\\]/.test(path);
+
+/** Whether a file is written to its end, as far as it tells: JSON may have lines of comment above it. */
 const isWhole = (place: string, text: string): boolean => {
+  if (BESIDE.test(place)) return true;
   if (text.trim() === "") return false;
   if (!place.endsWith(".json")) return true;
   try {
-    JSON.parse(text);
+    JSON.parse(text.replace(/^\s*\/\/.*$/gm, ""));
     return true;
   } catch {
     return false;
   }
 };
+
+/** Whether the keyholder takes these files in place of those before. */
+const areTaken = (now: ReadonlyMap<string, Buffer>, before: ReadonlyMap<string, Buffer>): boolean =>
+  now.size > 0 &&
+  now.size <= FILES_MAX &&
+  [...now.values()].reduce((sum, bytes) => sum + bytes.length, 0) <= FILES_MAX_BYTES &&
+  [...now].every(([place, bytes]) => isPlace(place) && isWhole(place, bytes.toString())) &&
+  [...before.keys()].every((place) => BESIDE.test(place) || now.has(place));
 
 export async function standInDoor(): Promise<StandInDoor> {
   const kept = new Map<string, Map<string, Buffer>>();
@@ -55,24 +80,21 @@ export async function standInDoor(): Promise<StandInDoor> {
         codes.delete(name);
         return given === undefined ? to.writeHead(404).end() : to.end(`${given}\r`);
       }
+      if (asked === `POST ${files}` && down-- > 0) return to.writeHead(503).end();
+      if (its === undefined) return to.writeHead(404).end();
       if (asked === `POST ${files}`) {
-        if (down-- > 0) return to.writeHead(503).end();
         const type = String(from.headers["content-type"]);
         const form = await new Response(Buffer.concat(chunks), { headers: { "content-type": type } }).formData();
         const now = new Map<string, Buffer>();
         for (const given of form.values())
           if (typeof given !== "string") now.set(given.name, Buffer.from(await given.arrayBuffer()));
-        const whole =
-          now.size > 0 &&
-          [...now].every(([place, bytes]) => isWhole(place, bytes.toString())) &&
-          [...(its?.keys() ?? [])].every((place) => now.has(place));
+        const whole = areTaken(now, its);
         if (whole) {
           kept.set(name, now);
           times++;
         }
         return to.end(JSON.stringify(whole ? { ok: true } : { ok: false, code: "files-not-whole" }));
       }
-      if (its === undefined) return to.writeHead(404).end();
       if (asked === `GET ${files}`) return to.end([...its.keys()].map((place) => `${place}\n`).join(""));
       const bytes = asked === `GET ${file}` ? its.get(url.searchParams.get("path") ?? "") : undefined;
       return bytes === undefined ? to.writeHead(404).end() : to.end(bytes);
@@ -86,6 +108,8 @@ export async function standInDoor(): Promise<StandInDoor> {
     get times() {
       return times;
     },
+    begin: (ref) => void kept.set(nameOf(ref), new Map()),
+    end: (ref) => void kept.delete(nameOf(ref)),
     give: (ref, given) => void codes.set(nameOf(ref), given),
     down: (n) => {
       down = n;

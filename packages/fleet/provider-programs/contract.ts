@@ -84,7 +84,7 @@ export interface ProviderWords {
  *  model, and whether it may; the longest prompt and instructions it takes together, in bytes of UTF-8; whether its answer comes in pieces
  *  as it is made, or whole at its end; whether it states the tokens used; how its tools are off; how far its sign-in,
  *  its answers and its switches are known; and the provider's `words` that a member is shown before they connect, none
- *  where its terms leave no doubt. */
+ *  where what was read of its terms leaves no doubt. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export interface ProgramFacts {
   readonly program: ProgramId;
@@ -215,11 +215,12 @@ export type FinishCode =
   | "sign-in-waiting"
   /** This sign-in ends with a code from the provider's page, and none was given by the form yet. */
   | "code-needed"
-  /** The request carried a code. A code is taken by the keyholder's form alone. Nothing was done with it. */
+  /** The request carried a code. A code is taken by the keyholder's form alone. It was sent nowhere. */
   | "code-by-form"
   /** The provider refused: the code is wrong or used, or the member did not approve. The sign-in is gone. */
   | "sign-in-refused"
-  /** It was not finished in the time it had, or its container ended. The sign-in is gone. */
+  /** It was not finished in the time it had, or its container ended, or the provider accepted it and the keyholder did
+   *  not keep what the program wrote of it. The sign-in is gone. */
   | "sign-in-lapsed"
   /** It was finished before. */
   | "sign-in-finished";

@@ -9,7 +9,7 @@ import type { Adapter } from "../container/adapter.mts";
 import { adapters } from "../container/adapters.mts";
 import { createHost } from "../container/host.mts";
 import type { Runs } from "../container/process.mts";
-import { programCatalog } from "../contract.ts";
+import { HOST_KEY_HEADER } from "../src/wire.ts";
 import { type StandInDoor, standInDoor } from "./door.ts";
 
 const COMMANDS = [
@@ -32,6 +32,7 @@ const COMMANDS = [
   "muse",
   "codex",
   "zcode",
+  "cursor-agent",
 ];
 
 export interface Called {
@@ -41,10 +42,13 @@ export interface Called {
   readonly uid?: number;
   readonly text?: string;
   readonly token?: string | null;
+  readonly spied?: readonly string[];
 }
 
 export interface Rig {
   readonly url: string;
+  /** What a request to the host brings to be answered. */
+  readonly headers: Readonly<Record<string, string>>;
   /** The keyholder's door, as the host finds it. */
   readonly door: StandInDoor;
   /** What the member does on the provider's page. */
@@ -56,7 +60,7 @@ export interface Rig {
   calls(): Promise<readonly Called[]>;
   /** The processes of the stand-ins that have not ended. */
   running(): Promise<readonly number[]>;
-  /** The home folders there are now. */
+  /** The home folders there are now, each by its path. */
   homes(): Promise<readonly string[]>;
   close(): Promise<void>;
 }
@@ -65,6 +69,8 @@ export interface Rig {
 export async function until(is: () => Promise<boolean>): Promise<void> {
   while (!(await is())) await new Promise((resolve) => setTimeout(resolve, 20));
 }
+
+const KEY = "the-key-of-the-container";
 
 export async function rig(program: string, change: Partial<Adapter> = {}, user: Runs["user"] = null): Promise<Rig> {
   const root = await mkdtemp(join(tmpdir(), "programs-"));
@@ -86,21 +92,6 @@ export async function rig(program: string, change: Partial<Adapter> = {}, user: 
     await writeFile(file, `#!/bin/sh\nexec '${process.execPath}' '${standIn}' ${name} '${signals}' "$@"\n`);
     await chmod(file, 0o755);
   }
-  // Cursor's command is ours, over its library: the one is the image's own here, and the other stands in.
-  const library = join(root, "app/node_modules/@cursor/sdk");
-  await mkdir(join(library, "dist"), { recursive: true });
-  const version = programCatalog.find((p) => p.program === "cursor")?.version;
-  await writeFile(
-    join(library, "package.json"),
-    JSON.stringify({ version, type: "module", exports: "./dist/index.mjs" }),
-  );
-  await copyFile(from("./programs/cursor-sdk.mjs"), join(library, "dist/index.mjs"));
-  await copyFile(from("../container/cursor-agent.mts"), join(root, "app/cursor-agent.mts"));
-  await writeFile(
-    join(bin, "cursor-agent"),
-    `#!/bin/sh\nexec '${process.execPath}' '${root}/app/cursor-agent.mts' "$@"\n`,
-  );
-  await chmod(join(bin, "cursor-agent"), 0o755);
   const adapter = adapters[program];
   if (adapter === undefined) throw new Error(`no adapter for ${program}`);
   const door = await standInDoor();
@@ -110,10 +101,12 @@ export async function rig(program: string, change: Partial<Adapter> = {}, user: 
     runs: { bin, user, ca: null },
     homes,
     door: door.door,
+    key: KEY,
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   return {
     door,
+    headers: { [HOST_KEY_HEADER]: KEY },
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     approve: () => writeFile(join(signals, "approved"), ""),
     refuse: () => writeFile(join(signals, "refused"), ""),
@@ -135,7 +128,7 @@ export async function rig(program: string, change: Partial<Adapter> = {}, user: 
         .split("\n")
         .filter((l) => l !== "")
         .map((l) => JSON.parse(l) as Called),
-    homes: () => readdir(homes),
+    homes: async () => (await readdir(homes)).map((name) => join(homes, name)),
     async close() {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));

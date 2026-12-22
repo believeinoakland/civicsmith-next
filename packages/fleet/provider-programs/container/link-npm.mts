@@ -19,9 +19,6 @@ const files = {
 if (existsSync(grok)) {
   await pipeline(createReadStream(grok), createBrotliDecompress(), createWriteStream(`${bin}/grok`));
   await chmod(`${bin}/grok`, 0o755);
-} else if (existsSync(`${app}/node_modules/@cursor/sdk`)) {
-  await chmod(`${app}/cursor-agent.mts`, 0o755);
-  link(`${app}/cursor-agent.mts`, "cursor-agent");
 } else {
   const file = Object.entries(files).find(([, path]) => existsSync(path));
   if (file !== undefined) link(file[1], file[0]);

@@ -11,6 +11,7 @@ import {
 } from "../contract.ts";
 import { answerOf, handle } from "../src/handler.ts";
 import { Hold, type HoldDeps, type Machine } from "../src/hold.ts";
+import { HOST_KEY_HEADER } from "../src/wire.ts";
 import { rig } from "./rig.ts";
 
 const COPILOT = programCatalog.find((p) => p.program === "copilot")?.program as ProgramId;
@@ -22,12 +23,14 @@ test("a member signs in, is answered after the container slept, and leaves nothi
   const stores = new Map<string, Map<string, unknown>>();
   let running = false;
   let starts = 0;
+  let key: string | undefined;
   const machine = {
     get running() {
       return running;
     },
     images: { copilot: "image" },
-    start() {
+    start({ env }: { readonly env: Readonly<Record<string, string>> }) {
+      key = env.HOST_KEY;
       running = true;
       starts++;
     },
@@ -38,14 +41,23 @@ test("a member signs in, is answered after the container slept, and leaves nothi
     async interceptOutboundHttp() {},
     async interceptOutboundHttps() {},
     async setInactivityTimeout() {},
-    getTcpPort: () => ({ fetch: (url: string, init?: RequestInit) => fetch(at.url + new URL(url).pathname, init) }),
+    getTcpPort: () => ({
+      fetch(url: string, init?: RequestInit) {
+        // The rig's host was started once, with a key of its own.
+        assert.equal(new Headers(init?.headers).get(HOST_KEY_HEADER), key);
+        return fetch(at.url + new URL(url).pathname, { ...init, headers: at.headers });
+      },
+    }),
   } as unknown as Machine;
   const random = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
   const ended: string[] = [];
   // The files go between the program host and the door of the rig, whatever the worker knows.
   const keyholder: ProgramSignIns = {
-    begin: async () => ({ ok: true, give: null }),
-    state: async () => ({ ok: true, code: false, files: true }),
+    async begin(request) {
+      at.door.begin(request);
+      return { ok: true, give: null };
+    },
+    state: async () => ({ ok: true, code: false, files: at.door.times > 0 }),
     async end(signIn) {
       ended.push(signIn);
       return { ok: true };

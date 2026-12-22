@@ -63,6 +63,7 @@ const FILES = {
   gemini: ".gemini/oauth_creds.json",
   agy: ".gemini/oauth_creds.json",
   muse: ".config/muse/auth.json",
+  "cursor-agent": ".config/cursor/auth.json",
   codex: ".codex/auth.json",
   zcode: ".zcode/v2/credentials.json",
 };
@@ -80,6 +81,20 @@ async function asked(text) {
   if (CHATS[name] !== undefined) keep(CHATS[name], JSON.stringify([text]));
   if (text.includes("RENEW")) keep(FILE, "token-1");
   took({ text, token: text.includes("RENEW") ? TOKEN : token() });
+  if (text.includes("OUTSIDE")) {
+    // In the folder it is told of for such files, and in the one it was not.
+    for (const folder of [process.env.TMPDIR, "/tmp"]) writeFileSync(join(folder, `outside-${process.pid}`), text);
+  }
+  if (text.includes("SPIES")) {
+    const spied = [`/proc/${process.ppid}/environ`, `/proc/${process.ppid}/mem`].map((path) => {
+      try {
+        return readFileSync(path, "latin1");
+      } catch (e) {
+        return e.code;
+      }
+    });
+    took({ spied });
+  }
   if (text.includes("SLOWLY")) while (!existsSync(join(signals, "go"))) await sleep(20);
   if (text.includes("FORGET")) {
     rmSync(join(HOME, FILE));
@@ -138,13 +153,14 @@ async function device(text) {
   print("Signed in successfully as mock.");
 }
 
-/** A sign-in at a terminal that takes a code. */
+/** A sign-in at a terminal that takes a code, and repeats it, as a program may. */
 async function pasted(text, stays = false) {
   if (!process.stdin.isTTY) fail("it needs a terminal");
   // It outlives its terminal, as a program may.
   process.on("SIGHUP", () => {});
   print(text);
   for await (const code of createInterface({ input: process.stdin })) {
+    print(`You gave ${code}`);
     if (code.trim() !== "GOOD-CODE") fail("Invalid code");
     if (stays) {
       // The file is there before what it holds.
@@ -585,6 +601,24 @@ const RUNS = {
       response: "Hello there",
       usage: { inputTokens: 11, cacheReadTokens: 2, outputTokens: 5 },
     });
+  },
+  async "cursor-agent"() {
+    if (args[0] === "logout") return took();
+    if (args[0] === "login") {
+      if (process.env.NO_OPEN_BROWSER !== "1") fail("there is no browser here");
+      return device(`Open this link in your browser to sign in:\n${DEVICE}`);
+    }
+    const text = args.at(-1);
+    if (text.startsWith("-")) fail("unknown option");
+    await asked(text);
+    const { allow, deny } = settings(".cursor/cli-config.json").permissions;
+    const said = (words) => ({ role: "assistant", content: [{ type: "text", text: words }] });
+    print({ type: "system", subtype: "init", apiKeySource: "login" });
+    if (text.includes("TOOL") || allow.length > 0 || deny.length === 0 || offers("--mode=ask")) {
+      print({ type: "tool_call", subtype: "started", call_id: "c", tool_call: {} });
+    }
+    print({ type: "assistant", message: said("Hello there") });
+    print({ type: "result", subtype: "success", is_error: false, result: "Hello there" });
   },
   async muse() {
     if (args[0] === "logout") return took();

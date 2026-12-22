@@ -3,9 +3,11 @@
 
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { readdir, readFile } from "node:fs/promises";
 import { delimiter, join } from "node:path";
 import { createInterface } from "node:readline";
+import type { Writable } from "node:stream";
 
 /** Where programs are and whom they run as. */
 export interface Runs {
@@ -27,6 +29,10 @@ export interface Command {
 
 /** The names under which programs in Node, Python, Go and Rust look for the authorities they trust. */
 const CA_NAMES = ["NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE"] as const;
+
+/** The folder of a home folder that temporary files go to, so that they are deleted with it; and the names it is found by. */
+export const TEMPORARY = "tmp";
+const TEMPORARY_NAMES = ["TMPDIR", "TMP", "TEMP"] as const;
 
 const quoted = (word: string): string => `'${word.replaceAll("'", `'\\''`)}'`;
 
@@ -75,8 +81,10 @@ export class Program {
   private readonly waiting = new Set<() => void>();
   private readonly mark = randomUUID();
   private ending: Promise<void> | null = null;
+  private readonly user: Runs["user"];
 
   constructor(runs: Runs, command: Command) {
+    this.user = runs.user;
     const { argv, home, env = {}, terminal = false } = command;
     const [name = "", ...rest] = argv;
     const file = join(runs.bin, name);
@@ -93,6 +101,7 @@ export class Program {
       env: {
         PATH: [runs.bin, "/usr/local/bin", "/usr/bin", "/bin"].join(delimiter),
         HOME: home,
+        ...Object.fromEntries(TEMPORARY_NAMES.map((n) => [n, join(home, TEMPORARY)])),
         LANG: "C.UTF-8",
         TERM: terminal ? "xterm" : "dumb",
         NO_COLOR: "1",
@@ -140,9 +149,22 @@ export class Program {
     return this;
   }
 
-  /** What the program prints from now on is dropped as it comes. */
-  deafen(): void {
-    for (const stream of [this.child.stdout, this.child.stderr]) stream?.off("data", this.hear).resume();
+  // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+  /** Has `by` type into the program what is not to come here, and says what `by` does; false when it has no input. A
+   *  program may repeat what is typed into it, so from before the first of it what it prints goes to `cat`, which drops
+   *  it, and this process has no end of either pipe any more. */
+  async typedBy(by: (input: Writable) => Promise<boolean>): Promise<boolean> {
+    for (const stream of [this.child.stdout, this.child.stderr]) {
+      if (stream === null || stream.destroyed) continue;
+      const drain = spawn("cat", [], {
+        env: { PATH: "/usr/bin:/bin" },
+        stdio: [stream, "ignore", "ignore"],
+        ...(this.user === null ? {} : this.user),
+      });
+      await once(drain, "spawn");
+      stream.destroy();
+    }
+    return this.child.stdin !== null && (await by(this.child.stdin));
   }
 
   /** Waits until `find` finds something in `text`, or the program ends, or the time is over; null for the latter two. */

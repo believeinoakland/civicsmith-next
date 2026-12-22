@@ -15,6 +15,17 @@ const COPILOT_PATHS = [
   "/v1/messages",
 ] as const;
 
+/** What Amp's own package names for a sign-in and an answer. The same host serves its threads' files and pages, its
+ *  webhooks and its workspaces' members. */
+const AMP_PATHS = [
+  "/api/auth/",
+  "/api/internal",
+  "/api/thread-actors",
+  "/api/thread-actors/",
+  "/api/threads/",
+  "/api/user-actor-credentials",
+] as const;
+
 /** Every use of a program, and what its sign-in renews by, passes these hosts; its telemetry and its updates go
  *  elsewhere, and are not let out. */
 export const programReach: Readonly<Record<string, readonly ProgramReach[]>> = Object.freeze({
@@ -39,12 +50,18 @@ export const programReach: Readonly<Record<string, readonly ProgramReach[]>> = O
     { host: "account.minimax.io" },
     { host: "api.minimax.io", paths: ["/anthropic/v1/messages", "/v1/token_plan/"] },
   ],
-  "claude-code": [{ host: "api.anthropic.com" }, { host: "claude.ai" }, { host: "platform.claude.com" }],
+  // The same host serves the member's conversations.
+  "claude-code": [
+    { host: "api.anthropic.com" },
+    { host: "claude.ai", paths: ["/oauth/"] },
+    { host: "platform.claude.com" },
+  ],
   "qwen-code": [{ host: "auth.qwen.ai" }, { host: "api.qwen.ai" }],
   codebuddy: [{ host: "www.codebuddy.ai" }],
   ollama: [{ host: "ollama.com" }],
-  cursor: [{ host: "api2.cursor.sh" }, { host: "api.cursor.com" }],
-  amp: [{ host: "ampcode.com" }],
+  // The sign-in and most requests; and an agent's. What serves its search of code is not let out.
+  cursor: [{ host: "api2.cursor.sh" }, { host: "api5.cursor.sh" }, { host: "*.api5.cursor.sh" }],
+  amp: [{ host: "ampcode.com", paths: AMP_PATHS }],
   devin: [{ host: "*.devin.ai" }, { host: "server.codeium.com" }],
   tabnine: [{ host: "*.tabnine.com" }],
   kilo: [
@@ -73,7 +90,24 @@ export const programReach: Readonly<Record<string, readonly ProgramReach[]>> = O
       paths: ["/backend-api/codex/", "/backend-api/wham/accounts/check", "/backend-api/wham/settings/user"],
     },
   ],
-  zcode: [{ host: "zcode.z.ai" }, { host: "api.z.ai" }],
+  // By its source: its sign-in, the key it makes of it for the plan, and the plan's models. The same hosts serve the
+  // member's payments, sites and remote devices.
+  zcode: [
+    {
+      host: "zcode.z.ai",
+      paths: [
+        "/api/v1/oauth/cli/",
+        "/api/v1/zcode-plan/anthropic/",
+        "/api/v1/off-peak/anthropic/",
+        "/api/v1/highspeed/anthropic/",
+        "/api/v1/ultra-zai/anthropic/",
+      ],
+    },
+    {
+      host: "api.z.ai",
+      paths: ["/api/auth/z/login", "/api/biz/customer/getCustomerInfo", "/api/biz/v1/organization/", "/api/anthropic/"],
+    },
+  ],
 });
 
 export const programDoor = Object.freeze({

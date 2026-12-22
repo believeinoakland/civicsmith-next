@@ -25,19 +25,22 @@ Three TypeScript projects: `tsconfig.json` holds the contract and the client, co
 
 ## Where a sign-in is
 
-|                                   | Has                                                  | Lacks                             |
-| --------------------------------- | ---------------------------------------------------- | --------------------------------- |
-| The main program                  | the holder                                           | everything else                   |
-| The Worker, at rest               | digests of the member and the holder                 | the holder, the files, the token  |
-| The program host, for one request | the holder; the files, on a disk it does not read    | the keyholder's key               |
-| The provider's program            | its own files                                        | the host's memory and environment |
-| The keyholder                     | the files, sealed; its key; each request, on its way | the holder, but in a request      |
+|                                   | Has                                                       | Lacks                             |
+| --------------------------------- | --------------------------------------------------------- | --------------------------------- |
+| The main program                  | the holder                                                | everything else                   |
+| The Worker, at rest               | digests of the member and the holder; its key to the host | the holder, the files, the token  |
+| The program host, for one request | the holder; the files, on a disk it does not read         | the keyholder's key               |
+| The provider's program            | its own files                                             | the host's memory and environment |
+| The keyholder                     | the files, sealed; its key; each request, on its way      | the holder, but in a request      |
 
 **Nothing here carries or opens a provider's token.** Keep it so:
 
 - The only way out of a container is the keyholder's door (`programDoor` of `fleet/keyholder`), a binding given to the platform as it is. Never put an entrypoint of this Worker between them, not even to look at an address.
 - `keeping.mts` looks at where a kept file lies, its size and when it was written. `Run.read` reads the working folder alone. Where something must be known of what a file holds, a program that is not ours tells it (`Run.holds`).
-- A code from a provider's page may be the token itself (Devin's is). It goes from the member's browser to the keyholder's form, and from there by `curl` into the program's input.
+- A code from a provider's page may be the token itself (Devin's is). It goes from the member's browser to the keyholder's form, and from there by `curl` into the program's input. A program may repeat it, so `typedBy` gives what it prints from then on to `cat`, before the code is typed.
+- Run a provider's command, never its library: a command of ours that calls one is given the token. That is why Cursor's program is its CLI.
+- What a program writes goes with its home folder, its temporary files included. What it leaves in the machine's shared folders all the same is deleted by its user (`clearShared`).
+- The host takes no request without the key its container was started with, since the program beside it can reach its port.
 - The platform lets whoever owns a container run anything in it (`exec`) or copy its disk (`snapshotContainer`). `Machine` in `hold.ts` leaves both out. This is a rule kept here and not a wall: only an owner that is the keyholder itself would make it one.
 
 ## Adding a program, or moving one to another version
@@ -54,7 +57,7 @@ Three TypeScript projects: `tsconfig.json` holds the contract and the client, co
 
 ## Tests
 
-`test/host.test.ts` runs every adapter in Node, in the real program host, with a stand-in for each program and for the keyholder's door (`test/door.ts`), and needs `curl`; Cursor's command is ours, so there the library stands in. One test, of a program run as another user, needs root and is passed over without it. `test/workers/` runs the Worker's own code in workerd with a stand-in for the container; the runtime there has none. `test/whole.test.ts` joins the client, the Worker and the host. No test runs a provider's program or calls a provider.
+`test/host.test.ts` runs every adapter in Node, in the real program host, with a stand-in for each program and for the keyholder's door (`test/door.ts`, which judges files as `src/program-door.ts` of `fleet/keyholder` does and changes with it), and needs `curl`. Three tests, of a program run as another user, need root and are passed over without it. `test/program.test.ts` runs the process and the working folder alone. `test/workers/` runs the Worker's own code in workerd with a stand-in for the container; the runtime there has none. `test/whole.test.ts` joins the client, the Worker and the host. No test runs a provider's program or calls a provider.
 
 ## Dependencies
 

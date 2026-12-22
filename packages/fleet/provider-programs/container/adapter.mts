@@ -13,7 +13,8 @@ export interface Run {
   start(command: Omit<Command, "home">): Program;
   /** Writes a file under the home folder, which the program may read. */
   write(path: string, text: string): Promise<string>;
-  /** A file the program wrote under `work/`, or null. No other is read: the program's sign-in is its own. */
+  /** A file the program wrote under `work/`, or null. No other is read, nor one a link leads to: the program's sign-in is
+   *  its own. */
   read(path: string): Promise<string | null>;
   /** Whether a file of the program's sign-in is there and written to its end, as far as is told without opening it. */
   settled(path: string): Promise<boolean>;

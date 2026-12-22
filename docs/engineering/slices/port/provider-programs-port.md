@@ -18,7 +18,7 @@
 - **The container's only way out is the keyholder's door**, bound to the platform directly. It judges host and path, and sends the request on. The old `Gate` is gone.
 - **The keyholder keeps the sign-in's files**, sealed under its key and the member's secret. `curl`, run as the program's user, carries them; our host looks at a file's place, size and time, never in it.
 - **A pasted code goes by the keyholder's form.** This was not in the task: Devin's page gives the token itself, and it passed through the main program. A code sent the old way is refused (`code-by-form`).
-- **Cursor's command no longer reads the key**: the library finds it itself.
+- **Cursor's command no longer reads the key**: the library finds it itself. (Not enough: see V1 under "Fixes of item 361".)
 - **Offered:** Codex (`codex exec`, `codex login --device-auth`) and Z.ai's ZCode are new, each with two of its provider's sentences in `words`. **Not offered:** ByteDance's is removed; Kiro and Augment were never there. Sign in with ChatGPT stays off, being unregistered.
 - **Off by default:** with no `PROGRAMS`, or without the keyholder's doors, no program runs. Tested.
 
@@ -144,3 +144,27 @@ After `provider-programs-verify.md`, on 22 December 2026: 26 fixed, none rejecte
 **What others must change:** `slice/ai-accounts` rebuilds a ref with `readSignInRef`; `fleet/agent` treats `whole: null` as "not known to be whole", and takes a program from `programCatalog`.
 
 **Seen beside the findings, not changed:** Qwen Code can tell of a retry that discards text it already printed; the caller then gets that text twice. No image was built again after these fixes: the Dockerfile's two renamed files are unproved there.
+
+## Fixes of item 361
+
+After the second blind verification (`provider-programs-verify.md`), on 22 December 2026: **13 fixed, 1 fixed in part (V8), 1 not done here (V13), none rejected.** Each was checked against the code, and each fix of behavior has a test. The numbers are that report's, not those of the first list above.
+
+- **V1 fixed.** Cursor's row and adapter are now its own CLI (`cursor-agent login`, then `--print`), a file its provider gives. Our command, its lockfile and the library are gone. *Cost:* its host refused the download here, and its pages on the CLI have moved, so where it keeps its sign-in, its options and its output are from memory of those pages: `known` says `reported`, `toolsOff` says `container-only`. Try it before an instance offers it. Its use is no longer stated, and a prompt is at most 120,000 bytes.
+- **V2 fixed.** Before a code is typed, what the program prints is handed to `cat`, and the host closes its own ends of both pipes. The test counts the bytes that reach the host after that: none.
+- **V3 fixed.** The client refuses a code without sending anything. The Worker still refuses one, for a client of another build.
+- **V4 fixed.** A working file is judged once open: no link at its end or on the way, no second name, no pipe. A program that *moves* its sign-in into that folder is not told apart.
+- **V5 fixed.** Before a sign-in is called lapsed, by a request or by the alarm, the keyholder is asked whether it has files; if so it is signed in, and if it does not answer nothing is destroyed. Two requests for one end get the same end from the host.
+- **V6 fixed.** An alarm that fires during an erasure sets another.
+- **V7 fixed.** The row stands with a line to each cell, as its page has it, and nothing of ours in it.
+- **V8 fixed in part.** Amp, Mistral and Tabnine now carry their provider's words, read on their pages today. **CodeBuddy carries none:** `www.codebuddy.ai` and `www.tencentcloud.com` could not be reached, so its international terms are still unread. The contract now says "what was read of its terms".
+- **V9 fixed.** Temporary files go to a folder of the home folder, and what the program's user leaves in `/tmp`, `/var/tmp`, `/dev/shm` and `/run/lock` is deleted with it.
+- **V10 fixed.** Such a sign-in is `sign-in-lapsed`, whose promise now says so, and not `sign-in-refused`. A new code would have told the two apart, and `slice/ai-accounts` would have read it as "route not installed" until changed.
+- **V11 fixed**, in `fleet/keyholder`. Paths are named for `claude.ai` (sign-in alone; no other call to it was found in its package), `ampcode.com` (read as text in its package), `zcode.z.ai` and `api.z.ai` (its source). *Cost:* none was run, and a path missed shows as a failed sign-in or answer. Cursor's hosts are those its provider's network page names for sign-in and agents.
+- **V12 fixed.** Each container is started with a new key, which the host asks of every request (403 without it). The object stores it, and the program can't read it. It opens nothing else.
+- **V13 real, not done here.** Folding the canon is the coordinator's. Proposed for `3z91de`: "What the program keeps of the sign-in is kept between runs by the keyholder, sealed under a key only it has and the member's own secret; the program host carries and opens none of it." For `rkzt3a`: add "It also keeps the sign-ins of providers' own programs between their runs, and is their only way to their providers."
+- **V14 fixed.** Stand-ins repeat the code. New tests: a path outside the working folder, links, and, as root, a program that tries the host's environment and memory.
+- **V15 fixed.** The stand-in judges comments, a database's side files, number, size and place as the keyholder does, answers 404 to a sign-in not begun, and lists none for one begun.
+
+**Contract changes.** Here, words only: `ProgramFacts.words`, `sign-in-lapsed`, `code-by-form`. In the data: Cursor's row; `words` of Amp, Mistral, OpenAI and Tabnine. In `fleet/keyholder`: the data of `programReach`. No type changed. Used by `slice/ai-accounts` (`programCatalog`, `finishSignIn`), which needs no change for these.
+
+**For the installer:** no image is built for Cursor from a package any more; its file is supplied, as Devin's is. No image was built after these fixes.

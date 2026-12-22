@@ -210,6 +210,11 @@ export const Cases = casesObject({
       ["copilot", "https://api.githubcopilot.com/models/%2e%2e/mcp/"],
       ["codex", "https://chatgpt.com/backend-api/conversations"],
       ["codex", "https://chatgpt.com/backend-api/wham/tasks"],
+      ["claude-code", "https://claude.ai/api/organizations"],
+      ["amp", "https://ampcode.com/api/webhooks/x"],
+      ["amp", "https://ampcode.com/settings"],
+      ["zcode", "https://zcode.z.ai/api/v1/sites"],
+      ["zcode", "https://api.z.ai/api/pay/order"],
       ["muse", "https://meta.ai.evil.test/"],
       ["muse", "https://notmeta.ai/"],
       ["nobody's", "https://github.com/login/"],
@@ -222,6 +227,10 @@ export const Cases = casesObject({
       ["copilot", "https://api.individual.githubcopilot.com/models/session?a=b"],
       ["copilot", "https://api.github.com/copilot_internal/user"],
       ["codex", "https://chatgpt.com/backend-api/codex/responses"],
+      ["claude-code", "https://claude.ai/oauth/authorize"],
+      ["amp", "https://ampcode.com/api/internal?getUserInfo"],
+      ["zcode", "https://zcode.z.ai/api/v1/oauth/cli/init"],
+      ["zcode", "https://api.z.ai/api/anthropic/v1/messages"],
       ["muse", "https://dev.meta.ai/v1"],
     ] as const)
       assert.equal((await world.out(program, new Request(url))).status, 200, url);

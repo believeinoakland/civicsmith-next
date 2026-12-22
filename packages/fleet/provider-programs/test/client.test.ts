@@ -171,6 +171,22 @@ test("a reader who leaves an answer early ends the call", async () => {
   assert.equal(cancelled, true);
 });
 
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+test("a code given to finish a sign-in is refused here and sent nowhere", async () => {
+  const sent: unknown[] = [];
+  const binding: ProgramsBinding = {
+    async fetch(_url, { body }) {
+      sent.push(body);
+      return Response.json({ ok: true });
+    },
+  };
+  const programs = providerPrograms(binding);
+  assert.deepEqual(await programs.finishSignIn({ ...REF, code: "A-TOKEN" }), { ok: false, code: "code-by-form" });
+  assert.deepEqual(sent, []);
+  assert.deepEqual(await programs.finishSignIn({ ...REF, code: null }), { ok: true });
+  assert.deepEqual(sent, [JSON.stringify(REF)]);
+});
+
 test("a page to sign in on that is not a secure address is not given", async () => {
   const opened = {
     ok: true,
@@ -208,11 +224,11 @@ test("every program has somewhere to go and a door of its own, and none is offer
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 test("a plan whose provider's words leave a doubt is offered with those words, each with its page", () => {
   const withWords = programCatalog.filter(({ words }) => words.length > 0);
-  assert.deepEqual(withWords.map(({ provider }) => provider).sort(), ["OpenAI", "Z.ai"]);
+  assert.deepEqual(withWords.map(({ provider }) => provider).sort(), ["Amp", "Mistral", "OpenAI", "Tabnine", "Z.ai"]);
   for (const { words } of withWords) {
-    assert.equal(words.length, 2);
     for (const { text, page, read } of words) {
-      assert.ok(text !== "" && page.startsWith("https://") && /^\d{4}-\d\d-\d\d$/.test(read));
+      // No sign of ours stands in a quotation for where a page's table has a line.
+      assert.ok(text !== "" && !text.includes("|") && page.startsWith("https://") && /^\d{4}-\d\d-\d\d$/.test(read));
     }
   }
 });

@@ -1,15 +1,16 @@
-// The program host: the server in a sign-in's container, reached only by the Durable Object that holds the sign-in. It
+// The program host: the server in a sign-in's container, which answers only the Durable Object that holds the sign-in. It
 // has the keyholder bring the program's files into a home folder made for one request, runs the provider's program with
 // them, passes on what the program answers, has what changed brought to the keyholder, and deletes the folder. It opens
 // none of those files, and logs nothing.
 
-import { randomUUID } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import { chown, mkdir, rm } from "node:fs/promises";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import type { AnswerEvent, AnswerFailure, AnswerUse } from "../contract.ts";
 import {
   HOST,
+  HOST_KEY_HEADER,
   type HostAsk,
   type HostFinished,
   type HostHealth,
@@ -22,8 +23,19 @@ import {
   textOrNull,
 } from "../src/wire.ts";
 import type { Adapter, Heard, Run, SigningIn } from "./adapter.mts";
-import { asOne, type Door, holds, isSettled, Keeper, placesIn, put, readWork, SETTLED_MS } from "./keeping.mts";
-import { Program, type Runs } from "./process.mts";
+import {
+  asOne,
+  clearShared,
+  type Door,
+  holds,
+  isSettled,
+  Keeper,
+  placesIn,
+  put,
+  readWork,
+  SETTLED_MS,
+} from "./keeping.mts";
+import { Program, type Runs, TEMPORARY } from "./process.mts";
 
 export interface HostOptions {
   readonly program: string;
@@ -32,6 +44,8 @@ export interface HostOptions {
   /** The folder the home folders are made in. */
   readonly homes: string;
   readonly door: Door;
+  /** What a request must bring: the object that started the container has it, and the program beside this has not. */
+  readonly key: string;
 }
 
 /** How often a running program's kept files are looked at: a token it renews may end the one sealed before. */
@@ -64,7 +78,7 @@ class Home implements Run {
   static async make(options: HostOptions, keeper?: Keeper): Promise<Home | "unknown" | "unreachable"> {
     const made = new Home(options);
     const { user } = options.runs;
-    for (const folder of [made.home, join(made.home, "work")]) {
+    for (const folder of [made.home, join(made.home, "work"), join(made.home, TEMPORARY)]) {
       await mkdir(folder, { recursive: true, mode: 0o700 });
       if (user !== null) await chown(folder, user.uid, user.gid);
     }
@@ -110,6 +124,7 @@ class Home implements Run {
   async remove(): Promise<void> {
     await this.stop();
     await rm(this.home, { recursive: true, force: true, maxRetries: 5 });
+    await clearShared(this.options.runs.user);
   }
 }
 
@@ -122,6 +137,8 @@ interface Answer {
 class Host {
   /** A sign-in under way; `done` once the program says it has ended and only its files are still to be kept. */
   private signing: { readonly home: Home; readonly under: SigningIn; done: boolean } | null = null;
+  /** The end of a sign-in while it is made: whoever asks again meanwhile is given the same. */
+  private finishing: Promise<HostFinished> | null = null;
   private answering: Answer | null = null;
   private readonly options: HostOptions;
   private readonly found: Promise<string | null>;
@@ -150,6 +167,8 @@ class Host {
   }
 
   async open(): Promise<HostOpened> {
+    // Asked for in a home folder of its own, whose end clears the shared folders of all that is the program's.
+    await this.found;
     await this.drop();
     const home = await Home.make(this.options);
     const under = await this.options.adapter.signIn(home).catch(() => null);
@@ -165,18 +184,21 @@ class Host {
     return new Keeper(this.options.door, ref, this.options.runs.user);
   }
 
-  async finish(ref: HostRef): Promise<HostFinished> {
+  finish(ref: HostRef): Promise<HostFinished> {
+    this.finishing ??= this.end(ref).finally(() => {
+      this.finishing = null;
+    });
+    return this.finishing;
+  }
+
+  private async end(ref: HostRef): Promise<HostFinished> {
     const { signing } = this;
     if (signing === null) return { ok: false, code: "sign-in-lapsed" };
     const { home, under } = signing;
     const keeper = this.keeper(ref);
     if (!signing.done) {
       const stands = await under
-        .finish(async (into) => {
-          // A program may repeat what is typed into it.
-          into.deafen();
-          return into.child.stdin !== null && (await keeper.typeCode(into.child.stdin));
-        })
+        .finish((into) => into.typedBy((input) => keeper.typeCode(input)))
         .catch(() => "refused" as const);
       if (stands === "waiting") return { ok: false, code: "sign-in-waiting" };
       // Taken once the program has ended, so that no file is half written.
@@ -189,7 +211,9 @@ class Host {
     // The sign-in stands with the provider and its files are here still: asked again, only they are tried.
     if (kept === "unreachable") return { ok: false, code: "sign-in-waiting" };
     await this.drop();
-    return kept === "kept" ? { ok: true } : { ok: false, code: "sign-in-refused" };
+    if (kept === "kept") return { ok: true };
+    // The provider accepted it, and the keyholder keeps it no more, or takes what the program wrote for no sign-in.
+    return { ok: false, code: kept === null ? "sign-in-refused" : "sign-in-lapsed" };
   }
 
   private async drop(): Promise<void> {
@@ -358,7 +382,14 @@ const json = (to: ServerResponse, body: object, status = 200): void => {
 
 export function createHost(options: HostOptions): Server {
   const host = new Host(options);
+  const key = Buffer.from(options.key);
+  const isKey = (given: unknown): boolean => {
+    const it = Buffer.from(String(given ?? ""));
+    return it.length === key.length && timingSafeEqual(it, key);
+  };
   return createServer((from, to) => {
+    // Whatever runs in the container can call this server too.
+    if (!isKey(from.headers[HOST_KEY_HEADER])) return json(to, { ok: false }, 403);
     void (async () => {
       const chunks: Buffer[] = [];
       for await (const chunk of from) chunks.push(chunk as Buffer);

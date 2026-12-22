@@ -184,7 +184,9 @@ export function providerPrograms(binding: ProgramsBinding | null | undefined): P
           Number.isFinite(Date.parse(v.lapses)),
       ),
 
-    finishSignIn: (request) => ask(binding, PATHS.finish, request, FINISH, () => true),
+    // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+    finishSignIn: async ({ code = null, ...ref }) =>
+      code === null ? ask(binding, PATHS.finish, ref, FINISH, () => true) : { ok: false, code: "code-by-form" },
 
     async ask(request) {
       const answer = await send(binding, PATHS.ask, request);

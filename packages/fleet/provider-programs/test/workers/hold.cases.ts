@@ -5,7 +5,7 @@ import { programsConfiguration } from "../../contract.ts";
 import { answerOf, type HoldRequest, handle } from "../../src/handler.ts";
 import { Hold, type HoldDeps, type Machine } from "../../src/hold.ts";
 import { programLimits, rowOf } from "../../src/programs.ts";
-import { HOST, isFields, PATHS } from "../../src/wire.ts";
+import { HOST, HOST_KEY_HEADER, isFields, PATHS } from "../../src/wire.ts";
 import worker, { type Env, SignIn } from "../../src/worker.ts";
 
 const COPILOT = rowOf("copilot")?.version ?? "";
@@ -85,6 +85,8 @@ function standInMachine() {
           async fetch(url: string, init?: RequestInit) {
             if (!runs) throw new Error("not running");
             const path = new URL(url).pathname;
+            const key = new Headers(init?.headers).get(HOST_KEY_HEADER);
+            if (key === null || key !== starts.at(-1)?.env?.HOST_KEY) return new Response("{}", { status: 403 });
             if (path === HOST.health) await at.holds[path];
             if (path === HOST.health) return Response.json({ ok: true, program: at.program, version: at.version });
             const body = JSON.parse(String(init?.body)) as Asked;
@@ -114,6 +116,7 @@ interface StandInKeyholder {
   begun: Parameters<ProgramSignIns["begin"]>[0][];
   ended: string[];
   codeGiven: boolean;
+  filesKept: boolean;
   /** What it answers in place of anything else. */
   down: Unanswered | null;
   signIns: ProgramSignIns;
@@ -123,6 +126,7 @@ function standInKeyholder(): StandInKeyholder {
     begun: [],
     ended: [],
     codeGiven: false,
+    filesKept: false,
     down: null,
     signIns: {
       async begin(request) {
@@ -132,7 +136,7 @@ function standInKeyholder(): StandInKeyholder {
       },
       async state() {
         if (at.down !== null) return at.down;
-        return { ok: true, code: at.codeGiven, files: false };
+        return { ok: true, code: at.codeGiven, files: at.filesKept };
       },
       async end(signIn) {
         if (at.down !== null) return at.down;
@@ -239,7 +243,10 @@ export const Cases = casesObject({
       assert.deepEqual(box.intercepted, [programDoor.host, "*"]);
       assert.equal(box.starts[0]?.enableInternet, false);
       assert.equal(box.starts[0]?.image, "image-of-copilot");
-      assert.deepEqual(box.starts[0]?.env, { KEYHOLDER_DOOR: JSON.stringify(programDoor) });
+      const { KEYHOLDER_DOOR, HOST_KEY, ...others } = box.starts[0]?.env ?? {};
+      assert.equal(KEYHOLDER_DOOR, JSON.stringify(programDoor));
+      assert.match(HOST_KEY ?? "", /^[\w-]{43}$/);
+      assert.deepEqual(others, {});
       const kept = await stored(state);
       assert.ok(!kept.includes(MEMBER) && !kept.includes(opened.holder));
     },
@@ -349,6 +356,65 @@ export const Cases = casesObject({
     );
     assert.equal(await gone(({ clock }) => (clock.now += programLimits.signInMs)), "sign-in-lapsed");
     assert.equal(await gone(({ box }) => box.break()), "sign-in-lapsed");
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a sign-in that ended well and was not heard of here stands, by the files the keyholder has": async (state) => {
+    const begin = async () => {
+      await state.storage.deleteAll();
+      const at = set(state);
+      const opened = await at.hold.open(SIGN_IN, "copilot", MEMBER);
+      assert.ok(opened.ok);
+      return { ...at, ref: { member: MEMBER, holder: opened.holder } };
+    };
+    type Begun = Awaited<ReturnType<typeof begin>>;
+    const cases: Readonly<Record<string, (at: Begun) => void>> = {
+      "the host gave its end to nobody": ({ box }) => {
+        box.answers[HOST.finish] = { ok: false, code: "sign-in-lapsed" };
+      },
+      "its container ended": ({ box }) => box.break(),
+      "its time is over": ({ clock }) => {
+        clock.now += programLimits.signInMs;
+      },
+    };
+    for (const [name, change] of Object.entries(cases)) {
+      const at = await begin();
+      change(at);
+      // While the keyholder does not say, nothing is destroyed.
+      at.keyholder.down = DOWN;
+      assert.deepEqual(await at.hold.finish(at.ref), { ok: false, code: "container-unavailable" }, name);
+      if (name === "its time is over") {
+        await at.hold.tick();
+        assert.equal(at.box.machine.running, false);
+        assert.equal(await state.storage.getAlarm(), at.clock.now + 60_000);
+      }
+      at.keyholder.down = null;
+      at.keyholder.filesKept = true;
+      assert.deepEqual(await new Hold(at.deps).finish(at.ref), { ok: true }, name);
+      assert.deepEqual(at.keyholder.ended, [], name);
+    }
+
+    // The step ran out here while the host was still at it.
+    const slow = await begin();
+    const { held, go } = latch();
+    slow.box.holds = { [HOST.finish]: held };
+    const finishing = slow.hold.finish(slow.ref);
+    await until(() => slow.limits.size === 1);
+    slow.runOut();
+    assert.deepEqual(await finishing, { ok: false, code: "container-unavailable" });
+    go();
+    slow.box.answers[HOST.finish] = { ok: false, code: "sign-in-lapsed" };
+    slow.keyholder.filesKept = true;
+    assert.deepEqual(await slow.hold.finish(slow.ref), { ok: true });
+
+    // Nobody asked again before its time was over.
+    const left = await begin();
+    left.keyholder.filesKept = true;
+    left.clock.now += programLimits.signInMs;
+    await left.hold.tick();
+    assert.deepEqual(left.keyholder.ended, []);
+    const standing = await left.hold.standing(left.ref);
+    assert.equal(standing.ok && standing.state, "signed-in");
   },
 
   // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
@@ -724,6 +790,34 @@ export const Cases = casesObject({
     await again.tick();
     assert.deepEqual(keyholder.ended, [SIGN_IN]);
     assert.equal(await stored(state), "[]");
+    assert.equal(await state.storage.getAlarm(), null);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "an alarm that fires while a sign-in is erased leaves another, should the object stop before that is done": async (
+    state,
+  ) => {
+    const at = await signedIn(state);
+    const { held, go } = latch();
+    let asked = false;
+    const { signIns } = at.keyholder;
+    const slow: ProgramSignIns = {
+      ...signIns,
+      async end(signIn) {
+        asked = true;
+        await held;
+        return signIns.end(signIn);
+      },
+    };
+    const hold = new Hold({ ...at.deps, keyholder: slow });
+    const leaving = hold.signOut(at.ref);
+    await until(() => asked);
+    // The runtime takes an alarm away as it fires.
+    await state.storage.deleteAlarm();
+    await hold.tick();
+    assert.equal(await state.storage.getAlarm(), at.clock.now + 60_000);
+    go();
+    assert.deepEqual(await leaving, { ok: true, programSignedOut: true });
     assert.equal(await state.storage.getAlarm(), null);
   },
 
