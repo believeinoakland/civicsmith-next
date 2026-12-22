@@ -52,9 +52,10 @@ function shownDocument(kernel: Kernel, row: Row, standing: readonly Standing[]):
       ? [{ at: withholding.at, with: withholding as unknown as JsonValue }]
       : [],
   );
-  return fields.length > 0
-    ? { shown: "in_part", facts: replacedAt(document, fields) }
-    : { shown: "whole", text: signed, document, signature: textOf(kernel, text(row, "signature")) };
+  if (fields.length > 0) return { shown: "in_part", facts: replacedAt(document, fields) };
+  const signature = text(row, "signature");
+  const isWithheld = standing.length > 0 && orders.firstWithheld(kernel, "file", [signature]) !== null;
+  return { shown: "whole", text: signed, document, signature: isWithheld ? null : textOf(kernel, signature) };
 }
 
 /** The order that withholds an edition's naming of something, or `null`: one that withholds the whole text, or that

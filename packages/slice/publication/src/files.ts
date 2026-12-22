@@ -37,15 +37,27 @@ function byItsEdition(standing: readonly Standing[], path: string): OrderRef | n
   return is === "finding" ? wholeWithheldBy(standing) : editionWithheldBy(standing);
 }
 
-/** The order that withholds an archive: it holds the case's text or complete edition, or a file withheld by digest. */
+/** The fields a path of a case file is made with, or that hold one: a finding's key and a document's digest. */
+const NAMES_A_PATH = /^(?:(?:chain|findings)(?:\[\d+\](?:\.key)?)?|materials(?:\[\d+\](?:\.sha256)?)?)$/;
+
+/** The order that withholds a manifest, which states every path of its case file, or `null`. A digest alone tells
+ *  nothing withheld; a path made with a withheld key or digest does. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+const manifestWithheldBy = (standing: readonly Standing[]): OrderRef | null =>
+  wholeWithheldBy(standing) ??
+  standing.find(({ withholding: { at } }) => at !== null && NAMES_A_PATH.test(at))?.withholding.by ??
+  null;
+
+/** The order that withholds an archive: it holds the manifest, the case's text or complete edition, or a file withheld
+ *  by digest. */
 function archiveWithheldBy(
   kernel: Kernel,
   ref: EditionRef,
   part: number,
   standing: readonly Standing[],
 ): OrderRef | null {
-  const whole = wholeWithheldBy(standing);
-  if (whole !== null) return whole;
+  const manifest = manifestWithheldBy(standing);
+  if (manifest !== null) return manifest;
   const files = kernel.rows(
     sql`SELECT f.path, r.order_case, r.order_entry FROM ${FILES} f LEFT JOIN ${REACH} r ON r.sha256 = f.sha256 AND r.reached = 'file' AND NOT EXISTS (SELECT 1 FROM ${ENDS} e WHERE e.order_case = r.order_case AND e.order_entry = r.order_entry AND e.place = r.place) WHERE f.case_id = ${ref.case} AND f.edition = ${ref.edition} AND f.part = ${part} AND (r.sha256 IS NOT NULL OR f.path NOT LIKE '%/%')`,
   );
@@ -78,17 +90,17 @@ function placesOf(kernel: Kernel, digest: Sha256Hex): readonly Placed[] {
         by: byItsEdition(standingAt(at), path),
       };
     });
-  // The manifest lists digests alone and says nothing an order names.
   const manifests = kernel
     .rows(sql`SELECT case_id, edition, manifest_bytes FROM ${EDITIONS} WHERE manifest = ${digest} ORDER BY write_order`)
-    .map(
-      (row): Placed => ({
-        place: { at: refOf(row), path: MANIFEST_PATH },
+    .map((row): Placed => {
+      const at = refOf(row);
+      return {
+        place: { at, path: MANIFEST_PATH },
         bytes: whole(row, "manifest_bytes"),
         held: "text",
-        by: null,
-      }),
-    );
+        by: manifestWithheldBy(standingAt(at)),
+      };
+    });
   const archives = kernel
     .rows(sql`SELECT case_id, edition, part, bytes FROM ${ARCHIVES} WHERE sha256 = ${digest} ORDER BY write_order`)
     .map((row): Placed => {

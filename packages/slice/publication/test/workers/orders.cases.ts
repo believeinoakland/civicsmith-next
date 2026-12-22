@@ -64,6 +64,7 @@ import {
   refused,
   response,
   revised,
+  runCaseFiles,
   said,
   target,
   unseal,
@@ -539,10 +540,10 @@ export const Cases = casesObject({
     assert.deepEqual(read.standing.withheld, [{ part, at: null, effect: "remove", by }]);
     const during = await shown(w);
     for (const words of ["Skip the vote.", "The first title", "a memo only"]) assert.ok(!during.includes(words), words);
-    for (const digest of [memo, receipt.document])
+    // The manifest's paths state the findings' keys, which are words of the withheld text.
+    for (const digest of [memo, receipt.document, receipt.manifest])
       refused(await readPublishedFile(w.publication, digest, whole), "file_withheld", { order: by });
-    // The manifest lists digests alone, and what the other case carries stays there.
-    assert.ok((await readPublishedFile(w.publication, receipt.manifest, whole)).ok);
+    // What the other case carries stays there.
     assert.ok((await readPublishedFile(w.publication, MINUTES, whole)).ok);
     assert.equal(value(publishedEdition(w.publication, at(two))).document.shown, "whole");
     assert.equal(publishedCases(w.publication, null, null, 5).items.find((its) => its.case === one)?.title, null);
@@ -634,6 +635,50 @@ export const Cases = casesObject({
     for (const words of [QUOTED, "Was the harbor lease put to a vote?", "Minutes that record a vote"])
       assert.ok(!during.includes(words), words);
     assert.ok(during.includes(HEARD));
+  },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "a manifest is withheld, with its archives, while a finding's key or a document's digest that its paths state is":
+    async (state, env) => {
+      const w = await world(state, env);
+      const of = newCase(w);
+      const { manifest } = await publish(w, caseOf(of));
+      await runCaseFiles(w);
+      const { archives } = value(caseFileOf(w.publication, at(of)));
+      assert.ok(archives.state === "written");
+      const digests = [manifest, ...archives.parts.map((one) => one.sha256)];
+      const over = (path: string): OrderedPart => ({ part: "field", edition: 1, at: path });
+      for (const path of ["chain[0].key", "chain[0]", "findings[0].key", "findings", "materials[0].sha256"]) {
+        const by = { case: of, entry: await place(w, of, order("seal", [over(path)])) };
+        for (const digest of digests) {
+          refused(await readPublishedFile(w.publication, digest, whole), "file_withheld", { order: by });
+          refused(whereIs(w.publication, digest), "file_withheld", { order: by });
+        }
+        await place(w, of, unseal(by.entry));
+      }
+      // The claim is in no path, so the manifest stays, though not the archive that holds the text.
+      const by = { case: of, entry: await place(w, of, order("seal", [over("chain[0].claim")])) };
+      assert.ok((await readPublishedFile(w.publication, manifest, whole)).ok);
+      refused(await readPublishedFile(w.publication, digests[1] ?? manifest, whole), "file_withheld", { order: by });
+      await place(w, of, unseal(by.entry));
+      for (const digest of digests) assert.ok((await readPublishedFile(w.publication, digest, whole)).ok);
+    },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "a case's signature whose own file an order withholds is not given beside its text": async (state, env) => {
+    const w = await world(state, env);
+    const of = newCase(w);
+    await publish(w, caseOf(of));
+    const signature = () => {
+      const { document: its } = value(publishedEdition(w.publication, at(of)));
+      return its.shown === "whole" ? its.signature : assert.fail(its.shown);
+    };
+    const given = signature();
+    assert.notEqual(given, null);
+    const entry = await place(w, of, order("seal", [{ part: "file", edition: 1, path: "case.md.sig" }]));
+    assert.equal(signature(), null);
+    await place(w, of, unseal(entry));
+    assert.equal(signature(), given);
   },
 
   "a role or a strength an order names is withheld in what the next edition says of it too": async (state, env) => {

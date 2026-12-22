@@ -208,6 +208,42 @@ export const Cases = casesObject({
     assert.equal(made.results.transfersBetweenFunds, false);
   },
 
+  // canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so
+  // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+  "a total over another total says what that one says of its transfers and withdrawn facts": async (s) => {
+    const w = await world(s);
+    const town = await entity(w, "body", "Town of Ellery");
+    const side = async (label: string) => ({
+      stated: true,
+      entity: town,
+      fund: await entity(w, "fund", label),
+      account: null,
+      asWritten: null,
+      identifier: null,
+    });
+    const moved = await payment(w, town, town, "$1,000.00", false, {
+      kind: "transfer",
+      payer: await side("Sewer Fund"),
+      payee: await side("Street Fund"),
+    });
+    const vendor = await entity(w, "institution", "Acme Paving");
+    const gone = await payment(w, town, vendor, "$250.50");
+    await wrote(w, withdrawFact, { fact: gone, reason: "a duplicate" });
+    const difference = (ref: unknown) => {
+      const goal = { name: "goal", ref: { figure: { ...figure("900"), currency: "USD" }, cites: page(captured(w)) } };
+      return wrote(w, createCalculation, args([{ name: "paid", ref }, goal], { kind: "difference" }));
+    };
+    const total = await wrote(
+      w,
+      createCalculation,
+      args([{ name: "paid", ref: { moneyFacts: [moved, gone] } }], { kind: "total" }),
+    );
+    const over = await difference({ calculation: total.id });
+    const twice = await difference({ calculation: over.id });
+    for (const { results } of [total, over, twice])
+      assert.deepEqual([results.transfersBetweenFunds, results.apart.withdrawn], [true, 1]);
+  },
+
   // canon:qqjv86 — A money fact's grade has two parts: the reading and the parties
   // canon:49gm19 — A calculation adds no new scale, and its grade is on the capture axis
   "a total says how surely its money's parties are who they are said to be, beside its grade and never in it": async (

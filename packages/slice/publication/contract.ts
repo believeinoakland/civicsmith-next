@@ -1084,18 +1084,24 @@ export type EditionStanding = {
 
 // ---- reading an edition ----
 
-/** What may be shown of an edition's signed text: all of it, with its signature; or, where an order withholds any field
+/** What may be shown of an edition's signed text: all of it, with its signature, `null` where an order withholds the
+ *  signature's own file; or, where an order withholds any field
  *  of it, by naming the field or a document it speaks of, the facts with each such field replaced by the `Withholding`
  *  in its place, without the text, and without the signature, which is over the whole text and not over these facts; or
  *  nothing, where an order withholds the whole.
  *
  *  The digest of a text withheld is still given, here and in every read. The next edition and the next docket entry
- *  state it inside what is signed, the manifest lists it, and by it whoever holds the text learns that an order
+ *  state it inside what is signed, its manifest states it, and by it whoever holds the text learns that an order
  *  withholds it. Someone who guesses every withheld word exactly can so confirm the guess. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export type ShownDocument =
-  | { readonly shown: "whole"; readonly text: string; readonly document: CaseDocument; readonly signature: string }
+  | {
+      readonly shown: "whole";
+      readonly text: string;
+      readonly document: CaseDocument;
+      readonly signature: string | null;
+    }
   | { readonly shown: "in_part"; readonly facts: JsonValue }
   | { readonly shown: "withheld" };
 
@@ -1382,7 +1388,8 @@ export const publishedFileSize: (
  *
  *  It is the one way any bytes of this record leave, so what an order withholds is judged once. A file is withheld
  *  wherever it is carried, in other cases too, and so is any file that holds something withheld: a signed text or a
- *  finding's, a complete edition, an archive or an entry's text. So no file is answered whose words another read
+ *  finding's, a complete edition, an archive or an entry's text, and a manifest, with the archives that hold it, where
+ *  a path it lists is made with a finding's key or a document's digest that is withheld. So no file is answered whose words another read
  *  withholds. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
@@ -1434,8 +1441,9 @@ export type CaseFile = {
   readonly archives: CaseArchives;
 };
 
-/** Takes the handle and an edition, and returns its case file. What an order withholds stays listed by digest, and is refused
- *  where it is read. */
+/** Takes the handle and an edition, and returns its case file. What an order withholds stays listed, by path and
+ *  digest, and is refused where it is read. A path may state a finding's key or a document's digest that is withheld, so
+ *  the paths are shown to a reader only where `readPublishedFile` would serve the manifest. */
 // canon:fp4kz9 — What the case file holds
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
 export const caseFileOf: (publication: Publication, ref: EditionRef) => Outcome<CaseFile, EditionUnknown> =

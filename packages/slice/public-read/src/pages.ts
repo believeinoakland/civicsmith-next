@@ -171,7 +171,7 @@ const statement = (bytes: Uint8Array): string => {
   return text;
 };
 
-/** A signature of an edition, or `null` where an order withholds the file it is or the text it is over. */
+/** The signature of a part of an edition, or `null` where an order withholds the file it is or the text it is over. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 function signatureShown(kernel: Kernel, { standing }: PublishedEdition, over: Sha256Hex, signature: string) {
   const isWithheld = (digest: Sha256Hex): boolean => {
@@ -195,7 +195,7 @@ function signaturesShown(kernel: Kernel, shown: Shown): readonly (SignedStatemen
       over: "case",
       statement: statement(caseRatifyStatement(of, edition, signed)),
       namespace: NS_RATIFY,
-      signature: document.shown === "whole" ? signatureShown(kernel, shown.edition, digest, document.signature) : null,
+      signature: document.shown === "whole" ? document.signature : null,
     },
     ...parts.map((part): SignedStatement | Withheld => {
       const by = shown.signatureBy(part);

@@ -173,8 +173,10 @@ export const Cases = casesObject({
     await mondayAfter(w, 1);
     await run(w);
     assert.deepEqual(await w.behind("admin"), late(null));
-    w.now.at = MONDAY + WEEK + SEAL_LATE_DAYS * DAY;
-    assert.deepEqual(await w.behind("admin"), late(null), "not on the day itself");
+    w.now.at = MONDAY + WEEK + SEAL_LATE_DAYS * DAY + 1;
+    assert.deepEqual(await w.behind("admin"), late(null), "the day its days run out would say which week it was");
+    w.now.at = Date.UTC(2027, 0, 1) - 1;
+    assert.deepEqual(await w.behind("admin"), late(null));
     w.now.at += 1;
     assert.deepEqual(await w.behind("admin"), late({ lacks: "timestamp", why: "not_reached" }));
     w.now.answering = "good";
@@ -183,7 +185,9 @@ export const Cases = casesObject({
     assert.deepEqual(await w.behind("admin"), late(null));
 
     create(w, "note", { in: DREDGING });
-    w.now.at += (SEAL_LATE_DAYS + 8) * DAY;
+    w.now.at = Date.UTC(2027, 1, 1) - 1;
+    assert.deepEqual(await w.behind("admin"), late(null));
+    w.now.at += 1;
     assert.deepEqual(await w.behind("admin"), late({ lacks: "seal", why: null }), "no run has tried it");
     w.now.projects = null;
     await armWeeklySeal(w.network);

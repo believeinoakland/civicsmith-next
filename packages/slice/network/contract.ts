@@ -189,14 +189,17 @@ export type SealHealth = {
 /** Takes the handle and returns whether the seals keep up. The composition root logs it when the watchdog runs. */
 export const sealHealth: (network: Network) => SealHealth = sealHealthImpl;
 
-/** The days an ended week may go without its timestamp before administrators are told. */
+/** The days an ended week may go without its timestamp before it counts as late. Administrators are told from the first
+ *  of the month after, in UTC. */
 export const SEAL_LATE_DAYS: 14 = SEAL_LATE_DAYSImpl;
 
-/** That a week ended more than `SEAL_LATE_DAYS` ago and has no timestamp: whether the oldest such week still lacks
+/** That a week has had no timestamp for more than `SEAL_LATE_DAYS` since it ended, told from the first day of the next
+ *  month: whether the oldest such week still lacks
  *  its seal or only the timestamp; and what was last in its way, or `null` where nothing was met yet. Nothing proves
  *  that week yet, and what comes later proves only the later date. It names no project and no record, and not the
  *  week either: a week is sealed only where members worked in it, and of a hidden project an administrator sees no
- *  more than that it exists, its name and its owners. It says nothing of the scheduler. */
+ *  more than that it exists, its name and its owners. It is told only as a month begins, so that whoever asks daily
+ *  can tell no more than that the week was one of about a month's. It says nothing of the scheduler. */
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 // canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
 export type SealLate =

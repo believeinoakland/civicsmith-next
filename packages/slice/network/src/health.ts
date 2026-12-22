@@ -11,6 +11,14 @@ import { PACKAGE_NAME } from "./tables.ts";
 
 export const SEAL_LATE_DAYS = 14;
 
+/** Whether a week is long without its proof: from the first day of the month after its days ran out. Weeks that ended
+ *  about a month apart turn late together, so when it is told does not say which week it was. */
+// canon:m3nb22 — A count is a disclosure
+function isLate(week: SealWeek, now: number): boolean {
+  const ranOut = new Date(Date.parse(weekSpan(week).until) + SEAL_LATE_DAYS * DAY);
+  return now >= Date.UTC(ranOut.getUTCFullYear(), ranOut.getUTCMonth() + 1, 1);
+}
+
 function healthOf(kernel: Kernel): SealHealth {
   const projects = kernel.start.projects();
   const sealing = kernel.wait("seal");
@@ -60,12 +68,11 @@ export const answerSealsBehind =
   (kernel: Kernel): Handler<Record<never, never>, { readonly late: SealLate | null }, NotAnAdministrator> =>
   async (ctx) => {
     if (!ctx.sight.administers) return refuse("not_an_administrator");
-    const isLate = (week: SealWeek): boolean =>
-      kernel.start.clock.now() - Date.parse(weekSpan(week).until) > SEAL_LATE_DAYS * DAY;
+    const now = kernel.start.clock.now();
     // A sealed week is older than any not sealed.
     const { unsealed, untimestamped } = healthOf(kernel);
-    if (untimestamped !== null && isLate(untimestamped.week))
+    if (untimestamped !== null && isLate(untimestamped.week, now))
       return accept({ late: { lacks: "timestamp", why: untimestamped.why } });
-    if (unsealed !== null && isLate(unsealed.week)) return accept({ late: { lacks: "seal", why: unsealed.why } });
+    if (unsealed !== null && isLate(unsealed.week, now)) return accept({ late: { lacks: "seal", why: unsealed.why } });
     return accept({ late: null });
   };
