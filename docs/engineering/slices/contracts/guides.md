@@ -29,7 +29,7 @@ In plain words, for Bob (`RULES.md` 4). Each is the contract's proposal.
 21. **Civicsmith's guides cannot be adopted, withdrawn, retired or shared.** A member writes their own from one. Anyone who may contribute can review one.
 22. **At most 20 kinds of document are asked about at once.**
 23. **The assistant always works from its member's own guide where there is one**, and cannot ask to leave it out.
-24. **Any contributing member may expunge what they can read**: a guide's text, a review, the reason for an act, or a proposal, their own or another's, on one of the four grounds (`9vk4q9`, `etn4a5`). *Provisional:* who may expunge is asked of Bob for every kind of material at once (Q3 of `capture.md`).
+24. **Any contributing member may expunge what they can read**: a guide's text, a review, the reason for an act, or a proposal, their own or another's, on one of the four grounds (`9vk4q9`, `etn4a5`). It is the authority that release has (`etn4a5`), as for a document (`FOR-BOB-intake.md`). *Against:* one member can remove another's words for good; the act names them.
 25. **An expunged guide is retired for good, for everyone.** It is still listed, with who wrote it and when, only where no purpose or kind is asked for. The team's guide adopted before it is in force again.
 26. **A lawful demand must be of a kind an active profile lists** (`9vk4q9`); any other is refused (`demand_kind_unlisted`). A kind on which profiles differ counts as listed by each. A team with no profile can use the other three grounds.
 27. **While a litigation hold stands, or cannot be told, confidential words stay** (`5qbxm3`): a hold on the project for a proposal from a run over one, any hold in the team for the rest.
