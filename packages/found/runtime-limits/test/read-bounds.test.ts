@@ -174,6 +174,7 @@ test("the rows the readers quote hold exactly their three figures, and boundOf a
     ["pdf", "reference_hops", 64, 64, 64],
     ["pdf", "cmap_ranges", 64, 64, 64],
     ["pdf", "image_placements", 65_536, 65_536, 65_536],
+    ["pdf", "info_string", 8192, 8192, 8192],
     ["text", "request_bytes", 3 * mib, 3 * mib, 3 * mib],
     ["content", "held_text_chars", 32 * mib, 32 * mib, 32 * mib],
     ["content", "kind_scan_pages", 16, 16, 16],
