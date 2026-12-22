@@ -14,9 +14,20 @@ export const COVER_MAX_PIXELS = boundOf("image", "pixels");
 const COVER_MAX_STRIDE = boundOf("image", "row_stride");
 const COVER_MAX_CHUNKS = boundOf("image", "chunks");
 
-/** The areas' shape, checked before any byte is read. */
+/** The most areas one photo's cover takes: far more than a member marks, and few enough that the cover's work, the
+ *  bands of rows times the areas, stays small for any photo within the pixels ceiling. */
+export const COVER_MAX_AREAS = 1024;
+
+/** The areas' count and shape, checked before any byte is read. */
 export function checkAreas(areas: unknown): asserts areas is readonly Area[] {
   if (!Array.isArray(areas)) throw refusedAt("area-malformed", "areas-not-a-list");
+  if (areas.length > COVER_MAX_AREAS)
+    throw refused("too-many-areas", {
+      detail: "areas-count",
+      size: areas.length,
+      bound: COVER_MAX_AREAS,
+      facts: { areas: areas.length },
+    });
   areas.forEach((a: unknown, i) => {
     const ok =
       Array.isArray(a) &&
@@ -99,6 +110,32 @@ export function storedRects(
   });
 }
 
+/** The covered spans of each row of cells, from half-open rectangles `[x0, y0, x1, y1]` of cells: the rows are cut
+ *  into bands at every rectangle's top and bottom, and each band's spans are merged once, so the work is the bands
+ *  times the rectangles, never the rows times the rectangles. Rows outside every band have no spans. */
+export function rowSpans(
+  rects: readonly (readonly [number, number, number, number])[],
+): (y: number) => [number, number][] {
+  const edges = [...new Set(rects.flatMap((r) => [r[1], r[3]]))].sort((p, q) => p - q);
+  const bands = edges.slice(0, -1).map((y0, i) => ({
+    y0,
+    y1: edges[i + 1]!,
+    spans: mergeSpans(rects.filter((r) => r[1] <= y0 && y0 < r[3]).map((r): [number, number] => [r[0], r[2]])),
+  }));
+  return (y) => {
+    let lo = 0;
+    let hi = bands.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const band = bands[mid]!;
+      if (y < band.y0) hi = mid - 1;
+      else if (y >= band.y1) lo = mid + 1;
+      else return band.spans;
+    }
+    return [];
+  };
+}
+
 /** The union of spans `[c0, c1)` in one row of cells, sorted and merged. */
 export function mergeSpans(spans: [number, number][]): [number, number][] {
   if (spans.length < 2) return spans;
@@ -111,33 +148,6 @@ export function mergeSpans(spans: [number, number][]): [number, number][] {
     else out.push([s[0], s[1]]);
   }
   return out;
-}
-
-/** The Orientation (1 to 8) in a TIFF-structured EXIF block (IFD0, tag 0x0112); 1 when absent or unreadable. */
-export function orientationOf(t: Uint8Array | null): number {
-  if (!t || t.length < 8) return 1;
-  const le = t[0] === 0x49 && t[1] === 0x49;
-  if (!le && !(t[0] === 0x4d && t[1] === 0x4d)) return 1;
-  const u16 = (p: number): number => (p + 2 > t.length ? -1 : le ? t[p]! | (t[p + 1]! << 8) : (t[p]! << 8) | t[p + 1]!);
-  const u32 = (p: number): number =>
-    p + 4 > t.length
-      ? -1
-      : le
-        ? (t[p]! | (t[p + 1]! << 8) | (t[p + 2]! << 16)) + t[p + 3]! * 0x1000000
-        : t[p]! * 0x1000000 + ((t[p + 1]! << 16) | (t[p + 2]! << 8) | t[p + 3]!);
-  if (u16(2) !== 42) return 1;
-  const ifd = u32(4);
-  const n = u16(ifd);
-  if (ifd < 8 || n < 0) return 1;
-  for (let i = 0; i < n; i++) {
-    const e = ifd + 2 + 12 * i;
-    if (e + 12 > t.length) return 1;
-    if (u16(e) !== 0x0112) continue;
-    if (u16(e + 2) !== 3 || u32(e + 4) !== 1) return 1;
-    const v = u16(e + 8);
-    return v >= 1 && v <= 8 ? v : 1;
-  }
-  return 1;
 }
 
 /** A TIFF structure holding one IFD with Orientation alone and no next IFD (so no thumbnail): 26 bytes. */

@@ -5,6 +5,7 @@
 
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { DecodedSamples, PngRefusal } from "../../contract.ts";
+import { settled } from "../bytes.ts";
 import { decompressor } from "../platform.ts";
 import { catchingAsync, Refused, refused, refusedAt, tooLarge } from "../refusal.ts";
 
@@ -280,11 +281,14 @@ export async function decodePngWhole(d: Uint8Array): Promise<DecodedSamples> {
   const writer = ds.writable.getWriter();
   const reader = ds.readable.getReader();
   let extra = 0;
-  const writing = (async () => {
-    for (const part of idat) await writer.write(part);
-    await writer.close();
-  })();
-  writing.catch(() => undefined);
+  // The writing runs beside the reading; once the reading ends, by the frame's end or a refusal, the reader is
+  // cancelled, which ends the writing, and the writing is awaited.
+  const writing = settled(
+    (async () => {
+      for (const part of idat) await writer.write(part);
+      await writer.close();
+    })(),
+  );
   try {
     for (;;) {
       const r = await reader.read();
@@ -308,18 +312,18 @@ export async function decodePngWhole(d: Uint8Array): Promise<DecodedSamples> {
       if (extra) break;
     }
   } catch (e) {
-    reader.cancel().catch(() => undefined);
     if (e instanceof Refused) throw e;
     throw refusedAt("corrupt", y < H ? "image-data-does-not-inflate" : "image-data-zlib-trailer", {
       rows: y,
       height: H,
     });
+  } finally {
+    // A cancel of a reader the data has already ended, or one the stream's own error ended, has nothing to report.
+    await settled(reader.cancel());
+    await writing;
   }
   // Data past the frame is refused rather than ignored: inflation stops at the first byte past the last row.
-  if (extra) {
-    reader.cancel().catch(() => undefined);
-    throw refusedAt("corrupt", "image-data-past-frame", { height: H, row_bytes: rowBytes });
-  }
+  if (extra) throw refusedAt("corrupt", "image-data-past-frame", { height: H, row_bytes: rowBytes });
   if (y < H) throw refusedAt("truncated", "image-data-short", { rows: y, height: H });
   return {
     ok: true,

@@ -3,7 +3,7 @@
 // type 0, and an 8-bit raster is fed to the compressor in bands of about 1 MiB rather than built whole beside the
 // samples.
 
-import { concat } from "../bytes.ts";
+import { concat, settled } from "../bytes.ts";
 import { compressor } from "../platform.ts";
 
 const CRC_TABLE = (() => {
@@ -52,19 +52,35 @@ function pngFromIdat(idat: Uint8Array, width: number, height: number, bitDepth: 
 async function deflateRows(slices: Iterable<Uint8Array>): Promise<Uint8Array> {
   const cs = compressor("deflate");
   const w = cs.writable.getWriter();
-  const reading = (async () => {
-    const chunks: Uint8Array[] = [];
-    const rd = cs.readable.getReader();
-    for (;;) {
-      const r = await rd.read();
-      if (r.done) break;
-      chunks.push(r.value);
-    }
-    return chunks;
-  })();
-  for (const s of slices) await w.write(s);
-  await w.close();
-  return concat(await reading);
+  const reading = settled(
+    (async () => {
+      const chunks: Uint8Array[] = [];
+      const rd = cs.readable.getReader();
+      for (;;) {
+        const r = await rd.read();
+        if (r.done) break;
+        chunks.push(r.value);
+      }
+      return chunks;
+    })(),
+  );
+  // A failed write aborts the stream, which ends the reading too, so both are awaited whatever happens.
+  const writing = settled(
+    (async () => {
+      try {
+        for (const s of slices) await w.write(s);
+        await w.close();
+      } catch (e) {
+        await settled(w.abort(e));
+        throw e;
+      }
+    })(),
+  );
+  const wrote = await writing;
+  const read = await reading;
+  if (!wrote.ok) throw wrote.error;
+  if (!read.ok) throw read.error;
+  return concat(read.value);
 }
 
 /** Packed 1-bit rows, a set bit white, as a grey-1 PNG. The padding bits at each row's end are zeroed, so the file's

@@ -231,47 +231,47 @@
   "refusals": [
     {
       "file": "strip-refuse-animated.gif",
-      "code": "ANIMATED_IMAGE"
+      "code": "animated-image"
     },
     {
       "file": "strip-refuse-animated.webp",
-      "code": "ANIMATED_IMAGE"
+      "code": "animated-image"
     },
     {
       "file": "strip-refuse-animated.png",
-      "code": "ANIMATED_IMAGE"
+      "code": "animated-image"
     },
     {
       "file": "strip-refuse.tif",
-      "code": "NOT_A_STRIPPABLE_FORMAT"
+      "code": "not-a-strippable-format"
     },
     {
       "file": "strip-refuse.bmp",
-      "code": "NOT_A_STRIPPABLE_FORMAT"
+      "code": "not-a-strippable-format"
     },
     {
       "file": "strip-refuse-truncated.jpg",
-      "code": "TRUNCATED_IMAGE_DATA"
+      "code": "truncated-image-data"
     },
     {
       "file": "strip-refuse-truncated.webp",
-      "code": "TRUNCATED_IMAGE_DATA"
+      "code": "truncated-image-data"
     },
     {
       "file": "strip-refuse-truncated.jp2",
-      "code": "TRUNCATED_IMAGE_DATA"
+      "code": "truncated-image-data"
     },
     {
       "file": "strip-refuse-truncated.gif",
-      "code": "TRUNCATED_IMAGE_DATA"
+      "code": "truncated-image-data"
     },
     {
       "file": "strip-refuse-crc.png",
-      "code": "IMAGE_DATA_CORRUPT"
+      "code": "image-data-corrupt"
     },
     {
       "file": "strip-refuse-psot.j2k",
-      "code": "IMAGE_DATA_CORRUPT"
+      "code": "image-data-corrupt"
     }
   ]
 }

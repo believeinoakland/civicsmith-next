@@ -272,7 +272,9 @@ export async function cleanImage(
       const k = imageKind(inner);
       const media = k ? null : mediaKind(inner);
       if (media) throw refusedAt("embedded-media", "compressed-media", { where, media });
-      if (k && k !== "gzip") {
+      // A gzip inside a gzip is not opened again: no image format nests so, and a gzip may hold itself.
+      if (k === "gzip") throw refusedAt("image-not-cleanable", "compressed-image-nested", { where });
+      if (k) {
         const r = await cleanImage(inner, k, where, maxInflated, scan);
         if (r.changed) return { bytes: await gzip(r.bytes), changed: true };
       }

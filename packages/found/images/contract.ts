@@ -117,7 +117,8 @@ export interface JpegOptions {
 
 /**
  * Decodes a baseline (or 8-bit extended-sequential Huffman) JPEG, one or three components, bit-exact with libjpeg's
- * integer decode: its samples, turned by `rotate`, grey or RGB. The frame is held to the image pixels ceiling.
+ * integer decode: its samples, turned by `rotate`, grey or RGB. The frame is held to the image pixels and working-set
+ * ceilings before its buffer is sized.
  */
 export const decodeJpeg: (bytes: Uint8Array, options?: JpegOptions) => DecodedSamples | JpegRefusal = decodeJpegImpl;
 
@@ -401,10 +402,12 @@ export interface PageOptions {
 }
 
 /**
- * A scanned page as pixels, never a blank or partial frame: the one image the page paints, decoded (or a JPEG handed
- * on) and turned upright by the page's `/Rotate` and the asked turn. A page showing text, painting vector marks, no
- * image or several, is refused by name. The image's declared size is judged against the image ceilings before its
- * stream is read.
+ * A scanned page as pixels, never a blank or partial frame: the one image the page paints, decoded and turned upright
+ * by the page's `/Rotate` and the asked turn. A JPEG is handed on as the publisher's own bytes, never turned, unless
+ * `decodeDct` asks for its pixels or a turn is asked; on a page whose `/Rotate` is not 0 it is then not upright, and
+ * `upright` says so. A page showing text, painting vector marks or an inline image, painting no image or several, is
+ * refused by name. The image's declared size is judged against the image ceilings before its stream is read, and the
+ * samples a decode and a turn hold against the working-set ceiling before they are made.
  */
 // canon:vv43kp — A page has a text layer when something on it shows text
 // canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
@@ -418,9 +421,10 @@ export const imagePixels: (
   options?: { readonly decodeDct?: boolean; readonly rotate?: number },
 ) => Promise<ImagePixels | PixelsRefusal> = imagePixelsImpl;
 
-/** What a picture file's pixels are made as: the long edge at most `maxEdge` (a positive integer; the picture is
- *  reduced by a whole factor), grey when asked, `prepare` to make a grey picture ready for text recognition (light
- *  levelled, lines turned level, small print enlarged), and `turn` (90, 180 or 270) clockwise beyond its EXIF
+/** What a picture file's pixels are made as: the long edge at most `maxEdge` (a positive integer, stated by the
+ *  caller's code and never read from a file, so any other value is the caller's defect and throws a `TypeError`; the
+ *  picture is reduced by a whole factor), grey when asked, `prepare` to make a grey picture ready for text recognition
+ *  (light levelled, lines turned level, small print enlarged), and `turn` (90, 180 or 270) clockwise beyond its EXIF
  *  orientation. */
 export interface PictureOptions {
   readonly maxEdge: number;
@@ -454,9 +458,11 @@ export interface PicturePixels extends ImagePixels {
 
 /**
  * A picture file (a JPEG or PNG a member uploaded, a photographed page) as an upright PNG written here, never the
- * file's own bytes: decoded, its EXIF orientation applied, reduced to `maxEdge` as Pillow's `reduce` would, grey as
- * Pillow's `convert("L")` when asked. A JPEG is judged from its header against the picture-source ceiling and decoded
- * while reduced; a PNG is decoded whole within the picture-frame ceiling. A picture has one page, `page` 0.
+ * file's own bytes: decoded, its EXIF orientation applied as Pillow's `exif_transpose` applies it (a JPEG's EXIF APP1,
+ * a PNG's eXIf chunk, the orientation read as `coverAreas` and `stripMetadata` read it), reduced to `maxEdge` as
+ * Pillow's `reduce` would, grey as Pillow's `convert("L")` when asked. A JPEG is judged from its header against the
+ * picture-source ceiling and decoded while reduced; a PNG is decoded whole within the picture-frame ceiling. A picture
+ * has one page, `page` 0.
  */
 export const picturePixels: (
   bytes: Uint8Array,
@@ -522,6 +528,8 @@ export type CoverCode =
   | "area-malformed"
   /** An area lies wholly outside the picture. */
   | "area-outside"
+  /** More than 1,024 areas are given for one photo; `size` is the count and `bound` the ceiling. */
+  | "too-many-areas"
   /** The photo's bytes or declared pixels are over the cover ceilings. */
   | "photo-too-large"
   /** The data ends before the image does. */

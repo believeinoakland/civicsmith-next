@@ -176,6 +176,14 @@ test("a document carrying no image or document metadata answers clean: a PDF, a 
   assert.ok(r.ok && !r.clean);
 });
 
+test("an exception is a defect and passes through: a reader that throws is never answered as an unreadable document", async () => {
+  const defect = new TypeError("reader defect");
+  const openPdfThrowing: I.PdfOpener = async () => {
+    throw defect;
+  };
+  await assert.rejects(clean(pdf(), { openPdf: openPdfThrowing }), (e) => e === defect);
+});
+
 test("never throws: any value, empty, truncated or random bytes answer a refusal", async () => {
   const full = docx();
   const inputs = [
@@ -462,6 +470,8 @@ test("image-not-cleanable: TIFF, HEIC, AVIF, JPEG XL; a metafile holding a raste
       "svg-element",
     ],
     ["word/media/a.bmp", bmp("DEBM"), "bmp-colour-profile"],
+    // A gzip in a gzip is never opened again, so the JPEG two gzips deep is refused, not passed with its EXIF.
+    ["word/media/a.emz", new Uint8Array(gzipSync(gzipSync(Buffer.from(jpeg())))), "compressed-image-nested"],
   ];
   for (const [name, data, detail] of cases) {
     const r = await clean(docx({ extra: [{ name, data }] }));
@@ -728,6 +738,23 @@ test("an ODF copy: meta.xml's named fields removed and the part kept, annotation
       assert.ok(!meta.includes(`<${t}`), `${f} ${t}`);
     const content = latin(part(r.bytes, "content.xml").data);
     assert.ok(content.includes("<dc:creator></dc:creator>") && content.includes("Check th"), f);
+  }
+});
+
+test("an ODF copy drops settings.xml's printer name and printer setup items, under any prefix, and keeps the rest", async () => {
+  const settings = (pfx: string) =>
+    `<?xml version="1.0" encoding="UTF-8"?><office:document-settings xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:${pfx}="urn:oasis:names:tc:opendocument:xmlns:config:1.0"><office:settings><${pfx}:config-item-set ${pfx}:name="ooo:configuration-settings"><${pfx}:config-item ${pfx}:name="PrinterName" ${pfx}:type="string">PRIVATESECRET LaserJet</${pfx}:config-item><${pfx}:config-item ${pfx}:name="PrinterSetup" ${pfx}:type="base64Binary">UFJJVkFURVNFQ1JFVA==</${pfx}:config-item><${pfx}:config-item ${pfx}:name="PrintReversed" ${pfx}:type="boolean">false</${pfx}:config-item></${pfx}:config-item-set></office:settings></office:document-settings>`;
+  for (const pfx of ["config", "c"]) {
+    const r = await copy(odf("odt", { extra: [{ name: "settings.xml", data: settings(pfx) }] }));
+    const out = latin(part(r.bytes, "settings.xml").data);
+    assert.ok(
+      !out.includes("PRIVATESECRET") && !out.includes("UFJJVkFURVNFQ1JFVA") && !out.includes('"PrinterName"'),
+      pfx,
+    );
+    assert.ok(
+      out.includes(`<${pfx}:config-item ${pfx}:name="PrintReversed"`) && out.includes("</office:settings>"),
+      pfx,
+    );
   }
 });
 

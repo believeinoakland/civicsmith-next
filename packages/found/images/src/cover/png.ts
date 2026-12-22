@@ -8,6 +8,8 @@
 // entry. A colour key equal to black would make the cover transparent, so the cover is then the nearest grey, 1.
 
 import type { Area } from "../../contract.ts";
+import { settled } from "../bytes.ts";
+import { orientationOf } from "../exif.ts";
 import { crc32 } from "../pixels/encode.ts";
 import { compressor, decompressor } from "../platform.ts";
 import { Refused, refusedAt } from "../refusal.ts";
@@ -16,9 +18,8 @@ import {
   checkPixels,
   checkStride,
   displayedSize,
-  mergeSpans,
-  orientationOf,
   orientationTiff,
+  rowSpans,
   storedRects,
 } from "./geometry.ts";
 
@@ -190,29 +191,33 @@ export async function coverPng(
   checkStride(stride);
   if (ct === 3 && (!c.plte || c.plte.length % 3 || !c.plte.length)) throw corrupt("palette-missing");
   const orientation = c.exif ? orientationOf(c.exif) : 1;
-  const rects = storedRects(areas, W, H, orientation);
+  const spansOf = rowSpans(storedRects(areas, W, H, orientation));
   const { px, plte, trns } = coverColour(ct, ct === 3 ? c.plte : null, c.trns);
 
   // inflate, unfilter, cover, filter, deflate: a row at a time.
   const inflate = decompressor("deflate");
   const deflate = compressor("deflate");
-  const feeding = (async () => {
-    const w = inflate.writable.getWriter();
-    for (const part of c.idat) await w.write(part);
-    await w.close();
-  })();
-  feeding.catch(() => undefined);
-  const collecting = (async () => {
-    const parts: Uint8Array[] = [];
-    const rd = deflate.readable.getReader();
-    for (;;) {
-      const r = await rd.read();
-      if (r.done) break;
-      parts.push(r.value);
-    }
-    return parts;
-  })();
-  collecting.catch(() => undefined);
+  // The inflate's feeding and the deflate's collecting run beside the rows; each is settled, and awaited once the rows
+  // end, whether they end whole or by a refusal.
+  const feeding = settled(
+    (async () => {
+      const w = inflate.writable.getWriter();
+      for (const part of c.idat) await w.write(part);
+      await w.close();
+    })(),
+  );
+  const collecting = settled(
+    (async () => {
+      const parts: Uint8Array[] = [];
+      const rd = deflate.readable.getReader();
+      for (;;) {
+        const r = await rd.read();
+        if (r.done) break;
+        parts.push(r.value);
+      }
+      return parts;
+    })(),
+  );
   const dw = deflate.writable.getWriter();
   let prev = new Uint8Array(stride);
   let cur = new Uint8Array(stride);
@@ -227,8 +232,7 @@ export async function coverPng(
   const finishRow = async (): Promise<void> => {
     unfilter(type, cur, prev, bpp);
     out.set(cur);
-    const spans = mergeSpans(rects.filter((r) => r[1] <= y && y < r[3]).map((r): [number, number] => [r[0], r[2]]));
-    for (const [x0, x1] of spans) {
+    for (const [x0, x1] of spansOf(y)) {
       covered += x1 - x0;
       for (let x = x0; x < x1; x++) for (let k = 0; k < bpp; k++) out[x * bpp + k] = px[k]!;
     }
@@ -264,18 +268,24 @@ export async function coverPng(
       }
     }
   } catch (e) {
-    dw.abort().catch(() => undefined);
+    await settled(dw.abort(e));
+    await collecting;
     if (e instanceof Refused) throw e;
     throw corrupt("image-data-does-not-inflate");
   } finally {
-    rd.cancel().catch(() => undefined);
+    // The inflate is no longer read: cancelling it ends its feeding, which is then awaited.
+    await settled(rd.cancel());
+    await feeding;
   }
   if (y < H) {
-    dw.abort().catch(() => undefined);
+    await settled(dw.abort());
+    await collecting;
     throw refusedAt("truncated-image-data", "image-data-short", { rows: y, height: H });
   }
   await dw.close();
-  const parts = await collecting;
+  const collected = await collecting;
+  if (!collected.ok) throw collected.error;
+  const parts = collected.value;
 
   // Each deflated part is its own IDAT chunk, so the data is copied once.
   const pieces: [string, Uint8Array][] = [["IHDR", ih]];

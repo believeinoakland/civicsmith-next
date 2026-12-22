@@ -42,3 +42,33 @@ None open for `xax8ex`.
 2. `xax8ex`, technical: `found/formats` does not export its office flavour table. Recommend a contract item (`officeFlavours`), raised as a contract notice to `found/formats`.
 3. `k8jkfx`, for Bob: HTML and plain text are carried as they came (only a `data:` image is refused), though HTML can hold an author in `<meta>` or comments. Recommend keeping the old behaviour until he says otherwise.
 4. `e4cfh9`, technical: a picture's orientation is read from EXIF only, not XMP, a stated divergence from Pillow. Recommend keeping it.
+
+## Fixes
+
+From the blind verification (`images-verify.md`). Every finding was checked against the sources; each fix has a test that fails without it, except V10 (below).
+
+- **V1** fixed: a page painting vector marks or an inline image beside its one image is refused `not-image-only`, as the contract promises; tested with each beside an image.
+- **V2** fixed: one Orientation reader (`src/exif.ts`, any TIFF integer type, as Pillow reads it) and one JPEG APP1 finder serve `picturePixels`, `coverAreas` and `stripMetadata`; tested with SHORT, LONG and BYTE, the cover landing on the marked corner and both copies displaying as the original.
+- **V3** fixed: `picturePixels` applies a PNG's eXIf orientation, before or after IDAT, as `coverAreas` does and as Pillow's `exif_transpose` does; the `png-exif-6` fixture's expectation was remade with Pillow 13.0.0 (`exif_transpose`, `convert("L")`), whose answer this decode matches to the bit. This departs from the old rule that a PNG is never turned by its own data (question 5).
+- **V4** fixed: a JPEG decoded whole is held to `image.working_set` before its buffer is sized (the 40 KB truncated JPEG is now refused before any allocation); raw samples and CCITT on a page are judged against it before the stream is read, a turn counting its copy, and a JPX page's turn copy before it is made.
+- **V5** fixed: undeclared CCITT rows are capped by the edge ceiling as well as the pixels ceiling.
+- **V6** fixed: an ODF copy drops `settings.xml`'s `PrinterName` and `PrinterSetup` items, whatever prefix the part declares.
+- **V7** fixed in part: a gzip inside a gzip is refused `image-not-cleanable` (`compressed-image-nested`; a gzip may hold itself). Rejected in part: inflated bytes of no known image kind are kept, as a part of no known kind is kept unwrapped; refusing them would refuse more than the contract's "every embedded image".
+- **V8** fixed: the GIF and WebP strips count blocks and chunks against `image.chunks`; tested at and one past the ceiling.
+- **V9** fixed: at most 1,024 areas a photo, refused `too-many-areas` before the bytes are read (a new `CoverCode`); the cover's rows are cut into bands at the areas' edges, so its work is bands times areas, not rows times areas.
+- **V10** fixed: every stream promise is settled and awaited on every path (`settled` in `src/bytes.ts`), and a failed feed aborts its stream so the other side ends. No test: whether a promise is awaited is not observable at the contract (`2nzkzj`); the suites and the verifier's fuzzers and probes run clean.
+- **V11** fixed: the catch-alls in `stripMetadata` and `cleanDocument` are gone, so an exception is a defect and passes through (`19f91f`); tested with a PDF reader that throws. The verifier's fuzzers over every fixture, and a fuzz of mutated documents, raised no exception from this package.
+- **V12** fixed: every strip `detail` names its check (`chunk-past-end`, `unknown-block`, `marker-length-under-2` ...) and the measured values (offset, marker, chunk, length) are carried in `facts`; tested on two refusals.
+- **V13** fixed: each damaged PngSuite file is held to the code (and feature) its fixture states; `unknown-critical-chunk` and data past the frame are tested. The JPEG 2000 refusal test likewise now checks each fixture's stated code.
+- **V14** fixed in the contract: `pagePixels` states that a JPEG handed on is never turned, so on a rotated page it is not upright and `upright` says so, and that `decodeDct` or a turn decodes it upright (the old design, which keeps the publisher's bytes untouched).
+- **V15** fixed in the contract: a `maxEdge` that is not a positive integer is the caller's defect and throws a `TypeError` (`19f91f`); tested.
+- **V16** fixed: the fixtures carry this package's codes (`expect`, `code`, and the JBIG2 case names' prefixes); the translations and their comments are gone.
+
+Contract changes, all in `found/images` and used by no other package's contract: `CoverCode` gains `too-many-areas` (V9); the doc comments of `decodeJpeg` (V4), `pagePixels` (V1, V4, V14), `PictureOptions` (V15) and `picturePixels` (V3) state what the code does.
+
+119 tests pass; typecheck and `biome check` are clean.
+
+### Further questions (raised by the coordinator, not here)
+
+5. `e4cfh9`, technical: a PNG is now turned by its eXIf orientation, as Pillow and browsers do, so the picture a member marks and the cover agree; the old requirement said a PNG is never turned by its own data. Recommend keeping the turn.
+6. `k8jkfx`, technical: the 1,024-area ceiling is the package's own constant, not a `found/runtime-limits` row. Recommend a row `image.areas` if the ceilings are to live in one place.

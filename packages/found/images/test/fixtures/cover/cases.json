@@ -295,57 +295,57 @@
   "refusals": [
     {
       "file": "refuse-progressive.jpg",
-      "code": "UNSUPPORTED_JPEG_PROCESS",
+      "code": "unsupported-jpeg-process",
       "areas": [[0, 0, 10, 10]]
     },
     {
       "file": "refuse-arithmetic.jpg",
-      "code": "UNSUPPORTED_JPEG_PROCESS",
+      "code": "unsupported-jpeg-process",
       "areas": [[0, 0, 10, 10]]
     },
     {
       "file": "refuse-lossless.jpg",
-      "code": "UNSUPPORTED_JPEG_PROCESS",
+      "code": "unsupported-jpeg-process",
       "areas": [[0, 0, 10, 10]]
     },
     {
       "file": "refuse-12bit.jpg",
-      "code": "UNSUPPORTED_JPEG_PROCESS",
+      "code": "unsupported-jpeg-process",
       "areas": [[0, 0, 10, 10]]
     },
     {
       "file": "refuse-truncated.jpg",
-      "code": "TRUNCATED_IMAGE_DATA",
+      "code": "truncated-image-data",
       "areas": [[0, 0, 10, 10]]
     },
     {
       "file": "refuse-heic.heic",
-      "code": "NOT_A_COVERABLE_FORMAT",
+      "code": "not-a-coverable-format",
       "areas": [[0, 0, 10, 10]]
     },
     {
       "file": "refuse-interlaced.png",
-      "code": "PNG_INTERLACED",
+      "code": "png-interlaced",
       "areas": [[0, 0, 10, 10]]
     },
     {
       "file": "refuse-16bit.png",
-      "code": "NOT_A_COVERABLE_FORMAT",
+      "code": "not-a-coverable-format",
       "areas": [[0, 0, 10, 10]]
     },
     {
       "file": "refuse-truncated.png",
-      "code": "TRUNCATED_IMAGE_DATA",
+      "code": "truncated-image-data",
       "areas": [[0, 0, 10, 10]]
     },
     {
       "file": "refuse-crc.png",
-      "code": "IMAGE_DATA_CORRUPT",
+      "code": "image-data-corrupt",
       "areas": [[0, 0, 10, 10]]
     },
     {
       "file": "444-o3.jpg",
-      "code": "AREA_OUTSIDE",
+      "code": "area-outside",
       "areas": [[0, 0, 10, 10], [150, 0, 160, 10]]
     }
   ]

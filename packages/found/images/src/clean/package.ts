@@ -105,6 +105,18 @@ function ownRules(n: string, name: string, removed: ReadonlySet<string>): XmlRul
   return null;
 }
 
+// The elements emptied in every ODF part but the meta and the manifest: an annotation's or a change's author and date.
+const ODF_EMPTIED: readonly QName[] = [
+  ["dc", "creator"],
+  ["dc", "date"],
+  ["meta", "creator-initials"],
+];
+
+// A settings item naming the printer: its `config:name`, under whatever prefix the part declares.
+const ODF_PRINTER_ITEMS = new Set(["PrinterName", "PrinterSetup"]);
+const isPrinterItem = ([k, v]: [string, string]): boolean =>
+  (k === "name" || k.endsWith(":name")) && ODF_PRINTER_ITEMS.has(v);
+
 // The edits for one part of an ODF package, or null.
 function odfRules(name: string): XmlRules | null {
   if (name === "meta.xml")
@@ -125,14 +137,13 @@ function odfRules(name: string): XmlRules | null {
         ["dc", "date"],
       ],
     };
-  if (/\.xml$/i.test(name) && name !== odfManifestPart)
+  // The printer's name and its driver's setup, which carries the name again, are the ODF printer settings.
+  if (name === "settings.xml")
     return {
-      empty: [
-        ["dc", "creator"],
-        ["dc", "date"],
-        ["meta", "creator-initials"],
-      ],
+      drop: [{ el: ["config", "config-item"], when: (a) => Object.entries(a).some(isPrinterItem) }],
+      empty: ODF_EMPTIED,
     };
+  if (/\.xml$/i.test(name) && name !== odfManifestPart) return { empty: ODF_EMPTIED };
   return null;
 }
 

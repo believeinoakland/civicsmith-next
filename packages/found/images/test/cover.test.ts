@@ -8,10 +8,10 @@ import { test } from "node:test";
 import { crc32 } from "node:zlib";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import * as I from "../contract.ts";
+import { pngOf } from "./build.ts";
 import {
   CASES,
   type CoverCase,
-  codeOf,
   decodeJpegAnswer,
   decodePngAnswer,
   fixture,
@@ -201,7 +201,7 @@ test("every cover refusal by its code, and nothing answered but the refusal", as
     assert.ok(!("bytes" in r));
     reached.add(r.code);
   };
-  for (const f of CASES.refusals) check(await I.coverAreas(fixture(f.file), f.areas), codeOf(f.code), f.file);
+  for (const f of CASES.refusals) check(await I.coverAreas(fixture(f.file), f.areas), f.code, f.file);
   const jpg = fixture("444-o3.jpg");
   for (const areas of [
     undefined,
@@ -374,6 +374,70 @@ test("a JP2 of more boxes than the ceiling, and a J2K codestream of more markers
   assert.ok(inBoxes.ok || inBoxes.code !== "image-too-large");
   const inMarkers = I.stripMetadata(j2kOfMarkers(CHUNKS - 10));
   assert.ok(inMarkers.ok || inMarkers.code !== "image-too-large");
+});
+
+test("a GIF of more blocks than the ceiling, and a WebP of more chunks, are refused by strip; the ceiling's own count is read", () => {
+  // GIF89a, a 1 x 1 screen with no colour table, `n` empty comment extensions, one image of one pixel, the trailer.
+  const gif = (n: number) => {
+    const head = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0, 0, 0, 0];
+    const image = [0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x4c, 0x01, 0, 0x3b];
+    const out = new Uint8Array(head.length + 3 * n + image.length);
+    out.set(head);
+    for (let i = 0; i < n; i++) out.set([0x21, 0xfe, 0], head.length + 3 * i);
+    out.set(image, head.length + 3 * n);
+    return out;
+  };
+  // A WebP of one VP8L chunk and `n` empty unknown chunks.
+  const webp = (n: number) => {
+    const out = new Uint8Array(12 + 8 * (n + 1));
+    const dv = new DataView(out.buffer);
+    out.set([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
+    dv.setUint32(4, out.length - 8, true);
+    out.set([0x56, 0x50, 0x38, 0x4c], 12);
+    for (let i = 0; i < n; i++) out.set([0x58, 0x58, 0x58, 0x58], 20 + 8 * i);
+    return out;
+  };
+  // A GIF's blocks are its extensions, its image and its trailer; a WebP's chunks are its image and the others.
+  const gifAt = I.stripMetadata(gif(CHUNKS - 2));
+  assert.ok(gifAt.ok && gifAt.format === "gif");
+  const gifOver = I.stripMetadata(gif(CHUNKS - 1));
+  assert.ok(!gifOver.ok && gifOver.code === "image-too-large" && gifOver.bound === CHUNKS);
+  const webpAt = I.stripMetadata(webp(CHUNKS - 1));
+  assert.ok(webpAt.ok && webpAt.format === "webp");
+  const webpOver = I.stripMetadata(webp(CHUNKS));
+  assert.ok(!webpOver.ok && webpOver.code === "image-too-large" && webpOver.bound === CHUNKS);
+});
+
+test("more than 1,024 areas are refused before the photo is read; 1,024 overlapping areas cover their union", async () => {
+  const png = pngOf(64, 64, 0, () => 200);
+  const many = Array.from({ length: 1025 }, (_, i) => [i % 60, 0, (i % 60) + 4, 64]);
+  const over = await I.coverAreas(png, many);
+  assert.ok(!over.ok && over.code === "too-many-areas" && over.size === 1025 && over.bound === 1024);
+  const unread = await I.coverAreas(new Uint8Array(8), many);
+  assert.ok(!unread.ok && unread.code === "too-many-areas", "judged before the bytes");
+  // Bands of rows: areas start and end on many rows, and each row is covered by exactly the union of its areas.
+  const areas = Array.from({ length: 1024 }, (_, i) => [i % 32, i % 61, (i % 32) + 1, (i % 61) + 3]);
+  const c = await I.coverAreas(png, areas);
+  assert.ok(c.ok);
+  const d = await I.decodePng(c.bytes);
+  assert.ok(d.ok);
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 64; x++) {
+      const inside = areas.some(([x0, y0, x1, y1]) => x0! <= x && x < x1! && y0! <= y && y < y1!);
+      assert.equal(d.samples[y * 64 + x], inside ? 0 : 200, `${x},${y}`);
+    }
+});
+
+test("a strip refusal names the check that failed and carries what it measured", () => {
+  const png = pngOf(4, 4, 0, () => 1);
+  // The IDAT's declared length runs past the file's end.
+  const cut = png.subarray(0, png.length - 20);
+  const r = I.stripMetadata(cut);
+  assert.ok(!r.ok && r.code === "truncated-image-data");
+  assert.ok(!r.ok && r.detail === "chunk-past-end" && r.facts?.chunk === "IDAT" && typeof r.facts?.length === "number");
+  const gif = Uint8Array.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0, 1, 0, 0, 0, 0, 0x99]);
+  const g = I.stripMetadata(gif);
+  assert.ok(!g.ok && g.detail === "unknown-block" && g.facts?.block === 0x99 && g.facts?.at === 13);
 });
 
 test("a refusal is final: the same bytes answer the same refusal", async () => {
@@ -650,7 +714,7 @@ test("every strip refusal by its code, never a throw: damaged bytes of every fix
     assert.equal(r.code, code, `${why}: ${r.detail}`);
     reached.add(r.code);
   };
-  for (const f of STRIP.refusals) check(I.stripMetadata(fixture(f.file)), codeOf(f.code), f.file);
+  for (const f of STRIP.refusals) check(I.stripMetadata(fixture(f.file)), f.code, f.file);
   check(I.stripMetadata(fixture("screenshot-rgba-o6.png")), "animated-image", "an APNG of two frames");
   // Values that are not bytes reach the contract from untyped callers.
   const notBytes = ["not bytes", null, undefined, [0xff, 0xd8, 0xff]] as unknown as Uint8Array[];

@@ -26,9 +26,6 @@ export const CASES = fixtureJson<{ cases: CoverCase[]; refusals: { file: string;
   "cover/cases.json",
 );
 
-/** An old code as this package's. */
-export const codeOf = (old: string): string => old.toLowerCase().replace(/_/g, "-");
-
 export type Segment = { marker: number; body: Uint8Array };
 
 /** Every segment of a JPEG answer up to its scan, the restart markers in the scan, and what follows EOI. */

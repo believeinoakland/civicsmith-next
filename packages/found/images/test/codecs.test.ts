@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import * as I from "../contract.ts";
+import { chunk, pngOf, pngOfRows } from "./build.ts";
 import { b64, fixtureBytes, fixtureJson, padded0, sha } from "./support.ts";
 
 type DctVariant = {
@@ -21,13 +22,6 @@ type DctVariant = {
 const DCT = fixtureJson<{ provenance: string; variants: DctVariant[] }>("codecs/dct-variants.json");
 const EDGES = fixtureJson<{ variants: DctVariant[] }>("codecs/dct-edges.json");
 const jpeg = (name: string): Uint8Array => b64(DCT.variants.find((v) => v.name === name)!.jpeg_b64);
-
-// The old codes the fixtures name, as this package's.
-const DCT_CODE: Readonly<Record<string, string>> = {
-  UNSUPPORTED_PROCESS: "unsupported-process",
-  UNSUPPORTED_COMPONENTS: "unsupported-components",
-  TRUNCATED: "truncated",
-};
 
 function segmentAt(d: Uint8Array, m: number): number {
   for (let p = 2; p + 4 <= d.length; ) {
@@ -87,7 +81,7 @@ test("a JPEG the decoder does not decode is refused by its code: progressive, ar
   for (const v of DCT.variants.filter((x) => x.expect !== "ok")) {
     const out = I.decodeJpeg(jpeg(v.name), { rotate: v.rotate ?? 0 });
     assert.equal(out.ok, false, v.name);
-    if (!out.ok) assert.equal(out.code, DCT_CODE[v.expect!], v.name);
+    if (!out.ok) assert.equal(out.code, v.expect, v.name);
   }
 });
 
@@ -184,12 +178,14 @@ test("a Huffman table libjpeg refuses is refused corrupt when the scan uses it",
 
 test("a JPEG declaring more pixels than the ceiling is refused from its frame, with the size and the ceiling's code", () => {
   const max = boundOf("image", "pixels");
+  const working = boundOf("image", "working_set");
   const d = jpeg("grey-baseline");
   const at = segmentAt(d, 0xc0);
-  for (const [w, h, over] of [
-    [60000, 60000, true],
-    [12000, 10000, false],
-    [12000, 10001, true],
+  for (const [w, h, key] of [
+    [60000, 60000, "limit.image.pixels"],
+    [12000, 10001, "limit.image.pixels"],
+    [12000, 10000, "limit.image.working_set"],
+    [7000, 8000, null],
   ] as const) {
     const b = Uint8Array.from(d);
     b[at + 1] = h >> 8;
@@ -199,12 +195,14 @@ test("a JPEG declaring more pixels than the ceiling is refused from its frame, w
     const out = I.decodeJpeg(b);
     assert.equal(out.ok, false);
     if (!out.ok) {
-      if (over) {
-        assert.equal(out.code, "image-too-large");
-        assert.equal(out.key, "limit.image.pixels");
-        assert.equal(out.size, w * h);
+      if (key === "limit.image.pixels") {
+        assert.deepEqual([out.code, out.key, out.size], ["image-too-large", key, w * h]);
         assert.ok(w * h > max);
-      } else assert.equal(out.code, "truncated", "at the ceiling the frame is read, and its data ends");
+      } else if (key === "limit.image.working_set") {
+        // Under the pixels ceiling, a frame decoded whole is over the working set: refused before its buffer is sized.
+        assert.deepEqual([out.code, out.key, out.size, out.bound], ["image-too-large", key, w * h, working]);
+        assert.ok(w * h <= max);
+      } else assert.equal(out.code, "truncated", "within the ceilings the frame is read, and its data ends");
     }
   }
 });
@@ -283,6 +281,16 @@ test("a CCITT picture past the edge or pixel ceiling is refused from its paramet
   assert.ok(!wide.ok && wide.code === "image-too-large" && wide.key === "limit.image.edge");
 });
 
+test("CCITT rows not declared are held to the edge ceiling as well as the pixel ceiling", () => {
+  // All-ones Group 4 data codes a vertical-0 row each bit: 20,000 bytes would read 160,000 rows of 8 columns.
+  const edge = boundOf("image", "edge");
+  const out = I.decodeCcitt(new Uint8Array(20000).fill(0xff), { k: -1, columns: 8, rows: 0, byteAlign: false });
+  assert.ok(!out.ok && out.code === "image-too-large" && out.key === "limit.image.edge");
+  assert.ok(!out.ok && out.size === edge + 1 && out.bound === edge);
+  const under = I.decodeCcitt(new Uint8Array(1000).fill(0xff), { k: -1, columns: 8, rows: 0, byteAlign: false });
+  assert.ok(under.ok && under.rowsDecoded === 8000);
+});
+
 // ---- JBIG2 ----
 
 type Jbig2Variant = {
@@ -339,9 +347,9 @@ test("what JBIG2 cannot decode is refused naming the feature and the segment, ev
     const out = jbDecode(v);
     assert.equal(out.ok, false, v.name);
     if (out.ok) continue;
-    assert.equal(out.code, v.expect.toLowerCase(), v.name);
+    assert.equal(out.code, v.expect, v.name);
     if (out.code === "unsupported") {
-      assert.equal(out.feature, JB_FEATURE[v.name.slice("UNSUPPORTED:".length)], v.name);
+      assert.equal(out.feature, JB_FEATURE[v.name.slice("unsupported:".length)], v.name);
       driven.add(String(out.feature));
       if (out.feature !== "no-page") assert.equal(typeof out.facts?.segment_type, "number", v.name);
     }
@@ -402,10 +410,7 @@ test("what JPEG 2000 cannot decode is refused by its code, an unsupported one na
     const out = I.decodeJpx(b64(v.data_b64));
     assert.equal(out.ok, false, v.name);
     if (out.ok) continue;
-    assert.ok(
-      ["unsupported", "unsupported-samples", "truncated", "corrupt", "image-too-large"].includes(out.code),
-      v.name,
-    );
+    assert.equal(out.code, v.expect, v.name);
     if (out.code === "unsupported") assert.ok(features.has(String(out.feature)), v.name);
   }
 });
@@ -530,6 +535,7 @@ type PngSuiteRow = {
   pillow_sha256: string;
   colour_type: number;
   bit_depth: number;
+  feature?: string;
 };
 const PNG = fixtureJson<{ suite: PngSuiteRow[]; variants: (PngSuiteRow & { data_b64: string })[] }>(
   "codecs/png-variants.json",
@@ -575,14 +581,33 @@ test("transparency over white, tRNS keys, a palette's alphas and several IDAT ch
   }
 });
 
-test("an interlaced PNG is refused unsupported from its header; the suite's damaged files are refused by the decoder's codes", async () => {
-  for (const r of PNG.suite.filter((x) => x.expect !== "ok" && x.name.endsWith(".png"))) {
+test("an interlaced PNG is refused unsupported from its header; each of the suite's damaged files by the code it states", async () => {
+  const damaged = PNG.suite.filter((x) => x.expect !== "ok" && x.name.endsWith(".png"));
+  assert.deepEqual([...new Set(damaged.map((r) => r.expect))].sort(), ["corrupt", "not-a-png", "unsupported"]);
+  for (const r of damaged) {
     const out = await I.decodePng(fixtureBytes(`codecs/pngsuite/${r.name}`));
     assert.equal(out.ok, false, r.name);
     if (out.ok) continue;
-    if (r.name.startsWith("basi")) assert.deepEqual([out.code, out.feature], ["unsupported", "interlaced"], r.name);
-    else assert.ok(["not-a-png", "corrupt", "truncated", "unsupported"].includes(out.code), r.name);
+    assert.equal(out.code, r.expect, r.name);
+    if (r.expect === "unsupported") assert.equal(out.feature, r.feature, r.name);
   }
+});
+
+test("a PNG with a critical chunk the standard does not define is refused unsupported, naming the feature", async () => {
+  const png = pngOf(2, 2, 0, () => 7, { before: chunk("ABCD", [1, 2, 3]) });
+  const out = await I.decodePng(png);
+  assert.ok(!out.ok && out.code === "unsupported" && out.feature === "unknown-critical-chunk");
+  // An ancillary chunk (its first letter lower case) is passed over.
+  const ancillary = await I.decodePng(pngOf(2, 2, 0, () => 7, { before: chunk("abCD", [1, 2, 3]) }));
+  assert.ok(ancillary.ok && ancillary.samples.every((v) => v === 7));
+});
+
+test("image data past the frame is refused, not ignored; data that ends at the frame decodes", async () => {
+  const rows = Uint8Array.from([0, 7, 7, 0, 7, 7]);
+  const whole = await I.decodePng(pngOfRows(2, 2, 0, rows));
+  assert.ok(whole.ok && whole.samples.every((v) => v === 7));
+  const past = await I.decodePng(pngOfRows(2, 2, 0, Uint8Array.from([...rows, 0, 9, 9])));
+  assert.ok(!past.ok && past.code === "corrupt" && past.detail === "image-data-past-frame");
 });
 
 test("a truncated PNG is refused wherever it is cut, never padded into a picture", async () => {

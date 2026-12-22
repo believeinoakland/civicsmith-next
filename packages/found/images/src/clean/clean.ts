@@ -131,5 +131,5 @@ export function cleanDocument(
         counts.yields = scan.yields;
       }
     }
-  }).catch(() => ({ ok: false, code: "document-unreadable", detail: "unreadable" }) as CleanRefusal);
+  });
 }

@@ -7,7 +7,7 @@
 // other coding is decoded here and written as a PNG, whose `pixelsSha256` is taken over the samples, because the
 // platform's deflate differs between runtimes while the samples do not.
 
-import { boundOf } from "@civicsmith/found-runtime-limits";
+import { boundOf, statement } from "@civicsmith/found-runtime-limits";
 import type {
   ColourSpace,
   Facts,
@@ -31,6 +31,7 @@ import { encodePng1, encodePng8, normalisePacked, rotate8, rotateBilevel } from 
 
 const PIXELS_MAX = boundOf("image", "pixels");
 const EDGE_MAX = boundOf("image", "edge");
+const WORKING_SET_MAX = boundOf("image", "working_set");
 
 /** A refusal of `code`, with what it carries. */
 export function refuse(code: PixelsCode, more: Omit<PixelsRefusal, "ok" | "code"> = {}): PixelsRefusal {
@@ -82,6 +83,14 @@ function declaredTooLarge(im: PaintedImage): PixelsRefusal | null {
     bound: edge ? EDGE_MAX : PIXELS_MAX,
     facts: { width, height, pixels },
   });
+}
+
+// The decoded samples, and their turned copy when a turn is made, judged against the working set before either is
+// made.
+function overWorkingSet(bytes: number, turned: boolean, facts: Facts): PixelsRefusal | null {
+  const need = turned ? 2 * bytes : bytes;
+  if (need <= WORKING_SET_MAX) return null;
+  return refuse("image-too-large", { detail: "working-set", ...statement("image", "working_set", need), facts });
 }
 
 // A colour space as a component count, null when it cannot be told.
@@ -274,6 +283,8 @@ export async function decodeImage(
       return refuse("pixels-undetermined", { detail: "ccitt-columns", facts: { ...ff, columns, width: im.width } });
     const blackIs1 = p.blackIs1 === true;
     const byteAlign = p.encodedByteAlign === true;
+    const heavy = overWorkingSet(Math.ceil(columns / 8) * im.height, rotate !== 0, { ...ff, columns, rows: im.height });
+    if (heavy) return heavy;
     const bits = decodeCcitt(data, { k, columns, rows, byteAlign });
     if (!bits.ok) return fromCodec(bits, { facts: ff });
     if (bits.rowsDecoded < im.height)
@@ -361,6 +372,8 @@ export async function decodeImage(
         detail: "jpx-size",
         facts: { ...ff, width: out.width, height: out.height, declared_width: im.width, declared_height: im.height },
       });
+    const heavy = overWorkingSet(out.samples.length, rotate !== 0, { ...ff, width: out.width, height: out.height });
+    if (heavy) return heavy;
     const rot = rotate8(out.samples, out.width, out.height, out.comps, rotate);
     return {
       route: "decoded-jpx",
@@ -382,10 +395,12 @@ export async function decodeImage(
       return refuse("unsupported-samples", { facts: { ...ff, color_space: colourName(im.colorSpace), bpc } });
     const undetermined = rawUndetermined(im, comps);
     if (undetermined) return undetermined;
-    const data = await stream.decoded();
-    if (!data) return refuse("image-unreadable", { facts: ff });
     const rowBytes = Math.ceil((im.width * comps * bpc) / 8);
     const need = rowBytes * im.height;
+    const heavy = overWorkingSet(need, rotate !== 0, { ...ff, width: im.width, height: im.height, comps, bpc });
+    if (heavy) return heavy;
+    const data = await stream.decoded();
+    if (!data) return refuse("image-unreadable", { facts: ff });
     if (data.length < need)
       return refuse("truncated-image-data", {
         facts: { ...ff, declared_height: im.height, have_bytes: data.length, need_bytes: need },
@@ -445,6 +460,12 @@ export async function pagePixels(page: PageFacts, options: PageOptions = {}): Pr
     });
   if (images.length > 1) return refuse("multiple-images-on-page", { ...at, facts: { image_count: images.length } });
   const im = images[0]!;
+  // The one image alone would be a partial frame of a page that also paints vector marks or an inline image.
+  if (page.vectorMarks || (page.inlineImage && !im.inline))
+    return refuse("not-image-only", {
+      ...at,
+      facts: { vector_marks: page.vectorMarks, inline_image: page.inlineImage, image_count: 1 },
+    });
   if (!im.stream)
     return refuse("image-unreadable", { ...at, detail: "inline-image", facts: { filters: im.filters.join(",") } });
   const turn = turnOf(options.turn);

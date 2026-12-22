@@ -16,16 +16,9 @@
 
 import type { Area } from "../../contract.ts";
 import { Bits, colourTransformOf, type JpegHeader, readJpegHeader, ZIGZAG } from "../codecs/dct.ts";
+import { jpegOrientation } from "../exif.ts";
 import { Refused, refusedAt } from "../refusal.ts";
-import {
-  checkCount,
-  checkPixels,
-  displayedSize,
-  mergeSpans,
-  orientationOf,
-  orientationTiff,
-  storedRects,
-} from "./geometry.ts";
+import { checkCount, checkPixels, displayedSize, orientationTiff, rowSpans, storedRects } from "./geometry.ts";
 
 const SOF_MARKER: Readonly<Record<string, number>> = { baseline: 0xc0, "extended-sequential-huffman": 0xc1 };
 
@@ -70,33 +63,6 @@ export function checkMarkers(d: Uint8Array): void {
       break;
     }
   }
-}
-
-/** The orientation in the first EXIF APP1 before the scan; 1 when there is none. */
-export function exifOrientation(d: Uint8Array): number {
-  let p = 2;
-  while (p + 4 <= d.length) {
-    while (p < d.length && d[p] !== 0xff) p++;
-    while (p < d.length && d[p] === 0xff) p++;
-    if (p + 2 >= d.length) return 1;
-    const m = d[p++]!;
-    if (m === 0xd8 || (m >= 0xd0 && m <= 0xd7) || m === 0x01) continue;
-    if (m === 0xd9 || m === 0xda) return 1;
-    const len = (d[p]! << 8) | d[p + 1]!;
-    if (
-      m === 0xe1 &&
-      len >= 8 &&
-      d[p + 2] === 0x45 &&
-      d[p + 3] === 0x78 &&
-      d[p + 4] === 0x69 &&
-      d[p + 5] === 0x66 &&
-      d[p + 6] === 0 &&
-      d[p + 7] === 0
-    )
-      return orientationOf(d.subarray(p + 8, Math.min(d.length, p + len)));
-    p += len;
-  }
-  return 1;
 }
 
 // The output's bytes, grown as it must, with bit writing that stuffs a zero after every 0xFF.
@@ -311,15 +277,15 @@ export function coverJpeg(
   const mh = single ? 8 : 8 * vmax;
   const mcux = Math.ceil(W / mw);
   const mcuy = Math.ceil(H / mh);
-  const orientation = exifOrientation(d);
-  const rects = storedRects(areas, W, H, orientation).map(([x0, y0, x1, y1]): [number, number, number, number] => [
-    Math.floor(x0 / mw),
-    Math.floor(y0 / mh),
-    Math.floor((x1 - 1) / mw) + 1,
-    Math.floor((y1 - 1) / mh) + 1,
-  ]);
-  const spansOf = (my: number) =>
-    mergeSpans(rects.filter((r) => r[1] <= my && my < r[3]).map((r): [number, number] => [r[0], r[2]]));
+  const orientation = jpegOrientation(d);
+  const spansOf = rowSpans(
+    storedRects(areas, W, H, orientation).map(([x0, y0, x1, y1]): [number, number, number, number] => [
+      Math.floor(x0 / mw),
+      Math.floor(y0 / mh),
+      Math.floor((x1 - 1) / mw) + 1,
+      Math.floor((y1 - 1) / mh) + 1,
+    ]),
+  );
   const blocksPerMcu = comps.reduce((n, c) => n + c.h * c.v, 0);
   // An MCU's blocks, in the scan's order.
   const order = scan.comps.map((s) => comps.findIndex((c) => c.id === s.id));

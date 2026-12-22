@@ -47,6 +47,7 @@ const NS = {
     ].map((n) => `http://ns.adobe.com/${n}/`),
   ],
   manifest: ["urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"],
+  config: ["urn:oasis:names:tc:opendocument:xmlns:config:1.0"],
 };
 /** A namespace's key. */
 export type Ns = keyof typeof NS;

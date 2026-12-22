@@ -19,7 +19,7 @@
       "pillow": "decodes (1 32x32)",
       "colour_type": 0,
       "bit_depth": 1,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -28,7 +28,7 @@
       "pillow": "decodes (L 32x32)",
       "colour_type": 0,
       "bit_depth": 2,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -37,7 +37,7 @@
       "pillow": "decodes (L 32x32)",
       "colour_type": 0,
       "bit_depth": 4,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -46,7 +46,7 @@
       "pillow": "decodes (L 32x32)",
       "colour_type": 0,
       "bit_depth": 8,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -55,7 +55,7 @@
       "pillow": "decodes (I;16 32x32)",
       "colour_type": 0,
       "bit_depth": 16,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -64,7 +64,7 @@
       "pillow": "decodes (RGB 32x32)",
       "colour_type": 2,
       "bit_depth": 8,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -73,7 +73,7 @@
       "pillow": "decodes (RGB 32x32)",
       "colour_type": 2,
       "bit_depth": 16,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -82,7 +82,7 @@
       "pillow": "decodes (P 32x32)",
       "colour_type": 3,
       "bit_depth": 1,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -91,7 +91,7 @@
       "pillow": "decodes (P 32x32)",
       "colour_type": 3,
       "bit_depth": 2,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -100,7 +100,7 @@
       "pillow": "decodes (P 32x32)",
       "colour_type": 3,
       "bit_depth": 4,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -109,7 +109,7 @@
       "pillow": "decodes (P 32x32)",
       "colour_type": 3,
       "bit_depth": 8,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -118,7 +118,7 @@
       "pillow": "decodes (LA 32x32)",
       "colour_type": 4,
       "bit_depth": 8,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -127,7 +127,7 @@
       "pillow": "decodes (RGBA 32x32)",
       "colour_type": 4,
       "bit_depth": 16,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -136,7 +136,7 @@
       "pillow": "decodes (RGBA 32x32)",
       "colour_type": 6,
       "bit_depth": 8,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -145,7 +145,7 @@
       "pillow": "decodes (RGBA 32x32)",
       "colour_type": 6,
       "bit_depth": 16,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -334,7 +334,7 @@
       "pillow": "decodes (LA 32x32)",
       "colour_type": 4,
       "bit_depth": 8,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -343,7 +343,7 @@
       "pillow": "decodes (RGBA 32x32)",
       "colour_type": 4,
       "bit_depth": 16,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1252,7 +1252,7 @@
       "pillow": "decodes (P 1x1)",
       "colour_type": 3,
       "bit_depth": 1,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1273,7 +1273,7 @@
       "pillow": "decodes (P 2x2)",
       "colour_type": 3,
       "bit_depth": 1,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1294,7 +1294,7 @@
       "pillow": "decodes (P 3x3)",
       "colour_type": 3,
       "bit_depth": 1,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1315,7 +1315,7 @@
       "pillow": "decodes (P 4x4)",
       "colour_type": 3,
       "bit_depth": 1,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1336,7 +1336,7 @@
       "pillow": "decodes (P 5x5)",
       "colour_type": 3,
       "bit_depth": 2,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1357,7 +1357,7 @@
       "pillow": "decodes (P 6x6)",
       "colour_type": 3,
       "bit_depth": 2,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1378,7 +1378,7 @@
       "pillow": "decodes (P 7x7)",
       "colour_type": 3,
       "bit_depth": 2,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1399,7 +1399,7 @@
       "pillow": "decodes (P 8x8)",
       "colour_type": 3,
       "bit_depth": 2,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1420,7 +1420,7 @@
       "pillow": "decodes (P 9x9)",
       "colour_type": 3,
       "bit_depth": 2,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1441,7 +1441,7 @@
       "pillow": "decodes (P 32x32)",
       "colour_type": 3,
       "bit_depth": 4,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1462,7 +1462,7 @@
       "pillow": "decodes (P 33x33)",
       "colour_type": 3,
       "bit_depth": 4,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1483,7 +1483,7 @@
       "pillow": "decodes (P 34x34)",
       "colour_type": 3,
       "bit_depth": 4,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1504,7 +1504,7 @@
       "pillow": "decodes (P 35x35)",
       "colour_type": 3,
       "bit_depth": 4,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1525,7 +1525,7 @@
       "pillow": "decodes (P 36x36)",
       "colour_type": 3,
       "bit_depth": 4,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1546,7 +1546,7 @@
       "pillow": "decodes (P 37x37)",
       "colour_type": 3,
       "bit_depth": 4,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1567,7 +1567,7 @@
       "pillow": "decodes (P 38x38)",
       "colour_type": 3,
       "bit_depth": 4,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1588,7 +1588,7 @@
       "pillow": "decodes (P 39x39)",
       "colour_type": 3,
       "bit_depth": 4,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1609,7 +1609,7 @@
       "pillow": "decodes (P 40x40)",
       "colour_type": 3,
       "bit_depth": 4,
-      "expect": "UNSUPPORTED",
+      "expect": "unsupported",
       "feature": "interlaced"
     },
     {
@@ -1796,98 +1796,98 @@
       "name": "xc1n0g08.png",
       "file_sha256": "4059f7e6a1c5bac1801f70e09f9ec1e1297dcdce34055c13ab2703d6d9613c7e",
       "pillow": "refuses (UnidentifiedImageError: cannot identify image file <_io.BytesIO object at 0x7fcf663f6520>)",
-      "expect": "CORRUPT",
+      "expect": "corrupt",
       "why": "colour type 1 is not defined"
     },
     {
       "name": "xc9n2c08.png",
       "file_sha256": "e252a0e7df3e794e52ce4a831edafef76e7043d0d8d84019db0f7fd0b30e20f4",
       "pillow": "refuses (UnidentifiedImageError: cannot identify image file <_io.BytesIO object at 0x7fcf663f6520>)",
-      "expect": "CORRUPT",
+      "expect": "corrupt",
       "why": "colour type 9 is not defined"
     },
     {
       "name": "xcrn0g04.png",
       "file_sha256": "3c0c2a68dd416a7be79400e0e2ceb358ba3191d5309d4bad9dd04b32ff6d5b60",
       "pillow": "refuses (UnidentifiedImageError: cannot identify image file <_io.BytesIO object at 0x7fcf663f6520>)",
-      "expect": "NOT_A_PNG",
+      "expect": "not-a-png",
       "why": "the signature's line ends were rewritten (a CR added)"
     },
     {
       "name": "xcsn0g01.png",
       "file_sha256": "71e4b2826f61556eda39f3a93c8769b14d3ac90f135177b9373061199dbef39a",
       "pillow": "decodes (1 32x32)",
-      "expect": "CORRUPT",
+      "expect": "corrupt",
       "why": "the IDAT chunk's CRC does not match (Pillow does not check it and decodes the picture)"
     },
     {
       "name": "xd0n2c08.png",
       "file_sha256": "c1287690808e809dc5d4fb89d8a7fd69ed93521f290abd42021ca00a061a1ba4",
       "pillow": "refuses (UnidentifiedImageError: cannot identify image file <_io.BytesIO object at 0x7fcf663f6520>)",
-      "expect": "CORRUPT",
+      "expect": "corrupt",
       "why": "bit depth 0 is not defined"
     },
     {
       "name": "xd3n2c08.png",
       "file_sha256": "00b53c3bbd0641454521b982bc6f6bcfda7c91f1874cefb3a9bac37d80a1a269",
       "pillow": "refuses (UnidentifiedImageError: cannot identify image file <_io.BytesIO object at 0x7fcf663f6520>)",
-      "expect": "CORRUPT",
+      "expect": "corrupt",
       "why": "bit depth 3 is not defined"
     },
     {
       "name": "xd9n2c08.png",
       "file_sha256": "16e5b40fb2600db1af20fb79ff715c2869255e2d4bef20702f16534e5dd6a847",
       "pillow": "refuses (UnidentifiedImageError: cannot identify image file <_io.BytesIO object at 0x7fcf663f6520>)",
-      "expect": "CORRUPT",
+      "expect": "corrupt",
       "why": "bit depth 99 is not defined"
     },
     {
       "name": "xdtn0g01.png",
       "file_sha256": "f9d1fb2a708703518368c392c74765a6e3e5b49dbb9717df3974452291032df9",
       "pillow": "refuses (OSError: cannot load this image)",
-      "expect": "CORRUPT",
+      "expect": "corrupt",
       "why": "there is no IDAT chunk"
     },
     {
       "name": "xhdn0g08.png",
       "file_sha256": "318864720c8fc0dbe4884035f2183cc3bd3d92ec60d447879982942600e9fe2e",
       "pillow": "refuses (UnidentifiedImageError: cannot identify image file <_io.BytesIO object at 0x7fcf663f6520>)",
-      "expect": "CORRUPT",
+      "expect": "corrupt",
       "why": "the IHDR chunk's CRC does not match"
     },
     {
       "name": "xlfn0g04.png",
       "file_sha256": "968fd21abb8acf40fbca90676de3abcb3a6e35b01ba7a3b9190184eafb99c83d",
       "pillow": "refuses (UnidentifiedImageError: cannot identify image file <_io.BytesIO object at 0x7fcf663f6520>)",
-      "expect": "NOT_A_PNG",
+      "expect": "not-a-png",
       "why": "the signature's line ends were rewritten (an LF added)"
     },
     {
       "name": "xs1n0g01.png",
       "file_sha256": "776701227c7094dd10b78f508430b8ea4f03471d072096382cbcca628dea1d2b",
       "pillow": "refuses (UnidentifiedImageError: cannot identify image file <_io.BytesIO object at 0x7fcf663f6520>)",
-      "expect": "NOT_A_PNG",
+      "expect": "not-a-png",
       "why": "signature byte 1 is 0x10, not 0x89"
     },
     {
       "name": "xs2n0g01.png",
       "file_sha256": "9dd7e93ba9211f0caee09d8f12e37742936c469f45fcad21e577c9f0640cf99e",
       "pillow": "refuses (UnidentifiedImageError: cannot identify image file <_io.BytesIO object at 0x7fcf663f6520>)",
-      "expect": "NOT_A_PNG",
+      "expect": "not-a-png",
       "why": "signature byte 2 is 'Q', not 'P'"
     },
     {
       "name": "xs4n0g01.png",
       "file_sha256": "166c8633d116d1c26631cb98f3a75340cf4385fa7ae6a67913bc78e709bcb30d",
       "pillow": "refuses (UnidentifiedImageError: cannot identify image file <_io.BytesIO object at 0x7fcf663f6520>)",
-      "expect": "NOT_A_PNG",
+      "expect": "not-a-png",
       "why": "signature byte 4 is 'g', not 'G'"
     },
     {
       "name": "xs7n0g01.png",
       "file_sha256": "7a380568beeac969908196ac89cd2347c96ac2f26fdc2b8e0314b62c59f0e308",
       "pillow": "refuses (UnidentifiedImageError: cannot identify image file <_io.BytesIO object at 0x7fcf663f6520>)",
-      "expect": "NOT_A_PNG",
+      "expect": "not-a-png",
       "why": "signature byte 7 is 0x0A where 0x1A belongs"
     },
     {

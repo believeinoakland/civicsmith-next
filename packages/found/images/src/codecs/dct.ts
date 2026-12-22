@@ -10,6 +10,8 @@ import { catching, refusedAt, tooLarge } from "../refusal.ts";
 const PIXELS_MAX = boundOf("image", "pixels");
 // The strip decoder holds no full-size plane, so a frame read by rows keeps a ceiling of its own.
 const ROWS_PIXELS_MAX = boundOf("image", "rows_pixels");
+// A frame decoded whole is held in one buffer, so it is held to the working set as a PNG's or a JPEG 2000's decode is.
+const WORKING_SET_MAX = boundOf("image", "working_set");
 
 const SOF_PROCESS: Readonly<Record<number, string>> = {
   0xc0: "baseline",
@@ -555,6 +557,9 @@ export function decodeJpegWhole(d: Uint8Array, options: JpegOptions = {}): Decod
     },
     false,
     (w, h, n) => {
+      // Judged before the frame's buffer is sized, and so before the data is known to be whole.
+      if (w * h * n > WORKING_SET_MAX)
+        throw tooLarge(["image", "working_set"], w * h * n, "working-set", { width: w, height: h, components: n });
       W = w;
       H = h;
       nc = n;

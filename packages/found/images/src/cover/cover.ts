@@ -36,16 +36,12 @@ export function coverAreas(bytes: Uint8Array, areas: unknown): Promise<Covered |
   });
 }
 
-/** The contract's `stripMetadata`. A walk that fails other than by a refusal is a structure that cannot be walked. */
+/** The contract's `stripMetadata`. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export function stripMetadata(bytes: Uint8Array): Stripped | StripRefusal {
-  try {
-    return catching<Stripped, StripRefusal>(() => {
-      if (!(bytes instanceof Uint8Array)) throw refused("not-a-strippable-format", { detail: "not-bytes" });
-      if (bytes.length > COVER_MAX_BYTES) throw overBytes("photo-too-large", bytes.length);
-      return { ok: true, ...stripImage(bytes) };
-    });
-  } catch {
-    return { ok: false, code: "image-data-corrupt", detail: "structure-unwalkable" };
-  }
+  return catching<Stripped, StripRefusal>(() => {
+    if (!(bytes instanceof Uint8Array)) throw refused("not-a-strippable-format", { detail: "not-bytes" });
+    if (bytes.length > COVER_MAX_BYTES) throw overBytes("photo-too-large", bytes.length);
+    return { ok: true, ...stripImage(bytes) };
+  });
 }

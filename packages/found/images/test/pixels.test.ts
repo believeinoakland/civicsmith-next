@@ -125,7 +125,7 @@ test("a pass-through JPEG whose header disagrees with its dictionary gives no pi
   assert.ok(!wrongComps.ok && wrongComps.code === "pixels-undetermined");
   const behind = await I.pagePixels(page([dctImage(v, { filters: ["FlateDecode", "DCTDecode"] })]));
   assert.ok(!behind.ok && behind.code === "unsupported-filter");
-  const progressive = DCT.find((x) => x.expect === "UNSUPPORTED_PROCESS")!;
+  const progressive = DCT.find((x) => x.expect === "unsupported-process")!;
   const decoded = await I.pagePixels(page([dctImage(progressive)]), { decodeDct: true });
   assert.ok(!decoded.ok && decoded.code === "unsupported-jpeg-process" && decoded.page === 0);
   const arr = await I.pagePixels(page([dctImage(v, { decode: [1, 0, 1, 0, 1, 0] })]), { decodeDct: true });
@@ -181,7 +181,7 @@ test("a JBIG2 page decodes to jbig2dec's picture as a PDF's samples, with its gl
     n++;
   }
   assert.equal(n, 40);
-  const bad = JB.find((x) => x.expect === "UNSUPPORTED")!;
+  const bad = JB.find((x) => x.expect === "unsupported")!;
   const r = await I.pagePixels(
     page([painted(b64(bad.stream_b64), { width: 10, height: 10, filters: ["JBIG2Decode"], bitsPerComponent: 1 })]),
   );
@@ -261,6 +261,11 @@ test("a page showing text, painting vector marks, no image, several, or an inlin
   assert.ok(!none.ok && none.code === "no-image-on-page");
   const vector = await I.pagePixels(page([], { vectorMarks: true }));
   assert.ok(!vector.ok && vector.code === "not-image-only");
+  // Beside its one image, vector marks or an inline image make the image a partial frame of the page.
+  const imageAndVector = await I.pagePixels(page([im], { vectorMarks: true }));
+  assert.ok(!imageAndVector.ok && imageAndVector.code === "not-image-only" && imageAndVector.page === 0);
+  const imageAndInline = await I.pagePixels(page([im], { inlineImage: true }));
+  assert.ok(!imageAndInline.ok && imageAndInline.code === "not-image-only");
   const two = await I.pagePixels(page([im, im]));
   assert.ok(!two.ok && two.code === "multiple-images-on-page" && two.facts?.image_count === 2);
   const unwalked = await I.pagePixels(page(null, { imagesUnread: "form-unreadable" }));
@@ -292,7 +297,15 @@ test("an image declaring more than the pixel or edge ceiling is refused before i
   assert.ok(!big.ok && big.code === "image-too-large" && big.key === "limit.image.pixels" && !read);
   const wide = await I.pagePixels(page([im(boundOf("image", "edge") + 1, 1)]));
   assert.ok(!wide.ok && wide.key === "limit.image.edge" && !read);
-  const at = await I.pagePixels(page([im(12000, 10000)]));
+  // At the pixel ceiling, 8-bit samples are over the working set, judged before the stream is read.
+  const working = boundOf("image", "working_set");
+  const atPixels = await I.pagePixels(page([im(12000, 10000)]));
+  assert.ok(!atPixels.ok && atPixels.key === "limit.image.working_set" && atPixels.size === 120_000_000 && !read);
+  assert.ok(!atPixels.ok && atPixels.bound === working);
+  // A turn makes a second copy of the samples, and is counted.
+  const turned = await I.pagePixels(page([im(6000, 6000)], { rotate: 90 }));
+  assert.ok(!turned.ok && turned.key === "limit.image.working_set" && turned.size === 72_000_000 && !read);
+  const at = await I.pagePixels(page([im(7000, 8000)]));
   assert.ok(!at.ok && at.code === "truncated-image-data" && read);
 });
 
@@ -479,4 +492,10 @@ test("a crop is the one image painted at exactly the cited rectangle, derived an
     rect: [10, 20, 110, 70],
   });
   assert.ok(!undetermined.ok && undetermined.decoder?.code === "pixels-undetermined");
+});
+
+test("a maxEdge that is not a positive integer is the caller's defect and throws, before the bytes are read", async () => {
+  for (const maxEdge of [0, -1, 1.5, Number.NaN]) {
+    await assert.rejects(I.picturePixels(new Uint8Array(0), 0, { maxEdge }), TypeError, String(maxEdge));
+  }
 });

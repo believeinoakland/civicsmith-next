@@ -278,8 +278,9 @@ export function ccittDecode(data: Uint8Array, options: CcittOptions): DecodedCci
   if (k > 0) throw refusedAt("corrupt", "mixed-mode", { k });
   if (!Number.isInteger(columns) || columns < 1) throw refusedAt("corrupt", "columns", { columns });
 
-  // Undeclared, the rows are bounded by the pixels ceiling at this width.
-  const rowCap = Math.floor(PIXELS_MAX / Math.max(1, columns));
+  // Undeclared, the rows are bounded by the edge ceiling and by the pixels ceiling at this width.
+  const pixelsCap = Math.floor(PIXELS_MAX / Math.max(1, columns));
+  const rowCap = Math.min(EDGE_MAX, pixelsCap);
   const br = new BitReader(data);
   const rowBytes = Math.ceil(columns / 8);
   const out: Uint8Array[] = [];
@@ -291,7 +292,10 @@ export function ccittDecode(data: Uint8Array, options: CcittOptions): DecodedCci
     if (byteAlign) br.align();
     while (eol()) br.skip(12);
     if (br.eof) break;
-    if (!declared && r >= rowCap) throw tooLarge(["image", "pixels"], columns * (r + 1), "picture-pixels", { columns });
+    if (!declared && r >= rowCap)
+      throw EDGE_MAX <= pixelsCap
+        ? tooLarge(["image", "edge"], r + 1, "picture-edge", { columns, rows: r + 1 })
+        : tooLarge(["image", "pixels"], columns * (r + 1), "picture-pixels", { columns });
     const twoD = k < 0;
     const cur: number[] = [];
     let a0 = -1;

@@ -14,17 +14,21 @@
 //                       replaced by the enumerated space it describes), the first jp2c without COM markers.
 //   J2K codestream      every marker but COM, the tile-part lengths adjusted; the packet data copied whole.
 
-import type { Stripped } from "../../contract.ts";
+import type { Facts, Stripped } from "../../contract.ts";
 import { concat } from "../bytes.ts";
+import { jpegOrientation, orientationOf } from "../exif.ts";
 import { crc32 } from "../pixels/encode.ts";
 import { refusedAt } from "../refusal.ts";
-import { checkCount, checkStride, orientationOf, orientationTiff } from "./geometry.ts";
-import { checkMarkers, exifOrientation } from "./jpeg.ts";
+import { checkCount, checkStride, orientationTiff } from "./geometry.ts";
+import { checkMarkers } from "./jpeg.ts";
 
-const truncated = (fmt: string, detail: string) => refusedAt("truncated-image-data", detail, { format: fmt });
-const corrupt = (fmt: string, detail: string) => refusedAt("image-data-corrupt", detail, { format: fmt });
-const notStrippable = (detail: string) => refusedAt("not-a-strippable-format", detail);
-const animated = (detail: string) => refusedAt("animated-image", detail);
+// Each refusal's detail names the check that failed; its facts carry the format and what was measured.
+const truncated = (fmt: string, detail: string, facts: Facts = {}) =>
+  refusedAt("truncated-image-data", detail, { format: fmt, ...facts });
+const corrupt = (fmt: string, detail: string, facts: Facts = {}) =>
+  refusedAt("image-data-corrupt", detail, { format: fmt, ...facts });
+const notStrippable = (detail: string, facts: Facts = {}) => refusedAt("not-a-strippable-format", detail, facts);
+const animated = (detail: string, facts: Facts = {}) => refusedAt("animated-image", detail, facts);
 
 const u16 = (d: Uint8Array, p: number): number => (d[p]! << 8) | d[p + 1]!;
 const u32 = (d: Uint8Array, p: number): number =>
@@ -57,7 +61,7 @@ function stripJpeg(d: Uint8Array): Uint8Array {
   let adobe: number | null = null;
   for (;;) {
     if (p >= d.length) throw truncated("JPEG", "file-ends-before-eoi");
-    if (d[p] !== 0xff) throw corrupt("JPEG", "no-marker-at-byte-p");
+    if (d[p] !== 0xff) throw corrupt("JPEG", "no-marker", { at: p });
     while (p + 1 < d.length && d[p + 1] === 0xff) p++;
     if (p + 1 >= d.length) throw truncated("JPEG", "file-ends-inside-marker");
     const m = d[p + 1]!;
@@ -65,17 +69,17 @@ function stripJpeg(d: Uint8Array): Uint8Array {
       kept.push(d.subarray(p, p + 2));
       break;
     }
-    if (m === 0xd8) throw corrupt("JPEG", "second-soi-at-byte");
+    if (m === 0xd8) throw corrupt("JPEG", "second-soi", { at: p });
     if (m === 0x01 || (m >= 0xd0 && m <= 0xd7)) {
       kept.push(d.subarray(p, p + 2));
       p += 2;
       continue;
     }
-    if (p + 4 > d.length) throw truncated("JPEG", "marker-hex-length-runs");
+    if (p + 4 > d.length) throw truncated("JPEG", "marker-length-past-end", { marker: m, at: p });
     const len = u16(d, p + 2),
       end = p + 2 + len;
-    if (len < 2) throw corrupt("JPEG", "marker-hex-declares-length-len");
-    if (end > d.length) throw truncated("JPEG", "marker-hex-runs-past");
+    if (len < 2) throw corrupt("JPEG", "marker-length-under-2", { marker: m, at: p, length: len });
+    if (end > d.length) throw truncated("JPEG", "marker-past-end", { marker: m, at: p, length: len });
     const body = d.subarray(p + 4, end);
     if (m >= 0xe0 && m <= 0xef) {
       if (!scans && m === 0xe0 && body.length >= 5 && ascii(body, 0, 5) === "JFIF\0") jfif = true;
@@ -92,7 +96,7 @@ function stripJpeg(d: Uint8Array): Uint8Array {
           q++;
           continue;
         }
-        if (q + 1 >= d.length) throw truncated("JPEG", "file-ends-inside-scan-2");
+        if (q + 1 >= d.length) throw truncated("JPEG", "file-ends-after-ff-in-scan");
         const n = d[q + 1]!;
         if (n === 0 || (n >= 0xd0 && n <= 0xd7)) {
           q += 2;
@@ -110,21 +114,21 @@ function stripJpeg(d: Uint8Array): Uint8Array {
     } else if (JPEG_KEEP.has(m)) {
       if (m === 0xde) hierarchical = true;
       if (JPEG_SOF.has(m)) {
-        if (frame && !hierarchical) throw corrupt("JPEG", "second-frame-header-hex");
+        if (frame && !hierarchical) throw corrupt("JPEG", "second-frame-header", { marker: m, at: p });
         frame = true;
       }
       kept.push(d.subarray(p, end));
     } else if (m >= 0xf0 && m <= 0xfd) {
-      throw notStrippable("jpeg-holds-extension-marker-which");
+      throw notStrippable("jpeg-extension-marker", { marker: m });
     } else if (m === 0xc8) {
-      throw notStrippable("jpeg-holds-reserved-jpg-marker");
+      throw notStrippable("jpeg-reserved-jpg-marker");
     } else {
-      throw corrupt("JPEG", "reserved-marker-hex-at-byte");
+      throw corrupt("JPEG", "reserved-marker", { marker: m, at: p });
     }
     p = end;
   }
   if (!scans) throw corrupt("JPEG", "eoi-before-any-scan");
-  const o = exifOrientation(d);
+  const o = jpegOrientation(d);
   const head = [d.subarray(0, 2)];
   if (jfif) head.push(segment(0xe0, JFIF_FRESH));
   if (adobe !== null)
@@ -146,33 +150,34 @@ function stripPng(d: Uint8Array): Uint8Array {
   let count = 0;
   for (;;) {
     checkCount(++count, "chunks");
-    if (p + 12 > d.length) throw truncated("PNG", "chunk-runs-past-end-file");
+    if (p + 12 > d.length) throw truncated("PNG", "chunk-header-past-end", { at: p });
     const len = u32(d, p),
       type = ascii(d, p + 4, 4);
-    if (!/^[A-Za-z]{4}$/.test(type)) throw corrupt("PNG", "chunk-type-that-is");
-    if (len > 0x7fffffff) throw corrupt("PNG", "chunk-type-declares-length-len");
+    if (!/^[A-Za-z]{4}$/.test(type)) throw corrupt("PNG", "chunk-type-not-letters", { at: p });
+    if (len > 0x7fffffff) throw corrupt("PNG", "chunk-length-over-2-31", { chunk: type, length: len });
     const end = p + 12 + len;
-    if (end > d.length) throw truncated("PNG", "chunk-type-runs-past-end");
+    if (end > d.length) throw truncated("PNG", "chunk-past-end", { chunk: type, length: len });
     if (first && type !== "IHDR") throw corrupt("PNG", "first-chunk-is-not-ihdr");
     if (!first && type === "IHDR") throw corrupt("PNG", "second-ihdr");
     first = false;
     if (PNG_KEEP.has(type)) {
-      if (crc32(d.subarray(p + 4, p + 8 + len)) !== u32(d, p + 8 + len)) throw corrupt("PNG", "chunk-fails-its-crc");
-      if (type === "IHDR" && len !== 13) throw corrupt("PNG", "ihdr-is-not-13-bytes");
+      if (crc32(d.subarray(p + 4, p + 8 + len)) !== u32(d, p + 8 + len))
+        throw corrupt("PNG", "chunk-crc", { chunk: type });
+      if (type === "IHDR" && len !== 13) throw corrupt("PNG", "ihdr-length", { length: len });
       if (type === "IHDR") {
         const channels = PNG_CHANNELS[d[p + 17]!];
         if (channels) checkStride(Math.ceil((u32(d, p + 8) * channels * d[p + 16]!) / 8));
       }
       if (type === "IDAT") {
-        if (idat === "done") throw corrupt("PNG", "idat-chunks-are-not-consecutive");
+        if (idat === "done") throw corrupt("PNG", "idat-not-consecutive");
         idat = true;
       } else if (idat) idat = "done";
       kept.push(d.subarray(p, end));
       if (type === "IEND") break;
     } else {
       if (idat) idat = "done";
-      if (type.charCodeAt(0) < 0x61) throw notStrippable("png-holds-critical-chunk-which");
-      if (type === "acTL" && len >= 4 && u32(d, p + 8) > 1) throw animated("animated-png-frames");
+      if (type.charCodeAt(0) < 0x61) throw notStrippable("png-unknown-critical-chunk", { chunk: type });
+      if (type === "acTL" && len >= 4 && u32(d, p + 8) > 1) throw animated("apng-frames", { frames: u32(d, p + 8) });
       if (type === "eXIf" && !orientation) {
         orientation = orientationOf(d.subarray(p + 8, p + 8 + len));
         if (!idat) exifAt = kept.length;
@@ -191,10 +196,11 @@ function stripPng(d: Uint8Array): Uint8Array {
   return join([d.subarray(0, 8), ...kept]);
 }
 
-// The end of the data sub-blocks starting at `q`, past the zero-length terminator.
-function subBlocks(d: Uint8Array, q: number, what: string): number {
+// The end of the data sub-blocks starting at `q`, past the zero-length terminator; `detail` names the data when it
+// ends inside them.
+function subBlocks(d: Uint8Array, q: number, detail: string): number {
   for (;;) {
-    if (q >= d.length) throw truncated("GIF", "file-ends-inside-what");
+    if (q >= d.length) throw truncated("GIF", detail);
     const n = d[q]!;
     q += 1 + n;
     if (n === 0) return q;
@@ -205,11 +211,13 @@ function stripGif(d: Uint8Array): Uint8Array {
   if (d.length < 13) throw truncated("GIF", "file-ends-inside-screen-descriptor");
   const gct = d[10]! & 0x80 ? 3 << ((d[10]! & 7) + 1) : 0;
   let p = 13 + gct;
-  if (p > d.length) throw truncated("GIF", "file-ends-inside-global-colour");
+  if (p > d.length) throw truncated("GIF", "file-ends-inside-global-colour-table");
   const kept = [d.subarray(0, p)];
   let gce: Uint8Array | null = null;
   let image = false;
+  let count = 0;
   for (;;) {
+    checkCount(++count, "blocks");
     if (p >= d.length) throw truncated("GIF", "file-ends-before-trailer");
     const b = d[p]!;
     if (b === 0x3b) {
@@ -219,19 +227,19 @@ function stripGif(d: Uint8Array): Uint8Array {
     if (b === 0x21) {
       if (p + 2 > d.length) throw truncated("GIF", "file-ends-inside-extension");
       const label = d[p + 1]!;
-      const end = subBlocks(d, p + 2, "extension");
+      const end = subBlocks(d, p + 2, "file-ends-inside-extension-data");
       if (label === 0xf9) gce = d.subarray(p, end);
       p = end;
       continue;
     }
     if (b === 0x2c) {
-      if (image) throw animated("gif-more-than-one-frame");
+      if (image) throw animated("gif-frames");
       if (p + 10 > d.length) throw truncated("GIF", "file-ends-inside-image-descriptor");
       const lct = d[p + 9]! & 0x80 ? 3 << ((d[p + 9]! & 7) + 1) : 0;
       const at = p + 10 + lct;
       if (at + 1 > d.length) throw truncated("GIF", "file-ends-before-image-data");
-      if (d[at]! < 1 || d[at]! > 11) throw corrupt("GIF", "lzw-minimum-code-size");
-      const end = subBlocks(d, at + 1, "the image data");
+      if (d[at]! < 1 || d[at]! > 11) throw corrupt("GIF", "lzw-minimum-code-size", { size: d[at]! });
+      const end = subBlocks(d, at + 1, "file-ends-inside-image-data");
       if (gce) kept.push(gce);
       kept.push(d.subarray(p, end));
       image = true;
@@ -239,7 +247,7 @@ function stripGif(d: Uint8Array): Uint8Array {
       p = end;
       continue;
     }
-    throw corrupt("GIF", "block-hex-at-byte-p");
+    throw corrupt("GIF", "unknown-block", { block: b, at: p });
   }
   if (!image) throw corrupt("GIF", "trailer-before-any-image");
   return join(kept);
@@ -263,21 +271,23 @@ function riffChunk(fourcc: string, body: Uint8Array): Uint8Array {
 function stripWebp(d: Uint8Array): Uint8Array {
   if (d.length < 12) throw truncated("WebP", "file-ends-inside-riff-header");
   const riffEnd = 8 + le32(d, 4);
-  if (riffEnd > d.length) throw truncated("WebP", "riff-size-runs-past-end");
+  if (riffEnd > d.length) throw truncated("WebP", "riff-size-past-end", { size: riffEnd - 8 });
   const kept: Uint8Array[] = [];
   let p = 12;
   let vp8x = -1;
   let image = false;
   let orientation = 0;
+  let count = 0;
   while (p < riffEnd) {
-    if (p + 8 > riffEnd) throw truncated("WebP", "chunk-header-runs-past-riff");
+    checkCount(++count, "chunks");
+    if (p + 8 > riffEnd) throw truncated("WebP", "chunk-header-past-riff", { at: p });
     const fourcc = ascii(d, p, 4);
     const n = le32(d, p + 4);
     const end = p + 8 + n + (n & 1);
-    if (p + 8 + n > riffEnd) throw truncated("WebP", "chunk-fourcc-runs-past");
+    if (p + 8 + n > riffEnd) throw truncated("WebP", "chunk-past-riff", { chunk: fourcc, length: n });
     const body = d.subarray(p + 8, p + 8 + n);
     if (fourcc === "VP8X") {
-      if (p !== 12 || n < 10) throw corrupt("WebP", "vp8x-chunk-out-place-or");
+      if (p !== 12 || n < 10) throw corrupt("WebP", "vp8x-misplaced-or-short", { at: p, length: n });
       if (body[0]! & VP8X_ANIM) throw animated("animated-webp");
       vp8x = kept.length;
       kept.push(d.subarray(p, Math.min(end, riffEnd)));
@@ -329,7 +339,7 @@ function stripWebp(d: Uint8Array): Uint8Array {
 // subarray when it held no COM. Everything after EOC is left behind.
 function stripCodestream(d: Uint8Array, fmt: string): { bytes: Uint8Array; changed: boolean } {
   if (d.length < 4 || d[0] !== 0xff || d[1] !== 0x4f || d[2] !== 0xff || d[3] !== 0x51)
-    throw corrupt(fmt, "codestream-does-not-open-with");
+    throw corrupt(fmt, "no-soc-siz");
   const out: Uint8Array[] = [d.subarray(0, 2)];
   // Each TLM segment's piece, and each tile-part's SOT piece, old Psot and bytes removed.
   const tlms: number[] = [];
@@ -339,11 +349,11 @@ function stripCodestream(d: Uint8Array, fmt: string): { bytes: Uint8Array; chang
   let markers = 0;
   const marker = (at: number): { m: number; end: number } => {
     checkCount(++markers, "markers");
-    if (at + 4 > d.length) throw truncated(fmt, "marker-runs-past-end-codestream");
-    if (d[at] !== 0xff) throw corrupt(fmt, "no-marker-at-byte-at");
+    if (at + 4 > d.length) throw truncated(fmt, "marker-header-past-end", { at });
+    if (d[at] !== 0xff) throw corrupt(fmt, "no-marker", { at });
     const len = u16(d, at + 2);
-    if (len < 2) throw corrupt(fmt, "marker-hex-declares-length-len");
-    if (at + 2 + len > d.length) throw truncated(fmt, "marker-hex-runs-past-2");
+    if (len < 2) throw corrupt(fmt, "marker-length-under-2", { marker: d[at + 1]!, at, length: len });
+    if (at + 2 + len > d.length) throw truncated(fmt, "marker-past-end", { marker: d[at + 1]!, at, length: len });
     return { m: d[at + 1]!, end: at + 2 + len };
   };
 
@@ -360,23 +370,23 @@ function stripCodestream(d: Uint8Array, fmt: string): { bytes: Uint8Array; chang
 
   while (!(d[p] === 0xff && d[p + 1] === 0xd9)) {
     const { m, end: sotEnd } = marker(p);
-    if (m !== 0x90 || sotEnd - p !== 12) throw corrupt(fmt, "expected-sot-at-byte-p");
+    if (m !== 0x90 || sotEnd - p !== 12) throw corrupt(fmt, "sot-expected", { marker: m, at: p });
     const psot = u32(d, p + 6);
     const start = p;
     const last = psot === 0;
     const partEnd = last ? d.length - 2 : start + psot;
-    if (!last && psot < 14) throw corrupt(fmt, "tile-part-length");
+    if (!last && psot < 14) throw corrupt(fmt, "tile-part-length-under-14", { length: psot });
     if (partEnd > d.length || (last && !(d[d.length - 2] === 0xff && d[d.length - 1] === 0xd9)))
-      throw truncated(fmt, "tile-part-runs-past-end");
+      throw truncated(fmt, "tile-part-past-end", { at: start, length: psot });
     const sotAt = out.length;
     out.push(d.subarray(p, sotEnd));
     p = sotEnd;
     let cut = 0;
     for (;;) {
-      if (p + 2 > partEnd) throw truncated(fmt, "tile-part-header-runs-past");
+      if (p + 2 > partEnd) throw truncated(fmt, "tile-part-header-past-end", { at: p });
       if (d[p] === 0xff && d[p + 1] === 0x93) break;
       const { m: tm, end } = marker(p);
-      if (end > partEnd) throw corrupt(fmt, "tile-part-header-marker-runs");
+      if (end > partEnd) throw corrupt(fmt, "tile-part-marker-past-part", { marker: tm, at: p });
       if (tm === 0x64) cut += end - p;
       else out.push(d.subarray(p, end));
       p = end;
@@ -404,15 +414,15 @@ function stripCodestream(d: Uint8Array, fmt: string): { bytes: Uint8Array; chang
       const st = (seg[5]! >> 4) & 3;
       const sp = (seg[5]! >> 6) & 1;
       const entry = st + (sp ? 4 : 2);
-      if (st === 3 || (seg.length - 6) % entry) throw corrupt(fmt, "tlm-marker-that-cannot-be");
+      if (st === 3 || (seg.length - 6) % entry) throw corrupt(fmt, "tlm-unreadable", { st, length: seg.length });
       for (let e = 6; e < seg.length; e += entry, k++) {
-        if (k >= lengths.length) throw corrupt(fmt, "tlm-marker-naming-more-tile");
+        if (k >= lengths.length) throw corrupt(fmt, "tlm-names-more-tile-parts", { tile_parts: lengths.length });
         const v = lengths[k]!;
         const q = e + st;
         if (!parts[k]!.cut) continue;
         if (sp) seg.set(be32(v), q);
         else {
-          if (v > 0xffff) throw corrupt(fmt, "tlm-length-that-no-longer");
+          if (v > 0xffff) throw corrupt(fmt, "tlm-length-over-16-bits", { length: v });
           seg.set(be16(v), q);
         }
       }
@@ -438,19 +448,19 @@ function boxes(d: Uint8Array, p: number, end: number): Box[] {
   const out: Box[] = [];
   while (p < end) {
     checkCount(out.length + 1, "boxes");
-    if (p + 8 > end) throw truncated("JP2", "box-header-runs-past-its");
+    if (p + 8 > end) throw truncated("JP2", "box-header-past-parent", { at: p });
     let len = u32(d, p);
     let head = 8;
     const type = ascii(d, p + 4, 4);
     const xl = len === 1;
     const zero = len === 0;
     if (xl) {
-      if (p + 16 > end) throw truncated("JP2", "box-type-length-runs");
+      if (p + 16 > end) throw truncated("JP2", "box-xl-length-past-parent", { box: type, at: p });
       len = u32(d, p + 8) * 0x100000000 + u32(d, p + 12);
       head = 16;
     } else if (zero) len = end - p;
-    if (len < head) throw corrupt("JP2", "box-type-declares-length-len");
-    if (p + len > end) throw truncated("JP2", "box-type-runs-past-its");
+    if (len < head) throw corrupt("JP2", "box-length-under-header", { box: type, length: len });
+    if (p + len > end) throw truncated("JP2", "box-past-parent", { box: type, length: len });
     out.push({ type, at: p, head, end: p + len, xl, zero });
     p += len;
   }
@@ -477,11 +487,11 @@ function box(b: Box | null, type: string, body: Uint8Array): Uint8Array {
 function stripJp2(d: Uint8Array): Uint8Array {
   const top = boxes(d, 12, d.length);
   const ftyp = top[0];
-  if (!ftyp || ftyp.type !== "ftyp") throw corrupt("JP2", "box-after-signature-is-not");
+  if (!ftyp || ftyp.type !== "ftyp") throw corrupt("JP2", "ftyp-not-first");
   const fb = d.subarray(ftyp.at + ftyp.head, ftyp.end);
   const brands = [ascii(fb, 0, 4)];
   for (let q = 8; q + 4 <= fb.length; q += 4) brands.push(ascii(fb, q, 4));
-  if (!brands.includes("jp2 ")) throw notStrippable("jpeg-2000-file-brand-that");
+  if (!brands.includes("jp2 ")) throw notStrippable("jp2-brand-missing", { brands: brands.join(",") });
   const kept: Uint8Array[] = [d.subarray(0, 12)];
   let header = false;
   let stream = false;
@@ -492,7 +502,7 @@ function stripJp2(d: Uint8Array): Uint8Array {
       header = true;
       const kids = boxes(d, b.at + b.head, b.end);
       const ihdr = kids.find((k) => k.type === "ihdr");
-      if (!ihdr || ihdr.end - ihdr.at - ihdr.head < 14) throw corrupt("JP2", "jp2h-holds-no-ihdr");
+      if (!ihdr || ihdr.end - ihdr.at - ihdr.head < 14) throw corrupt("JP2", "jp2h-no-ihdr");
       const nc = u16(d, ihdr.at + ihdr.head + 8);
       const palette = kids.some((k) => k.type === "pclr");
       const inner: Uint8Array[] = [];
@@ -512,16 +522,16 @@ function stripJp2(d: Uint8Array): Uint8Array {
       }
       kept.push(dropped || !colr ? box(b, "jp2h", join(inner)) : d.subarray(b.at, b.end));
     } else if (b.type === "jp2c" && !stream) {
-      if (!header) throw corrupt("JP2", "codestream-box-before-jp2h");
+      if (!header) throw corrupt("JP2", "jp2c-before-jp2h");
       stream = true;
       const cs = stripCodestream(body, "JP2");
       kept.push(cs.changed || cs.bytes.length !== body.length ? box(b, "jp2c", cs.bytes) : d.subarray(b.at, b.end));
     } else if (b.type === "ftbl") {
-      throw notStrippable("jpeg-2000-file-whose-codestream");
+      throw notStrippable("jp2-fragment-table");
     }
   }
   if (!header) throw corrupt("JP2", "no-jp2h-box");
-  if (!stream) throw corrupt("JP2", "no-jp2c-codestream-box");
+  if (!stream) throw corrupt("JP2", "no-jp2c-box");
   return join(kept);
 }
 
@@ -546,7 +556,7 @@ const FORMATS: readonly (readonly [Stripped["format"], (d: Uint8Array) => boolea
 /** An image's metadata stripped (its bytes' size already checked). Throws a refusal. */
 export function stripImage(d: Uint8Array): { bytes: Uint8Array; format: Stripped["format"]; changed: boolean } {
   const f = FORMATS.find(([, is]) => is(d));
-  if (!f) throw notStrippable("image-is-none-jpeg-png");
+  if (!f) throw notStrippable("unknown-format");
   const [format, , strip] = f;
   const out = strip(d);
   const same = out.length === d.length && out.every((v, i) => v === d[i]);

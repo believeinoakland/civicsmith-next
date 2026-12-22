@@ -14,6 +14,7 @@ import type { PictureOptions, PicturePixels, PixelsRefusal, Prepared } from "../
 import { sha256Hex } from "../bytes.ts";
 import { decodeJpegRows, readJpegHeader } from "../codecs/dct.ts";
 import { decodePng } from "../codecs/png.ts";
+import { jpegOrientation, pngOrientation } from "../exif.ts";
 import { Refused } from "../refusal.ts";
 import { encodePng8 } from "./encode.ts";
 import { fromCodec, refuse } from "./page.ts";
@@ -41,53 +42,6 @@ function pngHeader(b: Uint8Array): { width: number; height: number; comps: numbe
   if (dv.getUint32(8) !== 13 || String.fromCharCode(b[12]!, b[13]!, b[14]!, b[15]!) !== "IHDR") return null;
   const comps = PNG_CHANNELS[b[25]!];
   return comps ? { width: dv.getUint32(16), height: dv.getUint32(20), comps } : null;
-}
-
-// EXIF orientation as Pillow reads it for `exif_transpose`: the first APP1 opening "Exif\0\0", its TIFF header, IFD0's
-// tag 0x0112, the entry's first value. Anything that cannot be read so is 1.
-const TIFF_INT: Readonly<Record<number, number>> = { 1: 1, 3: 2, 4: 4, 8: 2, 9: 4 };
-function exifOrientation(b: Uint8Array): number {
-  let p = 2;
-  while (p + 4 <= b.length && b[p] === 0xff) {
-    const m = b[p + 1];
-    if (m === 0xd8 || (m! >= 0xd0 && m! <= 0xd7) || m === 0x01) {
-      p += 2;
-      continue;
-    }
-    if (m === 0xda || m === 0xd9) break;
-    const len = (b[p + 2]! << 8) | b[p + 3]!;
-    const seg = b.subarray(p + 4, Math.min(b.length, p + 2 + len));
-    if (m === 0xe1 && seg.length >= 6 && String.fromCharCode(...seg.subarray(0, 6)) === "Exif\0\0") {
-      return orientationIn(seg.subarray(6));
-    }
-    p += 2 + len;
-  }
-  return 1;
-}
-function orientationIn(t: Uint8Array): number {
-  if (t.length < 8) return 1;
-  const le = t[0] === 0x49 && t[1] === 0x49;
-  if (!le && !(t[0] === 0x4d && t[1] === 0x4d)) return 1;
-  const dv = new DataView(t.buffer, t.byteOffset, t.byteLength);
-  const u16 = (o: number): number => dv.getUint16(o, le);
-  const u32 = (o: number): number => dv.getUint32(o, le);
-  if (u16(2) !== 42) return 1;
-  const ifd = u32(4);
-  if (ifd + 2 > t.length) return 1;
-  const n = u16(ifd);
-  for (let i = 0; i < n; i++) {
-    const e = ifd + 2 + i * 12;
-    if (e + 12 > t.length) return 1;
-    if (u16(e) !== 0x0112) continue;
-    const size = TIFF_INT[u16(e + 2)],
-      count = u32(e + 4);
-    if (!size || count < 1) return 1;
-    const at = size * count <= 4 ? e + 8 : u32(e + 8);
-    if (at + size > t.length) return 1;
-    const v = size === 1 ? t[at]! : size === 2 ? u16(at) : u32(at);
-    return v >= 1 && v <= 8 ? v : 1;
-  }
-  return 1;
 }
 
 // Each orientation as a map from the source's axes to the picture's: whether x becomes X, and whether x and y run
@@ -307,7 +261,7 @@ export async function picturePixels(
       throw e;
     }
     const source: Source = { format, width, height, comps };
-    const orientation = exifOrientation(b);
+    const orientation = jpegOrientation(b);
     const applied = turnedOrientation(orientation, turn);
     const k = reductionFor(...orientedSize(width, height, applied), maxEdge);
     const tooBig = overEdge(source) ?? overBound(source, 1, "picture_source") ?? overBound(source, k, "picture_frame");
@@ -322,7 +276,7 @@ export async function picturePixels(
     return answer(red.done(), source, orientation, k, turn, prepare, maxEdge);
   }
 
-  // A PNG is decoded whole and judged on its full frame; it is never turned by EXIF.
+  // A PNG is decoded whole and judged on its full frame; its eXIf orientation is applied as a JPEG's is.
   const hd = pngHeader(b);
   if (hd) {
     const pre: Source = { format, ...hd };
@@ -332,9 +286,10 @@ export async function picturePixels(
   const pic = await decodePng(b);
   if (!pic.ok) return fromCodec(pic, { page: 0 });
   const source: Source = hd ? { format, ...hd } : { format, width: pic.width, height: pic.height, comps: pic.comps };
-  const applied = turnedOrientation(1, turn);
+  const orientation = pngOrientation(b);
+  const applied = turnedOrientation(orientation, turn);
   const k = reductionFor(...orientedSize(pic.width, pic.height, applied), maxEdge);
   const red = reducer(pic.width, pic.height, pic.comps, { grey, orientation: applied, k });
   red.rows(pic.samples, 0, pic.height);
-  return answer(red.done(), source, 1, k, turn, prepare, maxEdge);
+  return answer(red.done(), source, orientation, k, turn, prepare, maxEdge);
 }

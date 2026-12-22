@@ -41,14 +41,33 @@ export async function sha256Hex(bytes: Uint8Array): Promise<Sha256Hex> {
   return out as Sha256Hex;
 }
 
+/** A promise's outcome as a value: it never rejects, so one side of a stream can run beside the other and still be
+ *  awaited once the other has ended, whichever ended first. */
+export type Settled<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: unknown };
+
+/** `p` settled: its value or its error, never a rejection. */
+export const settled = <T>(p: Promise<T>): Promise<Settled<T>> =>
+  p.then(
+    (value): Settled<T> => ({ ok: true, value }),
+    (error: unknown): Settled<T> => ({ ok: false, error }),
+  );
+
 /** Drains a transform fed by `feed`; the reading runs beside the writing, so neither waits on the other's buffer. */
 async function through(t: ByteTransform, feed: (write: (chunk: Uint8Array) => Promise<void>) => Promise<void>) {
   const reader = t.readable.getReader();
   const writer = t.writable.getWriter();
-  const fed = (async () => {
-    await feed((chunk) => writer.write(chunk));
-    await writer.close();
-  })();
+  // A failed feed aborts the stream, which ends the reading too, so the feeding is awaited whatever happens.
+  const fed = settled(
+    (async () => {
+      try {
+        await feed((chunk) => writer.write(chunk));
+        await writer.close();
+      } catch (e) {
+        await settled(writer.abort(e));
+        throw e;
+      }
+    })(),
+  );
   const parts: Uint8Array[] = [];
   try {
     for (;;) {
@@ -57,9 +76,9 @@ async function through(t: ByteTransform, feed: (write: (chunk: Uint8Array) => Pr
       parts.push(r.value);
     }
   } finally {
-    await fed.catch(() => undefined);
+    const f = await fed;
+    if (!f.ok) throw f.error;
   }
-  await fed;
   return concat(parts);
 }
 
@@ -80,8 +99,7 @@ export async function decompressCapped(
   const t = decompressor(format);
   const reader = t.readable.getReader();
   const writer = t.writable.getWriter();
-  const fed = writer.write(bytes).then(() => writer.close());
-  fed.catch(() => undefined);
+  const fed = settled(writer.write(bytes).then(() => writer.close()));
   const parts: Uint8Array[] = [];
   let n = 0;
   try {
@@ -89,16 +107,20 @@ export async function decompressCapped(
       const r = await reader.read();
       if (r.done) break;
       n += r.value.length;
+      // Over the cap the reading is cancelled, which ends the writing too; the cancel's own outcome is the same null.
       if (n > max) {
-        await reader.cancel().catch(() => undefined);
-        await writer.abort().catch(() => undefined);
+        await settled(reader.cancel());
+        await settled(writer.abort());
         return null;
       }
       parts.push(r.value);
     }
-    await fed;
   } catch {
+    // Data that does not decompress makes the reading throw; the writing is still awaited below.
+    await settled(writer.abort());
     return null;
+  } finally {
+    await fed;
   }
-  return concat(parts);
+  return (await fed).ok ? concat(parts) : null;
 }
