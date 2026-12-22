@@ -417,7 +417,7 @@ export function caseOf(
     team: { slug: slug.value, address: "https://example.org/harbor-watch" },
     case: "CASE-2026-0001-harbor-lease" as Id<"CASE">,
     edition: 1,
-    project: "PROJ-2026-0001-the-harbor" as Id<string>,
+    project: "PROJ-2026-4k7m2p9qa3xtn6bw" as Id<string>,
     title: "The harbor lease",
     addressed: { to: "the Port Board", for: "a public vote" },
     area: "Port and harbor",

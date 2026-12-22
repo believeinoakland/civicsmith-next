@@ -4,7 +4,7 @@ import { test } from "node:test";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { checkSeals } from "../contract.ts";
 import { openingOf } from "./openings.ts";
-import { caseOf, digest, MINUTES_ID } from "./support.ts";
+import { caseOf, digest, instant, MINUTES_ID } from "./support.ts";
 
 const doc = caseOf();
 
@@ -35,7 +35,7 @@ test("an opening of another case, edition or project, and a line on a record the
   const other = { fault: "opening_other_case" };
   assert.deepEqual(differs({ case: "CASE-2026-0002-another-case" as Id<"CASE"> }), [other, line]);
   assert.deepEqual(differs({ edition: 2 }), [other, line]);
-  const project = openingOf({ ...doc, project: "PROJ-2026-0002-another-one" as Id<string> }, [MINUTES_ID]);
+  const project = openingOf({ ...doc, project: "PROJ-2026-8c5d2f7ha9jkm3wx" as Id<string> }, [MINUTES_ID]);
   assert.deepEqual(checkSeals(doc, [project])[0]?.differs, [other]);
 });
 
@@ -46,4 +46,6 @@ test("a line, a root or a timestamp that does not agree with the rest is told by
   const [work] = sound.work;
   assert.deepEqual(faults({ work: [{ ...work, salt: digest("another salt") }] }), ["work_not_in_seal"]);
   assert.deepEqual(faults({ timestamp: { ...sound.timestamp, token: "AAAA" } }), ["timestamp_unreadable"]);
+  const early = { ...sound.timestamp, states: instant("2026-08-30T08:00:00.000Z") };
+  assert.deepEqual(faults({ timestamp: early }), ["timestamp_differs", "timestamp_before_week_ended"]);
 });

@@ -6,6 +6,7 @@
 
 import type { Jurisdiction, Office } from "@civicsmith/found-civil-time";
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
+import { sameCell as sameCellImpl, sameStated as sameStatedImpl } from "./src/cells.ts";
 import { checkRecipe as checkRecipeImpl, methodVersion as methodVersionImpl } from "./src/check.ts";
 import {
   addDecimals as addDecimalsImpl,
@@ -567,3 +568,20 @@ export const interval: (
   confidence: string,
 ) => { readonly ok: true; readonly low: number; readonly high: number; readonly method: string } | IntervalInvalid =
   intervalImpl;
+
+// ---- a spreadsheet's cells ----
+
+/** What a spreadsheet's cell is tied to: a cell of a table, with its field (`null` for a field's name), or a figure. */
+export interface CellSource {
+  readonly value: JsonValue | Figure;
+  readonly field: TableField | null;
+}
+
+/** Whether a spreadsheet's cell holds what its source does: numbers by exact decimal value, a range by both its ends,
+ *  text exactly. A bare number is its source's by its value, since a spreadsheet keeps a number without its unit; a
+ *  unit, a currency, or that it is rounded or approximate, where the cell states one, must be its source's. */
+// canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
+export const sameCell: (held: string, source: CellSource) => boolean = sameCellImpl;
+
+/** Whether a cell holds what is stated of it, which was read from it: neither may say more than the other. */
+export const sameStated: (held: string, stated: string) => boolean = sameStatedImpl;

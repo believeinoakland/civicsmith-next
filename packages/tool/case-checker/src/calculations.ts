@@ -1,7 +1,7 @@
 // One calculation made again from what the case file carries: a recipe evaluated over its inputs, or a workbook's cells
 // read and compared with what they are tied to.
 
-import { evaluate, type Figure, type TableInput } from "@civicsmith/found-calc";
+import { type CellSource, evaluate, type Figure, sameCell, sameStated, type TableInput } from "@civicsmith/found-calc";
 import { type CellsRead, type CellsRefusal, readSheets } from "@civicsmith/found-formats";
 import type { JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
@@ -16,7 +16,7 @@ import {
   type WorkbookCalculation,
 } from "@civicsmith/slice-case-document";
 import type { CalculationParts } from "../contract.ts";
-import { addressOf, type Rect, rectOf, type Source, sameCell, sameStated } from "./cells.ts";
+import { addressOf, type Rect, rectOf } from "./cells.ts";
 import { fromUtf8 } from "./platform.ts";
 import type { CalculationFound } from "./progress.ts";
 
@@ -182,7 +182,7 @@ async function sheetsOf(
 /** What an input is as cells a workbook's are tied to: of a table, its fields' names as row 1; of a figure, one cell. */
 type Grid = {
   readonly isTable: boolean;
-  readonly at: (row: number, column: number) => Source;
+  readonly at: (row: number, column: number) => CellSource;
   readonly bottom: number;
   readonly right: number;
 };

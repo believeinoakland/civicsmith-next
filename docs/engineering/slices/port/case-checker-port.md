@@ -105,6 +105,6 @@ Only `slice/public-read` names this contract, and only `CheckerVersion`, which i
 
 ### Left
 
-- **`substrate/analysis` has V2 and V3 too:** `src/workbooks.ts` compares cells by the same bare number, so a case may state a binding `agreed` that this checker now finds differing. The two must agree before a case with a workbook is published.
+- `substrate/analysis` had V2 and V3 too. Settled at integration: both compare by `found/calc`'s `sameCell` (`integration-case-tools.md`).
 - A text field's cell that reads as a number (`007` and `7`) is still compared by value, in both packages, where `mq0fdw` says text exactly; and a number written for another locale (`1.050,00`) is read as printed in English. Neither was in the findings.
 - The lens still lists every change at every finding it bears on, so a hostile document can make that list very long (see "Left to others").
