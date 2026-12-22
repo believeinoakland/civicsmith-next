@@ -141,8 +141,8 @@ export type SystemOfAddress = (address: string) => string | null;
 // canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
 export type KnownSystem = (system: string) => boolean;
 
-/** What capture is given at startup: its store handle; the captured files, which no other package is given, and the
- *  files the system derives from them (`kernel/store`'s `derived`); its holds on ops, the record, the scheduler and the
+/** What capture is given at startup: its store handle; the captured files, which no other package is given, and its
+ *  own space of the files the system derives from them (`kernel/store`'s `derived`); its holds on ops, the record, the scheduler and the
  *  catalog of what is put before members, bound with `CAPTURE_ITEMS`; the handles of provenance, fetch and the log of
  *  looks; the edge kind of a link the source made (`substrate/ties`' `links_to`); the readers of the contribute
  *  capability, of active members, of a project's owners, of an address's origin system and of the systems there are;

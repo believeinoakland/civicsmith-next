@@ -51,6 +51,7 @@ import { inTransaction } from "./event-acts.ts";
 import { limitOk, PAGE_MAX } from "./event-reads.ts";
 import { entityHeld, eventIdOf, eventView, hypothesisFence, isMember, seenStanding, standing } from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
+import type { OpenToTeam } from "./open-to-team.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import {
   boundIn,
@@ -377,8 +378,9 @@ function basisUndetermined(state: TimeState, ctx: CallContext, basis: Definition
 type Read = { readonly reading: StageReading; readonly derivation: OverdueDerivation | null };
 
 /** Reads every stage of an instance against the definition: present, not yet due, overdue (on the local day, from the
- *  item's own date), missing while a later stage is present, skipped with or without its exception document, owed
- *  nothing because the event it follows was canceled, or undetermined with why. */
+ *  item's own date), missing while a later stage is present, skipped with its exception document whatever is present, or
+ *  without one while a later stage is, owed nothing because the event it follows was canceled, or undetermined with
+ *  why. */
 // canon:v0nj5a — An instance's grade, missing stages and overdue stages are derived on every read and never stored
 // canon:m5d9k3 — A stage is timed from the event's own date, never from when the team captured the document
 // canon:xfekpe — A later stage present and an earlier one absent is a finding
@@ -448,19 +450,18 @@ function readStages(
     }
     if (anchors.some((item) => item.canceled))
       return read({ state: "owes_nothing", due: null, why: null, level: null });
-    if (later(def.stages, stage.key).some((key) => (placed.get(key) ?? []).length > 0)) {
-      if (discharges.some((row) => row.stage === stage.key))
-        return read({
-          state: "skipped_with_exception",
-          due: null,
-          why: null,
-          level: null,
-          ...uncheckedAt(exceptionBound(stage.key)),
-        });
+    if (discharges.some((row) => row.stage === stage.key))
+      return read({
+        state: "skipped_with_exception",
+        due: null,
+        why: null,
+        level: null,
+        ...uncheckedAt(exceptionBound(stage.key)),
+      });
+    if (later(def.stages, stage.key).some((key) => (placed.get(key) ?? []).length > 0))
       return stage.required === "unless_exception"
         ? read({ state: "skipped_without_exception", due: null, why: null, level: "meaning" })
         : read({ state: "missing", due: null, why: null, level: "meaning" });
-    }
     if (stage.timing === null || anchors.length === 0)
       return read({ state: "not_yet_due", due: null, why: null, level: null });
     // A meeting put off did not happen on the day it still holds, so nothing is counted from that day.
@@ -537,6 +538,33 @@ export function instanceOf(
       r.derivation === null ? [] : [{ stage: r.reading.stage, derivation: r.derivation }],
     ),
   };
+}
+
+/** The stages of an instance that no call can read overdue, given time as the whole team may see it: whoever sees more
+ *  sees at least what holds the stage, or one after it, or the exception document recorded for it. */
+// canon:m3nb22 — A count is a disclosure
+export function settledStages(
+  open: OpenToTeam,
+  ctx: CallContext,
+  def: Definition,
+  entity: EntityId,
+): readonly string[] {
+  const held = new Set(
+    open
+      .rows(
+        sql`SELECT stage, item FROM ${PLACEMENT} WHERE progression = ${def.key} AND entity = ${entity} ORDER BY seq`,
+      )
+      .filter(({ item }) => (eventIdOf(item) === null ? open.sees(ctx, text(item)) : seenStanding(open, ctx, item)))
+      .map((row) => text(row.stage)),
+  );
+  const excused = new Set(
+    open
+      .rows(sql`SELECT stage FROM ${DISCHARGE} WHERE progression = ${def.key} AND entity = ${entity}`)
+      .map((row) => text(row.stage)),
+  );
+  return def.stages
+    .map(({ key }) => key)
+    .filter((key) => excused.has(key) || held.has(key) || later(def.stages, key).some((one) => held.has(one)));
 }
 
 /** Whether the entity is of a kind the definition follows; a definition that names no kind follows any. */

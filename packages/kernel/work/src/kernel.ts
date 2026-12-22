@@ -143,7 +143,8 @@ export class Kernel {
   ): Promise<Outcome<true, RunNotMembers | AssistantAbsent | ForeignCode>> {
     this.close();
     const handed = this.#made(request);
-    if (ctx.class !== "interface") return refuse("run_not_members");
+    // canon:xrdpye — A member's standing question that runs without a member's act only reads
+    if (ctx.class !== "interface" || ctx.away) return refuse("run_not_members");
     const assistant = this.#assistant;
     if (assistant === null) return refuse("assistant_absent");
     const taken = await assistant.take(ctx, handed);
@@ -217,6 +218,8 @@ export class Hold {
     subject: Id<string> | null,
   ): Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>> {
     this.#kernel.close();
+    // canon:xrdpye — A member's standing question that runs without a member's act only reads
+    if (ctx.away) throw new TypeError("work: nothing is asked for in a call made for a member who is away");
     const own = this.#kinds.get(kind.name);
     if (own === undefined || !own.same(kind)) return refuse("kind_not_asked");
     const request = { kind: own.name, receiver: own.receiver.name, ask: frozenCopy(ask), subject };

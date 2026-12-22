@@ -1,5 +1,7 @@
 # Is OpenAI's support sufficient?
 
+**Superseded on terms (22 December 2026):** what this page says of whether a provider's terms allow a use is replaced by [`../PROVIDERS.md`](../PROVIDERS.md). What it says of technique stands.
+
 22 December 2026, for harvest map §6 item 335. Two reports hold the evidence: [what OpenAI and Cloudflare offer](i-openai/routes.md) and [how our contracts fit it](i-openai/contract-gaps.md). From documentation only: nothing was tried on a live account. OpenAI's policy pages were then read at their source the same day, and this page is corrected to them.
 
 ## The routes

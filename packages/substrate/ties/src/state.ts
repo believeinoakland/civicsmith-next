@@ -25,6 +25,10 @@ import { PRODUCED_BY, THEME_ID } from "./declare.ts";
 import { isObject } from "./shapes.ts";
 import { THEME } from "./tables.ts";
 
+/** Whether the call is a member acting in their own session. */
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
+export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
+
 export class TiesState {
   readonly store: PackageStore;
   readonly ops: PackageOps;

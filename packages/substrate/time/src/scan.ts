@@ -11,17 +11,18 @@ import type { OverdueDerivation, OverduePosition, OverdueRaised, ProgressionKey 
 import { plain } from "./dates.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { eventIdOf, eventView, standing } from "./events.ts";
+import { OpenToTeam } from "./open-to-team.ts";
 import { accept, must } from "./outcome.ts";
-import { definition, everyInstance, instanceOf } from "./progressions.ts";
+import { definition, everyInstance, instanceOf, settledStages } from "./progressions.ts";
 import { json, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
-import { PLACEMENT, RAISED, SCANNED } from "./tables.ts";
+import { PLACEMENT, RAISED, SCANNED, SETTLED } from "./tables.ts";
 
 /** The scan's phase: after the kernel's own consumers. */
 const PHASE = 50;
 
 /** The local day an instant falls on in the zone. */
-function today(instant: string, zone: string): string | null {
+export function today(instant: string, zone: string): string | null {
   const day = localDay(instant.replace(/\.\d+Z$/, "Z"), zone);
   return typeof day === "string" ? day : null;
 }
@@ -39,18 +40,23 @@ function nextDayStart(instant: string, zone: string): Instant | null {
 /** Whether any item is placed in any instance: with none, the scan wants no alarm. */
 const anyPlaced = (state: TimeState): boolean => state.rows(sql`SELECT 1 AS any FROM ${PLACEMENT} LIMIT 1`).length > 0;
 
-/** Raises every stage overdue on the local day, once each, and marks the day read. Run again, it raises nothing new. */
+/** Raises every stage overdue on the local day, once each; judges afresh which stages are settled for the whole team;
+ *  and marks the day read. Run again, it raises nothing new. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:5wvpvb — "Overdue" raises a question, shown as "Noticed" with its derivation, and never asserts a violation
 // canon:kgagp5 — An expected document that has not appeared by its due date is a dated fact about the body
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
 export function scanOnce(state: TimeState, ctx: CallContext, day: string): void {
   const raised: { progression: string; entity: EntityId; stage: string; derivation: OverdueDerivation }[] = [];
+  const settled: { progression: string; entity: EntityId; stage: string; version: number }[] = [];
+  const open = new OpenToTeam(state);
   for (const { progression, entity } of everyInstance(state)) {
     const def = definition(state, progression, null);
     if (def === null) continue;
     for (const overdue of instanceOf(state, ctx, def, entity).overdue)
       raised.push({ progression, entity, stage: overdue.stage, derivation: overdue.derivation });
+    for (const stage of settledStages(open, ctx, def, entity))
+      settled.push({ progression, entity, stage, version: Number(def.version) });
   }
   must(
     transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
@@ -62,6 +68,12 @@ export function scanOnce(state: TimeState, ctx: CallContext, day: string): void 
           sql`INSERT INTO ${RAISED} (progression, entity, stage, counted, day, derivation) VALUES (${progression}, ${entity}, ${stage}, ${counted}, ${day}, ${canonicalJson(derivation as unknown as JsonValue)}) ON CONFLICT DO NOTHING`,
         );
       }
+      runIn(tx, sql`DELETE FROM ${SETTLED}`);
+      for (const { progression, entity, stage, version } of settled)
+        runIn(
+          tx,
+          sql`INSERT INTO ${SETTLED} (progression, stage, entity, version) VALUES (${progression}, ${stage}, ${entity}, ${version})`,
+        );
       runIn(tx, sql`INSERT INTO ${SCANNED} (day) VALUES (${day}) ON CONFLICT DO NOTHING`);
       return accept(true);
     }),
