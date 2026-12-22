@@ -58,6 +58,7 @@ Written 22 December 2026 (harvest map §6 items 200-202, 208, 243, 309-358; surv
 44. **A decision on something noticed stays readable for good,** with what was noticed then, though the check no longer finds it (`bwp4zd`). *Against:* a copy is kept. It isn't shown while the check may not be.
 45. **A finding resting on a question that got weaker is told once somebody has acted on that question** (`zj8j2j`, `byg757`). *Against:* later news, as 23.
 46. **The tool doesn't say that a note is a member's first,** since a deleted one leaves no sign. Whoever tells a member what a court can reach keeps that they did. *Against:* no package offers that yet.
+47. **A flag that no other cause explains is told as one** (`record_flagged`), so that a member can close it: another edition of a cited case moved, the leg was withdrawn since, or the thing went back. The record's flag names a case, never an edition, and only a recorded re-evaluation clears it (`a7tmjt`). *Against:* a member is asked to look where nothing under the finding moved.
 
 ### Truly Bob's
 None found. The nearest are 27, which the requirements he approved had (K102; the rule on who reads was the old session's, K239), and 36, which follows his DEC-136. Neither blocks.
@@ -69,14 +70,14 @@ None found. The nearest are 27, which the requirements he approved had (K102; th
 3. **A project's decisions and hypotheses live in the team's scope, fenced by this package's reads,** as inquiry keeps the project a question was asked in. In the project's scope, one list would need two packages and two writes. *Against:* sight rests on this code, not on the scope.
 4. **A cause has an id made from what moved,** so closing it needs no copy of the thing's state. *Against:* inquiry must say when each condition came about (below).
 5. **`isHypothesis` takes an id and nothing else** (survey D T10). *Against:* it can't tell a real one from a made-up one, which no caller needs.
-6. **One reader, `workServes`, for six orders of work,** wrapped by the root in each one's shape. A watch or a follow serves an aspiration only through what it is over, so by its own id it serves none. An asker who names no project is answered for any that draws on the question. *Against:* standing fetches are ordered by gaps and waiting alone.
+6. **One reader, `workServes`, for six orders of work,** wrapped by the root in each one's shape. A watch or a follow serves an aspiration only through what it is over, so by its own id it serves none. An asker who names no project is answered for any that draws on the question. *Against:* a sweep, a dataset and a policy portal are over nothing an aspiration can name, so gaps and waiting alone order them.
 7. **Expunging names acts, one op for everything,** and one read, `wordsKept`, gives every text with its act. *Against:* ids no member reads.
 8. **A note's name is no record id,** so nothing can cite it by construction. *Against:* one more shape.
 9. **What was noticed is read from its owners at each asking,** and only decisions are kept. What a decided one said is kept with the decision (44). *Against:* four reads a page; an owner that fails is named.
 
 ## What other packages must change
 
-**First, for part of the code**
+**First, for part of the code** (the four of `slice/inquiry` are made in its contract: `LegCondition` with `since`, `move` and `concluded_anew`; `flagOf` and `settleFlag`; `basesHeld`; `LegShown.cited`)
 
 | Package | Change | For |
 |---|---|---|
@@ -92,15 +93,15 @@ None found. The nearest are 27, which the requirements he approved had (K102; th
 | Package | Change |
 |---|---|
 | `substrate/money`, `organisations`, `analysis` | `Noticed`, `CheckNoticed` and `PatternResult` say when each was found, and money's its version. Until then an item says that the date isn't known |
-| `slice/inquiry` | `LegCondition` for a norm superseded, an obligation revised or withdrawn, and an occurrence that stands otherwise, so that the question's page says it too |
+| `slice/inquiry` | (made) `LegCondition` for a norm superseded, an obligation revised or withdrawn, and an occurrence that stands otherwise, and for an edition withheld or deleted. A deleted edition is `edition_deleted` there and here |
 | `substrate/norms`, `substrate/obligations` | a feed of what was superseded, revised or withdrawn. Until then `understanding-moves` reads the legs on them again in turn |
 | `substrate/money`, `organisations`, `analysis`, `obligations` | what one check found, by the check, a page of instances at a time, for `readNoticed` |
 | `substrate/organisations` | the item for a member's own tie that matched (`g14nxg`): to that member and administrators. It is not among what is noticed here |
-| `slice/operations`, `slice/following` | `WorkOrder` and `FollowOrder` say what the act or follow is over; until then an aspiration orders none of theirs |
+| `slice/operations`, `slice/following` | (made) `WorkOrder` and `FollowOrder` say what the act or the follow is over (`over`) |
 | whoever keeps a member's settings, with `ui/screens` | that the member was told what a court can reach, for each kind of act (`6skcb0`) |
 | `slice/publication` or `slice/case-document` | a read of the credit levels an edition gives each account, so that "reads weaker" compares like with like |
 | `slice/network` | counts a week's work from `understandingChangedAfter`, as from steps |
-| `slice/publication` | the entry for a deleted edition (`mtb4xp`), which `docket.md` asks of it, becomes a cause here when it comes |
+| `slice/publication` | the entry for a deleted edition (`mtb4xp`), which `docket.md` asks of it, is a cause here (`edition_deleted`): made |
 | `operations.md`, `looks.md` | the watched investigation, the sources an objective rests on and the authority `objective` are `slice/projects`', not this package's. Notes only: the contracts name no package. *Made on landing* |
 | `kernel/work` | its comment allows a proposal taken up for a hidden project to stay open to those outside (41). *Made on landing* |
 
@@ -111,7 +112,7 @@ None found. The nearest are 27, which the requirements he approved had (K102; th
 - The root: `isHypothesis` to the six; `workServes` to acquisition, bias, operations, following, inquiry and steps; this package in `CaptureStart.forgetters`; `HYPOTHESIS_WORK`, `UNDERSTANDING_ITEMS`, `bindQuestionOpener`.
 - The screens: the matrix from `weighSideBySide`; beside "nothing moved", what `slice/inquiry` says of newer copies and readings.
 
-**What blocks the code:** the first four changes to inquiry; the code of `slice/inquiry`, `contradiction`, `steps`, `import` and the intake below them. Aspirations, goals and notes wait on none of these but inquiry's `personsNamedIn`.
+**What blocks the code:** the code of `slice/inquiry`, `contradiction`, `steps`, `import` and the intake below them. Aspirations, goals and notes wait on none of these but inquiry's `personsNamedIn`.
 
 ## Technical questions, each with the recommendation followed
 
