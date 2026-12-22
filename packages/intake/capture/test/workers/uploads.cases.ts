@@ -11,6 +11,7 @@ import {
   arrivalsOf,
   beginUpload,
   type FileStated,
+  factsChanged,
   filesArrived,
   finishUpload,
   limitedDocuments,
@@ -364,5 +365,30 @@ export const Cases = casesObject({
     const shell = html(`<div id="root"></div><script>${"window.app=1;".repeat(300)}</script>`);
     const outcome = value(await w.bring("ann", shell, { name: "page.html", mediaType: "text/html" }));
     assert.equal(outcome.outcome === "captured" && outcome.page?.shell, true);
+  },
+
+  // canon:g38qjw — The change feed is emitted from the first version
+  // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
+  "a document that comes again is in the feed of facts once, at its last coming, and no new one is": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [one, two] = [await documentOf(w.bring("ann", "one")), await documentOf(w.bring("ann", "two"))];
+    const feed = (after: Parameters<typeof factsChanged>[1], limit = 9) => {
+      const { changed, next } = factsChanged(w.capturing, after, limit);
+      return { documents: changed.map(({ document }) => document), next };
+    };
+    assert.deepEqual(feed(null), { documents: [], next: null });
+    await w.bring("bo", "one");
+    await w.bring("bo", "two");
+    const read = feed(null);
+    assert.deepEqual(read.documents, [one, two]);
+    assert.deepEqual(feed(null, 1).documents, [one]);
+    assert.deepEqual(feed(feed(null, 1).next).documents, [two]);
+    assert.deepEqual(feed(read.next), { documents: [], next: read.next });
+    await w.bring("cy", "one");
+    assert.deepEqual(feed(null).documents, [two, one]);
+    assert.deepEqual(feed(read.next).documents, [one]);
   },
 });
