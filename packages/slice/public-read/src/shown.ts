@@ -17,7 +17,7 @@ import {
   publishedEdition,
   type Withholding,
 } from "@civicsmith/slice-publication";
-import type { BarShown, EditionShown, FindingOpening, StrengthShown, Withheld } from "../contract.ts";
+import type { BarShown, Deleted, EditionShown, FindingOpening, StrengthShown, Withheld } from "../contract.ts";
 import { must } from "./outcome.ts";
 
 /** Whether a path of a document is another, or stands beneath it. */
@@ -45,10 +45,15 @@ export const placedFirst = ({ standing }: PublishedEdition, orders: readonly Ord
 
 export const withheld = (by: OrderRef): Withheld => ({ withheld: by });
 
+/** What is said of anything of an edition since deleted, or `null` for one that stands. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export const deletedOf = ({ document }: PublishedEdition): Deleted | null =>
+  document.shown === "deleted" ? { deleted: document.by } : null;
+
 /** An edition with what is needed to say what of its document may be shown. */
 export class Shown {
   readonly edition: PublishedEdition;
-  /** The document as it was signed, which says what stands where; `null` where all of it is withheld. */
+  /** The document as it was signed, which says what stands where; `null` where all of it is withheld, or deleted. */
   readonly #signed: CaseDocument | null;
 
   constructor(publication: Publication, edition: PublishedEdition) {
@@ -57,7 +62,7 @@ export class Shown {
     this.#signed =
       document.shown === "whole"
         ? document.document
-        : document.shown === "withheld"
+        : document.shown === "withheld" || document.shown === "deleted"
           ? null
           : must(editionAsSigned(publication, edition), "an edition as signed").document;
   }
@@ -92,8 +97,8 @@ export class Shown {
     return by === null ? given(this.#document) : withheld(by);
   }
 
-  get title(): string | Withheld {
-    return this.#value("title", ({ title }) => title);
+  get title(): string | Withheld | Deleted {
+    return deletedOf(this.edition) ?? this.#value("title", ({ title }) => title);
   }
 
   /** The finding at a place among the case's own, with where its chain states it. */
@@ -172,9 +177,11 @@ export class Shown {
     };
   }
 
-  /** How each finding opens, in the case's order; or that all of them are withheld. */
+  /** How each finding opens, in the case's order; or that all of them are withheld, or deleted. */
   // canon:m3nb22 — A count is a disclosure
-  openings(): readonly (FindingOpening | Withheld)[] | Withheld {
+  openings(): readonly (FindingOpening | Withheld)[] | Withheld | Deleted {
+    const deleted = deletedOf(this.edition);
+    if (deleted !== null) return deleted;
     const all = this.at("findings");
     if (all !== null) return withheld(all);
     const orders = this.#document.findings.map((_, place) => this.at(`findings[${place}]`));
@@ -251,6 +258,8 @@ export function editionShown({ document, ...edition }: PublishedEdition): Editio
       return { ...edition, document: { shown: "in_part", facts: document.facts } };
     case "withheld":
       return { ...edition, document: { shown: "withheld" } };
+    case "deleted":
+      return { ...edition, document: { shown: "deleted", by: document.by } };
   }
 }
 

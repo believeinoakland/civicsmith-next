@@ -53,7 +53,8 @@ export type EntryAct = Signed & {
 
 type Step = "verified" | "cleared" | "ready";
 
-/** One act at one step: with what clearing was given, and, once ready, the size the store gave for each file. */
+/** One act at one step: with what clearing was given, and, once ready, the size the store gave for each file and how many
+ *  deleted editions were destroyed before it was asked. */
 export class Crossing<A extends EditionAct | EntryAct> {
   readonly #kernel: Kernel;
   readonly #step: Step;
@@ -61,6 +62,7 @@ export class Crossing<A extends EditionAct | EntryAct> {
   readonly signedAct: SignedAct | null;
   readonly delivered: Delivered | null;
   readonly sizes: ReadonlyMap<Sha256Hex, number>;
+  readonly destroyed: number;
 
   constructor(
     kernel: Kernel,
@@ -70,6 +72,7 @@ export class Crossing<A extends EditionAct | EntryAct> {
       readonly signedAct?: SignedAct | null;
       readonly delivered?: Delivered | null;
       readonly sizes?: ReadonlyMap<Sha256Hex, number>;
+      readonly destroyed?: number;
     } = {},
   ) {
     this.#kernel = kernel;
@@ -78,6 +81,7 @@ export class Crossing<A extends EditionAct | EntryAct> {
     this.signedAct = said.signedAct ?? null;
     this.delivered = said.delivered ?? null;
     this.sizes = said.sizes ?? new Map();
+    this.destroyed = said.destroyed ?? 0;
     Object.freeze(this);
   }
 

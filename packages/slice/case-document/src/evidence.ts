@@ -17,6 +17,7 @@ import {
   amountsOf,
   cellWords,
   countsWords,
+  deletedWords,
   figureIn,
   figureWords,
   strengthWords,
@@ -24,6 +25,7 @@ import {
   unlessWithheld,
   whenWords,
 } from "./content.ts";
+import { rowsOf } from "./extracts.ts";
 import { type Lists, listsOf } from "./facts.ts";
 import { type Say, sayIn } from "./words.ts";
 
@@ -225,6 +227,15 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       "citedAs" in material.travels ? material.travels.citedAs : null,
       ...material.custody.map((hop) => ("day" in hop ? hop.day : hop.at)),
       ...material.attestations.map((one) => ("day" in one ? one.day : "at" in one ? one.at : null)),
+      ...rowsOf(material).flatMap(({ register, cells, file: { origin }, standing }) => [
+        register.name,
+        register.source,
+        register.address,
+        ...cells.map(({ written }) => written),
+        origin.at,
+        ...(origin.came === "served" ? [origin.address, origin.changed] : [origin.published]),
+        "since" in standing ? standing.since : null,
+      ]),
       ...(quoted.get(material.sha256) ?? []),
     );
   };
@@ -305,6 +316,8 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       case "previous_edition": {
         const { previous } = document;
         if (previous === null) return null;
+        if ("deletedBy" in previous)
+          return texts(editionNumber(previous.edition), previous.document, deletedWords(say, document.case, previous));
         return texts(
           editionNumber(previous.edition),
           unlessWithheld(document.format, previous.title, (title) => title),

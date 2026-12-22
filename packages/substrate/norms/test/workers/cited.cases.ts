@@ -412,6 +412,33 @@ export const Cases = casesObject({
     assert.deepEqual(await judge(doc), { ...refusal, code: "document_not_in_use", heldFor: "threat_found" });
   },
 
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  "a layer's writes are refused for a member who is away: they act only in their own session": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const [policy, law] = [await norm(w, { kind: "policy", citation: "HSO 4/22" }, doc), await norm(w, {}, doc)];
+    const ends = { from: { norm: policy.id, path: null }, to: { norm: law.id, path: null } };
+    const relation = {
+      ...ends,
+      kind: (roleKinds(w.norms) as Record<string, string>).implements as never,
+      cites: whole(doc) as never,
+      effective: null,
+      detail: null,
+      reason: "It says so.",
+      proposal: null,
+    };
+    const override = {
+      by: { norm: policy.id, path: "1" },
+      target: { norm: law.id, path: "1" },
+      until: { revision: true },
+      cites: whole(doc),
+      reason: "It says so.",
+    };
+    refusedWith(await writeRelation(w.layers.policies, w.ctx.away, relation as never), "not_a_member");
+    refusedWith(await writeOverride(w.layers.policies, w.ctx.away, override as never), "not_a_member");
+    refusedWith(releaseNorm(w.layers.policies, w.ctx.away, { norm: policy.id, reason: "Published." }), "not_a_member");
+  },
+
   // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
   "a hold on a project covers a policy captured from its confidential material, released since or not, and no other norm":
     async (s) => {

@@ -1,10 +1,11 @@
-// Starting the published record: its kind of row registered with the record, and its consumer with the scheduler.
+// Starting the published record: its kind of row registered with the record, and its consumers with the scheduler.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { fileKindOf } from "@civicsmith/kernel-store";
 import type { Publication, PublicationStart, RegistrationRefused } from "../contract.ts";
 import { caseFiles } from "./case-files.ts";
+import { deletedEditions } from "./deletion.ts";
 import { type CasePart, Kernel } from "./kernel.ts";
 import { newestOf } from "./orders.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -24,7 +25,10 @@ export function startWith(start: PublicationStart, part: CasePart): Started {
   // canon:t5sg25 — A citation names an edition, and is never silently redirected
   const rows = registerRowKind(start.record, CASE_KIND, (id) => newestOf(kernel, id as Id<"CASE">) !== null);
   if (!rows.ok) return refuse("registration_refused", { kernel: "kernel-record", kernelCode: rows.code });
-  const consumer = registerConsumer(start.scheduler, caseFiles(kernel));
-  if (!consumer.ok) return refuse("registration_refused", { kernel: "kernel-scheduler", kernelCode: consumer.code });
+  for (const consumer of [deletedEditions(kernel), caseFiles(kernel)]) {
+    const registered = registerConsumer(start.scheduler, consumer);
+    if (!registered.ok)
+      return refuse("registration_refused", { kernel: "kernel-scheduler", kernelCode: registered.code });
+  }
   return accept(kernel as unknown as Publication);
 }

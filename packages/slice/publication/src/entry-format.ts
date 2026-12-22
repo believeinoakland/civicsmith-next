@@ -12,12 +12,14 @@ import {
 } from "@civicsmith/kernel-grammar";
 import type {
   CourtOrder,
+  DeletionGround,
   DocketEntry,
   DocketFormat,
   EntryBody,
   EntryCapture,
   EntryFrom,
   EntryMalformed,
+  OrderEffect,
   OrderedPart,
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -77,12 +79,20 @@ const part: Shape<OrderedPart> = tagged<OrderedPart, "part">("part", {
   field: object({ part: word("field"), edition: ordinal, at: text }),
   entry: object({ part: word("entry"), entry: ordinal }),
 });
-const hold = <E extends "remove" | "redact" | "seal">(effect: E) => object({ effect: word(effect), parts: some(part) });
+const hold = <E extends OrderEffect>(effect: E) => object({ effect: word(effect), parts: some(part) });
 const order: Shape<CourtOrder> = tagged<CourtOrder, "effect">("effect", {
   remove: hold("remove"),
   redact: hold("redact"),
   seal: hold("seal"),
+  delete: hold("delete"),
   unseal: object({ effect: word("unseal"), order: ordinal, parts: orNull(some(part)) }),
+});
+
+const caseId: Shape<DocketEntry["case"]> = when((value) => parseId(CASE_KIND, value).ok);
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+const ground: Shape<DeletionGround> = tagged<DeletionGround, "is">("is", {
+  court_order: object({ is: word("court_order"), order: object({ case: caseId, entry: ordinal }) }),
+  unlawful_to_hold: object({ is: word("unlawful_to_hold") }),
 });
 
 const listed = { shelf: word("listed") } as const;
@@ -118,6 +128,7 @@ const body: Shape<EntryBody> = tagged<EntryBody, "kind">("kind", {
     captured: orNull(capture),
   }),
   withdrawal: object({ kind: word("withdrawal"), ...listed, reason: text }),
+  deletion: object({ kind: word("deletion"), ...listed, ground, reason: text }),
   standing_granted: object({ kind: word("standing_granted"), ...listed, holder: text, reason: text }),
   standing_withdrawn: object({ kind: word("standing_withdrawn"), ...listed, grant: ordinal, reason: text }),
   take_back: object({ kind: word("take_back"), ...listed, entry: ordinal, reason: text }),
@@ -130,7 +141,7 @@ const editions: Shape<DocketEntry["edition"]> = (value, at) => (isRow(value) ? t
 const fields: Shape<Omit<DocketEntry, never>> = object<{ readonly [K in keyof DocketEntry]: DocketEntry[K] }>({
   format: word(DOCKET_FORMAT),
   team: when<TeamSlug>((value) => parseTeamSlug(value).ok),
-  case: when((value) => parseId(CASE_KIND, value).ok),
+  case: caseId,
   entry: ordinal,
   previous: (value, at) => orNull(digest)(value, at),
   date: day,

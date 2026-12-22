@@ -26,6 +26,7 @@ import {
 import { freezeStrength, gradeFinding, readLegTarget } from "@civicsmith/slice-basis";
 import {
   CASE_FORMAT,
+  type CaseDay,
   type CaseDocument,
   type CaseFileEntry,
   type CaseLeg,
@@ -37,6 +38,7 @@ import {
   calculationResults,
   caseFilePath,
   chainFacts,
+  type EarlierTimestamp,
   type LensStatement,
   lensFingerprint,
   MANIFEST_PATH,
@@ -309,7 +311,7 @@ export const legOn = (inquiry: Id<"INQ">, over: Partial<CaseLeg> = {}): CaseLeg 
     ...over,
   }) as CaseLeg;
 
-export const MINUTES_ID = "INFO-2026-0001-port-minutes";
+export const MINUTES_ID = "INFO-2026-2b8d4k6m9p3r5t7w";
 export const LEASE_ID = "INFO-2026-0002-port-lease";
 export const PHOTO_ID = "INFO-2026-0003-gate-photo";
 type Document = Extract<Material, { readonly source: NamedSource }>;
@@ -338,31 +340,76 @@ export const minutes = (over: Partial<Document> = {}): Material =>
     ],
     ...over,
   });
-/** The minutes as handed over by a source the case does not name, given what vouches for them, the days of the
- *  source's receipts and, for each hop of custody, whether the source made it and its day. */
+/** The kept file of a register's rows, which travels as the extract of the one row `rowLeg` cites. */
+export const REGISTER = digest("the kept rows of a register");
+export const REGISTER_FILE = digest("the register's file");
+export const rowLeg = (quoted = "PORT PIER LLC | $2,500.00"): CaseLeg =>
+  leg(REGISTER, "INFO-2026-0007-kept-rows", quoted);
+export const registerRow = (): Material =>
+  material(REGISTER, "INFO-2026-0007-kept-rows", {
+    travels: {
+      as: "register_extract",
+      rows: [
+        {
+          address: passage(REGISTER, "").address,
+          register: { name: "Contributions", source: "The election commission", address: "https://example.org/data" },
+          cells: [
+            { heading: "contributor", written: "PORT PIER LLC" },
+            { heading: "amount", written: "$2,500.00" },
+          ],
+          leftOut: ["street"],
+          file: {
+            origin: { came: "served", address: "https://example.org/bulk.zip", at: instant(), changed: null },
+            inside: "rows.txt",
+            bytes: 5_000_000,
+            sha256: REGISTER_FILE,
+            of: "file_in_archive",
+          },
+          line: 88_123,
+          standing: { standing: "gone", since: instant() },
+          laterVersion: false,
+          useLimit: { law: "11 CFR 104.15", words: "No name may be used to solicit." },
+        },
+      ],
+    },
+  });
+/** A day by itself, as a case may state one. */
+export const day = (written: string): CaseDay => written as CaseDay;
+/** Material in the order of its digests, as a case with an unnamed source lists it. */
+export const inOrder = (...materials: readonly Material[]): readonly Material[] =>
+  [...materials].sort((one, other) => (one.sha256 < other.sha256 ? -1 : 1));
+/** The minutes as handed over on March 5 by a source the case does not name, given what vouches for them; or on
+ *  the days given, of the source's receipts and, for each hop of custody, whether the source made it and its day. They
+ *  held nothing to clean. */
 export const unnamedMinutes = (
   attestations: Extract<Material, { readonly source: UnnamedSource }>["attestations"],
-  receipts: readonly string[] = ["2024-03-04"],
-  custody: readonly (readonly [by: "source" | "clerk", day: string | null])[] = [["source", "2024-03-04"]],
+  earlierTimestamp: EarlierTimestamp = "none",
+  receipts: readonly string[] = ["2024-03-05"],
+  custody: readonly (readonly [by: "source" | "clerk", day: string | null])[] = [["source", "2024-03-05"]],
 ): Material => {
   const withheld = { withheld: true, reason: "They fear for their job" } as const;
   return {
-    is: "document",
+    is: "member_document",
     sha256: MINUTES,
     document: MINUTES_ID as Id<string>,
     title: "Minutes of the Port Board",
-    text: MINUTES_TEXT,
-    custody: custody.map(([by, day]) =>
-      by === "source"
-        ? { who: withheld, did: "handed it over", day }
-        : { who: { named: "City Clerk" }, did: "published it", day },
-    ),
-    travels: { as: "whole", container: null },
+    text: null,
+    custody: custody.map(([by, on]) => ({
+      ...(by === "source"
+        ? { who: withheld, did: "handed it over" }
+        : { who: { named: "City Clerk" }, did: "published it" }),
+      day: on === null ? null : day(on),
+    })),
+    travels: { as: "cleaned_copy", copy: MINUTES, nothingToClean: true },
     author: { named: "City Clerk" },
-    source: { ...withheld, receipts: receipts.map((day) => ({ fingerprint: digest(`a receipt of ${day}`), day })) },
+    source: {
+      ...withheld,
+      receipts: receipts.map((on) => ({ fingerprint: digest(`a receipt of ${on}`), day: day(on) })),
+    },
     origin: null,
     archivedCopy: null,
     attestations,
+    earlierTimestamp,
   };
 };
 export const leaseDocument = (over: Partial<Document> = {}): Material =>
@@ -649,6 +696,7 @@ export const workbook = (
   workbook: {
     copy: SHEET,
     original: SUPPLIED_SHEET,
+    nothingToClean: false,
     bindings: [
       { sheet: "Paid", range: "B2:B4", input: "rents", inputRange: "C2:C4", agreed: true },
       { sheet: "Paid", range: "C1", input: "rate", inputRange: null, agreed: true },

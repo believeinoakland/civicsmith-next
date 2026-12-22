@@ -1,10 +1,10 @@
 // What a recorded change of state rests on beyond its obligation, and whether a call may see it. The consumer derives
 // with the scheduler's sight, which is every project; a member reads a recorded change only where they may see all it
 // rests on: the obligation, the occurrence's trigger (for an event, its event and that event's naming the entity), the
-// governing match's event or money facts, the measured evidence that counted, the events and norms its source's
-// in-force answer names, and the clauses a contract's period beside that answer cites. A public document a hidden
-// project captured is held team-wide and seen by all; what rests on confidential material or a project's own thinking
-// is withheld.
+// governing match's event or money facts and the attestations that date it, the measured evidence that counted, the
+// events and norms its source's in-force answer names, and the clauses a contract's period beside that answer cites. A
+// public document a hidden project captured is held team-wide and seen by all; what rests on confidential material or a
+// project's own thinking is withheld.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { clauseAt } from "@civicsmith/substrate-contracts";
@@ -17,17 +17,27 @@ import { seenHeld } from "./held.ts";
 import { isObject, json, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
+/** An event that dates what is met, or leaves it undated, as read: the attestation that governed its when, and, where
+ *  it was put off, the one that says so (each `null` where there was none). */
+export type DatedBy = {
+  readonly event: EventId;
+  readonly governing: AttestationId | null;
+  readonly putOffBy: AttestationId | null;
+};
+
 /** What a derived state rests on beyond its obligation: the name of the trigger source that answered its trigger
  *  (`null` for a trigger of another kind); for an event trigger, the entity its event was read as concerning and the
- *  attestation that governed its when as read (`null` where none governed), and the attestation its status
- *  was read from (`null` where none stated one); the governing match's event or money facts (`null` where no match governs, or it names an exception); and the measured
- *  evidence that counted, with what its source was asked (`null` where none counted). Recorded with each change of
- *  state. */
+ *  attestation that governed its when as read (`null` where none governed), and the attestation its status was read
+ *  from (`null` where none stated one); the governing match's event or money facts (`null` where no match governs, or
+ *  it names an exception); the events that dated that match (absent from changes recorded before it was kept); and the
+ *  measured evidence that counted, with what its source was asked (`null` where none counted). Recorded with each
+ *  change of state. */
 export type Rests = {
   readonly triggerSource: string | null;
   readonly concerning?: EntityId | null;
   readonly governing?: AttestationId | null;
   readonly status?: AttestationId | null;
+  readonly dated?: readonly DatedBy[];
   readonly match: { readonly event: EventId | null; readonly payment: readonly MoneyFactId[] | null } | null;
   readonly evidence: { readonly source: string; readonly calculation: string; readonly ask: EvidenceAsk } | null;
 };
@@ -48,6 +58,29 @@ export const namesEntity = (event: Event, ids: ReadonlySet<string>): boolean =>
 /** Whether the call sees the attestation among the event's. */
 const attested = (event: Event, attestation: AttestationId): boolean =>
   event.attestations.some((one) => one.id === attestation);
+
+/** Whether the call sees the attestation an event's status was read from: among the event's, or as the one it reads the
+ *  status from still, a split having left it with the other event. */
+const statusSeen = (event: Event, status: AttestationId | null): boolean =>
+  status === null || event.statusBy === status || attested(event, status);
+
+/** What an event dates by, as the call reads it. */
+export const datedBy = (event: Event): DatedBy => ({
+  event: event.id,
+  governing: event.attestations.find((one) => one.governs)?.id ?? null,
+  putOffBy: event.putOff ? event.statusBy : null,
+});
+
+/** Whether the call sees what an event was read to date by: the event, and the attestations its day and its being put
+ *  off come from. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function datedSeen(state: ObligationsState, ctx: CallContext, dated: DatedBy): boolean {
+  const event = eventOf(state.time, ctx, dated.event);
+  if (!event.ok) return false;
+  return (
+    (dated.governing === null || attested(event.value, dated.governing)) && statusSeen(event.value, dated.putOffBy)
+  );
+}
 
 /** What a governing match rests on. */
 export const matchRests = (match: Match | null): Rests["match"] =>
@@ -87,11 +120,9 @@ function triggerSeen(
     // call sees them only where it sees that attestation.
     const governing = rests.governing ?? null;
     if (governing !== null && !attested(event.value, governing)) return false;
-    // So with its status, which a canceled or postponed event's state comes from: seen where the call sees the
-    // attestation stating it, or reads the status from it still, a split having left it with the other event.
+    // So with its status, which a canceled or postponed event's state comes from.
     // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-    const status = rests.status ?? null;
-    if (status !== null && event.value.statusBy !== status && !attested(event.value, status)) return false;
+    if (!statusSeen(event.value, rests.status ?? null)) return false;
     const entity = rests.concerning ?? null;
     return entity === null || namesEntity(event.value, entityIds(state, ctx, entity));
   }
@@ -123,6 +154,7 @@ function restsSeen(state: ObligationsState, ctx: CallContext, row: Record<string
     if (rests.match.event !== null && !eventOf(state.time, ctx, rests.match.event).ok) return false;
     for (const fact of rests.match.payment ?? []) if (!factOf(state.money, ctx, fact).ok) return false;
   }
+  if (!(rests.dated ?? []).every((one) => datedSeen(state, ctx, one))) return false;
   if (rests.evidence !== null) {
     const { source: name, calculation, ask } = rests.evidence;
     const source = state.slots.evidence.get(name);

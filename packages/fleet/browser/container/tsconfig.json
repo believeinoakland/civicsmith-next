@@ -1,0 +1,14 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../dist/container",
+    "rootDir": ".",
+    "types": ["node"]
+  },
+  "include": ["**/*.mts"],
+  "references": [
+    {
+      "path": ".."
+    }
+  ]
+}

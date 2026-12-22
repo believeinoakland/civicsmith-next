@@ -7,13 +7,13 @@ import { type DateTime, isCalendarDate, parseEdtf } from "@civicsmith/found-civi
 import {
   declareIdKind,
   type Id,
-  type Instant,
   type JsonValue,
   parseId,
   parseInstant,
   parseSha256,
   type Sha256Hex,
 } from "@civicsmith/kernel-grammar";
+import type { CaseDay, CaseMoment } from "../contract.ts";
 
 export interface Shape<T> {
   (value: unknown, at: string): string | null;
@@ -39,7 +39,10 @@ export const anyJson: Shape<JsonValue> = when((value) => value !== undefined);
 export const count: Shape<number> = when((value) => Number.isSafeInteger(value) && (value as number) >= 0);
 /** A number counted from one. */
 export const ordinal: Shape<number> = when((value) => Number.isSafeInteger(value) && (value as number) >= 1);
-export const instant: Shape<Instant> = when((value) => parseInstant(value).ok);
+/** A day of the calendar. */
+export const day: Shape<CaseDay> = when((value) => typeof value === "string" && isCalendarDate(value));
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+export const moment: Shape<CaseMoment> = when((value) => parseInstant(value).ok || day(value, "") === null);
 export const digest: Shape<Sha256Hex> = when((value) => parseSha256(value).ok);
 export const matching = <T extends string>(form: (value: string) => boolean): Shape<T> =>
   when((value) => typeof value === "string" && form(value));

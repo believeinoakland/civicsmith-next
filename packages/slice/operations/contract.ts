@@ -340,10 +340,10 @@ export type NotRunning =
   /** The sweep is not in force. */
   // canon:d43k4p — A sweep does not run while unratified, paused, its project closed, or held
   | "not_in_force"
-  /** Its project is closed. */
+  /** Its project is closed: a sweep, or a watch that stands for its investigation's sake. */
   // canon:d43k4p — A sweep does not run while unratified, paused, its project closed, or held
   | "project_closed"
-  /** Its project is deactivated. */
+  /** Its project is deactivated: the same two. */
   | "project_deactivated"
   /** Whether its project is open cannot be told. */
   | "project_unread"
@@ -1664,12 +1664,15 @@ export type InvestigationSource = { readonly document: Id<string> } & (
   | { readonly why: DocumentUnknown | NoPublicAddress | AddressClosed | DocumentLimited | StoppedByMember }
 );
 
-/** Takes the handle, the open transaction of the package that keeps investigations, which it joins, its call's context,
- *  a project and the held documents its intent now names as sources, and makes the project's watches fit: each document
- *  named has one, and one that stood for the investigation's sake (`investigation`) and is named no longer is stopped.
- *  It answers what became of each document, or refuses. That package calls it in the member's own act by which an
- *  investigation is watched or its sources change, and with no document in the one by which it is watched no longer: so
- *  the member's choice is the act that asks, and no machine turns monitoring on or off.
+/** Takes the handle, an open transaction of the team's own scope to join, or `null` to write in one of its own, its
+ *  call's context, a project and the held documents its intent now names as sources, and makes the project's watches
+ *  fit: each document named has one, and one that stood for the investigation's sake (`investigation`) and is named no
+ *  longer is stopped. It answers what became of each document, or refuses. That package calls it in the member's own
+ *  act by which an investigation is watched or its sources change, and with no document in the one by which it is
+ *  watched no longer: so the member's choice is the act that asks, and no machine turns monitoring on or off. An
+ *  investigation is kept in its project's own scope, whose transaction can't be joined here, so its package gives
+ *  `null`, and the two writes are made one after the other. Called again with the same documents, as after a write cut
+ *  short, it changes nothing and answers the same.
  *
  *  The member is behind each watch it stands up, and stays so until another takes that watch over; a later call moves
  *  no watch that stands. A watch the project had already, by a member's asking, stands as it was and is never stopped
@@ -1679,9 +1682,10 @@ export type InvestigationSource = { readonly document: Id<string> } & (
 // canon:wqpag1 — With the condition unmet and nothing left to try, the members choose to watch, close or revise
 // canon:0k5j2t — Only a member asks that a document be monitored, or no longer monitored
 // canon:97q32s — A member authors every transition that binds
+// canon:p832q6 — No transaction spans two scopes
 export declare const watchInvestigation: (
   operating: Operating,
-  tx: Transaction,
+  tx: Transaction | null,
   ctx: CallContext,
   project: Id<string>,
   documents: readonly Id<string>[],
@@ -1695,7 +1699,9 @@ export type ProjectStandingReader = (project: Id<string>) => "open" | "closed" |
 /** Takes the handle and the reader, and registers it; there is one. The composition root makes it from
  *  `kernel/authority`, which says that a project is deactivated, and the package that keeps a project's stage, which
  *  says that it is closed. Until it is registered, and where it answers `null` or throws, no sweep runs
- *  (`project_unread`). A watch or a request goes on whatever its project's standing. */
+ *  (`project_unread`), nor does a watch that stands for an investigation's sake (`WatchBasis`), which waits in the same
+ *  way while its project is closed or deactivated. A watch or a request a member asked for goes on whatever its
+ *  project's standing. */
 // canon:d43k4p — A sweep does not run while unratified, paused, its project closed, or held
 export declare const registerProjectStanding: (
   operating: Operating,

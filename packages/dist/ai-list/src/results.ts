@@ -104,16 +104,24 @@ const setSealed = (state: ServiceState, place: string, next: string, from: strin
     put(sql`UPDATE ${SEALED} SET state = ${next} WHERE place = ${place} AND state = ${from}`),
   );
 
-export const waitingResults = (state: ServiceState): readonly C.SealedWaiting[] =>
-  state
-    .rows(
-      sql`SELECT receipt, received_ms, length FROM ${SEALED} WHERE state = ${"waiting"} ORDER BY received_ms, receipt LIMIT 100`,
-    )
-    .map((row) => ({
+/** Those that wait, after the one named where one is. */
+export function waitingResults(
+  state: ServiceState,
+  after: { readonly receipt: Sha256Hex } | null,
+): Outcome<readonly C.SealedWaiting[], C.ReceiptUnknown> {
+  const from = after === null ? null : arrival(state, after.receipt);
+  if (after !== null && from === null) return refuse("receipt_unknown");
+  const waiting = state.rows(
+    sql`SELECT receipt, received_ms, length FROM ${SEALED} WHERE state = ${"waiting"} AND (received_ms, receipt) > (${Number(from?.received_ms ?? -1)}, ${String(from?.receipt ?? "")}) ORDER BY received_ms, receipt LIMIT 100`,
+  );
+  return accept(
+    waiting.map((row) => ({
       receipt: must(parseSha256(row.receipt), "a receipt"),
       received: instantOf(Number(row.received_ms)),
       length: Number(row.length),
-    }));
+    })),
+  );
+}
 
 export async function takeSealed(
   state: ServiceState,

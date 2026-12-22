@@ -890,6 +890,12 @@ export const takeBack = (entry: number): EntryBody => ({
   reason: "It was sent to another team.",
 });
 
+export const deletion = (reason = "It showed something nobody may hold."): EntryBody => ({
+  kind: "deletion",
+  shelf: "listed",
+  ground: { is: "unlawful_to_hold" },
+  reason,
+});
 export const withdrawal = (reason: string): EntryBody => ({ kind: "withdrawal", shelf: "listed", reason });
 
 /** The next entry of a case's docket. */

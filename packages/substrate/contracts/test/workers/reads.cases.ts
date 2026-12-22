@@ -14,7 +14,7 @@ import {
   type ContractMoneyReader,
   contractsOfKind,
   contractValue,
-  type DebtServiceRow,
+  type DebtService,
   debtService,
   type PartyReader,
   readContract,
@@ -30,7 +30,7 @@ const MONEY: ContractMoney = {
   committed: { sum: figure("2000000"), facts: [FACT] },
   paid: { refused: "axes_differ" as ForeignCode, facts: [FACT] },
 };
-const ROWS: readonly DebtServiceRow[] = [
+const ROWS: DebtService["rows"] = [
   {
     due: { value: "2027-01-01", precision: "day", zone: "America/Halifax" },
     principal: { sum: figure("100000"), facts: [FACT] },
@@ -44,12 +44,13 @@ const ROWS: readonly DebtServiceRow[] = [
     facts: [FACT],
   },
 ];
+const SCHEDULE: DebtService = { rows: ROWS, undated: [{ fact: FACT, why: "event_put_off" }] };
 
 /** A money reader answering what the case sets, and noting who asked about which contract. */
 function moneyReader() {
   const fake = {
     money: { ok: true, value: MONEY } as ReturnType<ContractMoneyReader["money"]>,
-    schedule: { ok: true, value: ROWS } as ReturnType<ContractMoneyReader["debtService"]>,
+    schedule: { ok: true, value: SCHEDULE } as ReturnType<ContractMoneyReader["debtService"]>,
     asked: [] as string[],
   };
   const reader: ContractMoneyReader = {
@@ -130,9 +131,9 @@ export const Cases = casesObject({
       const w = await world(s, (contracts) => value(registerMoneyReader(contracts, reader)));
       const bond = await contract(w, "debt_instrument");
       const schedule = value(await act(w, debtService, { contract: bond }));
-      assert.deepEqual(schedule, ROWS);
+      assert.deepEqual(schedule, SCHEDULE);
       assert.deepEqual(
-        schedule.map((row) => [row.principal, row.interest]),
+        schedule.rows.map((row) => [row.principal, row.interest]),
         [
           [{ sum: figure("100000"), facts: [FACT] }, null],
           [

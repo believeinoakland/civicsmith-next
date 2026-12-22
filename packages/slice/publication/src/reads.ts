@@ -7,6 +7,7 @@ import type * as Contract from "../contract.ts";
 import type {
   EditionRef,
   FindingPublished,
+  LinkToDeleted,
   Move,
   Naming,
   OrderRef,
@@ -16,6 +17,7 @@ import type {
   ShownDocument,
   WithheldLink,
 } from "../contract.ts";
+import { deletedBy } from "./deletion.ts";
 import * as judge from "./judge.ts";
 import { Kernel, text, textOrNull, whole } from "./kernel.ts";
 import * as orders from "./orders.ts";
@@ -43,7 +45,10 @@ export const anyFindingWithheld: typeof Contract.anyFindingWithheld = (publicati
 /** What may be shown of an edition's text. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 function shownDocument(kernel: Kernel, row: Row, standing: readonly Standing[]): ShownDocument {
+  const gone = deletedBy(kernel, refOf(row));
+  if (gone !== null) return { shown: "deleted", by: gone };
   if (wholeWithheldBy(standing) !== null) return { shown: "withheld" };
   const signed = textOf(kernel, text(row, "document"));
   const document = factsOf(signed);
@@ -76,13 +81,14 @@ function namingWithheldBy(
 }
 
 /** The links added to an edition. One whose finding, or whose other, an order leaves unnamed would name it, so in its
- *  place stands that an order withholds it, and which. */
+ *  place stands that an order withholds it, and which; and so for one to an edition since deleted. */
 // canon:zmshqf — A finding signed before its evidence is linked to it once that evidence is published
 function linksOf(
   kernel: Kernel,
   ref: EditionRef,
   standing: readonly Standing[],
-): readonly (PublishedLink | WithheldLink)[] {
+): readonly (PublishedLink | WithheldLink | LinkToDeleted)[] {
+  if (deletedBy(kernel, ref) !== null) return [];
   return kernel
     .rows(sql`SELECT * FROM ${LINKS} WHERE case_id = ${ref.case} AND edition = ${ref.edition} ORDER BY write_order`)
     .map(
@@ -103,6 +109,8 @@ function linksOf(
       const other = { case: to.case, edition: to.edition };
       const own = namingWithheldBy(kernel, ref, finding, standing);
       if (own !== null) return { at: ref, finding: null, as, withheld: own };
+      const gone = deletedBy(kernel, other);
+      if (gone !== null) return { at: ref, finding, as, deletedBy: gone };
       const by = namingWithheldBy(kernel, other, to.finding, withheldFrom(kernel, other));
       return by === null ? link : { at: ref, finding, as, withheld: by };
     });
@@ -136,6 +144,8 @@ export const publishedEdition: typeof Contract.publishedEdition = (publication, 
 export const signaturesOf: typeof Contract.signaturesOf = (publication, ref) => {
   const kernel = Kernel.of(publication);
   if (editionRow(kernel, ref) === null) return refuse("edition_unknown");
+  const gone = deletedBy(kernel, ref);
+  if (gone !== null) return refuse("edition_deleted", { order: gone });
   return accept(
     kernel
       .rows(
@@ -163,6 +173,8 @@ export const editionAsSigned: typeof Contract.editionAsSigned = (publication, re
   const kernel = Kernel.of(publication);
   const row = editionRow(kernel, ref);
   if (row === null) return refuse("edition_unknown");
+  const gone = deletedBy(kernel, ref);
+  if (gone !== null) return refuse("edition_deleted", { order: gone });
   const digest = text(row, "document") as Sha256Hex;
   const signed = textOf(kernel, digest);
   return accept({ text: signed, document: factsOf(signed), sha256: digest });
@@ -187,14 +199,12 @@ export const publishedCases: typeof Contract.publishedCases = (publication, proj
       const standing = withheldFrom(kernel, ref);
       const first = editionRow(kernel, { case: ref.case, edition: 1 });
       if (first === null) throw new Error("publication: a case has no first edition");
+      const hasTitle = deletedBy(kernel, ref) === null && orders.withheldWithin(standing, "title") === null;
       return {
         case: ref.case,
         project: text(row, "project") as Id<string>,
         newest: ref.edition,
-        title:
-          orders.withheldWithin(standing, "title") === null
-            ? factsOf(textOf(kernel, text(row, "document"))).title
-            : null,
+        title: hasTitle ? factsOf(textOf(kernel, text(row, "document"))).title : null,
         firstPublishedAt: text(first, "published_at") as Instant,
         publishedAt: text(row, "published_at") as Instant,
         standing: standingOf(kernel, ref, standing),
@@ -207,9 +217,10 @@ export const publishedCases: typeof Contract.publishedCases = (publication, proj
 export const editionsOf: typeof Contract.editionsOf = (publication, of) => {
   const kernel = Kernel.of(publication);
   return kernel
-    .rows(sql`SELECT case_id, edition, published_at FROM ${EDITIONS} WHERE case_id = ${of} ORDER BY edition`)
+    .rows(sql`SELECT case_id, edition, document, published_at FROM ${EDITIONS} WHERE case_id = ${of} ORDER BY edition`)
     .map((row) => ({
       edition: whole(row, "edition"),
+      sha256: text(row, "document") as Sha256Hex,
       publishedAt: text(row, "published_at") as Instant,
       standing: standingOf(kernel, refOf(row)),
     }));
@@ -230,7 +241,7 @@ function findingOf(kernel: Kernel, row: Row): FindingPublished {
   const digest = text(row, "sha256") as Sha256Hex;
   const key = text(row, "finding_key");
   let claim: string | null = null;
-  if (wholeWithheldBy(standing) === null) {
+  if (wholeWithheldBy(standing) === null && deletedBy(kernel, ref) === null) {
     // The finding's own text states its claim, and is far shorter than the case's.
     claim = (JSON.parse(textOf(kernel, digest)) as { readonly claim: string }).claim;
     if (standing.some(({ reached }) => reached === "field")) {
