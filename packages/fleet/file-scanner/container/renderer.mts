@@ -22,6 +22,7 @@ import {
   type Ran,
   removeFolder,
   run,
+  runImage,
   serve,
   type ZipEntry,
   zipDirectory,
@@ -456,4 +457,4 @@ export const start = (port: number, host?: string): Promise<Server> =>
     host,
   );
 
-if (import.meta.url === `file://${process.argv[1]}`) await start(Number(process.env.PORT ?? 8080));
+if (import.meta.url === `file://${process.argv[1]}`) await runImage(start);

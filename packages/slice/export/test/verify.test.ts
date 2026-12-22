@@ -68,6 +68,13 @@ test("a manifest missing, not one, of another form, or not the one fingerprinted
     from.manifest = (manifest) => ({ ...manifest, note: "trust me" });
   });
   assert.deepEqual(codes(await check(extra)), ["manifest_malformed"]);
+  // canon:bj5zn3 — An id is unique within one instance and never reissued
+  for (const ids of [undefined, [{ prefix: "DOC", year: 2026, from: 0 }], [{ prefix: "DOC", year: 2026 }]]) {
+    const unnumbered = changed((from) => {
+      from.manifest = ({ ids: _, ...manifest }) => (ids === undefined ? manifest : { ...manifest, ids });
+    });
+    assert.deepEqual(codes(await check(unnumbered)), ["manifest_malformed"]);
+  }
   const later = changed((from) => {
     from.manifest = () => ({ form: 2, whatever: true });
   });
@@ -419,6 +426,7 @@ test("a marker accounts for the history and the text of the row it stands for, a
     by: "ann",
     at: "2026-12-22T09:30:00.000Z",
     exportClass: "exported",
+    project: null,
     ...more,
   });
   const torn = (markers: object[]) =>

@@ -57,6 +57,9 @@ export type Deck = {
   readonly unread: readonly Unread[];
   /** The relationships of each part, by the part's own name; the empty name is the package's. */
   readonly byPart: ReadonlyMap<string, readonly Relationship[]>;
+  /** The part that states the relationships of each that has more links than are held at once (`Relationships.many`).
+   * */
+  readonly many: ReadonlyMap<string, string>;
   /** The parts whose relationships could not be read. */
   readonly unrelated: ReadonlySet<string>;
   /** The part of the package a relationship leads to, or null for one outside it or not there. */
@@ -179,6 +182,7 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
   const find = (name: string): PartName | null =>
     hasPart(file, name) ? normalizePartName(name) : (byName.get(sameName(name)) ?? null);
   const byPart = new Map(Array.from(relationships.of, ([from, list]) => [find(from) ?? from, list]));
+  const many = new Map(Array.from(relationships.many, ([from, statedIn]) => [find(from) ?? from, statedIn]));
   const unrelated = new Set<string>(
     relationships.unread.map((u) => find(sourceOfRels(u.part)) ?? sourceOfRels(u.part)),
   );
@@ -319,6 +323,7 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
     owners,
     unread: stated,
     byPart,
+    many,
     unrelated,
     targetOf,
   };

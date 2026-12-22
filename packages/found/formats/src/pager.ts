@@ -1,17 +1,19 @@
-// An office file's sections given as pieces. The cursor names a section, an element of it and a run of that, with the
-// counts reached, so a later piece reads the section it stands in and none before it. The section in hand is kept for the
-// piece after it; its units are made as they are given and never all at once, since a unit takes far more memory than
-// the element it is cut from.
+// An office file's sections given as pieces. The cursor names a section, a stretch and an element of it and a run of
+// that, with the counts reached, so a later piece reads the section it stands in and none before it. The section in
+// hand is kept for the piece after it; its units are made as they are given and never all at once, since a unit takes
+// far more memory than the element it is cut from.
 
 import type { DocumentRefusal, DocumentTotals, PieceBudget, Unit, Unread } from "../contract.ts";
 import { type CursorState, isCount } from "./cursor.ts";
 import type { OfficeOpened, SectionRead, TextPiece } from "./reader.ts";
 import { isVisible, PieceRoom, placed, refused, unitsOf } from "./units.ts";
 
-/** Where a piece begins: the section, the element in it and the unit of that, whether the section's own statements (its unread parts and its
- * paragraphs) were given, and the elements, words and paragraphs before it. */
+/** Where a piece begins: the section and the stretch of it, the element in that and the unit of the element, whether the
+ * stretch's own statements (its unread parts and its paragraphs) were given, and the elements, words and paragraphs before
+ * it. */
 type At = {
   section: number;
+  stretch: CursorState;
   element: number;
   unit: number;
   told: boolean;
@@ -20,21 +22,35 @@ type At = {
   paragraphs: number | null;
 };
 
-const stateOf = (at: At): CursorState => [at.section, at.element, at.unit, at.told, at.seq, at.words, at.paragraphs];
+const stateOf = (at: At): CursorState => [
+  at.section,
+  at.stretch,
+  at.element,
+  at.unit,
+  at.told,
+  at.seq,
+  at.words,
+  at.paragraphs,
+];
 
 function atOf(state: CursorState | null, sections: number): At | null {
-  if (state === null) return { section: 0, element: 0, unit: 0, told: false, seq: 0, words: 0, paragraphs: null };
-  if (!Array.isArray(state) || state.length !== 7) return null;
-  const [section, element, unit, told, seq, words, paragraphs] = state as readonly CursorState[];
+  if (state === null)
+    return { section: 0, stretch: null, element: 0, unit: 0, told: false, seq: 0, words: 0, paragraphs: null };
+  if (!Array.isArray(state) || state.length !== 8) return null;
+  const [section, stretch, element, unit, told, seq, words, paragraphs] = state as readonly CursorState[];
   if (!isCount(section) || section >= sections || !isCount(element) || !isCount(unit) || typeof told !== "boolean")
     return null;
-  if (!isCount(seq) || !isCount(words) || !(paragraphs === null || isCount(paragraphs))) return null;
-  return { section, element, unit, told, seq, words, paragraphs };
+  if (!isCount(seq) || !isCount(words) || !(paragraphs === null || isCount(paragraphs)) || stretch === undefined)
+    return null;
+  return { section, stretch, element, unit, told, seq, words, paragraphs };
 }
 
 /** A section as it is kept: the elements that show something, by which its units are numbered, or those of them it gave
  * from the `from`th on, and how many it has. */
-type Held = Pick<SectionRead, "elements" | "unread" | "paragraphs"> & { readonly from: number; readonly count: number };
+type Held = Pick<SectionRead, "elements" | "unread" | "paragraphs" | "next"> & {
+  readonly from: number;
+  readonly count: number;
+};
 
 /** Whether a section as it is held has the element asked for, or none of its number. */
 const holds = ({ from, count, elements }: Held, element: number): boolean =>
@@ -48,7 +64,7 @@ export function pagerOf(
 ): (state: CursorState | null, budget: PieceBudget | undefined) => Promise<TextPiece | DocumentRefusal> {
   const { sections } = opened;
   const total = sections.reduce((n, s) => n + s.bytes, 0);
-  let held: { readonly section: number; readonly read: Held } | null = null;
+  let held: { readonly section: number; readonly stretch: string; readonly read: Held } | null = null;
 
   // A long element's units are kept, or each piece of it would cut the whole of it again.
   let cut: {
@@ -58,15 +74,17 @@ export function pagerOf(
     readonly units: readonly Unit[];
   } | null = null;
 
-  /** The section, with the element asked for among those it holds, where it has as many. */
-  const sectionAt = async (section: number, element: number): Promise<Held | DocumentRefusal> => {
-    if (held !== null && held.section === section && holds(held.read, element)) return held.read;
+  /** The stretch of a section, with the element asked for among those it holds, where it has as many. */
+  const sectionAt = async ({ section, stretch, element }: At): Promise<Held | DocumentRefusal> => {
+    const named = JSON.stringify(stretch);
+    if (held !== null && held.section === section && held.stretch === named && holds(held.read, element))
+      return held.read;
     // What is held is let go before more is read, by every name: what a variable names lives through an `await`.
     held = cut = null;
-    const read = await sections[section]?.read(element);
+    const read = await sections[section]?.read(element, stretch);
     if (read === undefined) return refused("cursor-differs");
     if (!read.ok) return read;
-    const { elements: given, unread, paragraphs, window } = read;
+    const { elements: given, unread, paragraphs, window, next } = read;
     const elements = window !== undefined || given.every(shows) ? given : given.filter(shows);
     const now: Held = {
       elements,
@@ -74,8 +92,9 @@ export function pagerOf(
       count: window?.count ?? elements.length,
       unread,
       ...(paragraphs === undefined ? {} : { paragraphs }),
+      ...(next === undefined ? {} : { next }),
     };
-    held = { section, read: now };
+    held = { section, stretch: named, read: now };
     return now;
   };
 
@@ -99,7 +118,7 @@ export function pagerOf(
     while (at.section < sections.length && room.open) {
       // A window behind the reading is let go before the next one is read.
       here = null;
-      here = await sectionAt(at.section, at.element);
+      here = await sectionAt(at);
       if ("ok" in here) return here;
       const { count } = here;
       const end = here.from + here.elements.length;
@@ -109,7 +128,8 @@ export function pagerOf(
         if (here.paragraphs !== undefined) at.paragraphs = (at.paragraphs ?? 0) + here.paragraphs;
         at.told = true;
       }
-      const bytes = sections[at.section]?.bytes ?? 0;
+      // How far into its section a stretch goes is not known, and progress never goes back.
+      const bytes = at.stretch !== null || here.next !== undefined ? 0 : (sections[at.section]?.bytes ?? 0);
       let unit: Unit | undefined;
       for (; at.element < end; at.element++, at.unit = 0) {
         const units = cutOf(here, at.element, at.seq + at.element);
@@ -135,8 +155,13 @@ export function pagerOf(
         continue;
       }
       within = 0;
-      given += bytes;
-      Object.assign(at, { section: at.section + 1, element: 0, unit: 0, told: false, seq: at.seq + count });
+      const begun = { element: 0, unit: 0, told: false, seq: at.seq + count };
+      if (here.next !== undefined) {
+        Object.assign(at, begun, { stretch: here.next });
+        continue;
+      }
+      given += sections[at.section]?.bytes ?? 0;
+      Object.assign(at, begun, { section: at.section + 1, stretch: null });
     }
     const ended = at.section >= sections.length;
     const totals: DocumentTotals = { paragraphs: at.paragraphs, rows: null, words: at.words, setAside: 0 };

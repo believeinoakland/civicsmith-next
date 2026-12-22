@@ -9,23 +9,27 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
   ActivePart,
   DocumentLink,
-  DocumentRefusal,
   DocumentStructure,
   EnvelopeRead,
   MacroUnread,
+  StructurePiece,
   Unread,
 } from "../../contract.ts";
+import { type CursorState, isCount } from "../cursor.ts";
 import type { Numbering } from "../docx/numbering.ts";
 import { outsideLink } from "../office/links.ts";
 import { Gathered } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
+import { SHARE, stretchFrom } from "../office/stretch.ts";
 import { BodyWindow } from "../office/window.ts";
 import { type Art, artIn, bareMetafile, type Picture, pictureAt, picturesOf, type Stored } from "../ole/art.ts";
 import { embeddedLink, kindOf } from "../ole/embedded.ts";
 import { type OleEntry, pathOf } from "../ole/index.ts";
 import { readSummary } from "../ole/properties.ts";
 import type { CompoundFile, CompoundReader, OfficeOpened, SectionRead } from "../reader.ts";
+import type { StructureStretch } from "../structure.ts";
 import {
+  addTo,
   type Element,
   type HiddenWords,
   hiddenKept,
@@ -46,7 +50,17 @@ import { DATA_STREAM, MACROS, MAIN_STREAM, OBJECT_POOL } from "./names.ts";
 import { numberingOf } from "./numbering.ts";
 import { type Side, type Sides, sidesOf } from "./sides.ts";
 import { answered, malformed, stop } from "./stop.ts";
-import { type Change, type Paragraph, paragraphAt, type Story, StoryReader, type Taker } from "./story.ts";
+import {
+  ALL,
+  type Change,
+  NONE,
+  type Paragraph,
+  paragraphAt,
+  type Reach,
+  type Story,
+  StoryReader,
+  type Taker,
+} from "./story.ts";
 import { placesOf, Streams } from "./streams.ts";
 import { DocStyles } from "./styles.ts";
 import { cellOf } from "./tables.ts";
@@ -76,31 +90,29 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
   if (fib.glossary || hasOldMacros(fib) || macros.to > macros.from)
     streams.state(unread("part-not-opened", { part: MAIN_STREAM }));
   const doc = new Doc(file, streams, fib, text, styles, sides);
-  // The tables are read as they are needed and what is wrong with them is gathered as they are, so two readings asked
-  // for at once are done one after the other.
-  let turn: Promise<unknown> = Promise.resolve();
-  const inTurn = <T>(read: () => Promise<T>): Promise<T | DocumentRefusal> => {
-    const mine = turn.then(() => answered(read));
-    turn = mine.catch(() => undefined);
-    return mine;
-  };
   const whole = [...(summary.unread === null ? [] : [summary.unread]), ...streams.unread];
   return {
     ok: true,
     variant: fib.template ? "dot" : null,
     title: titleOf(summary.properties?.title ?? null),
     encoding: fib.encoding,
-    sections: doc.sections().map(({ bytes, read }) => ({ bytes, read: (from) => inTurn(() => read(from)) })),
+    sections: doc.sections().map(({ bytes, read }) => ({
+      bytes,
+      read: (from, stretch) => answered(() => read(from, stretch)),
+    })),
     unread: whole,
-    structure: () => inTurn(() => doc.structure(summary.properties, whole)),
+    structure: (stretch) => answered(() => doc.structure(stretch, summary.properties, whole)),
   };
 }
 
 /** Whether a file carries macros as Word 6 kept them. */
 const hasOldMacros = (fib: Fib): boolean => fib.old && fib.at("oldMacros").length > 0;
 
+/** A story read, with `many` for a body that holds more beside its words than is held at once: its story then has none of
+ * its changes, links, actions and tables. */
 type Read = {
   readonly story: Story;
+  readonly many: boolean;
   readonly paragraphs: StoryReader["paragraphs"];
   readonly unread: readonly Unread[];
 };
@@ -117,6 +129,8 @@ class Doc {
   /** The storages of what other programs made. */
   private readonly objects: readonly OleEntry[];
   private known: Omit<Read, "paragraphs"> | null = null;
+  /** Whether the body holds more than is held at once, once that is known. */
+  private many = false;
   /** The lists as they stand before any is counted, for the paragraphs that are not. */
   private listed: { readonly numbering: Numbering | null } | null = null;
   /** The marks of pictures that a header or a footer does not show, by the header's place. */
@@ -135,18 +149,19 @@ class Doc {
   // ---- reading ----
 
   /** Reads a story, or a range of one, and what of it was not read; `taker` is given its paragraphs. A section's limits
-   * are counted from its own beginning in `gathered`, so a document read in pieces is refused where one read at once
-   * is. */
+   * are counted from its own beginning in `gathered`, so a document read in pieces is read as one read at once is. */
   private async read(
     range: Range,
     sections?: ReadonlySet<number>,
     taker: Taker | null = null,
     gathered = new Gathered(),
+    reach: Reach = ALL,
   ): Promise<Read> {
     const stated = this.streams.unread.length;
-    const reader = new StoryReader(this.styles, gathered, sections, taker);
+    const reader = new StoryReader(this.styles, gathered, sections, taker, reach);
     const story = await reader.read(this.text, range, () => this.file.breathe());
-    return { story, paragraphs: reader.paragraphs, unread: [...this.settled(stated), ...story.unread] };
+    const unread = [...this.settled(stated), ...story.unread];
+    return { story, paragraphs: reader.paragraphs, unread, many: reach !== ALL };
   }
 
   /** Takes what was stated of the file's tables since there were `before` statements: it is said of what was read then,
@@ -157,20 +172,54 @@ class Doc {
     return notes;
   }
 
-  private async body(taker: Taker = () => false, gathered = new Gathered()): Promise<Omit<Read, "paragraphs">> {
+  /** Reads the body; `begin` gives what takes its paragraphs and what they are counted in, afresh for each reading. */
+  private async body(
+    begin: () => Promise<{ readonly taker: Taker; readonly gathered: Gathered }>,
+  ): Promise<Omit<Read, "paragraphs">> {
     // What another reading of it kept is let go first, so that it is not held twice.
     this.known = null;
-    const read = await this.read(this.fib.stories.body, new Set(this.sides.sections), taker, gathered);
-    const place = (at: number): Extent | null => this.bodyPlace(read.story, at);
+    let read: Read | null = null;
+    while (read === null) {
+      const { taker, gathered } = await begin();
+      const stated = this.streams.unread.length;
+      const sections = new Set(this.sides.sections);
+      const answer = await answered(() =>
+        this.read(this.fib.stories.body, sections, taker, gathered, this.many ? NONE : ALL),
+      );
+      if ("story" in answer) read = answer;
+      else if (this.many || gathered.refusal === null) stop(answer);
+      else {
+        this.many = true;
+        // What this reading stated is stated again by the next.
+        this.settled(stated);
+      }
+    }
+    const { story } = read;
+    const place = (at: number): Extent | null => this.bodyPlace(story, at);
     this.known = {
-      story: read.story,
-      unread: [...read.unread, ...this.unreadIn(read.story, place), ...this.unopened(read.story, place)],
+      story,
+      many: this.many,
+      unread: [...read.unread, ...this.unreadIn(story, place), ...this.unopened(story, place)],
     };
     return this.known;
   }
 
   private async bodyKnown(): Promise<Omit<Read, "paragraphs">> {
-    return this.known ?? (await this.body());
+    return this.known ?? (await this.body(async () => ({ taker: () => false, gathered: new Gathered() })));
+  }
+
+  /** What the body holds of its changes, links, actions and tables from a paragraph on, and where the rest begins. */
+  private async bodyFrom(from: number): Promise<{ readonly story: Story; readonly next: number | null }> {
+    const { story, many } = await this.bodyKnown();
+    if (!many) return { story, next: null };
+    const read = await stretchFrom<Story>(from, async (to, gathered) => {
+      const stated = this.streams.unread.length;
+      const reader = new StoryReader(this.styles, gathered, new Set(this.sides.sections), () => false, { from, to });
+      const read = await answered(() => reader.read(this.text, this.fib.stories.body, () => this.file.breathe()));
+      this.settled(stated);
+      return { read, reached: reader.reached, total: story.ends.length };
+    });
+    return read.ok ? { story: read.read, next: read.next } : stop(read);
   }
 
   private bodyPlace(body: Story, at: number | null): Extent | null {
@@ -215,7 +264,10 @@ class Doc {
 
   // ---- sections ----
 
-  sections(): readonly { readonly bytes: number; readonly read: (from: number) => Promise<SectionRead> }[] {
+  sections(): readonly {
+    readonly bytes: number;
+    readonly read: (from: number, stretch: CursorState) => Promise<SectionRead>;
+  }[] {
     const { footnotes, endnotes, headers, comments, boxes } = this.sides;
     const { body } = this.fib.stories;
     const sides = [footnotes, endnotes, headers, comments, boxes].filter((s) => s.length > 0);
@@ -223,22 +275,19 @@ class Doc {
       { bytes: this.text.bytes(body), read: (from) => this.bodySection(from) },
       ...sides.map((side) => ({
         bytes: side.reduce((n, s) => n + this.text.bytes(s), 0),
-        read: () => this.sideSection(side),
+        read: (_: number, stretch: CursorState) => this.sideSection(side, stretchOf(stretch)),
       })),
-      { bytes: 0, read: () => this.lastSection() },
+      { bytes: 0, read: (_, stretch) => this.lastSection(stretchOf(stretch)) },
     ];
   }
 
   private async bodySection(from: number): Promise<SectionRead> {
-    const stated = this.streams.unread.length;
-    // It counts as it is asked, so each reading has its own.
-    const numbering = await numberingOf(this.streams, this.fib);
-    const ofLists = this.settled(stated);
-    const gathered = new Gathered();
-    const window = new BodyWindow<ParagraphElement>(from, gathered);
-    const parted = new Parted();
+    let numbering: Numbering | null = null;
+    let ofLists: readonly Unread[] = [];
+    let window = new BodyWindow<ParagraphElement>(from, new Gathered());
+    let parted = new Parted();
     let unnumbered = 0;
-    const read = await this.body((para, { text, cell, of: told }) => {
+    const taker: Taker = (para, { text, cell, of: told }) => {
       const { style, outline, endHidden, endDeleted, list, level } = told;
       const hidden = told.hidden === "all";
       // Every paragraph of a list is counted, one that shows nothing too, but for one no reader is shown and one whose
@@ -258,7 +307,18 @@ class Doc {
       if (heading !== null) return window.take({ kind: "heading", para, text, level: heading.level, ...more });
       // Written out in full where there is nothing more to say of it, which is most of them, for the memory it takes.
       return window.take(hidden || number ? { kind: "body", para, text, ...more } : { kind: "body", para, text });
-    }, gathered);
+    };
+    const read = await this.body(async () => {
+      const stated = this.streams.unread.length;
+      // It counts as it is asked, so each reading has its own.
+      numbering = await numberingOf(this.streams, this.fib);
+      ofLists = this.settled(stated);
+      const gathered = new Gathered();
+      window = new BodyWindow<ParagraphElement>(from, gathered);
+      parted = new Parted();
+      unnumbered = 0;
+      return { taker, gathered };
+    });
     const notes = [
       ...read.unread,
       ...ofLists,
@@ -303,9 +363,11 @@ class Doc {
     return count;
   }
 
-  /** The pieces of one kind of text beside the body, then the deletions in them and what is said of their pictures. */
+  /** The pieces of one kind of text beside the body from the `from`th on, then the deletions in them and what is said of
+   * their pictures: as many as may be held, and where the rest begin. A piece names all that stands in it, so no two
+   * stretches name a thing alike. */
   // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
-  private async sideSection(sides: readonly Side[]): Promise<SectionRead> {
+  private async sideSection(sides: readonly Side[], from: number): Promise<SectionRead> {
     const { story: body } = await this.bodyKnown();
     const stated = this.streams.unread.length;
     const elements: Element[] = [];
@@ -315,8 +377,15 @@ class Doc {
     const drawn = this.drawings();
     const parted: Extent[] = [];
     let unnumbered = 0;
-    for (const side of sides) {
+    const gathered = new Gathered(SHARE);
+    let next: number | null = null;
+    for (const [k, side] of sides.entries()) {
+      if (k < from) continue;
       const { name, kind, text, words, anchor, story, paragraphs, unread: here } = await this.side(side, body);
+      if (tooMany(gathered, story, text) && k > from) {
+        next = k;
+        break;
+      }
       const place = places.place(MAIN_STREAM, name);
       // A box is hidden with its drawing, or with the mark it hangs from.
       const hidden = words === "all" || side.gone || (side.mark !== null && (await this.isUnseen(side.mark, body)));
@@ -343,7 +412,7 @@ class Doc {
     }
     notes.push(...this.settled(stated), ...numbersUnread(MAIN_STREAM, unnumbered));
     notes.push(...hiddenKept(MAIN_STREAM, parted.length, (k) => parted[k] ?? null));
-    return { ok: true, elements: [...elements, ...after], unread: notes };
+    return { ok: true, elements: [...elements, ...after], unread: notes, ...(next === null ? {} : { next }) };
   }
 
   /** One piece beside the body, its paragraphs a line each. */
@@ -414,8 +483,8 @@ class Doc {
   /** What the body holds outside its running text: its deletions, the words its drawings draw, and what the file says of
    * its pictures and of the drawings, those of the headers and footers among them. */
   // canon:pzyr5w — Text from the envelope is never presented as the document's own text
-  private async lastSection(): Promise<SectionRead> {
-    const { story } = await this.bodyKnown();
+  private async lastSection(from: number): Promise<SectionRead> {
+    const { story, next } = await this.bodyFrom(from);
     const stated = this.streams.unread.length;
     const places = new PartPlaces();
     const deleted = story.changes.flatMap(({ change, at, text }): Element[] => {
@@ -424,6 +493,8 @@ class Doc {
       const place = places.place(MAIN_STREAM, nameOf(para));
       return [{ kind: "tracked-deletion", place, text, anchor: paraPlace(para) }];
     });
+    // What the file's own tables tell of is given once, after the last of the deletions.
+    if (next !== null) return { ok: true, elements: deleted, unread: this.settled(stated), next };
     const drawn: Element[] = [];
     for (const { name, words, anchor, mark, gone } of this.sides.drawn)
       drawn.push({
@@ -451,58 +522,154 @@ class Doc {
 
   // ---- what the document holds beside its text ----
 
-  async structure(properties: DocumentStructure["properties"], whole: readonly Unread[]): Promise<DocumentStructure> {
-    const { story: body, unread: notes } = await this.bodyKnown();
-    const all: Unread[] = [...whole, ...notes];
-    const stated = this.streams.unread.length;
-    const kept = new Gathered();
-    const over = ({ held }: Story): void => {
-      for (let n = 0; n < held.objects && kept.refusal === null; n++) kept.object();
-      kept.text(held.chars);
-      if (kept.refusal !== null) stop(kept.refusal);
-    };
-    over(body);
-    const authors = textsOf(await this.streams.table(this.fib, "authors"), this.fib, 2);
-    const envelope = new Envelope(authors);
-    envelope.changes(
-      body.changes,
-      (at) => this.bodyPlace(body, at),
-      (at) => nameOf(paragraphAt(body.ends, at) ?? 0),
-    );
-    const stories: { readonly story: Story; readonly place: (at: number) => Extent | null }[] = [
-      { story: body, place: (at) => this.bodyPlace(body, at) },
-    ];
-    const comments: (() => void)[] = [];
-    const { footnotes, endnotes, headers, comments: commented, boxes } = this.sides;
-    const sides: { readonly range: Range; readonly place: Extent }[] = [];
-    for (const side of [...footnotes, ...endnotes, ...headers, ...commented, ...boxes]) {
-      const read = await this.side(side, body);
-      over(read.story);
-      kept.text(read.kind === "comment" ? read.text.length : 0);
-      stories.push({ story: read.story, place: () => read.place });
-      sides.push({ range: side, place: read.place });
-      envelope.changes(
-        read.story.changes,
-        () => read.anchor,
-        () => side.name,
-      );
-      for (const one of read.unread) all.push(one);
-      if (side.kind === "comment") comments.push(() => envelope.comment(side, read.text, read.anchor));
+  /** The whole of it at once where it can be held; else the body by stretches of its paragraphs, what stands beside it by
+   * its pieces, and then what is told of the whole. `stretch` is null, or which of the three and where in it. */
+  async structure(
+    stretch: CursorState,
+    properties: DocumentStructure["properties"],
+    whole: readonly Unread[],
+  ): Promise<StructureStretch | DocumentStructure> {
+    if (stretch === null) {
+      const { many } = await this.bodyKnown();
+      const all = many ? null : await this.holds("body", 0, new Gathered());
+      if (all === null || all.next !== null) return this.stretchAt("body", 0);
+      const rest = await this.holds("sides", 0, all.gathered, true);
+      return rest.next !== null ? this.stretchAt("body", 0) : this.ends(properties, whole, [all, rest]);
     }
-    for (const add of comments) add();
-    const placeOf = (cp: number): Extent | null =>
-      cp < this.fib.stories.body.to
-        ? this.bodyPlace(body, cp)
-        : (sides.find(({ range }) => cp >= range.from && cp < range.to)?.place ?? null);
+    const [at, from] = Array.isArray(stretch) ? (stretch as readonly CursorState[]) : [];
+    if (!isCount(from)) return stop(refused("cursor-differs"));
+    if (at === "body" || at === "sides") return this.stretchAt(at, from);
+    return at === "end" ? this.ends(properties, whole, []) : stop(refused("cursor-differs"));
+  }
 
-    const pictures = await this.pictures(stories.map((s) => s.story));
-    const { images, imagesWhy } = pictures;
+  private async stretchAt(at: "body" | "sides", from: number): Promise<StructureStretch> {
+    const { lists, next } = await this.holds(at, from, new Gathered(SHARE));
+    return { ok: true, lists, next: next === null ? [at === "body" ? "sides" : "end", 0] : [at, next] };
+  }
+
+  /** What the body, or what stands beside it, holds from here on, as the structure's lists, and where the rest begins. A
+   * comment is after every change. One piece alone is given though it is more than `gathered` allows, but where that
+   * counts what else is held `beside` it. */
+  private async holds(
+    at: "body" | "sides",
+    from: number,
+    gathered: Gathered,
+    beside = false,
+  ): Promise<{ readonly lists: Holds; readonly next: number | null; readonly gathered: Gathered }> {
+    const { story: body } = await this.bodyKnown();
+    const envelope = new Envelope(textsOf(await this.streams.table(this.fib, "authors"), this.fib, 2));
+    const stated = this.streams.unread.length;
+    const linked = await this.linking(body);
+    const notes: Unread[] = [];
+    const active: ActivePart[] = [];
+    const links: DocumentLink[] = [];
+    const took = (story: Story, place: (at: number) => Extent | null): void => {
+      addTo(links, linked(story, place));
+      for (const action of story.actions) active.push({ kind: "external", link: { part: MAIN_STREAM, ...action } });
+    };
+    if (at === "body") {
+      const { story, next } = await this.bodyFrom(from);
+      tooMany(gathered, story, "");
+      const place = (at: number): Extent | null => this.bodyPlace(story, at);
+      envelope.changes(story.changes, place, (at) => nameOf(paragraphAt(story.ends, at) ?? 0));
+      took(story, place);
+      const { tables } = story;
+      return { lists: { tables, links, active, envelope: envelope.items, unread: notes }, next, gathered };
+    }
+    const comments: (() => void)[] = [];
+    const changed: (() => void)[] = [];
+    const sides = this.allSides();
+    // The anchors of the changes in these pieces, and of the comments.
+    const anchors = { changes: new Set<number | null>(), comments: new Set<number | null>() };
+    let next: number | null = null;
+    for (const [k, side] of sides.entries()) {
+      if (k < from) continue;
+      const read = await this.side(side, body);
+      if (tooMany(gathered, read.story, read.kind === "comment" ? read.text : "") && (beside || k > from)) {
+        next = k;
+        break;
+      }
+      const { changes } = read.story;
+      if (changes.length > 0) anchors.changes.add(anchoredAt(read.anchor));
+      changed.push(() =>
+        envelope.changes(
+          changes,
+          () => read.anchor,
+          () => side.name,
+        ),
+      );
+      took(read.story, () => read.place);
+      addTo(notes, read.unread);
+      if (side.kind !== "comment") continue;
+      anchors.comments.add(anchoredAt(read.anchor));
+      comments.push(() => envelope.comment(side, read.text, read.anchor));
+    }
+    await this.countAlike(envelope, sides.slice(0, from), body, anchors);
+    for (const add of [...changed, ...comments]) add();
+    addTo(notes, this.settled(stated));
+    return { lists: { tables: [], links, active, envelope: envelope.items, unread: notes }, next, gathered };
+  }
+
+  /** Counts in the envelope what was given before the pieces that stand beside the body from one on: the changes in the
+   * body and in the pieces before, and the comments among those, at these anchors. */
+  private async countAlike(
+    envelope: Envelope,
+    before: readonly Side[],
+    body: Story,
+    anchors: { readonly changes: ReadonlySet<number | null>; readonly comments: ReadonlySet<number | null> },
+  ): Promise<void> {
+    const stated = this.streams.unread.length;
+    for (let next: number | null = anchors.changes.size > 0 ? 0 : null; next !== null; ) {
+      const stretch: { readonly story: Story; readonly next: number | null } = await this.bodyFrom(next);
+      for (const { at } of stretch.story.changes) {
+        const para = paragraphAt(body.ends, at);
+        if (anchors.changes.has(para)) envelope.passes("tracked-change", para);
+      }
+      next = stretch.next;
+    }
+    for (const side of before) {
+      const para = anchoredAt(this.bodyPlace(body, side.anchor));
+      if (side.kind === "comment" && anchors.comments.has(para)) envelope.passes("comment", para);
+      if (!anchors.changes.has(para)) continue;
+      const { changes } = (await this.side(side, body)).story;
+      for (let n = 0; n < changes.length; n++) envelope.passes("tracked-change", para);
+    }
+    // What of them was not read was stated with them.
+    this.settled(stated);
+  }
+
+  /** Every piece beside the body, by its kind. */
+  private allSides(): readonly Side[] {
+    const { footnotes, endnotes, headers, comments, boxes } = this.sides;
+    return [...footnotes, ...endnotes, ...headers, ...comments, ...boxes];
+  }
+
+  /** What only the whole of the document tells, after what `held` gives. */
+  private async ends(
+    properties: DocumentStructure["properties"],
+    whole: readonly Unread[],
+    held: readonly { readonly lists: Holds }[],
+  ): Promise<DocumentStructure> {
+    const { story: body, unread: notes } = await this.bodyKnown();
+    const stated = this.streams.unread.length;
+    // Where in the data stream each picture in the text is, and the place each object is shown at.
+    const pictured = new Set(body.pictures.keys());
     const objectAt = new Map<string, Extent | null>();
-    for (const { story, place } of stories)
+    const shows = (story: Story, place: (at: number) => Extent | null): void => {
+      for (const at of story.pictures.keys()) pictured.add(at);
       for (const [number, at] of story.objects) if (!objectAt.has(`_${number}`)) objectAt.set(`_${number}`, place(at));
-    const links = await this.links(stories, placeOf, objectAt);
-    const active = await this.active(stories.map((s) => s.story));
-    for (const one of this.settled(stated)) all.push(one);
+    };
+    shows(body, (at) => this.bodyPlace(body, at));
+    for (const side of this.allSides()) {
+      const { story, place } = await this.side(side, body);
+      shows(story, () => place);
+    }
+    // What of the pieces was not read was stated with them.
+    this.settled(stated);
+    const { images, imagesWhy } = await this.pictures(pictured);
+    const links = held.flatMap(({ lists }) => lists.links);
+    addTo(links, await this.embedded(objectAt));
+    const active = [...(await this.active()), ...held.flatMap(({ lists }) => lists.active)];
     return {
       ok: true,
       facts: {
@@ -512,22 +679,22 @@ class Doc {
         paragraphs: paragraphsOf(body, notes),
         slides: null,
         shapes: null,
-        tables: brokeOff(notes) ? null : body.tables.length,
+        tables: brokeOff(notes) ? null : body.tableCount,
         sheets: null,
         // An image is a part by its hash. With the images unread the list would lack them, and one cited would be
         // refused as absent.
         parts: images === null ? null : [...this.parts(), ...new Set(images.map((i) => i.part))],
         pageImages: null,
       },
-      tables: body.tables,
+      tables: held.flatMap(({ lists }) => lists.tables),
       named: [],
       images,
       imagesWhy,
       links,
       properties,
-      envelope: envelope.items,
+      envelope: held.flatMap(({ lists }) => lists.envelope),
       active,
-      unread: all,
+      unread: [...whole, ...notes, ...held.flatMap(({ lists }) => lists.unread), ...this.settled(stated)],
     };
   }
 
@@ -542,7 +709,7 @@ class Doc {
     return parts;
   }
 
-  private async pictures(stories: readonly Story[]): Promise<Pick<DocumentStructure, "images" | "imagesWhy">> {
+  private async pictures(pictured: Iterable<number>): Promise<Pick<DocumentStructure, "images" | "imagesWhy">> {
     const { ole } = this.file;
     const { art } = this.sides;
     const found: Picture[] = [];
@@ -562,7 +729,7 @@ class Doc {
       );
     const data = this.data();
     const drawings = this.drawings();
-    for (const at of new Set(stories.flatMap((s) => [...s.pictures.keys()]))) {
+    for (const at of pictured) {
       const held = await this.inText(at, drawings);
       if (held === null) this.lostDrawing();
       if (held === null || held.unknown || data === null) {
@@ -627,34 +794,38 @@ class Doc {
     return { ...none, ...art };
   }
 
+  /** What gives a story's links, by the bookmarks the file names. */
   // canon:2c79mb — Every link is put in one of four partitions
-  private async links(
-    stories: readonly { readonly story: Story; readonly place: (at: number) => Extent | null }[],
-    placeOf: (cp: number) => Extent | null,
-    objectAt: ReadonlyMap<string, Extent | null>,
-  ): Promise<readonly DocumentLink[]> {
+  private async linking(
+    body: Story,
+  ): Promise<(story: Story, place: (at: number) => Extent | null) => readonly DocumentLink[]> {
     const names = textsOf(await this.streams.table(this.fib, "bookmarkNames"), this.fib);
     const starts = placesOf(await this.streams.table(this.fib, "bookmarkStarts"), this.fib.old ? 2 : 4);
     const bookmarks = new Map<string, number>();
     for (const [n, name] of names.entries())
       if (n < starts.count && !bookmarks.has(name)) bookmarks.set(name, starts.cp(n));
-    const links: DocumentLink[] = [];
-    for (const { story, place } of stories)
-      for (const { at, url, anchor } of story.links) {
+    const sides = this.allSides();
+    const placeOf = (cp: number): Extent | null => {
+      if (cp < this.fib.stories.body.to) return this.bodyPlace(body, cp);
+      const side = sides.find(({ from, to }) => cp >= from && cp < to);
+      return side === undefined ? null : new PartPlaces().place(MAIN_STREAM, side.name);
+    };
+    return ({ links }, place) =>
+      links.map(({ at, url, anchor }): DocumentLink => {
         const from = place(at);
-        if (url !== null) {
-          const whole = anchor === null || anchor === "" || url.includes("#") ? url : `${url}#${anchor}`;
-          links.push(outsideLink(whole, from));
-          continue;
-        }
+        if (url !== null)
+          return outsideLink(anchor === null || anchor === "" || url.includes("#") ? url : `${url}#${anchor}`, from);
         const name = anchor ?? "";
         const target = bookmarks.get(name);
-        links.push(
-          target === undefined
-            ? { partition: "undetermined", why: "place-absent", target: name, from }
-            : { partition: "anchor", name, to: placeOf(target), from },
-        );
-      }
+        return target === undefined
+          ? { partition: "undetermined", why: "place-absent", target: name, from }
+          : { partition: "anchor", name, to: placeOf(target), from };
+      });
+  }
+
+  /** The files other programs made that are embedded, each where it is shown. */
+  private async embedded(objectAt: ReadonlyMap<string, Extent | null>): Promise<readonly DocumentLink[]> {
+    const links: DocumentLink[] = [];
     for (const storage of this.objects) {
       if (kindOf(storage) === "control") continue;
       const read = await embeddedLink(this.file.ole, storage, objectAt.get(storage.name) ?? null, () =>
@@ -668,7 +839,7 @@ class Doc {
 
   // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
   // canon:m378h9 — No macro in a workbook is run, and no external link is followed
-  private async active(stories: readonly Story[]): Promise<readonly ActivePart[]> {
+  private async active(): Promise<readonly ActivePart[]> {
     const active: ActivePart[] = [];
     const macros = await this.macros();
     if (macros !== null) active.push(macros);
@@ -677,8 +848,6 @@ class Doc {
     // A template named without a place is looked for among the person's own; one with a place is fetched from it.
     if (/[\\/:]/.test(template))
       active.push({ kind: "external", link: { part: MAIN_STREAM, type: "attachedTemplate", target: template } });
-    for (const { actions } of stories)
-      for (const action of actions) active.push({ kind: "external", link: { part: MAIN_STREAM, ...action } });
     return active;
   }
 
@@ -720,6 +889,20 @@ class Doc {
   }
 }
 
+/** What the structure lists of what stands in the text. */
+type Holds = Pick<StructurePiece["lists"], "tables" | "links" | "active" | "envelope" | "unread">;
+
+/** The stretch a cursor names, from zero. */
+const stretchOf = (stretch: CursorState): number =>
+  stretch === null ? 0 : isCount(stretch) && stretch > 0 ? stretch : stop(refused("cursor-differs"));
+
+/** Counts what is kept of a story and these words of it, and says whether that is more than may be. */
+function tooMany(gathered: Gathered, { held }: Story, words: string): boolean {
+  gathered.object();
+  gathered.spend(2 * held.objects, held.chars + words.length);
+  return gathered.refusal !== null;
+}
+
 /** Where, among the names of the files a document goes with, its template's is. */
 const TEMPLATE = 1;
 
@@ -755,7 +938,11 @@ const brokeOff = (read: readonly Unread[]): boolean =>
 const paragraphsOf = ({ ends }: Story, read: readonly Unread[]): number | null =>
   brokeOff(read) || ends.length === 0 ? null : ends.length;
 
-/** The envelope's items as they are found, each numbered among those of its kind that share its anchor. */
+/** The paragraph an item of the envelope is anchored at, null for none. */
+const anchoredAt = (at: Extent | null): number | null => (at?.kind === "doc-para" ? at.para : null);
+
+/** The envelope's items as they are found, each numbered among those of its kind that share its anchor, those that
+ * another stretch gave before it (`passes`) among them. */
 // canon:vkfdk1 — What the envelope adds
 // canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
 class Envelope {
@@ -765,6 +952,14 @@ class Envelope {
 
   constructor(authors: readonly string[]) {
     this.authors = authors;
+  }
+
+  /** Counts an item anchored at a paragraph, and gives its number among those alike. */
+  passes(item: EnvelopeItem, para: number | null): number {
+    const key = `${item} ${para ?? ""}`;
+    const n = this.counts.get(key) ?? 0;
+    this.counts.set(key, n + 1);
+    return n;
   }
 
   changes(changes: readonly Change[], anchor: (at: number) => Extent | null, name: (at: number) => string): void {
@@ -790,9 +985,7 @@ class Envelope {
 
   private place(item: EnvelopeItem, at: Extent | null, ref: string): EnvelopeExtent {
     const anchor = at?.kind === "doc-para" ? at : null;
-    const key = `${item} ${anchor?.para ?? ""}`;
-    const n = this.counts.get(key) ?? 0;
-    this.counts.set(key, n + 1);
+    const n = this.passes(item, anchoredAt(anchor));
     return { kind: "envelope", ref, item, part: MAIN_STREAM, at: anchor, name: null, n };
   }
 }

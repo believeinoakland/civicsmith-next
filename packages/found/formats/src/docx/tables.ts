@@ -24,6 +24,7 @@ export type Cell = {
 
 type Open = {
   readonly table: number;
+  readonly kept: boolean;
   rows: number;
   /** The columns the table declares, and the widest row's. */
   declared: number;
@@ -49,9 +50,16 @@ function columnsOf(attrs: Attributes): number | null {
 export const cellOf = (cell: Cell): CellAt => cell.at;
 
 export class Tables {
-  private readonly read: TableRead[] = [];
+  private readonly read = new Map<number, TableRead>();
   private readonly stack: Open[] = [];
-  private count = 0;
+  private readonly kept: () => boolean;
+  /** How many tables there are. */
+  count = 0;
+
+  /** `kept` says of a table as it opens whether it is one to be given. */
+  constructor(kept: () => boolean) {
+    this.kept = kept;
+  }
 
   /** The innermost cell open. */
   get cell(): Cell | null {
@@ -69,6 +77,7 @@ export class Tables {
       const table = this.count++;
       const opened: Open = {
         table,
+        kept: this.kept(),
         rows: 0,
         declared: 0,
         widest: 0,
@@ -136,10 +145,10 @@ export class Tables {
     }
   }
 
-  /** Every table, in the order they open; one the part never closes has no count of rows. */
+  /** Every table to be given, in the order they open; one the part never closes has no count of rows. */
   all(): readonly TableRead[] {
     for (let open = this.stack.pop(); open !== undefined; open = this.stack.pop()) this.finish(open, false);
-    return this.read;
+    return [...this.read].sort(([a], [b]) => a - b).map(([, table]) => table);
   }
 
   private endCell(t: Open): void {
@@ -173,10 +182,11 @@ export class Tables {
   private finish(t: Open, closed: boolean): void {
     this.endRow(t);
     const columns = Math.max(t.declared, t.widest);
-    this.read[t.table] = {
+    if (!t.kept) return;
+    this.read.set(t.table, {
       place: tablePlace(t.table),
       rows: closed && t.rows > 0 ? t.rows : null,
       columns: columns > 0 && columns <= GRID_COLUMNS ? columns : null,
-    };
+    });
   }
 }

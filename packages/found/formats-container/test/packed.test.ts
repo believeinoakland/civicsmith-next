@@ -927,6 +927,14 @@ test("an archive of more entries, a larger directory or a longer name than allow
   assert.deepEqual(await listPacked(huge, "seven-zip"), directory);
   assert.deepEqual(await listPacked(makeTar([{ type: "g", size: archiveDirectoryMax + 1 }]), "tar"), directory);
 
+  // A name one header gives to every entry is held for each of them.
+  const long = 4000;
+  const shared = (n: number) =>
+    makeTar([pax({ path: "n".repeat(long) }, "g"), ...Array.from({ length: n }, () => ({ name: "a" }))]);
+  const most = Math.floor(archiveDirectoryMax / long) - 1;
+  assert.equal((await listed(shared(most), "tar")).count, most);
+  assert.deepEqual(await listPacked(shared(most + 1), "tar"), directory);
+
   const name = over("limit.archive.name", archiveNameMax);
   const named = (length: number) => makeTar([{ type: "L", data: "n".repeat(length) }, {}]);
   assert.equal((await listed(named(archiveNameMax), "tar")).entries[0]!.name!.length, archiveNameMax);
