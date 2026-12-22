@@ -23,7 +23,7 @@ import type {
 } from "../contract.ts";
 import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
 import { dateTimeOf, HASHING } from "./compute.ts";
-import { canonicalBytes, tableOf, tableRow } from "./datasets.ts";
+import { canonicalBytes, declarationsOf, repeated, tableOf, tableRow } from "./datasets.ts";
 import {
   FINDINGS,
   oneOf,
@@ -56,7 +56,10 @@ const setOf = (ctx: CallContext, row: Row): FrozenSet => ({
   at: text(row.made_at) as Instant,
 });
 
-/** Freezes the ids a saved query answered, as the member's act; the same ids again answer the set held. */
+/** Freezes the ids a saved query answered, as the member's act; the same ids again, with the same words and focus,
+ *  answer the freezing held, and with other words or a focus answer a freezing of their own, so no act answers
+ *  another member's words made in a project the caller has not joined. */
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:vja5dn — A count over the team's own record is a recipe over a frozen set, with its denominator
 export async function freezeSetRun(
   state: AnalysisState,
@@ -88,23 +91,17 @@ export async function freezeSetRun(
   const focus = args.value.focus;
   if (focus !== null && (idText(focus) === null || !focusAllowed(ctx, focus))) return refuse("focus_refused");
   const key = sha256(ids.join("\n"));
-  const [held] = state.rows(sql`SELECT * FROM ${FROZEN_SET} WHERE key = ${key}`);
+  const [held] = state.rows(
+    sql`SELECT * FROM ${FROZEN_SET} WHERE key = ${key} AND query = ${query} AND focus IS ${focus} ORDER BY seq LIMIT 1`,
+  );
   if (held !== undefined) return accept(setOf(ctx, held));
   state.write(ctx, (tx) =>
-    must(
-      append(tx, FROZEN_SET, {
-        key,
-        query,
-        ids: JSON.stringify(ids),
-        size: ids.length,
-        focus,
-        author: ctx.caller,
-        made_at: state.now(),
-      }),
-      "a frozen set",
+    runIn(
+      tx,
+      sql`INSERT INTO ${FROZEN_SET} (key, query, ids, size, focus, author, made_at) VALUES (${key}, ${query}, ${JSON.stringify(ids)}, ${ids.length}, ${focus}, ${ctx.caller}, ${state.now()})`,
     ),
   );
-  const [made] = state.rows(sql`SELECT * FROM ${FROZEN_SET} WHERE key = ${key}`);
+  const [made] = state.rows(sql`SELECT * FROM ${FROZEN_SET} WHERE key = ${key} ORDER BY seq DESC LIMIT 1`);
   if (made === undefined) throw new TypeError("analysis: a frozen set was not held");
   return accept(setOf(ctx, made));
 }
@@ -352,7 +349,12 @@ const USES_COLUMNS: readonly Column[] = [
   resolves: null,
   unit: null,
   combinedMeasure: false,
+  locale: null,
 }));
+
+/** What an empty relationship cell reads: the record holds none, which is never "none". */
+// canon:b0fwqj — A relationship column that is empty reads "none held", never "none"
+const NONE_HELD = "none held";
 
 /** Freezes the held uses of powers the member may see into a table, one row per act, read through obligations'
  *  `heldUses`; each row takes its act's governing attestation's grade and the table its weakest row's. A machine never
@@ -360,11 +362,15 @@ const USES_COLUMNS: readonly Column[] = [
 // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
 // canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
 // canon:jxc94a — Policy against what an office does holds the provision at its version beside the measured rate, never storing practice as a norm
+// canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
 export async function freezeUsesRun(
   state: AnalysisState,
   ctx: CallContext,
   given: unknown,
-): Answer<FrozenUses, "arguments_malformed" | "not_a_member" | "entity_unknown" | "date_malformed" | "focus_refused"> {
+): Answer<
+  FrozenUses,
+  "arguments_malformed" | "not_a_member" | "entity_unknown" | "date_malformed" | "focus_refused" | "table_over"
+> {
   const args = parseFreezeUses(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -374,6 +380,8 @@ export async function freezeUsesRun(
   if (args.value.office !== null && office === null) return refuse("entity_unknown");
   const held = heldUses(state.obligations, ctx, { office, from: args.value.from, to: args.value.to, limit: USES_MAX });
   if (!held.ok) return refuse(held.code);
+  // More uses than one table takes are refused, naming the bound, never frozen short.
+  if (held.value.more) return refuse("table_over", { size: USES_MAX + 1, bound: USES_MAX });
   const rows: (string | null)[][] = [];
   const grades: Grade[] = [];
   const events: string[] = [];
@@ -392,7 +400,7 @@ export async function freezeUsesRun(
       event.value.when === null ? null : event.value.when.value.slice(0, 10),
       null,
       null,
-      null,
+      NONE_HELD,
     ]);
     events.push(use.event);
   }
@@ -403,20 +411,22 @@ export async function freezeUsesRun(
     scale: "capture",
     letter: null,
   };
-  const [already] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${key}`);
-  if (already === undefined)
+  const already = repeated(state, ctx, key, (row) => row.focus === focus);
+  const rowsHeld = declarationsOf(state, key).length > 0;
+  if (already === null)
     state.write(ctx, (tx) => {
       runIn(
         tx,
         sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, superseded_by, uses, focus, author, made_at) VALUES (${key}, ${key}, ${canonicalJson({ whole: "export" })}, ${null}, ${JSON.stringify(grade)}, ${JSON.stringify(USES_COLUMNS)}, ${JSON.stringify(header)}, ${rows.length}, ${bytes.byteLength}, ${0}, ${"[]"}, ${null}, ${null}, ${null}, ${JSON.stringify({ events, grades })}, ${focus}, ${ctx.caller}, ${state.now()})`,
       );
+      if (rowsHeld) return;
       for (const [seq, row] of rows.entries())
         must(
           append(tx, TABLE_ROW, { data_table: key, seq, row: seq + 1, cells: JSON.stringify(row), resolved: null }),
           "a use's row",
         );
     });
-  const [made] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${key}`);
+  const made = already ?? declarationsOf(state, key).at(-1);
   if (made === undefined) throw new TypeError("analysis: a frozen table of uses was not held");
   const uses = json<{ readonly grades: readonly Grade[] }>(made.uses);
   return accept({ table: tableOf(ctx, made), grade: json<Grade>(made.grade), rowGrades: uses.grades });

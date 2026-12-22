@@ -16,6 +16,7 @@ import type {
   CellWhy,
   Column,
   ColumnRole,
+  FigureLocale,
   SourceExtent,
   Table,
   TableKey,
@@ -95,8 +96,10 @@ function columns(
   const out: Column[] = [];
   const roles = new Set<string>();
   for (const [i, one] of given.entries()) {
-    if (!isObject(one) || !keysAre(one, ["name", "type", "role", "resolves", "unit", "combinedMeasure"]))
+    if (!isObject(one) || !keysAre(one, ["name", "type", "role", "resolves", "unit", "combinedMeasure", "locale"]))
       return { refused: "schema_refused", detail: `columns[${i}]` };
+    if (one.locale !== null && !oneOf(FIGURE_LOCALES, one.locale))
+      return { refused: "vocabulary_unknown", detail: "figure_locales" };
     if (typeof one.name !== "string" || one.name.trim() !== names[i])
       return { refused: "schema_refused", detail: `columns[${i}].name` };
     if (!oneOf<FieldType>(fieldTypes, one.type)) return { refused: "vocabulary_unknown", detail: "field_types" };
@@ -119,7 +122,16 @@ function columns(
     const farEnd = role === "crosswalk_to" && (resolves === null || "space" in resolves);
     if (!farEnd && named !== (resolves !== null))
       return { refused: "schema_refused", detail: `columns[${i}].resolves` };
-    out.push({ name: names[i] as string, type: one.type, role, resolves, unit, combinedMeasure: one.combinedMeasure });
+    const locale = one.locale as FigureLocale | null;
+    out.push({
+      name: names[i] as string,
+      type: one.type,
+      role,
+      resolves,
+      unit,
+      combinedMeasure: one.combinedMeasure,
+      locale,
+    });
   }
   if (roles.has("crosswalk_from") !== roles.has("crosswalk_to"))
     return { refused: "schema_refused", detail: "crosswalk" };
@@ -164,10 +176,23 @@ export function vintageOf(value: unknown): Vintage | null | undefined {
 const localeAmbiguous = (cell: string): boolean =>
   /^[^\d]*\d{1,3}([.,])\d{3}(?![\d.,])/.test(cell.trim()) && !/\d[.,]\d{3}[.,]/.test(cell);
 
+/** The locales a column may state its figures in. */
+const FIGURE_LOCALES: readonly FigureLocale[] = ["decimal_point", "decimal_comma"];
+
+/** A figure of a column whose stated locale writes a comma before the fraction, in canonical form: the comma and the
+ *  point exchanged, so `1.234,5` is held as `1,234.5`. Any other cell, and text that is no figure, is held as written. */
+// canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+function canonicalCell(column: Column, cell: string | null): string | null {
+  if (cell === null || column.locale !== "decimal_comma" || (column.type !== "number" && column.type !== "integer"))
+    return cell;
+  if (!/^[^\d]*[\d.,]+[^\d]*$/.test(cell.trim())) return cell;
+  return cell.replace(/[.,]/g, (mark) => (mark === "." ? "," : "."));
+}
+
 /** Why a cell is undetermined as its column's type, or `null`: never coerced, and an empty cell is empty, not
- *  undetermined. */
+ *  undetermined. A figure two locales read differently is undetermined only where the column states no locale. */
 // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
-function cellWhy(type: FieldType, cell: string | null): CellWhy | null {
+function cellWhy(type: FieldType, cell: string | null, locale: FigureLocale | null): CellWhy | null {
   if (cell === null || cell.trim() === "") return null;
   const v = cell.trim();
   switch (type) {
@@ -182,7 +207,7 @@ function cellWhy(type: FieldType, cell: string | null): CellWhy | null {
         ? null
         : "type_mismatch";
     default: {
-      if (localeAmbiguous(v)) return "locale_ambiguous";
+      if (locale === null && localeAmbiguous(v)) return "locale_ambiguous";
       const figure = parseFigure(v);
       if (!figure.ok) return "type_mismatch";
       if (type === "integer" && (figure.precision === "range" || /\.\d*[1-9]/.test(figure.value)))
@@ -246,10 +271,10 @@ function build(
     const row: (string | null)[] = [];
     for (let k = 0; k < width; k++) {
       const place = `${number}:${read.firstColumn + k}`;
-      let cell = given[k] ?? null;
-      if (cell !== null && booleans.has(place)) cell = cell.toLowerCase();
       const column = cols[k] as Column;
-      const why: CellWhy | null = unreadable.has(place) ? "unreadable" : cellWhy(column.type, cell);
+      let cell = canonicalCell(column, given[k] ?? null);
+      if (cell !== null && booleans.has(place)) cell = cell.toLowerCase();
+      const why: CellWhy | null = unreadable.has(place) ? "unreadable" : cellWhy(column.type, cell, column.locale);
       if (why !== null) {
         count++;
         if (undetermined.length < UNDETERMINED_LISTED) undetermined.push({ row: number, column: column.name, why });
@@ -264,13 +289,28 @@ function build(
 
 // ---- held tables ----
 
-/** The held table of a key, when the call may see it: a captured table follows its document's sight, a frozen table of
- *  uses every event it rests on. */
+/** The held table of a key, when the call may see it: its first declaration the call may see, a captured table
+ *  following its document's sight and a frozen table of uses every event it rests on. A table is never withheld
+ *  because a capture the call may not see holds the same bytes. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export function tableRow(state: AnalysisState, ctx: CallContext, key: string): Row | null {
-  const [row] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${key}`);
-  if (row === undefined) return null;
-  return tableSeen(state, ctx, row) ? row : null;
+  return declarationsOf(state, key).find((row) => tableSeen(state, ctx, row)) ?? null;
+}
+
+/** Every declaration of a key, in the order declared. */
+export const declarationsOf = (state: AnalysisState, key: string): readonly Row[] =>
+  state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${key} ORDER BY seq`);
+
+/** The declaration of a key a new act repeats, when the call may see it and its focus: one that `same` says matches;
+ *  else `null`, and the act is held as a declaration of its own. */
+// canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+export function repeated(state: AnalysisState, ctx: CallContext, key: string, same: (row: Row) => boolean): Row | null {
+  return (
+    declarationsOf(state, key).find(
+      (row) => tableSeen(state, ctx, row) && (row.focus === null || focusSeen(ctx, row.focus) !== null) && same(row),
+    ) ?? null
+  );
 }
 
 /** Whether the call may see a held table. */
@@ -413,9 +453,23 @@ export async function declareFrom(
   const bytesBound = boundOf("table", "bytes");
   if (bytes.byteLength > bytesBound) return refuse("table_over", { size: bytes.byteLength, bound: bytesBound });
   const key = sha256(bytes);
-  const [held] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${key}`);
-  if (held !== undefined) return accept(tableOf(ctx, held));
-  const resolved = await resolveRosters(state, ctx, cols, built, vintage);
+  // The same bytes declared again from the same capture, extent, vintage and focus are the declaration held; from
+  // another capture, or one the call may not see, they are a declaration of their own, whose sight is its capture's.
+  const extentJson = canonicalJson(given.extent as unknown as JsonValue);
+  const vintageJson = vintage === null ? null : JSON.stringify(vintage);
+  const held = repeated(
+    state,
+    ctx,
+    key,
+    (row) =>
+      text(row.capture) === given.capture &&
+      text(row.extent) === extentJson &&
+      row.vintage === vintageJson &&
+      row.focus === given.focus,
+  );
+  if (held !== null) return accept(tableOf(ctx, held));
+  const rowsHeld = declarationsOf(state, key).length > 0;
+  const resolved = rowsHeld ? {} : await resolveRosters(state, ctx, cols, built, vintage);
   const now = state.now();
   state.write(ctx, (tx) => {
     if (vintage !== null) {
@@ -423,16 +477,18 @@ export async function declareFrom(
         .rows(sql`SELECT key, vintage FROM ${DATA_TABLE} WHERE vintage_key = ${vintage.key} AND superseded_by IS NULL`)
         .filter(
           (one) =>
+            text(one.key) !== key &&
             canonicalJson(json<Vintage>(one.vintage).valid as unknown as JsonValue) ===
-            canonicalJson(vintage.valid as unknown as JsonValue),
+              canonicalJson(vintage.valid as unknown as JsonValue),
         );
       for (const one of same)
         runIn(tx, sql`UPDATE ${DATA_TABLE} SET superseded_by = ${key} WHERE key = ${text(one.key)}`);
     }
     runIn(
       tx,
-      sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, superseded_by, uses, focus, author, made_at) VALUES (${key}, ${given.capture}, ${canonicalJson(given.extent as unknown as JsonValue)}, ${captured.value.document}, ${JSON.stringify(captured.value.grade)}, ${JSON.stringify(cols)}, ${JSON.stringify(names)}, ${built.rows.length}, ${bytes.byteLength}, ${built.count}, ${JSON.stringify(built.undetermined)}, ${vintage?.key ?? null}, ${vintage === null ? null : JSON.stringify(vintage)}, ${null}, ${null}, ${given.focus}, ${ctx.caller}, ${now})`,
+      sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, superseded_by, uses, focus, author, made_at) VALUES (${key}, ${given.capture}, ${extentJson}, ${captured.value.document}, ${JSON.stringify(captured.value.grade)}, ${JSON.stringify(cols)}, ${JSON.stringify(names)}, ${built.rows.length}, ${bytes.byteLength}, ${built.count}, ${JSON.stringify(built.undetermined)}, ${vintage?.key ?? null}, ${vintageJson}, ${null}, ${null}, ${given.focus}, ${ctx.caller}, ${now})`,
     );
+    if (rowsHeld) return;
     for (const [seq, row] of built.rows.entries())
       must(
         append(tx, TABLE_ROW, {
@@ -445,7 +501,7 @@ export async function declareFrom(
         "a table's row",
       );
   });
-  const [made] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${key}`);
+  const made = declarationsOf(state, key).at(-1);
   if (made === undefined) throw new TypeError("analysis: a declared table was not held");
   return accept(tableOf(ctx, made));
 }
@@ -528,9 +584,11 @@ export async function tableValidOnRun(
 
 /** Which held version of a dataset the call may see is valid on a day. */
 export function validOn(state: AnalysisState, ctx: CallContext, key: string, at: string): ValidOn {
+  const seen = new Set<string>();
   const held = state
-    .rows(sql`SELECT * FROM ${DATA_TABLE} WHERE vintage_key = ${key} ORDER BY key`)
-    .filter((row) => tableSeen(state, ctx, row));
+    .rows(sql`SELECT * FROM ${DATA_TABLE} WHERE vintage_key = ${key} ORDER BY key, seq`)
+    .filter((row) => tableSeen(state, ctx, row))
+    .filter((row) => !seen.has(text(row.key)) && seen.add(text(row.key)) !== undefined);
   const read = held.map((row) => text(row.key) as TableKey);
   const day = { value: at, precision: "day" as const, zone: state.zone() };
   const answers = held.map((row) => validAt(json<Vintage>(row.vintage).valid as unknown as Validity, day));

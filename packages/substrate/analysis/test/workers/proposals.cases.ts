@@ -15,8 +15,10 @@ import {
 import {
   act,
   capture,
+  captured,
   column,
   looked,
+  page,
   refusedWith,
   requestId,
   spreadsheet,
@@ -77,6 +79,7 @@ export const Cases = casesObject({
   // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
   // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
   // canon:mm1ddk — The assistant produces no figure from its own knowledge
+  // canon:pzpn62 — A number a model states in conversation is labeled derived and is not stored
   "taking a proposal up performs its act as the member's own: a calculation, a table, or a note against lint": async (
     s,
   ) => {
@@ -108,6 +111,32 @@ export const Cases = casesObject({
       ),
       "assistant_fenced",
     );
+    // A figure the model wrote is never proposed as an input; a member's own edit may cite one they read.
+    const figured = {
+      recipe: {
+        ...recipe.recipe,
+        kind: "total",
+        inputs: [
+          { name: "n", ref: { figure: { value: "999999", sign: "+", precision: "exact" }, cites: page(captured(w)) } },
+        ],
+        recipe: {
+          method: "bio-calc/1",
+          inputs: [{ name: "n", kind: "figure" }],
+          steps: [{ as: "t", op: "difference", a: "n", b: "n" }],
+          output: "t",
+        },
+      },
+    };
+    refusedWith(
+      await act(w, proposeToAnalysis, { request: requestId(9), proposal: figured }, w.ctx.assistant),
+      "arguments_malformed",
+    );
+    await looked(w, proposeToAnalysis, { request: requestId(9), proposal: recipe }, w.ctx.assistant);
+    const own = await wrote(w, acceptAnalysisProposal, {
+      request: requestId(9),
+      taken: { uptake: "edited", content: figured },
+    });
+    assert.equal((await looked(w, readCalculation, { calculation: own.made as string })).inputs[0]?.name, "n");
     const made = (await wrote(w, acceptAnalysisProposal, { request: requestId(1), taken: { uptake: "as_proposed" } }))
       .made;
     const calc = await looked(w, readCalculation, { calculation: made as string });

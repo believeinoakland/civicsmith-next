@@ -8,6 +8,7 @@ import {
   acceptCalculation,
   addWorkbook,
   bindWorkbookInput,
+  calculationsOf,
   type EngineCell,
   exportCalculation,
   noteLint,
@@ -17,6 +18,7 @@ import {
   recordMethodNote,
   recordSecondCheck,
   type SheetEngine,
+  staleSince,
   unbindWorkbookInput,
 } from "../../contract.ts";
 import {
@@ -24,6 +26,8 @@ import {
   capture,
   captured,
   column,
+  fireOnce,
+  later,
   looked,
   PROJECT_A,
   page,
@@ -157,7 +161,6 @@ export const Cases = casesObject({
       [
         [bound.id, "derivation_cap"],
         [figured.id, "derivation_cap"],
-        ["unbound", "testimony"],
         ["formulas", "engine_unmeasured"],
       ],
     );
@@ -247,6 +250,7 @@ export const Cases = casesObject({
       ["agrees", { agree: 2, differ: 0, cannotCompute: 0, volatile: 1, staleCache: 0 }],
     );
     assert.equal(one.engine?.name, "test-engine");
+    assert.deepEqual(one.volatile, [{ sheet: "Model", cell: "B4" }]);
     const partial = await world(s, { sheets: worker({ B1: "300", B2: null }) });
     const two = await wrote(partial, recomputeWorkbook, { calculation: await added(partial) });
     assert.deepEqual(
@@ -324,6 +328,93 @@ export const Cases = casesObject({
     });
     refusedWith(await act(w, readWorkbook, { calculation: open }, w.ctx.bo), "workbook_unknown");
     refusedWith(await act(w, readCalculation, { calculation: open }, w.ctx.bo), "calculation_unknown");
-    assert.equal((await looked(w, readWorkbook, { calculation: open })).bindings.length, 1);
+    const [binding] = (await looked(w, readWorkbook, { calculation: open })).bindings;
+    assert.notEqual(binding, undefined);
+    // A withdrawn binding is still answered by a read, so its hidden source still withholds the workbook.
+    await wrote(w, unbindWorkbookInput, { calculation: open, binding: binding?.id, reason: "wrong source" });
+    refusedWith(await act(w, readWorkbook, { calculation: open }, w.ctx.bo), "workbook_unknown");
+    refusedWith(await act(w, readCalculation, { calculation: open }, w.ctx.bo), "calculation_unknown");
+  },
+
+  // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
+  // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
+  "a workbook is found by a bound table, marked stale when the table is superseded, and stands as its recompute found":
+    async (s) => {
+      const w = await world(s, { sheets: worker({ B1: "300", B2: "105", B4: "1" }) });
+      const id = await added(w);
+      const v = {
+        key: "fees",
+        valid: { valid: { from: "2025-01-01", to: "2025-12-31", precision: "day", zone: "America/Halifax" } },
+      };
+      const cols = [column("line"), column("amount", "number")];
+      const t = value(await table(w, "line,amount\r\nfees,100\r\nfines,200\r\n", cols, { vintage: v })).written;
+      await wrote(w, bindWorkbookInput, {
+        calculation: id,
+        sheet: "Model",
+        range: "A1:A2",
+        source: { table: t.key, range: "B2:B3" },
+      });
+      const found = await looked(w, calculationsOf, { focus: null, input: t.key, after: null, limit: 10 });
+      assert.deepEqual(
+        found.items.map((one) => one.id),
+        [id],
+      );
+      await wrote(w, recomputeWorkbook, { calculation: id });
+      assert.equal((await looked(w, readCalculation, { calculation: id })).status, "agrees");
+      await table(w, "line,amount\r\nfees,110\r\nfines,200\r\n", cols, { vintage: v });
+      later(w, 61);
+      await fireOnce(w);
+      assert.equal((await looked(w, readCalculation, { calculation: id })).status, "stale");
+      const feed = value(staleSince(w.analysis, w.ctx.ann, null, 10)).items;
+      assert.deepEqual(
+        feed.map((one) => one.calculation),
+        [id],
+      );
+    },
+
+  // canon:w8nq59 — A binding ties a rectangle of input cells to a source, and a range holding formulas cannot be bound
+  // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
+  // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+  "a label no formula reads is no input, and totals that do not cross-foot are linted": async (s) => {
+    const w = await world(s);
+    const labeled = await added(
+      w,
+      spreadsheet([{ name: "Model", rows: [[{ text: "Total" }, { formula: "1+1", cached: { number: "2" } }]] }]),
+    );
+    assert.deepEqual(
+      (await looked(w, readWorkbook, { calculation: labeled })).grade.inputs.map((one) => one.name),
+      ["formulas"],
+    );
+    const total = (formula: string, cached: string) => ({ formula, cached: { number: cached } });
+    const footed = (grand: string) =>
+      spreadsheet([
+        {
+          name: "Model",
+          rows: [
+            [{ number: "1" }, { number: "2" }, total("SUM(A1:B1)", "3")],
+            [{ number: "3" }, { number: "4" }, total("SUM(A2:B2)", "7")],
+            [total("SUM(A1:A2)", "4"), total("SUM(B1:B2)", "6"), total("SUM(C1:C2)", grand)],
+          ],
+        },
+      ]);
+    const lint = async (bytes: Uint8Array) =>
+      (await looked(w, readWorkbook, { calculation: await added(w, bytes) })).lint
+        .filter((one) => one.kind === "totals_not_cross_footed")
+        .map((one) => one.cell);
+    assert.deepEqual(await lint(footed("10")), []);
+    assert.deepEqual(await lint(footed("11")), ["C3"]);
+  },
+
+  // canon:h1yv81 — A table over its size bound is refused, naming its size and the bound
+  "a workbook over its bound of cells is refused": async (s) => {
+    const w = await world(s);
+    const rows = Array.from({ length: 250_001 }, () => [{ number: "1" }]);
+    const refused = await act(w, addWorkbook, {
+      capture: capture(w, spreadsheet([{ name: "Big", rows }])),
+      question: "q",
+      period: YEAR,
+      focus: null,
+    });
+    refusedWith(refused, "workbook_over");
   },
 });

@@ -18,6 +18,8 @@ export const Cases = casesObject({
   // canon:m659tj — A pattern's result is labeled the machine's, in the hypothesis layer, shown as "Noticed"; a pattern runs in every project unless a member taking part switches it off
   // canon:0wghqb — A pattern's result attaches to a pattern or a transaction, never stored on a person or an organization
   // canon:qeqmja — When a pattern's gathering stops at its bound, its denominator says it is a sample
+  // canon:8amwgg — Arithmetic on a figure is exact decimal arithmetic, never floating point
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
   "a pattern's results are answered once its gate is recorded at 20% or less, and not where a project switched it off":
     async (s) => {
       const w = await world(s);
@@ -37,6 +39,8 @@ export const Cases = casesObject({
           w.ctx.ada,
         );
       assert.deepEqual(await gate("0.3"), { pattern: "waiver_share", version: 1, open: false });
+      // The rate is compared as an exact decimal: one a float would round to 20% is above it.
+      assert.deepEqual(await gate("0.20000000000000001"), { pattern: "waiver_share", version: 1, open: false });
       assert.deepEqual((await looked(w, patternResults, ask)).items, []);
       assert.deepEqual(await gate("0.1"), { pattern: "waiver_share", version: 1, open: true });
       const [result] = (await looked(w, patternResults, ask)).items;
@@ -65,6 +69,11 @@ export const Cases = casesObject({
       });
       assert.deepEqual((await looked(w, patternResults, ask)).items, []);
       assert.equal((await looked(w, patternResults, { ...ask, project: "PRJ-2026-0002" })).items.length, 1);
+      // To a caller who has not joined the project, its id answers as one that names nothing: no switch of it is told.
+      assert.deepEqual(
+        await looked(w, patternResults, ask, w.ctx.bo),
+        await looked(w, patternResults, { ...ask, project: "PRJ-2026-0002" }, w.ctx.bo),
+      );
       await fireOnce(w);
       assert.equal((await looked(w, patterns, {}))[0]?.gate?.falseAlarmRate, "0.1");
     },

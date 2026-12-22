@@ -15,12 +15,12 @@ import {
   writeFactsFromTable,
 } from "@civicsmith/substrate-money";
 import type { BindingKey, Column, ColumnRole, IngestKey, MoneyBinding, MoneyIngest, TableKey } from "../contract.ts";
-import { rowsOf, tableRow, tableSeen } from "./datasets.ts";
+import { rowsOf, tableRow } from "./datasets.ts";
 import { parseAdoptBinding, parseReadIngest, parseWriteMoney } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { isObject, json, memberText, seqAfter, text, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
-import { DATA_TABLE, INGEST, INGEST_OUTCOME, MONEY_BINDING } from "./tables.ts";
+import { DATA_TABLE, INGEST, INGEST_OUTCOME, MONEY_BINDING, TABLE_ROW } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -232,6 +232,7 @@ function boundRow(
   roles: Roles,
   cols: readonly Column[],
   row: { readonly row: number; readonly cells: readonly (string | null)[] },
+  walks: Walks,
 ): BoundRow {
   const fields: Record<string, string> = {};
   const name: Record<string, string> = { payer_fund: "payerFund", payee_fund: "payeeFund" };
@@ -245,7 +246,7 @@ function boundRow(
     const column = cols[index];
     const cell = row.cells[index];
     if (column === undefined || cell === null || cell === undefined || cell.trim() === "") continue;
-    const through = crossed(state, column, cell);
+    const through = crossed(state, column, cell, walks);
     if (through === null) continue;
     fields[field] = through.value;
     if (through.space !== null) fields[`${field}Space`] = through.space;
@@ -256,24 +257,47 @@ function boundRow(
 /** A party's value and the space it resolves in: through the column's space, or through its captured crosswalk to the
  *  partner its other end lists and that end's space; `null` where the crosswalk lists none. */
 // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+/** The crosswalks a page has read, each once: its pairs by the value at its near end, and its far end's space. */
+type Walks = Map<string, { readonly pairs: ReadonlyMap<string, string>; readonly space: string | null } | null>;
+
+/** A crosswalk read once for a page: the first partner its far end lists for each value at its near end. */
+function walkOf(state: AnalysisState, key: string, walks: Walks) {
+  if (walks.has(key)) return walks.get(key) ?? null;
+  const [walk] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${key} LIMIT 1`);
+  let read: { readonly pairs: ReadonlyMap<string, string>; readonly space: string | null } | null = null;
+  if (walk !== undefined) {
+    const cols = json<readonly Column[]>(walk.columns);
+    const from = cols.findIndex((one) => one.role === "crosswalk_from");
+    const end = cols[cols.findIndex((one) => one.role === "crosswalk_to")];
+    const to = end === undefined ? -1 : cols.indexOf(end);
+    const pairs = new Map<string, string>();
+    for (const row of rowsOf(state, key)) {
+      const near = row.cells[from]?.trim();
+      const far = row.cells[to];
+      if (near !== undefined && far !== null && far !== undefined && !pairs.has(near)) pairs.set(near, far);
+    }
+    read =
+      end === undefined
+        ? null
+        : { pairs, space: end.resolves !== null && "space" in end.resolves ? end.resolves.space : null };
+  }
+  walks.set(key, read);
+  return read;
+}
+
 function crossed(
   state: AnalysisState,
   column: Column,
   value: string,
+  walks: Walks,
 ): { readonly value: string; readonly space: string | null } | null {
   const resolves = column.resolves;
   if (resolves === null) return { value, space: null };
   if ("space" in resolves) return { value, space: resolves.space };
-  const [walk] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${resolves.crosswalk}`);
-  if (walk === undefined) return null;
-  const cols = json<readonly Column[]>(walk.columns);
-  const from = cols.findIndex((one) => one.role === "crosswalk_from");
-  const to = cols.findIndex((one) => one.role === "crosswalk_to");
-  const partner = rowsOf(state, resolves.crosswalk).find((row) => row.cells[from]?.trim() === value.trim());
-  const end = cols[to];
-  const found = partner?.cells[to];
-  if (found === null || found === undefined || end === undefined) return null;
-  return { value: found, space: end.resolves !== null && "space" in end.resolves ? end.resolves.space : null };
+  const walk = walkOf(state, resolves.crosswalk, walks);
+  const found = walk?.pairs.get(value.trim());
+  if (walk === null || found === undefined) return null;
+  return { value: found, space: walk.space };
 }
 
 /** The consumer that writes the rows of members' requested ingests through money's act, a page of rows a call, a few
@@ -313,17 +337,28 @@ async function ingestPage(state: AnalysisState, ctx: CallContext, ingest: Row): 
   const total = Number(ingest.total);
   if (binding === undefined) throw new TypeError("analysis: an ingest names no held binding");
   const table = text(binding.data_table);
-  const [held] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${table}`);
+  const [held] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${table} LIMIT 1`);
   const cols = json<readonly Column[]>(held?.columns ?? "[]");
-  const all = rowsOf(state, table);
-  const asked = ingest.rows === null ? all.map((row) => row.row) : json<readonly number[]>(ingest.rows);
-  const page = asked.slice(next, next + ROWS_PER_CALL);
-  const byNumber = new Map(all.map((row) => [row.row, row]));
+  // Only the page's own rows are read: every row in order by position, or the rows asked by their numbers.
+  const read = (one: Row) => ({ row: Number(one.row), cells: json<readonly (string | null)[]>(one.cells) });
+  const pageRows =
+    ingest.rows === null
+      ? state
+          .rows(
+            sql`SELECT row, cells FROM ${TABLE_ROW} WHERE data_table = ${table} AND seq >= ${next} ORDER BY seq LIMIT ${ROWS_PER_CALL}`,
+          )
+          .map(read)
+      : json<readonly number[]>(ingest.rows)
+          .slice(next, next + ROWS_PER_CALL)
+          .flatMap((number) =>
+            state
+              .rows(sql`SELECT row, cells FROM ${TABLE_ROW} WHERE data_table = ${table} AND row = ${number} LIMIT 1`)
+              .map(read),
+          );
+  const page = ingest.rows === null ? pageRows : json<readonly number[]>(ingest.rows).slice(next, next + ROWS_PER_CALL);
   const roles = json<Roles>(binding.roles);
-  const rows = page.flatMap((number) => {
-    const row = byNumber.get(number);
-    return row === undefined ? [] : [boundRow(state, roles, cols, row)];
-  });
+  const walks: Walks = new Map();
+  const rows = pageRows.map((row) => boundRow(state, roles, cols, row, walks));
   const written = await call(state.ops, ctx, writeFactsFromTable, { table, binding: text(binding.key), rows });
   const outcomes: readonly RowWritten[] = written.ok
     ? (written.value.written as readonly RowWritten[])
@@ -352,8 +387,7 @@ export function bindingResolver(state: AnalysisState): BindingResolver {
       .serve()
       .rows(sql`SELECT * FROM ${MONEY_BINDING} WHERE key = ${binding} AND data_table = ${table}`);
     if (row === undefined) return accept(null);
-    const [held] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${table}`);
-    if (held === undefined || !tableSeen(state, ctx, held)) return accept(null);
+    if (tableRow(state, ctx, table) === null) return accept(null);
     return accept({
       binding: text(row.key) as BindingKey,
       table: text(row.data_table) as TableKey,

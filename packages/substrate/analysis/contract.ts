@@ -110,9 +110,11 @@ import { startAnalysis as startAnalysisImpl } from "./src/start.ts";
 
 // ---- ids ----
 
-/** A calculation's id kind: prefix `CALC`, sequential, the old record's form, so every id already written stays valid.
- *  A workbook is a calculation and takes this kind; there is no second workbook identity. The id orders nothing. */
+/** A calculation's id kind: prefix `CALC`, opaque, so an id tells its reader nothing of how many calculations were
+ *  made before it, withheld ones included; the old record's sequential form is still read as valid, never written. A
+ *  workbook is a calculation and takes this kind; there is no second workbook identity. The id orders nothing. */
 // canon:jqkcph — A calculation is one record object, with recipes and workbooks as its two engines
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const CALCULATION_ID: IdKind<"CALC"> = CALCULATION_IDImpl;
 
 /** A calculation's id. */
@@ -286,7 +288,8 @@ export const bindingResolver: (analysis: Analysis) => BindingResolver = bindingR
 /** Takes the handle, and answers the source `substrate/organisations`' `registerRosterSource` is filled with, under
  *  the name `analysis`: for an organisation, its units and a date, each table with roster roles whose vintage is valid
  *  on the date and that the call may see, with its rows for those units as written and the person a member matched
- *  each to; a table whose vintage is undetermined on the date is not read, and says why. No row is copied into lines. */
+ *  each to; a table whose vintage is undetermined on the date is not read (organisations' answer has no place yet to
+ *  say why). No row is copied into lines. */
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export const rosterSource: (analysis: Analysis) => RosterSource = rosterSourceImpl;
@@ -362,9 +365,16 @@ export const COLUMN_ROLES: readonly ColumnRole[] = COLUMN_ROLESImpl;
 // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
 export type Resolves = { readonly space: string } | { readonly crosswalk: TableKey };
 
+/** How the figures of a column are written, as its declaring member states it: a point before the decimal fraction
+ *  and commas grouping thousands (`1,234.5`), or a comma before the fraction and points grouping (`1.234,5`). A figure
+ *  of a column stated in the second is held in canonical form with the two marks exchanged. */
+// canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+export type FigureLocale = "decimal_point" | "decimal_comma";
+
 /** A column as declared: its name, its type, its role (`null` for none), how its values resolve (`null` unless its role
- *  names an entity), its unit or currency where it holds figures (`null` otherwise), and whether a value composed in it
- *  is a combined measure. */
+ *  names an entity), its unit or currency where it holds figures (`null` otherwise), whether a value composed in it
+ *  is a combined measure, and the locale its figures are written in (`null` for none stated, so a figure two locales
+ *  read differently is undetermined). */
 export type Column = {
   readonly name: string;
   readonly type: FieldType;
@@ -372,6 +382,7 @@ export type Column = {
   readonly resolves: Resolves | null;
   readonly unit: string | null;
   readonly combinedMeasure: boolean;
+  readonly locale: FigureLocale | null;
 };
 
 /** The period for which this version of a dataset is the valid one: the vintage's key (shared by the versions of one
@@ -601,8 +612,8 @@ export type InputRef =
   | { readonly set: SetKey }
   | { readonly draw: DrawKey };
 
-/** One input as computed over: its name in the recipe, what it refers to, and the fingerprint of the bytes it was
- *  computed over. */
+/** One input as computed over: its name in the recipe (never `threshold`, the name a recipe reads the threshold's
+ *  figure under), what it refers to, and the fingerprint of the bytes it was computed over. */
 // canon:h3d8hy — Each input states the fingerprint of the bytes it was computed over
 export type Input = { readonly name: string; readonly ref: InputRef; readonly fingerprint: Sha256Hex };
 
@@ -677,7 +688,7 @@ export type TargetReading = {
         readonly comparison: "at_or_above" | "below" | "undetermined";
         readonly why: BindingUndetermined;
       };
-  readonly definition: "differs" | "same_words" | "no_definition_stated";
+  readonly definition: "differs" | "no_definition_stated";
 };
 
 /** Why an input has its grade, a closed list the interface words: its capture's grade; capped by how it was derived;
@@ -889,11 +900,13 @@ export const calculationsOf: Op<
   "look"
 > = calculationsOfImpl;
 
-/** The calculation is a workbook, or too large to export; the detail says which and names the bound. */
+/** The calculation is a workbook, too large to export, or stale (an input no longer reads as it was computed over,
+ *  so the file could not recompute to the stored results); the detail says which and names the bound. */
 export type ExportRefused = "export_refused";
 
 /** Takes a recipe calculation, and answers it as a spreadsheet file (base64) that opens in any spreadsheet program and
- *  recomputes to the stored results, written through `found/formats`. */
+ *  recomputes to the stored results, written through `found/formats`: its inputs on sheets of their own, and each step
+ *  as the formula that recomputes it where a formula states the step, else its stored value. */
 // canon:4994gh — A recipe calculation can be exported as a spreadsheet that opens anywhere and recomputes to the stored results
 export const exportCalculation: Op<
   { readonly calculation: string },
@@ -923,8 +936,7 @@ export type Staled = { readonly calculation: CalculationId; readonly input: stri
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers
  *  each staling of a calculation the call may see whole recorded after it, once, with the position to read after. A
- *  position this package did not make is refused `position_malformed`, a limit out of range `arguments_malformed`.
- *  Read by the slices that re-evaluate what cites a calculation; stored results do not change. */
+ *  position must be one this package made, and the limit within its range. Read by the slices that re-evaluate what cites a calculation; stored results do not change. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export const staleSince: (
   analysis: Analysis,
@@ -1125,9 +1137,11 @@ export type FrozenUses = { readonly table: Table; readonly grade: Grade; readonl
 
 /** Takes an office (or `null` for every one), the inclusive local days (each `null` for open) and a project as focus
  *  (or `null`), and freezes the held uses of powers the caller may see into a table, read through
- *  `substrate/obligations`' `heldUses`, as the caller's act; a machine never freezes one. */
+ *  `substrate/obligations`' `heldUses`, as the caller's act; a machine never freezes one. More uses than one table
+ *  takes (5,000) are refused, never frozen short. */
 // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
 // canon:jxc94a — Policy against what an office does holds the provision at its version beside the measured rate, never storing practice as a norm
+// canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
 export const freezeUses: Op<
   {
     readonly office: string | null;
@@ -1136,7 +1150,7 @@ export const freezeUses: Op<
     readonly focus: string | null;
   },
   FrozenUses,
-  ArgumentsMalformed | NotAMember | EntityUnknown | DateMalformed | FocusRefused,
+  ArgumentsMalformed | NotAMember | EntityUnknown | DateMalformed | FocusRefused | TableOver,
   "authored"
 > = freezeUsesImpl;
 
@@ -1276,7 +1290,7 @@ export type NotRecomputedWhy = "no_worker" | "worker_refused" | "over_bound";
 
 /** One recompute of a workbook: its outcome; its counts (formula cells that agree, differ, cannot be computed, are
  *  volatile and so listed and never compared, and stale caches, an error cached where the engine gives a value); the
- *  cells it could not compute, each with the engine's code; why, when not recomputed here, with the worker's code
+ *  cells it could not compute, each with the engine's code; the volatile cells; why, when not recomputed here, with the worker's code
  *  when it refused; the engine and its measured
  *  agreement (`null` when no engine ran); who asked and when. Every statement of it carries the disclosure the
  *  interface words from these fields. */
@@ -1295,6 +1309,7 @@ export type Recompute = {
     readonly staleCache: number;
   };
   readonly cannotCompute: readonly { readonly sheet: string; readonly cell: string; readonly cause: ForeignCode }[];
+  readonly volatile: readonly { readonly sheet: string; readonly cell: string }[];
   readonly why: { readonly why: NotRecomputedWhy; readonly code: ForeignCode | null } | null;
   readonly engine: EngineIdentity | null;
   readonly by: Actor;

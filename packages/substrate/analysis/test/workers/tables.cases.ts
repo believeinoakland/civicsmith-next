@@ -59,11 +59,21 @@ export const Cases = casesObject({
   "the same table read from another delimiter has one fingerprint, and declaring it again answers the table held":
     async (s) => {
       const w = await world(s);
-      const first = value(await table(w, CSV, COLUMNS)).written;
+      const address = capture(w, CSV);
+      const given = {
+        capture: address,
+        extent: { whole: "file" },
+        columns: COLUMNS,
+        header: ["name", "amount", "paid"],
+        vintage: null,
+        focus: null,
+      };
+      const first = await wrote(w, declareTable, given);
       const semicolons = "name;amount;paid\nAcme;1,200.50;2025-01-03\nBolt;;2025-02-30\nCove;1.234;2025-03-01\n";
       const second = value(await table(w, semicolons, COLUMNS)).written;
       assert.equal(second.key, first.key);
-      assert.equal(second.capture, first.capture);
+      assert.notEqual(second.capture, first.capture);
+      assert.deepEqual(await wrote(w, declareTable, given), first);
       const typed = value(await table(w, CSV, [column("name"), column("amount"), column("paid")])).written;
       assert.notEqual(typed.key, first.key);
     },
@@ -227,6 +237,70 @@ export const Cases = casesObject({
     const second = value(await table(w, CSV.replace("Acme", "Acne"), COLUMNS, { vintage: v })).written;
     const read = await looked(w, readTable, { table: first.key, after: null, limit: 1 });
     assert.equal(read.table.supersededBy, second.key);
+  },
+
+  // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+  "the same bytes declared from a public capture are seen through it, and a hidden capture of them is never told":
+    async (s) => {
+      const w = await world(s);
+      const given = (address: string, over: Record<string, unknown> = {}) => ({
+        capture: address,
+        extent: { whole: "file" },
+        columns: COLUMNS,
+        header: ["name", "amount", "paid"],
+        vintage: null,
+        focus: null,
+        ...over,
+      });
+      const hidden = capture(w, CSV, true);
+      const ann = await wrote(w, declareTable, given(hidden, { focus: PROJECT_A }));
+      const open = capture(w, CSV);
+      const v = vintage("ledger", "2025-01-01", "2025-12-31");
+      const bo = await wrote(w, declareTable, given(open, { vintage: v }), w.ctx.bo);
+      assert.equal(bo.key, ann.key);
+      assert.deepEqual([bo.capture, bo.by, bo.focus, bo.vintage], [open, "bo", null, v]);
+      const read = await looked(w, readTable, { table: ann.key, after: null, limit: 10 }, w.ctx.bo);
+      assert.deepEqual([read.table.capture, read.table.by, read.rows.items.length], [open, "bo", 3]);
+      assert.deepEqual(await looked(w, tableValidOn, { vintage: "ledger", at: "2025-06-01" }, w.ctx.bo), {
+        table: ann.key,
+      });
+      const own = await looked(w, readTable, { table: ann.key, after: null, limit: 10 });
+      assert.deepEqual([own.table.capture, own.table.focus, own.rows.items], [hidden, PROJECT_A, read.rows.items]);
+    },
+
+  // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
+  "a column's stated locale reads its figures, a decimal comma held in canonical form": async (s) => {
+    const w = await world(s);
+    const csv = 'name,amount\r\nAcme,"1.234,5"\r\nBolt,"2,5"\r\nCove,1.234\r\n';
+    const declared = async (locale: string | null) =>
+      table(w, csv, [column("name"), column("amount", "number", { locale })]);
+    const none = value(await declared(null)).written;
+    assert.deepEqual(
+      none.undetermined.listed.map((one) => [one.row, one.why]),
+      [
+        [2, "type_mismatch"],
+        [3, "type_mismatch"],
+        [4, "locale_ambiguous"],
+      ],
+    );
+    const comma = value(await declared("decimal_comma")).written;
+    assert.equal(comma.undetermined.count, 0);
+    const read = await looked(w, readTable, { table: comma.key, after: null, limit: 10 });
+    assert.deepEqual(
+      read.rows.items.map((one) => one.cells[1]),
+      ["1,234.5", "2.5", "1,234"],
+    );
+    const point = value(await declared("decimal_point")).written;
+    assert.deepEqual(
+      point.undetermined.listed.map((one) => [one.row, one.why]),
+      [
+        [2, "type_mismatch"],
+        [3, "type_mismatch"],
+      ],
+    );
+    refusedWith(await declared("decimal_dot"), "vocabulary_unknown");
   },
 
   "the hypothesis test fills once, before analysis serves its first call": async (s) => {

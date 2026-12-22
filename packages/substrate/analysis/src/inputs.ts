@@ -2,6 +2,7 @@
 // a table, a cited figure, another calculation's figure, a frozen set's ids, a draw's items), each with the fingerprint
 // of the bytes it was computed over and its grade; and whether the call may see every input a calculation names.
 import { type Figure, figureReading, type TableField, type TableInput } from "@civicsmith/found-calc";
+import type { DateTime } from "@civicsmith/found-civil-time";
 import { type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -28,13 +29,19 @@ import { CALCULATION, DRAW, FROZEN_SET, VISIT, WORKBOOK, WORKBOOK_BINDING } from
 /** An input as given: its name in the recipe and what it refers to. */
 export type InputGiven = { readonly name: string; readonly ref: InputRef };
 
-/** The inputs from outside, or `null`: each a distinct name a recipe can bind and one reference of its forms. */
+/** The name a recipe binds the threshold's figure under, which no input may take. */
+export const THRESHOLD_NAME = "threshold";
+
+/** The inputs from outside, or `null`: each a distinct name a recipe can bind, not the threshold's, and one reference
+ *  of its forms. */
+// canon:ryy53v — Only the evaluator computes, and no stored number comes from a caller or a model
 export function inputsOf(given: readonly unknown[]): readonly InputGiven[] | null {
   const out: InputGiven[] = [];
   const names = new Set<string>();
   for (const one of given) {
     if (!isObject(one) || !keysAre(one, ["name", "ref"]) || typeof one.name !== "string") return null;
-    if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(one.name) || names.has(one.name)) return null;
+    if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(one.name) || names.has(one.name) || one.name === THRESHOLD_NAME)
+      return null;
     const ref = refOf(one.ref);
     if (ref === null) return null;
     names.add(one.name);
@@ -82,6 +89,8 @@ export type Bound = {
   readonly withdrawn: number;
   readonly transfers: boolean;
   readonly refs: readonly string[];
+  /** For money facts, each standing fact's accounting period in row order, `null` where it is undetermined. */
+  readonly periods?: readonly (AsJson<DateTime> | null)[];
 };
 
 const fingerprintOf = (value: JsonValue): Sha256Hex => sha256(canonicalJson(value));
@@ -225,13 +234,15 @@ function moneyInput(state: AnalysisState, ctx: CallContext, ids: readonly MoneyF
     else facts.push(read.value);
   }
   const side = (party: MoneyFact["payer"], what: "entity" | "fund") => (party.stated ? (party[what] ?? "") : "");
-  const period = (fact: MoneyFact) => fact.period.period?.value ?? fact.period.fiscal?.label ?? "";
+  // A period undetermined (item 296) is empty, never placed by its label.
+  const period = (fact: MoneyFact) => fact.period.period?.value ?? "";
   const rows = facts.map((fact) => ({
     fact: fact.id,
     amount: fact.figure as unknown as JsonValue,
     kind: fact.kind,
     phase: fact.phase,
-    stage: fact.stage ?? "",
+    // A fact before the actual phase has no stage: its phase stands on that axis, so a total over it is not blank.
+    stage: fact.stage ?? fact.phase,
     basis: fact.basis,
     period: period(fact),
     payer: side(fact.payer, "entity"),
@@ -266,6 +277,7 @@ function moneyInput(state: AnalysisState, ctx: CallContext, ids: readonly MoneyF
         fact.payee.fund !== null,
     ),
     refs: [...ids],
+    periods: facts.map((fact) => fact.period.period),
   };
 }
 
@@ -273,7 +285,7 @@ function moneyInput(state: AnalysisState, ctx: CallContext, ids: readonly MoneyF
 
 /** A frozen set held, when the call may see every id it holds. */
 export function setRow(state: AnalysisState, ctx: CallContext, key: string): Row | null {
-  const [row] = state.rows(sql`SELECT * FROM ${FROZEN_SET} WHERE key = ${key}`);
+  const [row] = state.rows(sql`SELECT * FROM ${FROZEN_SET} WHERE key = ${key} ORDER BY seq LIMIT 1`);
   if (row === undefined) return null;
   return json<readonly string[]>(row.ids).every((id) => state.sees(ctx, id)) ? row : null;
 }
@@ -323,7 +335,7 @@ export function standingsOf(state: AnalysisState, draw: string, sample: readonly
 // ---- calculations ----
 
 /** A calculation held, when the call may see every input it names, its threshold's passage or norm, and, for a
- *  workbook, its capture and every standing binding's source; one it may not see is answered as absent. */
+ *  workbook, its capture and every binding's source; one it may not see is answered as absent. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
 export function calculationRow(
@@ -358,18 +370,17 @@ export function thresholdSeen(state: AnalysisState, ctx: CallContext, threshold:
   return normOf(state.norms, ctx, threshold.norm).ok;
 }
 
-/** Whether the call may see a workbook's capture and every standing binding's source. */
+/** Whether the call may see a workbook's capture and every binding's source, a withdrawn one included, since a read
+ *  answers every binding. */
 export function workbookSeen(state: AnalysisState, ctx: CallContext, calculation: string): boolean {
   const [held] = state.rows(sql`SELECT document FROM ${WORKBOOK} WHERE calculation = ${calculation}`);
   if (held === undefined || !state.sees(ctx, text(held.document))) return false;
-  return state
-    .rows(sql`SELECT source FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation} AND withdrawn IS NULL`)
-    .every((binding) => {
-      const source = json<{ readonly table?: string; readonly cites?: CitedPassage }>(binding.source);
-      return source.table !== undefined
-        ? tableRow(state, ctx, source.table) !== null
-        : source.cites !== undefined && state.sees(ctx, source.cites.document);
-    });
+  return state.rows(sql`SELECT source FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation}`).every((binding) => {
+    const source = json<{ readonly table?: string; readonly cites?: CitedPassage }>(binding.source);
+    return source.table !== undefined
+      ? tableRow(state, ctx, source.table) !== null
+      : source.cites !== undefined && state.sees(ctx, source.cites.document);
+  });
 }
 
 /** The weakest of the grades given; with none, undetermined. */

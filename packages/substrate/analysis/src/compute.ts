@@ -19,9 +19,17 @@ import {
   type Undetermined,
 } from "@civicsmith/found-calc";
 import { bounds, type DateTime, localDay } from "@civicsmith/found-civil-time";
-import { canonicalJson, type JsonValue, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
+import {
+  canonicalJson,
+  type Id,
+  type JsonValue,
+  type Sha256Hex,
+  sha256,
+  startSha256,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
+import { readPassage } from "@civicsmith/kernel-record";
+import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
 import { binds, inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
 import { policyDetail } from "@civicsmith/substrate-policies";
 import type {
@@ -35,7 +43,7 @@ import type {
   Value,
 } from "../contract.ts";
 import { BUILT_IN_KINDS, CALCULATION_KINDS, oneOf, USES_KINDS } from "./declare.ts";
-import { type Bound, bindInput, figureOf, type InputGiven, inputsOf, weakest } from "./inputs.ts";
+import { type Bound, bindInput, figureOf, type InputGiven, inputsOf, THRESHOLD_NAME, weakest } from "./inputs.ts";
 import { asJson, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 
@@ -273,10 +281,26 @@ function defaultRecipe(
   return null;
 }
 
-/** Budget against actuals over two money inputs named adopted and actual, each of one phase and one basis: their two
- *  totals for the calculation's period and how the actual stands to the adopted. */
+/** Whether a period lies within the calculation's: its instants inside the calculation's, both ends known. */
+function inside(period: AsJson<DateTime>, within: AsJson<DateTime>): boolean {
+  const a = bounds(period as unknown as DateTime);
+  const b = bounds(within as unknown as DateTime);
+  if ("refused" in a || "refused" in b) return false;
+  if (a.earliest === null || a.latest === null || b.earliest === null || b.latest === null) return false;
+  return Date.parse(a.earliest) >= Date.parse(b.earliest) && Date.parse(a.latest) <= Date.parse(b.latest);
+}
+
+/** Budget against actuals over two money inputs named adopted and actual, each of one phase and one basis, every fact
+ *  of both placed within the calculation's period, the one fiscal period compared (a fact whose period is
+ *  undetermined is refused, never placed by a guess): their two totals and how the actual stands to the adopted, each
+ *  total selected by its basis so the bases are stated in the recipe beside the result. */
 // canon:e7mmdx — A unit cost is a ratio with its unit, and budget against actuals compares two totals per fiscal period within one phase and basis
-function budgetRecipe(inputs: readonly InputGiven[], bound: ReadonlyMap<string, Bound>): Recipe | Refusal {
+// canon:8ghvb1 — Undetermined is a first-class answer
+function budgetRecipe(
+  inputs: readonly InputGiven[],
+  bound: ReadonlyMap<string, Bound>,
+  period: AsJson<DateTime>,
+): Recipe | Refusal {
   const adopted = bound.get("adopted")?.bound;
   const actual = bound.get("actual")?.bound;
   if (
@@ -296,6 +320,15 @@ function budgetRecipe(inputs: readonly InputGiven[], bound: ReadonlyMap<string, 
       return no("recipe_refused", { detail: "budget_phase" });
     if (new Set(rows.map((row) => row.basis)).size > 1) return no("recipe_refused", { detail: "budget_basis" });
   }
+  for (const name of ["adopted", "actual"]) {
+    const periods = bound.get(name)?.periods;
+    if (periods === undefined || periods.some((one) => one === null || !inside(one, period)))
+      return no("recipe_refused", { detail: "budget_period" });
+  }
+  const basis = (table: TableInput) => {
+    const [first] = table.rows as readonly { readonly [key: string]: JsonValue }[];
+    return typeof first?.basis === "string" ? first.basis : "";
+  };
   return {
     method: methodVersion,
     inputs: [
@@ -303,8 +336,20 @@ function budgetRecipe(inputs: readonly InputGiven[], bound: ReadonlyMap<string, 
       { name: "actual", kind: "table" },
     ],
     steps: [
-      step({ as: "adopted_total", op: "sum", from: "adopted", field: "amount" }),
-      step({ as: "actual_total", op: "sum", from: "actual", field: "amount" }),
+      step({
+        as: "adopted_basis",
+        op: "select",
+        from: "adopted",
+        where: [{ field: "basis", test: "eq", value: basis(adopted) }],
+      }),
+      step({
+        as: "actual_basis",
+        op: "select",
+        from: "actual",
+        where: [{ field: "basis", test: "eq", value: basis(actual) }],
+      }),
+      step({ as: "adopted_total", op: "sum", from: "adopted_basis", field: "amount" }),
+      step({ as: "actual_total", op: "sum", from: "actual_basis", field: "amount" }),
       step({ as: "comparison", op: "compare", a: "actual_total", b: "adopted_total" }),
     ],
     output: "comparison",
@@ -362,7 +407,6 @@ function targetReading(
   ctx: CallContext,
   value: Value,
   threshold: JudgedThreshold,
-  terms: Terms,
   period: AsJson<DateTime>,
 ): TargetReading | Refusal {
   if (threshold.norm === null || threshold.body === null) return no("threshold_refused", { held: "no_target" });
@@ -380,9 +424,8 @@ function targetReading(
         : settled === "higher"
           ? "not_met"
           : "met";
-  // The record holds no words of a target's definition to compare, so a stated one is never judged the same.
+  // Two definitions are never judged equal: a stated one is said to differ.
   const definition: TargetReading["definition"] = !threshold.definitionStated ? "no_definition_stated" : "differs";
-  void terms;
   const day = lastDay(period);
   const answer =
     day === null ? null : binds(state.norms, ctx, { norm: threshold.norm, body: threshold.body, date: day });
@@ -394,6 +437,34 @@ function targetReading(
   const why =
     answer !== null && answer.ok && answer.value.answer === "undetermined" ? answer.value.why : "date_undetermined";
   return { ...base, reading: { binds: "undetermined", comparison, why } };
+}
+
+// ---- the passages ----
+
+/** Whether a passage lies in its document as the record's passage reader judges it, under the call's sight: refused
+ *  where the document is not seen or the reader says the extent is not there; held where it is, or where the reader
+ *  cannot tell. */
+// canon:8t6pj7 — An input bound to no source is testimony, at grade D
+export async function passageHeld(state: AnalysisState, ctx: CallContext, cites: CitedPassage): Promise<boolean> {
+  const read = await readPassage(
+    state.record,
+    ctx,
+    { document: cites.document as unknown as Id<string>, extent: cites.extent as never },
+    null,
+  );
+  if (!read.ok) return read.code === "passages_unreadable";
+  return read.value.holds !== false;
+}
+
+/** The first cited figure or threshold value whose passage is not held, refused as `passage_unknown`; else `null`.
+ *  The evaluator's computation reads no passage, so creation and a trial ask this first. */
+export async function passagesOf(state: AnalysisState, ctx: CallContext, asked: Asked): Promise<Refusal | null> {
+  for (const input of asked.inputs)
+    if ("figure" in input.ref && !(await passageHeld(state, ctx, input.ref.cites)))
+      return no("passage_unknown", { input: input.name });
+  if (asked.threshold !== null && "value" in asked.threshold && !(await passageHeld(state, ctx, asked.threshold.cites)))
+    return no("passage_unknown", "threshold");
+  return null;
 }
 
 // ---- the computation ----
@@ -421,7 +492,7 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     const composed = BUILT_IN_KINDS.includes(asked.kind)
       ? defaultRecipe(asked.kind, asked.inputs, bound)
       : asked.kind === "budget_against_actuals"
-        ? budgetRecipe(asked.inputs, bound)
+        ? budgetRecipe(asked.inputs, bound, asked.period)
         : null;
     if (composed === null) return no("recipe_refused", { detail: "recipe_required" });
     if ("ok" in composed) return composed;
@@ -435,7 +506,8 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
   const ratioOut = out?.op === "ratio" || out?.op === "share";
   // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
   // canon:k1agqy — Every measure over uses of powers states its denominator, its population and its derivation
-  if (USES_KINDS.includes(asked.kind) || (threshold !== null && threshold.norm !== null && asked.kind !== "target"))
+  // A target reading sets its measure beside a norm as every threshold on a norm does.
+  if (USES_KINDS.includes(asked.kind) || (threshold !== null && threshold.norm !== null))
     if (asked.terms.population === null || asked.terms.definition === null || !ratioOut)
       return no("population_missing");
   // canon:fvwqew — A ranking names its quantity or formula, scope and period, cites its inputs and states what it could not count
@@ -447,8 +519,8 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     return no("recipe_refused", { detail: "draw_required" });
   const bindings: Record<string, TableInput | Figure> = {};
   for (const [name, one] of bound) bindings[name] = one.bound;
-  if (threshold !== null && recipe.inputs.some((input) => input.name === "threshold"))
-    bindings.threshold = threshold.figure;
+  if (threshold !== null && recipe.inputs.some((input) => input.name === THRESHOLD_NAME))
+    bindings[THRESHOLD_NAME] = threshold.figure;
   const people = [...bound].filter(([, one]) => one.people).map(([name]) => name);
   const evaluation = evaluate(recipe, bindings, { jurisdiction: state.jurisdiction(), peopleInputs: people });
   if (!evaluation.ok) {
@@ -475,7 +547,7 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
   };
   let target: TargetReading | null = null;
   if (asked.kind === "target" && threshold !== null) {
-    const read = targetReading(state, ctx, value, threshold, asked.terms, asked.period);
+    const read = targetReading(state, ctx, value, threshold, asked.period);
     if ("ok" in read) return read;
     target = read;
   }
@@ -485,7 +557,7 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     fingerprint: (bound.get(input.name) as Bound).fingerprint,
   }));
   const hashes: Record<string, string> = Object.fromEntries(inputs.map((input) => [input.name, input.fingerprint]));
-  if (asked.threshold !== null) hashes.threshold = sha256(canonicalJson(asked.threshold as unknown as JsonValue));
+  if (asked.threshold !== null) hashes[THRESHOLD_NAME] = sha256(canonicalJson(asked.threshold as unknown as JsonValue));
   const graded = asked.inputs.map((input) => {
     const one = bound.get(input.name) as Bound;
     return { name: input.name, grade: one.grade, why: one.why };

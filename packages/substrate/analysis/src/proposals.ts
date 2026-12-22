@@ -31,8 +31,11 @@ function suggestionsOn(state: AnalysisState, member: string): boolean {
 type Judged = AnalysisProposal | "arguments_malformed" | "table_unknown" | "capture_unknown" | "workbook_unknown";
 
 /** A proposal from outside, judged against what the call may see: its inputs, its table, its capture or its workbook
- *  must be material the member brought or chose, which the call sees. */
-async function judged(state: AnalysisState, ctx: CallContext, value: unknown): Promise<Judged> {
+ *  must be material the member brought or chose, which the call sees. Words the machine wrote (`machine`) carry no
+ *  figure: a recipe's input written as a figure is refused, since its value would be the model's. */
+// canon:mm1ddk — The assistant produces no figure from its own knowledge
+// canon:pzpn62 — A number a model states in conversation is labeled derived and is not stored
+async function judged(state: AnalysisState, ctx: CallContext, value: unknown, machine: boolean): Promise<Judged> {
   if (!isObject(value) || Object.keys(value).length !== 1) return "arguments_malformed";
   if (isObject(value.recipe)) {
     const p = value.recipe;
@@ -40,7 +43,7 @@ async function judged(state: AnalysisState, ctx: CallContext, value: unknown): P
     if (typeof p.question !== "string" || typeof p.kind !== "string" || !Array.isArray(p.inputs) || !isObject(p.recipe))
       return "arguments_malformed";
     const inputs = inputsOf(p.inputs);
-    if (inputs === null) return "arguments_malformed";
+    if (inputs === null || (machine && inputs.some((input) => "figure" in input.ref))) return "arguments_malformed";
     if (!inputs.every((input) => refSeen(state, ctx, input.ref))) return "table_unknown";
     return { recipe: p as unknown as Extract<AnalysisProposal, { recipe: unknown }>["recipe"] };
   }
@@ -92,7 +95,7 @@ export async function proposeRun(
   // A member's own call names the member; an assistant's names its credential, and its member is judged at uptake.
   const member = ctx.class === "interface" ? ctx.caller : null;
   if (member !== null && !suggestionsOn(state, member)) return refuse("suggestions_off");
-  const proposal = await judged(state, ctx, args.value.proposal);
+  const proposal = await judged(state, ctx, args.value.proposal, true);
   if (typeof proposal === "string") return refuse(proposal);
   const request = args.value.request;
   state.write(ctx, (tx) =>
@@ -126,7 +129,8 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
   const held = json<AnalysisProposal>(row.proposal);
   const uptake = judgeUptake(kindOf(held), args.value.taken);
   if (!uptake.ok) return refuse("own_words_required");
-  const content = await judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
+  const asProposed = uptake.value.uptake === "as_proposed";
+  const content = await judged(state, ctx, asProposed ? held : uptake.value.content, asProposed);
   if (typeof content === "string") {
     if (content === "arguments_malformed") return refuse("arguments_malformed");
     return refuse(content === "table_unknown" ? "input_unknown" : content);
@@ -136,7 +140,7 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
     const p = content.recipe;
     const fence = hypothesisFence(state, [p.inputs]);
     if (fence !== null) return fence;
-    const created = createFrom(state, ctx, {
+    const created = await createFrom(state, ctx, {
       question: p.question,
       terms: p.terms,
       period: p.period,
@@ -194,6 +198,7 @@ function declaration(
         resolves: null,
         unit: null,
         combinedMeasure: false,
+        locale: null,
       })),
       header,
       vintage: null,

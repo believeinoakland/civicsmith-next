@@ -37,8 +37,9 @@ export const PACKAGE_NAME = named("@civicsmith/substrate-analysis");
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 
 // canon:jqkcph — A calculation is one record object, with recipes and workbooks as its two engines
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const CALCULATION_ID: IdKind<"CALC"> = must(
-  declareIdKind("CALC", "sequential", null, false),
+  declareIdKind("CALC", "opaque", "sequential", false),
   "the calculation id kind",
 );
 

@@ -625,6 +625,7 @@ export const Cases = casesObject({
       assert.deepEqual(read.fact.payee.stated ? read.fact.payee.fund : "unstated", null);
     },
 
+  // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
   // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
   // canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
   "rows of a bound table become facts attributed to the machine, only where both parties resolve, never twice": async (

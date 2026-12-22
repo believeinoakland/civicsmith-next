@@ -1,7 +1,10 @@
 // Creating, trying, accepting, reading, listing and exporting calculations; their grades, what is withheld, and
 // what the packages above read of them.
 import assert from "node:assert/strict";
+import { readWorkbook as readEnvelope } from "@civicsmith/found-formats";
+import { heldAndVisible } from "@civicsmith/kernel-record";
 import { withdrawFact } from "@civicsmith/substrate-money";
+import { declareNorm } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptCalculation,
@@ -54,6 +57,35 @@ const args = (inputs: readonly unknown[], over: Record<string, unknown> = {}) =>
 });
 
 const figure = (value: string) => ({ value, sign: "+", precision: "exact" });
+
+/** A target's arguments: the share of the part's rows in the whole's, against a norm, its population and definition
+ *  stated; each field overridable. */
+const targetArgs = (part: string, whole: string, norm: string, over: Record<string, unknown> = {}) =>
+  args(
+    [
+      { name: "closed", ref: { table: part } },
+      { name: "all", ref: { table: whole } },
+    ],
+    {
+      kind: "target",
+      terms: { ...TERMS, population: "requests to the clerk", definition: "closed means answered" },
+      recipe: {
+        method: "bio-calc/1",
+        inputs: [
+          { name: "closed", kind: "table" },
+          { name: "all", kind: "table" },
+        ],
+        steps: [
+          { as: "n", op: "count", from: "closed" },
+          { as: "d", op: "count", from: "all" },
+          { as: "share", op: "ratio", numerator: "n", denominator: "d" },
+        ],
+        output: "share",
+      },
+      threshold: { norm, path: null },
+      ...over,
+    },
+  );
 const valueOf = (c: { readonly results: Calculation["results"] }) =>
   "figure" in c.results.value ? (c.results.value.figure as { value: string }).value : JSON.stringify(c.results.value);
 
@@ -274,6 +306,7 @@ export const Cases = casesObject({
 
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
   "a calculation with any input a caller may not see is answered to them exactly as an absent one": async (s) => {
     const w = await world(s);
     const open = value(await table(w, CSV, COLUMNS)).written;
@@ -299,6 +332,9 @@ export const Cases = casesObject({
     );
     refusedWith(await act(w, readCalculation, { calculation: made.id }, w.ctx.bo), "calculation_unknown");
     refusedWith(gradeFactsOf(w.analysis, w.ctx.bo, made.id), "calculation_unknown");
+    // The record's gate answers a calculation as a row only to a call that may see it whole (item 293).
+    assert.equal(value(heldAndVisible(w.intake.hold, w.ctx.ann, made.id as never)).held, "row");
+    refusedWith(heldAndVisible(w.intake.hold, w.ctx.bo, made.id as never), "id_unknown");
     refusedWith(gradeFactsOf(w.analysis, w.ctx.ann, "CALC-2026-9999"), "calculation_unknown");
     assert.deepEqual(value(gradeFactsOf(w.analysis, w.ctx.ann, made.id)), {
       grade: made.grade,
@@ -312,10 +348,14 @@ export const Cases = casesObject({
     );
     assert.equal((await looked(w, readCalculation, { calculation: shared.id }, w.ctx.bo)).focus, null);
     assert.equal(shared.focus, PROJECT_A);
-    const page1 = await looked(w, calculationsOf, { focus: PROJECT_A, input: null, after: null, limit: 10 }, w.ctx.bo);
+    // Listed by the project's id, a caller who has not joined it is answered as for an id that names nothing.
+    const byFocus = (focus: string, ctx = w.ctx.bo) =>
+      looked(w, calculationsOf, { focus, input: null, after: null, limit: 10 }, ctx);
+    assert.deepEqual(await byFocus(PROJECT_A), await byFocus("PRJ-2026-0999"));
+    assert.deepEqual(await byFocus(PROJECT_A), { items: [], next: null });
     assert.deepEqual(
-      page1.items.map((one) => one.id),
-      [shared.id],
+      (await byFocus(PROJECT_A, w.ctx.ann)).items.map((one) => one.id),
+      [made.id, shared.id],
     );
   },
 
@@ -345,53 +385,82 @@ export const Cases = casesObject({
   },
 
   // canon:4994gh — A recipe calculation can be exported as a spreadsheet that opens anywhere and recomputes to the stored results
-  "a recipe calculation exports as a spreadsheet of its tables and steps": async (s) => {
-    const w = await world(s);
-    const t = value(await table(w, CSV, COLUMNS)).written;
-    const made = await wrote(w, createCalculation, args([{ name: "requests", ref: { table: t.key } }]));
-    const file = await looked(w, exportCalculation, { calculation: made.id });
-    assert.equal(file.name, `${made.id}.xlsx`);
-    const bytes = Uint8Array.from(atob(file.file), (ch) => ch.charCodeAt(0));
-    assert.deepEqual([bytes[0], bytes[1]], [0x50, 0x4b]);
-    refusedWith(await act(w, exportCalculation, { calculation: "CALC-2026-9999" }), "calculation_unknown");
-  },
+  "a recipe calculation exports as a spreadsheet of its inputs and steps, each step the formula that recomputes it":
+    async (s) => {
+      const w = await world(s);
+      const t = value(await table(w, CSV, COLUMNS)).written;
+      const made = await wrote(
+        w,
+        createCalculation,
+        args(
+          [
+            { name: "requests", ref: { table: t.key } },
+            { name: "goal", ref: { figure: figure("3"), cites: page(captured(w)) } },
+          ],
+          {
+            kind: "ratio",
+            recipe: {
+              method: "bio-calc/1",
+              inputs: [
+                { name: "requests", kind: "table" },
+                { name: "goal", kind: "figure" },
+              ],
+              steps: [
+                {
+                  as: "ports",
+                  op: "select",
+                  from: "requests",
+                  where: [{ field: "office", test: "eq", value: "Ports" }],
+                },
+                { as: "n", op: "count", from: "requests" },
+                { as: "p", op: "count", from: "ports" },
+                { as: "gap", op: "difference", a: "n", b: "goal" },
+                { as: "rate", op: "ratio", numerator: "p", denominator: "n" },
+                { as: "against", op: "compare", a: "n", b: "goal" },
+              ],
+              output: "rate",
+            },
+          },
+        ),
+      );
+      const file = await looked(w, exportCalculation, { calculation: made.id });
+      assert.equal(file.name, `${made.id}.xlsx`);
+      const read = await readEnvelope(Uint8Array.from(atob(file.file), (ch) => ch.charCodeAt(0)));
+      if (!read.ok) assert.fail(`the export was not read: ${read.code}`);
+      const steps = read.formulas
+        .filter((one) => one.sheet === "steps")
+        .map((one) => [one.cell, one.formula, one.cached]);
+      assert.deepEqual(steps, [
+        ["B2", "ROWS('requests'!A2:A5)", "4"],
+        ["B3", "COUNTIFS('requests'!A2:A5,\"=Ports\")", "2"],
+        ["B4", "B2-'figures'!B1", "1"],
+        ["B5", "ROUND((B3)/(B2),12)", "0.500000000000"],
+        ["B6", 'IF(B2<\'figures\'!B1,"lower",IF(B2=\'figures\'!B1,"equal","higher"))', "higher"],
+      ]);
+      refusedWith(await act(w, exportCalculation, { calculation: "CALC-2026-9999" }), "calculation_unknown");
+      const town = await entity(w, "body", "Town of Ellery");
+      const vendor = await entity(w, "institution", "Acme Paving");
+      const fact = await payment(w, town, vendor);
+      const paid = await wrote(
+        w,
+        createCalculation,
+        args([{ name: "paid", ref: { moneyFacts: [fact] } }], { kind: "total" }),
+      );
+      await wrote(w, withdrawFact, { fact, reason: "a duplicate" });
+      refusedWith(await act(w, exportCalculation, { calculation: paid.id }), "export_refused");
+    },
 
   // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
   // canon:92cya3 — Where a measure's definition differs from the target's own, that is said beside the result
   // canon:34dfr0 — A threshold is a value, or a held norm cited at its version
+  // canon:3m3nmn — A measure of what an office does shows what it counted and out of how many
   "a target read against a policy that binds its own body is met or not met, its definition said beside": async (s) => {
     const w = await world(s);
     const harbour = await entity(w, "body", "Harbour Board");
     const pledge = await targetPolicy(w, harbour, "at_least", figure("0.4"));
     const whole = value(await table(w, CSV, COLUMNS)).written;
     const part = value(await table(w, "office,closed\r\nClerk,yes\r\n", COLUMNS)).written;
-    const made = await wrote(
-      w,
-      createCalculation,
-      args(
-        [
-          { name: "closed", ref: { table: part.key } },
-          { name: "all", ref: { table: whole.key } },
-        ],
-        {
-          kind: "target",
-          recipe: {
-            method: "bio-calc/1",
-            inputs: [
-              { name: "closed", kind: "table" },
-              { name: "all", kind: "table" },
-            ],
-            steps: [
-              { as: "n", op: "count", from: "closed" },
-              { as: "d", op: "count", from: "all" },
-              { as: "share", op: "ratio", numerator: "n", denominator: "d" },
-            ],
-            output: "share",
-          },
-          threshold: { norm: pledge.id, path: null },
-        },
-      ),
-    );
+    const made = await wrote(w, createCalculation, targetArgs(part.key, whole.key, pledge.id));
     assert.deepEqual(made.target, {
       norm: pledge.id,
       body: harbour,
@@ -401,6 +470,195 @@ export const Cases = casesObject({
     refusedWith(
       await act(w, createCalculation, args([{ name: "all", ref: { table: whole.key } }], { kind: "target" })),
       "threshold_refused",
+    );
+    // Set beside a norm, a target's measure states its population and definition, and has a denominator.
+    refusedWith(
+      await act(w, createCalculation, targetArgs(part.key, whole.key, pledge.id, { terms: TERMS })),
+      "population_missing",
+    );
+    const counted = {
+      method: "bio-calc/1",
+      inputs: [{ name: "all", kind: "table" }],
+      steps: [{ as: "n", op: "count", from: "all" }],
+      output: "n",
+    };
+    refusedWith(
+      await act(
+        w,
+        createCalculation,
+        targetArgs(part.key, whole.key, pledge.id, {
+          inputs: [{ name: "all", ref: { table: whole.key } }],
+          recipe: counted,
+        }),
+      ),
+      "population_missing",
+    );
+  },
+
+  // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
+  // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
+  // canon:7knp8b — Where it is undetermined whether a target binds the body, the result is the comparison with the reason
+  // canon:yb0qf8 — A norm not in force for the calculation's period is refused as a threshold, or stated undetermined with the reason
+  // canon:wsgf7m — A norm whose text is not held is not a measure, and a threshold or a policy comparison resting on it is refused
+  "a target that does not bind the body is a labeled comparison, one whose binding is undetermined says why, and a norm out of force or unheld is refused":
+    async (s) => {
+      const w = await world(s);
+      const harbour = await entity(w, "body", "Harbour Board");
+      const whole = value(await table(w, CSV, COLUMNS)).written;
+      const part = value(await table(w, "office,closed\r\nClerk,yes\r\n", COLUMNS)).written;
+      // Owned by the board but issued by a council, the pledge does not bind the board: a benchmark.
+      const benchmark = await targetPolicy(w, harbour, "at_least", figure("0.4"), true);
+      const compared = await wrote(w, createCalculation, targetArgs(part.key, whole.key, benchmark.id));
+      assert.deepEqual(compared.target, {
+        norm: benchmark.id,
+        body: harbour,
+        definition: "no_definition_stated",
+        reading: { binds: false, comparison: "below", notBindingOn: harbour },
+      });
+      // A period open at its end gives no day to judge the binding on.
+      const pledge = await targetPolicy(w, harbour, "at_least", figure("0.4"));
+      const open = { value: "2025/..", precision: "edtf", zone: "America/Halifax" };
+      const unsettled = await wrote(w, createCalculation, targetArgs(part.key, whole.key, pledge.id, { period: open }));
+      assert.deepEqual(unsettled.target?.reading, {
+        binds: "undetermined",
+        comparison: "below",
+        why: "date_undetermined",
+      });
+      const late = { value: "2031", precision: "edtf", zone: "America/Halifax" };
+      refusedWith(
+        await act(w, createCalculation, targetArgs(part.key, whole.key, pledge.id, { period: late })),
+        "threshold_refused",
+      );
+      const doc = captured(w);
+      const stated = (day: string) => ({
+        stated: true,
+        date: { value: day, precision: "day", zone: "America/Halifax" },
+        cites: page(doc),
+      });
+      const cited = await wrote(w, declareNorm, {
+        citation: "Harbour Service Pledge 2021",
+        kind: "policy",
+        issuer: { entity: harbour },
+        held: { state: "cited", citedBy: page(doc) },
+        copy: { declared: "official", saysOfItself: [], currentThrough: null },
+        period: { start: stated("2020-01-01"), end: stated("2030-12-31") },
+        basis: null,
+        supersedes: null,
+        reason: "The harbour pledges its service.",
+        inquiry: null,
+        restrictedTo: null,
+        detail: null,
+      });
+      refusedWith(await act(w, createCalculation, targetArgs(part.key, whole.key, cited.id)), "threshold_refused");
+    },
+
+  // canon:a7ncz0 — The id grammar
+  // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+  "a calculation's id is opaque, so it tells nothing of how many were made, withheld ones included": async (s) => {
+    const w = await world(s);
+    const t = value(await table(w, CSV, COLUMNS)).written;
+    const one = await wrote(w, createCalculation, args([{ name: "requests", ref: { table: t.key } }]));
+    const two = await wrote(w, createCalculation, args([{ name: "requests", ref: { table: t.key } }]));
+    for (const id of [one.id, two.id]) assert.match(id, /^CALC-2026-[a-z0-9]{16}$/);
+    assert.notEqual(one.id, two.id);
+  },
+
+  // canon:ryy53v — Only the evaluator computes, and no stored number comes from a caller or a model
+  // canon:jfn9af — A result is keyed by recipe, inputs and method version together
+  // canon:8t6pj7 — An input bound to no source is testimony, at grade D
+  "an input never takes the threshold's name, and a figure or threshold whose passage its document does not hold is refused":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const named = (name: string) =>
+        act(
+          w,
+          createCalculation,
+          args(
+            [
+              { name, ref: { figure: figure("10"), cites: page(doc) } },
+              { name: "y", ref: { figure: figure("1"), cites: page(doc) } },
+            ],
+            { kind: "difference", threshold: { value: figure("5"), cites: page(doc) } },
+          ),
+        );
+      refusedWith(await named("threshold"), "arguments_malformed");
+      assert.deepEqual((value(await named("x")).written as Calculation).results.value, {
+        figure: { value: "9", sign: "+", precision: "exact" },
+      });
+      w.fakes.missingPassages.add(JSON.stringify(page(doc, 7).extent));
+      const missing = (over: Record<string, unknown>) =>
+        act(
+          w,
+          createCalculation,
+          args([{ name: "x", ref: { figure: figure("3"), cites: page(doc) } }], { kind: "total", ...over }),
+        );
+      refusedWith(
+        await act(
+          w,
+          createCalculation,
+          args([{ name: "x", ref: { figure: figure("3"), cites: page(doc, 7) } }], { kind: "total" }),
+        ),
+        "passage_unknown",
+      );
+      refusedWith(await missing({ threshold: { value: figure("5"), cites: page(doc, 7) } }), "passage_unknown");
+      const {
+        methodNote: _n,
+        evidenceOf: _e,
+        focus: _f,
+        ...trial
+      } = args([{ name: "x", ref: { figure: figure("3"), cites: page(doc, 7) } }], { kind: "total" });
+      refusedWith(await act(w, trialEvaluation, trial), "passage_unknown");
+    },
+
+  // canon:e7mmdx — A unit cost is a ratio with its unit, and budget against actuals compares two totals per fiscal period within one phase and basis
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "budget against actuals compares two totals within the calculation's period, the bases stated in its steps": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const town = await entity(w, "body", "Town of Ellery");
+    const vendor = await entity(w, "institution", "Acme Paving");
+    const adopted = await payment(w, town, vendor, "$1,000.00", false, { phase: "adopted", stage: null });
+    const actual = await payment(w, town, vendor, "$900.00");
+    const budget = (over: Record<string, unknown> = {}) =>
+      act(
+        w,
+        createCalculation,
+        args(
+          [
+            { name: "adopted", ref: { moneyFacts: [adopted] } },
+            { name: "actual", ref: { moneyFacts: [actual] } },
+          ],
+          { kind: "budget_against_actuals", ...over },
+        ),
+      );
+    const made = value(await budget()).written as Calculation;
+    assert.deepEqual(made.results.value, { comparison: "lower" });
+    const stated = (made.recipe as { steps: readonly { as: string; where?: unknown }[] }).steps
+      .filter((one) => one.where !== undefined)
+      .map((one) => [one.as, one.where]);
+    assert.deepEqual(stated, [
+      ["adopted_basis", [{ field: "basis", test: "eq", value: "cash" }]],
+      ["actual_basis", [{ field: "basis", test: "eq", value: "cash" }]],
+    ]);
+    // A fact placed outside the calculation's period is not compared in it.
+    const later = await payment(w, town, vendor, "$50.00", false, {
+      period: { period: { value: "2026-03-01", precision: "day", zone: "America/Halifax" }, fiscal: null },
+    });
+    refusedWith(
+      await act(
+        w,
+        createCalculation,
+        args(
+          [
+            { name: "adopted", ref: { moneyFacts: [adopted] } },
+            { name: "actual", ref: { moneyFacts: [actual, later] } },
+          ],
+          { kind: "budget_against_actuals" },
+        ),
+      ),
+      "recipe_refused",
     );
   },
 

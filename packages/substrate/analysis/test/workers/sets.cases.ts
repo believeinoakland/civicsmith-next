@@ -8,6 +8,7 @@ import {
   freezeSet,
   freezeUses,
   readCalculation,
+  readTable,
   recordDraw,
   recordVisit,
   spotCheck,
@@ -232,6 +233,18 @@ export const Cases = casesObject({
     refusedWith(await act(w, spotCheck, { draw: d.key, confidence: null }, w.ctx.bo), "set_unknown");
   },
 
+  // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+  "the same ids frozen again in other words or another focus are a freezing of their own, never another member's words":
+    async (s) => {
+      const w = await world(s);
+      const ids = [captured(w), captured(w)];
+      const ann = await wrote(w, freezeSet, { query: "the project's own question", ids, focus: PROJECT_A });
+      const bo = await wrote(w, freezeSet, { query: "requests in March", ids, focus: null }, w.ctx.bo);
+      assert.equal(bo.key, ann.key);
+      assert.deepEqual([bo.query, bo.by, bo.focus], ["requests in March", "bo", null]);
+      assert.deepEqual(await wrote(w, freezeSet, { query: "the project's own question", ids, focus: PROJECT_A }), ann);
+    },
+
   // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
   // canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
   // canon:b0fwqj — A relationship column that is empty reads "none held", never "none"
@@ -253,6 +266,11 @@ export const Cases = casesObject({
         "relationship",
       ]);
       assert.equal(uses.table.rows, 2);
+      const cells = await looked(w, readTable, { table: uses.table.key, after: null, limit: 10 });
+      assert.deepEqual(
+        cells.rows.items.map((one) => one.cells[8]),
+        ["none held", "none held"],
+      );
       assert.deepEqual(uses.rowGrades, [
         { scale: "testimony", letter: "D", author: "ann" },
         { scale: "testimony", letter: "D", author: "ann" },

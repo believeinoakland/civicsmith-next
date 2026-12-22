@@ -56,13 +56,15 @@ export function rosterSource(analysis: Analysis): RosterSource {
     state.serve();
     const bodies = new Set<string>([ask.organisation, ...ask.units]);
     const out: RosterAnswer[] = [];
+    const read = new Set<string>();
     for (const row of state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE vintage IS NOT NULL ORDER BY seq`)) {
       const cols = json<readonly Column[]>(row.columns);
       const at = (role: Column["role"]) => cols.findIndex((column) => column.role === role);
       const organisation = at("roster_organisation");
-      if (organisation < 0 || !tableSeen(state, ctx, row)) continue;
+      if (organisation < 0 || read.has(text(row.key)) || !tableSeen(state, ctx, row)) continue;
       if (validAt(json<Vintage>(row.vintage).valid as unknown as Validity, ask.at as unknown as DateTime) !== "in")
         continue;
+      read.add(text(row.key));
       const person = at("roster_person");
       const post = at("roster_post");
       const entries: RosterEntry[] = rowsOf(state, text(row.key))

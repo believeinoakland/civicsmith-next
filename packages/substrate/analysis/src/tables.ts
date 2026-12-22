@@ -14,11 +14,12 @@ const table = (
   migrations: readonly Migration[],
 ) => must(declareTable({ name, mode, key, purge: "clear", bundleColumn: null, migrations }), `the table ${name}`);
 
-/** Every declared table: its key; the capture and extent it was read from, the document whose sight it follows (`null`
- *  for a frozen table of uses, which follows its events) and the capture's grade (as JSON); its columns, declared
- *  header, row and byte counts and undetermined cells (as JSON); its vintage's key and vintage (as JSON) and the table
- *  that superseded it; for a frozen table of uses, the events it rests on and its grades (as JSON); its focus; who
- *  declared it and when, numbered in the order declared. */
+/** Every declaration of a table, numbered in the order declared: its key; the capture and extent it was read from,
+ *  the document whose sight it follows (`null` for a frozen table of uses, which follows its events) and the capture's
+ *  grade (as JSON); its columns, declared header, row and byte counts and undetermined cells (as JSON); its vintage's
+ *  key and vintage (as JSON) and the table that superseded it; for a frozen table of uses, the events it rests on and
+ *  its grades (as JSON); its focus; who declared it and when. One key may be declared more than once, from captures
+ *  of the same bytes, so a table is seen through any declaration the call may see; its rows are held once. */
 // canon:kv0cy9 — Table, in analysis
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export const DATA_TABLE = table(
@@ -26,8 +27,9 @@ export const DATA_TABLE = table(
   "mutable",
   [],
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, capture TEXT NOT NULL, extent TEXT NOT NULL, document TEXT, grade TEXT NOT NULL, columns TEXT NOT NULL, header TEXT NOT NULL, rows INTEGER NOT NULL, bytes INTEGER NOT NULL, undetermined_count INTEGER NOT NULL, undetermined TEXT NOT NULL, vintage_key TEXT, vintage TEXT, superseded_by TEXT, uses TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, key TEXT NOT NULL, capture TEXT NOT NULL, extent TEXT NOT NULL, document TEXT, grade TEXT NOT NULL, columns TEXT NOT NULL, header TEXT NOT NULL, rows INTEGER NOT NULL, bytes INTEGER NOT NULL, undetermined_count INTEGER NOT NULL, undetermined TEXT NOT NULL, vintage_key TEXT, vintage TEXT, superseded_by TEXT, uses TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_vintage ON ${t} (vintage_key, seq)`,
+    sql`CREATE INDEX ${t}_by_key ON ${t} (key, seq)`,
   ]),
 );
 
@@ -140,14 +142,17 @@ export const STALENESS_CURSOR = table(
   ]),
 );
 
-/** Every frozen set: its key, the saved query in words, its ids (as JSON), how many, its focus, who froze it and when. */
+/** Every freezing of a set, numbered in the order made: its key, the saved query in words, its ids (as JSON), how
+ *  many, its focus, who froze it and when. The same ids frozen again with other words or another focus are a freezing
+ *  of their own under the same key. */
 // canon:hrrzmc — Frozen set
 export const FROZEN_SET = table(
   "frozen_set",
-  "append-only",
-  ["key"],
+  "mutable",
+  [],
   created((t) => [
-    sql`CREATE TABLE ${t} (key TEXT NOT NULL, query TEXT NOT NULL, ids TEXT NOT NULL, size INTEGER NOT NULL, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, key TEXT NOT NULL, query TEXT NOT NULL, ids TEXT NOT NULL, size INTEGER NOT NULL, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_key ON ${t} (key, seq)`,
   ]),
 );
 

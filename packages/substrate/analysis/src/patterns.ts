@@ -1,7 +1,14 @@
 // The machine's patterns: shipped as data, each a recipe in the closed grammar with its denominator and derivation,
 // run by the consumer `analysis-patterns` within its budget into their own results, held apart from every fact; gated
 // by an administrator's recorded false-alarm rate and switched per project by a member taking part.
-import { evaluate, methodVersion, type Recipe, type TableInput } from "@civicsmith/found-calc";
+import {
+  compareDecimals,
+  evaluate,
+  methodVersion,
+  parseDecimal,
+  type Recipe,
+  type TableInput,
+} from "@civicsmith/found-calc";
 import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -20,7 +27,15 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** The highest false-alarm rate at which a pattern's results are answered. */
 // canon:8bpbsz — A pattern's results are answered only once an administrator records its false-alarm rate, on a gold set, at no more than 20%
-const GATE_MAX = 0.2;
+const GATE_MAX = parseDecimal("0.2");
+
+/** Whether a recorded false-alarm rate, as the administrator's decimal text, opens the gate: at most 20%, compared
+ *  exactly, never as a float. */
+// canon:8amwgg — Arithmetic on a figure is exact decimal arithmetic, never floating point
+function opens(rate: string): boolean {
+  const read = parseDecimal(rate);
+  return read !== null && GATE_MAX !== null && compareDecimals(read, GATE_MAX) <= 0;
+}
 /** How many units one pattern gathers in a run; a gathering stopped at it is a sample. */
 // canon:qeqmja — When a pattern's gathering stops at its bound, its denominator says it is a sample
 const UNITS_MAX = 2000;
@@ -120,7 +135,7 @@ export async function recordGateRun(
       sql`INSERT INTO ${PATTERN_GATE} (pattern, version, gold_set, rate, author, made_at) VALUES (${id}, ${version}, ${goldSet}, ${rate}, ${ctx.caller}, ${state.now()})`,
     ),
   );
-  return accept({ pattern: id, version, open: Number(rate) <= GATE_MAX });
+  return accept({ pattern: id, version, open: opens(rate) });
 }
 
 /** Switches a pattern for a project, as the act of a joined participant who holds contribute; the latest act governs,
@@ -169,6 +184,7 @@ function restSeen(state: AnalysisState, ctx: CallContext, id: string): boolean {
 // canon:n6sz2x — A pattern's result resting on a row the viewer may not see is withheld whole and not counted
 // canon:9wcqqv — A member's own recipe over the same data is an ordinary calculation and is not gated
 // canon:ged3aq — A pattern's result is never a fact, never cited by a claim, and never moves a grade or a finding
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 export async function patternResultsRun(
   state: AnalysisState,
   ctx: CallContext,
@@ -182,10 +198,12 @@ export async function patternResultsRun(
   if (after === null) return refuse("position_malformed");
   const asked = args.value.pattern === null ? SHIPPED : SHIPPED.filter((one) => one.pattern.id === args.value.pattern);
   if (asked.length === 0) return refuse("pattern_unknown");
+  // A project the caller has not joined answers as an id that names nothing: its members' switches are not read.
+  const joined = seesProject(ctx, args.value.project);
   const open = asked.filter(({ pattern }) => {
     const gate = gateOf(state, pattern.id, pattern.version);
     return (
-      gate !== null && Number(gate.falseAlarmRate) <= GATE_MAX && switchedOn(state, pattern.id, args.value.project)
+      gate !== null && opens(gate.falseAlarmRate) && (!joined || switchedOn(state, pattern.id, args.value.project))
     );
   });
   const items: PatternResult[] = [];

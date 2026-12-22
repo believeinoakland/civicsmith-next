@@ -307,6 +307,8 @@ export type Fakes = {
   readonly captures: Map<string, HeldCapture>;
   /** Whether the caller holds contribute, by caller. */
   readonly contributors: Set<string>;
+  /** Extents (as JSON) the passage reader says their document does not hold. */
+  readonly missingPassages: Set<string>;
 };
 
 /** Everything a case starts from. */
@@ -348,7 +350,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
-  value(registerPassageReader(kernel, () => true));
+  const missingPassages = new Set<string>();
+  value(registerPassageReader(kernel, (passage) => !missingPassages.has(JSON.stringify(passage.extent))));
   const ops = createOps<"credential_unknown", never>(clock);
   value(
     registerClassResolver(ops, async (presented) => {
@@ -508,7 +511,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   value(registerObligationsHypothesisTest(obligations, () => false));
   value(registerProceedingReader(obligations, () => false));
-  const fakes: Fakes = { hypotheses: new Set(), captures: new Map(), contributors: new Set() };
+  const fakes: Fakes = { hypotheses: new Set(), captures: new Map(), contributors: new Set(), missingPassages };
   const captures: CaptureReader = async (ctx, capture) => {
     const held = fakes.captures.get(capture);
     if (held === undefined || !sight(ctx, held.document as Id<string>))
@@ -722,6 +725,7 @@ export const column = (name: string, type = "string", over: Record<string, unkno
   resolves: null,
   unit: null,
   combinedMeasure: false,
+  locale: null,
   ...over,
 });
 
@@ -813,20 +817,22 @@ export async function payment(
   ).fact;
 }
 
-/** Declares a policy as Ann, held as the text of a fresh document, issued by the body given and carrying a target of
- *  the comparator and figure given, its period stated in force 2020 through 2030; answers it. */
+/** Declares a policy as Ann, held as the text of a fresh document, issued by the body given (or, with `owner`, by a
+ *  named council and owned by the body) and carrying a target of the comparator and figure given, its period stated in
+ *  force 2020 through 2030; answers it. */
 export async function targetPolicy(
   w: World,
   body: string,
   comparator = "at_least",
   figure: Record<string, unknown> = { value: "90", sign: "+", precision: "exact", unit: "percent" },
+  owner = false,
 ): Promise<Norm> {
   const doc = captured(w);
   const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
   return wrote(w, declareNorm, {
     citation: "Harbour Service Pledge 2020",
     kind: "policy",
-    issuer: { entity: body },
+    issuer: owner ? { name: "Harbour Pledge Council" } : { entity: body },
     held: { state: "text", text: [page(doc, 0), page(doc, 1), page(doc, 2)] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
     period: { start: stated("2020-01-01"), end: stated("2030-12-31") },
@@ -838,7 +844,7 @@ export async function targetPolicy(
     detail: {
       family: null,
       forceSource: null,
-      owner: null,
+      owner: owner ? { entity: body } : null,
       target: {
         metric: { words: "requests answered", cites: page(doc, 0) },
         threshold: { comparator, figure, cites: page(doc, 1) },
