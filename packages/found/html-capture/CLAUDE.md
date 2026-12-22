@@ -19,4 +19,4 @@ Ported in LIFT mode from the old `subresources` module. The old module fetched a
 
 ## Dependencies
 
-`found/recognisers` (same tier, below it by dependency level), for the type `NotFetched` alone, so the codes its `fidelity` reads are the codes written here; `found/runtime-limits` for the page bounds and the part bound. No third-party dependency.
+`found/recognisers` (same tier, below it by dependency level), for the type `NotFetched` alone, so the codes its `fidelity` reads are the codes written here; `found/runtime-limits` for every bound: the page's, what a capture spends and how old a reused fetch may be. No third-party dependency.

@@ -1,5 +1,5 @@
-// The reader's ceilings. Each one a `found/runtime-limits` row keeps is read by name here; the few that no row keeps yet
-// are named here once, beside the rows, so no module writes a ceiling as a figure of its own.
+// The reader's ceilings, every one a `found/runtime-limits` row read by name here, so no module writes a ceiling as a
+// figure of its own.
 
 import { type BoundKey, type BoundName, boundOf } from "@civicsmith/found-runtime-limits";
 
@@ -19,18 +19,17 @@ export const imageRowStrideMax = (): number => boundOf("image", "row_stride");
 /** The kinds of stream held to a ceiling of their own. */
 export type StreamKind = "page_content" | "object_stream" | "cmap" | "embedded_file";
 
-// The structural figures no `runtime-limits` row keeps yet, each at or beyond what ordinary programs write. They are
-// the reader's own until rows are added for them.
+// The structural ceilings, read once: several are compared at every step of a walk.
 
 /** How many links a cross-reference chain is followed through. */
-export const XREF_CHAIN_MAX = 64;
+export const XREF_CHAIN_MAX = getBound("xref_links");
 /** How deep Form XObjects are entered. */
-export const FORM_DEPTH_LIMIT = 8;
+export const FORM_DEPTH_LIMIT = getBound("form_depth");
 /** How many named-destination hops a link follows. */
-export const DEST_HOPS_MAX = 8;
+export const DEST_HOPS_MAX = getBound("destination_hops");
 /** How many references a chain is followed through (the contract's `resolve` states the figure). */
-export const REF_HOPS_MAX = 64;
+export const REF_HOPS_MAX = getBound("reference_hops");
 /** How many arithmetic `bfrange` lines one code map keeps once its expansion budget is spent. */
-export const CMAP_RANGES_MAX = 64;
+export const CMAP_RANGES_MAX = getBound("cmap_ranges");
 /** How many image placements one reading lists, over all its pages: a placement is held as an answer. */
-export const IMAGES_MAX = 65_536;
+export const IMAGES_MAX = getBound("image_placements");

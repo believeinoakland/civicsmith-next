@@ -38,6 +38,7 @@ import {
   reuseDecision as reuseDecisionImpl,
 } from "./src/policy.ts";
 import {
+  lazyBackgroundAttributes as lazyBackgroundAttributesImpl,
   lazyImageAttributes as lazyImageAttributesImpl,
   scanPage as scanPageImpl,
   srcsetCandidates as srcsetCandidatesImpl,
@@ -49,7 +50,7 @@ import {
 export type PartKind =
   /** A stylesheet: a `<link rel=stylesheet>`, a preload as a style, or an `@import` target. */
   | "stylesheet"
-  /** Something a stylesheet or a `style` attribute names with `url()`. */
+  /** Something a stylesheet or a `style` attribute names with `url()`, or a lazy attribute as a background. */
   | "css-asset"
   /** A font preloaded by the page. */
   | "font"
@@ -134,7 +135,8 @@ export interface PageRefusal {
  * text is read once more as markup, as a browser without scripts reads it, for its parts and links alone: every
  * reference in it is a reference of the page (its `where` begins `noscript `), counted against the same bounds, and it
  * opens no region and sets no base. On an `<img>` or a `<source>`, each of `lazyImageAttributes` names a part as `src`
- * or `srcset` does (a `srcset`-form value a family of its own). A `srcset` family keeps its largest candidate and
+ * or `srcset` does (a `srcset`-form value a family of its own), unless its value is a switch (`true`, `lazy`); on any
+ * element, each of `lazyBackgroundAttributes` names css-assets, as a `style` attribute does. A `srcset` family keeps its largest candidate and
  * marks the rest collapsed. Furniture is `<nav>`, `<header>`, `<footer>`, `<aside>` or a landmark role saying the same;
  * a role outranks an element's name, and inside `<article>` or `<main>` everything is the body's. Work is linear in the
  * page. A page over its size bound, or naming more parts or links than the bounds allow, is refused.
@@ -148,6 +150,15 @@ export const scanPage: (html: string) => PageScan | PageRefusal = scanPageImpl;
  *  `data-original-srcset`, `data-lazyload-srcset`. The companion runs no script, so the capture reads them itself. The
  *  native `loading="lazy"` needs nothing: its `src` names the picture. */
 export const lazyImageAttributes: Readonly<Record<string, "src" | "srcset">> = lazyImageAttributesImpl;
+
+// canon:vvhtje — Render companion
+/** The attributes from which a lazy-loading script fills any element's background image. Form `background`, one address
+ *  or a CSS image value holding `url( … )`: `data-bg`, `data-bg-hidpi`, `data-bg-multi`, `data-bg-multi-hidpi`,
+ *  `data-bg-src`, `data-background`, `data-background-image`, `data-lazy-bg`, `data-lazy-background`. Form `srcset`, a
+ *  candidate list or an `image-set`'s, alternatives for other screens parted by ` | `, each a family of its own:
+ *  `data-bgset`, `data-bg-set`, `data-background-image-set`. A value that is a word, a colour, a gradient or settings
+ *  names no picture: outside `url( … )`, an address holds a `/` or ends in a file extension. */
+export const lazyBackgroundAttributes: Readonly<Record<string, "background" | "srcset">> = lazyBackgroundAttributesImpl;
 
 /** The candidates of a `srcset` value by HTML's own rule: an address runs to whitespace, so it may hold commas, and
  *  only the descriptor after it ends at a comma outside parentheses. Empty addresses are left out. */
@@ -651,8 +662,12 @@ export interface FinishContext {
  * `<img>` or `<source>` with a `lazyImageAttributes` attribute or a class naming `lazy`, whose `src` (and `srcset`,
  * where written) is absent, empty or a `data:` placeholder, has those slots pointed at its first held lazy address,
  * else at the held first image of a `noscript` beside it (nothing but space and comments between), else at
- * `about:capture#unavailable`, never left a blank pixel, while the record of each address says why it is not held;
- * the lazy attributes themselves rewritten as `src` and `srcset` are; and, after the
+ * `about:capture#unavailable`, never left a blank pixel, while the record of each address says why it is not held; a
+ * slot naming a real address (a `/blank.gif`) is treated the same where a lazy attribute fills it (a `srcset` only a
+ * `srcset`-form one), that address staying a reference of the page with its own record; an element with a
+ * `lazyBackgroundAttributes` attribute given that background in its `style`, over what the page's styles leave there
+ * until its loader runs: the first attribute with a held picture, else `about:capture#unavailable`;
+ * the lazy attributes themselves rewritten as `src`, `srcset` and `style` are; and, after the
  * document's own `<head>` or at the start, a label naming it derived from `primarySha` at its instant and a content
  * security policy that lets it reach nothing. Every link is recorded, once per citation. `html` is the page the plan
  * began with. Callable again after `resumeCapture`.

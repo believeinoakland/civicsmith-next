@@ -110,7 +110,10 @@ test("a page naming many references takes them in priority order, reading a boun
   assert.equal(r.result.truncated, true);
 });
 
-test("noscript and lazy images are read in steps that grow with the page", () => {
+test("noscript, lazy images and lazy backgrounds are read in steps that grow with the page", () => {
+  for (const unit of ["| ", "url(", "[", "/a.png 1x, ", " "])
+    for (const name of ["data-bg", "data-bgset"])
+      linear(`${name} of ${unit}`, (n) => `<div style="color:red" ${name}="/x.png ${unit.repeat(n)}">`);
   linear("nested <noscript", (n) => "<noscript>".repeat(n));
   linear("noscript images", (n) => "<noscript><img src=/x.png></noscript>".repeat(n / 8));
   linear("lazy placeholders", (n) =>

@@ -11,7 +11,17 @@ import type {
   SrcsetFamily,
 } from "../contract.ts";
 import { pageBounds } from "./limits.ts";
-import { type Attr, attr, cssReferences, spend, type Token, tokens, type Work } from "./markup.ts";
+import {
+  type Attr,
+  attr,
+  cssMatches,
+  cssReferences,
+  spend,
+  type Token,
+  tokens,
+  unescapeCssLetters,
+  type Work,
+} from "./markup.ts";
 import { utf8Length } from "./platform.ts";
 
 const isSrcsetWs = (c: string | undefined): boolean =>
@@ -109,12 +119,106 @@ export const lazyImageAttributes: Readonly<Record<string, "src" | "srcset">> = O
 });
 const LAZY = new Map(Object.entries(lazyImageAttributes));
 
-/** The lazy-loading attributes of a tag with a value, in the order written; the first of a name only, as HTML keeps. */
+// A lazy attribute's name also serves as a switch (`data-lazy="true"`): such a value names no picture, and reading it
+// as one would replace the picture the page does name.
+const SWITCH = /^\s*(?:true|false|yes|no|on|off|auto|lazy|eager|none|[01])\s*$/i;
+
+/** The lazy-loading attributes of a tag that name an address, in the order written; the first of a name only, as HTML
+ *  keeps. */
 export function lazyOf(as: readonly Attr[]): { name: string; form: "src" | "srcset"; value: string }[] {
   const out: { name: string; form: "src" | "srcset"; value: string }[] = [];
   for (const a of as) {
     const form = a.first ? LAZY.get(a.name) : undefined;
-    if (form && a.value.trim()) out.push({ name: a.name, form, value: a.value });
+    if (form && a.value.trim() && !SWITCH.test(a.value)) out.push({ name: a.name, form, value: a.value });
+  }
+  return out;
+}
+
+// canon:vvhtje — Render companion
+/** The attributes on any element from which a lazy-loading script fills its background image: form `background`, one
+ *  address or a CSS image value (`url( … )`, several where the background has layers); form `srcset`, a candidate list,
+ *  or the `url( … ) 1x, …` an `image-set` takes, alternatives for other screens parted by `|`. The common loaders' own:
+ *  lazysizes (`data-bg`, `data-bgset`), vanilla-lazyload and WP Rocket (`data-bg` and its `-hidpi`, `-multi` and `-set`
+ *  kin), lozad (`data-background-image` and its `-set`), Swiper (`data-background`), and the like. */
+export const lazyBackgroundAttributes: Readonly<Record<string, "background" | "srcset">> = Object.freeze({
+  "data-bg": "background",
+  "data-bg-hidpi": "background",
+  "data-bg-multi": "background",
+  "data-bg-multi-hidpi": "background",
+  "data-bg-src": "background",
+  "data-background": "background",
+  "data-background-image": "background",
+  "data-lazy-bg": "background",
+  "data-lazy-background": "background",
+  "data-bgset": "srcset",
+  "data-bg-set": "srcset",
+  "data-background-image-set": "srcset",
+});
+const LAZY_BACKGROUNDS = new Map(Object.entries(lazyBackgroundAttributes));
+
+const hasUrl = (v: string): boolean => /url\(/i.test(v);
+// The same names carry a theme's word, colour, gradient or settings (`data-bg="dark"`): read as an address, each would
+// be a fetch the page never asked for and a mark over a background the page does show.
+const namesAddress = (v: string): boolean => {
+  const t = v.trim();
+  if (/^(?:[#{[]|[a-z-]+\()/i.test(t)) return false;
+  return t.includes("/") || /\.[a-z0-9]{2,5}(?:[?#]|$)/i.test(t);
+};
+
+/** The alternatives of a `srcset`-form background, parted by a `|` with space beside it: an address may hold a bare
+ *  one. */
+export function backgroundAlternatives(v: string, work?: Work): string[] {
+  spend(work, v.length);
+  const out: string[] = [];
+  let last = 0;
+  for (let i = v.indexOf("|"); i !== -1; i = v.indexOf("|", i + 1)) {
+    if (!isSrcsetWs(v[i - 1]) && !isSrcsetWs(v[i + 1])) continue;
+    out.push(v.slice(last, i));
+    last = i + 1;
+  }
+  out.push(v.slice(last));
+  return out;
+}
+
+/** A lazy background attribute that names a picture: whether its value is written in CSS, and its pictures, each the
+ *  candidates of one, the first used where none is chosen by its descriptor. */
+export interface LazyBackground {
+  readonly name: string;
+  readonly form: "background" | "srcset";
+  readonly value: string;
+  readonly css: boolean;
+  readonly pictures: readonly (readonly SrcsetCandidate[])[];
+}
+
+/** The lazy background attributes of a tag that name a picture, in the order written; the first of a name only. */
+export function lazyBackgroundsOf(as: readonly Attr[], work?: Work): LazyBackground[] {
+  const out: LazyBackground[] = [];
+  for (const a of as) {
+    const form = a.first ? LAZY_BACKGROUNDS.get(a.name) : undefined;
+    if (!form) continue;
+    const css = hasUrl(a.value);
+    let pictures: SrcsetCandidate[][];
+    if (form === "background")
+      pictures = css
+        ? cssReferences(a.value, work).map((c) => [{ url: c.url, descriptor: "" }])
+        : namesAddress(a.value)
+          ? [[{ url: a.value.trim(), descriptor: "" }]]
+          : [];
+    else
+      pictures = backgroundAlternatives(a.value, work).map((v) => {
+        if (!css) return srcsetCandidates(v, work).filter((c) => namesAddress(c.url));
+        const t = unescapeCssLetters(v, work);
+        const found = cssMatches(t, work);
+        return found.map((m, i) => ({
+          url: m.url.trim(),
+          descriptor: t
+            .slice(m.end, found[i + 1]?.index)
+            .replace(/,/g, " ")
+            .trim(),
+        }));
+      });
+    pictures = pictures.map((p) => p.filter((c) => c.url && !c.url.startsWith("#"))).filter((p) => p.length);
+    if (pictures.length) out.push({ name: a.name, form, value: a.value, css, pictures });
   }
   return out;
 }
@@ -287,6 +391,12 @@ export function walkPage(
     if (inline) for (const c of cssReferences(inline, work)) add(c.url, c.kind, `${tag}[style]`);
     const bg = attr(as, "background");
     if (bg) add(bg, "image", `${tag}[background]`);
+    // canon:vvhtje — Render companion
+    // A loader moves a lazy background into the element's style, so it is read as an address written there is.
+    for (const b of lazyBackgroundsOf(as, work))
+      for (const p of b.pictures)
+        if (b.form === "srcset") addFamily(p, "css-asset", `${tag}[${b.name}]`);
+        else for (const c of p) add(c.url, "css-asset", `${tag}[${b.name}]`);
 
     if (tag === "link") {
       const rel = (attr(as, "rel") ?? "").toLowerCase().split(/\s+/).filter(Boolean);

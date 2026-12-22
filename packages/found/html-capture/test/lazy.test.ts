@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { lazyImageAttributes, pageBounds, scanPage } from "../contract.ts";
+import { lazyBackgroundAttributes, lazyImageAttributes, pageBounds, scanPage } from "../contract.ts";
 import { full, must, run } from "./support.ts";
 
 const PIXEL = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
@@ -37,7 +37,7 @@ test("the companion shows the picture a lazy loader would have shown, and says s
     `<main><img class="lazyload" src="${PIXEL}" data-src="/l.png">
 <img data-srcset="/s-1.png 1x, /s-2.png 2x">
 <picture><source srcset="${PIXEL}" data-srcset="/p.webp"><img src="" data-lazy-src="/w.png"></picture>
-<img src="${PIXEL}" data-src="/gone.png"><img src="/real.png" data-src="/hi.png"></main>`,
+<img src="${PIXEL}" data-src="/gone.png"></main>`,
     { site },
   );
   const c = r.result.companion;
@@ -51,8 +51,7 @@ test("the companion shows the picture a lazy loader would have shown, and says s
     "a lazy image not held says so, never a blank pixel",
   );
   assert.equal(must(r, "/gone.png").reason, "source_refused", "and its record says why");
-  assert.ok(c.includes(`<img src="${held(r, "/real.png")}" data-src="${held(r, "/hi.png")}">`), "a real src is kept");
-  for (const p of ["/l.png", "/s-2.png", "/p.webp", "/w.png", "/gone.png", "/hi.png"])
+  for (const p of ["/l.png", "/s-2.png", "/p.webp", "/w.png", "/gone.png"])
     assert.ok(!c.includes(`"${p}`) && !c.includes(full(p)), `${p} is not left live`);
 });
 
@@ -97,6 +96,101 @@ test("a noscript's image fills the lazy placeholder beside it where no lazy addr
   assert.ok(!c.includes(held(r, "/plain.png")), "only a lazy placeholder");
   assert.match(c, /<img src="about:capture#unavailable"><\/main>/);
   assert.equal(must(r, "/miss.png").reason, "source_refused");
+});
+
+// canon:vvhtje — Render companion
+test("a placeholder that is a real address gives way to the lazy picture, and stays a recorded reference", () => {
+  const site = { [full("/gone.png")]: { ok: false, status: 404 } as const };
+  const r = run(
+    `<main><img src="/blank.gif" data-src="/a.png"><img src="/blank.gif" data-srcset="/b-1.png 1x, /b-2.png 2x">
+<picture><source srcset="/blank.webp" data-srcset="/c.webp"><img src data-src="/d.png"></picture>
+<img src="/blank.gif" data-src="/gone.png"><p>t</p>
+<img src="/blank.gif" data-src="/gone.png"><noscript><img src="/fb.png"></noscript>
+<img src="/s.png" srcset="/s-1.png 1x, /s-2.png 2x" data-original="/zoom.png">
+<img src="/photo.png" data-lazy="true"><img class="lazy" src="/named.png"></main>`,
+    { site },
+  );
+  const c = r.result.companion;
+  assert.ok(c.includes(`<img src="${held(r, "/a.png")}" data-src="${held(r, "/a.png")}">`), c);
+  assert.ok(c.includes(`<img src="${held(r, "/b-2.png")}" data-srcset="${held(r, "/b-2.png")}">`), c);
+  assert.ok(c.includes(`<source srcset="${held(r, "/c.webp")}" data-srcset="${held(r, "/c.webp")}">`), c);
+  assert.ok(c.includes(`<img src="${held(r, "/d.png")}" data-src="${held(r, "/d.png")}">`), "a src with no value");
+  assert.ok(
+    c.includes(`<img src="about:capture#unavailable" data-src="about:capture#unavailable"><p>`),
+    "one not captured is marked, though the blank picture is held",
+  );
+  assert.ok(
+    c.includes(`<img src="${held(r, "/fb.png")}" data-src="about:capture#unavailable">`),
+    "a noscript beside it",
+  );
+  assert.ok(c.includes(`srcset="${held(r, "/s-2.png")}"`), "a srcset no lazy attribute fills is what the page showed");
+  assert.ok(c.includes(`<img src="${held(r, "/photo.png")}" data-lazy="true">`), "a switch names no picture");
+  assert.equal(r.one("/docs/true"), undefined, "and is no part");
+  assert.ok(
+    c.includes(`<img class="lazy" src="${held(r, "/named.png")}">`),
+    "no lazy attribute: the src is the picture",
+  );
+  for (const p of ["/blank.gif", "/blank.webp"]) assert.equal(must(r, p).ok, true, `${p} keeps its record`);
+  assert.ok(!c.includes(held(r, "/blank.gif")), "and is shown nowhere");
+});
+
+// canon:vvhtje — Render companion
+test("a lazy background is a part, read as an address in a style attribute is", () => {
+  assert.ok(Object.isFrozen(lazyBackgroundAttributes));
+  for (const [name, form] of Object.entries(lazyBackgroundAttributes)) {
+    const s = scanPage(`<nav><div ${name}="/x.png"></div></nav>`);
+    assert.ok(s.ok);
+    assert.deepEqual(
+      s.references.map((x) => [x.ref, x.kind, x.where, x.family?.size]),
+      [["/x.png", "css-asset", `div[${name}]`, form === "srcset" ? 1 : undefined]],
+      name,
+    );
+  }
+  const r = run(`<main><section data-bg="url('/u.png')"></section><div data-bg-multi="url(/m1.png), url(/m2.png)"></div>
+<div data-bgset="/n-1.png 200w [(max-width: 480px)], /n-2.png 400w [(max-width: 480px)] | /w-1.png 800w, /w-2.png 1600w"></div>
+<div data-bg-set="url('/i-1.png') 1x, url('/i-2.png') 2x"></div>
+<p data-bg="dark" data-background="#fff"></p><p data-bg="rgb(0 0 0 / 50%)" data-background='{"url":"/settings.png"}'></p>
+<template><div data-bg="/tpl.png"></div></template></main>`);
+  for (const p of ["/u.png", "/m1.png", "/m2.png", "/n-2.png", "/w-2.png", "/i-2.png"])
+    assert.equal(must(r, p).ok, true, p);
+  for (const p of ["/n-1.png", "/w-1.png", "/i-1.png"]) assert.equal(must(r, p).reason, "collapsed_srcset_family", p);
+  assert.equal(r.result.records.length, 9, "a word, a colour, settings or a template's content names no part");
+});
+
+// canon:vvhtje — Render companion
+// canon:08b9zg — No live link survives in a render companion, and no address is lost
+test("the companion shows a lazy background, and marks one that was not captured", () => {
+  const site = { [full("/gone.png")]: { ok: false, status: 404 } as const };
+  const r = run(
+    `<main><div data-bg="/a.png">x</div><div style="color:red;background:url(/blank.gif" data-bg="url(/b.png)">x</div>
+<div data-bg-multi="linear-gradient(#000, #fff), url(/m.png)">x</div><div data-bg-multi="url(/m.png);color:red">x</div>
+<div data-bgset="/n.png [(max-width: 480px)] | /w.png">x</div><div data-bg="/gone.png">x</div>
+<div data-bg="/gone.png" data-bg-hidpi="/h.png">x</div><div style="color:red" data-bg="dark">x</div></main>`,
+    { site },
+  );
+  const c = r.result.companion;
+  const shows = (p: string): string => `style="background-image:url('${held(r, p)}')!important`;
+  assert.ok(c.includes(`<div data-bg="${held(r, "/a.png")}" ${shows("/a.png")}">`), c);
+  assert.ok(
+    c.includes(`<div data-bg="url('${held(r, "/b.png")}')" ${shows("/b.png")};color:red;`),
+    "before its own style",
+  );
+  assert.ok(
+    c.includes(`style="background-image:linear-gradient(#000, #fff), url('${held(r, "/m.png")}')!important"`),
+    "its gradient kept",
+  );
+  assert.ok(c.includes(`${shows("/m.png")}">`), "a value that would end the declaration gives its pictures alone");
+  assert.ok(
+    c.includes(
+      `<div data-bgset="${held(r, "/n.png")} [(max-width: 480px)] | ${held(r, "/w.png")}" ${shows("/w.png")}">`,
+    ),
+    "the alternative with no condition",
+  );
+  const mark = "about:capture#unavailable";
+  assert.ok(c.includes(`<div data-bg="${mark}" style="background-image:url('${mark}')!important">`), c);
+  assert.equal(must(r, "/gone.png").reason, "source_refused");
+  assert.ok(c.includes(`<div data-bg="${mark}" data-bg-hidpi="${held(r, "/h.png")}" ${shows("/h.png")}">`), "one held");
+  assert.ok(c.includes(`<div style="color:red" data-bg="dark">`), "a word is left as written");
 });
 
 test("a noscript's references count against the page's bounds", () => {
