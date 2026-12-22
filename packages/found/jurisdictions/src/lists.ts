@@ -141,9 +141,9 @@ export const documentWordUses = Object.freeze({
     "recommendation_heading",
     "signoff",
   ] as const),
-  // A meeting calendar: its range control's label, the heads of its document columns, and the status words its system
-  // writes into a meeting's title.
-  calendar_words: Object.freeze(["date_range", "document_column", "cancelled", "rescheduled"] as const),
+  // A meeting calendar: its range control's label, the heads of its document columns, the status words its system
+  // writes into a meeting's title, and a word its address carries.
+  calendar_words: Object.freeze(["date_range", "document_column", "cancelled", "rescheduled", "address_word"] as const),
   // Legal drafting: the enacting voice, a recital, codifying language, the ordaining voice; the word a citation names a
   // part of a code by; the marks a code's section heading may open with; an instrument's own section heading and a
   // reference to it; the verbs that define, "as used in this", the parts of a law it names and the words naming a term;

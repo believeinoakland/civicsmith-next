@@ -431,7 +431,11 @@ test("a phone number in any numbering plan is left unread, in a roster line, a t
 test("a stated date is a day of the calendar, and a numeric one is read in the order the jurisdiction's locale writes", () => {
   const asOf = (line: string, j = FIRST) => roster(synth(`Staff Roster\nAs of ${line}\nJane Doe Director`), j).asOf;
   const at = (locale: string | null) =>
-    jurisdictionOf({ ...(locale ? { locale: { value: locale, basis: "TEST" } } : {}), vocabulary: {} });
+    jurisdictionOf({
+      language: { value: "en", basis: "TEST" },
+      ...(locale ? { locale: { value: locale, basis: "TEST" } } : {}),
+      vocabulary: {},
+    });
   assert.deepEqual(
     [asOf("13/45/2024")?.date, asOf("February 31, 2024")?.date, asOf("February 29, 2023")?.date],
     [null, null, null],

@@ -3,7 +3,7 @@
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import { type JsonValue, type LanguageWordKind, languageWords } from "@civicsmith/found-jurisdictions";
 import type { BoundKey } from "@civicsmith/found-runtime-limits";
-import type { Change, ChangeCode, Locate, OverLimit, Position } from "../contract.ts";
+import type { Change, ChangeCode, Locate, OverLimit, Position, WordsLacking, WordsLackingCode } from "../contract.ts";
 
 export type Obj = { readonly [key: string]: unknown };
 export const isObj = (v: unknown): v is Obj => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -126,9 +126,17 @@ export function languagePiece(jurisdiction: Jurisdiction, kind: LanguageWordKind
   return alternation(sourcesOf(languageEntries(jurisdiction, kind) as readonly Obj[]));
 }
 
-/** Whether the jurisdiction's view names a language whose words can be read. */
+/** Whether the jurisdiction's view names a language whose shared list is held, so its words can be read. */
 export const hasLanguage = (jurisdiction: Jurisdiction): boolean =>
   !!jurisdiction?.view && languageWords(jurisdiction.view).ok;
+
+/** Whether the jurisdiction gives, for every use named, at least one entry of the key that compiles (naming no system
+ *  or the one given). A reader lacking one use reads nothing, never fewer words than it reads by. */
+export const givesUses = (jurisdiction: Jurisdiction, key: string, uses: readonly string[], system?: string): boolean =>
+  uses.every((use) => sourcesOf(useEntries(jurisdiction, key, use, system)).length > 0);
+
+/** A refusal for want of words. */
+export const wordsLacking = (code: WordsLackingCode): WordsLacking => ({ ok: false, code });
 
 /** A pattern placed inside prose: bounded by anything but a letter or digit. */
 export const IN_PROSE = (re: string): string => `(?<![A-Za-z0-9])(${re})(?![A-Za-z0-9])`;

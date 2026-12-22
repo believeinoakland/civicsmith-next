@@ -20,19 +20,23 @@ import { textDigest } from "../../sha256.ts";
 import { diffEntities } from "../entities.ts";
 import { codeHeadingsIn, readDefinitions, readExceptions, readSections } from "../sections.ts";
 import {
+  allUses,
   anyMatch,
   codePatterns,
   enactmentNumber,
   enactmentPatterns,
-  hasKey,
   useRegex,
   vocabPatterns,
+  type WordNeeds,
+  wordsLacking,
 } from "../vocab.ts";
 import { counted, mergedHits, rawMergedHits, referenceBook, scanFlatMany, spend } from "../windows.ts";
 
 // The jurisdiction's law words: the operative voice (a body enacting in the present), the recital that opens a ground
 // (one is a quotation; a chain is how an instrument establishes its grounds), and codifying language.
 const W = "law_words";
+// What it reads by: lacking any of it, it answers its code and reads nothing.
+const NEEDS: WordNeeds = { keys: { law_words: allUses(W) }, language: true };
 const never = /(?!)/;
 const enactingOf = (view: View): RegExp => useRegex(view, W, "enacting") ?? never;
 const recitalOf = (view: View): RegExp => useRegex(view, W, "recital", "g") ?? never;
@@ -168,6 +172,8 @@ export const regulation: ContentType = counted({
   // Four families: the operative voice, a recital chain, the instrument's caption, codifying language. A code section
   // served by a codifier enacts nothing and is recognized by a heading of a code the view names opening it, or recurring.
   detect(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { match: false, confidence: "none", why: lacking };
     const t = String(ctx.text ?? "");
     const signals: Signal[] = [];
     let enacting = false;
@@ -193,10 +199,7 @@ export const regulation: ContentType = counted({
       });
       return { match: true, confidence: "certain", signals };
     }
-    if (!enacting)
-      return hasKey(ctx.view, W)
-        ? { match: false, confidence: "none" }
-        : { match: false, confidence: "none", why: "no_law_words" };
+    if (!enacting) return { match: false, confidence: "none" };
     if (recitals >= 2 || caption) return { match: true, confidence: "certain", signals };
     // An instrument with neither recitals nor a known caption still enacts: declining to narrow is the ladder working.
     return { match: true, confidence: "likely", signals };
@@ -204,6 +207,8 @@ export const regulation: ContentType = counted({
   // It does not decide whether the instrument was adopted: a proposed and an enacted ordinance read the same here, and
   // whether a body passed it is the minutes' business.
   parse(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { entities: [], why: lacking };
     const raw = String(ctx.text ?? "");
     const locate = ctx.locate;
     let enacts = false;

@@ -16,6 +16,7 @@ import type {
   RosterRow,
   StaffRosterReading,
   StatedDate,
+  WordsLacking,
 } from "../../contract.ts";
 import {
   at,
@@ -27,6 +28,7 @@ import {
   languagePiece,
   ordered,
   overLimit,
+  wordsLacking,
 } from "../shared.ts";
 import {
   type Bare,
@@ -323,9 +325,10 @@ export function placedOrganization(o: Line | null, locate: CivicText["locate"]):
 
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
-export function readStaffRoster(document: CivicText, j: Jurisdiction): StaffRosterReading | OverLimit {
+export function readStaffRoster(document: CivicText, j: Jurisdiction): StaffRosterReading | OverLimit | WordsLacking {
   const over = textOver(document);
   if (over) return over;
+  if (!hasLanguage(j)) return wordsLacking("no_language");
   const { lines, rows } = readRows(String(document?.text ?? ""), j, true);
   const self = selfNamingLines(lines, rosterWordPatterns(j));
   const locate = document?.locate;

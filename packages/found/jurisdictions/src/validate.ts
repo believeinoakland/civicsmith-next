@@ -35,7 +35,7 @@ import {
   rulingRef,
   templateIdRe,
 } from "./checks.ts";
-import { wordValueOk } from "./languages/words.ts";
+import { heldWordKeys, wordKey, wordValueOk } from "./languages/words.ts";
 import {
   amendingRelations,
   budgetColumns,
@@ -672,12 +672,16 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
           err(at, "unknown_vocabulary");
           continue;
         }
+        // A word is held once: one the shared list already holds, or one this profile gave before, is refused.
+        const seen = new Set(heldWordKeys(isObj(p.language) ? p.language.value : null, kind));
         list(at, entries).forEach((e: Raw, i: Raw) => {
           const ea = `${at}[${i}]`;
           if (!entry(ea, e)) return;
           fields(ea, e, ["pattern", "value", "basis"]);
           pattern(`${ea}.pattern`, e.pattern);
           if (!wordValueOk(kind, e.value)) err(`${ea}.value`, "value_invalid");
+          if (seen.has(wordKey(e))) err(ea, "duplicate_word");
+          seen.add(wordKey(e));
           basis(ea, e);
         });
       }

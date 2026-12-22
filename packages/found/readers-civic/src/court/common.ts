@@ -24,11 +24,99 @@ import type {
   RegisterRow,
   Sealing,
 } from "../../contract.ts";
-import { canonical, change, compile, diff, type Keyed, ordered, useEntries, usePiece, useRegex } from "../shared.ts";
+import {
+  canonical,
+  change,
+  compile,
+  diff,
+  givesUses,
+  hasLanguage,
+  type Keyed,
+  ordered,
+  useEntries,
+  usePiece,
+  useRegex,
+} from "../shared.ts";
 import { textOf, upToLast, written } from "./markup.ts";
 
 /** The words of a register page: the jurisdiction's `register_words`, those naming the system or none. */
 export const REGISTER_WORDS = "register_words";
+
+// The uses of `register_words` every system's reader reads: a page's title as a sign-in, error or search page, and a
+// row's sealing statement.
+const PAGE_USES = ["sign_in", "error", "search"] as const;
+/** The uses a row's sealing statement is read by. */
+export const SEALING_USES = ["unsealed", "sealed", "under_seal", "seal_request", "granted"] as const;
+
+/** What each system's reader reads by: the uses of `register_words` it asks for, and whether it reads words of the
+ *  language (a price's currency sign). */
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+const READS: Readonly<Record<RegisterKind, { readonly uses: readonly string[]; readonly language: boolean }>> = {
+  ecourt_roa: {
+    uses: [
+      ...PAGE_USES,
+      ...SEALING_USES,
+      "purchase",
+      "register_heading",
+      "parties_heading",
+      "column_date",
+      "column_text",
+      "column_filer",
+      "column_kind",
+      "column_document",
+      "party_name_column",
+      "party_role_column",
+      "field_number",
+      "field_caption",
+      "field_forum",
+      "field_kind",
+      "field_status",
+      "field_filed",
+      "page",
+      "page_of",
+    ],
+    language: true,
+  },
+  cpuc_proceeding: {
+    uses: [
+      ...PAGE_USES,
+      ...SEALING_USES,
+      "assigned",
+      "field_caption",
+      "field_filed",
+      "field_filed_by",
+      "field_kind",
+      "field_staff",
+      "field_status",
+      "page_of",
+    ],
+    language: false,
+  },
+  courtlistener_docket: {
+    uses: [
+      ...PAGE_USES,
+      ...SEALING_USES,
+      "purchase",
+      "field_assigned",
+      "field_filed",
+      "field_kind",
+      "field_referred",
+      "field_status",
+      "page",
+      "page_of",
+    ],
+    language: true,
+  },
+};
+
+/** Why a system's reader cannot read the jurisdiction's pages, or null when it has every word it reads by. A reader
+ *  lacking one use reads nothing: a register read by fewer words would be read wrongly, and the reading would not say
+ *  so. */
+export function registerLacking(j: Jurisdiction, kind: RegisterKind): "no_register_words" | "no_language" | null {
+  const reads = READS[kind];
+  if (!givesUses(j, REGISTER_WORDS, reads.uses, kind)) return "no_register_words";
+  return reads.language && !hasLanguage(j) ? "no_language" : null;
+}
 
 /** A page's field by the jurisdiction's labels for one use, in the profile's order: the first label the page prints,
  *  with the label as printed; null when the page prints none of them or the jurisdiction gives none. */
@@ -94,13 +182,9 @@ export function detection(
   j: Jurisdiction,
   structure: boolean,
 ): RegisterDetection {
-  if (!structure)
-    return {
-      match: false,
-      code: useEntries(j, REGISTER_WORDS, "sign_in", kind).length
-        ? notRegister(String(page?.text ?? ""), j, kind)
-        : "no_register_words",
-    };
+  const lacking = registerLacking(j, kind);
+  if (lacking) return { match: false, code: lacking };
+  if (!structure) return { match: false, code: notRegister(String(page?.text ?? ""), j, kind) };
   const a = addressOf(page, kind, j);
   return a.ok
     ? { match: true, confidence: "certain", system: a.system }

@@ -7,9 +7,19 @@
 import type { View } from "@civicsmith/found-jurisdictions";
 import type { Assessment, Change, ContentType, Entity, Facts, Signal } from "../../../contract.ts";
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
-import { longDate, longDateLine, monthDayYearLine } from "../dates.ts";
+import { datedFurnitureLine, longDate, longDateLine, MONTH_DAY_YEAR_LINE } from "../dates.ts";
 import { diffEntities, entity, flatten, furnitureRecurs, intactCount, readAgain } from "../entities.ts";
-import { anyMatch, hasKey, languagePiece, lineEnd, usePatterns, useRegex, vocabPatterns } from "../vocab.ts";
+import {
+  allUses,
+  anyMatch,
+  languagePiece,
+  lineEnd,
+  usePatterns,
+  useRegex,
+  vocabPatterns,
+  type WordNeeds,
+  wordsLacking,
+} from "../vocab.ts";
 import { counted, countLines, flatFirst, lineTable, scanFlatMany } from "../windows.ts";
 import { fileKey, labelOf } from "./meeting-agenda.ts";
 
@@ -18,6 +28,8 @@ import { fileKey, labelOf } from "./meeting-agenda.ts";
 // text because those phrases wrap), the retrospective frame, the attendance labels, the print furniture, the labeled
 // item blocks, and the motion, disposition and tally a recorded outcome is read from.
 const W = "minutes_words";
+// What it reads by: lacking any of it, it answers its code and reads nothing.
+const NEEDS: WordNeeds = { keys: { minutes_words: allUses(W) }, language: true };
 const fileLines = (view: View): RegExp[] => vocabPatterns(view, "file_numbers", (re) => `^\\s*(${re})\\s*$`);
 // An item number starts at one: a `0` alone on a line is the tally under a `NO VOTE:` label.
 const ITEM_LINE = /^[1-9]\d*(?:\.\d+)*$/;
@@ -28,8 +40,8 @@ const furnitureOf = (view: View): ((l: string) => boolean) => {
   const print = [
     ...usePatterns(view, W, "furniture"),
     ...(masthead ? [masthead] : []),
-    longDateLine(view),
-    monthDayYearLine(view),
+    datedFurnitureLine(view),
+    MONTH_DAY_YEAR_LINE,
   ];
   const local = vocabPatterns(view, "furniture");
   return (l) => print.some((re) => re.test(l)) || anyMatch(local, l);
@@ -52,7 +64,8 @@ export const meetingMinutes: ContentType = counted({
   // attendance roster. None of the signals minutes share with an agenda of the same meeting appears among them.
   detect(ctx) {
     const t = String(ctx.text ?? "");
-    if (!hasKey(ctx.view, W)) return { match: false, confidence: "none", why: "no_minutes_words" };
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { match: false, confidence: "none", why: lacking };
     const v = ctx.view;
     const signals: Signal[] = [];
     let made = false;
@@ -90,6 +103,8 @@ export const meetingMinutes: ContentType = counted({
   },
   // It positions the reference (the file number on its own line), not the outcome, which may cross a page break.
   parse(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { entities: [], why: lacking };
     const raw = String(ctx.text ?? "");
     const L = lineTable(raw);
     const locate = ctx.locate;

@@ -8,17 +8,20 @@ import type {
   RegisterPage,
   RegisterReading,
   Sealing,
+  WordsLacking,
 } from "../../contract.ts";
-import { isObj, overLimit, utf8Length } from "../shared.ts";
-import { sealingOf as sealingIn, sealingWords } from "./common.ts";
+import { givesUses, isObj, overLimit, utf8Length, wordsLacking } from "../shared.ts";
+import { REGISTER_WORDS, registerLacking, SEALING_USES, sealingOf as sealingIn, sealingWords } from "./common.ts";
 import * as courtlistener from "./courtlistener.ts";
 import * as cpuc from "./cpuc.ts";
 import * as ecourt from "./ecourt.ts";
 
 export { compareRegisters } from "./common.ts";
 
-/** Whether a row's text states a document sealed or unsealed, in the jurisdiction's words for it. */
-export const sealingOf = (text: string | null, j: Jurisdiction): Sealing => sealingIn(text, sealingWords(j));
+/** Whether a row's text states a document sealed or unsealed, in the jurisdiction's words for it; lacking one of
+ *  those uses, the refusal, never "states neither". */
+export const sealingOf = (text: string | null, j: Jurisdiction): Sealing | WordsLacking =>
+  givesUses(j, REGISTER_WORDS, SEALING_USES) ? sealingIn(text, sealingWords(j)) : wordsLacking("no_register_words");
 
 export const MAX_REGISTER_BYTES: number = readBounds.monitoring.docket_read_bytes.standard;
 
@@ -48,7 +51,12 @@ export function detectRegister(kind: RegisterKind, page: RegisterPage, j: Jurisd
   return o ? { match: false, ...o } : READERS[kind].detect(p, j);
 }
 
-export function readRegister(kind: RegisterKind, page: RegisterPage, j: Jurisdiction): RegisterReading | OverLimit {
+export function readRegister(
+  kind: RegisterKind,
+  page: RegisterPage,
+  j: Jurisdiction,
+): RegisterReading | OverLimit | WordsLacking {
   const p = pageOf(page);
-  return over(p) ?? READERS[kind].read(p, j);
+  const lacking = registerLacking(j, kind);
+  return over(p) ?? (lacking ? wordsLacking(lacking) : READERS[kind].read(p, j));
 }

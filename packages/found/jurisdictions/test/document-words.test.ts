@@ -54,6 +54,7 @@ test("document-word keys: each entry names a use of its key, a register word may
   assert.ok(hasError(bad, "system_unknown", "vocabulary.register_words[0].system"));
 });
 
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 test("the shipped profiles hold every document-word key, each use valid, and name their language", () => {
   for (const id of [FIRST, TEST]) {
     const p = get(id);
@@ -67,6 +68,7 @@ test("the shipped profiles hold every document-word key, each use valid, and nam
   }
 });
 
+// canon:xcvweq — `found/jurisdictions`: jurisdiction profiles as data, with their validator
 test("a profile without a document-word key, a language or language words still validates", () => {
   const p = get(TEST);
   for (const key of Object.keys(documentWordUses)) delete p.vocabulary[key];
@@ -108,22 +110,26 @@ test("language: a primary language subtag with its basis; language words: known 
   );
 });
 
-test("the shared English list: every kind, every pattern compiles, every value is one its kind carries", () => {
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+// canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
+test("the shared English list: every kind, every pattern compiles, every value is one its kind carries, each word its basis", () => {
   const w = ok(languageWords(viewOf(minimal({ language: { value: "en", basis: "TEST" } }))));
   assert.equal(w.language, "en");
-  assert.equal(w.held, true);
   for (const kind of languageWordKinds) {
     assert.ok(w.words[kind].length, kind);
     for (const e of w.words[kind]) {
       assert.doesNotThrow(() => new RegExp(e.pattern.re, "iu"), `${kind} ${e.pattern.re}`);
-      // Each shared word validates as an addition of its kind.
-      const r = validate(
-        minimal({
-          language: { value: "en", basis: "TEST" },
-          language_words: { [kind]: [{ ...e, basis: "TEST" }] },
-        }),
-      );
-      assert.deepEqual(r, { ok: true, errors: [] }, `${kind} ${e.pattern.re}`);
+      // A shipped list not yet read again says so on every word.
+      assert.equal(e.basis, "NOT_YET_REREAD", `${kind} ${e.pattern.re}`);
+      // Each shared word is of the shape an addition of its kind takes, and is refused as one in its own language:
+      // the list holds it once.
+      const { basis: _, ...word } = e;
+      const as = (value: string) =>
+        validate(
+          minimal({ language: { value, basis: "TEST" }, language_words: { [kind]: [{ ...word, basis: "TEST" }] } }),
+        );
+      assert.deepEqual(as("fr"), { ok: true, errors: [] }, `${kind} ${e.pattern.re}`);
+      assert.ok(hasError(as("en"), "duplicate_word", `language_words.${kind}[0]`), `${kind} ${e.pattern.re}`);
     }
   }
   assert.deepEqual(
@@ -132,6 +138,7 @@ test("the shared English list: every kind, every pattern compiles, every value i
   );
 });
 
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 test("languageWords: the shared list then each profile's additions in the view's order; none without a language", () => {
   assert.deepEqual(languageWords(viewOf(minimal())), { ok: false, code: "no_language" });
   assert.deepEqual(languageWords(combine([]).view), { ok: false, code: "no_language" });
@@ -144,7 +151,12 @@ test("languageWords: the shared list then each profile's additions in the view's
   const b = minimal({
     id: "b-test",
     language: { value: "en", basis: "TEST" },
-    language_words: { totals: [{ pattern: { re: "aggregate" }, basis: "TEST" }] },
+    language_words: {
+      totals: [
+        { pattern: { re: "aggregate" }, basis: "TEST" },
+        { pattern: { re: "sum" }, basis: "TEST" },
+      ],
+    },
   });
   const w = ok(languageWords(viewOf(a, b)));
   const shared = ok(languageWords(viewOf(minimal({ language: { value: "en", basis: "TEST" } })))).words.totals;
@@ -152,8 +164,13 @@ test("languageWords: the shared list then each profile's additions in the view's
     w.words.totals.map((x) => x.pattern.re),
     [...shared.map((x) => x.pattern.re), "sum", "aggregate"],
   );
-  // A language with no shared list reads only what its profiles add.
-  const fr = ok(
+  // Each addition keeps the basis its profile gave it.
+  assert.deepEqual(
+    w.words.totals.slice(-2).map((x) => x.basis),
+    ["TEST", "TEST"],
+  );
+  // A language with no shared list has no words, whatever its profiles add: an addition is never the whole language.
+  assert.deepEqual(
     languageWords(
       viewOf(
         minimal({
@@ -162,18 +179,14 @@ test("languageWords: the shared list then each profile's additions in the view's
         }),
       ),
     ),
+    { ok: false, code: "language_not_held" },
   );
-  assert.equal(fr.held, false);
-  assert.deepEqual(
-    fr.words.months.map((x) => [x.pattern.re, x.value]),
-    [["janvier", 1]],
-  );
-  assert.deepEqual(fr.words.totals, []);
   // The held test profile's own addition follows the shared list.
   const pe = ok(languageWords(viewOf(TEST)));
-  assert.deepEqual(pe.words.month_abbreviations.at(-1), { pattern: { re: "Sept\\." }, value: 9 });
+  assert.deepEqual(pe.words.month_abbreviations.at(-1), { pattern: { re: "Sept\\." }, value: 9, basis: "TEST" });
 });
 
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 test("profiles naming different languages conflict at language and the view has none; the same language agrees", () => {
   const r = combine([
     minimal({ id: "a-test", language: { value: "en", basis: "TEST" } }),
@@ -197,4 +210,21 @@ test("profiles naming different languages conflict at language and the view has 
     same.conflicts.some((x: any) => x.code === "language"),
     false,
   );
+});
+
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+test("a language word is held once: one the shared list holds, or one the profile already gave, is refused", () => {
+  const words = (language_words: object) =>
+    validate(minimal({ language: { value: "en", basis: "TEST" }, language_words }));
+  const january = { pattern: { re: "January" }, value: 1, basis: "TEST" };
+  assert.ok(hasError(words({ months: [january] }), "duplicate_word", "language_words.months[0]"));
+  const sum = { pattern: { re: "sum" }, basis: "TEST" };
+  const twice = words({ totals: [sum, sum] });
+  assert.ok(hasError(twice, "duplicate_word", "language_words.totals[1]"));
+  assert.ok(!hasError(twice, "duplicate_word", "language_words.totals[0]"));
+  // Another value or other flags make another word.
+  assert.deepEqual(words({ months: [{ ...january, pattern: { re: "January", flags: "i" } }] }), {
+    ok: true,
+    errors: [],
+  });
 });

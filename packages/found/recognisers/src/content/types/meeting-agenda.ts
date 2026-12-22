@@ -6,9 +6,18 @@
 import type { View } from "@civicsmith/found-jurisdictions";
 import type { Assessment, Change, ContentType, Entity, Signal } from "../../../contract.ts";
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
-import { longDate, longDateLine } from "../dates.ts";
+import { datedFurnitureLine, longDate, longDateLine } from "../dates.ts";
 import { diffEntities, entity, furnitureRecurs, intactCount, readAgain } from "../entities.ts";
-import { anyMatch, hasKey, lineEnd, usePatterns, useRegex, vocabPatterns } from "../vocab.ts";
+import {
+  allUses,
+  anyMatch,
+  lineEnd,
+  usePatterns,
+  useRegex,
+  vocabPatterns,
+  type WordNeeds,
+  wordsLacking,
+} from "../vocab.ts";
 import { counted, countLines, eachLine, lineTable, spend } from "../windows.ts";
 
 // The record's file number alone on its line: its shape is the view's, its anchoring this reader's, because an inline
@@ -26,8 +35,10 @@ const ITEM_LINE = /^\d+(?:\.\d+)*$/;
 // a clerk's agenda carries on every page, the roll-call mark, the labeled item blocks. A jurisdiction's own furniture
 // is also its `furniture`.
 const W = "agenda_words";
+// What it reads by: lacking any of it, it answers its code and reads nothing.
+const NEEDS: WordNeeds = { keys: { agenda_words: allUses(W) }, language: true };
 // The print furniture: the agenda's own, then a dated line in the view's language.
-const printFurniture = (view: View): RegExp[] => [...usePatterns(view, W, "furniture"), longDateLine(view)];
+const printFurniture = (view: View): RegExp[] => [...usePatterns(view, W, "furniture"), datedFurnitureLine(view)];
 const furnitureOf = (view: View, print: readonly RegExp[]): ((l: string) => boolean) => {
   const local = vocabPatterns(view, "furniture");
   return (l) => print.some((re) => re.test(l)) || anyMatch(local, l);
@@ -49,7 +60,8 @@ export const meetingAgenda: ContentType = counted({
   // say "Agenda" against nearly every item, a reference read as membership. A masthead recurs once per page.
   detect(ctx) {
     const t = String(ctx.text ?? "");
-    if (!hasKey(ctx.view, W)) return { match: false, confidence: "none", why: "no_agenda_words" };
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { match: false, confidence: "none", why: lacking };
     const signals: Signal[] = [];
     const filePats = fileLines(ctx.view);
     let files = 0;
@@ -86,6 +98,8 @@ export const meetingAgenda: ContentType = counted({
   // Every reference is a file number alone on its line, so that line's offset is the reference's and the locator
   // places it; the description may sit on the page before, so its position is not the one recorded.
   parse(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { entities: [], why: lacking };
     const raw = String(ctx.text ?? "");
     const L = lineTable(raw);
     const locate = ctx.locate;

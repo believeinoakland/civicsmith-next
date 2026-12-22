@@ -6,8 +6,21 @@
 // anchors and all, wherever it names a whole thing a line may be; a reader wraps it only where the reader supplies the
 // position. A pattern that does not compile is skipped.
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
-import { type LanguageWordKind, languageWords, type View } from "@civicsmith/found-jurisdictions";
-import type { EnactmentForm, Pattern, PracticeValue, TaggedPattern, VocabularyEntry } from "../../contract.ts";
+import {
+  type DocumentWordKey,
+  documentWordUses,
+  type LanguageWordKind,
+  languageWords,
+  type View,
+} from "@civicsmith/found-jurisdictions";
+import type {
+  DetectWhy,
+  EnactmentForm,
+  Pattern,
+  PracticeValue,
+  TaggedPattern,
+  VocabularyEntry,
+} from "../../contract.ts";
 
 /** A section of the view as a plain object, or null. */
 export function section(view: View, name: string): Record<string, unknown> | null {
@@ -102,8 +115,38 @@ export function usePiece(view: View, key: string, use: string): string {
   return srcs.length ? `(?:${srcs.map((x) => `(?:${x})`).join("|")})` : "(?!)";
 }
 
-/** Whether the view holds any entry of a document-word key: without one, a type reading it answers with its code. */
-export const hasKey = (view: View, key: string): boolean => vocabulary(view, key).length > 0;
+/** What a content type reads by: the uses of each document-word key it asks for, and whether it reads words of the
+ *  view's language. */
+export interface WordNeeds {
+  readonly keys: Partial<Readonly<Record<ReadKey, readonly string[]>>>;
+  readonly language: boolean;
+}
+
+/** The document-word keys a content type reads. */
+export type ReadKey = Exclude<DocumentWordKey, "financial_words" | "register_words">;
+
+/** Every use of a key: what a type reading all of that key's words needs. */
+export const allUses = (key: ReadKey): readonly string[] => documentWordUses[key];
+
+// The code each key's lack is answered with.
+const LACKS: Readonly<Record<ReadKey, DetectWhy>> = {
+  agenda_words: "no_agenda_words",
+  minutes_words: "no_minutes_words",
+  report_words: "no_report_words",
+  calendar_words: "no_calendar_words",
+  law_words: "no_law_words",
+  policy_words: "no_policy_words",
+  directory_words: "no_directory_words",
+};
+
+/** Why a type cannot read by the view's words: a use of a key it reads that the view gives no entry for, or a language
+ *  whose words cannot be read (none named, withheld, or with no shared list); null when it has every word it reads by.
+ *  A type lacking one word reads nothing, never fewer words than it reads by. */
+export function wordsLacking(view: View, needs: WordNeeds): DetectWhy | null {
+  for (const [key, uses] of Object.entries(needs.keys) as [ReadKey, readonly string[]][])
+    if (!uses.every((use) => usePiece(view, key, use) !== "(?!)")) return LACKS[key];
+  return needs.language && !languageWords(view).ok ? "no_language" : null;
+}
 
 /** The words of one kind of the view's language, with their values, or an empty list when the view names no language
  *  or its language has none of that kind. */

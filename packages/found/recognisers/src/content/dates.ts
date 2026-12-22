@@ -13,10 +13,15 @@ export function longDateLine(view: View, anyCase = false): RegExp {
   );
 }
 
-/** A line that is a month named in full, a day and a year (`March 3, 2026`). */
-export function monthDayYearLine(view: View): RegExp {
-  return new RegExp(`^${languagePiece(view, "months")} \\d{1,2}, \\d{4}$`);
+/** A dated line of print furniture: a weekday named in the view's language, then any capitalized word as the month, a
+ *  day and a year (`Tuesday, Sept 3, 2026`). The month is a shape, not a word, as print furniture was always read; the
+ *  weekday is the language's. */
+export function datedFurnitureLine(view: View): RegExp {
+  return new RegExp(`^${languagePiece(view, "weekdays")}, [A-Z][a-z]+ \\d{1,2}, \\d{4}$`);
 }
+
+/** A line of print furniture that is a capitalized word, a day and a year (`March 3, 2026`): a shape, holding no word. */
+export const MONTH_DAY_YEAR_LINE = /^[A-Z][a-z]+ \d{1,2}, \d{4}$/;
 
 /** The first month named in full with its day and year in a string, as `YYYY-MM-DD`, or null. */
 export function longDate(view: View, s: string): string | null {

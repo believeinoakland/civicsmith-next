@@ -107,6 +107,8 @@ export type ProfileFaultCode =
   | "kind_invalid"
   /** A kind given twice. */
   | "duplicate_kind"
+  /** A language word a profile adds that its language's shared list, or the profile itself, already holds. */
+  | "duplicate_word"
   /** A tier that is not 1, 2 or 3. */
   | "tier_invalid"
   /** A kind's law names no records law or standard source of this profile; a contracts source is none. */
@@ -429,27 +431,33 @@ export const languageWordKinds = lists.languageWordKinds;
 /** A kind of word in a language's shared list. */
 export type LanguageWordKind = (typeof languageWordKinds)[number];
 
-/** One word of a language: a pattern a reader composes into its own (its flags apply where it is tested alone) and,
- *  for the kinds that carry one, its value: a month's or weekday's number (Monday 1), a number word's value, the unit
- *  a time word is (`minutes`, `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is
- *  (`and`, `or`), or the part of a date a blank stands for (`any`, `day`, `month`, `year`). */
+/** One word of a language: a pattern a reader composes into its own (its flags apply where it is tested alone); for
+ *  the kinds that carry one, its value: a month's or weekday's number (Monday 1), a number word's value, the unit a
+ *  time word is (`minutes`, `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is
+ *  (`and`, `or`), or the part of a date a blank stands for (`any`, `day`, `month`, `year`); and its basis: the shared
+ *  list's for a word of the list, the profile's for a word a profile adds. */
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+// canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
 export interface LanguageWord {
   readonly pattern: { readonly re: string; readonly flags?: string };
   readonly value?: number | string;
+  readonly basis: string;
 }
 
-/** The words of a view's language by kind: the shared list held for it (`held` false where none is), then what each of
- *  the view's profiles adds, in the view's order. */
+/** The words of a view's language by kind: the shared list held for it, then what each of the view's profiles adds
+ *  that is not already there, in the view's order. */
 export interface LanguageWords {
   readonly language: string;
-  readonly held: boolean;
   readonly words: { readonly [K in LanguageWordKind]: readonly LanguageWord[] };
 }
 
 /** Why a view has no language words. */
 export type LanguageWordsCode =
   /** The view names no language, or its profiles disagree on it and it is withheld. */
-  "no_language";
+  | "no_language"
+  /** The view names a language this package holds no shared list for: what its profiles add is never the whole of
+   *  a language, so nothing is read by it. */
+  | "language_not_held";
 
 /** A view's language words, or why there are none. */
 export type LanguageWordsResult =
@@ -457,8 +465,9 @@ export type LanguageWordsResult =
 
 /**
  * The words of the view's language: one shared list per language, held once here beside the profiles, with what the
- * view's profiles add to it (`language_words`, each entry with its basis). A profile names its language in `language`
- * (`{value, basis}`, a primary language subtag). Never throws.
+ * view's profiles add to it (`language_words`, each entry with its basis; a word the list or the profile already holds
+ * is refused as `duplicate_word`). A profile names its language in `language` (`{value, basis}`, a primary language
+ * subtag). Never throws.
  */
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations

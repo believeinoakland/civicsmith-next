@@ -10,16 +10,18 @@ import { bySeverity, change, isMeaningful, worstSignificance } from "../../chang
 import { diffEntities, flatten } from "../entities.ts";
 import {
   allMatches,
+  allUses,
   codePatterns,
   enactmentNumber,
   enactmentPatterns,
-  hasKey,
   inProse,
   usePatterns,
   useRegex,
   vocabPatterns,
   vocabRegex,
   vocabulary,
+  type WordNeeds,
+  wordsLacking,
 } from "../vocab.ts";
 import {
   counted,
@@ -36,6 +38,8 @@ import {
 // The jurisdiction's report words: the memorandum header's labels, one use for each field; the recommendation's heading;
 // and the sign-off.
 const W = "report_words";
+// What it reads by: lacking any of it, it answers its code and reads nothing.
+const NEEDS: WordNeeds = { keys: { report_words: allUses(W), law_words: ["code_part"] }, language: false };
 const MEMO_FIELDS = ["to", "from", "subject", "date"] as const;
 type MemoField = (typeof MEMO_FIELDS)[number];
 const memoLabels = (view: View): TaggedPattern<MemoField>[] =>
@@ -141,6 +145,8 @@ export const staffReport: ContentType = counted({
   // Certain needs the memorandum header and the template's sections: a report is both addressed as a memorandum and
   // sectioned by the template, where minutes and agendas each give a memo-shaped span somewhere.
   detect(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { match: false, confidence: "none", why: lacking };
     const t = String(ctx.text ?? "");
     const signals: Signal[] = [];
     const memo = memoHeader(ctx.view, t);
@@ -156,13 +162,13 @@ export const staffReport: ContentType = counted({
     if (memo && secs.length >= 3) return { match: true, confidence: "certain", signals };
     if (secs.length >= 3 && (signoff || titled)) return { match: true, confidence: "likely", signals };
     if (memo && signoff && titled) return { match: true, confidence: "likely", signals };
-    return hasKey(ctx.view, W)
-      ? { match: false, confidence: "none" }
-      : { match: false, confidence: "none", why: "no_report_words" };
+    return { match: false, confidence: "none" };
   },
   // References are cited inline, so each pattern runs over the raw text with `\s+` for a line break and the match's own
   // offset is what the locator is given. A citation split mid-word by the producer is absent, not misplaced.
   parse(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { entities: [], why: lacking };
     const raw = String(ctx.text ?? "");
     const locate = ctx.locate;
     const memo = memoHeader(ctx.view, raw);

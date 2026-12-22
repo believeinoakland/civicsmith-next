@@ -4,16 +4,21 @@
 // first profile's jurisdictions and the captured corpora held as the readers' fixtures; a profile adds what its own
 // documents print beside them.
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+// canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
 import type { LanguageWord, LanguageWordKind } from "../../contract.ts";
+import { notYetReread } from "../checks.ts";
 
 const R = String.raw;
 
-/** The shared list of English words, by kind. */
+/** The shared list of English words, by kind, with its one basis: a shipped list whose sources (the documents it was
+ *  measured on) have not yet been read again, which every word of it carries. */
 export const en: {
   readonly language: string;
-  readonly words: Readonly<Record<LanguageWordKind, readonly LanguageWord[]>>;
+  readonly basis: string;
+  readonly words: Readonly<Record<LanguageWordKind, readonly Omit<LanguageWord, "basis">[]>>;
 } = {
   language: "en",
+  basis: notYetReread,
   words: {
     months: [
       { pattern: { re: R`January` }, value: 1 },

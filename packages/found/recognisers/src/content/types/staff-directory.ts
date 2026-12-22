@@ -10,7 +10,7 @@ import type { View } from "@civicsmith/found-jurisdictions";
 import type { Assessment, Change, ContentType, Entity, Reading, Signal } from "../../../contract.ts";
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { diffEntities, entity, intactCount } from "../entities.ts";
-import { languagePiece, useRegex } from "../vocab.ts";
+import { allUses, languagePiece, useRegex, type WordNeeds, wordsLacking } from "../vocab.ts";
 import { counted, firstLines, flatCount, spend } from "../windows.ts";
 
 /** The fewest distinct addresses at one domain that make contact points a document's body: below every measured
@@ -111,11 +111,17 @@ const titleLine = (view: View, raw: string): string | null => {
   return self ? (firstLines(raw, 5).find((l) => self.test(l)) ?? null) : null;
 };
 
+// What it reads by: its self-naming words and its language (a schedule's dates). Lacking any of it, it answers its code
+// and reads nothing.
+const NEEDS: WordNeeds = { keys: { directory_words: allUses("directory_words") }, language: true };
+
 export const staffDirectory: ContentType = counted({
   key: "staff_directory",
   version: 1,
   watching: "membership",
   detect(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { match: false, confidence: "none", why: lacking };
     const raw = String(ctx.text ?? "");
     const { all, domain, atDomain, read, cut } = addresses(raw);
     // Density at one organization's domain is the deciding leg: nothing else makes a directory.
@@ -149,6 +155,8 @@ export const staffDirectory: ContentType = counted({
   // One entry per distinct address, keyed by the bare address: an identifier the document assigns and stable across
   // revisions, where a person's name is not.
   parse(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { entities: [], why: lacking };
     const raw = String(ctx.text ?? "");
     const { all, domain, atDomain, read, cut } = addresses(raw);
     const entities: Entity[] = [];

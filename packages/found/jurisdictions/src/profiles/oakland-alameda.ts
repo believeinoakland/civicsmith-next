@@ -711,6 +711,7 @@ export const oaklandAlameda: Profile = {
       { use: "document_column", pattern: { re: R`Minutes`, flags: "i" }, basis: "NOT_YET_REREAD" },
       { use: "cancelled", pattern: { re: R`CANCELL?ED`, flags: "i" }, basis: "NOT_YET_REREAD" },
       { use: "rescheduled", pattern: { re: R`RESCHEDULED`, flags: "i" }, basis: "NOT_YET_REREAD" },
+      { use: "address_word", pattern: { re: R`\bcalendar\b`, flags: "i" }, basis: "NOT_YET_REREAD" },
     ],
     law_words: [
       {

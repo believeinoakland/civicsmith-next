@@ -13,8 +13,9 @@ import type {
   RosterTable,
   RosterTableCode,
   RosterTableRow,
+  WordsLacking,
 } from "../../contract.ts";
-import { compile, hits, isObj, overLimit, vocabulary } from "../shared.ts";
+import { compile, hasLanguage, hits, isObj, overLimit, vocabulary, wordsLacking } from "../shared.ts";
 import { nameSpans, removeSpans, rosterWords, titlePatterns, titleSpans, withoutContacts } from "./lines.ts";
 
 export const MAX_COLUMNS: number = readBounds.sheet.columns.standard;
@@ -74,7 +75,8 @@ export function readRosterTable(
 ):
   | { ok: true; columns: readonly RosterColumn[]; rows: RosterTableRow[]; asOf: string | null }
   | { ok: false; code: RosterTableCode }
-  | OverLimit {
+  | OverLimit
+  | WordsLacking {
   if (!isObj(table) || !Array.isArray(table.header)) return { ok: false, code: "no_header" };
   const cols = rosterColumns(table.header, j);
   if (!cols.ok) return cols.code === "no_header" ? { ok: false, code: "no_header" } : cols;
@@ -89,6 +91,7 @@ export function readRosterTable(
     for (const v of Array.isArray(row) ? row : isObj(row) ? Object.values(row) : [])
       if (typeof v === "string" && v.length > MAX_CELL_CHARS)
         return overLimit("limit.sheet.cell_chars", MAX_CELL_CHARS, v.length);
+  if (!hasLanguage(j)) return wordsLacking("no_language");
   const named = cols.columns.filter(
     (c): c is Extract<RosterColumn, { role: RosterRole }> => c.role !== null && c.role !== "contact",
   );
@@ -133,12 +136,13 @@ export function readRosterTable(
 export function directoryPersonRefs(
   entries: readonly DirectoryEntry[],
   j: Jurisdiction,
-): DirectoryReference[] | OverLimit {
+): DirectoryReference[] | OverLimit | WordsLacking {
   const list = Array.isArray(entries) ? entries : [];
   if (list.length > MAX_DIRECTORY_ENTRIES) return overLimit("limit.text.rows", MAX_DIRECTORY_ENTRIES, list.length);
   let chars = 0;
   for (const e of list) chars += isObj(e) && typeof e.line === "string" ? e.line.length : 0;
   if (chars > MAX_TEXT_CHARS) return overLimit("limit.content.held_text_chars", MAX_TEXT_CHARS, chars);
+  if (!hasLanguage(j)) return wordsLacking("no_language");
   const titles = titlePatterns(j);
   const rw = rosterWords(j);
   const out: DirectoryReference[] = [];

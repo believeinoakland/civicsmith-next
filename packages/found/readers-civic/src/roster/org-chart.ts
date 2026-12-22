@@ -15,8 +15,9 @@ import type {
   OverLimit,
   RosterDetection,
   StatedReport,
+  WordsLacking,
 } from "../../contract.ts";
-import { at, hasLanguage, type Keyed, languagePiece } from "../shared.ts";
+import { at, hasLanguage, type Keyed, languagePiece, wordsLacking } from "../shared.ts";
 import {
   eachLine,
   isName,
@@ -167,9 +168,10 @@ export function detectOrgChart(document: CivicText, j: Jurisdiction): RosterDete
 }
 
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
-export function readOrgChart(document: CivicText, j: Jurisdiction): OrgChartReading | OverLimit {
+export function readOrgChart(document: CivicText, j: Jurisdiction): OrgChartReading | OverLimit | WordsLacking {
   const over = textOver(document);
   if (over) return over;
+  if (!hasLanguage(j)) return wordsLacking("no_language");
   const b = readBoxes(String(document?.text ?? ""), j, true);
   const self = selfNamingLines(b.lines, rosterWordPatterns(j));
   const locate = document?.locate;

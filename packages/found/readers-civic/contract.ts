@@ -48,6 +48,22 @@ export interface OverLimit {
   readonly size: number;
 }
 
+/** Why a reader read nothing: the jurisdiction lacks words it reads by. */
+export type WordsLackingCode =
+  /** The jurisdiction names no language, or one with no shared list, so no word of its language can be read. */
+  | "no_language"
+  /** The jurisdiction gives no `financial_words` for a use the reader reads. */
+  | "no_financial_words"
+  /** The jurisdiction gives no `register_words` for a use the system's reader reads. */
+  | "no_register_words";
+
+/** A refusal for want of words: the reader reads nothing rather than read by fewer words than it needs. */
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+export interface WordsLacking {
+  readonly ok: false;
+  readonly code: WordsLackingCode;
+}
+
 // ---- comparing two readings ----
 
 /** What differs between two readings of one list, by kind. Grading a change for members is the event catalogue's,
@@ -363,7 +379,8 @@ export type RosterNoMatchCode =
   | "lines_long"
   /** The document names itself, with the jurisdiction's words, only as the other kind. */
   | "named_other_kind"
-  /** The jurisdiction names no language, so no name, address or date in words can be read. */
+  /** The jurisdiction names no language, or one with no shared list, so no name, address or date in words can be
+   *  read. */
   | "no_language";
 
 /** A text matched as a roster or chart, or not: the counts the decision read, and for a match the self-naming line,
@@ -441,13 +458,15 @@ export interface StaffRosterReading {
   readonly at: string | null;
 }
 
-/** Takes a roster's text and the jurisdiction, and returns its rows as its lines state them, or the refusal for
- *  size. */
+/** Takes a roster's text and the jurisdiction, and returns its rows as its lines state them, or the refusal for size
+ *  or for want of the language's words. */
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
-export const readStaffRoster: (document: CivicText, jurisdiction: Jurisdiction) => StaffRosterReading | OverLimit =
-  roster.readStaffRoster;
+export const readStaffRoster: (
+  document: CivicText,
+  jurisdiction: Jurisdiction,
+) => StaffRosterReading | OverLimit | WordsLacking = roster.readStaffRoster;
 
 /** A box of a chart: a unit's label, or a post's label with the name printed beside it on its own line. */
 export interface ChartBox {
@@ -474,10 +493,13 @@ export interface OrgChartReading {
   readonly at: string | null;
 }
 
-/** Takes a chart's text and the jurisdiction, and returns its boxes as read, or the refusal for size. */
+/** Takes a chart's text and the jurisdiction, and returns its boxes as read, or the refusal for size or for want of
+ *  the language's words. */
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
-export const readOrgChart: (document: CivicText, jurisdiction: Jurisdiction) => OrgChartReading | OverLimit =
-  roster.readOrgChart;
+export const readOrgChart: (
+  document: CivicText,
+  jurisdiction: Jurisdiction,
+) => OrgChartReading | OverLimit | WordsLacking = roster.readOrgChart;
 
 /** Takes two readings of one roster, and compares them by row: a name gone, added, or with its title or unit moved;
  *  a row kept whole is keyed by its line. */
@@ -573,7 +595,7 @@ export type RosterTableCode =
 /** Takes a held table and the jurisdiction, and returns its rows read through its columns' roles: a contact column
  *  and a column with no role are never read, a row with no value in a roster column (`name` or `employee_id`) gives
  *  nothing, and the table's date is its own (`null` where it states none). An object row is read by each header as
- *  written. */
+ *  written. A jurisdiction without the language's words reads none (`no_language`). */
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 export const readRosterTable: (
@@ -587,7 +609,8 @@ export const readRosterTable: (
       readonly asOf: string | null;
     }
   | { readonly ok: false; readonly code: RosterTableCode }
-  | OverLimit = roster.readRosterTable;
+  | OverLimit
+  | WordsLacking = roster.readRosterTable;
 
 /** A staff directory's contact entry: its key (the address the directory assigns it) and its line as read. */
 export interface DirectoryEntry {
@@ -621,12 +644,12 @@ export type DirectoryReference =
 export const MAX_DIRECTORY_ENTRIES: number = roster.MAX_DIRECTORY_ENTRIES;
 
 /** Takes a staff directory's entries and the jurisdiction, and returns one person reference for each entry, in order,
- *  or the refusal for size. */
+ *  or the refusal for size or for want of the language's words. */
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
 export const directoryPersonRefs: (
   entries: readonly DirectoryEntry[],
   jurisdiction: Jurisdiction,
-) => readonly DirectoryReference[] | OverLimit = roster.directoryPersonRefs;
+) => readonly DirectoryReference[] | OverLimit | WordsLacking = roster.directoryPersonRefs;
 
 // ---- proceedings' registers ----
 
@@ -658,9 +681,10 @@ export type RegisterNoMatchCode =
   | "search_page"
   /** A page without the register's own structure. */
   | "not_register"
-  /** A page without the register's structure, which cannot be told apart further: the jurisdiction gives no
-   *  `register_words` for the system. */
+  /** The jurisdiction gives no `register_words` for a use the system's reader reads, so no page of it is told apart. */
   | "no_register_words"
+  /** The jurisdiction names no language, or one with no shared list, and the system's reader reads its words. */
+  | "no_language"
   /** An account-gated register in a capture a member did not make in their own browser. */
   | "not_member_capture";
 
@@ -796,8 +820,9 @@ export interface RegisterReading {
   readonly unkeyed: readonly number[];
 }
 
-/** Takes a register's kind, a page and the jurisdiction, and returns the page read, or the refusal for size. Nothing
- *  is fetched, a document link included; a fee-bearing link is marked. */
+/** Takes a register's kind, a page and the jurisdiction, and returns the page read, or the refusal for size or for want
+ *  of the words the system's reader reads. Nothing is fetched, a document link included; a fee-bearing link is
+ *  marked. */
 // canon:xpkmpa — Register, of a proceeding
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
@@ -806,7 +831,7 @@ export const readRegister: (
   kind: RegisterKind,
   page: RegisterPage,
   jurisdiction: Jurisdiction,
-) => RegisterReading | OverLimit = court.readRegister;
+) => RegisterReading | OverLimit | WordsLacking = court.readRegister;
 
 /** Takes two readings of one register, and compares them: the proceeding's status, caption, fields and parties, and
  *  its rows by key. A row gone is `delisted` only when both readings hold the whole register; under a composite key a
@@ -816,10 +841,10 @@ export const readRegister: (
 export const compareRegisters: (before: RegisterReading, after: RegisterReading) => Comparison = court.compareRegisters;
 
 /** Takes a row's text and the jurisdiction, and returns whether the text states a document sealed or unsealed in the
- *  jurisdiction's `register_words` for it; a request to seal states neither, and a jurisdiction giving no such words
- *  finds neither. */
+ *  jurisdiction's `register_words` for it, a request to seal stating neither; or `no_register_words` where the
+ *  jurisdiction lacks a use of sealing. */
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
-export const sealingOf: (text: string | null, jurisdiction: Jurisdiction) => Sealing = court.sealingOf;
+export const sealingOf: (text: string | null, jurisdiction: Jurisdiction) => Sealing | WordsLacking = court.sealingOf;
 
 // ---- financial documents ----
 
@@ -884,6 +909,10 @@ export type FinancialNoMatchCode =
   | "not_sheet"
   /** The jurisdiction holds no words the kind names itself by. */
   | "no_title_words"
+  /** The jurisdiction names no language, or one with no shared list: no figure, scale or total can be read. */
+  | "no_language"
+  /** The jurisdiction gives no `financial_words` for a use the reader reads. */
+  | "no_financial_words"
   /** The document's opening names it the kind in no words the jurisdiction holds. */
   | "not_titled"
   /** Fewer lines bear a figure than the floor. */
@@ -964,7 +993,7 @@ export interface FinancialReading {
 }
 
 /** Takes the kind, a document and the jurisdiction, and returns its tables with every figure as printed and the scale
- *  its heading states, or the refusal for size. A financial report is read from its text layer only; a budget book
+ *  its heading states, or the refusal for size or for want of words. A financial report is read from its text layer only; a budget book
  *  sets its chart labels aside and reads an image table from an OCR transcription where one is supplied. */
 // canon:qh1ezg — Reading a financial document is not extraction, and writes nothing to the record
 // canon:pww726 — A ledger stays a captured table, and becomes money facts only at a member's request
@@ -972,7 +1001,7 @@ export const readFinancialTables: (
   kind: FinancialKind,
   document: FinancialDocument,
   jurisdiction: Jurisdiction,
-) => FinancialReading | OverLimit = budget.readFinancialTables;
+) => FinancialReading | OverLimit | WordsLacking = budget.readFinancialTables;
 
 /** A column a budget line-item table's header words may name. */
 export type BudgetColumn =

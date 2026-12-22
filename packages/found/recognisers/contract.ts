@@ -200,16 +200,25 @@ export type DetectWhy =
   | "no_series_line"
   /** The header names a series but carries no number that series reads. */
   | "no_series_number"
-  /** The view gives no `agenda_words`: no agenda's masthead, furniture or blocks can be recognized. */
+  /** The view gives no `agenda_words` for a use an agenda is read by: masthead, furniture, blocks. */
   | "no_agenda_words"
-  /** The view gives no `minutes_words`: no minutes' masthead, outcome language, frame or roster can be recognized. */
+  /** The view gives no `minutes_words` for a use minutes are read by: masthead, outcome language, frame, roster. */
   | "no_minutes_words"
-  /** The view gives no `report_words` and nothing else recognized a report: no memorandum header or sign-off. */
+  /** The view gives no `report_words` for a use a report is read by: memorandum header, recommendation, sign-off. */
   | "no_report_words"
-  /** The view gives no `calendar_words` and nothing else recognized a calendar: no range label or document column. */
+  /** The view gives no `calendar_words` for a use a calendar is read by: range label, document column, status, address
+   *  word. */
   | "no_calendar_words"
-  /** The view gives no `law_words` and nothing else recognized an instrument: no enacting voice. */
-  | "no_law_words";
+  /** The view gives no `law_words` for a use an instrument, a policy's definitions or a report's citations are read
+   *  by. */
+  | "no_law_words"
+  /** The view gives no `policy_words` for a use a policy is read by. */
+  | "no_policy_words"
+  /** The view gives no `directory_words` for a use a staff directory is read by. */
+  | "no_directory_words"
+  /** The view names no language, its profiles disagree on it, or it names one with no shared list: no date, number
+   *  or unit in words can be read. */
+  | "no_language";
 
 /**
  * A recognizer: one question about a capture, answered with how sure it is. `key` is its machine name and the code a
@@ -608,9 +617,11 @@ export interface Entity {
   readonly occurrences?: readonly (SourceRef | null)[];
 }
 
-/** A content type's reading of a text: its entities, and the document's own facts beside them. */
+/** A content type's reading of a text: its entities, and the document's own facts beside them; with `why`, nothing
+ *  was read, because the view lacks words the type reads by. */
 export interface Reading {
   readonly entities: readonly Entity[];
+  readonly why?: DetectWhy;
   readonly [fact: string]: unknown;
 }
 
