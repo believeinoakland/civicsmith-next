@@ -65,4 +65,4 @@ None was open on `jc4gqp`.
 | Does an entry that quoted a new edition's statement stay readable when that whole edition is withheld? (`t5w5rx`) | Bob: what readers see | Yes, as other carriers do. Name the entry to hide it | the same place |
 | Should `verifyEdition` verify a member's signed account? The manifest lists the key the account's signature carries, and nothing has checked that it signed it (`fp4kz9`) | technical | Yes, in a contract change with its own refusal detail. **Not built,** since the contract lists what is judged | `keysOf`, `src/contents.ts`; `src/verify.ts` |
 
-Answers still awaited elsewhere that would change this package: destroying a file (`FOR-BOB-published-sorted.md`, question 1). Nothing in `FOR-BOB-level0-sorted.md` or `FOR-BOB-intake.md` was found to touch it, by the contract's notes; I did not read those two pages whole.
+Answers still awaited elsewhere that would change this package: destroying a file (`FOR-BOB-published-sorted.md`, question 1). I searched `FOR-BOB-level0-sorted.md` and `FOR-BOB-intake.md` for what concerns publishing and found nothing that changes it; I did not read them whole.
