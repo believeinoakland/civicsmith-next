@@ -218,7 +218,9 @@ export declare const startCapture: (
 // ---- the information document ----
 
 /** An information document's id kind: prefix `INFO`, opaque and with no slug, since a document may be one some
- *  members may not see, and its id outlives an expunging of what it held. */
+ *  members may not see, and its id outlives an expunging of what it held. One already written with a sequence and a
+ *  slug is still read as valid, and none is written so. */
+// canon:y3v11t — A canonical id is assigned at creation and never changes
 // canon:dcw5xt — An id carries no count and is never issued again
 export declare const INFORMATION_ID: IdKind<"INFO">;
 /** An information document's id. */

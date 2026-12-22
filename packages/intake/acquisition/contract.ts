@@ -385,9 +385,10 @@ export type TextComplete = Exclude<Completeness, "stated">;
  *  searched and can be read, and cannot be cited yet. `read`: it was read to its end, how much of it as `TextComplete`
  *  says and `unreadOf` lists; and, of one read in part, whether pictures nobody read are among what is missing
  *  (`picturesUnread`, and `false` for every other) and whether they are all of it (`onlyPictures`), so that a report
- *  with photographs is not told as one that lost pages. A picture here is one beside text that was read; a page with no
- *  text read of it, as every page of a scan nobody read, is a page lost or owed and never a picture, so where one is
- *  unread `onlyPictures` is `false`. `not_read`: its reading was refused whole, and why: a kind with no reader yet, an
+ *  with photographs is not told as one that lost pages. A picture here is one beside text that was read, or one
+ *  that such a page may show and nobody could tell (`picturesUndetermined`); a page with no text read of it, as every
+ *  page of a scan nobody read, is a page lost or owed and never a picture, so where one is unread `onlyPictures` is
+ *  `false`. `not_read`: its reading was refused whole, and why: a kind with no reader yet, an
  *  archive, whose files are documents of their own, a kind that cannot be told, encryption, a limit with its figure,
  *  damage, or a reader that failed. `no_capture`: a source cited and not captured. */
 // canon:0qey3p — A document awaiting its safety check reads "held for its safety check", never "not yet extracted"
@@ -557,9 +558,10 @@ export declare const textStatesOf: (
 
 /** Why something of a document that was read is not in its text, or is there in part: a page, with the ladder's code,
  *  its worker's own code for a refusal, and whether a later reading may read it (`owed`); a page read in part, with
- *  how many of its pictures stand unread, and whether under four-fifths of its words were legible or some characters
- *  could not be decoded; a part, by its reader's code, a picture in a document without pages among them; or the rest
- *  of a document whose reader failed part way. */
+ *  how many of its pictures stand unread, whether its pictures could not be listed, so that nobody can tell whether it
+ *  shows one (`picturesUndetermined`), and whether under four-fifths of its words were legible or some characters could
+ *  not be decoded; a part, by its reader's code, a picture in a document without pages among them; or the rest of a
+ *  document whose reader failed part way. */
 // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
 // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
 // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
@@ -579,6 +581,7 @@ export type UnreadItem =
       readonly of: "page_in_part";
       readonly page: number;
       readonly unreadPictures: number;
+      readonly picturesUndetermined: boolean;
       readonly partlyLegible: boolean;
       readonly undecoded: boolean;
     }
