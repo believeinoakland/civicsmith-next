@@ -1,0 +1,441 @@
+// The copy of a text: plain text, JSON, XML, a web page and a delimited file. The passages `found/formats` reads are
+// found again in the decoded text in their order; a web page's by a probe in which each text is a name of its own, as an
+// office file's are; a delimited file's fields by its own quoting, checked against the cells read.
+
+import { type CellsRead, type DelimiterName, type DocumentFormat, readCells } from "@civicsmith/found-formats";
+import { type ByteInput, decodeText } from "@civicsmith/found-formats-container";
+import type { Extent } from "@civicsmith/found-passages";
+import { type CellRange, readRange } from "./cells.ts";
+import type { Asked } from "./places.ts";
+import { concat, utf8 } from "./platform.ts";
+import { isWithout, type Reading, readWhole, type Stretch, stretchesOf } from "./reading.ts";
+import { noPlace, unproven, unreadable } from "./refusal.ts";
+import { type LeftOuts, MARK, type Passages, shownOr } from "./words.ts";
+import { Edits, type Element, expand, type Markup, scan } from "./xml.ts";
+
+/** The formats a text is read as. */
+export type TextFormat = "text" | "json" | "xml" | "html" | "delimited";
+
+interface Copy {
+  readonly bytes: Uint8Array;
+  readonly stillShown: readonly Extent[];
+}
+
+/** What a text's copy is made with. */
+export interface TextOptions {
+  readonly charset: string | null;
+  readonly allow: boolean;
+  readonly yieldNow: (() => unknown) | undefined;
+}
+
+const BOM = Uint8Array.of(0xef, 0xbb, 0xbf);
+
+interface Decoded {
+  readonly text: string;
+  /** Whether the copy opens with UTF-8's mark: the original had one, or was in another encoding, which it may name. */
+  readonly marked: boolean;
+}
+
+function decode(bytes: Uint8Array, format: TextFormat, charset: string | null): Decoded {
+  const kind = format === "xml" ? "xml" : format === "html" ? "html" : "text";
+  const read = decodeText(bytes as ByteInput, { declared: charset, kind });
+  if (!read.ok || read.replaced > 0) throw unreadable("damaged");
+  const text = read.text.replace(/^\ufeff/, "");
+  const marked = (bytes[0] === 0xef && bytes[1] === 0xbb) || !/^(?:utf-8|us-ascii|ascii)$/i.test(read.encoding);
+  return { text, marked };
+}
+
+const encode = (text: string, marked: boolean): Uint8Array => (marked ? concat([BOM, utf8(text)]) : utf8(text));
+
+/** A redacted copy of a text, proved. */
+export async function redactText(
+  bytes: Uint8Array,
+  format: TextFormat,
+  asked: readonly Asked[],
+  passages: Passages,
+  leftOut: LeftOuts,
+  options: TextOptions,
+): Promise<Copy> {
+  for (const { place, index } of asked)
+    if (place.at !== "extent") throw noPlace(place.at === "metadata" ? "place_absent" : "place_kind", index);
+  const decoded = decode(bytes, format, options.charset);
+  if (format === "delimited") return redactRows(bytes, decoded, asked, passages, options);
+  const reading = await readWhole(bytes, format, options.charset, options.yieldNow);
+  const cut = new Map<number, Stretch[]>();
+  for (const { place, index } of asked) {
+    if (place.at !== "extent") continue;
+    if (place.extent.kind === "document") throw noPlace("place_kind", index);
+    let found = stretchesOf(reading, place.extent);
+    if (!found.length) throw noPlace("place_absent", index);
+    if (place.chars) {
+      const [s, [from, to]] = [found[0]!, place.chars];
+      if (found.length > 1) throw noPlace("place_kind", index);
+      if (s.from + to > s.to) throw noPlace("place_absent", index);
+      found = [{ piece: s.piece, from: s.from + from, to: s.from + to }];
+    }
+    let words = false;
+    for (const s of found) {
+      const said = reading.pieces[s.piece]!.text.slice(s.from, s.to);
+      words ||= said.trim() !== "";
+      passages.add(index, said);
+      cut.set(s.piece, [...(cut.get(s.piece) ?? []), s]);
+    }
+    if (!words) throw noPlace("place_empty", index);
+  }
+  const text =
+    format === "html"
+      ? await withoutHtml(decoded.text, reading, cut, passages, leftOut, options)
+      : withoutPlain(decoded.text, format, reading, cut);
+  const copy = encode(text, decoded.marked);
+  const again = await readWhole(copy, format as DocumentFormat, null, options.yieldNow).catch(() => {
+    throw unproven("copy_differs");
+  });
+  let next = 0;
+  reading.pieces.forEach((p, i) => {
+    const now = again.pieces[next]?.text;
+    const list = cut.get(i);
+    if (now !== undefined && (list ? isWithout(p.text, list, now) : now === p.text)) next++;
+    // A web page's reader tells a passage from a menu by its words, and may take a mark alone for neither.
+    else if (!list || format !== "html") throw unproven("copy_differs");
+  });
+  if (next !== again.pieces.length) throw unproven("copy_differs");
+  const shownAt = again.pieces.filter((p) => passages.inShown(p.text)).map((p) => p.place);
+  if (format === "html") proveHtml(text, passages, again);
+  // All of a plain text is what its paragraphs say: a passage found in the whole and in none of them runs over two.
+  // One written with its letters as references or escapes reads as none in its paragraph.
+  else if (!shownAt.length && (passages.inShown(text) || passages.inShown(expand(unescaped(text)))))
+    throw unproven("still_hidden");
+  return { bytes: copy, stillShown: shownOr(shownAt, options.allow) };
+}
+
+// The stretches of one text, in order and joined where they touch.
+function ordered(all: readonly { readonly from: number; readonly to: number }[]): { from: number; to: number }[] {
+  const out: { from: number; to: number }[] = [];
+  for (const s of [...all].sort((a, b) => a.from - b.from)) {
+    const last = out.at(-1);
+    if (last && s.from <= last.to) last.to = Math.max(last.to, s.to);
+    else out.push({ from: s.from, to: s.to });
+  }
+  return out;
+}
+
+// ---- plain text ----
+
+function withoutPlain(text: string, format: TextFormat, reading: Reading, cut: ReadonlyMap<number, Stretch[]>): string {
+  const e = new Edits();
+  let at = 0;
+  reading.pieces.forEach((p, i) => {
+    // A paragraph stands in the file as it was read, but that a line may end there in a carriage return too.
+    const found = locate(text, p.text, at);
+    if (!found) throw unproven("copy_differs");
+    for (const s of ordered(cut.get(i) ?? [])) e.put(found[s.from]!, found[s.to - 1]! + 1, MARK);
+    at = found.at(-1)! + 1;
+  });
+  const out = e.apply(text);
+  return format === "xml" ? out.replace(/^(\s*<\?xml\b[^>]*?\sencoding\s*=\s*)(["'])[^"']*\2/, "$1$2UTF-8$2") : out;
+}
+
+// Where each character of `part` stands in `text`, from `from` on; null where it does not.
+function locate(text: string, part: string, from: number): number[] | null {
+  const lines = part.split("\n");
+  for (let start = text.indexOf(lines[0]!, from); start >= 0; start = text.indexOf(lines[0]!, start + 1)) {
+    const out: number[] = [];
+    let at = start;
+    const whole = lines.every((line, k) => {
+      if (k > 0) {
+        if (text[at] === "\r") at++;
+        else if (text[at] !== "\n") return false;
+        out.push(at);
+        if (text[at] === "\n") at++;
+      }
+      if (!text.startsWith(line, at)) return false;
+      for (let i = 0; i < line.length; i++) out.push(at++);
+      return true;
+    });
+    if (whole) return out;
+  }
+  return null;
+}
+
+// ---- a web page ----
+
+const TOKEN = /qz([0-9a-z]{5})zq/g;
+const HTML_NAMED: Readonly<Record<string, string>> = {
+  nbsp: "\u00a0",
+  ndash: "–",
+  mdash: "—",
+  lsquo: "‘",
+  rsquo: "’",
+  ldquo: "“",
+  rdquo: "”",
+  hellip: "…",
+  bull: "•",
+  middot: "·",
+  sect: "§",
+  copy: "©",
+  reg: "®",
+  trade: "™",
+  deg: "°",
+  eacute: "é",
+  ntilde: "ñ",
+  aacute: "á",
+  iacute: "í",
+  oacute: "ó",
+  uacute: "ú",
+  uuml: "ü",
+  ouml: "ö",
+  auml: "ä",
+  ccedil: "ç",
+};
+const said = (s: string): string =>
+  expand(s.replace(/&([a-z]+);/g, (whole, name: string) => HTML_NAMED[name] ?? whole));
+
+const showing = (s: string): boolean => /[^\s\u00a0]/.test(s);
+const CODE = /^(?:script|style|template|noscript)$/;
+const inCode = (e: Element | null): boolean => {
+  for (let x = e; x; x = x.parent) if (CODE.test(x.local)) return true;
+  return false;
+};
+
+async function withoutHtml(
+  source: string,
+  reading: Reading,
+  cut: ReadonlyMap<number, Stretch[]>,
+  passages: Passages,
+  leftOut: LeftOuts,
+  options: TextOptions,
+): Promise<string> {
+  const m = scan(source, "html");
+  if (!m) throw unreadable("damaged");
+  // A reader gives no passage of a text that is signs alone, or a template's own; named, each would be one. The page is
+  // read with every text named, and where that makes other passages of it, with those left as they are.
+  const named = async (which: (words: string) => boolean): Promise<Reading> => {
+    const probe = new Edits();
+    m.texts.forEach((t, i) => {
+      const s = source.slice(t.from, t.to);
+      const words = said(s);
+      if (!inCode(t.in) && showing(words) && which(words))
+        probe.put(t.from, t.to, kept(s, `qz${i.toString(36).padStart(5, "0")}zq`));
+    });
+    return readWhole(encode(probe.apply(source), true), "html", null, options.yieldNow);
+  };
+  let read = await named(() => true);
+  if (read.pieces.length !== reading.pieces.length)
+    read = await named((words) => /[\p{L}\p{N}]/u.test(words) && !/\{\{|\{%/.test(words));
+  if (read.pieces.length !== reading.pieces.length) throw unproven("copy_differs");
+  const e = new Edits();
+  read.pieces.forEach((p, i) => {
+    const list = ordered(cut.get(i) ?? []);
+    if (!list.length) return;
+    const text = reading.pieces[i]!.text;
+    const count = (s: string): number => s.replace(/\s/g, "").length;
+    let shown = 0;
+    let at = 0;
+    const open = new Set<number>();
+    for (const t of p.text.matchAll(TOKEN)) {
+      shown += count(p.text.slice(at, t.index));
+      at = t.index + t[0].length;
+      const piece = m.texts[Number.parseInt(t[1]!, 36)]!;
+      const raw = source.slice(piece.from, piece.to);
+      const chars = charsOf(raw);
+      const size = count(chars.map((c) => c.says).join(""));
+      list.forEach((s, k) => {
+        const [from, to] = [count(text.slice(0, s.from)) - shown, count(text.slice(0, s.to)) - shown];
+        const inside = chars.filter((c) => /\S/.test(c.says)).slice(Math.max(0, from), Math.max(0, to));
+        if (!inside.length) return;
+        e.put(piece.from + inside[0]!.from, piece.from + inside.at(-1)!.to, open.has(k) ? "" : MARK);
+        open.add(k);
+      });
+      shown += size;
+      let parent = piece.in;
+      if (list.some((s) => count(text.slice(0, s.from)) < shown && count(text.slice(0, s.to)) > shown - size))
+        for (; parent; parent = parent.parent)
+          if (parent.local === "a")
+            for (const a of parent.attrs)
+              if (/^(?:href|title|name|id|aria-label|download)$/i.test(a.name)) {
+                e.put(a.from, a.to, a.name === "href" ? "#" : "");
+                leftOut.add("links");
+              }
+    }
+  });
+  const first = e.apply(source).replace(/(<meta\b[^>]*?charset\s*=\s*["']?)[\w-]+/i, "$1utf-8");
+  return withoutHidden(first, passages, leftOut);
+}
+
+// A text's own white space at its ends, with `word` between.
+const kept = (s: string, word: string): string => `${/^\s*/.exec(s)![0]}${word}${/\s*$/.exec(s)![0]}`;
+
+// Each character a text shows, a reference being one, with where it is written.
+function charsOf(raw: string): { says: string; from: number; to: number }[] {
+  const out: { says: string; from: number; to: number }[] = [];
+  for (const t of raw.matchAll(/&(?:#x[0-9a-f]+|#\d+|[a-z]+);|[\s\S]/gi)) {
+    const says = said(t[0]);
+    if (says.length === 1 || t[0].length === 1 || !says.startsWith("&"))
+      out.push({ says, from: t.index, to: t.index + t[0].length });
+    else for (let i = 0; i < t[0].length; i++) out.push({ says: t[0][i]!, from: t.index + i, to: t.index + i + 1 });
+  }
+  return out;
+}
+
+function* hiddenIn(m: Markup): Generator<{ readonly says: string; readonly from: number; readonly to: number }> {
+  for (const x of m.asides) yield { says: m.source.slice(x.from, x.to), ...x };
+  for (const t of m.texts)
+    if (inCode(t.in) || t.in?.local === "title")
+      yield { says: said(m.source.slice(t.from, t.to)), from: t.from, to: t.to };
+  for (const e of m.elements)
+    for (const a of e.attrs)
+      if (a.to > a.from) yield { says: said(m.source.slice(a.from, a.to)), from: a.from, to: a.to };
+}
+// Empties every comment, script, attribute and title that repeats a removed passage. An address holds its words between
+// marks that stand for spaces.
+function withoutHidden(source: string, passages: Passages, leftOut: LeftOuts): string {
+  const m = scan(source, "html");
+  if (!m) throw unproven("copy_differs");
+  const e = new Edits();
+  for (const h of hiddenIn(m)) if (repeats(h.says, passages)) e.put(h.from, h.to, "");
+  if (e.any) leftOut.add("hidden_words");
+  return e.apply(source);
+}
+
+const repeats = (s: string, passages: Passages): boolean =>
+  passages.inHidden(s) || (/%[0-9a-f]{2}|\\u[0-9a-f]{4}|\+/i.test(s) && passages.inHidden(unescaped(s)));
+
+const unescaped = (s: string): string => {
+  const plain = s.replace(/\\u([0-9a-f]{4})/gi, (_, h: string) => String.fromCharCode(Number.parseInt(h, 16)));
+  return plain.replace(/(?:%[0-9a-f]{2})+/gi, (run) => {
+    try {
+      return decodeURIComponent(run);
+    } catch {
+      return " ";
+    }
+  });
+};
+
+// What the page's reader sets aside, its menus and banners, is shown to whoever opens the page, and has no place of its
+// own to be marked by: a passage there refuses the copy.
+function proveHtml(text: string, passages: Passages, again: Reading): void {
+  const m = scan(text, "html");
+  if (!m) throw unproven("copy_differs");
+  for (const h of hiddenIn(m)) if (repeats(h.says, passages)) throw unproven("still_hidden");
+  if (again.pieces.some((p) => passages.inShown(p.text))) return;
+  const all = m.texts.filter((t) => !inCode(t.in)).map((t) => said(text.slice(t.from, t.to)));
+  if (passages.inShown(all.join("")) || passages.inShown(all.join(" "))) throw unproven("still_hidden");
+}
+
+// ---- a delimited file ----
+
+const DELIMITERS: Readonly<Record<DelimiterName, string>> = { comma: ",", semicolon: ";", tab: "\t", pipe: "|" };
+
+interface Field {
+  readonly row: number;
+  readonly column: number;
+  readonly from: number;
+  readonly to: number;
+  readonly says: string;
+}
+
+// Every field with where it is written, its quotes included.
+function fieldsOf(text: string, delimiter: string | null): Field[] {
+  const out: Field[] = [];
+  let [at, row, column] = [0, 1, 1];
+  while (at < text.length) {
+    const from = at;
+    let says = "";
+    if (text[at] === '"') {
+      at++;
+      for (;;) {
+        const q = text.indexOf('"', at);
+        if (q < 0) throw unreadable("damaged");
+        says += text.slice(at, q);
+        at = q + 1;
+        if (text[at] !== '"') break;
+        says += '"';
+        at++;
+      }
+    }
+    const rest = at;
+    while (at < text.length && text[at] !== delimiter && text[at] !== "\n" && text[at] !== "\r") at++;
+    says += text.slice(rest, at);
+    out.push({ row, column, from, to: at, says });
+    if (text[at] === delimiter && delimiter !== null) {
+      at++;
+      column++;
+      if (at === text.length) out.push({ row, column, from: at, to: at, says: "" });
+      continue;
+    }
+    if (text[at] === "\r") at++;
+    if (text[at] === "\n") at++;
+    row++;
+    column = 1;
+  }
+  return out;
+}
+
+async function redactRows(
+  bytes: Uint8Array,
+  decoded: Decoded,
+  asked: readonly Asked[],
+  passages: Passages,
+  options: TextOptions,
+): Promise<Copy> {
+  const read = await readCells(bytes, { whole: "delimited" }, { charset: options.charset });
+  if (!read.ok) throw unreadable(read.code === "over-limit" ? "too_large" : "damaged");
+  const delimiter = read.dialect?.delimiter ? DELIMITERS[read.dialect.delimiter] : null;
+  const { text } = decoded;
+  const fields = fieldsOf(text, delimiter);
+  const at = cellsAt(read);
+  for (const f of fields) if ((at.get(`${f.row}:${f.column}`) ?? "") !== f.says) throw unproven("copy_differs");
+
+  const removed = new Set<Field>();
+  for (const { place, index } of asked) {
+    if (place.at !== "extent") continue;
+    const { extent } = place;
+    if (extent.kind !== "sheet-cell" && (extent.kind !== "sheet-range" || extent.run !== undefined))
+      throw noPlace("place_kind", index);
+    if (place.chars) throw noPlace("place_kind", index);
+    const range: CellRange = readRange(extent, index);
+    if (range.sheet !== "csv") throw noPlace("place_absent", index);
+    const within = fields.filter(
+      (f) => f.row >= range.top && f.row <= range.bottom && f.column >= range.left && f.column <= range.right,
+    );
+    if (!within.length) throw noPlace("place_absent", index);
+    const filled = within.filter((f) => f.says.trim() !== "");
+    if (!filled.length) throw noPlace("place_empty", index);
+    for (const f of filled) {
+      removed.add(f);
+      passages.add(index, f.says);
+    }
+  }
+  const e = new Edits();
+  for (const f of removed) e.put(f.from, f.to, MARK);
+  const out = e.apply(text);
+  const copy = encode(out, decoded.marked);
+  const again = await readCells(copy, { whole: "delimited" });
+  if (!again.ok || again.dialect?.delimiter !== read.dialect?.delimiter) throw unproven("copy_differs");
+  const now = cellsAt(again);
+  if (now.size !== at.size) throw unproven("copy_differs");
+  const shownAt: Extent[] = [];
+  for (const f of fields) {
+    const left = now.get(`${f.row}:${f.column}`) ?? "";
+    if (left !== (removed.has(f) ? MARK : f.says)) throw unproven("copy_differs");
+    if (passages.inShown(left)) {
+      const cell = `${letters(f.column)}${f.row}`;
+      shownAt.push({ kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell });
+    }
+  }
+  if (!shownAt.length && passages.inShown(out)) throw unproven("still_hidden");
+  return { bytes: copy, stillShown: shownOr(shownAt, options.allow) };
+}
+
+const letters = (n: number): string =>
+  (n > 26 ? letters(Math.floor((n - 1) / 26)) : "") + String.fromCharCode(65 + ((n - 1) % 26));
+
+function cellsAt(read: CellsRead): Map<string, string> {
+  const out = new Map<string, string>();
+  read.rows.forEach((row, y) => {
+    row.forEach((text, x) => {
+      if (text !== null && text !== "") out.set(`${read.rowNumbers[y]}:${read.firstColumn + x}`, text);
+    });
+  });
+  return out;
+}
