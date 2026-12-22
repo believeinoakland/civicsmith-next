@@ -88,11 +88,11 @@ import type {
 } from "@civicsmith/slice-content";
 import type {
   ClaimMissing,
+  ConclusionMade,
   ConclusionStands,
   Inquiries,
   LegKey,
   LegUncitable,
-  OwnConclusion,
   PersonUnacknowledged,
   QuestionAside,
   QuestionDivided,
@@ -1385,7 +1385,7 @@ export declare const concludeCandidate: Op<
     readonly drafted: DraftMark | null;
     readonly turnedOut: TurnedOut;
   },
-  { readonly candidate: CandidateId; readonly seen: Seen; readonly conclusion: AsData<OwnConclusion> },
+  { readonly candidate: CandidateId; readonly seen: Seen; readonly conclusion: AsData<ConclusionMade> },
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing

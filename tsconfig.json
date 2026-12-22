@@ -200,6 +200,9 @@
       "path": "packages/fleet/provider-programs/test"
     },
     {
+      "path": "packages/fleet/agent/test"
+    },
+    {
       "path": "packages/fleet/ai-tester/test"
     },
     {
@@ -272,6 +275,9 @@
       "path": "packages/slice/projects/test"
     },
     {
+      "path": "packages/slice/assistant/test"
+      },
+      {
       "path": "packages/slice/case-preparation/test"
     }
   ]
