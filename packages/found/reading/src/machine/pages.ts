@@ -15,7 +15,7 @@ import type {
   StatedWhy,
   StepFailed,
 } from "../../contract.ts";
-import { mergePdfWorker, needsPdfWorker, picturePages } from "../rules/tiers.ts";
+import { mergePdfWorker, needsPdfWorker, picturePages, picturesUnlisted } from "../rules/tiers.ts";
 import { isUndecoded, mainProducer, placed, producersAt, withLines } from "./account.ts";
 import { inAskOrder, openPicture, type PageRead, pictureMark, readPage, roomFor } from "./pictures.ts";
 import { failedWhy, landed, noFacts, refusedWhole } from "./settle.ts";
@@ -142,7 +142,8 @@ async function landPages(
     const at2 = tier2?.pages.has(page.page) ?? false;
     const by = [at2 ? of2 : main.at];
     const at = [at2 ? way2 : own.at];
-    const painted = regions === null ? null : (regions[page.page - first] ?? []);
+    const listed = regions?.[page.page - first];
+    const painted = regions === null || listed === null ? null : (listed ?? []);
     const read = await readPage({
       page,
       producers: producersAt(producers, by),
@@ -336,18 +337,20 @@ export async function takePages(
   }
   if (pages.length === 0)
     return halved(known, at, { ok: false, code: "no-page-read", again: false, ended: false }, { notes });
-  const hand: Hand = { pages, regions: regionsOf(range, at.from, pages.length), notes };
+  const hand: Hand = { pages, regions: regionsOf(range, pages), notes };
   const needed = needsPdfWorker(pages);
   if (workers.pdf && needed)
     return { ...known, at: { at: "pdf-worker", hand, from: at.from, count: pages.length, failing: at.failing } };
   return landHand(known, at, hand, null, needed);
 }
 
-/** The rectangles of the pictures on each page of a range, or `null` where they could not be listed. */
-function regionsOf(range: PdfRangeReading, from: number, count: number): Hand["regions"] {
-  if (range.images === null) return null;
-  const regions: Rect[][] = Array.from({ length: count }, () => []);
-  for (const { page, rect } of range.images) regions[page - from]?.push(rect);
+/** The rectangles of the pictures on each of these pages of a range, `null` for a page whose own could not be listed. */
+function regionsOf(range: PdfRangeReading, pages: readonly LadderPage[]): Hand["regions"] {
+  const images = range.images ?? range.imagesListed;
+  if (images === undefined) return null;
+  const regions = pages.map((page): Rect[] | null => (picturesUnlisted(page) ? null : []));
+  const from = pages[0]?.page ?? 0;
+  for (const { page, rect } of images) regions[page - from]?.push(rect);
   return regions;
 }
 
@@ -418,6 +421,20 @@ export async function takePdfWorker(
 /** The PDF worker's code for a document that opens only with a password: no smaller range of it would open either. */
 const PASSWORD_REQUIRED = "password-required";
 
+/** A page that was read, with the mark that its pictures are not known: the PDF worker, which alone reads an encrypted
+ *  document, gives its text and says nothing of its pictures. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+const withoutList = (page: LadderPage): LadderPage =>
+  glyphs(page.text) === 0
+    ? page
+    : {
+        ...page,
+        undetermined: [
+          ...page.undetermined,
+          { page: page.page, reason: "images-undetermined", font: null, codes: "", count: 0 },
+        ],
+      };
+
 /** An encrypted document's pages, which only the PDF worker reads: what it left unread stays so, since no picture of an
  *  encrypted document is read. */
 function takeEncrypted(
@@ -445,7 +462,7 @@ function takeEncrypted(
         }),
         given,
         () => true,
-      ),
+      ).map(withoutList),
       tier2: { pages: new Set(merged.tier2), build: answer.build },
       regions: null,
       unread: ({ page, text }) => {

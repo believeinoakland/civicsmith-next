@@ -127,7 +127,8 @@ export const unreadStands: { readonly [W in PageUnread]: "owed" | "settled" } = 
  * no text); what tier 1 or tier 2 could not decode on it; why it, or the picture beside its page number, is
  * unread (`null` for a page read, and for one with nothing on it); the code its reader or worker refused or failed
  * with; the regions of it that are pictures (`null` where they could not be listed), and how many stand unread beside
- * its text; and the share of its words the OCR engine rated as read, where it rated any. A page under four-fifths is
+ * its text, each at its mark's rectangle (none of a page marked `images-undetermined`, of which nothing tells whether
+ * it shows one); and the share of its words the OCR engine rated as read, where it rated any. A page under four-fifths is
  * partly legible, and says so. `noPdfWorker` is there, and true, where the page has undecoded text the PDF worker would
  * have been asked for and none is installed: it is owed to a later reading, whether or not it has other text.
  */
@@ -502,9 +503,11 @@ export const localReader: (source: Source, options?: { readonly yieldNow?: () =>
 // ---- what is read ----
 
 /** The counts completeness rests on: units given, those of pages kept or standing as held included; what a document's
- *  reader stated unread and pages unread for good (`skipped`); pages and pictures a later reading may read (`owed`);
- *  and the rest of a document whose reading failed part way (`failed`). A page read in part is in none of them: its
- *  marks and the words say so. */
+ *  reader stated unread, pages unread for good, and pages read whose pictures could not be listed, which no later
+ *  reading would list either (`skipped`); pages, and pictures of any document, those beside a page's text included,
+ *  that a later reading may read (`owed`); and the rest of a document whose reading failed part way (`failed`). A page
+ *  some of whose text was not decoded, or was not legible, is in none of them for that: its marks and the words say
+ *  so. */
 export interface Counters {
   readonly written: number;
   readonly skipped: number;
@@ -565,8 +568,10 @@ export interface ReadingPiece {
   readonly classify: Classifiable | null;
 }
 
-/** How complete a reading is: `whole`, nothing left out, owed or failed; `partial`, some of it; `stated`, a document
- *  whose reading was refused, with why; `none`, a document read to its end that holds no text. */
+/** How complete a reading is: `whole`, nothing left out, owed or failed; `partial`, some of it, as in a document that
+ *  shows a picture whose words were not read, or of whose pictures nothing is known; `stated`, a document whose reading
+ *  was refused, with why; `none`, a document read to its end that holds no text. Where a picture is unread, its page's
+ *  record or the piece's `unread` says. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 export type Completeness = "whole" | "partial" | "stated" | "none";
 

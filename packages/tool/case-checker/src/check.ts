@@ -77,7 +77,7 @@ class Subject {
         is: "token",
         attestations: material.attestations.flatMap((one, at) =>
           one.by === "timestamp" && one.token === entry.sha256
-            ? [{ at, why: judgeToken(bytes, material.sha256, one.at) }]
+            ? [{ at, why: judgeToken(bytes, material.sha256, "day" in one ? { day: one.day } : one.at) }]
             : [],
         ),
       });

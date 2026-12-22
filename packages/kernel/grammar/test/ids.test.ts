@@ -26,7 +26,17 @@ const SLUGS_READ = ["a", "a1", "abc-def", "a-b-c", "0-9", "x2-y3-z4", "a-b-c-d-e
 const SLUGS_BAD = ["", "-a", "a-", "a--b", "A", "a_b", "a.b", "a b", "é"];
 
 test("a kind keeps its prefix, form, earlier form and whether it carries a slug", () => {
-  assert.deepEqual({ ...CALC }, { prefix: "CALC", form: "opaque", legacyForm: "sequential", slugged: false });
+  assert.deepEqual(
+    { ...CALC },
+    {
+      prefix: "CALC",
+      form: "opaque",
+      legacyForm: "sequential",
+      slugged: false,
+      legacySlugged: false,
+    },
+  );
+  assert.equal(value(declareIdKind("ENT", "opaque", null, false, true)).legacySlugged, false, "no earlier form");
   assert.ok(Object.isFrozen(CALC));
 });
 
@@ -115,6 +125,24 @@ test("a kind with an earlier form reads ids in either form", () => {
   for (const bad of ["CALC-2026-999", `CALC-2026-${TAIL.slice(1)}`, "CALC-2026-0001-a", "CALC-2026-12345abc"]) {
     refusedWith(parseId(CALC, bad), "id_malformed", bad);
   }
+});
+
+// canon:a7ncz0 — The id grammar
+// canon:y3v11t — A canonical id is assigned at creation and never changes
+test("a kind now opaque with no slug still reads the ids it was given with a sequence and a slug", () => {
+  const now = value(declareIdKind("INFO", "opaque", "sequential", false, true));
+  for (const ok of [`INFO-2026-${TAIL}`, ...SLUGS_READ.map((slug) => `INFO-2025-0420-${slug}`)]) {
+    assert.equal(value(parseId(now, ok)), ok);
+  }
+  // Sixteen digits are a core of either form.
+  for (const ok of ["INFO-2026-0000000000000000", "INFO-2026-0000000000000000-a"]) {
+    assert.equal(parseId(now, ok).ok, true, ok);
+  }
+  for (const bad of ["INFO-2025-0420", `INFO-2026-${TAIL}-open-data`])
+    refusedWith(parseId(now, bad), "id_malformed", bad);
+  assert.equal(value(composeId(now, 2026, TAIL, null)), `INFO-2026-${TAIL}`);
+  refusedWith(composeId(now, 2026, "0421", null), "core_malformed");
+  refusedWith(composeId(now, 2026, TAIL, value(parseSlug("open-data"))), "slug_mismatch");
 });
 
 test("a well-formed id carrying another kind's prefix is id_other_kind", () => {

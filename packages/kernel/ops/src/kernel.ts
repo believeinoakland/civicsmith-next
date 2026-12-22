@@ -146,7 +146,11 @@ function frozenSight(sight: Sight): Sight {
   const projects = sight.projects === "all" ? "all" : Object.freeze([...sight.projects]);
   const overlaps = projects === "all" ? skeleton.length > 0 : skeleton.some((project) => projects.includes(project));
   if (overlaps) throw new TypeError("ops: a sight's skeleton shares a project with the projects it sees");
-  return Object.freeze({ projects, skeleton, administers: sight.administers });
+  const kept = sight.keptAway ?? [];
+  if (kept.length === 0) return Object.freeze({ projects, skeleton, administers: sight.administers });
+  if (projects === "all" || kept.some((project) => projects.includes(project)))
+    throw new TypeError("ops: a sight sees a project whose material is kept from its caller");
+  return Object.freeze({ projects, skeleton, administers: sight.administers, keptAway: Object.freeze([...kept]) });
 }
 
 /** A package's hold at run time: the kernel, the package's name and the packages it depends on. */

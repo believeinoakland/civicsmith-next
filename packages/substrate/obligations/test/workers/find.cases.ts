@@ -168,7 +168,7 @@ export const Cases = casesObject({
       assert.deepEqual(ids(w, { entities: [contract as never] }), [under]);
     },
 
-  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+  // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
   // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
   "obligations are found by their fields, dates by whole local days, and ordered by any of them": async (s) => {
     const w = await world(s);

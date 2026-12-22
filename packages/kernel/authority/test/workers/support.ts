@@ -92,9 +92,17 @@ export function testClock(start = Date.UTC(2026, 11, 21, 9, 30)) {
 
 export const DAY = 86_400_000;
 
-/** A stand-in for the seam `kernel/credentials` registers: passwords kept by handle, a short one refused as weak. */
+/** A claim's attempt that nothing counts. */
+export const UNCOUNTED: MemberSecrets["claiming"] = () => ({
+  ok: true,
+  value: { accepted: () => undefined, unjudged: () => undefined },
+});
+
+/** A stand-in for the seam `kernel/credentials` registers: passwords kept by handle, a short one refused as weak; and
+ *  each claim's attempt noted as it is told to the seam, or refused while `claims.paused`. */
 export function standInSecrets() {
   const kept = new Map<string, string>();
+  const claims = { paused: false, told: [] as string[] };
   const secrets: MemberSecrets = {
     keep: async (member, presented) => {
       if (typeof presented !== "string" || presented.length < 12) return { ok: false, code: "password_weak" };
@@ -103,8 +111,14 @@ export function standInSecrets() {
     },
     confirm: async (ctx, presented) =>
       kept.get(ctx.caller) === presented ? { ok: true, value: true } : { ok: false, code: "password_unconfirmed" },
+    claiming: () => {
+      if (claims.paused) return { ok: false, code: "sign_in_paused" };
+      const note = (told: string) => () => void claims.told.push(told);
+      claims.told.push("counted");
+      return { ok: true, value: { accepted: note("accepted"), unjudged: note("unjudged") } };
+    },
   };
-  return { secrets, kept };
+  return { secrets, kept, claims };
 }
 
 /** The resolver's code, as credentials would declare it. */
@@ -176,7 +190,7 @@ export function world(
   value(registerClassResolver(ops, async (presented) => resolve(presented)));
   value(registerSightProducer(ops, started.sight));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
-  const { secrets, kept } = standInSecrets();
+  const { secrets, kept, claims } = standInSecrets();
   if (options.register !== false) value(registerMemberSecrets(root, secrets));
   const limit: { away: KeepAway | null } = { away: { team: false, projects: [] } };
   if (options.keepAway !== false) value(registerKeepAway(root, () => limit.away));
@@ -292,6 +306,7 @@ export function world(
     root,
     own,
     kept,
+    claims,
     limit,
     behind,
     asked,

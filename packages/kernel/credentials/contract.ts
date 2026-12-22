@@ -245,16 +245,16 @@ export type ResetUnknown = "reset_unknown";
 /** The handle and recovery code do not match an active member's unspent code; the answer says none of which. */
 export type RecoveryRefused = "recovery_refused";
 /** Too many attempts were refused lately, on the account the attempt names or from the caller it comes from, so this
- *  one was not judged and nothing changed. Ten refused attempts on one account (its handle, a reset link's member, or
- *  the member of the session that asks) or from one caller (the call's `CallerSource`, callers that carry none counted
- *  together) in any ten minutes pause the next attempt there; signing in, recovery, using a reset link and giving a
- *  password again to confirm an act or to change it share the counts, a paused attempt is not counted, and an accepted
- *  one empties neither. An attempt is counted before it is judged and taken back if accepted, so attempts made at once
- *  are capped as attempts made one by one (those still being judged count meanwhile). The answer says neither which
- *  count was full nor for how long, takes as long as any other refused attempt of its kind (one password derivation for
- *  signing in, recovery and a password given again, none for a reset link, which is refused before any), and is given
- *  alike whether a member holds the handle. A session open meanwhile stays open, and is refused only the acts that ask
- *  for the password. */
+ *  one was not judged and nothing changed. Ten refused attempts on one account (its handle, a reset link's member,
+ *  the member of the session that asks, or the founder's claim, an account of its own) or from one caller (the call's
+ *  `CallerSource`, callers that carry none counted together) in any ten minutes pause the next attempt there; signing
+ *  in, recovery, using a reset link, giving a password again to confirm an act or to change it, and the founder's claim
+ *  share the counts, a paused attempt is not counted, and an accepted one empties neither. An attempt is counted before
+ *  it is judged and taken back if accepted, so attempts made at once are capped as attempts made one by one (those
+ *  still being judged count meanwhile). The answer says neither which count was full nor for how long, takes as long as
+ *  any other refused attempt of its kind (one password derivation for signing in, recovery and a password given again,
+ *  none for a reset link or a claim, refused before any), and is given alike whether a member holds the handle. A
+ *  session open meanwhile stays open, and is refused only the acts that ask for the password. */
 // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
 // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
 // canon:vb18n4 — A paused attempt is told only that signing in is paused, never when it ends, which count was full, or whether the handle exists
@@ -413,7 +413,8 @@ export const sessionReader: (root: CredentialsRoot) => SessionReader = sessionRe
 
 // ---- how hard the team is being tried ----
 
-/** An attempt to get in that was refused: a sign-in, a recovery, a reset link, or a password given again. */
+/** An attempt to get in that was refused: a sign-in, a recovery, a reset link, a password given again, or the founder's
+ *  claim. */
 export type AttemptSignIn = "signin";
 /** A key or a link that was refused: a wrong or lapsed invitation, a wrong website key, an assistant's or the
  *  operator's credential that is none. A member's own session that ran out is no attempt. */
@@ -422,8 +423,8 @@ export type AttemptCredential = "credential";
 export type AttemptRate = "rate";
 /** A hand-over from a member's own browser that was refused. */
 export type AttemptHandOver = "handover";
-/** A sign-in, a recovery or a reset link that was accepted within an hour of a pause on the same account: whoever was
- *  trying may have got in, though it is most often its member. */
+/** A sign-in, a recovery, a reset link or the founder's claim that was accepted within an hour of a pause on the same
+ *  account: whoever was trying may have got in, though it is most often its member. */
 export type AttemptThrough = "through";
 /** What the security tally counts, by the names a log tool is sent them under. */
 export type AttemptKind = AttemptSignIn | AttemptCredential | AttemptRate | AttemptHandOver | AttemptThrough;

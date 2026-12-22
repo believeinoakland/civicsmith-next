@@ -4,6 +4,7 @@
 // table, which takes them from the write the record stamped. Every write goes through `kernel/record`'s one write path,
 // in the caller's transaction.
 import type { InstrumentKey } from "@civicsmith/found-passages";
+import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type JsonValue, writeDocument } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -261,6 +262,15 @@ function writersOf(state: ContractsState, ctx: CallContext, bundle: Id<string>, 
   return writers;
 }
 
+/** What a contract's record earns from the versions of its terms given: each clause and bound is read from one passage, a
+ *  single reading; undetermined where they hold no passage, since nothing captured then says it. */
+// canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
+// canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
+export const earned = (versions: readonly TermsVersion[]): Grade => ({
+  scale: "capture",
+  letter: versions.some((one) => one.text.length > 0 || one.clauses.length > 0) ? "C" : null,
+});
+
 /** The contract's record as it is held, every version of its terms oldest first, each with who held it and when. */
 export function recordOf(state: ContractsState, ctx: CallContext, contract: EntityId, index: Indexed): ContractRecord {
   const held = heldRecord(state, ctx, index.bundle);
@@ -283,5 +293,6 @@ export function recordOf(state: ContractsState, ctx: CallContext, contract: Enti
     kind: held.kind,
     terms: held.instrument === null ? null : { instrument: held.instrument, versions },
     period: held.period,
+    grade: earned(versions),
   };
 }

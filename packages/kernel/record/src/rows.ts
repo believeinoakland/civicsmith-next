@@ -241,23 +241,27 @@ export function statement(text: TemplateStringsArray, ...parts: readonly (Part |
 export type BundleColumn = "f.bundle" | "b.id" | "e.source";
 
 /** The condition, for a statement's `WHERE`, that a team-wide bundle named by the column is in the sight given: no
- *  restriction holds it, or its restriction was released, or the sight holds one of its projects or every project. A
+ *  restriction holds it, or its restriction was released, or the sight holds every project, or one of its projects and
+ *  keeps none of them away. A
  *  `null` sight is the record's own read, which every bundle is in. Applied in the statement itself, so a page, its
  *  limit and its offset count only what the caller may see. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 export function inSight(sight: Sight | null, column: BundleColumn): Fragment {
   const every = sight === null || sight.projects === "all" ? 1 : 0;
   const seen = JSON.stringify(sight === null || sight.projects === "all" ? [] : sight.projects);
+  const kept = JSON.stringify(sight?.keptAway ?? []);
   return new Fragment(
     [
       "(",
       ` = 1 OR NOT EXISTS (SELECT 1 FROM `,
       ` AS r WHERE r.bundle = ${column} AND NOT EXISTS (SELECT 1 FROM `,
-      " AS l WHERE l.bundle = r.bundle) AND NOT EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE j.value IN (SELECT value FROM json_each(",
-      "))))) ",
+      " AS l WHERE l.bundle = r.bundle) AND (NOT EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE j.value IN (SELECT value FROM json_each(",
+      "))) OR EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE j.value IN (SELECT value FROM json_each(",
+      ")))))) ",
     ],
-    [every, RESTRICTIONS, RELEASES, seen],
+    [every, RESTRICTIONS, RELEASES, seen, kept],
   );
 }
 
@@ -349,13 +353,18 @@ export function viewOf(reach: Reach, bundle: BundleRow, version: VersionRow, sig
 
 /** Whether a caller of that sight may see a bundle recorded under the project (`null` for team-wide material, which
  *  every caller sees, unless its sight is restricted to named projects and not released: then only a caller who sees
- *  one of them). A project the caller sees only as a skeleton is out of sight here: the record holds no skeleton
- *  material. Used for one bundle at a time; a page applies `inSight` in its statement. */
+ *  one of them, and from whom the material of none is kept away). A project the caller sees only as a skeleton is out
+ *  of sight here: the record holds no skeleton material. Used for one bundle at a time; a page applies `inSight` in its
+ *  statement. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 export function visible(sight: Sight, project: string | null, restrictedTo: readonly string[] | null = null): boolean {
   if (sight.projects === "all") return true;
   const seen = sight.projects;
   if (project !== null) return seen.includes(project as Id<string>);
-  return restrictedTo === null || restrictedTo.some((one) => seen.includes(one as Id<string>));
+  if (restrictedTo === null) return true;
+  const kept = sight.keptAway ?? [];
+  const named = (projects: readonly string[]): boolean => restrictedTo.some((one) => projects.includes(one));
+  return named(seen) && !named(kept);
 }

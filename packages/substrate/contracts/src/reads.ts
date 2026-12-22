@@ -28,7 +28,7 @@ import { clauseOf, heldVersion, indexed, recordOf, versionCount } from "./bundle
 import { isKind, parseContract, parseOfKind } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject } from "./passages.ts";
-import { periodSeen } from "./period.ts";
+import { seen } from "./sight.ts";
 import { type ContractsState, text } from "./state.ts";
 import { CONTRACT } from "./tables.ts";
 
@@ -36,30 +36,6 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** The most records one page of `contractsOfKind` holds. */
 const PAGE_MAX = 500;
-
-/** The record with what the call may not see left out: a version's text passages and clauses in documents it may not
- *  see, and a clause's requirements so too; and the document that amended a version, and each period bound citing a
- *  clause, withheld where it may not see the document or the clause. */
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-function seen(state: ContractsState, ctx: CallContext, record: ContractRecord): ContractRecord {
-  const sees = (document: string) => state.sees(ctx, document as Id<string>);
-  const versions = (record.terms?.versions ?? []).map((version) => ({
-    ...version,
-    text: version.text.filter((one) => sees(one.document)),
-    amendedBy: version.amendedBy === null || sees(version.amendedBy) ? version.amendedBy : ("withheld" as const),
-    clauses: version.clauses.flatMap((clause): Clause[] =>
-      sees(clause.passage.document)
-        ? [{ ...clause, requires: clause.requires.filter((one) => sees(one.quoted.document)) }]
-        : [],
-    ),
-  }));
-  // A bound cites a clause of the contract's own terms; it is seen where that clause is.
-  const clauseSeen = (ref: ClauseRef) =>
-    versions.some((one) => one.version === ref.version && one.clauses.some((clause) => clause.path === ref.path));
-  const period = periodSeen(record.period, clauseSeen);
-  return record.terms === null ? { ...record, period } : { ...record, terms: { ...record.terms, versions }, period };
-}
 
 /** Whether any party of the contract is recorded, through the registered reader: unread while none is registered or
  *  it refuses, never none recorded. */
