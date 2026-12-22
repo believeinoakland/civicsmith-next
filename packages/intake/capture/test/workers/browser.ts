@@ -1,314 +1,433 @@
-// The runtime's browser as the cases know it: the two addresses its binding answers, and then its debugging protocol
-// over a socket. It holds each request until it is let go, as the browser does, and only what is let go counts as sent.
-// It proves how this package drives a browser, and nothing about the platform's own; how it holds requests, and what
-// leaves without being held, are as Chrome 159 was seen to do.
+// The team's browser as the cases know it: it answers the contract of `fleet/browser` over the cases' own internet,
+// asking about each request as the real one does, and keeps what each member is remembered by in memory.
+import {
+  type Browser,
+  browserNotices,
+  type Leaving,
+  type Load,
+  type MemberSecret,
+  type NotVisited,
+  type Opening,
+  type Oversight,
+  type OwnerName,
+  type Remembered,
+  type SignInResult,
+  type SignInTicket,
+  type SiteName,
+  type Unanswered,
+  type Visit,
+} from "@civicsmith/fleet-browser";
+import type { Header } from "@civicsmith/intake-fetch";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import { headerIn, type Internet, type Page } from "./internet.ts";
+import type { TestClock } from "./time.ts";
 
-/** One request a page makes, and how it ends. */
-export type PageRequest = {
-  readonly url: string;
-  readonly type?: string;
-  readonly afterMs?: number;
-  readonly lastsMs?: number;
-  /** How it ends once let go: `open` for one that never does. */
-  readonly end?: "finished" | "failed" | "open";
-  readonly status?: number;
-  readonly body?: string;
-  readonly base64?: boolean;
-  /** Where the source sends it on, as a request held again. */
-  readonly leads?: string;
-  readonly headers?: Readonly<Record<string, string>>;
-};
+/** One thing a page loads as it renders. */
+export type Part = { readonly url: string; readonly kind?: string; readonly open?: true };
 
-/** What an address shows: the document's status and headers, what it then loads, runs and does. */
-export type BrowserPage = {
-  readonly status?: number;
-  readonly headers?: Readonly<Record<string, string>>;
+/** How an address shows itself, where that is more than what it serves. */
+export type Shown = {
+  /** Its document after rendering; `null` for a file in place of a page. */
   readonly html?: string | null;
-  readonly requests?: readonly PageRequest[];
-  readonly scripts?: readonly string[];
-  readonly sockets?: readonly string[];
-  /** Hosts it calls as another browser, over no request at all, and its frame with it. */
-  readonly calls?: readonly string[];
-  /** What the browser asks for with no page named as asking, such as a worker's code. */
-  readonly strays?: readonly string[];
-  /** What a frame of its own loads. */
-  readonly frame?: readonly PageRequest[];
-  /** Where the document's source sends it on, or, after a while, its own code. */
-  readonly leads?: string;
-  readonly movesTo?: { readonly url: string; readonly afterMs: number };
-  /** The address it writes into its own bar. */
-  readonly shows?: string;
-  readonly dialog?: true;
-  readonly unreachable?: true;
-  readonly hangs?: true;
+  readonly parts?: readonly Part[];
+  /** Where it takes itself once its parts came. */
+  readonly movesTo?: string;
+  readonly ended?: "settled" | "settled-with-open-requests" | "timed-out";
+  readonly asksPassword?: true;
+  /** The browser cannot say what ran its code. */
+  readonly blind?: true;
 };
 
-export type BrowserMode = {
-  readonly acquire?: number;
-  readonly upgrade?: number;
-  readonly refuses?: readonly string[];
-  readonly slowMs?: number;
-  /** Commands it never answers. */
-  readonly silent?: readonly string[];
+type Way = Remembered["way"];
+type Kept = {
+  readonly way: Way;
+  readonly since: string;
+  used: string;
+  asksAgain: boolean;
+  saved: boolean;
+  readonly presents: Remembered["presents"];
+};
+type Member = { secret: string; readonly places: Map<string, Kept> };
+
+/** The names and keys a member is known by in these cases, which nothing of fetch's may ever hold. */
+export const KNOWN_BY = { page: "session=k-page-secret", box: "Basic a-box-secret", key: "a-key-secret" } as const;
+
+const LAID_OUT = ["script", "stylesheet", "font"];
+const withoutQuery = (address: string) => address.replace(/[?#].*$/s, "");
+const hostname = (address: string) => new URL(address).hostname;
+
+export type TeamBrowser = {
+  readonly browser: Browser;
+  /** What it answers in place of anything else, while set. */
+  down: Unanswered | null;
+  /** Hosts whose names lead to a private network. */
+  readonly privately: Set<string>;
+  readonly shown: Map<string, Shown>;
+  readonly visits: Visit[];
+  /** Every request it asked about, in order. */
+  readonly leaving: Leaving[];
+  readonly closed: (Opening | null)[];
+  /** While set, no request a visit makes is ruled on in time, so each is stopped. */
+  unruled: boolean;
+  /** Runs once, as the next place is being destroyed. */
+  whileForgetting: (() => Promise<void>) | null;
+  readonly members: Map<string, Member>;
+  readonly joined: { readonly ticket: string; readonly oversight: Oversight }[];
+  /** The member signs in, by the way given, and says that they are done. */
+  signedIn(ticket: SignInTicket, way?: Way, saved?: boolean): void;
+  /** The source forgets a place, so that it asks for a sign-in again. */
+  forgottenBySource(owner: OwnerName, place: string): void;
 };
 
-type Message = {
-  readonly id: number;
-  readonly method: string;
-  readonly params: Record<string, never>;
-  readonly sessionId?: string;
-};
-type Let = { readonly url: string; readonly headers: Readonly<Record<string, string>> };
-
-/** What the browser presents as where it is told nothing else. */
-const ENGINE = "HeadlessChrome/140";
-
-const later = (milliseconds: number, call: () => void) => globalThis.setTimeout(call, milliseconds);
-
-export function fakeBrowser(pages: Readonly<Record<string, BrowserPage>>, mode: BrowserMode = {}) {
-  const log = {
-    sessions: 0,
-    ended: 0,
-    closed: 0,
-    /** Every request let go: the address it went to, and its headers by name in lower case. */
-    sent: [] as Let[],
-    settings: {} as Record<string, unknown>,
-    /** What the page reached by a socket or a call, which the browser holds nothing of. */
-    reached: [] as string[],
-    dialogs: 0,
+export function teamBrowser(net: Internet, clock: TestClock): TeamBrowser {
+  const openings = new Map<string, { readonly owner: string; readonly place: string; readonly until: number }>();
+  const tickets = new Map<
+    string,
+    {
+      readonly begin: Parameters<Browser["beginSignIn"]>[0];
+      ended: ((result: SignInResult) => void) | null;
+      over: SignInResult | null;
+    }
+  >();
+  /** Ends what is under way in a member's places that `which` names: their openings, and the sign-ins still open. The
+   *  ticket of one that another took the place of stands for nothing any more. */
+  const endIn = (owner: string, which: (place: string) => boolean, replaced = false) => {
+    if (!replaced) for (const [held, of] of openings) if (of.owner === owner && which(of.place)) openings.delete(held);
+    for (const [ticket, one] of tickets) {
+      if (one.begin.owner !== owner || one.over !== null || !which(placeOf(one.begin))) continue;
+      one.over = { ok: false, code: replaced ? "left" : "opening-over" };
+      one.ended?.(one.over);
+      if (replaced) tickets.delete(ticket);
+    }
   };
+  let drawn = 0;
+  const now = () => new Date(clock.now()).toISOString();
+  const placeOf = ({ site, whose }: { readonly site: string; readonly whose: string }) => `${whose} ${site}`;
+  const malformed = (secret: string): Unanswered | null =>
+    secret.startsWith("secret-") ? null : { ok: false, code: "request-unknown", field: "secret", build: null };
 
-  const socket = () => {
-    const heard: ((event: { readonly data: string }) => void)[] = [];
-    let open = true;
-    let count = 0;
-    let showing: BrowserPage = {};
-    let bar = "about:blank";
-    const held = new Map<
-      string,
-      { readonly url: string; readonly headers: Let["headers"]; readonly settle: (go: Let | null) => void }
-    >();
-    const holding = new Set<string>();
-    /** The code a target runs before its pages' own. */
-    const before = new Map<string, string>();
-    const bodies = new Map<string, PageRequest>();
-    const deliver = (message: object) =>
-      later(0, () => open && heard.forEach((hear) => hear({ data: JSON.stringify(message) })));
-    const event = (method: string, params: object, sessionId = "page") =>
-      deliver({ method, params, ...(sessionId === "browser" ? {} : { sessionId }) });
-
-    /** Holds a request for one session, where that holds any, until it is let go or stopped. */
-    const hold = (session: string, id: string | null, { url, headers }: Let, type: string, frameId: string) => {
-      if (!holding.has(session)) return Promise.resolve<Let | null>({ url, headers });
-      const requestId = `held-${count++}`;
-      const named = id === null ? {} : { networkId: id };
-      event(
-        "Fetch.requestPaused",
-        { requestId, ...named, request: { url, headers }, resourceType: type, frameId },
-        session,
-      );
-      return new Promise<Let | null>((settle) => held.set(requestId, { url, headers, settle }));
-    };
-
-    /** Asks for something as a target, whose session holds the request first and the browser's own after it, answering
-     *  where it goes. */
-    const ask = async (session: string, id: string | null, url: string, type: string, frameId: string) => {
-      const headers = { "User-Agent": ENGINE, "sec-ch-ua": '"HeadlessChrome"', Accept: "*/*" };
-      const allowed = await hold(session, id, { url, headers }, type, frameId);
-      const went =
-        allowed === null || session === "browser" ? allowed : await hold("browser", id, allowed, type, frameId);
-      if (went !== null) log.sent.push(went);
-      return went;
-    };
-
-    const load = (session: string, frameId: string, request: PageRequest) =>
-      later(request.afterMs ?? 0, async () => {
-        const id = `load-${count++}`;
-        const type = request.type ?? "Fetch";
-        bodies.set(id, request);
-        event("Network.requestWillBeSent", { requestId: id, type, frameId, request: { url: request.url } }, session);
-        let went = await ask(session, id, request.url, type, frameId);
-        if (went !== null && request.leads !== undefined) {
-          event(
-            "Network.requestWillBeSent",
-            { requestId: id, type, frameId, request: { url: request.leads }, redirectResponse: { status: 302 } },
-            session,
-          );
-          went = await ask(session, id, request.leads, type, frameId);
-        }
-        if (went === null) return event("Network.loadingFailed", { requestId: id, errorText: "blocked" }, session);
-        if (request.end === "open") return;
-        later(request.lastsMs ?? 0, () => {
-          if (request.end === "failed") return event("Network.loadingFailed", { requestId: id }, session);
-          const { status = 200, headers = {} } = request;
-          event(
-            "Network.responseReceived",
-            { requestId: id, type, frameId, response: { url: went.url, status, headers } },
-            session,
-          );
-          event("Network.loadingFinished", { requestId: id }, session);
+  const team: TeamBrowser = {
+    down: null,
+    privately: new Set(),
+    shown: new Map(),
+    visits: [],
+    leaving: [],
+    closed: [],
+    unruled: false,
+    whileForgetting: null,
+    members: new Map(),
+    joined: [],
+    signedIn(ticket, way = "page", saved = false) {
+      const found = tickets.get(ticket);
+      if (found === undefined || found.over !== null) throw new Error("no such sign-in");
+      const { owner, secret, site, whose, presenting } = found.begin;
+      const member = team.members.get(owner) ?? { secret, places: new Map() };
+      team.members.set(owner, member);
+      const kept: Kept = { way, since: now(), used: now(), asksAgain: false, saved, presents: presenting };
+      member.places.set(placeOf({ site, whose }), kept);
+      const result: SignInResult = { ok: true, remembered: { site, whose, ...kept } };
+      found.over = result;
+      found.ended?.(result);
+    },
+    forgottenBySource(owner, place) {
+      const kept = team.members.get(owner)?.places.get(place);
+      if (kept !== undefined) kept.asksAgain = true;
+    },
+    browser: {
+      version: async () => {
+        throw new Error("fetch asks no browser which it is");
+      },
+      async send({ answerWithinMs, ...request }) {
+        if (team.down !== null) return team.down;
+        for (const { name } of request.headers) if (name !== name.toLowerCase()) throw new Error("a name in capitals");
+        if (team.privately.has(hostname(request.address))) return { ok: false, code: "private-address" };
+        const got = await net.ask({ ...request, address: request.address as never }, answerWithinMs, "send");
+        if (typeof got === "string") return { ok: false, code: got === "no_answer" ? "no-answer" : "unreachable" };
+        return { ok: true, status: got.status, headers: lowered(got.headers), body: streamOf(got.body), at: now() };
+      },
+      async visit(visit, oversight) {
+        team.visits.push(visit);
+        if (team.down !== null) return team.down;
+        return visiting(visit, oversight);
+      },
+      async open({ owner, secret, ...place }) {
+        const wrong = team.down ?? malformed(secret);
+        if (wrong !== null) return wrong;
+        const member = team.members.get(owner);
+        if (!member?.places.has(placeOf(place))) return { ok: false, code: "not-remembered" };
+        if (member.secret !== secret) return { ok: false, code: "secret-other" };
+        const opening = `${owner}.opening-${++drawn}` as Opening;
+        const until = clock.now() + 15 * 60_000;
+        openings.set(opening, { owner, place: placeOf(place), until });
+        return { ok: true, opening, until: new Date(until).toISOString() };
+      },
+      async close({ owner, opening }) {
+        if (team.down !== null) return team.down;
+        team.closed.push(opening);
+        if (opening === null) endIn(owner, () => true);
+        else if (openings.get(opening)?.owner === owner) openings.delete(opening);
+        return { ok: true };
+      },
+      async beginSignIn(begin) {
+        const wrong = team.down ?? malformed(begin.secret);
+        if (wrong !== null) return wrong;
+        if (!browserNotices.every((notice) => begin.told.includes(notice)))
+          return { ok: false, code: "notices-untold" };
+        if (begin.page !== null && !begin.page.startsWith("https:")) return { ok: false, code: "not-https" };
+        const member = team.members.get(begin.owner);
+        if (member !== undefined && member.secret !== begin.secret) return { ok: false, code: "secret-other" };
+        endIn(begin.owner, (place) => place === placeOf(begin), true);
+        const ticket = `${begin.owner}.ticket-${++drawn}` as SignInTicket;
+        tickets.set(ticket, { begin, ended: null, over: null });
+        return { ok: true, ticket, until: new Date(clock.now() + 5 * 60_000).toISOString() };
+      },
+      async joinSignIn(_request, ticket, oversight) {
+        if (team.down !== null) return team.down;
+        const found = tickets.get(ticket);
+        if (found === undefined) return { ok: false, code: "ticket-over" };
+        team.joined.push({ ticket, oversight });
+        const ended = new Promise<SignInResult>((resolve) => {
+          found.ended = resolve;
+          if (found.over !== null) resolve(found.over);
         });
-      });
-
-    /** Goes to an address as the browser does, following where its source leads. */
-    const go = async (url: string): Promise<string | null> => {
-      const id = `main-${count++}`;
-      let address = url;
-      event("Network.requestWillBeSent", { requestId: id, type: "Document", frameId: "main", request: { url } });
-      for (;;) {
-        const went = await ask("page", id, address, "Document", "main");
-        if (went === null) return "net::ERR_BLOCKED_BY_CLIENT";
-        const page = pages[went.url] ?? {};
-        if (page.unreachable) return "net::ERR_CONNECTION_REFUSED";
-        if (page.leads === undefined) {
-          showing = page;
-          bar = page.shows ?? address;
-          break;
-        }
-        const from = { status: 302 };
-        address = page.leads;
-        event("Network.requestWillBeSent", {
-          requestId: id,
-          type: "Document",
-          frameId: "main",
-          request: { url: address },
-          redirectResponse: from,
+        return { ok: true, response: new Response("joined"), ended };
+      },
+      async remembered(owner) {
+        if (team.down !== null) return team.down;
+        const places = [...(team.members.get(owner)?.places ?? [])].map(([name, kept]): Remembered => {
+          const [whose = "", site = ""] = name.split(" ");
+          return { site: site as SiteName, whose: whose as "own", ...kept };
         });
-      }
-      const page = showing;
-      event("Network.responseReceived", {
-        requestId: id,
-        type: "Document",
-        frameId: "main",
-        response: { url: address, status: page.status ?? 200, headers: page.headers ?? {} },
-      });
-      event("Network.loadingFinished", { requestId: id });
-      if (page.dialog) event("Page.javascriptDialogOpening", { type: "alert" });
-      for (const url of page.scripts ?? []) event("Debugger.scriptParsed", { url });
-      const kept = before.get("page") ?? "";
-      for (const url of page.sockets ?? []) {
-        const stopped = kept.includes('"WebSocket", ours');
-        const asked = stopped ? `wss://held.invalid/?${encodeURIComponent(url)}` : url;
-        event("Network.webSocketCreated", { requestId: `ws-${count++}`, url: asked });
-        if (!stopped) log.reached.push(url);
-      }
-      if (!kept.includes('"RTCPeerConnection"')) log.reached.push(...(page.calls ?? []));
-      for (const url of page.strays ?? []) void ask("browser", null, url, "Other", "main");
-      for (const request of page.requests ?? []) load("page", "main", request);
-      if (page.frame) event("Target.attachedToTarget", { sessionId: "frame", waitingForDebugger: true });
-      if (!page.hangs) later(20, () => event("Page.loadEventFired", {}));
-      const moves = page.movesTo;
-      if (moves) later(moves.afterMs, () => void go(moves.url));
-      return null;
-    };
-
-    return {
-      accept() {},
-      close() {
-        if (open) log.closed++;
-        open = false;
+        return { ok: true, places };
       },
-      addEventListener(kind: string, listener: (event: { readonly data: string }) => void) {
-        if (kind === "message") heard.push(listener);
+      async changeSecret({ owner, from, to }) {
+        const wrong = team.down ?? malformed(from) ?? malformed(to);
+        if (wrong !== null) return wrong;
+        const member = team.members.get(owner);
+        if (member === undefined) return { ok: true };
+        if (member.secret !== from && member.secret !== to) return { ok: false, code: "secret-other" };
+        member.secret = to;
+        return { ok: true };
       },
-      send(raw: string) {
-        const { id, method, params, sessionId } = JSON.parse(raw) as Message;
-        const given = params as unknown as Record<string, unknown>;
-        const answer = (result: object = {}) => deliver({ id, result });
-        const session = sessionId ?? "browser";
-        if (mode.refuses?.includes(method) || mode.refuses?.includes(`${session} ${method}`))
-          return void deliver({ id, error: { message: "refused" } });
-        if (mode.silent?.includes(method)) return;
-        switch (method) {
-          case "Browser.getVersion":
-            return void answer({ product: "HeadlessChrome/140.0.1" });
-          case "Browser.close":
-            log.ended++;
-            return void answer();
-          case "Target.createBrowserContext":
-            return void answer({ browserContextId: "C" });
-          case "Page.addScriptToEvaluateOnNewDocument":
-            // It runs only in the pages of a target told to report on them.
-            if (`${session} Page.enable` in log.settings) before.set(session, String(given.source));
-            return void answer({ identifier: "1" });
-          case "Target.createTarget":
-            log.settings.target = given;
-            return void answer({ targetId: "T" });
-          case "Target.attachToTarget":
-            return void answer({ sessionId: "page" });
-          case "Page.getFrameTree":
-            return void answer({ frameTree: { frame: { id: "main" } } });
-          case "Fetch.enable":
-            holding.add(session);
-            return void answer();
-          case "Fetch.continueRequest":
-          case "Fetch.failRequest": {
-            const requestId = String(given.requestId);
-            const headers = given.headers as { name: string; value: string }[] | undefined;
-            const paused = held.get(requestId);
-            held.delete(requestId);
-            if (method === "Fetch.failRequest") paused?.settle(null);
-            else if (paused !== undefined) {
-              // It goes to the address it asked for, unless it was sent to another.
-              const url = String(given.url ?? paused.url);
-              // A name left out is put back, the browser's own where it was told no other.
-              const told = headers?.map(({ name, value }): [string, string] => [name.toLowerCase(), value]);
-              const presents = log.settings[`${session} Emulation.setUserAgentOverride`] as { userAgent?: string };
-              paused.settle({
-                url,
-                headers:
-                  told === undefined
-                    ? paused.headers
-                    : { "user-agent": presents?.userAgent || ENGINE, ...Object.fromEntries(told) },
-              });
-            }
-            return void answer();
-          }
-          case "Runtime.runIfWaitingForDebugger":
-            for (const request of showing.frame ?? []) load("frame", "inner", request);
-            if (!before.get("frame")?.includes('"RTCPeerConnection"')) log.reached.push(...(showing.calls ?? []));
-            event("Page.loadEventFired", {}, "frame");
-            return void answer();
-          case "Page.navigate":
-            if (mode.slowMs !== undefined) return void later(mode.slowMs, () => answer({ frameId: "main" }));
-            return void go(String(given.url)).then((errorText) =>
-              answer({ frameId: "main", ...(errorText === null ? {} : { errorText }) }),
-            );
-          case "Page.handleJavaScriptDialog":
-            log.dialogs++;
-            return void answer();
-          case "Network.getResponseBody": {
-            const { body, base64 } = bodies.get(String(given.requestId)) ?? {};
-            if (body === undefined) return void deliver({ id, error: { message: "no body" } });
-            return void answer({ body, base64Encoded: base64 === true });
-          }
-          case "Runtime.evaluate": {
-            const html = showing.html === undefined ? "<html><body><p>Rendered</p></body></html>" : showing.html;
-            const document = { doctype: { name: "html" }, documentElement: html === null ? null : { outerHTML: html } };
-            const shown = html === null ? "" : `<!DOCTYPE html>\n${document.documentElement?.outerHTML}`;
-            const most = Number(/length > (\d+)/.exec(String(given.expression))?.[1]);
-            const value = { html: shown.length > most ? null : shown, size: shown.length, address: bar };
-            return void answer({ result: { value: JSON.stringify(value) } });
-          }
-          default:
-            log.settings[`${session} ${method}`] = given;
-            return void answer();
-        }
+      async forgetSaved({ owner, ...place }) {
+        if (team.down !== null) return team.down;
+        const kept = team.members.get(owner)?.places.get(placeOf(place));
+        if (kept === undefined) return { ok: true, places: 0 };
+        if (kept.way !== "page") return team.browser.forgetPlace({ owner, ...place });
+        kept.saved = false;
+        return { ok: true, places: 0 };
       },
-    };
-  };
-
-  return {
-    log,
-    binding: {
-      async fetch(_address: string, init: { readonly method?: string } = {}) {
-        if (init.method === "POST") {
-          log.sessions++;
-          return { status: mode.acquire ?? 200, json: async () => ({ sessionId: "s" }) };
-        }
-        if (mode.upgrade !== undefined) return { status: mode.upgrade, json: async () => ({}) };
-        return { status: 101, webSocket: socket(), json: async () => ({}) };
+      async forgetPlace({ owner, ...place }) {
+        if (team.down !== null) return team.down;
+        const places = team.members.get(owner)?.places.delete(placeOf(place)) === true ? 1 : 0;
+        endIn(owner, (one) => one === placeOf(place));
+        const meanwhile = team.whileForgetting;
+        team.whileForgetting = null;
+        await meanwhile?.();
+        return { ok: true, places };
+      },
+      async forgetMember(owner) {
+        if (team.down !== null) return team.down;
+        const places = team.members.get(owner)?.places.size ?? 0;
+        team.members.delete(owner);
+        endIn(owner, () => true);
+        return { ok: true, places };
       },
     },
   };
+
+  /** What a place sends a host: what a page set to the site and its other hosts, a box's answer and a key to the one. */
+  function known(place: string, way: Way, host: string): readonly Header[] {
+    const site = place.split(" ")[1] ?? "";
+    if (way === "page")
+      return host === site || host.endsWith(`.${site}`) || site.endsWith(`.${host}`)
+        ? [{ name: "cookie", value: KNOWN_BY.page }]
+        : [];
+    if (host !== site) return [];
+    return [{ name: way === "box" ? "authorization" : "x-api-key", value: KNOWN_BY[way] }];
+  }
+
+  type Gone = { readonly page: Awaited<ReturnType<Internet["ask"]>>; readonly address: string };
+
+  async function visiting(visit: Visit, oversight: Oversight): ReturnType<Browser["visit"]> {
+    const refuse = (code: Exclude<NotVisited["code"], Unanswered["code"] | "too-large">) =>
+      ({ ok: false, code }) as const;
+    const opened = visit.as === null ? null : openings.get(visit.as);
+    if (opened === undefined || (opened !== null && opened.until <= clock.now())) return refuse("opening-over");
+    const kept = opened === null ? null : team.members.get(opened.owner)?.places.get(opened.place);
+    if (kept === undefined) return refuse("not-remembered");
+    if (kept !== null) kept.used = now();
+    const presenting = kept?.presents ?? visit.presenting;
+    const at = now();
+    const redirects: { from: string; to: string; status: number }[] = [];
+
+    /** Asks about one request and, where it is let go, sends it. */
+    const go = async (
+      address: string,
+      what: "document" | "part",
+      by: Leaving["by"],
+      kind: string,
+      lead: readonly Header[] = [],
+    ): Promise<Gone | "stopped" | "not-https" | "private-address"> => {
+      if (!address.startsWith("https:") && (kept !== null || !address.startsWith("http:"))) return "not-https";
+      const given = kept === null || address === visit.address ? "whole" : what === "document" ? "no-query" : "origin";
+      const told = { whole: address, "no-query": withoutQuery(address), origin: `${new URL(address).origin}/` }[given];
+      const leaving: Leaving = { address: told, given, for: what, by, kind };
+      team.leaving.push(leaving);
+      if (team.unruled) return "stopped";
+      const ruling = await oversight.rule(leaving);
+      if (!ruling.go) return "stopped";
+      const to = ruling.to ?? address;
+      if (team.privately.has(hostname(to))) return "private-address";
+      const headers: Header[] = [
+        ...(presenting.identification === null ? [] : [{ name: "user-agent", value: presenting.identification }]),
+        ...presenting.hints,
+        { name: "accept", value: "text/html" },
+        ...lead,
+        ...(opened === null || kept === null ? [] : known(opened.place, kept.way, hostname(to))),
+      ];
+      const page = await net.ask(
+        { address: to as never, method: "GET", headers, body: null },
+        visit.answerWithinMs,
+        "visit",
+      );
+      if (typeof page !== "string")
+        oversight.answered(hostname(to), page.status, headerIn(page.headers, "retry-after") ?? null);
+      return { page, address };
+    };
+
+    /** Follows a request to where it ends. */
+    const follow = async (address: string, what: "document" | "part", by: Leaving["by"], kind: string) => {
+      const own = what === "document" || visit.what === "part";
+      let [next, how] = [address, by];
+      let lead = own ? visit.headers : [];
+      for (;;) {
+        const gone = await go(next, what, how, kind, lead);
+        if (typeof gone === "string" || typeof gone.page === "string") return gone;
+        const location = headerIn(gone.page.headers, "location");
+        if (![301, 302, 303, 307, 308].includes(gone.page.status) || location === undefined) return gone;
+        const to = new URL(location, next).href;
+        if (own) redirects.push({ from: next, to, status: gone.page.status });
+        [next, how, lead] = [to, "redirect", []];
+      }
+    };
+    const shownAt = (address: string) => (kept === null || address === visit.address ? address : withoutQuery(address));
+    const observed = (page: Exclude<Gone["page"], string>, address: string) => ({
+      sent: [{ name: "accept", value: "text/html" }, ...visit.headers],
+      redirects: redirects.map(({ from, to, status }) => ({ from: shownAt(from), to: shownAt(to), status })),
+      servedFrom: shownAt(address),
+      status: page.status,
+      headers: lowered(page.headers).filter(({ name }) => !/^(?:set-cookie|www-authenticate)$/.test(name)),
+      at,
+    });
+    const failed = (page: string) => refuse(page === "no_answer" ? "no-answer" : "unreachable");
+    const asks = (page: Exclude<Gone["page"], string>) =>
+      kept !== null && (page.status === 401 || kept.asksAgain || (page.asksPassword === true && redirects.length > 0));
+
+    const first = await follow(visit.address, visit.what === "part" ? "part" : "document", "asked", "document");
+    if (typeof first === "string") return refuse(first);
+    if (typeof first.page === "string") return failed(first.page);
+    if (asks(first.page)) {
+      if (kept !== null) kept.asksAgain = true;
+      return refuse("sign-in-asked");
+    }
+    if (visit.what !== "rendered") {
+      const stated = headerIn(first.page.headers, "content-length");
+      if (stated !== undefined && Number(stated) > visit.mostBytes)
+        return { ok: false, code: "too-large", statedBytes: Number(stated) };
+      return {
+        ok: true,
+        what: visit.what,
+        observed: observed(first.page, first.address),
+        body: streamOf(first.page.body),
+      };
+    }
+
+    let here = { page: first.page, address: first.address };
+    const origins = new Set<string>();
+    let look: Shown = {};
+    for (let moves = 0; ; moves++) {
+      look = team.shown.get(here.address) ?? {};
+      for (const { url, kind = "fetch", open } of look.parts ?? []) {
+        const got = await follow(url, "part", "page", kind);
+        const page = typeof got === "string" ? null : typeof got.page === "string" ? null : got.page;
+        const outcome =
+          got === "stopped" || got === "not-https"
+            ? "blocked"
+            : page === null
+              ? "failed"
+              : open
+                ? "still-open"
+                : "completed";
+        if (outcome === "completed" && !["stylesheet", "font"].includes(kind))
+          origins.add(new URL(typeof got === "string" ? url : got.address).origin);
+        const load: Load = {
+          address: kept === null ? url : withoutQuery(url),
+          addressSha256: kept === null ? null : sha256(url),
+          kind,
+          outcome,
+          status: page?.status ?? null,
+          bytes: outcome === "completed" && page !== null ? await whole(page.body) : null,
+        };
+        await visit.take(load);
+      }
+      if (look.movesTo === undefined) break;
+      const moved = await follow(look.movesTo, "document", "page", "document");
+      if (typeof moved === "string") return refuse(moved);
+      if (typeof moved.page === "string") return failed(moved.page);
+      here = { page: moved.page, address: moved.address };
+      if (moves > 50) throw new Error("the page is never at rest");
+    }
+    if (here.page.status < 400) origins.add(new URL(here.address).origin);
+    const html = look.html === undefined ? new TextDecoder().decode(await whole(here.page.body)) : look.html;
+    const document = here.page.status >= 400 || html === null ? null : new TextEncoder().encode(html);
+    if (document !== null && document.length > visit.mostBytes)
+      return { ok: false, code: "too-large", statedBytes: document.length };
+    return {
+      ok: true,
+      what: "rendered",
+      observed: observed(here.page, here.address),
+      document,
+      ended: look.ended ?? "settled",
+      asksPassword: look.asksPassword === true,
+      engine: "Chromium/159.0.1",
+      window: visit.window,
+      locale: visit.locale,
+      timeZone: "UTC",
+      origins: look.blind === true ? null : [...origins].sort(),
+    };
+  }
+  return team;
 }
+
+const lowered = (headers: readonly Header[]): readonly Header[] =>
+  headers.map(({ name, value }) => ({ name: name.toLowerCase(), value }));
+
+type Body = Exclude<Awaited<ReturnType<Internet["ask"]>>, string>["body"];
+
+/** A body as the client gives it: read a piece at a time, and dropped where it is let go of before its end. */
+function streamOf(body: Body): ReadableStream<Uint8Array> | null {
+  if (body === null) return null;
+  const pieces = body[Symbol.asyncIterator]();
+  return new ReadableStream<Uint8Array>(
+    {
+      async pull(to) {
+        const { done, value } = await pieces.next();
+        if (done === true) to.close();
+        else to.enqueue(value);
+      },
+      async cancel() {
+        await pieces.return?.();
+      },
+    },
+    { highWaterMark: 0 },
+  );
+}
+
+async function whole(body: Body): Promise<Uint8Array> {
+  const pieces: number[] = [];
+  if (body !== null) for await (const piece of body) pieces.push(...piece);
+  return new Uint8Array(pieces);
+}
+
+export type { MemberSecret, Page };

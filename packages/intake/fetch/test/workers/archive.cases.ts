@@ -221,6 +221,23 @@ export const Cases = casesObject({
     assert.equal(value(await archiveRows(w.fetching, ctx, named(star), at(START))).rows.length, 1);
   },
 
+  // canon:d06ah1 — An archive's index record is an immutable historical fact, never fetched again for an answer the record holds
+  "an address over http and over https is one to the index, which is asked of it once": async (state) => {
+    const w = await failing(state, [{ stamp: "20200101000000" }]);
+    const ctx = await w.as("ann");
+    for (const address of [PAGE, PAGE.replace("https:", "http:")])
+      assert.equal(value(await archiveRows(w.fetching, ctx, named(address), at(START))).rows.length, 1);
+    assert.equal(w.net.sent.length, 1);
+  },
+
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "an index lost because the browser stopped is no answer of the archive's": async (state) => {
+    const w = await failing(state, []);
+    w.net.on(/cdx/, { body: ["[["], breaks: "browser-stopped" });
+    const answer = await fall(w);
+    assert.deepEqual(outcomes(answer), ["publisher source_failed", "archive browser_down"]);
+  },
+
   // canon:cevn43 — An archive index row is used only when it records a successful response with a non-empty body
   "an archive that holds no usable copy is told as holding nothing, and the refusal stays the publisher's": async (
     state,

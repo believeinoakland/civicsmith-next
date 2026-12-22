@@ -1,5 +1,6 @@
 // What fetch declares: its package, and its ops with the parsers their arguments enter by from outside. A parser checks
 // only each argument's type; what each holds is judged by the op.
+import { browserNotices } from "@civicsmith/fleet-browser";
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -25,7 +26,7 @@ export const FETCH_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   tables: TABLES,
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze(
-    ["grammar", "store", "ops", "scheduler", "credentials", "authority", "provenance"].map((kernel) =>
+    ["grammar", "store", "ops", "scheduler", "authority", "provenance"].map((kernel) =>
       named(`@civicsmith/kernel-${kernel}`),
     ),
   ),
@@ -64,8 +65,9 @@ const fields =
     Object.keys(value).length === Object.keys(checks).length &&
     Object.entries(checks).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
 
-const password = fields({ kind: oneOf(["password"]), name: text, password: text });
-const key = fields({ kind: oneOf(["key"]), header: text, key: text });
+/** A side of a window, in whole points, as far as the browser shows one. */
+const side: Check = (value) => Number.isSafeInteger(value) && Number(value) >= 1 && Number(value) <= 10_000;
+const place = { site: text, whose: oneOf(["own", "team"]) } as const;
 
 function parser<A>(checks: Readonly<Record<string, Check>>): (input: unknown) => Outcome<A, ArgumentsMalformed> {
   const check = fields(checks);
@@ -132,15 +134,21 @@ export const setHostAppetite: typeof C.setHostAppetite = authoredOp({
   parse: parser({ host: text, perMinute: orNull(figure) }),
 });
 
-export const supplySourceLogin: typeof C.supplySourceLogin = authoredOp({
-  name: "supply_source_login",
+/** An act that destroys what is kept of a sign-in, which only signing in again brings back. */
+const DESTROYS: Weight = { rung: "terminal", neverUndone: false, effectOutside: false };
+
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+export const beginSourceSignIn: typeof C.beginSourceSignIn = authoredOp({
+  name: "begin_source_sign_in",
   classes: SESSION,
   weight: REVERSIBLE,
   parse: parser({
-    host: text,
-    whose: oneOf(["own", "team"]),
-    login: (value) => password(value) || key(value),
+    ...place,
+    page: orNull(text),
+    window: fields({ width: side, height: side }),
+    told: list(oneOf(browserNotices)),
     charge: orNull(text),
+    secret: text,
   }),
 });
 
@@ -153,8 +161,29 @@ export const sourceLogins: typeof C.sourceLogins = lookOp({
 export const withdrawSourceLogin: typeof C.withdrawSourceLogin = authoredOp({
   name: "withdraw_source_login",
   classes: SESSION,
-  weight: { rung: "terminal", neverUndone: false, effectOutside: false },
-  parse: parser({ login: text }),
+  weight: DESTROYS,
+  parse: parser(place),
+});
+
+export const giveUpTeamAccount: typeof C.giveUpTeamAccount = authoredOp({
+  name: "give_up_team_account",
+  classes: SESSION,
+  weight: DESTROYS,
+  parse: parser({ site: text }),
+});
+
+export const forgetSavedPassword: typeof C.forgetSavedPassword = authoredOp({
+  name: "forget_saved_password",
+  classes: SESSION,
+  weight: DESTROYS,
+  parse: parser(place),
+});
+
+export const mendSourceSignIns: typeof C.mendSourceSignIns = authoredOp({
+  name: "mend_source_sign_ins",
+  classes: SESSION,
+  weight: REVERSIBLE,
+  parse: parser({ from: text, to: text }),
 });
 
 export const beginOwnBrowserFetch: typeof C.beginOwnBrowserFetch = authoredOp({

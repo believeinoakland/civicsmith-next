@@ -365,8 +365,10 @@ export async function visitIn(visiting: Visiting): Promise<void> {
         await sendParts(line, room, piece);
       }
     } catch {
-      return await line.send({ t: "broken" });
+      // Of an engine that ended nothing is said, by which it is told from a source that broke off.
+      return engine.ended ? undefined : await line.send({ t: "broken" });
     }
+    if (engine.ended) return;
     const whole = stated === null ? !brokeOff(answered) : size === stated;
     await line.send({ t: whole ? "end" : "broken" });
   } finally {

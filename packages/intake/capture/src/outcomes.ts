@@ -37,7 +37,7 @@ export function outcomeOf(state: CaptureState, ctx: CallContext, request: string
             ? "keeping"
             : "fetching";
   const until = row.until_ms === null ? null : (new Date(Number(row.until_ms)).toISOString() as Instant);
-  return { outcome: "going_on", request: idOf<"CREQ">(request), doing, until };
+  return { outcome: "going_on", request: idOf<"CREQ">(request), doing, until, browser: textOrNull(row.browser_said) };
 }
 
 /** The answer of a filing: the document it made, with the newest before it at its address, or the one that held the

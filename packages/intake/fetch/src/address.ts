@@ -42,22 +42,35 @@ const goesBack = (path: string): boolean => /\/(?:\.|%2e){1,2}(?=\/|$)/i.test(pa
 // character the parser drops), it is no address, and a path that goes back is the parser's too, so what is judged is
 // what is fetched.
 // canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
-// canon:f79d4s — Fetches are of public hosts over https only
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export function readPublicAddress(value: unknown): Outcome<PublicAddress, AddressCode> {
   if (typeof value !== "string") return refuse("address_malformed");
   const text = value.trim();
   const url = parseAddress(text);
   if (url === null || /[\p{Cc}\\]/u.test(text)) return refuse("address_malformed");
-  if (url.protocol !== "https:") return refuse("address_not_https");
-  const written = /^https:\/\/([^/?#]+)([^#]*)/i.exec(text);
+  if (url.protocol !== "https:" && url.protocol !== "http:") return refuse("address_not_https");
+  const written = /^https?:\/\/([^/?#]+)([^#]*)/i.exec(text);
   if (written === null) return refuse("address_malformed");
   if (String(written[1]).includes("@")) return refuse("address_not_public");
   const host = undotted(url.hostname);
   if (!publicHost(host)) return refuse("address_not_public");
   const port = url.port === "" ? "" : `:${url.port}`;
   const [path = "", query = ""] = (written[2] ?? "").split(/(?=\?)(.*)/s);
-  return accept(`https://${host}${port}${goesBack(path) ? url.pathname : path}${query}` as PublicAddress);
+  return accept(`${url.protocol}//${host}${port}${goesBack(path) ? url.pathname : path}${query}` as PublicAddress);
 }
+
+/** Whether an address is asked over a connection that is not protected. */
+export const isUnprotected = (address: string): boolean => /^http:/i.test(address);
+
+/** An address over https, whichever way it is given. */
+export const overHttps = (address: PublicAddress): PublicAddress =>
+  address.replace(/^http:/, "https:") as PublicAddress;
+
+/** An address in both its schemes, as given first. */
+export const inBothSchemes = (address: PublicAddress): readonly PublicAddress[] => [
+  address,
+  address.replace(/^http(s?):/, (_whole, secure: string) => (secure === "" ? "https:" : "http:")) as PublicAddress,
+];
 
 /** The name of the host an address is on. */
 export const hostOf = (address: string): string => undotted(parseAddress(address)?.hostname ?? "");
@@ -87,7 +100,7 @@ export function ownHost(reader: OwnHostsReader, host: string): boolean | null {
 /** Whether nothing may be sent to the host as an outside party's: it is the team's own, or that cannot be told. */
 export const heldOwn = (state: FetchState, host: string): boolean => ownHost(state.ownHosts, host) !== false;
 
-// canon:f79d4s — Fetches are of public hosts over https only
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export function fenceOf(fetching: Fetching): Fence {
   const state = FetchState.of(fetching);
   return (url) => {

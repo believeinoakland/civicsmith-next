@@ -173,7 +173,7 @@ function insert(own: Transaction, table: TableDeclaration, row: Row): void {
   if (table === ARRIVAL)
     runIn(
       own,
-      sql`INSERT INTO ${ARRIVAL} (arrival, document, turn, at, by_member, came, note, from_document, from_at, signed_in, route, confirmed, receipt, letter, letter_by, lowered, rests, address, address_key, address_cut, served_by, served_at, transport, etag, last_modified, published) VALUES (${of("arrival")}, ${of("document")}, ${of("turn")}, ${of("at")}, ${of("by_member")}, ${of("came")}, ${of("note")}, ${of("from_document")}, ${of("from_at")}, ${of("signed_in")}, ${of("route")}, ${of("confirmed")}, ${of("receipt")}, ${of("letter")}, ${of("letter_by")}, ${of("lowered")}, ${of("rests")}, ${of("address")}, ${of("address_key")}, ${of("address_cut")}, ${of("served_by")}, ${of("served_at")}, ${of("transport")}, ${of("etag")}, ${of("last_modified")}, ${of("published")})`,
+      sql`INSERT INTO ${ARRIVAL} (arrival, document, turn, at, by_member, came, note, from_document, from_at, signed_in, route, confirmed, receipt, letter, letter_by, lowered, rests, address, address_key, address_cut, served_by, served_at, transport, etag, last_modified, published, unprotected) VALUES (${of("arrival")}, ${of("document")}, ${of("turn")}, ${of("at")}, ${of("by_member")}, ${of("came")}, ${of("note")}, ${of("from_document")}, ${of("from_at")}, ${of("signed_in")}, ${of("route")}, ${of("confirmed")}, ${of("receipt")}, ${of("letter")}, ${of("letter_by")}, ${of("lowered")}, ${of("rests")}, ${of("address")}, ${of("address_key")}, ${of("address_cut")}, ${of("served_by")}, ${of("served_at")}, ${of("transport")}, ${of("etag")}, ${of("last_modified")}, ${of("published")}, ${of("unprotected")})`,
     );
   else if (table === HELD_FILE)
     runIn(

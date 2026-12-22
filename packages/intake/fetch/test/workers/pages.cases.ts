@@ -12,6 +12,7 @@ import {
   fetchPart,
   type Order,
   openVisit,
+  type PartServed,
   type Visit,
 } from "../../contract.ts";
 import type { Page } from "./internet.ts";
@@ -155,7 +156,7 @@ export const Cases = casesObject({
     assert.deepEqual(w.net.asked(), [PAGE, STYLE, FACE]);
   },
 
-  // canon:f79d4s — Fetches are of public hosts over https only
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   "no part is asked of an address that is not public or of the team's own hosts, as named or as led to": async (
     state,
   ) => {
@@ -163,11 +164,13 @@ export const Cases = casesObject({
     const visit = await visited(w);
     const fence = fenceOf(w.fetching);
     assert.deepEqual(
-      ["http://records.example.gov/a", "https://10.0.0.1/a", "https://team.example.org/a", STYLE].map(fence),
-      [false, false, false, true],
+      ["http://records.example.gov/a", "ftp://records.example.gov/a", "http://10.0.0.1/a", "http://team.example.org/a"]
+        .concat("https://10.0.0.1/a", "https://team.example.org/a", STYLE)
+        .map(fence),
+      [true, false, false, false, false, false, true],
     );
     refusedWith(
-      await part(w, visit, planned('<img src="http://records.example.gov/a"><img src="https://team.example.org/a">')),
+      await part(w, visit, planned('<img src="http://10.0.0.1/a"><img src="https://team.example.org/a">')),
       "no_part_left",
     );
     w.net.on(STYLE, { status: 302, headers: { location: "https://team.example.org/a" } });
@@ -199,12 +202,59 @@ export const Cases = casesObject({
       [{ body: "x".repeat(1001) }, "body_too_large", { statedBytes: null }],
       [{ body: "" }, "source_failed", { reason: "empty" }],
       ["no_answer", "source_failed", { reason: "no_answer" }],
-      ["requests_spent", "requests_spent", {}],
     ] as const) {
       w.net.on(STYLE, page);
       refusedWith(await part(w, visit, planned()), code, detail);
     }
+    w.team.down = { ok: false, code: "browser-stopped" };
+    refusedWith(await part(w, visit, planned()), "browser_down", { fault: "stopped" });
   },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "a part named over http is asked over https alone for a page that came so, and never over http": async (state) => {
+    const w = await world(state);
+    const visit = await visited(w);
+    const [open, secure] = ["http://files.example.org/a.css", "https://files.example.org/a.css"];
+    w.net.on(open, { body: "over http" });
+    const html = `<link rel="stylesheet" href="${open}">`;
+    refusedWith(await part(w, visit, planned(html)), "source_failed", { reason: "unreachable" });
+    w.net.on(secure, { status: 302, headers: { location: open } });
+    refusedWith(await part(w, visit, planned(html)), "redirect_refused", { target: open, why: "address_not_https" });
+    w.net.on(secure, { body: "over https" });
+    const answer = value(await part(w, visit, planned(html)));
+    assert.deepEqual([answer.observed.unprotected, answer.observed.servedFrom], [false, secure]);
+    assert.ok(w.net.asked().every((address) => address.startsWith("https:")));
+  },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "the parts of a page that came over http are asked of its own host so at once, and of others over https first":
+    async (state) => {
+      const w = await world(state);
+      const page = "http://old.example.gov/index";
+      w.net.on(page, { body: "<html>" });
+      const order = named(page);
+      const ctx = await w.as("ann");
+      const served = value(await fetchAddress(w.fetching, ctx, order, bounds()));
+      assert.ok(served.answer === "served");
+      w.net.on(/^http:/, { body: "x" });
+      const styles = ["/a.css", "http://files.example.org/b.css"];
+      const plan = planned(styles.map((href) => `<link rel="stylesheet" href="${href}">`).join(""), page);
+      const asked = w.net.sent.length;
+      for (const from of ["http://old.example.gov/a.css", "http://files.example.org/b.css"]) {
+        const answer: PartServed = value(await fetchPart(w.fetching, ctx, order, served.visit, plan, LIMITS));
+        assert.deepEqual([answer.observed.unprotected, answer.observed.servedFrom], [true, from]);
+        failedOne(plan);
+      }
+      assert.deepEqual(w.net.asked().slice(asked), [
+        "http://old.example.gov/a.css",
+        "https://files.example.org/b.css",
+        "http://files.example.org/b.css",
+      ]);
+      // A visit opened later still knows how the page came.
+      const again = value(await openVisit(w.fetching, ctx, order, served.visit));
+      value(await fetchPart(w.fetching, ctx, order, again, planned('<img src="/c.png">', page), LIMITS));
+      assert.equal(w.net.asked().at(-1), "http://old.example.gov/c.png");
+    },
 
   // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
   "the parts of a page an archive served are that archive's, nearest the page's own instant, and never the publisher's":

@@ -318,7 +318,7 @@ function fileEntry(state: CaptureState, ctx: CallContext, given: Cutting, row: L
       standIn(tx, document, row.index, { state: "already_held", filed: known, capture: taken.capture });
       return unname(tx, entriesOf(document));
     }
-    const { letter, by } = strongest(state, document);
+    const { letter, by, unprotected } = strongest(state, document);
     const [arrival] = runIn(
       tx,
       sql`SELECT at, signed_in FROM ${ARRIVAL} WHERE document = ${document} AND receipt = 1 ORDER BY turn LIMIT 1`,
@@ -341,6 +341,8 @@ function fileEntry(state: CaptureState, ctx: CallContext, given: Cutting, row: L
       came: "unpacked",
       parent: { document: document as InformationId, made: "container", at: null, limits: true },
       signedIn: arrival === undefined || arrival.signed_in === null ? null : Number(arrival.signed_in) === 1,
+      place: null,
+      unprotected,
       member,
       evidence: "document",
       letter: { letter, by, rests: "container" },

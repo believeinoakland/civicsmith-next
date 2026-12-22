@@ -23,6 +23,7 @@ import {
   forgetDocument,
   type NoArchiveSave,
   OWN_BROWSER_COSTS,
+  oweDayEndTimestamp,
   parseStatementKind,
   reachabilityOf,
   requestArchiveSave,
@@ -144,6 +145,19 @@ async function atWake(w: World): Promise<number> {
   return Date.parse(wake);
 }
 
+/** The hour at which the timestamps of the day these cases begin on are asked for. */
+const DAY_END = Date.UTC(2026, 11, 23, 3);
+
+/** Takes in what a person handed over. */
+const given = (w: World, ctx: CallContext, bytes: string) =>
+  w.capture(ctx, bytes, UPLOAD, "team_setting", undefined, { givenByPerson: true, place: null });
+
+/** The timestamps held, by how each was asked for, for whose coming in, and the instant it states. */
+const stamps = ({ attempts }: Attestations) =>
+  attempts.flatMap((one) =>
+    one.kind === "timestamp" && one.outcome === "held" ? [[one.asked, one.arrival, one.states] as const] : [],
+  );
+
 const failing = (w: World) => {
   w.net.on(TSA, "no_answer");
   w.net.on(/\/save\//, { status: 523 });
@@ -181,6 +195,7 @@ export const Cases = casesObject({
         service: TSAS[0],
         states: at(START),
         asked: "at_capture",
+        arrival: "not_given",
         at: at(START),
       });
       assert.deepEqual(copy, {
@@ -322,6 +337,219 @@ export const Cases = casesObject({
     assert.equal(w.alarm(), paced.outcome === "paced" && paced.until);
     await atWake(w);
     assert.equal(standing(w, ann, capture).attempts.at(-1)?.asked, "later");
+  },
+
+  // ---- material a person gave ----
+
+  // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
+  "material a person gave is timestamped as it comes in and again at 03:00 UTC once its day has ended": async (
+    state,
+  ) => {
+    const { w, ann } = await begun(state);
+    const { capture } = given(w, ann, "minutes");
+    assert.deepEqual(standing(w, ann, capture).owed, ["timestamp", "day_end_timestamp"]);
+    assert.equal(await atWake(w), START);
+    assert.deepEqual(standing(w, ann, capture).owed, ["day_end_timestamp"]);
+    assert.equal(await atWake(w), DAY_END);
+    const held = standing(w, ann, capture);
+    assert.deepEqual([held.owed, held.coAttested], [[], false]);
+    assert.deepEqual(stamps(held), [
+      ["at_capture", "given", at(START)],
+      ["day_end", null, at(DAY_END)],
+    ]);
+    // Neither is owed again, a second sighting on another day among them.
+    given(w, ann, "minutes");
+    assert.deepEqual(standing(w, ann, capture).owed, []);
+    assert.equal(await armAttestations(w.fetching), null);
+  },
+
+  "which timestamp is a day's end is told by its asking and never by its date, and neither held spares the other":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      failing(w);
+      const { capture } = given(w, ann, "minutes");
+      for (let n = 0; n < 2; n++) await atWake(w);
+      assert.ok(
+        standing(w, ann, capture).attempts.every(
+          ({ outcome, asked }) => outcome === "failed" && asked === "at_capture",
+        ),
+      );
+      assert.equal(await atWake(w), DAY_END, "never before its hour, however often the first was tried");
+      assert.deepEqual(standing(w, ann, capture).owed, ["timestamp", "day_end_timestamp"]);
+      authoritiesAnswer(w.net);
+      // The first is given a day after it was owed, and the other in its own time.
+      for (let n = 0; n < 2; n++) await atWake(w);
+      const held = standing(w, ann, capture);
+      assert.deepEqual(held.owed, []);
+      assert.deepEqual(
+        stamps(held)
+          .map(([asked, arrival]) => [asked, arrival])
+          .sort(),
+        [
+          ["at_capture", "given"],
+          ["day_end", null],
+        ],
+      );
+      assert.ok(
+        stamps(held).every(([, , when]) => String(when) > at(DAY_END)),
+        "both are dated the next day",
+      );
+    },
+
+  "those due together at a day's end are asked for in the order of their digests, not of their coming in": async (
+    state,
+  ) => {
+    const { w, ann } = await begun(state, { settings: { appetitePerMinute: 60 } });
+    const captures = ["a", "b", "c", "d"].map((bytes) => sha256(bytes));
+    const byDigest = [...captures].sort();
+    // They come in from the last digest to the first.
+    for (const digest of [...byDigest].reverse()) {
+      given(w, ann, ["a", "b", "c", "d"][captures.indexOf(digest)] as string);
+      w.clock.advance(MINUTE);
+    }
+    while (w.clock.now() < DAY_END) await atWake(w);
+    const asked = w.net.sent.filter((sent) => TSA.test(sent.address) && sent.at >= DAY_END).map(digestSent);
+    assert.deepEqual(asked, byDigest);
+  },
+
+  // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+  "an arrival no person gave is owed a timestamp of its own where the only one is for a person's, and not the reverse":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      const first = given(w, ann, "one");
+      await atWake(w);
+      w.clock.advance(MINUTE);
+      w.capture(ann, "one", direct(ann), "declined");
+      assert.deepEqual(standing(w, ann, first.capture).owed, ["timestamp", "day_end_timestamp"]);
+      await atWake(w);
+      assert.deepEqual(
+        stamps(standing(w, ann, first.capture)).map(([, arrival]) => arrival),
+        ["given", "not_given"],
+      );
+      const other = w.capture(ann, "two", direct(ann), "declined");
+      given(w, ann, "two");
+      assert.deepEqual(standing(w, ann, other.capture).owed, ["timestamp", "day_end_timestamp"]);
+      await atWake(w);
+      assert.deepEqual(
+        stamps(standing(w, ann, other.capture)).map(([, arrival]) => arrival),
+        ["not_given"],
+      );
+      // One a member asked for before anybody but a person had brought it is not that arrival's.
+      const third = given(w, ann, "three");
+      await atWake(w);
+      w.clock.advance(MINUTE);
+      await w.done(ann, requestTimestamp, { capture: third.capture });
+      w.clock.advance(MINUTE);
+      w.capture(ann, "three", direct(ann), "declined");
+      await atWake(w);
+      assert.deepEqual(
+        stamps(standing(w, ann, third.capture)).map(([asked, arrival]) => [asked, arrival]),
+        [
+          ["at_capture", "given"],
+          ["later", null],
+          ["at_capture", "not_given"],
+        ],
+      );
+    },
+
+  // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
+  "a timestamp left after its last try and owed again since every authority is held keeps the arrival it was for":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      failing(w);
+      const { capture } = w.capture(ann, "minutes", direct(ann), "declined");
+      for (let n = 0; n < 3; n++) await atWake(w);
+      assert.deepEqual(standing(w, ann, capture).owed, [], "it was left");
+      w.team.down = { ok: false, code: "browser-stopped" };
+      assert.deepEqual(value(await retryAttestations(w.fetching, ann, capture)).owed, ["timestamp"]);
+      w.team.down = null;
+      authoritiesAnswer(w.net);
+      await atWake(w);
+      assert.deepEqual(
+        stamps(standing(w, ann, capture)).map(([, arrival]) => arrival),
+        ["not_given"],
+      );
+    },
+
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "a token lost because the browser stopped is no authority's failure, and is asked for again": async (state) => {
+    const { w, ann } = await begun(state);
+    const { capture } = w.capture(ann, "minutes", direct(ann), "declined");
+    w.net.on(TSA, { body: ["x"], breaks: "browser-stopped" });
+    await atWake(w);
+    assert.deepEqual([standing(w, ann, capture).attempts, standing(w, ann, capture).owed], [[], ["timestamp"]]);
+  },
+
+  "neither a retry nor a member's own asking makes one of a day's end, and a retry keeps what the first was for":
+    async (state) => {
+      const { w, ann } = await begun(state);
+      failing(w);
+      const { capture } = given(w, ann, "minutes");
+      await atWake(w);
+      w.clock.advance(MINUTE);
+      authoritiesAnswer(w.net);
+      const retried = value(await retryAttestations(w.fetching, ann, capture));
+      assert.deepEqual(retried.owed, ["day_end_timestamp"]);
+      assert.deepEqual(stamps(retried), [["later", "given", at(w.clock.now())]]);
+      w.clock.advance(MINUTE);
+      assert.equal(stamps(value(await retryAttestations(w.fetching, ann, capture))).length, 1, "it is held");
+      const own = await w.done(ann, requestTimestamp, { capture });
+      assert.ok(own.outcome === "held");
+      assert.deepEqual([own.asked, own.arrival], ["later", null]);
+      // Where every authority is held it is owed as what it was.
+      const other = given(w, ann, "other");
+      w.net.on(TSA, { status: 503 });
+      await atWake(w);
+      value(await retryAttestations(w.fetching, ann, other.capture));
+      authoritiesAnswer(w.net);
+      await atWake(w);
+      assert.deepEqual(
+        stamps(standing(w, ann, other.capture)).map(([, arrival]) => arrival),
+        ["given"],
+      );
+    },
+
+  // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+  "a case may have one of a day's end asked for of a document that was owed none": async (state) => {
+    const { w, ann } = await begun(state);
+    const zip = given(w, ann, "zip");
+    const file = w.capture(ann, "file", cut(zip), "team_setting", undefined, {
+      givenByPerson: true,
+      place: null,
+    }).capture;
+    assert.deepEqual(standing(w, ann, file).owed, [], "its container is");
+    const owe = async (who: "ann" | "scheduler", capture = file) =>
+      oweDayEndTimestamp(w.fetching, await w.as(who), capture);
+    refusedWith(await owe("scheduler"), "not_a_session");
+    refusedWith(await owe("ann", sha256("none")), "capture_unseen");
+    assert.deepEqual(value(await owe("ann")), { due: at(DAY_END) });
+    assert.deepEqual(standing(w, ann, file).owed, ["day_end_timestamp"]);
+    while (w.clock.now() < DAY_END) await atWake(w);
+    assert.deepEqual(stamps(standing(w, ann, file)), [["day_end", null, at(DAY_END)]]);
+    assert.deepEqual(value(await owe("ann")), { due: null }, "one is held");
+    // Of one that came in earlier, it is the next such hour; of one that came in today, tomorrow's.
+    const old = w.capture(ann, "old", direct(ann), null).capture;
+    w.clock.advance(DAY - 2 * HOUR);
+    const today = w.capture(ann, "today", direct(ann), null).capture;
+    assert.deepEqual(value(await owe("ann", old)), { due: at(DAY_END + DAY) });
+    assert.deepEqual(value(await owe("ann", today)), { due: at(DAY_END + 2 * DAY) });
+  },
+
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "a browser that carries nothing is no failure of a service's, and spends no try": async (state) => {
+    const { w, ann } = await begun(state);
+    const { capture } = w.capture(ann, "minutes", direct(ann));
+    w.team.down = { ok: false, code: "browser-stopped" };
+    for (let n = 0; n < 5; n++) await atWake(w);
+    assert.deepEqual([standing(w, ann, capture).attempts, w.net.sent], [[], []]);
+    const paced = await w.done(ann, requestTimestamp, { capture });
+    assert.ok(paced.outcome === "paced");
+    const wait = Date.parse(paced.until) - w.clock.now();
+    assert.ok(wait > 4 * MINUTE && wait <= 5 * MINUTE, `${wait}`);
+    refusedWith(await timestampMade(w.fetching, new Uint8Array(1)), "host_held");
+    w.team.down = null;
+    while (standing(w, ann, capture).owed.length > 0) await atWake(w);
+    assert.equal(standing(w, ann, capture).coAttested, true);
   },
 
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
@@ -843,6 +1071,23 @@ export const Cases = casesObject({
       standing(w, ann, capture).attempts.map(({ kind }) => kind),
       ["timestamp"],
     );
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "an address cut back is dropped in whichever scheme it was kept": async (state) => {
+    const { w, ann } = await begun(state);
+    const kept = "http://paid.example.com/s";
+    const open = `${kept}?q=jane+doe`;
+    for (const cut of [open, open.replace("http:", "https:")]) {
+      w.net.on(open, { body: "x" });
+      value(await fetchAddress(w.fetching, ann, named(open), bounds()));
+      value(await w.ask(ann, beginOwnBrowserFetch, { address: web(open), costsShown: OWN_BROWSER_COSTS }));
+      w.inTx((tx) => cutAddress(w.fetching, tx, web(cut), web(kept)));
+      const rows = FETCH_PACKAGE.tables.flatMap((one) => value(read(w.start.store, sql`SELECT * FROM ${one}`)));
+      assert.ok(!JSON.stringify(rows.map((row) => ({ ...row, token: null }))).includes("jane"));
+      assert.equal(reachabilityOf(w.fetching, web(open)), null);
+      w.clock.advance(HOUR);
+    }
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

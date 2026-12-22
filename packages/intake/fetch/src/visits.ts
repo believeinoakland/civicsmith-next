@@ -10,18 +10,20 @@ import type {
   FetchRefusal,
   FromArchive,
   NoPartLeft,
+  Observed,
   Order,
   PartServed,
+  PublicAddress,
   Visit,
   VisitOver,
 } from "../contract.ts";
-import { fenceOf, hostOf, readPublicAddress } from "./address.ts";
+import { fenceOf, hostOf, isUnprotected, overHttps, readPublicAddress } from "./address.ts";
 import { fetchCopy } from "./archive.ts";
 import { dropBody } from "./body.ts";
 import { keepBrowserOf } from "./browsers.ts";
-import { bodyOf, reach, refusalOf } from "./exchange.ts";
+import { bodyOf, openHostsOf, reach, reachSignedIn, refusalOf } from "./exchange.ts";
 import { ARCHIVE, httpsForm, rawCopy, stampOf } from "./memento.ts";
-import { type Judged, madeOf, type Ready, readied } from "./order.ts";
+import { type Judged, judge, madeOf, type Ready, readied } from "./order.ts";
 import { accept, refuse } from "./outcome.ts";
 import { admit, cooling, heldRefusal } from "./pace.ts";
 import { sleep } from "./platform.ts";
@@ -39,14 +41,24 @@ const STAGGER_MS = 250;
 /** The copy a page was served as, where an archive served it: the instant, and what it is a copy of. */
 export type Copied = Pick<FromArchive, "archivedAt" | "original">;
 
+/** How a page was served: from where, and which hosts on the way to it were found to offer no https. */
+export type ServedAs = { readonly from: string; readonly open: readonly string[] };
+
+export const servedAs = (observed: Observed): ServedAs => ({ from: observed.servedFrom, open: openHostsOf(observed) });
+
 /** Opens a visit for a page and the member it was fetched for. */
 // canon:y0zxhv — How a fetch is admitted
-export function beginVisit(state: FetchState, { order, member }: Judged, copied: Copied | null): Visit {
+export function beginVisit(
+  state: FetchState,
+  { order, member }: Judged,
+  served: ServedAs,
+  copied: Copied | null,
+): Visit {
   const visit = `visit-${state.drawn(16)}`;
   const now = state.now();
   state.put(sql`DELETE FROM ${VISIT} WHERE until_ms < ${now - KNOWN_MS}`);
   state.put(
-    sql`INSERT INTO ${VISIT} (visit, address, member, until_ms, copied, original) VALUES (${visit}, ${order.address}, ${member}, ${now + VISIT_MS}, ${copied?.archivedAt ?? null}, ${copied?.original ?? null})`,
+    sql`INSERT INTO ${VISIT} (visit, address, member, until_ms, served_from, open_hosts, copied, original) VALUES (${visit}, ${order.address}, ${member}, ${now + VISIT_MS}, ${served.from}, ${JSON.stringify(served.open)}, ${copied?.archivedAt ?? null}, ${copied?.original ?? null})`,
   );
   return visit as Visit;
 }
@@ -58,13 +70,18 @@ function visitRow(state: FetchState, { order, member }: Judged, visit: Visit): R
   );
 }
 
+const servedOf = (row: Row): ServedAs => ({
+  from: String(row.served_from),
+  open: JSON.parse(String(row.open_hosts)) as readonly string[],
+});
+
 const copiedOf = (row: Row): Copied | null =>
   row.copied === null ? null : { archivedAt: String(row.copied) as Instant, original: String(row.original) };
 
-/** A visit under way: the order made ready, and the copy the page was served as. */
-export type Visiting = { readonly ready: Ready; readonly copied: Copied | null };
+/** A visit under way: the order made ready, how the page was served, and the copy it was served as. */
+export type Visiting = { readonly ready: Ready; readonly served: ServedAs; readonly copied: Copied | null };
 
-/** Judges the order again and finds the visit under way. */
+/** Judges the order again and finds the visit under way. Whoever is given one ends its session. */
 export async function visiting(
   state: FetchState,
   ctx: CallContext,
@@ -74,9 +91,12 @@ export async function visiting(
   const ready = await readied(state, ctx, order);
   if (!ready.ok) return ready;
   const row = visitRow(state, ready.value, visit);
-  if (row === null || Number(row.until_ms) <= state.now()) return refuse("visit_over");
+  if (row === null || Number(row.until_ms) <= state.now()) {
+    await ready.value.session?.end();
+    return refuse("visit_over");
+  }
   keepBrowserOf(state, ctx);
-  return accept({ ready: ready.value, copied: copiedOf(row) });
+  return accept({ ready: ready.value, served: servedOf(row), copied: copiedOf(row) });
 }
 
 export async function openVisit(
@@ -86,34 +106,39 @@ export async function openVisit(
   served: Visit,
 ): Promise<Accepted<Visit> | FetchRefusal | Refused<VisitOver>> {
   const state = FetchState.of(fetching);
-  const ready = await readied(state, ctx, order);
-  if (!ready.ok) return ready;
-  const row = visitRow(state, ready.value, served);
+  // The host is asked nothing, so no place is opened.
+  const judged = judge(state, ctx, order);
+  if (!judged.ok) return judged;
+  const row = visitRow(state, judged.value, served);
   if (row === null) return refuse("visit_over");
   const copied = copiedOf(row);
   const held = await admit(state, copied === null ? hostOf(order.address) : ARCHIVE.name);
   if (held !== null) return heldRefusal(held);
   keepBrowserOf(state, ctx);
-  return accept(beginVisit(state, ready.value, copied));
+  return accept(beginVisit(state, judged.value, servedOf(row), copied));
 }
 
-// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
-// canon:y0zxhv — How a fetch is admitted
-// canon:f79d4s — Fetches are of public hosts over https only
-export async function fetchPart(
+type Bounds = Pick<FetchBounds, "mostBytes" | "answerWithinMs">;
+type PartAnswer = Accepted<PartServed> | FetchRefusal | Refused<VisitOver | NoPartLeft | AddressCode>;
+
+const NOT_HELD = {
+  reason: "not_found",
+  status: 404,
+  signedIn: false,
+  takesLogin: false,
+  until: null,
+} as const;
+
+/** Takes up one part of the page a visit is of. */
+async function partOf(
   fetching: Fetching,
-  ctx: CallContext,
-  order: Order,
-  visit: Visit,
+  { ready, served, copied }: Visiting,
   plan: CapturePlan,
-  bounds: Pick<FetchBounds, "mostBytes" | "answerWithinMs">,
-): Promise<Accepted<PartServed> | FetchRefusal | Refused<VisitOver | NoPartLeft | AddressCode>> {
+  bounds: Bounds,
+): Promise<PartAnswer> {
   const state = FetchState.of(fetching);
-  const under = await visiting(state, ctx, order, visit);
-  if (!under.ok) return under;
-  const { ready, copied } = under.value;
   const fence = fenceOf(fetching);
-  // An archive answers over https for an address it copied over http, so for its page only the host is judged.
+  // Only the host is judged of what an archive's page names, since the archive answers over https whatever it copied.
   // canon:rfv6pz — Capture a page as a visitor saw it, from a web archive, or from a Drive link
   const reads = copied === null ? (url: string) => url : httpsForm;
   const step = nextFetch(plan, { fence: (url) => fence(reads(url)), at: state.instant() });
@@ -134,41 +159,57 @@ export async function fetchPart(
       part: true,
       pacing: "visit",
     });
-    if (copy === "nothing_held")
-      return refuse("source_refused", {
-        reason: "not_found",
-        status: 404,
-        signedIn: false,
-        takesLogin: false,
-        until: null,
-      });
+    if (copy === "nothing_held") return refuse("source_refused", NOT_HELD);
     if ("ok" in copy) return copy;
     const { through, observed, body } = copy;
     return accept({ through, observed, made: madeOf(ready, observed.servedFrom, null), body });
   }
 
-  const reached = await reach(state, {
+  const request = {
     address: address.value,
-    identification: ready.identification,
-    login: ready.presented,
+    presenting: ready.presenting,
     headers: [],
     answerWithinMs: bounds.answerWithinMs,
     pacing: "visit",
-    leads: () => true,
-  });
+    leads: (_led: PublicAddress) => true,
+  } as const;
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  const open = isUnprotected(served.from);
+  const reached = await (ready.session === null
+    ? reach(state, { ...request, secureOnly: !open, open: served.open })
+    : reachSignedIn(state, request, ready.session, bounds.mostBytes, overHttps(served.from as PublicAddress)));
   if ("ok" in reached) return reached;
-  const { answer, observed, signedIn } = reached;
-  const refusal = refusalOf(reached, signedIn);
+  const { answer, observed, session, until } = reached;
+  const refusal = refusalOf({ status: answer.status, until }, session !== null);
   if (refusal !== null) {
     await dropBody(answer.body);
     return refusal;
   }
   const body = await bodyOf(reached, { begins: 0, limitBytes: bounds.mostBytes });
   if ("ok" in body) return body;
-  return accept({
-    through: { route: "publisher" },
-    observed,
-    made: madeOf(ready, observed.servedFrom, signedIn ? ready.presented : null),
-    body,
-  });
+  const made = madeOf(ready, observed.servedFrom, session);
+  return accept({ through: { route: "publisher" }, observed, made, body });
+}
+
+// canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+// canon:y0zxhv — How a fetch is admitted
+export async function fetchPart(
+  fetching: Fetching,
+  ctx: CallContext,
+  order: Order,
+  visit: Visit,
+  plan: CapturePlan,
+  bounds: Bounds,
+): Promise<PartAnswer> {
+  const under = await visiting(FetchState.of(fetching), ctx, order, visit);
+  if (!under.ok) return under;
+  // A part's body, where one is given, holds the place open until it is read.
+  let lent = false;
+  try {
+    const answer = await partOf(fetching, under.value, plan, bounds);
+    lent = answer.ok && answer.value.made.signedInAs !== null;
+    return answer;
+  } finally {
+    if (!lent) await under.value.ready.session?.end();
+  }
 }
