@@ -143,6 +143,10 @@ export class Places {
   begins(part: string, name: string, count: number): void {
     this.names.begins(part, name, count);
   }
+  /** How many pieces of a name were given, those taken as given among them. */
+  count(part: string, name: string): number {
+    return this.names.given(part, name);
+  }
   of(piece: Piece): Extent | null {
     return this.given.get(piece) ?? this.others?.of(piece) ?? null;
   }
@@ -173,8 +177,8 @@ export type BodyRead = {
   readonly kept: { readonly body: readonly Unread[]; readonly beside: readonly Element["place"][] };
   /** Whether an object so drawn is not shown. */
   hides(object: Drawn): boolean;
-  /** How many of the pieces are named by no paragraph. */
-  readonly unplaced: number;
+  /** What of it and of the stretches before hangs at no paragraph. */
+  readonly after: Before;
   readonly envelope: readonly EnvelopeRead[];
   /** The place a name within the document stands for, `null` for one of a kind no place is known for, `undefined` where
    * the document holds nothing of the name. */
@@ -187,10 +191,17 @@ export type Kind<B extends Body> = {
   readonly deck: boolean;
   walk(part: string, gathered: Gathered, placeOf: (piece: Piece) => Extent | null, into: Into): B;
   /** `held` says whether the pieces of the master pages are among those beside the body. `before` is what the stretches
-   * before gave: how many items of the envelope, and how many pieces named by no paragraph. */
+   * before gave of what hangs at no paragraph. */
   read(body: B, masters: Masters | null, places: Places, held: boolean, before: Before): BodyRead;
 };
-export type Before = { readonly items: number; readonly unplaced: number };
+/** How many were given of what hangs at no paragraph: changes and comments, and pieces of each of the names such a one
+ * is given (`Kind.read` says which). What hangs at one is all in one stretch. */
+export type Before = {
+  readonly changes: number;
+  readonly comments: number;
+  readonly named: readonly [number, number];
+};
+const NOTHING_BEFORE: Before = { changes: 0, comments: 0, named: [0, 0] };
 
 /** The master pages as they are read: null where there are none or they could not be, and then why; what of them was not
  * read; and the places of their pieces. */
@@ -214,8 +225,13 @@ type Loaded = {
   readonly drawn: ReadonlyMap<string, Drawn>;
   /** Why the master pages were not read, or null. */
   readonly lost: Unread | null;
-  /** What of the body, and of the master pages, was not read. */
-  readonly unread: readonly [readonly Unread[], readonly Unread[]];
+  /** What was not read: of the body's part as a whole, which every walk of it tells; of what is kept of it here; and of
+   * the master pages. */
+  readonly unread: {
+    readonly whole: readonly Unread[];
+    readonly here: readonly Unread[];
+    readonly masters: readonly Unread[];
+  };
   /** What is said of their text besides: the numbers not given, and the hidden words given with the rest. */
   readonly said: readonly [readonly Unread[], readonly Unread[]];
 };
@@ -289,8 +305,8 @@ export const opensOdf =
     const stretchAt = async (at: At): Promise<StretchRead | DocumentRefusal> => {
       const masters = await mastersOf();
       if (!masters.ok) return masters;
-      const { is, from, size, items, changes, unplaced } = at;
-      const beside = { from: Number.POSITIVE_INFINITY, linked, masters, before: { items, unplaced } };
+      const { is, from, size, changes, before } = at;
+      const beside = { from: Number.POSITIVE_INFINITY, linked, masters, before };
       if (is === "whole") {
         const l = await load(file, kind, manifest, { ...beside, reach: NONE, gathered: new Gathered(), held: true });
         return l.ok ? { ok: true, l, next: null } : l;
@@ -324,12 +340,8 @@ export const opensOdf =
       );
       if (!read.ok) return read;
       const { read: l, next } = read;
-      const given = {
-        items: items + l.read.envelope.length,
-        changes: changes + l.read.changes,
-        unplaced: unplaced + l.read.unplaced,
-      };
-      if (next !== null) return { ok: true, l, next: { is, from: next, size: next - from, ...given } };
+      const given = { changes: changes + l.read.changes, before: l.read.after };
+      if (next !== null) return { ok: true, l, next: { is, from: next, size: read.size, ...given } };
       const after = is === "body" && given.changes < all ? "unmarked" : "whole";
       return { ok: true, l, next: { is: after, from: 0, size: 0, ...given } };
     };
@@ -398,7 +410,7 @@ export const opensOdf =
               links,
               envelope: held.envelope,
               active: body.acts.external.map((link) => ({ kind: "external", link })),
-              unread: unread[0],
+              unread: unread.here,
             },
             next: stateOf(read.next),
           };
@@ -448,7 +460,7 @@ export const opensOdf =
           [body.acts, ...(masters === null ? [] : [masters.acts]), ...(meta.acts instanceof Acts ? [meta.acts] : [])],
           [l.lost, meta.acts].flatMap((u) => (u === null || u instanceof Acts ? [] : [u])),
         ),
-        unread: [...l.unread.flat(), ...manifest.unread, ...meta.unread],
+        unread: [...everyUnread(l), ...manifest.unread, ...meta.unread],
       };
     };
 
@@ -468,7 +480,7 @@ export const opensOdf =
               elements,
               window: { from, count },
               // What was not read of a body of very many things is stated with the stretch it is in.
-              unread: many ? l.said[0] : [...l.unread[0], ...l.said[0]],
+              unread: many ? l.said[0] : [...l.unread.whole, ...l.unread.here, ...l.said[0]],
               ...(paragraphs === undefined ? {} : { paragraphs }),
             };
           },
@@ -479,7 +491,11 @@ export const opensOdf =
             const l = await loaded();
             if (!l.ok) return l;
             if (!many)
-              return { ok: true, elements: [...l.read.beside, ...l.charts], unread: [...l.unread[1], ...l.said[1]] };
+              return {
+                ok: true,
+                elements: [...l.read.beside, ...l.charts],
+                unread: [...l.unread.masters, ...l.said[1]],
+              };
             const at = atOf(stretch);
             if (at === null) return refused("cursor-differs");
             const read = await stretchAt(at);
@@ -487,11 +503,11 @@ export const opensOdf =
             const { next } = read;
             const { read: held, charts, unread, said } = read.l;
             if (next === null)
-              return { ok: true, elements: [...held.beside, ...charts], unread: [...unread.flat(), ...said[1]] };
+              return { ok: true, elements: [...held.beside, ...charts], unread: [...everyUnread(read.l), ...said[1]] };
             return {
               ok: true,
               elements: held.beside,
-              unread: [...unread[0], ...said[1]],
+              unread: [...unread.here, ...said[1]],
               next: stateOf(next),
             };
           },
@@ -503,35 +519,37 @@ export const opensOdf =
   };
 
 /** Where a stretch of a body of very many things begins: which of them it is of, the number of the paragraph, the slide or
- * the change it is from, and what the stretches before it gave: items of the envelope, changes, and pieces that no
- * paragraph names. */
+ * the change it is from, how many changes the stretches before it gave, and what of them hangs at no paragraph. */
 type At = {
   readonly is: "body" | "unmarked" | "whole";
   readonly from: number;
-  /** How many the stretch before it held, 0 for the first. */
+  /** How many it is asked to hold at the most, by how full the one before it was; 0 for the first. */
   readonly size: number;
-  readonly items: number;
   readonly changes: number;
-  readonly unplaced: number;
+  readonly before: Before;
 };
 type StretchRead = { readonly ok: true; readonly l: Loaded; readonly next: At | null };
 
-const stateOf = ({ is, from, size, items, changes, unplaced }: At): CursorState => [
+const stateOf = ({ is, from, size, changes, before }: At): CursorState => [
   is,
   from,
   size,
-  items,
   changes,
-  unplaced,
+  before.changes,
+  before.comments,
+  ...before.named,
 ];
 
 function atOf(state: CursorState): At | null {
-  if (state === null) return { is: "body", from: 0, size: 0, items: 0, changes: 0, unplaced: 0 };
-  const [is, from, size, items, changes, unplaced] = Array.isArray(state) ? (state as readonly CursorState[]) : [];
+  if (state === null) return { is: "body", from: 0, size: 0, changes: 0, before: NOTHING_BEFORE };
+  const [is, ...counts] = Array.isArray(state) ? (state as readonly CursorState[]) : [];
   if (is !== "body" && is !== "unmarked" && is !== "whole") return null;
-  if (!isCount(from) || !isCount(size) || !isCount(items) || !isCount(changes) || !isCount(unplaced)) return null;
-  return { is, from, size, items, changes, unplaced };
+  if (counts.length !== 7 || !counts.every(isCount)) return null;
+  const [from = 0, size = 0, changes = 0, unmarked = 0, comments = 0, first = 0, second = 0] = counts;
+  return { is, from, size, changes, before: { changes: unmarked, comments, named: [first, second] } };
 }
+
+const everyUnread = ({ unread }: Loaded): readonly Unread[] => [...unread.whole, ...unread.here, ...unread.masters];
 
 // The place each object is first drawn at, by its member's name, however each drawing spells it. An address that leads
 // out of the package names no member.
@@ -618,7 +636,7 @@ async function load<B extends Body>(
   // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
   if (!body.found) return { ok: false, code: "part-malformed", part: file.mainPart, detail: null };
 
-  const read = kind.read(body, masters, places, held, before ?? { items: 0, unplaced: 0 });
+  const read = kind.read(body, masters, places, held, before ?? NOTHING_BEFORE);
   for (const missed of held ? (masters?.missed ?? []) : [])
     besides.push(unread(missed.code, { part: STYLES_PART, at: places.at(missed.in) }));
   if (masters !== null) besides.push(...symbolsUnread(STYLES_PART, masters.symbols));
@@ -652,19 +670,15 @@ async function load<B extends Body>(
     charts,
     drawn,
     lost,
-    unread: [
-      [
-        ...walked.unread,
-        ...symbolsUnread(body.part, body.symbols),
-        ...body.missed.map((m) => unread(m.code, { part: body.part, at: m.at() })),
-        ...unopened,
-      ],
-      besides,
-    ],
+    unread: {
+      whole: [...walked.unread, ...symbolsUnread(body.part, body.symbols)],
+      here: [...body.missed.map((m) => unread(m.code, { part: body.part, at: m.at() })), ...unopened],
+      masters: besides,
+    },
     said: [
       [...numbersUnread(body.part, body.lists.untold), ...kept.body],
       [
-        ...(masters === null ? [] : numbersUnread(STYLES_PART, masters.lists.untold)),
+        ...(masters === null || !held ? [] : numbersUnread(STYLES_PART, masters.lists.untold)),
         ...hiddenKept(null, kept.beside.length, (k) => kept.beside[k] ?? null),
       ],
     ],
@@ -696,21 +710,25 @@ const within = (href: string): string | null => {
 
 // ---- the envelope ----
 
-/** Numbers the envelope's items: each by its kind, its part and what it is anchored at, from zero among those alike; one
- * anchored nowhere on from `before`, how many were given before it, so that no two have one number. */
+/** Numbers the envelope's items: each by its kind, its part and what it is anchored at, from zero among those alike;
+ * the changes and the comments anchored nowhere on from how many of them were given `before`. */
 // canon:vkfdk1 — What the envelope adds
 export class Envelope {
   readonly items: EnvelopeRead[] = [];
   private readonly alike = new Map<string, number>();
   private readonly part: string;
-  private readonly before: number;
-  constructor(part: string, before = 0) {
+  constructor(part: string, before: Pick<Before, "changes" | "comments"> = NOTHING_BEFORE) {
     this.part = part;
-    this.before = before;
+    this.alike.set("tracked-change ", before.changes);
+    this.alike.set("comment ", before.comments);
+  }
+  /** How many changes and comments anchored nowhere there are, those before among them. */
+  get unanchored(): Pick<Before, "changes" | "comments"> {
+    return { changes: this.alike.get("tracked-change ") ?? 0, comments: this.alike.get("comment ") ?? 0 };
   }
   place(item: EnvelopeExtent["item"], at: DocParaExtent | SlideShapeExtent | null): EnvelopeExtent {
     const key = `${item} ${at === null ? "" : at.ref}`;
-    const n = this.alike.get(key) ?? (at === null ? this.before : 0);
+    const n = this.alike.get(key) ?? 0;
     this.alike.set(key, n + 1);
     const words = item.replace("-", " ");
     return {

@@ -123,13 +123,13 @@ export type Picture = { readonly at: Spot; readonly box: number };
 /** What of a part a reading keeps beside its text. A part may hold more than can be kept at once, so it is read again for
  * each stretch of it: the paragraphs from `from` up to and without `to`, or of a part divided into pieces its pieces, with
  * all that is named by one of them. A bookmark, and a mark of a note, is kept by its name wherever it stands, or, for
- * null, all are. */
+ * null, all are; a mark by its place too, where that is what is asked. */
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 export type Reach = {
   readonly from: number;
   readonly to: number;
   readonly bookmarks: ReadonlySet<string> | null;
-  readonly marks: ReadonlySet<string> | null;
+  readonly marks: { has(name: string, at: Spot): boolean } | null;
 };
 export const ALL: Reach = { from: 0, to: Number.POSITIVE_INFINITY, bookmarks: null, marks: null };
 export const NONE: Reach = { from: 0, to: 0, bookmarks: new Set(), marks: new Set() };
@@ -205,6 +205,8 @@ type OpenChange = Pick<Change, "change" | "author" | "date"> & {
   chars: number;
   readonly at: OpenSpot;
   readonly text: Kept;
+  /** Whether it has text, kept or not. */
+  said: boolean;
   /** Whether a paragraph began since its last text: what it holds of two paragraphs is two lines. */
   parted: boolean;
 };
@@ -367,7 +369,8 @@ export type Taker = (para: number, one: Paragraph) => void;
 
 /** How a part is read. `unit` is the element that divides it into pieces, null where the part is one text; `ids` are its
  * relationships' ids; `place` gives each piece its place, asked in their order, and is null for the body, whose text is
- * the taker's alone; and `reach` is what is kept, all of it where it is not given. */
+ * the taker's alone; `reach` is what is kept, all of it where it is not given; and `changed` is told the piece of every
+ * tracked change of the part, kept or not. */
 export type Asked = {
   readonly unit: string | null;
   readonly ids: ReadonlySet<string>;
@@ -375,6 +378,7 @@ export type Asked = {
   readonly taker: Taker;
   readonly place: ((id: string | null) => Extent) | null;
   readonly reach?: Reach;
+  readonly changed?: ((piece: number) => void) | undefined;
 };
 
 /** Reads one part. */
@@ -390,6 +394,7 @@ export class StoryReader {
   private readonly taker: Taker;
   private readonly place: Asked["place"];
   private readonly reach: Reach;
+  private readonly changed: Asked["changed"];
   // The words of the text boxes kept, by the box's index, and of the pieces, by theirs.
   private readonly inBox = new Map<number, Lines>();
   private readonly inPiece = new Map<number, Lines>();
@@ -438,7 +443,8 @@ export class StoryReader {
   private reading: "text" | "deleted" | "code" | null = null;
   private former: { readonly name: string; depth: number } | null = null;
 
-  constructor({ unit, ids, gathered, taker, place, reach = ALL }: Asked) {
+  constructor({ unit, ids, gathered, taker, place, reach = ALL, changed }: Asked) {
+    this.changed = changed;
     this.taker = taker;
     this.unit = unit;
     this.ids = ids;
@@ -592,7 +598,7 @@ export class StoryReader {
   private mark(name: string, id: string | null): void {
     const at = this.here();
     const key = `${name} ${id ?? ""}`;
-    if (id === null || at === null || this.marks.has(key) || this.reach.marks?.has(key) === false) return;
+    if (id === null || at === null || this.marks.has(key) || this.reach.marks?.has(key, at) === false) return;
     this.holds(key);
     this.marks.set(owned(key), { ...at, in: this.head });
   }
@@ -731,6 +737,7 @@ export class StoryReader {
       change.at.para = this.para.number;
       this.lets(change);
     }
+    change.said = true;
     if (!change.kept) return;
     this.gathered.text(text.length);
     change.chars += text.length;
@@ -1105,7 +1112,17 @@ export class StoryReader {
     }
     const own = (text: string | null): string | null => (text === null || !kept ? null : owned(text));
     const chars = (author?.length ?? 0) + (date?.length ?? 0);
-    return { change, kept, chars, author: own(author), date: own(date), at, text: new Kept(), parted: false };
+    return {
+      change,
+      kept,
+      chars,
+      author: own(author),
+      date: own(date),
+      at,
+      text: new Kept(),
+      said: false,
+      parted: false,
+    };
   }
 
   private endChange(from: OpenChange[]): void {
@@ -1118,7 +1135,9 @@ export class StoryReader {
     const { author, date, at, text } = change;
     this.settle(at);
     this.lets(change);
-    if (!change.kept || (at.run === null && text.empty)) return;
+    if (at.run === null && !change.said) return;
+    this.changed?.(at.piece);
+    if (!change.kept) return;
     const words = text.text();
     this.held.chars += words.length;
     this.changes.push({ change: change.change, author, date, at, text: words });

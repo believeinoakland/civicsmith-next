@@ -1,7 +1,7 @@
-// An office file's sections given as pieces. The cursor names a section, a stretch and an element of it and a run of that, with the
-// counts reached, so a later piece reads the section it stands in and none before it. The section in hand is kept for the
-// piece after it; its units are made as they are given and never all at once, since a unit takes far more memory than
-// the element it is cut from.
+// An office file's sections given as pieces. The cursor names a section, a stretch and an element of it and a run of
+// that, with the counts reached, so a later piece reads the section it stands in and none before it. The section in
+// hand is kept for the piece after it; its units are made as they are given and never all at once, since a unit takes
+// far more memory than the element it is cut from.
 
 import type { DocumentRefusal, DocumentTotals, PieceBudget, Unit, Unread } from "../contract.ts";
 import { type CursorState, isCount } from "./cursor.ts";

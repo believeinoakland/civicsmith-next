@@ -14,7 +14,11 @@ const readMany = async (bytes: Uint8Array, format: C.DocumentFormat, unanchored 
   const came = await manyWithin(128, { bytes, format });
   assert.ok("kinds" in came, JSON.stringify(came).slice(0, 500));
   // No two things have one place, and all that hang in the body say where, but for those said to.
-  assert.deepEqual([came.alike, came.unanchored, came.beside.alike, came.beside.astray], [0, unanchored, 0, 0], format);
+  assert.deepEqual(
+    [came.alike, came.unanchored, came.beside.misnumbered, came.beside.astray],
+    [0, unanchored, 0, 0],
+    format,
+  );
   return came;
 };
 
@@ -157,6 +161,7 @@ test("a workbook of more shared strings than are held at once is read whole, eac
   const doc = await C.openDocument(bytes, "xlsx");
   assert.ok(doc.ok);
   let at = 0;
+  let later: C.UnitsCursor | null = null;
   for (let cursor: C.UnitsCursor | null = null; ; ) {
     const piece: C.UnitsPiece | C.DocumentRefusal = await doc.units(cursor);
     assert.ok(piece.ok);
@@ -164,8 +169,13 @@ test("a workbook of more shared strings than are held at once is read whole, eac
       for (const line of text.split("\n")) if (line !== said(COUNT - 1 - at++)) assert.fail(`row ${at}`);
     if (piece.next === null) break;
     cursor = piece.next;
+    if (at < COUNT / 2) later = cursor;
   }
   assert.equal(at, COUNT);
+  // Pieces asked for at once are those asked for one after the other.
+  const asked = [null, later, null] as const;
+  const pieces = await Promise.all(asked.map((cursor) => doc.units(cursor)));
+  for (const [k, piece] of pieces.entries()) assert.deepEqual(piece, await doc.units(asked[k] ?? null), `${k}`);
 });
 
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading

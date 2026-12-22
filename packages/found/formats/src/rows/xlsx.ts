@@ -15,6 +15,8 @@ import { embeddedLinks, outsideLink } from "../office/links.ts";
 import {
   bytesInFile,
   hasPart,
+  linksFrom,
+  linksOf,
   linksUnread,
   partNames,
   type Relationships,
@@ -79,6 +81,7 @@ function notOpened(file: OfficeFile, relationships: Relationships): readonly str
 }
 
 const EVERY = { from: 0, to: Number.POSITIVE_INFINITY };
+const NONE = { from: 0, to: 0 };
 
 type NamedPlace = DocumentStructure["named"][number];
 
@@ -88,8 +91,8 @@ const HYPERLINK = /\/hyperlink$/;
 type SheetLink = { readonly ref: string | null; readonly id: string | null; readonly location: string | null };
 
 /** Which of a sheet's links a walk keeps, by their number, from `from` up to `to` and without it; `ids` are its
- * relationships', and `progress` counts the links as they pass. A sheet, as what stands beside its cells, may hold more than can be kept at once, and is then read again
- * for each stretch. */
+ * relationships', and `progress` counts the links as they pass. A sheet, as what stands beside its cells, may hold more
+ * than can be kept at once, and is then read again for each stretch. */
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 type Reach = {
   readonly from: number;
@@ -656,10 +659,55 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
     }
     return { walked, notes, unread };
   };
-  const linksIn = (i: number, { links }: Walked, known: ReadonlySet<string>): readonly DocumentLink[] =>
-    links.map((link) =>
-      linkOf(sheets[i]?.name ?? "", link, (link.id === null ? null : byId[i]?.get(link.id)) ?? null, names, known),
-    );
+  const linksIn = (
+    i: number,
+    { links }: Walked,
+    known: ReadonlySet<string>,
+    stated: ReadonlyMap<string, Relationship> = new Map(),
+  ): readonly DocumentLink[] =>
+    links.map((link) => {
+      const r = link.id === null ? undefined : (byId[i]?.get(link.id) ?? stated.get(link.id));
+      return linkOf(sheets[i]?.name ?? "", link, r ?? null, names, known);
+    });
+  const { many: manyLinked } = relationships;
+  /** The relationships of a sheet's links, of one that has more than are held with the others. */
+  const statedFor = async (
+    i: number,
+    { links }: Walked,
+    taken: Taken,
+  ): Promise<ReadonlyMap<string, Relationship> | DocumentRefusal> => {
+    const statedIn = manyLinked.get(sheets[i]?.part ?? "");
+    if (statedIn === undefined) return new Map();
+    const read = await linksOf(file, statedIn, taken, new Set(links.flatMap((l) => l.id ?? [])));
+    if (!read.ok) return read;
+    const stated = new Map<string, Relationship>();
+    for (const r of read.links) if (r.id !== null && !stated.has(r.id)) stated.set(r.id, r);
+    return stated;
+  };
+  /** The links that the `k`th part of very many states and its markup does not use, from the `from`th on. */
+  const unusedAt = async (
+    k: number,
+    from: number,
+    known: ReadonlySet<string>,
+  ): Promise<StructureStretch | DocumentRefusal> => {
+    const [part, statedIn] = [...manyLinked][k] ?? [];
+    if (statedIn === undefined) return refused("cursor-differs");
+    const stretch = await linksFrom(file, statedIn, from);
+    if (!stretch.ok) return stretch;
+    const { read: stated, next } = stretch;
+    const ids = new Set(stated.flatMap((r) => r.id ?? []));
+    const sheet = sheets.find((s) => s.part === part);
+    let used: ReadonlySet<string> = new Set();
+    if (sheet !== undefined) {
+      const links = { ...NONE, ids, progress: { items: 0 } };
+      const walked = await walkSheet(file, sheet, NO_SUPPORT, new Taken(), { links });
+      if (isRefusal(walked)) return walked;
+      used = walked.ids;
+    }
+    const links = stated.flatMap((r) => (r.id !== null && used.has(r.id) ? [] : [unplacedLink(r, names, known)]));
+    const at = sheets.length + k;
+    return { ok: true, lists: { links }, next: next === null ? [at + 1, 0] : [at, next] };
+  };
   /** The tables of every sheet, what of them was not read, and every name a link may go to. */
   const tablesNamed = async (taken: Taken) => {
     const tables: NamedPlace[] = [];
@@ -699,8 +747,8 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
       addTo(envelope, notes);
     };
     const [at, from] = stretch === null ? [0, 0] : Array.isArray(stretch) ? (stretch as readonly CursorState[]) : [];
-    if (!isCount(at) || at > sheets.length || !isCount(from)) return refused("cursor-differs");
-    let many = stretch !== null;
+    if (!isCount(at) || at > sheets.length + manyLinked.size || !isCount(from)) return refused("cursor-differs");
+    let many = stretch !== null || manyLinked.size > 0;
     for (let i = 0; i < sheets.length && !many; i++) {
       const read = await sheetIn(i, { ...EVERY, progress: { items: 0 }, taken });
       if (!("ok" in read)) takes(i, read);
@@ -708,11 +756,17 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
       else many = true;
     }
     if (many && at < sheets.length) {
+      let stated: ReadonlyMap<string, Relationship> = new Map();
       const read = await stretchBy<SheetHolds, Taken>(
         from,
         async (to, taken) => {
           const progress = { items: 0 };
-          const read = await sheetIn(at, { from, to, progress, taken });
+          let read = await sheetIn(at, { from, to, progress, taken });
+          if (!("ok" in read)) {
+            const own = await statedFor(at, read.walked, taken);
+            if (!isRefusal(own)) stated = own;
+            else read = own;
+          }
           return { read, reached: Math.max(0, progress.items - 1), total: "ok" in read ? 0 : progress.items };
         },
         (share) => new Taken(0, share),
@@ -722,13 +776,15 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
       return {
         ok: true,
         lists: {
-          links: linksIn(at, walked, tables.known),
+          links: linksIn(at, walked, tables.known, stated),
           envelope: notes,
           unread: from === 0 ? [...walked.unread, ...unread] : [],
         },
         next: read.next === null ? [at + 1, 0] : [at, read.next],
       };
     }
+    if (at >= sheets.length && at < sheets.length + manyLinked.size)
+      return unusedAt(at - sheets.length, from, tables.known);
     if (many) {
       // The sheets are told of by their stretches; what each is judged by, and which links it makes, is of the whole.
       for (const i of sheets.keys()) {
@@ -745,7 +801,7 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
     for (const [from, list] of relationships.of)
       for (const r of list)
         if (HYPERLINK.test(r.type ?? "") && !linked.has(`${from}\u0000${r.id}`))
-          links.push(r.external ? outsideLink(r.target, null) : insideLink(r.target, null, null, names, tables.known));
+          links.push(unplacedLink(r, names, tables.known));
     const active = await activeParts(file, relationships, "xl/");
     if (!active.ok) return active;
     const embedded = await embeddedLinks(
@@ -858,6 +914,10 @@ export function insideLink(
     return { partition: "undetermined", why: "place-absent", target: written, from };
   return { partition: "anchor", name: written, to: place, from };
 }
+
+/** A link no cell makes, which only a relationship states. */
+const unplacedLink = (r: Relationship, names: SheetNames, defined: ReadonlySet<string>): DocumentLink =>
+  r.external ? outsideLink(r.target, null) : insideLink(r.target, null, null, names, defined);
 
 /** A sheet's link. Its place is its cell, or the range it covers. */
 // canon:2c79mb — Every link is put in one of four partitions

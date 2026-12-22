@@ -24,17 +24,20 @@ import type {
 import { type CursorState, isCount } from "../cursor.ts";
 import { activeParts } from "../office/active.ts";
 import { draws, graphicParts, readGraphic } from "../office/graphics.ts";
+import { outsideLink } from "../office/links.ts";
 import {
   bytesInFile,
   Gathered,
+  linksFrom,
   linksUnread,
   readRelationships,
+  linksOf as relatedOf,
   scanPart,
   scanSidePart,
   textOver,
 } from "../office/parts.ts";
 import { readProperties, titleOf } from "../office/properties.ts";
-import { stretchFrom } from "../office/stretch.ts";
+import { SHARE, stretchFrom } from "../office/stretch.ts";
 import { BodyWindow } from "../office/window.ts";
 import type { OfficeOpened, OfficeReader, Section, SectionRead } from "../reader.ts";
 import { IMAGE_TYPES } from "../registry.ts";
@@ -165,9 +168,10 @@ export const openDocx: OfficeReader = async (file) => {
     reach: Reach,
     taker: Taker,
     gathered: Gathered,
+    ids = idsOf(file.mainPart),
   ): Promise<{ readonly read: Omit<Read, "many"> | DocumentRefusal; readonly reached: number }> => {
     const { mainPart: part } = file;
-    const reader = new StoryReader({ unit: null, ids: idsOf(part), gathered, taker, place: null, reach });
+    const reader = new StoryReader({ unit: null, ids, gathered, taker, place: null, reach });
     const scan = await scanPart(file, part, reader.reader, gathered);
     const { reached } = reader;
     if (!scan.ok) return { read: scan, reached };
@@ -228,13 +232,25 @@ export const openDocx: OfficeReader = async (file) => {
    * is stated among `into`. */
   const scanSide = async (
     { part, kind }: SidePart,
-    asked: { readonly reach: Reach; readonly gathered: Gathered; readonly taker?: Taker },
+    asked: {
+      readonly reach: Reach;
+      readonly gathered: Gathered;
+      readonly taker?: Taker;
+      readonly ids?: ReadonlySet<string>;
+      /** Told the name of each of its pieces, as it is met. */
+      readonly names?: (name: string | null) => void;
+      readonly changed?: (piece: number) => void;
+    },
     into: Unread[],
   ): Promise<{ readonly read: SideScan | DocumentRefusal | null; readonly reached: number }> => {
     const { unit, root } = SIDES[kind];
     const places = new PartPlaces();
-    const place = (id: string | null): Extent => places.place(part, id === null ? null : `${kind} ${id}`);
-    const reader = new StoryReader({ unit, ids: idsOf(part), taker: () => {}, place, ...asked });
+    const { names, ids = idsOf(part), ...rest } = asked;
+    const place = (id: string | null): Extent => {
+      names?.(nameIn(kind, { id }));
+      return places.place(part, id === null ? null : `${kind} ${id}`);
+    };
+    const reader = new StoryReader({ unit, ids, taker: () => {}, place, ...rest });
     const read = await scanSidePart(file, part, reader.reader, into, asked.gathered);
     const { reached } = reader;
     if (typeof read !== "boolean") return { read, reached };
@@ -261,12 +277,126 @@ export const openDocx: OfficeReader = async (file) => {
       const own = new Set([...marks.values()].flatMap(({ in: head }) => nameIn(side.kind, head) ?? []));
       const anchors = await marksOf(main, own);
       if ("ok" in anchors) return anchors;
+      const whole = SIDES[side.kind].unit === null ? { anchor: anchorOf(side, main.story) } : null;
       for (const [name, at] of marks) {
-        const anchor = anchorOf(side, at.in, main.story, anchors);
+        const anchor = whole === null ? bodySpot(anchors.get(nameIn(side.kind, at.in) ?? "")) : whole.anchor;
         if (anchor !== null && !found.has(name)) found.set(name, anchor);
       }
     }
     return found;
+  };
+
+  /** Where in the body the pieces of these names hang, of one kind of part. */
+  const anchorsNamed = async (
+    main: Read,
+    kind: SideKind,
+    names: ReadonlySet<string>,
+  ): Promise<{ readonly of: (name: string) => Extent | null } | DocumentRefusal> => {
+    const marks = await marksOf(main, names);
+    if ("ok" in marks) return marks;
+    const missing = new Set(kind === "comment" ? [...names].filter((name) => !marks.has(name)) : []);
+    const beside = missing.size === 0 ? new Map<string, Extent>() : await markedBeside(main, missing);
+    if ("ok" in beside) return beside;
+    return { of: (name) => bodySpot(marks.get(name)) ?? beside.get(name) ?? null };
+  };
+
+  /** How many changes and comments of a part divided into pieces stand before its `from`th piece at each of these
+   * anchors, by the item and the anchor (`alikeIn`). The pieces are found by their names, which are looked for at the
+   * anchors: a share of them at a time, where they are more than are held. */
+  const alikeBefore = async (
+    side: SidePart,
+    main: Read,
+    from: number,
+    anchors: ReadonlySet<string>,
+  ): Promise<Alike | DocumentRefusal> => {
+    const { kind } = side;
+    for (let shares = 1; ; shares *= 2) {
+      const alike = new Map<string, number>();
+      let over: DocumentRefusal | null = null;
+      for (let share = 0; share < shares && over === null; share++) {
+        const gathered = new Gathered();
+        const asks = (name: string): boolean =>
+          shares === 1 || !name.startsWith(`${kind} `) || shareOf(name) % shares === share;
+        const names = await namedAt(side, main, anchors, asks, gathered);
+        if (gathered.refusal !== null) over = gathered.refusal;
+        else if ("ok" in names) return names;
+        else {
+          const no = await countAlike(side, from, names, alike);
+          if (no !== null) return no;
+        }
+      }
+      if (over === null) return alike;
+      // What no share makes less hangs at the anchors beside what is asked for.
+      if (shares > MOST_SHARES) return over;
+    }
+  };
+  /** The pieces of a part that hang at these anchors, by their names, those of them `asks` answers to, each with its
+   * anchor. A comment may be marked in a note, and then hangs where the note does. */
+  const namedAt = async (
+    side: SidePart,
+    main: Read,
+    anchors: ReadonlySet<string>,
+    asks: (name: string) => boolean,
+    gathered: Gathered,
+  ): Promise<ReadonlyMap<string, string> | DocumentRefusal> => {
+    const { kind } = side;
+    const marks = { has: (name: string, at: Spot) => asks(name) && anchors.has(anchorKey(bodyPlace(at))) };
+    const { read } = await scanBody({ ...NONE, marks }, () => {}, gathered);
+    if (!read.ok) return read;
+    const names = new Set(read.story.marks.keys());
+    for (const other of kind === "comment" ? sides : []) {
+      if (other.kind === "comment") continue;
+      const whole = SIDES[other.kind].unit === null;
+      if (whole && !anchors.has(anchorKey(anchorOf(other, main.story)))) continue;
+      const { read } = await scanSide(other, { reach: { ...NONE, marks: { has: asks } }, gathered }, []);
+      if (read === null) continue;
+      if (!read.ok) return read;
+      for (const [name, { in: head }] of read.story.marks)
+        if (whole || names.has(nameIn(other.kind, head) ?? "")) names.add(name);
+    }
+    const own = new Set([...names].filter((name) => name.startsWith(`${kind} `)));
+    // One marked at several places hangs at the first of them, which may be another than these.
+    const anchored = await anchorsNamed(main, kind, own);
+    if ("ok" in anchored) return anchored;
+    const at = new Map<string, string>();
+    for (const name of own) {
+      const anchor = anchorKey(anchored.of(name));
+      if (anchors.has(anchor)) at.set(name, anchor);
+    }
+    return at;
+  };
+  /** Adds to `alike` what a part's pieces before its `from`th are, or hold, of those of these names. */
+  const countAlike = async (
+    side: SidePart,
+    from: number,
+    names: ReadonlyMap<string, string>,
+    alike: Map<string, number>,
+  ): Promise<DocumentRefusal | null> => {
+    // The anchors of the pieces met, by their number.
+    const met = new Map<number, string>();
+    const count = (item: EnvelopeItem, piece: number): void => {
+      const anchor = met.get(piece);
+      if (anchor === undefined) return;
+      const key = alikeIn(item, anchor);
+      alike.set(key, (alike.get(key) ?? 0) + 1);
+    };
+    let n = 0;
+    const { read } = await scanSide(
+      side,
+      {
+        reach: NONE,
+        gathered: new Gathered(),
+        names(name) {
+          const anchor = n < from && name !== null ? names.get(name) : undefined;
+          if (anchor !== undefined) met.set(n, anchor);
+          if (side.kind === "comment") count("comment", n);
+          n++;
+        },
+        changed: (piece) => count("tracked-change", Math.max(0, piece)),
+      },
+      [],
+    );
+    return read === null || read.ok ? null : read;
   };
 
   /** A side part's reading from a piece on, or, of one that is one text, from a paragraph on: as much as is held at once,
@@ -314,18 +444,15 @@ export const openDocx: OfficeReader = async (file) => {
     const { pieces } = story;
 
     const names = new Set(pieces.flatMap((p) => nameIn(kind, p) ?? []));
-    const marks = await marksOf(main, names);
-    if ("ok" in marks) return marks;
-    let anchors = pieces.map((p) => anchorOf(side, p, main.story, marks));
-    if (kind === "comment" && pieces.some((p, k) => p.id !== null && anchors[k] === null)) {
-      const missing = new Set(pieces.flatMap((p, k) => (anchors[k] === null ? (nameIn(kind, p) ?? []) : [])));
-      const beside = await markedBeside(main, missing);
-      if ("ok" in beside) return beside;
-      anchors = anchors.map((anchor, k) => anchor ?? beside.get(nameIn(kind, pieces[k]) ?? "") ?? null);
-    }
+    const anchored = await anchorsNamed(main, kind, names);
+    if ("ok" in anchored) return anchored;
+    const anchors = pieces.map((p) => {
+      const name = nameIn(kind, p);
+      return name === null ? null : anchored.of(name);
+    });
     // A part that is one text is one piece, wherever in it something stands.
     const whole = SIDES[kind].unit === null;
-    const alone = whole ? { place: partPlace(part), anchor: anchorOf(side, null, main.story, marks) } : null;
+    const alone = whole ? { place: partPlace(part), anchor: anchorOf(side, main.story) } : null;
     const first = pieces[0]?.index ?? 0;
     const at = ({ piece }: Spot): number => Math.max(0, piece) - first;
     const place = (spot: Spot): Extent | null => (alone === null ? (pieces[at(spot)]?.place ?? null) : alone.place);
@@ -558,11 +685,10 @@ export const openDocx: OfficeReader = async (file) => {
     },
   });
 
-  const linksOf = () => new LinksOf(file, relationships, parts);
+  const linksOf = (of = relationships.of) => new LinksOf(file, { ...relationships, of }, parts);
   const linkedParts: readonly (SidePart | null)[] = [null, ...sides];
 
-  /** What a part beside its text holds, as the document's structure lists it: `null` for the body. `items` is how many
-   * items of the envelope its stretches before this one gave. */
+  /** What a part beside its text holds, as the document's structure lists it: `null` for the body. */
   type Holds = {
     readonly tables: readonly TableRead[];
     readonly envelope: Envelope;
@@ -639,7 +765,7 @@ export const openDocx: OfficeReader = async (file) => {
     const styles = await stylesOf(notes);
     if (!styles.ok) return styles;
     // Every part's story is held at once here, so what they hold together is counted, besides each part's own count.
-    const kept = new Gathered();
+    const kept = new Gathered(1, SHARE);
     const over = ({ held }: Story): boolean => {
       for (let n = 0; n < held.objects && kept.refusal === null; n++) kept.object();
       kept.text(held.chars);
@@ -696,18 +822,84 @@ export const openDocx: OfficeReader = async (file) => {
     return found;
   };
 
-  /** The stretch a part holds from one of its paragraphs, or its pieces, on; and after the last part, the end. */
+  /** The anchor that what a part holds may have in any of its stretches: that of one that is one text, or none. */
+  const fixedAnchor = (side: SidePart | null, main: Read): string =>
+    side !== null && SIDES[side.kind].unit === null ? anchorKey(anchorOf(side, main.story)) : "";
+
+  /** What a stretch of a part's structure begins with: the envelope's items alike that its stretches before gave. In
+   * the body, what is alike is all in one stretch. A part of pieces is asked for those at the anchors of this one; how
+   * many hang nowhere, or in a part that is one text at the part's own anchor, is what the cursor tells. */
+  const envelopeFrom = async (
+    side: SidePart | null,
+    main: Read,
+    from: number,
+    given: Given,
+    read: SideRead | null,
+  ): Promise<Envelope | DocumentRefusal> => {
+    if (side === null || read === null || from === 0) return new Envelope();
+    const { story, anchor } = read;
+    const fixed = fixedAnchor(side, main);
+    const alike = new Map([
+      [alikeIn("tracked-change", fixed), given.changes],
+      [alikeIn("comment", fixed), given.comments],
+    ]);
+    const anchors = new Set<string>();
+    if (SIDES[side.kind].unit !== null) {
+      for (const { at } of story.changes) anchors.add(anchorKey(anchor(at)));
+      if (side.kind === "comment")
+        for (const { index } of story.pieces) anchors.add(anchorKey(anchor({ piece: index, para: 0, run: null })));
+      anchors.delete("");
+    }
+    if (anchors.size > 0) {
+      const before = await alikeBefore(side, main, from, anchors);
+      if ("ok" in before) return before;
+      for (const [key, n] of before) alike.set(key, n);
+    }
+    return new Envelope(side.part, alike);
+  };
+
+  /** The links of the `k`th part of very many that no link in its text uses, from the `from`th on. */
+  const unusedAt = async (k: number, from: number): Promise<StructureStretch | DocumentRefusal> => {
+    const at = linkedParts.length + k;
+    const [part, statedIn] = [...relationships.many][k] ?? [];
+    if (part === undefined || statedIn === undefined) return refused("cursor-differs");
+    const stretch = await linksFrom(file, statedIn, from);
+    if (!stretch.ok) return stretch;
+    const { read: stated, next } = stretch;
+    const ids = new Set(stated.flatMap((r) => r.id ?? []));
+    const side = linkedParts.find((one) => (one?.part ?? file.mainPart) === part);
+    const { read } =
+      side === undefined
+        ? { read: null }
+        : side === null
+          ? await scanBody(NONE, () => {}, new Gathered(), ids)
+          : await scanSide(side, { reach: NONE, gathered: new Gathered(), ids }, []);
+    if (read !== null && !read.ok) return read;
+    const place = (at: Mark | undefined): Extent | null =>
+      at === undefined ? null : side === null ? bodyPlace(at) : (at.in?.place ?? null);
+    const links = stated.flatMap(({ id, target, external }) =>
+      external && !(id !== null && read?.story.linked.has(id))
+        ? [outsideLink(target, place(read?.story.uses.get(id ?? "")))]
+        : [],
+    );
+    return { ok: true, lists: { links }, next: next === null ? [at + 1, 0, 0, 0] : [at, next, 0, 0] };
+  };
+
+  /** The stretch a part holds from one of its paragraphs, or its pieces, on; after the last part, the links of those of
+   * very many that no text uses; and then the end. */
   const stretchAt = async (
     main: Read,
     at: number,
     from: number,
-    items: number,
+    given: Given,
     most?: number,
   ): Promise<StructureStretch | DocumentStructure | DocumentRefusal> => {
     const notes: Unread[] = [];
-    const links = linksOf();
     const side = linkedParts[at];
+    if (side === undefined && at < linkedParts.length + relationships.many.size)
+      return unusedAt(at - linkedParts.length, from);
     if (side === undefined) {
+      const links = linksOf();
       const told: Told[] = [];
       const made: DocumentLink[] = [];
       for (const one of linkedParts) {
@@ -735,27 +927,34 @@ export const openDocx: OfficeReader = async (file) => {
     } else {
       const own = await readSide(side, main, from, notes, most);
       if (!own.ok) return own;
-      if (own.read === null) return { ok: true, lists: { unread: notes }, next: [at + 1, 0, 0] };
+      if (own.read === null) return { ok: true, lists: { unread: notes }, next: [at + 1, 0, 0, 0] };
       read = own.read;
       answer = { story: read.story, next: own.next };
     }
     const { story, next } = answer;
-    const envelope = new Envelope(items);
+    const envelope = await envelopeFrom(side, main, from, given, read);
+    if ("ok" in envelope) return envelope;
     const { tables, told, active, comments } = holds(side, story, read, envelope);
     comments();
-    const bookmarks = await bookmarksOf(links.bookmarked(told));
-    if ("ok" in bookmarks) return bookmarks;
     const kept = new Gathered();
-    const made = await links.of(told, bookmarks, kept);
+    const statedIn = relationships.many.get(told.part);
+    const used = new Set(statedIn === undefined ? [] : story.links.flatMap((l) => l.rid ?? []));
+    const stated = await relatedOf(file, statedIn ?? "", kept, used);
+    if (!stated.ok && kept.refusal === null) return stated;
+    const own = relationships.of.get(told.part) ?? [];
+    const links = linksOf(stated.ok ? new Map([[told.part, [...own, ...stated.links]]]) : relationships.of);
+    const bookmarks = await bookmarksOf(stated.ok ? links.bookmarked(told) : new Set());
+    if ("ok" in bookmarks) return bookmarks;
+    const made = stated.ok ? await links.of(told, bookmarks, kept) : null;
     if (made === null) {
       // The links' addresses are longer than the links: half the stretch is asked for.
       const half = from + Math.floor(((next ?? story.paragraphs) - from) / 2);
-      return half > from ? stretchAt(main, at, from, items, half) : (kept.refusal ?? refused("reader-failed"));
+      return half > from ? stretchAt(main, at, from, given, half) : (kept.refusal ?? refused("reader-failed"));
     }
     return {
       ok: true,
       lists: { tables, links: made, envelope: envelope.items, active, unread: notes },
-      next: next === null ? [at + 1, 0, 0] : [at, next, items + envelope.items.length],
+      next: next === null ? [at + 1, 0, 0, 0] : [at, next, ...envelope.givenAt(told.part, fixedAnchor(side, main))],
     };
   };
 
@@ -763,13 +962,15 @@ export const openDocx: OfficeReader = async (file) => {
     const main = await body();
     if (!main.ok) return main;
     if (stretch === null) {
-      const all = main.many ? null : await atOnce(main);
-      return all ?? stretchAt(main, 0, 0, 0);
+      const all = main.many || relationships.many.size > 0 ? null : await atOnce(main);
+      return all ?? stretchAt(main, 0, 0, { changes: 0, comments: 0 });
     }
     if (!Array.isArray(stretch)) return refused("cursor-differs");
-    const [at, from, items] = stretch as readonly CursorState[];
-    if (!isCount(at) || at > linkedParts.length || !isCount(from) || !isCount(items)) return refused("cursor-differs");
-    return stretchAt(main, at, from, items);
+    const [at, from, changes, comments] = stretch as readonly CursorState[];
+    if (!isCount(at) || at > linkedParts.length + relationships.many.size || !isCount(from))
+      return refused("cursor-differs");
+    if (!isCount(changes) || !isCount(comments)) return refused("cursor-differs");
+    return stretchAt(main, at, from, { changes, comments });
   };
 
   const opened: OfficeOpened = {
@@ -811,18 +1012,24 @@ const nameIn = (kind: SideKind, piece: Pick<Piece, "id"> | null | undefined): st
 /** The place of a part that is one text. */
 const partPlace = (part: string): Extent => new PartPlaces().place(part, null);
 
-/** Where in the body a piece of a side part hangs, or the whole of one that is one text. */
-function anchorOf(
-  side: SidePart,
-  piece: Pick<Piece, "id"> | null,
-  body: Story,
-  marks: ReadonlyMap<string, Spot>,
-): Extent | null {
-  if (SIDES[side.kind].unit === null)
-    return bodySpot(side.ids.map((id) => body.uses.get(id)).find((at) => at !== undefined));
-  const name = nameIn(side.kind, piece);
-  return name === null ? null : bodySpot(marks.get(name));
-}
+/** Where in the body a side part that is one text hangs. */
+const anchorOf = (side: SidePart, body: Story): Extent | null =>
+  bodySpot(side.ids.map((id) => body.uses.get(id)).find((at) => at !== undefined));
+
+/** What tells the anchor of an item of the envelope from another's: its paragraph and its run; empty for none. */
+const anchorKey = (at: Extent | null): string => (at?.kind === "doc-para" ? `${at.para} ${at.run ?? ""}` : "");
+
+/** How many items of the envelope of one part are alike, by their kind and their anchor. */
+type Alike = ReadonlyMap<string, number>;
+const alikeIn = (item: EnvelopeItem, anchor: string): string => `${item}\u0000${anchor}`;
+
+/** Which of a number of shares a name is of. */
+const shareOf = (name: string): number => {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (31 * hash + name.charCodeAt(i)) >>> 0;
+  return hash;
+};
+const MOST_SHARES = 1024;
 
 const nameOf = ({ para, run }: Spot): string => `¶${para + 1}${run === null ? "" : ` run ${run + 1}`}`;
 
@@ -873,16 +1080,19 @@ function asides(
   return { elements: [...deleted, ...boxed, ...described, ...tables], boxes: boxed.map((b) => b.place), parted };
 }
 
+/** How many of the changes and the comments of a part its stretches so far gave that share one anchor whatever stretch
+ * they are in: none, or that of a part that is one text. */
+type Given = { readonly changes: number; readonly comments: number };
+
 /** The envelope's items as they are found, each numbered among those of its kind that share its part and its anchor; in a
- * later stretch of a part, on from `before`, how many items the part gave before it, so that no two have one number. */
+ * later stretch of a part, on from how many `alike` its stretches before gave. */
 // canon:vkfdk1 — What the envelope adds
 // canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
 class Envelope {
   readonly items: EnvelopeRead[] = [];
   private readonly counts = new Map<string, number>();
-  private readonly before: number;
-  constructor(before = 0) {
-    this.before = before;
+  constructor(part = "", alike: Alike = new Map()) {
+    for (const [key, n] of alike) this.counts.set(`${part}\u0000${key}`, n);
   }
 
   changes(part: string, story: Story, anchor: (at: Spot) => Extent | null): void {
@@ -911,10 +1121,16 @@ class Envelope {
     }
   }
 
+  /** How many changes and comments of a part were given at this anchor, those before among them. */
+  givenAt(part: string, anchor: string): readonly [number, number] {
+    const at = (item: EnvelopeItem): number => this.counts.get(`${part}\u0000${alikeIn(item, anchor)}`) ?? 0;
+    return [at("tracked-change"), at("comment")];
+  }
+
   private place(item: EnvelopeItem, part: string, at: Extent | null, ref: string): EnvelopeExtent {
     const anchor = at?.kind === "doc-para" ? at : null;
-    const key = `${item}\u0000${part}\u0000${anchor?.para ?? ""}\u0000${anchor?.run ?? ""}`;
-    const n = this.counts.get(key) ?? this.before;
+    const key = `${part}\u0000${alikeIn(item, anchorKey(anchor))}`;
+    const n = this.counts.get(key) ?? 0;
     this.counts.set(key, n + 1);
     return { kind: "envelope", ref, item, part, at: anchor, name: null, n };
   }

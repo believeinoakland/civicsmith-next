@@ -296,11 +296,21 @@ function document(
   const units = pieces<Omit<TextPiece, "ok">, UnitsCursor>("units", reader.units.bind(reader));
   const beside = structureOf(reader.structure.bind(reader));
   const structurePiece = pieces<Omit<StructureTaken, "ok">, StructureCursor>("structure", beside.piece);
+  // A reading keeps what it is at for the piece after it, and one alone may take all the memory there is: so of two
+  // asked for at once, the second begins when the first has ended.
+  // canon:pwc60v — A Worker has a 128 MB memory ceiling
+  let turn: Promise<void> = Promise.resolve();
+  const inTurn = <T>(read: () => Promise<T | DocumentRefusal>): Promise<T | DocumentRefusal> => {
+    const mine = turn.then(() => answered(read));
+    // Its answer is not kept for the one after it.
+    turn = mine.then(() => {});
+    return mine;
+  };
   return {
     ok: true,
     head,
-    units: (cursor, budget) => answered(() => units(cursor, budget)),
-    structurePiece: (cursor, budget) => answered(() => structurePiece(cursor, budget)),
-    structure: () => answered(beside.whole),
+    units: (cursor, budget) => inTurn(() => units(cursor, budget)),
+    structurePiece: (cursor, budget) => inTurn(() => structurePiece(cursor, budget)),
+    structure: () => inTurn(beside.whole),
   };
 }

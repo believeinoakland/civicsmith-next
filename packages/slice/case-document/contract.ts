@@ -80,7 +80,8 @@ import { fixedWords as fixedWordsImpl, orderedWords as orderedWordsImpl } from "
 // ---- the format ----
 
 /** The format of the case document and of the case file that carries it, one version for both. Any change to a field,
- *  its meaning, a path or a fixed word is a new version, and an earlier one is read as it was signed. */
+ *  its meaning, a path or a fixed word is a new version, and an earlier one is read as it was signed. A version is open
+ *  until the first case is signed in it: until then no signed text rests on it, and a change is to that version. */
 // canon:ndm7nh — The case file's format is published and versioned, under an open specification
 // canon:pmnrez — An older case document is read in the form it was signed in
 export type CaseFormat = "civicsmith-case/1";
@@ -90,8 +91,8 @@ export type CaseFormat = "civicsmith-case/1";
 export const CASE_FORMAT: CaseFormat = CASE_FORMATImpl;
 
 /** The version of the publication checks. It names exactly one set, `DocumentCheck` and `RecordCheck` together: a check
- *  added, removed or changed is a new version. Once there is a second, the first stays runnable, chosen by the version
- *  a case names. */
+ *  added, removed or changed is a new version, but for one no case was yet judged against, which is open as a format is
+ *  until its first case. Once there is a second, the first stays runnable, chosen by the version a case names. */
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
 export type ChecksVersion = "civicsmith-checks/1";
 
@@ -822,9 +823,9 @@ type AnyCalculation = {
   readonly disclosed: string | null;
 };
 
-/** A calculation by a recipe: the recipe, its method note, `null` where none was written, what it was evaluated under, what is stated of the money facts it was given,
- *  `null` where it was given none, its results, and the key they are stated under. `recomputed` says whether the recipe
- *  gave these results again. */
+/** A calculation by a recipe: the recipe, its method note, `null` where none was written, what it was evaluated under,
+ *  what is stated of the money facts it was given, `null` where it was given none, its results, and the key they are
+ *  stated under. `recomputed` says whether the recipe gave these results again. */
 export type RecipeCalculation = AnyCalculation & {
   readonly recipe: Recipe;
   readonly methodNote: string | null;
@@ -876,9 +877,8 @@ export type WorkbookRecompute = { readonly at: Instant } & (
  *  file as a member supplied it, named by its digest and never carried; its bindings; the cells the case reads its
  *  results from, by sheet and cell, each with the value the file holds, as text; what recomputing it found; its method
  *  note, `null` where none was written; and every check a second member made of it, in their order, none where none was
- *  made, which is said too. Its
- *  inputs are what its cells are tied to and nothing else. `recomputed` says whether its input cells are their
- *  sources', and is `unbound` where any is tied to none. */
+ *  made, which is said too. Its inputs are what its cells are tied to and nothing else. `recomputed` says whether its
+ *  input cells are their sources', and is `unbound` where any is tied to none. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:9aeeeh — A second member's check is optional and disclosed, and the author cannot check their own workbook
@@ -1430,14 +1430,14 @@ export type DocumentCheck =
   // canon:nh6ewp — The published form of an obligation-against-act finding
   | "office_finding_unsupported"
   /** A calculation does not state what it works out, its question or what it counts being blank, or its population or
-   *  definition where it states one, or its method note or a part of it; or not what it needs to be made again: its inputs are not its recipe's, each once
-   *  and of its kind; a figure's digest is not that of the figure stated; the key of its results is not the one they
-   *  give, or its recipe is of another method; its steps are not its recipe's, in order; a year of its calendar, or a
-   *  space of its identifiers, is listed twice; it came to something by business days with no calendar, or by joining in
-   *  a space with no readings listed; or the digest of its readings is stated where an input is not carried, or not
-   *  where every one is. Or a workbook names no cell its results are read from; a binding of it names no input, or a
-   *  range of one that is a figure, or none of one that is a table; no binding names one of its inputs; or it has no
-   *  binding, and is not said to be unbound. */
+   *  definition where it states one, or its method note or a part of it; or not what it needs to be made again: its
+   *  inputs are not its recipe's, each once and of its kind; a figure's digest is not that of the figure stated; the
+   *  key of its results is not the one they give, or its recipe is of another method; its steps are not its recipe's,
+   *  in order; a year of its calendar, or a space of its identifiers, is listed twice; it came to something by business
+   *  days with no calendar, or by joining in a space with no readings listed; or the digest of its readings is stated
+   *  where an input is not carried, or not where every one is. Or a workbook names no cell its results are read from; a
+   *  binding of it names no input, or a range of one that is a figure, or none of one that is a table; no binding names
+   *  one of its inputs; or it has no binding, and is not said to be unbound. */
   // canon:fp4kz9 — What the case file holds
   // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
   | "calculation_incomplete"

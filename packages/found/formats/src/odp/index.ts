@@ -46,7 +46,7 @@ const deck: Kind<Deck> = {
     new Deck(part, gathered, placeOf, into, (slide) => {
       for (const element of slideText(part, slide)) window.take(element);
     }),
-  read(walked, masters, places, held) {
+  read(walked, masters, places, held, before) {
     walked.finish();
     const said: Element[] = [];
     const remarks: Element[] = [];
@@ -111,7 +111,7 @@ const deck: Kind<Deck> = {
       kept: { body: [], beside: [] },
       changes: 0,
       // Every piece names its slide.
-      unplaced: 0,
+      after: before,
       hides: ({ unseen }) => unseen === true,
       named(fragment) {
         const slide = walked.names.get(fragment);

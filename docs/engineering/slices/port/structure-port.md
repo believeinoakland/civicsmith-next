@@ -65,3 +65,34 @@ A calculation states its kind (`null` where none is recorded); its method note, 
 2. `9aeeeh`, technical: should a case say in words why a second member disagreed? *Recommend:* leave it to the publisher's `disclosed`. If Bob wants the check's note published, the format must gain it before the first case is.
 
 No question for Bob is raised.
+
+## Fixes
+
+22 December 2026, after the blind verification (`structure-verify.md`). Eleven findings: all fixed, none rejected. Where this section differs from what stands above, this one holds: decision 4 is withdrawn, one sheet of an `xls` is no longer refused for its links and notes, and a relationships part of very many links is read.
+
+| Id | Outcome | Why, and how |
+|---|---|---|
+| V1 | fixed | Real for every format, not for shared strings alone: an OpenDocument window could be swapped under a second reading. Pieces of one opened document are read in turn (`src/open.ts`); the `.doc` reader's own turn is gone |
+| V2 | fixed | A stretch that leaves room unused is followed by one up to 16 times longer, by how full it was (`stretchBy`) |
+| V3 | fixed | A deck's links and items are counted with their words and addresses, and a part is read beside what is kept only where there is room for all of it. The first try holds a stretch, and not all that may be held |
+| V4 | fixed | What is said of the whole body, and of the master pages, is said with one stretch |
+| V5 | fixed | `n` is the ordinal `found/passages` describes, whatever the cut, in `docx`, `doc` and OpenDocument. What is alike in earlier stretches is counted by reading again; what hangs nowhere is counted in the cursor. Also found: a `.doc`'s change in a note had the number of one in the paragraph it hangs at, in a small document too |
+| V6 | fixed | A budget counts the active list's addresses and a macro project's names, and also dates, initials and types |
+| V7 | fixed | A relationships part over 8 MB is read as it comes: its links again for each stretch, its other relationships kept. Links no text uses are given too. In a `pptx`, one part's links are held together, and stated as unread past the limit. Done in `found/formats`; `found/formats-container` is unchanged |
+| V8 | fixed | (a) An `ods`'s named ranges are read by stretches. (b) So are the links, notes and boxes of one `xls` sheet: `8gthb9` says however many. The other single things are question 1 |
+| V9 | fixed, provisional | The contract now says a version is open until the first case is signed in it. No case is signed, so nothing is misread. The coordinator records it, or the versions move |
+| V10 | fixed | `test/stretches.test.ts` (8 tests), and `many.test.ts` asks that every `n` is its ordinal and that pieces asked for at once are the same |
+| V11 | fixed | The comments named are wrapped again |
+
+**Found besides, and fixed.** Two undercounts ended a program of 128 MB with no refusal: an `odt` of 100,000 signed comments (each piece now counts for five), and a `docx` part of some 60 million characters of notes or comments (all of a part is held at once only up to half of `limit.office.decoded_chars`). *Tradeoff:* more documents are read by stretches, so more slowly.
+
+**Contract changes.** Comments alone, no type: `OpenedDocument` (pieces are read in turn), `openDocument` (what is still refused), `links-unread`; `CaseFormat` and `ChecksVersion`. No user of either contract has to change.
+
+**Tests.** `found/formats`, 516 pass, once, when the change was finished; one test was then extended and run by itself. `slice/case-document` changed in comments alone, so its tests were not run.
+
+**Still refused, for the coordinator.** One paragraph, note or slide, one part of a deck, a text's headers and footers together, and the charts, headers and tables of one `xls` sheet. An `xlsx` whose workbook part is over 8 MB, some 65,000 defined names, is refused whole too, as before this branch.
+
+**Questions**
+
+1. `63h1kb`, technical, as above: fold one sentence that says the single things still refused are a protective limit under `rvqh7x`, or have them built. *Recommend:* the sentence.
+2. `ndm7nh`, `zsn27p`, technical: record that version 1 of the case format and of the checks is open until the first case is signed. *Recommend:* yes. `zsn27p` says any changed check moves the version, so the entry should say so too.

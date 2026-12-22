@@ -7,11 +7,13 @@ import { fileURLToPath } from "node:url";
 import { deserialize, getHeapStatistics, serialize } from "node:v8";
 import * as C from "../../contract.ts";
 
-/** What came of reading every piece of a document's structure: how many items each list has, how many of the places that
- * tell an item of the envelope apart are two items', how many links to a place in it have none, and its end. */
+/** What came of reading every piece of a document's structure: how many items each list has, how many of the envelope's
+ * have a number that is not their ordinal among those of their kind with their part, their anchor and their name, how
+ * many links to a place in it have none, what it says was not read, and its end. */
 export type Beside = {
   readonly items: { readonly [L in keyof C.StructureLists]: number };
-  readonly alike: number;
+  readonly misnumbered: number;
+  readonly unread: readonly C.Unread[];
   readonly astray: number;
   readonly end: C.StructureEnd;
 };
@@ -108,6 +110,33 @@ class Names {
   }
 }
 
+/** Counts numbers that are not those from zero on of their name, each number once: a hash of 44 bits of the name and 20
+ * bits of the number, kept outside the heap the reading has. */
+class Numbers {
+  private all = new BigUint64Array(1024);
+  private count = 0;
+  add(name: string, n: number): void {
+    if (this.count === this.all.length) {
+      const more = new BigUint64Array(2 * this.count);
+      more.set(this.all);
+      this.all = more;
+    }
+    const hash = BigInt(`0x${createHash("sha1").update(name).digest("hex").slice(0, 11)}`);
+    this.all[this.count++] = (hash << 20n) | BigInt(n);
+  }
+  get astray(): number {
+    const sorted = this.all.subarray(0, this.count).sort();
+    let astray = 0;
+    let before = -1n;
+    for (const one of sorted) {
+      const first = before === -1n || one >> 20n !== before >> 20n;
+      if (one !== (first ? (one >> 20n) << 20n : before + 1n)) astray++;
+      before = one;
+    }
+    return astray;
+  }
+}
+
 async function readMany({ bytes, format }: Asked): Promise<Many | C.DocumentRefusal> {
   const doc = await C.openDocument(bytes, format);
   if (!doc.ok) return doc;
@@ -133,15 +162,18 @@ async function readMany({ bytes, format }: Asked): Promise<Many | C.DocumentRefu
 
 async function readBeside(doc: C.OpenedDocument): Promise<Beside | C.DocumentRefusal> {
   const items = { tables: 0, named: 0, images: 0, links: 0, envelope: 0, active: 0, unread: 0 };
-  const places = new Names();
+  const numbers = new Numbers();
+  const unread: C.Unread[] = [];
   let astray = 0;
   for (let cursor: C.StructureCursor | null = null; ; ) {
     const piece: C.StructurePiece | C.DocumentRefusal = await doc.structurePiece(cursor);
     if (!piece.ok) return piece;
     for (const name of Object.keys(items) as (keyof typeof items)[]) items[name] += piece.lists[name].length;
-    for (const { place } of piece.lists.envelope) if (place !== null) places.add(JSON.stringify(place));
+    for (const { place } of piece.lists.envelope)
+      if (place !== null) numbers.add(JSON.stringify([place.item, place.part, place.at, place.name]), place.n);
+    unread.push(...piece.lists.unread);
     for (const link of piece.lists.links) if (link.partition === "undetermined") astray++;
-    if (piece.end !== null) return { items, alike: places.alike, astray, end: piece.end };
+    if (piece.end !== null) return { items, misnumbered: numbers.astray, unread, astray, end: piece.end };
     if (piece.next === null) throw new Error("a last piece with no end");
     cursor = piece.next;
   }

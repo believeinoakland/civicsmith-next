@@ -53,6 +53,9 @@ export class Taken extends Gathered {
     this.markup -= own;
     super.text(chars - own);
   }
+  override get filled(): number {
+    return Math.max(super.filled, (this.room * this.share) / DECODED.standard);
+  }
   /** Counts bytes held until the walk's answer is let go. */
   hold(bytes: number): void {
     this.room += bytes;

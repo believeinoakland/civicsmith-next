@@ -358,8 +358,8 @@ export class TextBody extends Walk {
     if (within !== null) piece.passing = within.passing;
     else piece.passing = settled ? !this.asks(piece.para) : (piece.para ?? 0) >= this.reach.to;
     if (piece.passing) return;
-    // It has the memory of a paragraph more than another thing kept.
-    this.gathered.spend(3, 0);
+    // With what is made of it, its place, its words and who signed it, it has the memory of five paragraphs.
+    this.gathered.spend(5, 0);
     if (later) this.later.add(piece);
     this.pieces.push(piece);
     if (!settled) this.unsettled.set(piece, { links: this.links.length, missed: this.missed.length });

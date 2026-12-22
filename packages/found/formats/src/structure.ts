@@ -37,14 +37,20 @@ const none = (): Lists => ({ tables: [], named: [], images: [], links: [], envel
 const listsOf = (read: StructureStretch | DocumentStructure): Partial<StructureLists> =>
   "lists" in read ? read.lists : read;
 
-/** The texts, names and addresses an item is made of, its places aside: what of it may be long. */
+// What of an item may be long: its texts, names and addresses. What the last two hold is of the active list: an address
+// a file is fetched from, and the names in a macro project.
+const LONG = ["text", "url", "name", "target", "type", "author", "date", "initials"] as const;
+const LONG_LISTS = ["modules", "autoRun", "suspicious", "events"] as const;
+const WITHIN = ["link", "macros"] as const;
+
+/** The texts, names and addresses an item is made of, its places aside. */
 function wordsOf(item: object): string {
-  let words = "";
-  for (const key of ["text", "url", "name", "target", "author"]) {
-    const value = (item as Record<string, unknown>)[key];
-    if (typeof value === "string") words += value;
-  }
-  return words;
+  const of = item as Readonly<Record<string, unknown>>;
+  const words: string[] = [];
+  for (const key of LONG) if (typeof of[key] === "string") words.push(of[key]);
+  for (const key of LONG_LISTS) if (Array.isArray(of[key])) for (const name of of[key]) words.push(name);
+  for (const key of WITHIN) if (typeof of[key] === "object" && of[key] !== null) words.push(wordsOf(of[key]));
+  return words.join("");
 }
 
 const endOf = (read: DocumentStructure, lacked: ReadonlySet<ListName>): StructureEnd => ({

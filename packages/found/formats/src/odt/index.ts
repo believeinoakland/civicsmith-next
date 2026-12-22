@@ -13,7 +13,9 @@ const at = (para: number | null): DocParaExtent | null => (para === null ? null 
 
 /** What a piece is named by in its part: the paragraph it hangs at, and `document` for none. The name is part of the
  * addresses of what is cited in it, so its spelling does not change. */
-const nameOf = (piece: Piece): string => at(piece.para)?.ref ?? "document";
+const nameOf = (piece: Piece): string => at(piece.para)?.ref ?? UNPLACED[0];
+/** The names of a piece that hangs at no paragraph: one of words, and one that says what a picture shows. */
+const UNPLACED = ["document", "document (picture)"] as const;
 
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
@@ -42,8 +44,7 @@ const text: Kind<TextBody> = {
     }
     const own = body.pieces.filter((p) => !others.has(p));
     const later = own.filter((p) => body.later.has(p));
-    if (before.unplaced > 0)
-      for (const name of ["document", "document (picture)"]) places.begins(body.part, name, before.unplaced);
+    for (const [k, name] of UNPLACED.entries()) places.begins(body.part, name, before.named[k] ?? 0);
     // Of two pieces alike the first named keeps its name, so those that content was first cited by are named first, in
     // the order they stand, and the others after them.
     const first = own.filter((p) => !body.later.has(p) && !body.pictureTexts.has(p));
@@ -85,7 +86,7 @@ const text: Kind<TextBody> = {
           return given;
         });
 
-    const envelope = new Envelope(body.part, before.items);
+    const envelope = new Envelope(body.part, before);
     envelope.reviews(
       body.changes,
       changes,
@@ -115,7 +116,10 @@ const text: Kind<TextBody> = {
       tables: body.tablesRead,
       envelope: envelope.items,
       changes: changes.length,
-      unplaced: [...own, ...deletions, ...remarks].filter((p) => p.para === null).length,
+      after: {
+        ...envelope.unanchored,
+        named: [places.count(body.part, UNPLACED[0]), places.count(body.part, UNPLACED[1])],
+      },
       hides: ({ cover }) => cover !== null && covered(cover),
       named(fragment) {
         const bookmark = body.bookmarks.get(fragment);

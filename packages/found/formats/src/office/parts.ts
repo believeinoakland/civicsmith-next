@@ -15,11 +15,13 @@ import {
 } from "@civicsmith/found-formats-container";
 import { type BoundKey, readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentRefusal, OverLimit, PartCode, PartDetail, PartRefused, Unread } from "../../contract.ts";
+import { owned } from "../docx/kept.ts";
 import type { OfficeFile } from "../reader.ts";
 import { sourceUnreadable } from "../source.ts";
 import { refused, unread, unreadOf } from "../units.ts";
 import { marksIn, SpelledMarks } from "../windows.ts";
 import { type PartReader, Scanner } from "./scan.ts";
+import { stretchFrom } from "./stretch.ts";
 
 type Bound = { readonly standard: number; readonly key: BoundKey };
 
@@ -55,6 +57,10 @@ export const hasPart = (file: OfficeFile, name: string): boolean => file.contain
 /** The bytes a member takes in the file, by which progress is told. */
 export const bytesInFile = (file: OfficeFile, name: string): number =>
   file.container.byName.get(normalizePartName(name))?.compressedSize ?? 0;
+
+/** The bytes a member says it is once unpacked, which its characters are never more than. */
+export const bytesUnpacked = (file: OfficeFile, name: string): number =>
+  file.container.byName.get(normalizePartName(name))?.uncompressedSize ?? 0;
 
 /** The members of the package, in directory order, each name once and in its normal form; a directory is none. */
 export function partNames(file: OfficeFile): readonly PartName[] {
@@ -110,12 +116,23 @@ export class Gathered {
   private objects = 0;
   private chars = 0;
   protected readonly share: number;
-  /** One that holds a `share`th of what may be held at once, for what is read a stretch at a time beside more. */
-  constructor(share = 1) {
+  private readonly textShare: number;
+  /** One that holds a `share`th of what may be held at once, for what is read a stretch at a time beside more; and of
+   * its characters a `textShare`th. */
+  constructor(share = 1, textShare = share) {
     this.share = share;
+    this.textShare = textShare;
   }
-  private limitOf(bound: Bound): Bound {
-    return this.share === 1 ? bound : { key: bound.key, standard: Math.floor(bound.standard / this.share) };
+  private limitOf(bound: Bound, share = this.share): Bound {
+    return share === 1 ? bound : { key: bound.key, standard: Math.floor(bound.standard / share) };
+  }
+  /** How much of what may be held is: 1 is all of it, and more is over. */
+  get filled(): number {
+    const { retained_objects, decoded_chars } = readBounds.office;
+    return Math.max(
+      this.objects / this.limitOf(retained_objects).standard,
+      this.chars / this.limitOf(decoded_chars, this.textShare).standard,
+    );
   }
   /** Counts a thing kept with places and names of its own, which takes the memory of two paragraphs or more. */
   object(): void {
@@ -133,7 +150,7 @@ export class Gathered {
   }
   /** Counts characters kept. */
   text(chars: number): void {
-    const bound = this.limitOf(readBounds.office.decoded_chars);
+    const bound = this.limitOf(readBounds.office.decoded_chars, this.textShare);
     this.chars += chars;
     while (this.chars > bound.standard && this.spare?.() === true);
     if (this.chars > bound.standard) this.refusal ??= over(bound, this.chars);
@@ -305,9 +322,12 @@ export async function scanSidePart(
 // ---- relationships ----
 
 /** A package's relationships: those of each part, by the part they are of (the empty name for the package itself), and
- * the relationships parts that could not be read. */
+ * the relationships parts that could not be read. A program writes one for each link to a web address, so one part may
+ * have more than are held at once: its links are then not among them, and `many` names the part that states them, to be
+ * read again for those asked for (`linksOf`, `linksFrom`). */
 export type Relationships = {
   readonly of: ReadonlyMap<string, readonly Relationship[]>;
+  readonly many: ReadonlyMap<string, string>;
   readonly unread: readonly { readonly part: string; readonly code: PartDetail }[];
 };
 
@@ -330,13 +350,108 @@ export function resolveTarget(from: string, target: string): PartName {
 }
 
 /** Reads every relationships part of a package. */
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 export async function readRelationships(file: OfficeFile): Promise<Relationships | DocumentRefusal> {
   const walk = await walkRels(file.source, file.container);
   if (walk.undetermined.some((u) => u.code === "source-unreadable")) return refused("source-unreadable");
-  return {
-    of: new Map(walk.byPart.map((p) => [sourceOfRels(p.part), p.relationships])),
-    unread: walk.undetermined.map((u) => ({ part: u.part, code: u.code })),
+  const of = new Map<string, readonly Relationship[]>(walk.byPart.map((p) => [sourceOfRels(p.part), p.relationships]));
+  const many = new Map<string, string>();
+  const unread: { part: string; code: PartDetail }[] = [];
+  for (const { part, code } of walk.undetermined) {
+    // One larger than is read at once is read as it comes, and what of it is no link is kept.
+    const gathered = new Gathered(RELATED_SHARE);
+    const own: Relationship[] = [];
+    const scan =
+      code === "over-limit"
+        ? await eachRelationship(file, part, gathered, (r) => {
+            if (!isLink(r)) own.push(keptOf(r, gathered));
+          })
+        : null;
+    if (scan !== null && !scan.ok && scan.code === "source-unreadable") return scan;
+    if (scan?.ok !== true) {
+      unread.push({ part, code: scan?.code === "part-malformed" ? "rels-unparseable" : code });
+      continue;
+    }
+    of.set(sourceOfRels(part), own);
+    many.set(sourceOfRels(part), part);
+    if (scan.unread.length > 0) unread.push({ part, code: "rels-unparseable" });
+  }
+  return { of, many, unread };
+}
+
+// What is kept of such a part is held for as long as the document is open, beside all that is read of it.
+const RELATED_SHARE = 8;
+
+/** Whether a relationship is a link's and names no part of the package. */
+const isLink = ({ type, target, external }: Relationship): boolean =>
+  /\/hyperlink$/.test(type ?? "") && (external || target.startsWith("#"));
+
+/** A relationship to keep, counted: each of its texts by itself, and not as a cut of the piece of its part it is in. */
+const keptOf = (r: Relationship, gathered: Gathered): Relationship => {
+  const { id, type, target } = r;
+  gathered.object();
+  gathered.text((id?.length ?? 0) + target.length);
+  return { ...r, id: id === null ? null : owned(id), type, target: owned(target) };
+};
+
+/** Gives `take` each relationship a part states, as `walkRels` reads one, in order. */
+async function eachRelationship(
+  file: OfficeFile,
+  part: string,
+  gathered: Gathered,
+  take: (r: Relationship) => void,
+): Promise<PartScan> {
+  let root: string | null = null;
+  // Most have the type of the one before, which is then one text for them all.
+  let type: string | null = null;
+  const reader: PartReader = {
+    open(name, attrs) {
+      root ??= owned(name);
+      const target = name === "Relationship" ? attrs.get("Target") : null;
+      if (target === null) return;
+      const targetMode = attrs.get("TargetMode");
+      const said = attrs.get("Type");
+      if (said !== type) type = said === null ? null : owned(said);
+      const external = targetMode === "External";
+      take({ id: attrs.get("Id"), type, target, targetMode: external ? "External" : targetMode, external });
+    },
+    close() {},
+    text() {},
   };
+  const scan = await scanPart(file, part, reader, gathered);
+  return scan.ok && root !== "Relationships" ? partRefused("part-malformed", part, null) : scan;
+}
+
+/** The links that a part of very many states (`Relationships.many`), those of these ids or all, counted in `gathered`.
+ * */
+export async function linksOf(
+  file: OfficeFile,
+  statedIn: string,
+  gathered: Gathered,
+  ids: ReadonlySet<string> | null = null,
+): Promise<{ readonly ok: true; readonly links: readonly Relationship[] } | DocumentRefusal> {
+  const links: Relationship[] = [];
+  if (ids?.size === 0) return { ok: true, links };
+  const scan = await eachRelationship(file, statedIn, gathered, (r) => {
+    if (!isLink(r) || (ids !== null && (r.id === null || !ids.has(r.id)))) return;
+    links.push(keptOf(r, gathered));
+  });
+  return scan.ok ? { ok: true, links } : scan;
+}
+
+/** The same of those from the `from`th on, as many as are held at once, and where the rest begin. */
+export function linksFrom(file: OfficeFile, statedIn: string, from: number) {
+  return stretchFrom<readonly Relationship[]>(from, async (to, gathered) => {
+    const links: Relationship[] = [];
+    let count = 0;
+    const scan = await eachRelationship(file, statedIn, gathered, (r) => {
+      if (!isLink(r)) return;
+      const n = count++;
+      if (n < from || n >= to) return;
+      links.push(keptOf(r, gathered));
+    });
+    return { read: scan.ok ? links : scan, reached: Math.max(0, count - 1), total: scan.ok ? count : 0 };
+  });
 }
 
 /** The relationships parts that could not be read, as links that may be missing. */

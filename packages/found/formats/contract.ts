@@ -696,7 +696,8 @@ export type UnreadCode =
   | "picture-unread"
   /** The deck's order could not be read, so its slides carry no numbers and each one's text is placed by its part. */
   | "slide-order-unread"
-  /** Links may be missing: a relationships part or a manifest could not be read. */
+  /** Links may be missing: a relationships part or a manifest could not be read, or one part of a deck makes more than
+   * are held at once. */
   | "links-unread"
   /** The file's own properties could not be read, or, with `detail` `encoding-undetermined`, those among them written in
    * a code page this package does not read. */
@@ -822,7 +823,8 @@ export type DocumentHead = {
 
 /** A document opened for reading. It keeps what its opening read (a container's directory, a body already inflated) for
  * the pieces after it, so a caller keeps it between pieces where it can, and opens it again where it cannot: the pieces
- * are the same. No method throws or rejects. */
+ * are the same. Of pieces asked for at once, each is read when the one asked before it is done. No method throws or
+ * rejects. */
 export interface OpenedDocument {
   readonly ok: true;
   readonly head: DocumentHead;
@@ -845,12 +847,12 @@ export interface OpenedDocument {
  * the members a piece needs, each held to the office limits before it is inflated, a large body in pieces; a workbook's
  * sheets to the archive limits then, to `limit.office.decoded_chars` in the text they give beyond the characters their
  * own markup and its shared strings hold, and to `limit.office.piece_chars` in one row. The body of a word-processing
- * document, the slides of an `odp` and a workbook's strings are of any length, and so is the number of what stands beside
- * them (notes, comments, boxes, changes, links, tables): what is more than is held at once is read again for each part of
- * it. What `limit.office.retained_objects` and `limit.office.decoded_chars` refuse is what one thing alone would hold: one
- * paragraph with all that stands in it, one note, one slide, one part of a deck beside its slides, what stands beside the
- * rows of one sheet of an `xls`, or a text's headers and footers together. The parts' markup is held to
- * `limit.office.streamed_text_bytes`.
+ * document, the slides of an `odp` and a workbook's strings are of any length, and so is the number of what stands
+ * beside them (notes, comments, boxes, changes, links, tables, named ranges): what is more than is held at once is read
+ * again for each part of it. What `limit.office.retained_objects` and `limit.office.decoded_chars` refuse is what one
+ * thing alone would hold: one paragraph with all that stands in it, one note, one slide, one part of a deck beside its
+ * slides, the charts, headers and tables of one sheet of an `xls`, or a text's headers and footers together. The parts'
+ * markup is held to `limit.office.streamed_text_bytes`.
  *
  * Per format:
  * - `docx`, `doc`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes,

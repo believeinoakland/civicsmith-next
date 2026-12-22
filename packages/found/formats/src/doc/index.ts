@@ -9,7 +9,6 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
   ActivePart,
   DocumentLink,
-  DocumentRefusal,
   DocumentStructure,
   EnvelopeRead,
   MacroUnread,
@@ -91,14 +90,6 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
   if (fib.glossary || hasOldMacros(fib) || macros.to > macros.from)
     streams.state(unread("part-not-opened", { part: MAIN_STREAM }));
   const doc = new Doc(file, streams, fib, text, styles, sides);
-  // The tables are read as they are needed and what is wrong with them is gathered as they are, so two readings asked
-  // for at once are done one after the other.
-  let turn: Promise<unknown> = Promise.resolve();
-  const inTurn = <T>(read: () => Promise<T>): Promise<T | DocumentRefusal> => {
-    const mine = turn.then(() => answered(read));
-    turn = mine.catch(() => undefined);
-    return mine;
-  };
   const whole = [...(summary.unread === null ? [] : [summary.unread]), ...streams.unread];
   return {
     ok: true,
@@ -107,10 +98,10 @@ async function open(file: CompoundFile): Promise<OfficeOpened> {
     encoding: fib.encoding,
     sections: doc.sections().map(({ bytes, read }) => ({
       bytes,
-      read: (from, stretch) => inTurn(() => read(from, stretch)),
+      read: (from, stretch) => answered(() => read(from, stretch)),
     })),
     unread: whole,
-    structure: (stretch) => inTurn(() => doc.structure(stretch, summary.properties, whole)),
+    structure: (stretch) => answered(() => doc.structure(stretch, summary.properties, whole)),
   };
 }
 
@@ -532,8 +523,7 @@ class Doc {
   // ---- what the document holds beside its text ----
 
   /** The whole of it at once where it can be held; else the body by stretches of its paragraphs, what stands beside it by
-   * its pieces, and then what is told of the whole. `stretch` is null, or which of the three, where in it, and how many
-   * items of the envelope the stretches before it gave of the same. */
+   * its pieces, and then what is told of the whole. `stretch` is null, or which of the three and where in it. */
   async structure(
     stretch: CursorState,
     properties: DocumentStructure["properties"],
@@ -541,21 +531,20 @@ class Doc {
   ): Promise<StructureStretch | DocumentStructure> {
     if (stretch === null) {
       const { many } = await this.bodyKnown();
-      const all = many ? null : await this.holds("body", 0, 0, new Gathered());
-      if (all === null || all.next !== null) return this.stretchAt("body", 0, 0);
-      const rest = await this.holds("sides", 0, 0, all.gathered, true);
-      return rest.next !== null ? this.stretchAt("body", 0, 0) : this.ends(properties, whole, [all, rest]);
+      const all = many ? null : await this.holds("body", 0, new Gathered());
+      if (all === null || all.next !== null) return this.stretchAt("body", 0);
+      const rest = await this.holds("sides", 0, all.gathered, true);
+      return rest.next !== null ? this.stretchAt("body", 0) : this.ends(properties, whole, [all, rest]);
     }
-    const [at, from, items] = Array.isArray(stretch) ? (stretch as readonly CursorState[]) : [];
-    if (!isCount(from) || !isCount(items)) return stop(refused("cursor-differs"));
-    if (at === "body" || at === "sides") return this.stretchAt(at, from, items);
+    const [at, from] = Array.isArray(stretch) ? (stretch as readonly CursorState[]) : [];
+    if (!isCount(from)) return stop(refused("cursor-differs"));
+    if (at === "body" || at === "sides") return this.stretchAt(at, from);
     return at === "end" ? this.ends(properties, whole, []) : stop(refused("cursor-differs"));
   }
 
-  private async stretchAt(at: "body" | "sides", from: number, items: number): Promise<StructureStretch> {
-    const { lists, next } = await this.holds(at, from, items, new Gathered(SHARE));
-    const after = at === "body" ? "sides" : "end";
-    return { ok: true, lists, next: next === null ? [after, 0, 0] : [at, next, items + lists.envelope.length] };
+  private async stretchAt(at: "body" | "sides", from: number): Promise<StructureStretch> {
+    const { lists, next } = await this.holds(at, from, new Gathered(SHARE));
+    return { ok: true, lists, next: next === null ? [at === "body" ? "sides" : "end", 0] : [at, next] };
   }
 
   /** What the body, or what stands beside it, holds from here on, as the structure's lists, and where the rest begins. A
@@ -564,12 +553,11 @@ class Doc {
   private async holds(
     at: "body" | "sides",
     from: number,
-    items: number,
     gathered: Gathered,
     beside = false,
   ): Promise<{ readonly lists: Holds; readonly next: number | null; readonly gathered: Gathered }> {
     const { story: body } = await this.bodyKnown();
-    const envelope = new Envelope(textsOf(await this.streams.table(this.fib, "authors"), this.fib, 2), items);
+    const envelope = new Envelope(textsOf(await this.streams.table(this.fib, "authors"), this.fib, 2));
     const stated = this.streams.unread.length;
     const linked = await this.linking(body);
     const notes: Unread[] = [];
@@ -589,7 +577,10 @@ class Doc {
       return { lists: { tables, links, active, envelope: envelope.items, unread: notes }, next, gathered };
     }
     const comments: (() => void)[] = [];
+    const changed: (() => void)[] = [];
     const sides = this.allSides();
+    // The anchors of the changes in these pieces, and of the comments.
+    const anchors = { changes: new Set<number | null>(), comments: new Set<number | null>() };
     let next: number | null = null;
     for (const [k, side] of sides.entries()) {
       if (k < from) continue;
@@ -598,18 +589,53 @@ class Doc {
         next = k;
         break;
       }
-      envelope.changes(
-        read.story.changes,
-        () => read.anchor,
-        () => side.name,
+      const { changes } = read.story;
+      if (changes.length > 0) anchors.changes.add(anchoredAt(read.anchor));
+      changed.push(() =>
+        envelope.changes(
+          changes,
+          () => read.anchor,
+          () => side.name,
+        ),
       );
       took(read.story, () => read.place);
       addTo(notes, read.unread);
-      if (side.kind === "comment") comments.push(() => envelope.comment(side, read.text, read.anchor));
+      if (side.kind !== "comment") continue;
+      anchors.comments.add(anchoredAt(read.anchor));
+      comments.push(() => envelope.comment(side, read.text, read.anchor));
     }
-    for (const add of comments) add();
+    await this.countAlike(envelope, sides.slice(0, from), body, anchors);
+    for (const add of [...changed, ...comments]) add();
     addTo(notes, this.settled(stated));
     return { lists: { tables: [], links, active, envelope: envelope.items, unread: notes }, next, gathered };
+  }
+
+  /** Counts in the envelope what was given before the pieces that stand beside the body from one on: the changes in the
+   * body and in the pieces before, and the comments among those, at these anchors. */
+  private async countAlike(
+    envelope: Envelope,
+    before: readonly Side[],
+    body: Story,
+    anchors: { readonly changes: ReadonlySet<number | null>; readonly comments: ReadonlySet<number | null> },
+  ): Promise<void> {
+    const stated = this.streams.unread.length;
+    for (let next: number | null = anchors.changes.size > 0 ? 0 : null; next !== null; ) {
+      const stretch: { readonly story: Story; readonly next: number | null } = await this.bodyFrom(next);
+      for (const { at } of stretch.story.changes) {
+        const para = paragraphAt(body.ends, at);
+        if (anchors.changes.has(para)) envelope.passes("tracked-change", para);
+      }
+      next = stretch.next;
+    }
+    for (const side of before) {
+      const para = anchoredAt(this.bodyPlace(body, side.anchor));
+      if (side.kind === "comment" && anchors.comments.has(para)) envelope.passes("comment", para);
+      if (!anchors.changes.has(para)) continue;
+      const { changes } = (await this.side(side, body)).story;
+      for (let n = 0; n < changes.length; n++) envelope.passes("tracked-change", para);
+    }
+    // What of them was not read was stated with them.
+    this.settled(stated);
   }
 
   /** Every piece beside the body, by its kind. */
@@ -912,8 +938,11 @@ const brokeOff = (read: readonly Unread[]): boolean =>
 const paragraphsOf = ({ ends }: Story, read: readonly Unread[]): number | null =>
   brokeOff(read) || ends.length === 0 ? null : ends.length;
 
-/** The envelope's items as they are found, each numbered among those of its kind that share its anchor; in a later stretch
- * of them, on from `before`, how many were given before it, so that no two have one number. */
+/** The paragraph an item of the envelope is anchored at, null for none. */
+const anchoredAt = (at: Extent | null): number | null => (at?.kind === "doc-para" ? at.para : null);
+
+/** The envelope's items as they are found, each numbered among those of its kind that share its anchor, those that
+ * another stretch gave before it (`passes`) among them. */
 // canon:vkfdk1 — What the envelope adds
 // canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
 class Envelope {
@@ -921,11 +950,16 @@ class Envelope {
   private readonly authors: readonly string[];
   private readonly counts = new Map<string, number>();
 
-  private readonly before: number;
-
-  constructor(authors: readonly string[], before: number) {
+  constructor(authors: readonly string[]) {
     this.authors = authors;
-    this.before = before;
+  }
+
+  /** Counts an item anchored at a paragraph, and gives its number among those alike. */
+  passes(item: EnvelopeItem, para: number | null): number {
+    const key = `${item} ${para ?? ""}`;
+    const n = this.counts.get(key) ?? 0;
+    this.counts.set(key, n + 1);
+    return n;
   }
 
   changes(changes: readonly Change[], anchor: (at: number) => Extent | null, name: (at: number) => string): void {
@@ -951,9 +985,7 @@ class Envelope {
 
   private place(item: EnvelopeItem, at: Extent | null, ref: string): EnvelopeExtent {
     const anchor = at?.kind === "doc-para" ? at : null;
-    const key = `${item} ${anchor?.para ?? ""}`;
-    const n = this.counts.get(key) ?? this.before;
-    this.counts.set(key, n + 1);
+    const n = this.passes(item, anchoredAt(anchor));
     return { kind: "envelope", ref, item, part: MAIN_STREAM, at: anchor, name: null, n };
   }
 }

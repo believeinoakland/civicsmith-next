@@ -221,6 +221,11 @@ export class PartPlaces {
     this.taken.add(key);
     this.next.set(key, count + 1);
   }
+  /** How many pieces of a name were given. */
+  given(part: string, name: string): number {
+    const key = `${part}\u0000${name.trim()}`;
+    return this.taken.has(key) ? (this.next.get(key) ?? 2) - 1 : 0;
+  }
   /** The place of a part's piece; a piece with no name of its own is named by its part. */
   place(part: string, element: string | null): DocPartExtent {
     const name = element === null || element.trim() === "" ? part : element;
