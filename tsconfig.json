@@ -198,6 +198,9 @@
     },
     {
       "path": "packages/slice/public-read/test"
+    },
+    {
+      "path": "packages/slice/content/test"
     }
   ]
 }
