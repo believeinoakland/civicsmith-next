@@ -1,14 +1,15 @@
 // The contract of `slice/ai-accounts`: which AI account pays for a piece of AI work, which AIs it may use, what is kept
 // away from AI, what a member is told first, and what the work cost; and the list of AIs those answers rest on. It calls
 // no AI: `slice/assistant`, through whose one seam every AI call passes, asks here before each step and reports after
-// each call. No key and no provider's token ever comes here: a key goes from the browser to the gateway's store, a
-// subscription's sign-in stays with its provider's own program or the keyholder, and an organization's federated account
+// each call. No key and no provider's token ever comes here: a key goes from the browser, by the keyholder's own
+// address, to the gateway's store, or for a test stays with the keyholder while the test runs; a subscription's sign-in stays with its provider's own program or the keyholder, and an organization's federated account
 // has none. What reaches outside is given at the start by the composition root. No provider is named here or in the code
 // behind it: whatever is true of one provider, its plans, prices, terms and way of signing in, is data in the signed
 // list, each fact with the page it was read on and the day.
 
 import type {
   ConnectionName,
+  GatewayProvider,
   GiveForm,
   Keyholder,
   KeyholderLimit,
@@ -57,6 +58,7 @@ import {
   AI_TEST_ID as AI_TEST_IDImpl,
   OPS,
 } from "./src/declare.ts";
+import { gatewayKeys as gatewayKeysImpl } from "./src/gateway-keys.ts";
 import { readAiList as readAiListImpl } from "./src/list.ts";
 import { openingStatement as openingStatementImpl } from "./src/openings.ts";
 import { AI_ACCOUNTS_READINGS as AI_ACCOUNTS_READINGSImpl } from "./src/readings.ts";
@@ -221,8 +223,9 @@ export type PriceLine = {
 /** A plan as the list holds it: its provider and names; whether it is paid by use, by subscription, or is the built-in
  *  AI; the ways it can be connected; what it is signed in to by, `null` where no way is a sign-in; the guide of steps,
  *  each with the page to open; how the money is known (the provider reports each call's cost, the list's prices give
- *  it, or neither, as with a flat subscription); the warning to accept first, where the provider may read and train on
- *  what is sent, with its version; and the terms. */
+ *  it, or neither, as with a flat subscription); how much of a day's use the provider charges nothing for, at the
+ *  list's prices and from midnight UTC, stated for the built-in AI and `null` for every other plan; the warning to
+ *  accept first, where the provider may read and train on what is sent, with its version; and the terms. */
 // canon:251ejq — One adapter per provider, with plans, prices and models held as data
 // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
@@ -236,6 +239,7 @@ export type ListedPlan = {
   readonly signIn: PlanSignIn | null;
   readonly guide: readonly { readonly words: ListedWords; readonly page: string | null }[];
   readonly money: "reported" | "priced" | "none";
+  readonly freeEachDay: Fact<Money> | null;
   readonly trainsOnContent: { readonly version: string; readonly warning: ListedWords } | null;
   readonly terms: readonly PlanTerm[];
   readonly standing: ListedStanding;
@@ -369,7 +373,7 @@ export type AiList = {
 
 /** The text is not a list: a field is missing; a fact has no page or day; a listed version is a moving name, by its
  *  provider's word or, where that is not known, by its own (`latest` and the like); a plan's sign-in is not the one its
- *  ways need; or an AI names a plan or provider the list lacks. The detail names the first place found. */
+ *  ways need; a built-in plan does not state its free amount or a way to know its money, or another plan states one; or an AI names a plan or provider the list lacks. The detail names the first place found. */
 export type ListMalformed = "list_malformed";
 /** The list is written in a format this copy does not read; it needs a newer release. */
 export type ListFormatUnknown = "list_format_unknown";
@@ -412,6 +416,18 @@ export type KeyStore = {
   readonly held: (place: KeyPlace) => Promise<boolean | null>;
   readonly remove: (place: KeyPlace) => Promise<Outcome<true, KeyStoreUnavailable>>;
 };
+
+/** Takes the keyholder's client, and what names a plan's provider as the gateway does, `null` for one the gateway is not
+ *  set up for; and returns the key store by it: the form sends a key from the browser to the keyholder's own address,
+ *  which puts it in Cloudflare's store and keeps nothing of it. A keyholder that is not there, was given no leave to the
+ *  store or does not answer is a store that is unavailable. The browser is sent on from the form with `KeyReturned`,
+ *  which proves nothing: `confirmKeyEntered` asks the store. */
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export const gatewayKeys: (
+  keyholder: Pick<Keyholder, "beginKey" | "keyHeld" | "dropKey">,
+  named: (plan: ListedPlan) => GatewayProvider | null,
+) => KeyStore = gatewayKeysImpl;
 
 /** The provider, or the program that reaches it, did not answer. Asked again, it may. */
 export type ProviderUnavailable = "provider_unavailable";
@@ -473,8 +489,9 @@ export type TesterUnavailable = "tester_unavailable";
 
 /** The locked container that tests a team's own AI (`fleet/ai-tester`): `start` runs a test that stops before its
  *  spending passes the ceiling, and, for an AI that asks for a key, answers the form by which the browser gives the key
- *  straight to the container, which holds it for that run alone and waits for it before it asks the AI anything; `read`
- *  answers how far it is, or what it found; `stop` ends it. */
+ *  straight to the keyholder, which adds it to the test's calls, sends them to the address stated and nowhere else, and
+ *  destroys it when the test ends; the container never holds it, and waits for it before it asks the AI anything; `read`
+ *  answers how far it is, or what it found; `stop` ends it, and its key with it. */
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 export type AiTester = {
@@ -678,7 +695,7 @@ export type AccountCode = ArgumentsMalformed | NotASession | AccountAbsent | Not
 export type Connection = "held" | "awaited" | "refused" | "not_needed";
 
 /** Which uses an account pays for: every part but exploring; standing questions; and suggestions, to members who have
- *  switched them on (`switchSuggestions`). A use switched off is refused on that account. A new account pays for every
+ *  switched them on (`switchSuggestions`). A use switched off is refused, and never moves on to another account. A new account pays for every
  *  part and for suggestions, and for no standing question. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
@@ -749,7 +766,19 @@ export type OpeningGiven = Opening & {
   readonly objected: boolean;
 };
 
-/** An account as its owners see it. `place` is where the gateway holds its key; `keyDue` is the place a key is still to
+/** What an account's provider charges nothing for each day (`ListedPlan.freeEachDay`) and how much of it is used, by every
+ *  account of the copy on the same plan together, since one hosting account is charged for them all; when the day ends;
+ *  who agreed to pay past it, `null` while nobody has; and whether the account may go past it now, which it may while
+ *  that agreement stands and a limit in money that stops everyone's use of all of it does too. */
+// canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+export type FreeAmount = LimitUsed & {
+  readonly most: Money;
+  readonly ends: Instant;
+  readonly agreed: { readonly by: Actor; readonly at: Instant } | null;
+  readonly goesPast: boolean;
+};
+
+/** An account as its owners see it. `free` is `null` where its plan has no free amount. `place` is where the gateway holds its key; `keyDue` is the place a key is still to
  *  be entered, by the form or in the gateway's own dashboard, which while an account is connected again is not the
  *  place it serves from. `federated` is the name of the account the deployment calls it by. `opening` is what its AI
  *  was told since it was last connected, `null` until a call was made. `connectedBy` is `null` for the built-in AI's
@@ -771,6 +800,7 @@ export type AiAccount = AccountLine & {
   readonly exploring: Exploring;
   readonly openedTo: OpenedTo;
   readonly limits: readonly LimitStanding[];
+  readonly free: FreeAmount | null;
   readonly warningAccepted: { readonly version: string; readonly by: Actor; readonly at: Instant } | null;
   readonly stopped: AccountStop | null;
   readonly health: AccountHealth;
@@ -1356,6 +1386,23 @@ export const setLimits: Op<
   "authored"
 > = OPS.setLimits.op;
 
+/** The account's plan has no free amount, so there is nothing to agree to: its owner pays from the first call. */
+export type NothingFree = "nothing_free";
+/** The account has no limit in money that stops everyone's use of all of it. */
+export type LimitMissing = "limit_missing";
+
+/** Takes the team's account on the built-in AI and whether the team agrees to pay the hosting provider for what is used
+ *  past the free amount each day, and records it. A limit is set first (`setLimits`), and one taken away later brings
+ *  the free amount back as the end of the day's use, as does agreeing no more. An account on that plan that is not the
+ *  team's never goes past it, since the team's hosting account would be charged. An administrator's act. */
+// canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+export const payPastFree: Op<
+  { readonly account: AiAccountId; readonly agree: boolean },
+  AiAccount,
+  ArgumentsMalformed | NotASession | NotAnAdministrator | AccountAbsent | NothingFree | LimitMissing,
+  "authored"
+> = OPS.payPastFree.op;
+
 // ---- keeping material away from AI ----
 
 /** Whether material is kept away from AI, who last changed that, when, and why in their words; the last three `null`
@@ -1567,6 +1614,7 @@ export type AiChange = {
     | "allowed"
     | "check_required"
     | "limits_set"
+    | "past_free_agreed"
     | "kept_away"
     | "own_ai_saved"
     | "own_ai_removed"
@@ -1676,6 +1724,7 @@ export type AiAttention =
       readonly limit: LimitStanding;
       readonly member: Actor | null;
     }
+  | { readonly about: "free_amount_used"; readonly account: AiAccountId; readonly free: FreeAmount }
   | { readonly about: "limit_unmeasurable"; readonly account: AiAccountId; readonly limit: LimitStanding }
   | {
       readonly about: "alert";
@@ -1823,18 +1872,21 @@ export const estimateTest: Op<
 export type TestRunning = "test_running";
 
 /** Takes an AI the team brought, the parts to test, whether its address asks for a key, a spending ceiling the test
- *  stops before, and the caller's password; and starts the test in the locked container. The key is entered for this
- *  one test in the form answered, which goes straight to the container: the one an account holds cannot be read back
- *  from the gateway, and none passes through here. While the team's material is kept away a test still runs, since it
+ *  stops before, what the caller was told of giving a key, and their password; and starts the test in the locked
+ *  container. The key is entered for this one test in the form answered, which goes straight to the keyholder: the one
+ *  an account holds cannot be read back from the gateway, and none passes through here or reaches the container. With a
+ *  key, `limitsTold` is all that `wayLimits("key")` names, since the same program takes it. While the team's material is kept away a test still runs, since it
  *  sends none of it. An administrator's act. */
 // canon:jg6v82 — Test an AI that isn't listed
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const startTest: Op<
   {
     readonly ai: AiId;
     readonly parts: readonly AiPart[];
     readonly withKey: boolean;
     readonly ceiling: Money;
+    readonly limitsTold: readonly KeyholderLimit[];
     readonly password: string;
   },
   { readonly test: AiTest; readonly give: SecretForm | null },
@@ -1844,6 +1896,7 @@ export const startTest: Op<
   | PasswordWrong
   | SignInPaused
   | AiUnknown
+  | LimitsNotTold
   | TestRunning
   | TesterUnavailable,
   "authored"
@@ -1958,8 +2011,8 @@ export type EndUserId = Branded<string, "EndUserId">;
  *  through and the address, `null` for a listed AI, whose adapter knows it; who receives it; the name the member goes
  *  by with that provider, `null` for work of no one member's; the room the step may take, at most what was asked and
  *  what the limits leave; and, where this is not the account the work, or the act's step before, was first given, which
- *  one it moved from and why, to be shown and stoppable: that one was at a limit, had no credit, does not pay for the
- *  use, served no AI offered, or was down, or its owners, the member or an administrator changed what pays. */
+ *  one it moved from and why, to be shown and stoppable: that one was at a limit, had used its free amount, had no
+ *  credit, served no AI offered, or was down, or its owners, the member or an administrator changed what pays. */
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
 export type Chosen = {
@@ -1978,7 +2031,7 @@ export type Chosen = {
   readonly lapses: Instant;
   readonly movedFrom: {
     readonly account: AiAccountId;
-    readonly why: "limit" | "no_credit" | "use_switched_off" | "no_ai_offered" | "down" | "changed";
+    readonly why: "limit" | "free_amount_used" | "no_credit" | "no_ai_offered" | "down" | "changed";
   } | null;
 };
 
@@ -1993,7 +2046,8 @@ export type NoAccount = "no_account";
 /** The account that pays is switched off; the work goes to no other. */
 // canon:fhxaxx — The paying account is the project's if it has one, else the member's own, else the team's
 export type AccountOff = "account_off";
-/** The account that pays does not pay for this use, and no other available to the member serves it. */
+/** The account that would pay does not pay for this use, as its owner set it; the refusal names both. The work goes to no
+ *  other, whether or not the member would agree. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 export type UseSwitchedOff = "use_switched_off";
 /** Suggestions are off for the member. */
@@ -2003,6 +2057,10 @@ export type SuggestionsOff = "suggestions_off";
  *  available to them serves the work. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 export type LimitReached = "limit_reached";
+/** The built-in AI has done all it does for nothing today, no administrator has agreed to pay for more, and no other
+ *  account available to the member serves the work. It serves again from `until`. */
+// canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
+export type FreeAmountUsed = "free_amount_used";
 /** The account has no credit left at its provider, and no other available to the member serves the work. Its owner adds
  *  some there and tests the connection. */
 export type NoCredit = "no_credit";
@@ -2046,6 +2104,7 @@ export type ChooseCode =
   | AccountStopped
   | NoAiOffered
   | LimitReached
+  | FreeAmountUsed
   | NoCredit
   | RoomTaken
   | MoneyNotMeasurable
@@ -2055,7 +2114,7 @@ export type ChooseCode =
   | PickNotOpen;
 
 /** What a refusal to choose carries where it applies: the account and its owner, which for `payer_not_agreed` are who
- *  paid for the act so far, or the first; the limit reached, or when the provider's own ends; who would pay next, and
+ *  paid for the act so far, or the first; the limit reached, or when the provider's own or the free amount's day ends; who would pay next, and
  *  what the move would add; the recipient to be told of; and, by AI, why each is not offered. It says neither how much
  *  a limit is nor how much of it is used. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
@@ -2193,11 +2252,12 @@ export type AccountsForWork = {
    *  one switched off since still has its owner pay, and refuses. A member's own account serves only their own work.
    *
    *  The first of them is used. It refuses, and the work moves nowhere, if it is off, stopped, not connected or waits
-   *  for a warning to be accepted. At a limit, with the member's budget on it used up or no credit left, not paying for
-   *  the use, or serving no AI offered for the work, it is passed, and the work goes on with the next account available
-   *  to the member, whoever's: each is judged whole as the first was, and one that cannot serve for any other cause is
-   *  not available and is passed too. Where none serves, the first's refusal is answered. Two things end the search
-   *  instead: a provider that is down, whose account is left only for one the member picks; and limits whose room steps
+   *  for a warning to be accepted. At a limit, with the member's budget on it or the built-in AI's free amount used
+   *  up, with no credit left, or serving no AI offered for the work, it is passed, and the work goes on with the next
+   *  account available to the member, whoever's: each is judged whole as the first was, and one that cannot serve for any
+   *  other cause is not available and is passed too. Where none serves, the first's refusal is answered. Three things end
+   *  the search instead, wherever they are met: an account whose owner has it not pay for the use, which refuses the
+   *  work; a provider that is down, whose account is left only for one the member picks; and limits whose room steps
    *  under way hold, which is waited for. Of the AIs an account serves that are offered, the member's preferred comes
    *  first, then the account's order.
    *
@@ -2214,6 +2274,7 @@ export type AccountsForWork = {
   // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
   // canon:mpg6yx — A member can rank the AI accounts available to them
   // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+  // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
   // canon:g9d4dd — A member's own subscription serves only that member
   // canon:sg0ytt — A personal subscription is used for the team's work only if its AI is on the team's allowed list
   // canon:50n2r8 — Keep-away binds every account

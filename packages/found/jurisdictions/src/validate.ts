@@ -147,12 +147,12 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
   // A calendar fact or time rule states what it rests on: `researched` on dated readings (or the mark that its source
   // is not yet read again), `ruled` on the entries recording its rulings. A fact with no source is not written, so
   // `UNMEASURED` is no basis here. In a test profile `TEST` stands for either. A time rule (a rule for counting a
-  // period) may also name a date to confirm by; on any other fact `confirm_by` is an unknown field.
+  // period) or a procedure guide may also name a date to confirm by; on any other fact `confirm_by` is an unknown field.
   // canon:cgwq62 — A profile's holidays, office hours, weekend and zone are researched facts
   // canon:xxheea — A time rule is profile data with a citation, a status and a confirmation horizon, taken from a primary source
   // canon:rvfa3c — A time rule is due for re-reading 12 months after its source was last read, or earlier on a researcher's date
-  const statusBasis = (path: Raw, o: Raw, timeRule = false) => {
-    if (timeRule && own(o, "confirm_by") && !isDate(o.confirm_by)) err(`${path}.confirm_by`, "value_invalid");
+  const statusBasis = (path: Raw, o: Raw, confirmable = false) => {
+    if (confirmable && own(o, "confirm_by") && !isDate(o.confirm_by)) err(`${path}.confirm_by`, "value_invalid");
     const ok = basis(path, o);
     if (!oneOf(factStatuses, o.status)) {
       err(`${path}.status`, "basis_invalid");
@@ -1594,7 +1594,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
     list("procedure_guides", p.procedure_guides).forEach((g: Raw, i: Raw) => {
       const at = `procedure_guides[${i}]`;
       if (!entry(at, g)) return;
-      fields(at, g, ["kind", "items", "status", "basis"]);
+      fields(at, g, ["kind", "items", "status", "confirm_by", "basis"]);
       if (!profileKinds.has(g.kind) || withoutProcedure.has(g.kind)) err(`${at}.kind`, "kind_invalid");
       else if (guided.has(g.kind)) err(`${at}.kind`, "value_invalid");
       else guided.add(g.kind);
@@ -1616,7 +1616,8 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
           )
             err(`${ia}.after`, "value_invalid");
         });
-      statusBasis(at, g);
+      // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+      statusBasis(at, g, true);
     });
   }
 

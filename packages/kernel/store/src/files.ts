@@ -79,7 +79,7 @@ const uploadRefusal = (error: unknown): Refused<UploadLost | FilesUnavailable> =
 
 // ---- the store ----
 
-const KINDS: ReadonlySet<unknown> = new Set<FileKind>(["captured", "published", "derived"]);
+const KINDS: ReadonlySet<unknown> = new Set<FileKind>(["captured", "published", "derived", "imported"]);
 
 // Throws unless the derived files, and those alone, are named with the package that keeps them.
 function assertKept(kind: FileKind, keeper: PackageName | null): void {

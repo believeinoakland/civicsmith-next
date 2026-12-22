@@ -5,7 +5,7 @@ const LISTS: readonly RowSays[] = ["names", "texts", "wholes", "history", "stand
 
 /** What a row says, or `null` where its owner cannot read it: its reader answers so or fails, or the row fills a list
  *  its owner says no row of the table does. */
-export function saidBy(reading: TableReading, row: Row, scope: Scope): RowNames | null {
+export function namesOf(reading: TableReading, row: Row, scope: Scope): RowNames | null {
   try {
     const said = reading.read(row, scope);
     if (said === null) return null;

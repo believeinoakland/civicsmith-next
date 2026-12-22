@@ -6,8 +6,9 @@
 
 import type { Extent, SheetFacts } from "@civicsmith/found-passages";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { DocumentLink, DocumentRefusal, DocumentStructure, Unread } from "../../contract.ts";
+import type { DocumentLink, DocumentRefusal, DocumentStructure, EnvelopeRead, Unread } from "../../contract.ts";
 import { GRID_COLUMNS, GRID_ROWS } from "../address.ts";
+import { type CursorState, isCount } from "../cursor.ts";
 import { readObject } from "../odf/chart.ts";
 import { Backgrounds, HidingStyles } from "../odf/hidden.ts";
 import {
@@ -29,12 +30,14 @@ import { outsideLink } from "../office/links.ts";
 import { bytesInFile, hasPart, partNames, scanPart } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
 import type { Attributes, PartReader } from "../office/scan.ts";
+import { stretchBy } from "../office/stretch.ts";
 import type { OfficeFile, OfficeOpened, SectionRead } from "../reader.ts";
-import { type Element, isVisible, PartPlaces, stating, unread } from "../units.ts";
+import type { StructureStretch } from "../structure.ts";
+import { type Element, isVisible, PartPlaces, refused, STATED, stating, unread } from "../units.ts";
 import { attr, qattr } from "../xml.ts";
 import type { SheetNote } from "./beside.ts";
 import { type Block, cellPlace, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
-import { Hand, kept, type RowsWalked, rowSections, scanSide, symbolsOf, Taken } from "./held.ts";
+import { AGAIN, Hand, isPassed, kept, type RowsWalked, rowSections, scanSide, symbolsOf, Taken } from "./held.ts";
 import { placeOfAddress, SheetNames } from "./names.ts";
 import { noteOfEnvelope, sheetFacts } from "./structure.ts";
 
@@ -113,6 +116,10 @@ type Beside = {
 
 /** What a walk of the content told; `links` is each address with the cell it is made from. */
 type Content = {
+  /** How many notes, shapes, sayings, links and named ranges there are, by which a reach is counted, and how many notes
+   * stand before those kept. */
+  readonly items: number;
+  readonly notesBefore: number;
   readonly sheets: readonly Sheet[];
   readonly beside: readonly Beside[];
   readonly links: readonly { readonly url: string; readonly from: Extent | null }[];
@@ -138,12 +145,38 @@ type Open = {
   readonly hidden: boolean;
 };
 
-/** Walks the content part, giving each sheet's blocks to `take` as each is whole. */
+/** Which of what stands beside the rows a walk keeps: the notes, the words of shapes, what is said of pictures, the
+ * links and the named ranges, by their number among them all, from `from` up to `to` and without it. A workbook may
+ * hold more than can be kept at once, and is then walked again for each stretch of them. `passes` is told of each of
+ * the first three that is not kept and stands before, `linked` of the address of every link, and `defines` of every
+ * name. */
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+type Reach = {
+  readonly from: number;
+  readonly to: number;
+  readonly passes?: (name: string) => void;
+  readonly linked?: (url: string) => void;
+  readonly defines?: (name: string) => void;
+};
+const ALL: Reach = { from: 0, to: Number.POSITIVE_INFINITY };
+const NONE: Reach = { from: 0, to: 0 };
+
+/** What names something beside the rows in its part. */
+const nameOf = ({
+  kind,
+  sheet,
+  at,
+}: Pick<Beside, "kind"> & { readonly sheet: string; readonly at: Extent | null }): string =>
+  kind === "cell-note" ? (at?.ref ?? `${sheet} note`) : `${sheet} ${kind === "text-box" ? "text box" : "picture"}`;
+
+/** Walks the content part, giving each sheet's blocks to `take` as each is whole. `progress` is kept as it goes. */
 // canon:66ax1y — What an OpenDocument reader does not open, stated
 async function walkContent(
   file: OfficeFile,
   taken: Taken,
   take: (block: Block) => void,
+  reach: Reach,
+  progress: { items: number } = { items: 0 },
 ): Promise<Content | DocumentRefusal> {
   const part = file.mainPart;
   const names = new Names(taken);
@@ -154,7 +187,10 @@ async function walkContent(
   const beside: Beside[] = [];
   const links: { url: string; from: Extent | null }[] = [];
   const named: { name: string; address: string }[] = [];
-  const acts = new Acts(part, taken);
+  progress.items = 0;
+  const keeps = (): boolean => progress.items >= reach.from && progress.items < reach.to;
+  let notesBefore = 0;
+  const acts = new Acts(part, taken, keeps);
   const objects = new Map<string, { sheet: Sheet; at: Extent | null; hidden: boolean }>();
   const notes: Unread[] = [];
   let spreadsheet = false;
@@ -180,7 +216,8 @@ async function walkContent(
   const frames = new Frames();
   const styles = new HidingStyles();
   const backgrounds = new Backgrounds([styles]);
-  const pictures: Partial<Unread>[] = [];
+  // How many there are, and the first of them: every walk tells them all, however few of the other things it keeps.
+  const pictures: { count: number; readonly first: Partial<Unread>[] } = { count: 0, first: [] };
   // A paragraph may hold a note or a shape, which has paragraphs of its own; each keeps its words and where they go.
   const paragraphs: { text: string; readonly to: string[] | null }[] = [];
 
@@ -203,15 +240,24 @@ async function walkContent(
     cell === null || rowAt > GRID_ROWS || cell.column > GRID_COLUMNS ? null : cellPlace(on.name, rowAt, cell.column);
   /** A picture is shown here. */
   const shows = (on: Sheet): void => {
+    if (pictures.count++ >= STATED) return;
     taken.keep();
-    pictures.push({ part, at: here(on) });
+    pictures.first.push({ part, at: here(on) });
   };
   const words = (kind: Beside["kind"], { author, date, lines }: Pick<Open, "author" | "date" | "lines">): void => {
     const text = kept(lines.join("\n"));
     if (sheet === null || !/\S/.test(text)) return;
+    const at = here(sheet);
+    const asked = keeps();
+    const before = progress.items++ < reach.from;
+    if (before) {
+      if (kind === "cell-note") notesBefore++;
+      reach.passes?.(nameOf({ kind, sheet: sheet.name, at }));
+    }
+    if (!asked) return;
     taken.keep(text, author, date);
     const hidden = kind !== "cell-note" && shape?.hidden === true;
-    beside.push({ kind, sheet, words: { at: here(sheet), author, date, text }, hidden });
+    beside.push({ kind, sheet, words: { at, author, date, text }, hidden });
   };
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
   const says = (text: string | null): void => {
@@ -384,9 +430,13 @@ async function walkContent(
         case "draw:a": {
           const url = attr(all, "href");
           if (url === null || url === "") return;
+          reach.linked?.(url);
+          const asked = keeps();
+          progress.items++;
+          if (!asked) return;
           taken.keep(url);
           const at = sheet !== null && cell !== null && rowAt <= GRID_ROWS && cell.column <= GRID_COLUMNS;
-          links.push({ url, from: at ? cellPlace(sheet?.name ?? "", rowAt, cell?.column ?? 1) : null });
+          links.push({ url: kept(url), from: at ? cellPlace(sheet?.name ?? "", rowAt, cell?.column ?? 1) : null });
           return;
         }
         case "table:named-range":
@@ -394,8 +444,12 @@ async function walkContent(
           const called = attr(all, "name");
           const address = attr(all, name === "table:named-range" ? "cell-range-address" : "target-range-address");
           if (called === null || address === null) return;
+          reach.defines?.(called);
+          const asked = keeps();
+          progress.items++;
+          if (!asked) return;
           taken.keep(called, address);
-          named.push({ name: called, address });
+          named.push({ name: kept(called), address: kept(address) });
           return;
         }
         case "table:table-source": {
@@ -502,8 +556,8 @@ async function walkContent(
   notes.push(...scan.unread);
   if (misplaced > 0) notes.push(unread("part-malformed", { part, count: misplaced }));
   if (changes > 0) notes.push(unread("part-not-opened", { part, count: changes }));
-  notes.push(...stating("picture-unread", pictures));
-  return { sheets, beside, links, named, acts, objects, unread: notes };
+  notes.push(...stating("picture-unread", pictures.first, pictures.count));
+  return { items: progress.items, notesBefore, sheets, beside, links, named, acts, objects, unread: notes };
 }
 
 /** The headers and footers of the document's pages, each master page's own words: what a program puts in when it prints
@@ -594,12 +648,69 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
   const bytes = bytesInFile(file, file.mainPart);
   // What the content holds beside its rows, once it was walked to its end.
   let known: Pick<Content, "beside" | "objects"> | null = null;
+  // Whether it is more than is held at once, once that is known: `known` then has none of what a reach counts.
+  let many = false;
   const besideRows = async (): Promise<Pick<Content, "beside" | "objects"> | DocumentRefusal> => {
     if (known !== null) return known;
-    const content = await walkContent(file, new Taken(markup), () => {});
-    if ("ok" in content) return content;
-    known = content;
-    return known;
+    const content = await contentOf();
+    if (!("ok" in content)) known = content;
+    return content;
+  };
+  /** The whole content but for its rows; one of too many things to hold has none of them. */
+  const contentOf = async (reach: Reach = NONE): Promise<Content | DocumentRefusal> => {
+    if (!many) {
+      const taken = new Taken(markup);
+      const content = await walkContent(file, taken, () => {}, { ...reach, ...ALL });
+      if (!("ok" in content) || taken.refusal === null) return content;
+      many = true;
+    }
+    return walkContent(file, new Taken(markup), () => {}, { ...reach, ...NONE });
+  };
+
+  /** What stands beside the rows from its `from`th on, as much as is held at once, and where the rest begins; and how
+   * many of each name stand before. */
+  const stretchAt = async (from: number, linked?: Reach["linked"]) => {
+    const read = await stretchBy<Content, Taken>(
+      from,
+      async (to, taken) => {
+        const progress = { items: 0 };
+        const reach = { from, to, ...(linked === undefined ? {} : { linked }) };
+        const content = await walkContent(file, taken, () => {}, reach, progress);
+        return { read: content, reached: Math.max(0, progress.items - 1), total: "ok" in content ? 0 : content.items };
+      },
+      (share) => new Taken(markup, share),
+    );
+    if (!read.ok) return read;
+    const { read: content, next } = read;
+    const names = new Map(content.beside.map((b) => [besideName(b), 0]));
+    if (from > 0 && names.size > 0) {
+      const passes = (name: string): void => {
+        const count = names.get(name);
+        if (count !== undefined) names.set(name, count + 1);
+      };
+      const before = await walkContent(file, new Taken(markup), () => {}, { from, to: from, passes });
+      if ("ok" in before) return before;
+    }
+    return { ok: true as const, content, next, names };
+  };
+  const namedOf = (content: Content): DocumentStructure["named"] => {
+    const names = new SheetNames(content.sheets.map((s) => s.name));
+    return content.named.flatMap(({ name, address }) => {
+      const place = placeOfAddress(address, names);
+      return place === null || place === "absent" ? [] : [{ name, place }];
+    });
+  };
+  const besideName = ({ kind, sheet, words }: Beside): string => nameOf({ kind, sheet: sheet.name, at: words.at });
+  const besideElements = (beside: Content["beside"], before: ReadonlyMap<string, number>): Element[] => {
+    const places = new PartPlaces();
+    for (const [name, count] of before) places.begins(file.mainPart, name, count);
+    return beside.map((b) => ({
+      kind: b.kind,
+      place: places.place(file.mainPart, besideName(b)),
+      text: b.words.text,
+      hidden: b.sheet.hidden || b.hidden,
+      anchor: b.words.at,
+    }));
   };
 
   /** The words of the charts drawn on its sheets, and what of them and of its other objects was not read. */
@@ -625,42 +736,91 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
     return { ok: true, elements, unread: notes };
   };
 
+  const notesOf = ({ beside, notesBefore }: Content): readonly EnvelopeRead[] =>
+    beside
+      .filter((b) => b.kind === "cell-note")
+      .map(({ sheet, words }, n) => noteOfEnvelope(words, sheet.name, file.mainPart, notesBefore + n));
+
+  // The files links name, each made a link once, however many stretches name it.
+  const files = new Map<string, DocumentLink>();
+  /** The links of a walk; `whole` says that it kept every named range one may go to, which are else looked for. */
+  const linksOf = async (content: Content, whole: boolean): Promise<readonly DocumentLink[] | DocumentRefusal> => {
+    const names = new SheetNames(content.sheets.map((s) => s.name));
+    const defined = new Set(whole ? content.named.map((n) => n.name.toLowerCase()) : []);
+    const wanted = new Set(
+      whole ? [] : content.links.flatMap(({ url }) => (url.startsWith("#") ? [url.slice(1).toLowerCase()] : [])),
+    );
+    if (wanted.size > 0) {
+      const defines = (name: string): void => {
+        const folded = name.toLowerCase();
+        if (wanted.has(folded)) defined.add(kept(folded));
+      };
+      const walked = await walkContent(file, new Taken(markup), () => {}, { ...NONE, defines });
+      if ("ok" in walked) return walked;
+    }
+    const members = content.links.map((l) => memberNamed(file, l.url));
+    const missing = new Set(members.flatMap((n) => (n === null || files.has(n) ? [] : [n])));
+    const others = await memberLinks(file, manifest, [...missing], () => null);
+    if (!others.ok) return others;
+    for (const [n, link] of others.links) files.set(n, link);
+    return content.links.map(({ url, from }, k) => {
+      const member = files.get(members[k] ?? "");
+      return member === undefined ? linkOf(url, from, names, defined) : { ...member, from };
+    });
+  };
+
   // canon:2j973e — A container's extents have three states, and are never zero
   // canon:7fk8vj — A sheet is bounded by what the format can hold, never by the range the capture uses
-  const structure = async (): Promise<DocumentStructure | DocumentRefusal> => {
-    const content = await walkContent(file, new Taken(markup), () => {});
-    if ("ok" in content) return content;
+  const structure = async (stretch: CursorState): Promise<StructureStretch | DocumentStructure | DocumentRefusal> => {
+    if (!(stretch === null || isCount(stretch) || stretch === "end")) return refused("cursor-differs");
+    // The files of the package that links name, told of every link whatever is kept.
+    const linked = new Set<string>();
+    const tells = (url: string): void => {
+      const member = memberNamed(file, url);
+      if (member !== null) linked.add(member);
+    };
+    const wasMany = many;
+    let content: Content | DocumentRefusal | null = null;
+    if (stretch === "end" || !wasMany) content = await contentOf({ ...NONE, linked: tells });
+    if (content !== null && "ok" in content) return content;
+    if (many && stretch !== "end") {
+      const from = stretch ?? 0;
+      const read = await stretchAt(from);
+      if (!("content" in read)) return read;
+      const links = await linksOf(read.content, from === 0 && read.next === null);
+      if ("ok" in links) return links;
+      return {
+        ok: true,
+        lists: {
+          named: namedOf(read.content),
+          links,
+          envelope: notesOf(read.content),
+          active: read.content.acts.external.map((link) => ({ kind: "external", link })),
+        },
+        next: read.next ?? "end",
+      };
+    }
+    if (content === null) return refused("cursor-differs");
     const charts = await chartsOf(content.objects);
     if (!charts.ok) return charts;
     const missing: Unread[] = [...content.unread, ...charts.unread, ...manifest.unread, ...meta.unread];
-    const names = new SheetNames(content.sheets.map((s) => s.name));
     const facts = new Map<string, SheetFacts>(
       content.sheets.map((s) => [s.name, { formatRows: null, formatColumns: null, usedRange: usedRange(s.rows.used) }]),
     );
-    const named = content.named.flatMap(({ name, address }) => {
-      const place = placeOfAddress(address, names);
-      return place === null || place === "absent" ? [] : [{ name, place }];
-    });
-    const defined = new Set(content.named.map((n) => n.name.toLowerCase()));
-
     const { acts } = content;
     const objects = objectsOf(file, content.objects.keys());
+    const drawn = content.objects;
     const fonts = new Set([...acts.fonts, ...partNames(file).filter((n) => n.startsWith("Fonts/"))]);
     const embedded = await embeddedOf(file, manifest, fonts, (part) => {
       const object = objects.of(part);
-      return object === null ? null : (content.objects.get(object)?.at ?? null);
+      return object === null ? null : (drawn.get(object)?.at ?? null);
     });
     if (!embedded.ok) return embedded;
+    const own = await linksOf(content, true);
+    if ("ok" in own) return own;
     // A link to a file of the package is that file, by its hash; one that is embedded besides is listed once.
-    const members = content.links.map((l) => memberNamed(file, l.url));
-    const linked = new Set(members.filter((n) => n !== null));
-    const others = await memberLinks(file, manifest, [...linked], () => null);
-    if (!others.ok) return others;
     const links: DocumentLink[] = [
-      ...content.links.map(({ url, from }, k) => {
-        const member = others.links.get(members[k] ?? "");
-        return member === undefined ? linkOf(url, from, names, defined) : { ...member, from };
-      }),
+      ...own,
       ...[...embedded.links].flatMap(([name, link]) => (link.from === null && linked.has(name) ? [] : [link])),
     ];
     const pictures = await picturesOf(file);
@@ -670,14 +830,12 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
       ok: true,
       facts: sheetFacts(facts, file, images),
       tables: [],
-      named,
+      named: namedOf(content),
       images,
       imagesWhy,
       links,
       properties: meta.properties,
-      envelope: content.beside
-        .filter((b) => b.kind === "cell-note")
-        .map(({ sheet, words }, n) => noteOfEnvelope(words, sheet.name, file.mainPart, n)),
+      envelope: notesOf(content),
       active: activeOf(
         file,
         objects,
@@ -694,34 +852,35 @@ export async function openOds(file: OfficeFile): Promise<OfficeOpened | Document
     sections: [
       ...rowSections(
         { name: file.mainPart, markup, bytes },
-        async (taken, take): Promise<RowsWalked | DocumentRefusal> => {
-          const content = await walkContent(file, taken, take);
-          if ("ok" in content) return content;
+        async (taken, take): Promise<RowsWalked | DocumentRefusal | typeof AGAIN> => {
+          const content = await walkContent(file, taken, take, many ? NONE : ALL);
+          if ("ok" in content) {
+            if (many || taken.refusal === null || isPassed(taken.refusal)) return content;
+            many = true;
+            return AGAIN;
+          }
           known = content;
           return { unread: content.unread, lost: false };
         },
       ),
       {
         bytes: bytesInFile(file, STYLES_PART),
-        async read() {
-          const elements: Element[] = [];
+        async read(_, stretch) {
           const notes: Unread[] = [];
-          const content = await besideRows();
-          if ("ok" in content) return content;
-          const places = new PartPlaces();
-          for (const { kind, sheet, words, hidden } of content.beside)
-            elements.push({
-              kind,
-              place: places.place(
-                file.mainPart,
-                kind === "cell-note"
-                  ? (words.at?.ref ?? `${sheet.name} note`)
-                  : `${sheet.name} ${kind === "text-box" ? "text box" : "picture"}`,
-              ),
-              text: words.text,
-              hidden: sheet.hidden || hidden,
-              anchor: words.at,
-            });
+          let elements: Element[];
+          if (stretch === null) {
+            const content = await besideRows();
+            if ("ok" in content) return content;
+          }
+          if (many || stretch !== null) {
+            const from = stretch ?? 0;
+            if (!isCount(from)) return refused("cursor-differs");
+            const read = await stretchAt(from);
+            if (!("content" in read)) return read;
+            elements = besideElements(read.content.beside, read.names);
+            if (read.next !== null)
+              return { ok: true, elements, unread: symbolsOf(file.mainPart, elements), next: read.next };
+          } else elements = besideElements(known?.beside ?? [], new Map());
           const headers = await readHeaders(file, notes);
           if ("ok" in headers) return headers;
           notes.push(...symbolsOf(file.mainPart, elements), ...symbolsOf(STYLES_PART, headers.elements));

@@ -126,7 +126,6 @@ export function shapesReader(
         const shape = shapes.at(-1);
         if (shape?.pictured !== true) {
           if (shape !== undefined) shape.pictured = true;
-          taken.object();
           shows(here());
         }
       }

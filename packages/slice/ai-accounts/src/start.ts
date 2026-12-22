@@ -74,6 +74,7 @@ export function startAiAccounts(
     provide(OPS.preferAi, acts.preferAi),
     provide(OPS.requireCheck, acts.requireCheck),
     provide(OPS.setLimits, acts.setLimits),
+    provide(OPS.payPastFree, acts.payPastFree),
     provide(OPS.keepFromAi, acts.keepFromAi),
     provide(OPS.agreeToRecipient, acts.agreeToRecipient),
     provide(OPS.markAttentionSeen, markAttentionSeen),

@@ -6,6 +6,8 @@ Written 22 December 2026 (harvest map §6 items 32, 53, 69, 289, 309-311, 313; s
 
 *Brought to harvest map §6 items 322 to 329 by `claude/s-b6-intake` (`../below/b6-intake-port.md`): marking a paid result cuts its address back (T7); a case is given the day of a receipt, never the time (Q3); a waiting file's safe view is `intake/file-safety`'s, through `waitingFile` and `SourcesStart.forgetWaiting`; who is told of a file removed elsewhere depends on the ground. Q1 to Q3 and T1 to T9 are decided and folded.*
 
+*Brought on 22 December 2026 to items 343 and 351 (e) by `claude/s-intake-next` (`intake-next.md`): a publishing package is told which timestamps would tell the hour; a receipt's id is never given it; what is seen of a source follows its material when that is limited afterward.*
+
 ## Refusals and limits a member or a source would meet that the canon does not state
 
 For the coordinator to bring to Bob. Those marked * are the likeliest to surprise.

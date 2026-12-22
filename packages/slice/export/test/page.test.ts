@@ -102,6 +102,7 @@ test("a page of markers gives each its key as the store gave it, and refuses one
     by: "ann",
     at: "2026-12-22T09:30:00.000Z",
     exportClass: "exported",
+    project: null,
   };
   const written = (markers: readonly JsonValue[]) => canonicalJson({ export: ID, index: 0, markers, scope: "corpus" });
   const listed = (body: string, markers: number): MarkersEntry =>
@@ -121,6 +122,7 @@ test("a page of markers gives each its key as the store gave it, and refuses one
     { ...marker, exportClass: "never" },
     { ...marker, content: "what was removed" },
     { ...marker, key: "id" },
+    { ...marker, project: "" },
   ]) {
     const other = written([wrong]);
     assert.equal(codeOf(readMarkers(ID, listed(other, 1), other)), "page_malformed", JSON.stringify(wrong));

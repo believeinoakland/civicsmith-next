@@ -74,6 +74,7 @@ const start = (w: World, ai: AiId, change: object = {}) =>
     parts: ["ask"],
     withKey: true,
     ceiling: dollars("5"),
+    limitsTold: LIMITS,
     password: PASSWORD,
     ...change,
   });
@@ -128,7 +129,7 @@ export const Cases = casesObject({
     // The key goes from the browser to the tester, by the form.
     assert.deepEqual(
       [begun.give?.form.action, begun.give?.form.ticket],
-      ["https://tester.example.org/key", begun.test.test],
+      ["https://keyholder.example.org/give-test", begun.test.test],
     );
     refusedWith(await start(w, own.ai), "test_running");
     const [asked] = w.tests.started;
@@ -153,7 +154,7 @@ export const Cases = casesObject({
     assert.ok(providers.some((one) => one.provider === own.recipient.provider));
 
     // A second test of another part leaves what the first found.
-    const second = value(await start(w, own.ai, { parts: ["draft"], withKey: false })).written;
+    const second = value(await start(w, own.ai, { parts: ["draft"], withKey: false, limitsTold: [] })).written;
     assert.equal((second as { readonly give: unknown }).give, null);
     w.tests.reads = found(["draft"]);
     await w.fire(MINUTE);
@@ -236,9 +237,14 @@ export const Cases = casesObject({
     const ann = await w.member("ann");
     const { ai } = await saved(w);
     refusedWith(
-      await w.act(ann, startTest, { ai, parts: ["ask"], withKey: false, ceiling: dollars("5"), password: PASSWORD }),
+      await w.act(ann, startTest, {
+        ...{ ai, parts: ["ask"], withKey: false, ceiling: dollars("5") },
+        ...{ limitsTold: [], password: PASSWORD },
+      }),
       "not_an_administrator",
     );
+    // A key goes to the keyholder, so its limits are told first; with none there is nothing to tell.
+    refusedWith(await start(w, ai, { limitsTold: LIMITS.slice(1) }), "limits_not_told");
     refusedWith(await start(w, from("own-none")), "ai_unknown");
     refusedWith(await start(w, ai, { parts: [] }), "arguments_malformed");
     refusedWith(await start(w, ai, { parts: ["ask", "ask"] }), "arguments_malformed");

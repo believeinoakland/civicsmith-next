@@ -11,7 +11,6 @@ import type {
   DocumentFormat,
   DocumentHead,
   DocumentRefusal,
-  DocumentStructure,
   DocumentTotals,
   PieceBudget,
   TextEncodingRead,
@@ -21,6 +20,7 @@ import type {
 import type { CursorState } from "./cursor.ts";
 import type { Ole } from "./ole/index.ts";
 import type { FileSource } from "./source.ts";
+import type { StructureReader } from "./structure.ts";
 import type { Element, ParagraphElement } from "./units.ts";
 
 /** An office file as its reader is given it: its container's directory read, its main part known. `breathe` is awaited
@@ -54,20 +54,28 @@ export interface TextFile extends FileSource {
 /** A section read: its elements in document order, each named by its own place, those that show nothing left out of the
  * count; what of it was not read; and its paragraphs, where the format counts them, empty ones included. A section too
  * long to be held gives a window of its elements: `window` says which the first given is, from zero, and how many the
- * section has, all of which show something. */
+ * section has, all of which show something.
+ *
+ * One of which not all can be held at once is given by stretches, each with its own elements, unread and paragraphs, as a
+ * section of its own would be: `next` says where the one after this begins, for the reader alone to read, and is absent
+ * with the last. */
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 export type SectionRead = {
   readonly ok: true;
   readonly elements: readonly (Element | ParagraphElement)[];
   readonly window?: { readonly from: number; readonly count: number };
   readonly unread: readonly Unread[];
   readonly paragraphs?: number;
+  readonly next?: CursorState;
 };
 
 /** A section of an office file: the bytes it takes in the file, by which progress is told, and its reading, the same
- * each time it is asked. `from` is the element asked for: a section given by windows answers at least that one. */
+ * each time it is asked. `from` is the element asked for: a section given by windows answers at least that one. `stretch`
+ * is the `next` of the stretch before, null for the first; a cursor held it, so its reader checks it, and answers
+ * `cursor-differs` for one that begins none. */
 export interface Section {
   readonly bytes: number;
-  read(from: number): Promise<SectionRead | DocumentRefusal>;
+  read(from: number, stretch: CursorState): Promise<SectionRead | DocumentRefusal>;
 }
 
 /** An office file opened: its variant, where its reader and not its container tells it, its title, how its text is
@@ -80,7 +88,7 @@ export interface OfficeOpened {
   readonly encoding?: TextEncodingRead | null;
   readonly sections: readonly Section[];
   readonly unread: readonly Unread[];
-  structure(): Promise<DocumentStructure | DocumentRefusal>;
+  readonly structure: StructureReader;
 }
 
 /** A piece of a text: a `UnitsPiece` whose `next` is the reader's state. */
@@ -95,7 +103,7 @@ export interface TextOpened {
   readonly ok: true;
   readonly head: Pick<DocumentHead, "title" | "dialect" | "encoding" | "head">;
   units(state: CursorState | null, budget: PieceBudget | undefined): Promise<TextPiece | DocumentRefusal>;
-  structure(): Promise<DocumentStructure | DocumentRefusal>;
+  readonly structure: StructureReader;
 }
 
 /** The reader of an office format. */

@@ -170,6 +170,10 @@ test("a page past the end of a file too large to read whole is still no such pag
   const bucket = bucketOf(two);
   assert.deepEqual(await readWith(engineOf([]), two, 9, bucket), refused("no-such-page", { pages: 2 }));
   assert.ok(bucket.asked.every((range) => range !== null && range.length < 1024 * 1024));
+  // Its first page need not be one that can be cut out for its pages to be counted.
+  const damaged = Buffer.from(two);
+  damaged.write("/MediaBxx", damaged.indexOf("/MediaBox"));
+  assert.deepEqual(await readWith(engineOf([]), new Uint8Array(damaged), 9), refused("no-such-page", { pages: 2 }));
 });
 
 test("a page the file's own count leaves out is found when the file is read whole", async () => {

@@ -42,7 +42,7 @@ const claimed = (target: Target, bytes: number): Target => ({
 });
 
 export const Cases = casesObject({
-  // canon:sppjdb — The six fleet members: what each does, what it reads, and how it runs
+  // canon:sppjdb — The ten fleet members: what each does, what it reads, and how it runs
   "each file gets its verdict, in the order asked, with the engine and signatures that gave it": async (_s, env) => {
     const image = scanningImage();
     const w = await mirrored(env.FILES, { scanner: image.fetch });

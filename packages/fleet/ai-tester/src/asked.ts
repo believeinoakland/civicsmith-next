@@ -10,13 +10,11 @@ import type {
   TestAsked,
   TestMalformed,
 } from "../contract.ts";
-import { type AdapterName, SETTINGS, TEST_ADAPTERS } from "./adapters.ts";
+import { type AdapterName, CALLS, SETTINGS, TEST_ADAPTERS } from "./adapters.ts";
 import { isCount, isFields, isTestId, isText } from "./wire.ts";
 
 const isNamed = (v: unknown): v is string => isText(v) && v.trim() !== "" && v.length <= 500;
 const isTextOrNull = (v: unknown): boolean => v === null || isText(v);
-/** What may stand in a header: a key with anything else in it was not copied whole. */
-const isKey = (v: unknown): boolean => isText(v) && /^[\x21-\x7e]{1,8192}$/.test(v);
 const isMoney = (v: unknown): v is Money =>
   isFields(v) &&
   isText(v.amount) &&
@@ -45,7 +43,7 @@ const isOwnRun = (v: unknown): boolean =>
 
 function isWellFormed(v: unknown): v is TestAsked {
   if (!isFields(v)) return false;
-  const { test, ai, key, parts, ceiling, team, own } = v;
+  const { test, ai, withKey, parts, ceiling, team, own } = v;
   return (
     isTestId(test) &&
     isFields(ai) &&
@@ -53,7 +51,7 @@ function isWellFormed(v: unknown): v is TestAsked {
     isText(ai.address) &&
     isText(ai.adapter) &&
     arePrices(ai.prices) &&
-    (key === null || isKey(key)) &&
+    typeof withKey === "boolean" &&
     Array.isArray(parts) &&
     parts.length > 0 &&
     new Set(parts).size === parts.length &&
@@ -65,14 +63,28 @@ function isWellFormed(v: unknown): v is TestAsked {
   );
 }
 
-/** The address, or `null` where the key may not be sent to it. The host is a plain name: the platform's gate takes a
- *  pattern where it takes a host, and `*` is a host to the address's own rules. */
+/** The ends of names that a network keeps for itself, which the keyholder binds no key to either. */
+const PRIVATE = /(^|\.)(localhost|local|internal|home\.arpa)$/;
+
+/** The address, or `null` where nothing may be sent to it: only a public host by name is taken. It is a plain name, since
+ *  the platform's gate takes a pattern where it takes a host, and `*` is a host to the address's own rules. */
 export function addressOf(given: string): URL | null {
   if (!URL.canParse(given)) return null;
   const url = new URL(given);
   const { protocol, hostname, username, password, hash } = url;
   const isName = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*$/.test(hostname);
-  return protocol === "https:" && isName && username === "" && password === "" && hash === "" ? url : null;
+  const isOpen = isName && !PRIVATE.test(hostname);
+  return protocol === "https:" && isOpen && username === "" && password === "" && hash === "" ? url : null;
+}
+
+/** The one address every call of a test goes to: the AI's, and after it the form's own path where that is not its end
+ *  already. */
+export function callsTo(address: URL, adapter: AdapterName): string {
+  const url = new URL(address);
+  const { path } = CALLS[adapter];
+  const given = url.pathname.replace(/\/+$/, "");
+  url.pathname = given.endsWith(path) ? given : `${given}${path}`;
+  return url.href;
 }
 
 /** All that a price may be for: what a test uses, and a search of the provider's own, which it never asks for. */

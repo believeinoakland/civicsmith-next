@@ -32,7 +32,7 @@ import { putChange } from "./settings.ts";
 import { said } from "./shapes.ts";
 import { type AiState, json, type Put } from "./state.ts";
 import { ACCOUNT, LISTED, SIGN_IN, TOLD } from "./tables.ts";
-import { wayLimits } from "./words.ts";
+import { isTold } from "./words.ts";
 
 /** How long one caller has to finish a sign-in before another may try. */
 const FINISH_TERM = 2 * 60_000;
@@ -68,11 +68,6 @@ function planFor(catalog: Catalog, id: string, way: C.ConnectWay, isNew: boolean
   if (isNew && hasEnded(plan.standing.standing)) return refuse("plan_not_offered");
   return plan.ways.includes(way) ? accept(plan) : refuse("way_not_offered");
 }
-
-/** Whether a caller was told all there is to tell of a way before connecting by it. */
-// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
-const isTold = (way: C.ConnectWay, told: readonly KeyholderLimit[]): boolean =>
-  wayLimits(way).every((limit) => told.includes(limit));
 
 type GivenCode = C.KeyStoreUnavailable | C.FederationAbsent | C.FederationTaken | C.ReferenceUnreachable;
 type Placed = { readonly presents: Presents; readonly give: C.SecretForm | null };

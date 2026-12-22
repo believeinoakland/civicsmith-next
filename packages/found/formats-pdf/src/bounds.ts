@@ -36,3 +36,5 @@ export const CMAP_RANGES_MAX = getBound("cmap_ranges");
 export const INFO_STRING_MAX = getBound("info_string");
 /** How many image placements one reading lists, over all its pages: a placement is held as an answer. */
 export const IMAGES_MAX = getBound("image_placements");
+/** How many links a range gathers before the page that would pass it: a link is held as an answer too, and is as large. */
+export const RANGE_LINKS_MAX = getBound("range_links");
