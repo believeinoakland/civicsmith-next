@@ -41,6 +41,12 @@
       "path": "packages/found/recognisers/test"
     },
     {
+      "path": "packages/found/formats-pdf/test"
+    },
+    {
+      "path": "packages/found/html-capture/test"
+    },
+    {
       "path": "packages/found/images/test"
     },
     {
