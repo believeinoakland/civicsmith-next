@@ -145,9 +145,9 @@ export type NotAWorkbook =
   /** A part of the container could not be read. */
   | "part-unreadable";
 
-/** A workbook over a limit of `found/runtime-limits`: what was measured (the captured file's bytes, the unzipped bytes
- *  of its parts, or the cells of its worksheets), the limit's code and figure, and the size, which is a floor where
- *  measuring stopped at the limit. Nothing of it was recomputed. */
+/** A workbook over a limit of `found/runtime-limits`: what was measured (the captured file's bytes, before they are
+ *  read; then the unzipped bytes of its parts, or the cells of its worksheets), the limit's code and figure, and the
+ *  size, which is a floor where measuring stopped at the limit. Nothing of it was recomputed. */
 export type OverLimit = {
   readonly code: "over-limit";
   readonly measure: "file-bytes" | "unzipped-bytes" | "cells";
@@ -157,8 +157,9 @@ export type OverLimit = {
   readonly sizeIsFloor: boolean;
 };
 
-/** Why a workbook is not recomputed here, in the order the worker checks: the first that applies is the one answered,
- *  and a refused workbook is never partly recomputed. */
+/** Why a workbook is not recomputed here. The worker checks for an absent engine, the file's size, a workbook, its
+ *  other sizes and its external links, in that order, before the engine loads it, and answers the first that applies.
+ *  A refused workbook is never partly recomputed. */
 // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
 export type WorkbookRefusal =
   /** The engine did not load as the pinned build, so no workbook is recomputed. */
@@ -175,9 +176,13 @@ export type WorkbookRefusal =
       readonly formulas: number;
       readonly definedNames: number;
     }
-  /** The engine refused the workbook or failed on it, while loading or while evaluating it; `message` is the engine's
-   *  own diagnostic. */
-  | { readonly code: "engine-failed"; readonly stage: "load" | "evaluate"; readonly message: string }
+  /** The engine refused the workbook or failed on it, while reading it in or while evaluating it; `message` is
+   *  the engine's own diagnostic. */
+  | {
+      readonly code: "engine-failed";
+      readonly stage: "load" | "evaluate";
+      readonly message: string;
+    }
   /** Loading took longer than the limit, so evaluating was not started. */
   | { readonly code: "time-limit"; readonly key: BoundKey; readonly limitMs: number; readonly elapsedMs: number };
 

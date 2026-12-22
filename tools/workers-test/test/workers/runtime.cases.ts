@@ -2,6 +2,8 @@
 
 import assert from "node:assert/strict";
 import { casesObject } from "../../cases.ts";
+// A module exporting `add`, the sum of two i32s.
+import add from "./add.wasm";
 
 // What each object does when its alarm fires, set by the case running in it.
 const alarmed = new WeakMap<DurableObjectState, () => void>();
@@ -26,6 +28,16 @@ export const Cases = casesObject(
     },
     "the runtime is workerd": () => {
       assert.equal(navigator.userAgent, "Cloudflare-Workers");
+    },
+    "a wasm file arrives as the module the platform compiled": () => {
+      assert.ok(add instanceof WebAssembly.Module);
+      const { exports } = new WebAssembly.Instance(add);
+      assert.equal((exports.add as (a: number, b: number) => number)(2, 3), 5);
+    },
+    "a case is given a file store": async (_state, env) => {
+      await env.FILES.put("runtime/a", "held");
+      assert.equal(await (await env.FILES.get("runtime/a"))?.text(), "held");
+      assert.equal(await env.FILES.get("runtime/b"), null);
     },
     "an object's alarm can be set, and fires the alarm handler given": async (state) => {
       const fired = new Promise<void>((resolve) => alarmed.set(state, resolve));

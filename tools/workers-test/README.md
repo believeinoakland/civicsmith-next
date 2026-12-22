@@ -33,5 +33,6 @@ Each case runs in a fresh object, so no case sees another's storage. A case fail
 
 - Only a case's pass or failure crosses back to Node; assert inside the case.
 - One runtime starts per cases file (about 0.3 s).
-- A case is given one binding, `CASES`, the namespace of the objects cases run in; through it a case may obtain other objects and call their `names()`. Other bindings are not offered yet; add them here when a package needs them.
+- A case is given two bindings: `CASES`, the namespace of the objects cases run in, through which a case may obtain other objects and call their `names()`; and `FILES`, a file store (R2) that all the cases of a file share, so each uses keys of its own. Other bindings are not offered yet; add them here when a package needs them.
+- A `.wasm` file the cases import, through whatever module, arrives as the `WebAssembly.Module` the platform compiled, as in a deployed Worker. TypeScript needs a declaration for it (`declare module "*.wasm"`).
 - An object may set its alarm. `casesObject` takes, as its second argument, what the object does when its alarm fires (a `Case`, given the same state and bindings); with none, the alarm fires and does nothing.
