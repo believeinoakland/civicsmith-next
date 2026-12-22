@@ -102,6 +102,9 @@ const table: ReadBoundsTable = {
     picture_source: same(603_979_776, "image", "picture_source"),
     // 16384 x 12288 pixels, the largest photograph read by rows.
     rows_pixels: same(201_326_592, "image", "rows_pixels"),
+    // The most areas one photo's cover takes: far more than a member marks, and few enough that the cover's work,
+    // the bands of rows times the areas, stays small for any photo within the pixels ceiling.
+    areas: same(1024, "image", "areas"),
   },
   ocr: {
     frame_bytes: heavy(61_300_000, mb50, "ocr", "frame_bytes"),

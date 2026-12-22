@@ -458,9 +458,11 @@ export interface PicturePixels extends ImagePixels {
 
 /**
  * A picture file (a JPEG or PNG a member uploaded, a photographed page) as an upright PNG written here, never the
- * file's own bytes: decoded, its EXIF orientation applied as Pillow's `exif_transpose` applies it (a JPEG's EXIF APP1,
- * a PNG's eXIf chunk, the orientation read as `coverAreas` and `stripMetadata` read it), reduced to `maxEdge` as
- * Pillow's `reduce` would, grey as Pillow's `convert("L")` when asked. A JPEG is judged from its header against the
+ * file's own bytes: decoded, a JPEG's EXIF orientation (its EXIF APP1, read as `coverAreas` and `stripMetadata` read
+ * it) applied as Pillow's `exif_transpose` applies it, reduced to `maxEdge` as Pillow's `reduce` would, grey as
+ * Pillow's `convert("L")` when asked. A PNG is never turned by its own data: its eXIf orientation is not applied
+ * (the old requirement `pdf-pixels` R43, from Bob's ruling K4831 (10)); a caller that has read the picture and found
+ * it turned passes `turn`, which turns a PNG as it turns a JPEG. A JPEG is judged from its header against the
  * picture-source ceiling and decoded while reduced; a PNG is decoded whole within the picture-frame ceiling. A picture
  * has one page, `page` 0.
  */
@@ -528,7 +530,8 @@ export type CoverCode =
   | "area-malformed"
   /** An area lies wholly outside the picture. */
   | "area-outside"
-  /** More than 1,024 areas are given for one photo; `size` is the count and `bound` the ceiling. */
+  /** More areas are given for one photo than the `image.areas` row of `found/runtime-limits` (1,024); `size` is the
+   *  count, `bound` the ceiling and `key` the row. */
   | "too-many-areas"
   /** The photo's bytes or declared pixels are over the cover ceilings. */
   | "photo-too-large"
@@ -542,12 +545,12 @@ export type CoverCode =
 /** A photo not covered. */
 export type CoverRefusal = Refusal<CoverCode>;
 
-/** A rectangle `[x0, y0, x1, y1]`, half-open, in the pixels of the picture as displayed (its EXIF orientation
- *  applied). */
+/** A rectangle `[x0, y0, x1, y1]`, half-open, in the pixels of the picture as `picturePixels` shows it: a JPEG's EXIF
+ *  orientation applied, a PNG as stored, never turned by its eXIf. */
 export type Area = readonly [number, number, number, number];
 
 /** A covered photo: a fresh file carrying nothing of the original but its pixels and its orientation, its format,
- *  its displayed size, and how many 8x8 blocks (JPEG) or pixels (PNG) the cover replaced. */
+ *  its size as `picturePixels` shows it, and how many 8x8 blocks (JPEG) or pixels (PNG) the cover replaced. */
 export interface Covered {
   readonly ok: true;
   readonly bytes: Uint8Array;

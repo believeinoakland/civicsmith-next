@@ -408,15 +408,18 @@ test("a GIF of more blocks than the ceiling, and a WebP of more chunks, are refu
   assert.ok(!webpOver.ok && webpOver.code === "image-too-large" && webpOver.bound === CHUNKS);
 });
 
-test("more than 1,024 areas are refused before the photo is read; 1,024 overlapping areas cover their union", async () => {
+test("more areas than the image.areas row are refused before the photo is read; as many overlapping cover their union", async () => {
   const png = pngOf(64, 64, 0, () => 200);
-  const many = Array.from({ length: 1025 }, (_, i) => [i % 60, 0, (i % 60) + 4, 64]);
+  const AREAS = boundOf("image", "areas");
+  assert.equal(AREAS, 1024);
+  const many = Array.from({ length: AREAS + 1 }, (_, i) => [i % 60, 0, (i % 60) + 4, 64]);
   const over = await I.coverAreas(png, many);
-  assert.ok(!over.ok && over.code === "too-many-areas" && over.size === 1025 && over.bound === 1024);
+  assert.ok(!over.ok && over.code === "too-many-areas" && over.size === AREAS + 1 && over.bound === AREAS);
+  assert.ok(!over.ok && over.key === "limit.image.areas");
   const unread = await I.coverAreas(new Uint8Array(8), many);
   assert.ok(!unread.ok && unread.code === "too-many-areas", "judged before the bytes");
   // Bands of rows: areas start and end on many rows, and each row is covered by exactly the union of its areas.
-  const areas = Array.from({ length: 1024 }, (_, i) => [i % 32, i % 61, (i % 32) + 1, (i % 61) + 3]);
+  const areas = Array.from({ length: AREAS }, (_, i) => [i % 32, i % 61, (i % 32) + 1, (i % 61) + 3]);
   const c = await I.coverAreas(png, areas);
   assert.ok(c.ok);
   const d = await I.decodePng(c.bytes);

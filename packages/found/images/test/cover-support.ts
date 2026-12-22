@@ -1,7 +1,8 @@
 // Reading a covered or stripped answer back, independently of the code under test where it can be: a JPEG answer is
 // decoded by this package's JPEG decoder (itself checked against libjpeg-turbo in codecs.test.ts), a PNG answer by
-// node's zlib and the PNG standard's unfiltering, here; each is turned as its own EXIF orientation says, as the
-// reference (`ImageOps.exif_transpose`) turned the original. And small hostile images built byte by byte.
+// node's zlib and the PNG standard's unfiltering, here. A JPEG is turned as its own EXIF orientation says, as the
+// reference (`ImageOps.exif_transpose`) turned the original; a PNG is never turned by its own data (the old
+// `pdf-pixels` R43), and its reference is the original as stored. And small hostile images built byte by byte.
 
 import { createHash } from "node:crypto";
 import { crc32, inflateSync } from "node:zlib";
@@ -139,7 +140,6 @@ export function decodePngAnswer(d: Uint8Array): Decoded {
   const raw = inflateSync(Buffer.concat(chunks.filter((c) => c.type === "IDAT").map((c) => c.body)));
   const plte = chunks.find((c) => c.type === "PLTE")?.body;
   const trns = chunks.find((c) => c.type === "tRNS")?.body;
-  const exif = chunks.find((c) => c.type === "eXIf");
   const rgba = new Uint8Array(W * H * 4);
   let prev = new Uint8Array(stride);
   for (let y = 0; y < H; y++) {
@@ -171,8 +171,7 @@ export function decodePngAnswer(d: Uint8Array): Decoded {
     }
     prev = row;
   }
-  const or = exif ? (tiffIfd0(exif.body).tags[0x0112]?.value ?? 1) : 1;
-  return { ...orient(rgba, W, H, 4, or), comps: 4 };
+  return { samples: rgba, width: W, height: H, comps: 4 };
 }
 
 /** The reference's comparison: the decode with every pixel the cover may change (each rectangle grown by the chroma

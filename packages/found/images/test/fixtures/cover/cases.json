@@ -2,7 +2,8 @@
   "reference": {
     "pillow": "12.3.0",
     "libjpeg_turbo": "3.1.4.1",
-    "zlib": "1.3"
+    "zlib": "1.3",
+    "png_not_turned": "the PNG cases whose eXIf orientation is not 1 remade with Pillow 13.0.0: Image.open, convert(\"RGBA\"), no exif_transpose, the cover rectangles the areas clipped to the stored raster (a PNG is never turned by its own data)"
   },
   "cases": [
     {
@@ -107,7 +108,7 @@
       "bleed": 0,
       "mode": "RGBA",
       "cover": [0, 0, 0, 255],
-      "outside_sha256": "adf298e9ce1a19ad635a19cf024a5625ce7bc08cf2b4f355c2012d9bea56b7ba"
+      "outside_sha256": "b68dd74ea71b89246d15d8942233283d407cdf5fabd0ae58fc2c9ba66965f43f"
     },
     {
       "file": "o3.png",
@@ -120,7 +121,7 @@
       "bleed": 0,
       "mode": "RGBA",
       "cover": [0, 0, 0, 255],
-      "outside_sha256": "1e5cd2c70c144e7a65bbb4da27107f19400e9e0ca6e43563782d4ea21da6325c"
+      "outside_sha256": "78ba83a43b6d89cecf58485aa687dda6e4eed76af2169f11a9479ca011c28b7f"
     },
     {
       "file": "o4.jpg",
@@ -146,20 +147,20 @@
       "bleed": 0,
       "mode": "RGBA",
       "cover": [0, 0, 0, 255],
-      "outside_sha256": "7503c9f3e255d530363d622e72936a0181207ffa04e2fd5f14878206b697a3e2"
+      "outside_sha256": "b4bfe9b53326a94547e1cec5ca3b9133863e7b465660229761d2b41ea73eedaa"
     },
     {
       "file": "o5.png",
       "areas": [[3, 7, 21, 29]],
       "format": "png",
-      "width": 50,
-      "height": 70,
+      "width": 70,
+      "height": 50,
       "covered": 396,
       "cover_rects": [[3, 7, 21, 29]],
       "bleed": 0,
       "mode": "RGBA",
       "cover": [0, 0, 0, 255],
-      "outside_sha256": "4a137019ea677eb17f5c15c4cc79f46ab7722da7910e75697c23781bf8afa5ad"
+      "outside_sha256": "d8aeea2ce19fcfc8d47e06ca4cc83f34e84e862a68b15bd4fcf9cc6dea741bc3"
     },
     {
       "file": "o7.jpg",
@@ -178,27 +179,27 @@
       "file": "o7.png",
       "areas": [[3, 7, 21, 29]],
       "format": "png",
-      "width": 50,
-      "height": 70,
+      "width": 70,
+      "height": 50,
       "covered": 396,
       "cover_rects": [[3, 7, 21, 29]],
       "bleed": 0,
       "mode": "RGBA",
       "cover": [0, 0, 0, 255],
-      "outside_sha256": "0ae4d3f39fd830cfbfc853729dc3ff68ae31aebf1540c815e1829a8bf7d920bd"
+      "outside_sha256": "bfa5bf861ad3b2e2077431fa315cd288d4a86b563d82253693b8f96de4161727"
     },
     {
       "file": "o8.png",
       "areas": [[3, 7, 21, 29]],
       "format": "png",
-      "width": 50,
-      "height": 70,
+      "width": 70,
+      "height": 50,
       "covered": 396,
       "cover_rects": [[3, 7, 21, 29]],
       "bleed": 0,
       "mode": "RGBA",
       "cover": [0, 0, 0, 255],
-      "outside_sha256": "53ae7074281225894ce8641ed3d9becbe0811eb96b28852802ed308117aa6735"
+      "outside_sha256": "092de7e4c7ee3655a8a947abd92c96afc9e02b09ca4589a6e5f89c062220052e"
     },
     {
       "file": "adobe-ycc.jpg",
@@ -217,14 +218,14 @@
       "file": "screenshot-rgba-o6.png",
       "areas": [[10, 60, 70, 100]],
       "format": "png",
-      "width": 87,
-      "height": 121,
-      "covered": 2400,
-      "cover_rects": [[10, 60, 70, 100]],
+      "width": 121,
+      "height": 87,
+      "covered": 1620,
+      "cover_rects": [[10, 60, 70, 87]],
       "bleed": 0,
       "mode": "RGBA",
       "cover": [0, 0, 0, 255],
-      "outside_sha256": "9c95336b410338e527d91b69f2c448fa3a6fa9d6a163d74ca61f9c1c33bb81d2"
+      "outside_sha256": "d0ab315604d370335123e51dc2efa7c1c403d822478d88493667f4332c89380a"
     },
     {
       "file": "rgb-many-idat.png",

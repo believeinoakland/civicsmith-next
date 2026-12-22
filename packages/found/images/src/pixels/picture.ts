@@ -14,7 +14,7 @@ import type { PictureOptions, PicturePixels, PixelsRefusal, Prepared } from "../
 import { sha256Hex } from "../bytes.ts";
 import { decodeJpegRows, readJpegHeader } from "../codecs/dct.ts";
 import { decodePng } from "../codecs/png.ts";
-import { jpegOrientation, pngOrientation } from "../exif.ts";
+import { jpegOrientation } from "../exif.ts";
 import { Refused } from "../refusal.ts";
 import { encodePng8 } from "./encode.ts";
 import { fromCodec, refuse } from "./page.ts";
@@ -276,7 +276,8 @@ export async function picturePixels(
     return answer(red.done(), source, orientation, k, turn, prepare, maxEdge);
   }
 
-  // A PNG is decoded whole and judged on its full frame; its eXIf orientation is applied as a JPEG's is.
+  // A PNG is decoded whole and judged on its full frame. It is never turned by its own data, its eXIf left unapplied
+  // (the old `pdf-pixels` R43, Bob's ruling K4831 (10)); only the caller's `turn` turns it.
   const hd = pngHeader(b);
   if (hd) {
     const pre: Source = { format, ...hd };
@@ -286,10 +287,9 @@ export async function picturePixels(
   const pic = await decodePng(b);
   if (!pic.ok) return fromCodec(pic, { page: 0 });
   const source: Source = hd ? { format, ...hd } : { format, width: pic.width, height: pic.height, comps: pic.comps };
-  const orientation = pngOrientation(b);
-  const applied = turnedOrientation(orientation, turn);
+  const applied = turnedOrientation(1, turn);
   const k = reductionFor(...orientedSize(pic.width, pic.height, applied), maxEdge);
   const red = reducer(pic.width, pic.height, pic.comps, { grey, orientation: applied, k });
   red.rows(pic.samples, 0, pic.height);
-  return answer(red.done(), source, orientation, k, turn, prepare, maxEdge);
+  return answer(red.done(), source, 1, k, turn, prepare, maxEdge);
 }

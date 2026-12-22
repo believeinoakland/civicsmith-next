@@ -1,7 +1,8 @@
 // The EXIF Orientation, read once for every item that applies or keeps it, so the picture a member marks, the cover
 // laid on it and the copy written back agree on how it is displayed. It is read as Pillow reads it for
 // `exif_transpose`: IFD0's tag 0x0112, the entry's first value of any integer type (BYTE, SHORT, LONG, SSHORT, SLONG),
-// inline or at its offset; anything that cannot be read so is 1.
+// inline or at its offset; anything that cannot be read so is 1. A PNG's eXIf orientation is read only to be kept in
+// its copies, never applied: a PNG is never turned by its own data (the old `pdf-pixels` R43, Bob's ruling K4831 (10)).
 
 // The byte size of each TIFF integer type an Orientation may be stored as.
 const TIFF_INT: Readonly<Record<number, number>> = { 1: 1, 3: 2, 4: 4, 8: 2, 9: 4 };
@@ -29,21 +30,6 @@ export function orientationOf(t: Uint8Array | null): number {
     if (at + size > t.length) return 1;
     const v = size === 1 ? t[at]! : size === 2 ? u16(at) : u32(at);
     return v >= 1 && v <= 8 ? v : 1;
-  }
-  return 1;
-}
-
-/** The Orientation in a PNG's first eXIf chunk, wherever it stands; 1 when there is none. The walk ends at IEND or
- *  at a chunk that runs past the data. */
-export function pngOrientation(b: Uint8Array): number {
-  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-  let p = 8;
-  while (p + 12 <= b.length) {
-    const len = dv.getUint32(p);
-    const type = String.fromCharCode(b[p + 4]!, b[p + 5]!, b[p + 6]!, b[p + 7]!);
-    if (p + 12 + len > b.length || type === "IEND") return 1;
-    if (type === "eXIf") return orientationOf(b.subarray(p + 8, p + 8 + len));
-    p += 12 + len;
   }
   return 1;
 }

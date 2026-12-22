@@ -1,9 +1,9 @@
 // The areas, from the picture as displayed to the pixels as stored, and the one EXIF field a covered or stripped copy
-// keeps. An area `[x0, y0, x1, y1]` is a half-open rectangle in the pixels a viewer sees: the stored raster with its
-// EXIF orientation applied. The cover is laid on the stored raster, so each area is mapped back through the
-// orientation, clipped, and only then snapped by the format's own code to whole blocks or pixels.
+// keeps. An area `[x0, y0, x1, y1]` is a half-open rectangle in the pixels `picturePixels` shows: a JPEG's stored raster
+// with its EXIF orientation applied, a PNG's as stored. The cover is laid on the stored raster, so each area is mapped
+// back through the orientation, clipped, and only then snapped by the format's own code to whole blocks or pixels.
 
-import { boundOf } from "@civicsmith/found-runtime-limits";
+import { boundOf, statement } from "@civicsmith/found-runtime-limits";
 import type { Area } from "../../contract.ts";
 import { refused, refusedAt, tooLarge } from "../refusal.ts";
 
@@ -14,20 +14,13 @@ export const COVER_MAX_PIXELS = boundOf("image", "pixels");
 const COVER_MAX_STRIDE = boundOf("image", "row_stride");
 const COVER_MAX_CHUNKS = boundOf("image", "chunks");
 
-/** The most areas one photo's cover takes: far more than a member marks, and few enough that the cover's work, the
- *  bands of rows times the areas, stays small for any photo within the pixels ceiling. */
-export const COVER_MAX_AREAS = 1024;
-
 /** The areas' count and shape, checked before any byte is read. */
 export function checkAreas(areas: unknown): asserts areas is readonly Area[] {
   if (!Array.isArray(areas)) throw refusedAt("area-malformed", "areas-not-a-list");
-  if (areas.length > COVER_MAX_AREAS)
-    throw refused("too-many-areas", {
-      detail: "areas-count",
-      size: areas.length,
-      bound: COVER_MAX_AREAS,
-      facts: { areas: areas.length },
-    });
+  // The most areas one photo's cover takes is the table's `image.areas` row.
+  const count = statement("image", "areas", areas.length);
+  if (count.size > count.bound)
+    throw refused("too-many-areas", { detail: "areas-count", ...count, facts: { areas: areas.length } });
   areas.forEach((a: unknown, i) => {
     const ok =
       Array.isArray(a) &&

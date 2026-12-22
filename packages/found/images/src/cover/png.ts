@@ -13,15 +13,7 @@ import { orientationOf } from "../exif.ts";
 import { crc32 } from "../pixels/encode.ts";
 import { compressor, decompressor } from "../platform.ts";
 import { Refused, refusedAt } from "../refusal.ts";
-import {
-  checkCount,
-  checkPixels,
-  checkStride,
-  displayedSize,
-  orientationTiff,
-  rowSpans,
-  storedRects,
-} from "./geometry.ts";
+import { checkCount, checkPixels, checkStride, orientationTiff, rowSpans, storedRects } from "./geometry.ts";
 
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const CHANNELS: Readonly<Record<number, number>> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
@@ -190,8 +182,10 @@ export async function coverPng(
   const stride = W * bpp;
   checkStride(stride);
   if (ct === 3 && (!c.plte || c.plte.length % 3 || !c.plte.length)) throw corrupt("palette-missing");
+  // A PNG is never turned by its own data, so its areas are in the pixels as stored, as `picturePixels` shows them; its
+  // eXIf orientation is only kept, written alone, in the copy (the old `pdf-pixels` R43, Bob's ruling K4831 (10)).
   const orientation = c.exif ? orientationOf(c.exif) : 1;
-  const spansOf = rowSpans(storedRects(areas, W, H, orientation));
+  const spansOf = rowSpans(storedRects(areas, W, H, 1));
   const { px, plte, trns } = coverColour(ct, ct === 3 ? c.plte : null, c.trns);
 
   // inflate, unfilter, cover, filter, deflate: a row at a time.
@@ -305,6 +299,5 @@ export async function coverPng(
     put32(bytes, o + 8 + body.length, crc32(tb, body));
     o += 12 + body.length;
   }
-  const [width, height] = displayedSize(W, H, orientation);
-  return { bytes, format: "png", width, height, covered };
+  return { bytes, format: "png", width: W, height: H, covered };
 }
