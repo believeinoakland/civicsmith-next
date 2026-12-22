@@ -112,6 +112,8 @@ The package's entry implements whole groups (`w16ang`). These of their rules are
 
 ## Technical questions
 
+All seven are folded as recommended (22 December 2026, harvest map §6 item 372 (4)); of T7, `havbwy` and `4vgeqc` were already within this package's groups.
+
 - **T1. `k785yd`** (open: the rest of the fixed vocabularies). *Recommend, and written:* the stages, bearings, promises, press terms, whose deadline and how a date stands, as the contract lists them. It can then close.
 - **T2. `59z3wa`** has no way back from an end (20) or to "planned" (44), and "an overdue entry is marked overdue" where the state is derived. *Recommend:* "an end that did not hold is reopened, with a reason".
 - **T3. `23vax9`** lacks "no such record exists" (25), on which `slice/projects`' stages wait. *Recommend:* add the mark, not a seventh outcome.
