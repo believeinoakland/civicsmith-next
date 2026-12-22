@@ -1,0 +1,25 @@
+{
+  "name": "@civicsmith/slice-guides",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b test",
+    "test": "node --test --no-warnings \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/found-recognisers": "workspace:*",
+    "@civicsmith/kernel-credentials": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/kernel-work": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "7.1.2"
+  }
+}
