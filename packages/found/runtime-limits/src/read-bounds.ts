@@ -204,7 +204,11 @@ const table: ReadBoundsTable = {
   },
   sheet_worker: {
     cells: same(250_000, "sheet_worker", "cells"),
-    bytes: heavy(9_000_000, mb50, "sheet_worker", "bytes"),
+    // Over it a workbook is refused, not read in the background: its engine has one isolate and no other place to run.
+    bytes: same(9_000_000, "sheet_worker", "bytes"),
+    // canon:pwc60v — A Worker has a 128 MB memory ceiling
+    // What the engine is estimated to need for a workbook; the isolate's other 32 MB are for the worker itself.
+    memory_bytes: same(96 * mib, "sheet_worker", "memory_bytes"),
     ms: same(120_000, "sheet_worker", "ms"),
   },
 };

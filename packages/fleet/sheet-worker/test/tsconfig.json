@@ -3,19 +3,18 @@
   "compilerOptions": {
     "outDir": "../dist/test",
     "rootDir": ".",
-    "types": [
-      "node"
-    ]
+    "types": ["@cloudflare/workers-types", "node"]
   },
-  "include": [
-    "."
-  ],
+  "include": ["*.ts", "workers/xlsx.ts"],
   "references": [
     {
       "path": ".."
+    },
+    {
+      "path": "../src"
+    },
+    {
+      "path": "../../../found/formats"
     }
-  ],
-  "exclude": [
-    "workers"
   ]
 }
