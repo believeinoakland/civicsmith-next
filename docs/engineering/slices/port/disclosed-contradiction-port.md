@@ -1,0 +1,56 @@
+# What a case says of a contradiction it discloses
+
+22 December 2026. Branch `claude/disclosed-contradiction`. Packages changed: `slice/case-document`, `tool/case-checker`, `slice/publication` (one line of a table typed over the format, and a fixture). The format changes in place, with no migration, since no case has been published.
+
+## What was done
+
+`DisclosedContradiction` now states what `kz6rn4`, `jg1cyx` and `w6sevv` ask:
+
+- **How it stands** (`standing`): in tension, explained, held irreconcilable, or `not_shown`. These are the four sentences of the publication ceremony (`cg6zej`).
+- **Who acknowledged it and when** (`acknowledged: {by, at}`). `by` is a `Credit`, so a member shows only what they chose (`g7jv8z`): the team, the project, a cover, or their name.
+- **A record not shown** is a standing with one side, the case's own. Any other standing has two, the second perhaps `notCarried`. A second side beside `not_shown`, or one side beside another standing, is refused as `case_malformed`.
+
+Both forms of the page say all three. One that is `not_shown` opens with "Highlighted:", says that the record and who holds it are not named, and has a border in the complete edition. A sentence that cites a contradiction may state how it stands, who acknowledged it and when. The acknowledgment's time is judged with every other instant a case states (`tk2hrm`), and so is a time of day in the publisher's words beside it. The checker's specification has the new form.
+
+## Contract changes
+
+| Item of `slice/case-document` | Change | Users |
+|---|---|---|
+| `ContradictionStanding` | new | `slice/case-preparation`, not written, fills it from `ToDisclose` |
+| `DisclosedContradiction` (in `CaseDocument`) | the fields above | `slice/publication`, `tool/case-checker`; `slice/case-preparation` |
+| `DocumentCheck`, `reference_unlisted` | also finds a contradiction that bears on no finding, has a side that says nothing, or is acknowledged under a blank name | `tool/case-checker`, `slice/case-preparation` |
+| `RecordCheck`, `contradiction_undisclosed` | its promise also covers one held irreconcilable, and one disclosed otherwise than the record has it | `slice/case-preparation` |
+| `FixedWordKey`, `FixedLabel` | `contradiction.<standing>`, `label.acknowledged` | whoever shows a case beside its own words |
+
+Every dependent type-checks. `slice/case-drafts`, `slice/contradiction` and `slice/docket` do not name the type and need no change: a draft keeps the publisher's words, and who acknowledged each is `slice/case-preparation`'s to keep (`contradiction.md`).
+
+## Tests
+
+None dropped. Two added in `slice/case-document` (one side or two by standing; what both forms of the page say and mark). Six existing ones extended: malformed paths, `reference_unlisted`, what a cited contradiction holds, two on the hour, and the checker's specification. The full-form fixture has one more contradiction.
+
+The old tests of `case-disclosures`, `case-grammar`, `case-authoring` and `public-read` on tensions were read for what they prove. What bears on the form (four templates, nothing of an unseen side, who and when) is proved by the two new tests. The rest judges the record and belongs to `slice/case-preparation`: undisclosed, disclosed and no longer standing, sight at the act, a read that fails.
+
+Run once, all passing: `slice/case-document` 176, `tool/case-checker` 117, `slice/publication` 83. The five changed test files of `slice/case-document` also ran once before that. Biome is clean.
+
+## Notices
+
+- **`slice/case-document`, taken:** `n13kgvq4s` (`mtb4xp`), with a change of words. An edition may now be deleted because an order reached something it carried, so "A court ordered it deleted" could be false; it says "A court order required that it, or something it carried, be deleted." `nw67mec59` (`tk2hrm`) and `ngesj6nfd` (`t5w5rx`): read against the code, which already does what they say.
+- **`slice/case-document`, left open:** `nefgpkf8x` (`qbvmsv`) and `nhh9tz6cm` (`0ntazy`), Bob's item 367 on a confidential source. They need `slice/basis`'s grading method to change (its own notice is `ntdpcemgn`), a new fact in the format for how a document was shown to be genuine, the method's words and the checker. **That is a unit of its own, and it too must land before a case is published.**
+- **`tool/case-checker`, taken:** its twelve contract notices, all from merge `fc809a3eae5e`, which changed the checker with the format, and `ndr7brvgb` (`mtb4xp`). None needs more: it type-checks and its tests pass against the current contract.
+- **`slice/publication`:** its notices were not worked through; only its table of words changed here.
+
+## Decisions (technical, each with its tradeoff)
+
+1. **A record not shown is a standing of its own, and no other is given beside it.** *Tradeoff:* a publisher who sees the other side can't say that the conflict was explained; saying so would tell of that record.
+2. **One acknowledgment for each contradiction, not a list.** *Tradeoff:* a second owner who also acknowledged it is not shown.
+3. **The gaps in a disclosure are found by `reference_unlisted`,** which already covered a contradiction's references and a person with no name. *Tradeoff:* a less exact code, against a new one for every reader of the closed set.
+4. **The mark is a word as well as a border,** so the signed text and a screen reader have it too.
+5. **That the publisher's words don't name the hidden record is not judged here.** Nothing in the document could tell. `slice/case-preparation` should warn the publisher, as the docket does (`EntryTold.otherLimited`).
+
+## Questions
+
+None is for Bob. All three are technical and outside this task's three points, so nothing was built for them. Each changes the format or its words, so each is best settled before a case is published.
+
+1. **`g2hjvc`, "It says so".** No form of the page says that the disclosure reaches one level, though `bas156` asks for it too. *Recommend:* one fixed sentence at the head of the section, as the old document had. It needs no new field.
+2. **`1a89rd` and a read that fails.** `contradiction_undisclosed` refuses a case where the record's contradictions could not be read. `slice/contradiction` (`Disclosures.whole`) and `contradiction.md` say that the case is published and says that some could not be read, which it has no place for. *Recommend:* follow `slice/contradiction`, with a count for each finding in the document.
+3. **`dj60qc` and a side that is a claim.** `notCarried` says "The other side is in a document this case does not carry". The other side may be the claim of another question that every member may see and that this case does not hold, and then the sentence is false. *Recommend:* "in a document or a finding this case does not carry".

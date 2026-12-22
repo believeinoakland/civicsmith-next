@@ -86,7 +86,7 @@ How the machine's recommendations must score is his by `nyh9e4`, after the first
 
 | Package | Change |
 |---|---|
-| `slice/case-document` | `DisclosedContradiction` has no place for how the conflict stands, nor for who acknowledged it and when (`kz6rn4`), nor for a side in conflict with a record not shown, as told apart from a document not carried (`w6sevv`). Before `slice/case-preparation` is built; the checker follows |
+| `slice/case-document` | `DisclosedContradiction` has no place for how the conflict stands, nor for who acknowledged it and when (`kz6rn4`), nor for a side in conflict with a record not shown, as told apart from a document not carried (`w6sevv`). Before `slice/case-preparation` is built; the checker follows. Done: `../port/disclosed-contradiction-port.md` |
 | `slice/basis`, `slice/inquiry` | (`CTD` among the ids that are never a leg, by the name "lead": done in `slice/basis`, which `slice/inquiry` reads a leg's target by.) A derived connection of the kind `in_tension_with` refused likewise (`gy0ky6`) |
 | `substrate/money` | a feed of facts recorded and withdrawn (`BELOW.md`'s B7), for `same_payment` and for whether a side is still held |
 | `substrate/time` | which of several dates a document states is its own; until then more than one reads undetermined |
