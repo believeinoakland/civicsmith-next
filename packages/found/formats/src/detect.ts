@@ -65,8 +65,8 @@ export function readHead(
 ): { readonly named: Named | null; readonly text: string | null } {
   for (const s of SIGNATURES)
     if (carries(bytes, s.bytes, s.at) && (s.holds?.(bytes) ?? true)) {
-      const legacy = s.kindDeclared ? legacyOf(declared) : null;
-      return { named: legacy === null ? nameOf(s) : { unread: legacy }, text: null };
+      const told = s.kindDeclared && legacyOf(declared) !== null ? declared : null;
+      return { named: nameOf(told ?? s), text: null };
     }
   const head = headOf(bytes, cut);
   for (const o of OPENINGS) if (o.opens(head)) return { named: nameOf(o), text: null };
@@ -89,7 +89,7 @@ export function tellCompound(ole: Ole): Named {
 }
 
 const same = (a: Named, b: Named): boolean =>
-  "format" in a ? "format" in b && a.format === b.format : "unread" in b && a.unread === b.unread;
+  "format" in a ? "format" in b && a.format === b.format : a.unread === ("unread" in b ? b.unread : legacyOf(b));
 
 const agrees = (found: Named, declared: Named | null): DeclaredAgrees =>
   declared === null ? "none" : same(found, declared) ? "same" : "other";

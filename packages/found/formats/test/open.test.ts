@@ -147,6 +147,7 @@ const officeReader: OfficeReader = async (file) => ({
 const opener = (text: TextReader) => {
   const [t, o] = [{ text }, { office: officeReader }];
   return openerOf({
+    doc: { compound: async () => assert.fail() },
     ...{ docx: o, odt: o, pptx: o, odp: o, xlsx: o, ods: o },
     ...{ delimited: t, html: t, text: t, json: t, xml: t },
   });

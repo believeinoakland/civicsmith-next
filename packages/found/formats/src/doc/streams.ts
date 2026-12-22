@@ -1,0 +1,136 @@
+// The streams of a Word file as its reader asks for them: a table whole and held to the limit of a small part, the text
+// and the pages of properties by range. What a document stands without is stated and gone on without.
+
+import { readBounds } from "@civicsmith/found-runtime-limits";
+import type { PartRefused, Unread } from "../../contract.ts";
+import { type Ole, type OleEntry, pathOf } from "../ole/index.ts";
+import { unread } from "../units.ts";
+import type { Fib, TableName } from "./fib.ts";
+import { MAIN_STREAM } from "./names.ts";
+import { malformed, stop } from "./stop.ts";
+
+/** A table of places in the text, each with a record of a fixed size, and one place more that ends the last. */
+export type Places = {
+  readonly count: number;
+  /** The place of a record, and at `count` the end of the last. */
+  cp(n: number): number;
+  record(n: number): DataView;
+};
+
+const viewOf = (b: Uint8Array): DataView => new DataView(b.buffer, b.byteOffset, b.byteLength);
+
+/** Reads such a table; none where the bytes hold none. */
+export function placesOf(b: Uint8Array | null, size: number): Places {
+  const v = viewOf(b ?? new Uint8Array(0));
+  const count = Math.max(0, Math.floor((v.byteLength - 4) / (4 + size)));
+  return {
+    count,
+    cp: (n) => (4 * n + 4 <= v.byteLength ? v.getUint32(4 * n, true) : 0),
+    record: (n) => new DataView(v.buffer, v.byteOffset + 4 * (count + 1) + n * size, size),
+  };
+}
+
+export class Streams {
+  readonly ole: Ole;
+  readonly main: OleEntry;
+  /** What could not be read of the tables a document stands without, each stated once. */
+  readonly unread: Unread[] = [];
+  private readonly told = new Set<string>();
+  private noted: Unread[] | null = null;
+
+  constructor(ole: Ole, main: OleEntry) {
+    this.ole = ole;
+    this.main = main;
+  }
+
+  /** The bytes of a stream, or its refusal; a source that did not give them ends the reading. */
+  async range(stream: OleEntry, offset: number, length: number): Promise<Uint8Array | PartRefused> {
+    const read = await this.ole.read(stream, offset, length);
+    if (read instanceof Uint8Array) return read;
+    return read.code === "source-unreadable" ? stop(read) : (read as PartRefused);
+  }
+
+  /** The bytes of a stream the document cannot be read without. */
+  async needed(stream: OleEntry, offset: number, length: number): Promise<Uint8Array> {
+    const read = await this.range(stream, offset, length);
+    return read instanceof Uint8Array ? read : stop(read);
+  }
+
+  /** A whole stream, null for one the file has not, that is over the limit of a small part or that is damaged, the last
+   * two stated. */
+  async whole(path: string): Promise<Uint8Array | null> {
+    const stream = this.ole.find(path);
+    if (stream === null || stream.kind !== "stream") return null;
+    return this.part(stream, 0, stream.size);
+  }
+
+  /** A table of the document by its name, null as a whole stream is. */
+  async table(fib: Fib, name: TableName): Promise<Uint8Array | null> {
+    const { offset, length } = fib.at(name);
+    if (length === 0) return null;
+    const stream = fib.tables === MAIN_STREAM ? this.main : this.ole.find(fib.tables);
+    if (stream === null || stream.kind !== "stream") {
+      this.state(unread("part-unreadable", { part: fib.tables, detail: "part-absent" }));
+      return null;
+    }
+    if (offset + length > stream.size) {
+      this.broken(fib.tables);
+      return null;
+    }
+    return this.part(stream, offset, length);
+  }
+
+  /** States that a part's tables are not what they should be. */
+  broken(part: string): void {
+    this.state(unread("part-malformed", { part }));
+  }
+
+  /** Does what reads a part to be kept, and gives with it what was stated meanwhile, told before or not. */
+  async noting<T>(read: () => Promise<T>): Promise<{ readonly value: T; readonly stated: readonly Unread[] }> {
+    const outer = this.noted;
+    const stated: Unread[] = [];
+    this.noted = stated;
+    try {
+      return { value: await read(), stated };
+    } finally {
+      this.noted = outer;
+    }
+  }
+
+  state(one: Unread): void {
+    this.noted?.push(one);
+    const key = `${one.code} ${one.part} ${one.detail}`;
+    if (this.told.has(key)) return;
+    this.told.add(key);
+    this.unread.push(one);
+  }
+
+  /** Lets statements be made again, by the next reading of what they are of. */
+  forget(stated: readonly Unread[]): void {
+    for (const { code, part, detail } of stated) this.told.delete(`${code} ${part} ${detail}`);
+  }
+
+  private async part(stream: OleEntry, offset: number, length: number): Promise<Uint8Array | null> {
+    const part = pathOf(stream);
+    if (length > readBounds.office.structural_part_bytes.standard) {
+      this.state(unread("part-unreadable", { part, detail: "over-limit" }));
+      return null;
+    }
+    const read = await this.range(stream, offset, length);
+    if (read instanceof Uint8Array) return read;
+    this.state(unread(read.code, { part, detail: read.detail }));
+    return null;
+  }
+}
+
+/** The bytes of the table a document cannot be read without: its pieces. */
+export async function neededTable(streams: Streams, fib: Fib, name: TableName): Promise<Uint8Array> {
+  const { key, standard } = readBounds.office.structural_part_bytes;
+  const { offset, length } = fib.at(name);
+  const stream = fib.tables === MAIN_STREAM ? streams.main : streams.ole.find(fib.tables);
+  if (stream === null || stream.kind !== "stream")
+    return stop({ ok: false, code: "part-unreadable", part: fib.tables, detail: "part-absent" });
+  if (length > standard) return stop({ ok: false, code: "over-limit", key, limit: standard, size: length });
+  if (length === 0 || offset + length > stream.size) return stop(malformed(fib.tables));
+  return streams.needed(stream, offset, length);
+}

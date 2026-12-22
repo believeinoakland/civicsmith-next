@@ -400,7 +400,20 @@ export const writeSpreadsheet: (
  * the pictures, and a plain ZIP archive. */
 // canon:jmb1aw — Format entry
 export type FormatKey =
-  SheetFormat | "docx" | "pptx" | "odt" | "odp" | "html" | "text" | "json" | "xml" | "pdf" | "jpeg" | "png" | "zip";
+  | SheetFormat
+  | "docx"
+  | "doc"
+  | "pptx"
+  | "odt"
+  | "odp"
+  | "html"
+  | "text"
+  | "json"
+  | "xml"
+  | "pdf"
+  | "jpeg"
+  | "png"
+  | "zip";
 
 /** The formats this package reads as units of text. */
 export type DocumentFormat = Exclude<FormatKey, "pdf" | "jpeg" | "png" | "zip">;

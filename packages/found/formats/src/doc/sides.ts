@@ -1,0 +1,227 @@
+// What a Word file keeps beside its body, piece by piece: where each note, comment, header, footer and text box stands
+// in the text, what it is named by, and where in the body it hangs.
+
+import type { UnitKind } from "../../contract.ts";
+import { type Art, artOf } from "../ole/art.ts";
+import { codePageDecoder } from "../ole/text.ts";
+import type { Fib, Range, TableName } from "./fib.ts";
+import { ownersOf, timeOf } from "./lists.ts";
+import { SPRM, sprmsOf } from "./sprm.ts";
+import { placesOf, type Streams } from "./streams.ts";
+
+/** A piece of text beside the body: `anchor` is the place in the body it hangs from, `null` where the file ties it to
+ * no one place. */
+export type Side = Range & {
+  readonly kind: Extract<UnitKind, "footnote" | "endnote" | "comment" | "header" | "footer" | "text-box">;
+  readonly name: string;
+  readonly anchor: number | null;
+  readonly author: string | null;
+  readonly initials: string | null;
+  readonly date: string | null;
+};
+
+/** Words a shape draws as a picture, a watermark's. */
+export type DrawnWords = { readonly name: string; readonly words: string; readonly anchor: number | null };
+
+export type Sides = {
+  readonly footnotes: readonly Side[];
+  readonly endnotes: readonly Side[];
+  readonly headers: readonly Side[];
+  readonly comments: readonly Side[];
+  readonly boxes: readonly Side[];
+  readonly drawn: readonly DrawnWords[];
+  /** Where each section of the body ends. */
+  readonly sections: readonly number[];
+  /** The drawings and the pictures' store; null where they could not be read. */
+  readonly art: Art | null;
+  /** What stands at a drawing's mark in the body: whether it shows a picture; undefined for one not known. */
+  readonly pictureAt: (cp: number) => boolean | undefined;
+};
+
+const none = { author: null, initials: null, date: null } as const;
+
+/** The notes of one kind: each by its mark in the body and its text's range. */
+async function notesOf(
+  streams: Streams,
+  fib: Fib,
+  kind: "footnote" | "endnote",
+  marks: TableName,
+  texts: TableName,
+  story: Range,
+): Promise<readonly Side[]> {
+  const at = placesOf(await streams.table(fib, marks), 2);
+  const text = placesOf(await streams.table(fib, texts), 0);
+  // The text's last range is of the mark that ends the story.
+  return ranges(streams, fib, text.count - 1, text.cp, story).map(
+    (range, n): Side => ({ ...range, ...none, kind, name: `${kind} ${n + 1}`, anchor: n < at.count ? at.cp(n) : null }),
+  );
+}
+
+/** The first `count` ranges of a table of places within a story. Where one leaves it, or there is no table for a story
+ * that has text, that is stated, and the rest of the story is one range, so that its words are read all the same. */
+function ranges(streams: Streams, fib: Fib, count: number, cp: (n: number) => number, story: Range): readonly Range[] {
+  const all: Range[] = [];
+  let last = story.from;
+  if (story.from === story.to) return all;
+  const rest = (): readonly Range[] => {
+    streams.broken(fib.tables);
+    return [...all, { from: last, to: story.to }];
+  };
+  if (count < 1) return rest();
+  for (let n = 0; n < count; n++) {
+    const [from, to] = [story.from + cp(n), story.from + cp(n + 1)];
+    if (from < last || to < from || to > story.to) return rest();
+    all.push({ from, to });
+    last = to;
+  }
+  return all;
+}
+
+async function commentsOf(streams: Streams, fib: Fib): Promise<readonly Side[]> {
+  const { old, codePage } = fib;
+  const marks = placesOf(await streams.table(fib, "commentMarks"), old ? 20 : 30);
+  const text = placesOf(await streams.table(fib, "commentTexts"), 0);
+  const owners = ownersOf(await streams.table(fib, "commentAuthors"), fib);
+  const dates = await streams.table(fib, "commentDates");
+  const decoder = codePageDecoder(old ? codePage : 1200);
+  return ranges(streams, fib, text.count - 1, text.cp, fib.stories.comments).map((range, n): Side => {
+    const mark = n < marks.count ? marks.record(n) : null;
+    const bytes = mark === null ? new Uint8Array(0) : new Uint8Array(mark.buffer, mark.byteOffset, mark.byteLength);
+    const [first, unit, most] = old ? [1, 1, 9] : [2, 2, 9];
+    const length = Math.min(most, bytes[0] ?? 0) * unit;
+    const time = dates !== null && 18 * n + 4 <= dates.length ? dates.subarray(18 * n) : null;
+    return {
+      ...range,
+      kind: "comment",
+      name: `comment ${n + 1}`,
+      anchor: n < marks.count ? marks.cp(n) : null,
+      initials: decoder.decode(bytes.subarray(first, first + length)) || null,
+      author: owners[mark?.getUint16(old ? 10 : 20, true) ?? -1] || null,
+      date: time === null ? null : timeOf(new DataView(time.buffer, time.byteOffset).getUint32(0, true)),
+    };
+  });
+}
+
+/** The headers and footers of a section, in the order their text stands. */
+const HEADERS = ["even header", "header", "even footer", "footer", "first header", "first footer"];
+/** The lines drawn above notes, which stand before them. */
+const SEPARATORS = 6;
+
+async function headersOf(streams: Streams, fib: Fib, sections: Uint8Array | null): Promise<readonly Side[]> {
+  const text = placesOf(await streams.table(fib, "headerTexts"), 0);
+  const ends = placesOf(sections, 12);
+  const all = ranges(streams, fib, text.count - 1, text.cp, fib.stories.headers);
+  const sides: Side[] = [];
+  const add = (range: Range | undefined, section: number, which: number): void => {
+    if (range === undefined || range.from === range.to) return;
+    const word = HEADERS[which] ?? "header";
+    sides.push({
+      ...range,
+      ...none,
+      kind: word.endsWith("header") ? "header" : "footer",
+      name: `section ${section + 1} ${word}`,
+      // As Word's newer format does, a section is told by its last paragraph, and the last by none.
+      anchor: section + 1 < ends.count ? ends.cp(section + 1) - 1 : null,
+    });
+  };
+  if (text.count === 0) {
+    for (const range of all) sides.push({ ...range, ...none, kind: "header", name: "headers", anchor: null });
+  } else if (!fib.old) {
+    for (let n = SEPARATORS; n < all.length; n++)
+      add(all[n], Math.floor((n - SEPARATORS) / HEADERS.length), (n - SEPARATORS) % HEADERS.length);
+  } else {
+    // Word 6 writes only those there are, and says which in the document's settings and in each section's.
+    const settings = await streams.table(fib, "settings");
+    let n = bits(settings?.[1] ?? 0).length;
+    for (let section = 0; section < ends.count; section++)
+      for (const which of bits(await headerKinds(streams, ends.record(section).getUint32(2, true))))
+        add(all[n++], section, which);
+  }
+  // Read in the order a page shows them: every header, then every footer.
+  return [...sides.filter((s) => s.kind === "header"), ...sides.filter((s) => s.kind === "footer")];
+}
+
+const bits = (flags: number): number[] => HEADERS.flatMap((_, i) => ((flags >>> i) & 1 ? [i] : []));
+
+async function headerKinds(streams: Streams, at: number): Promise<number> {
+  if (at === 0xffffffff) return 0;
+  const head = await streams.range(streams.main, at, 2);
+  if (!(head instanceof Uint8Array) || head.length < 2) return 0;
+  const list = await streams.range(streams.main, at + 2, (head[0] ?? 0) | ((head[1] ?? 0) << 8));
+  let kinds = 0;
+  if (list instanceof Uint8Array)
+    for (const { code, at: value } of sprmsOf(list, true)) if (code === SPRM.headerKinds) kinds = list[value] ?? 0;
+  return kinds;
+}
+
+const SHAPE_BYTES = 26;
+const BOX_BYTES = 22;
+
+/** Where each drawing's mark is in the document, by its shape's number. */
+async function marksOf(
+  streams: Streams,
+  fib: Fib,
+  table: TableName,
+  story: Range,
+): Promise<ReadonlyMap<number, number>> {
+  const at = placesOf(await streams.table(fib, table), SHAPE_BYTES);
+  const marks = new Map<number, number>();
+  for (let n = 0; n < at.count; n++) marks.set(at.record(n).getUint32(0, true), story.from + at.cp(n));
+  return marks;
+}
+
+export async function sidesOf(streams: Streams, fib: Fib): Promise<Sides> {
+  const { stories } = fib;
+  const footnotes = await notesOf(streams, fib, "footnote", "footnoteMarks", "footnoteTexts", stories.footnotes);
+  const endnotes = await notesOf(streams, fib, "endnote", "endnoteMarks", "endnoteTexts", stories.endnotes);
+  const comments = await commentsOf(streams, fib);
+  const sectionTable = await streams.table(fib, "sections");
+  const headers = await headersOf(streams, fib, sectionTable);
+  const ends = placesOf(sectionTable, 12);
+
+  const bytes = await streams.table(fib, "drawings");
+  // A byte that says whose drawings follow stands before each document's.
+  const art = bytes === null ? { shapes: [], stored: [] } : artOf(bytes, 1);
+  if (art === null) streams.broken(fib.tables);
+  const inBody = await marksOf(streams, fib, "shapes", stories.body);
+  const inHeaders = await marksOf(streams, fib, "headerShapes", stories.headers);
+  const anchorOf = (shape: number): number | null => {
+    const body = inBody.get(shape);
+    if (body !== undefined) return body;
+    const header = inHeaders.get(shape);
+    return header === undefined ? null : (headers.find((h) => header >= h.from && header < h.to)?.anchor ?? null);
+  };
+
+  const boxes: Side[] = [];
+  for (const [table, story] of [
+    ["boxTexts", stories.boxes],
+    ["headerBoxTexts", stories.headerBoxes],
+  ] as const) {
+    if (story.from === story.to) continue;
+    const box = (range: Range, anchor: number | null): void => {
+      boxes.push({ ...range, ...none, kind: "text-box", name: `text box ${boxes.length + 1}`, anchor });
+    };
+    const text = placesOf(await streams.table(fib, table), BOX_BYTES);
+    // Word 6 ties a box to its place through its frame, which is not read: its boxes' words are given together.
+    if (text.count === 0) box(story, null);
+    for (const [n, range] of ranges(streams, fib, text.count, text.cp, story).entries())
+      if (range.to > range.from) box(range, anchorOf(text.record(n).getUint32(14, true)));
+  }
+  const drawn: DrawnWords[] = [];
+  for (const { id, words } of art?.shapes ?? [])
+    if (words !== null) drawn.push({ name: `drawn text ${drawn.length + 1}`, words, anchor: anchorOf(id) });
+
+  const shapeAt = new Map([...inBody].map(([shape, cp]) => [cp, shape]));
+  const shows = new Map((art?.shapes ?? []).map((s) => [s.id, s.picture]));
+  return {
+    footnotes,
+    endnotes,
+    comments,
+    headers,
+    boxes,
+    drawn,
+    sections: Array.from({ length: ends.count }, (_, n) => ends.cp(n + 1)),
+    art,
+    pictureAt: (cp) => shows.get(shapeAt.get(cp) ?? -1),
+  };
+}

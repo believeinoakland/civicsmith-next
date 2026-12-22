@@ -1,0 +1,166 @@
+// The head of a Word file: which Word wrote it, where its text's stories begin and end, and where each table is.
+//
+// Two forms are read. Word 97 and later keep two bytes or one a character and their tables in a stream of their own;
+// Word 6 and 95 keep one byte a character, in the code page of the document's language, and everything in one stream.
+
+import { MAIN_STREAM } from "./names.ts";
+import { malformed, stop } from "./stop.ts";
+
+/** The stories of a document, in the order their text stands in the file. */
+export const STORIES = [
+  "body",
+  "footnotes",
+  "headers",
+  "macros",
+  "comments",
+  "endnotes",
+  "boxes",
+  "headerBoxes",
+] as const;
+export type StoryName = (typeof STORIES)[number];
+
+/** A range of the document's characters, the end excluded. */
+export type Range = { readonly from: number; readonly to: number };
+
+// Each table's place in the list of tables of a Word 97 file, and where a Word 6 file states it, null for what that
+// form has not or writes otherwise.
+const TABLES = {
+  styles: [1, 0x60],
+  footnoteMarks: [2, 0x68],
+  footnoteTexts: [3, 0x70],
+  commentMarks: [4, 0x78],
+  commentTexts: [5, 0x80],
+  sections: [6, 0x88],
+  headerTexts: [11, 0xb0],
+  runPages: [12, 0xb8],
+  paragraphPages: [13, 0xc0],
+  bookmarkNames: [21, 0x100],
+  bookmarkStarts: [22, 0x108],
+  settings: [31, 0x150],
+  associations: [32, 0x158],
+  pieces: [33, 0x160],
+  commentAuthors: [36, 0x178],
+  shapes: [40, null],
+  headerShapes: [41, null],
+  endnoteMarks: [46, 0x1d2],
+  endnoteTexts: [47, 0x1da],
+  drawings: [50, null],
+  authors: [51, 0x1fa],
+  boxTexts: [56, null],
+  headerBoxTexts: [58, null],
+  commentDates: [112, null],
+} as const satisfies Record<string, readonly [number, number | null]>;
+export type TableName = keyof typeof TABLES;
+
+/** The head of a Word file. */
+export type Fib = {
+  /** Written by Word 6 or 95. */
+  readonly old: boolean;
+  readonly template: boolean;
+  readonly encrypted: boolean;
+  /** Whether the file carries a second document, of the texts a template keeps to insert. */
+  readonly glossary: boolean;
+  /** The code page of text kept one byte a character. */
+  readonly codePage: number;
+  /** The stream its tables are in. */
+  readonly tables: string;
+  readonly stories: { readonly [S in StoryName]: Range };
+  /** Where the text begins in a file with no table of its pieces. */
+  readonly textAt: number;
+  /** Where a table is in its stream; a length of 0 for one the file has not. */
+  readonly at: (name: TableName) => { readonly offset: number; readonly length: number };
+  /** In a Word 6 file, the first page of the properties of its runs and of its paragraphs, and how many follow it. */
+  readonly pages: { readonly runs: PageRun; readonly paragraphs: PageRun } | null;
+};
+type PageRun = { readonly first: number; readonly count: number };
+
+/** The bytes of the main stream that hold the longest head read. */
+export const FIB_BYTES = 0x9a + 8 * 183;
+
+/** What a file that is no Word file this reader knows is: Word before 6, or none. */
+export type NotRead = "older";
+
+// The code page Windows gives each language, by the language's number without its country. Every other is written in
+// windows-1252.
+const CODE_PAGES: ReadonlyMap<number, number> = new Map([
+  ...[0x05, 0x0e, 0x15, 0x18, 0x1a, 0x1b, 0x1c, 0x24].map((l): [number, number] => [l, 1250]),
+  ...[0x02, 0x19, 0x22, 0x23, 0x2f].map((l): [number, number] => [l, 1251]),
+  [0x08, 1253],
+  [0x1f, 1254],
+  [0x0d, 1255],
+  ...[0x01, 0x20, 0x29].map((l): [number, number] => [l, 1256]),
+  ...[0x25, 0x26, 0x27].map((l): [number, number] => [l, 1257]),
+  [0x2a, 1258],
+  [0x1e, 874],
+  [0x11, 932],
+  [0x12, 949],
+  [0x04, 936],
+]);
+const TRADITIONAL_CHINESE: ReadonlySet<number> = new Set([0x0404, 0x0c04, 0x1404]);
+// Serbian in its Latin letters shares its number with Croatian.
+const CYRILLIC_SERBIAN = 0x0c1a;
+
+/** The code page of a document's language. */
+function codePageOf(language: number): number {
+  if (TRADITIONAL_CHINESE.has(language)) return 950;
+  if (language === CYRILLIC_SERBIAN) return 1251;
+  return CODE_PAGES.get(language & 0x3ff) ?? 1252;
+}
+
+const OLDEST = 101;
+const FIRST_NEW = 106;
+
+/** Reads the head from the main stream's first bytes. */
+export function fibOf(head: Uint8Array): Fib | NotRead {
+  const v = new DataView(head.buffer, head.byteOffset, head.byteLength);
+  if (head.length < 0x54) stop(malformed(MAIN_STREAM));
+  const version = v.getUint16(2, true);
+  if (version < OLDEST) return "older";
+  const old = version < FIRST_NEW;
+  const flags = v.getUint16(0x0a, true);
+
+  let counts = 0x34;
+  let list = 0;
+  let listed = 0;
+  if (!old) {
+    // Both runs of numbers before the list of tables state their own length.
+    counts = 0x24 + 2 * v.getUint16(0x20, true);
+    if (counts + 32 > head.length) stop(malformed(MAIN_STREAM));
+    list = counts + 4 * v.getUint16(counts - 2, true) + 2;
+    if (list > head.length) stop(malformed(MAIN_STREAM));
+    listed = v.getUint16(list - 2, true);
+    counts += 12;
+  }
+  let from = 0;
+  const stories = Object.fromEntries(
+    STORIES.map((name, i) => {
+      const length = v.getUint32(counts + 4 * i, true);
+      const range: Range = { from, to: from + length };
+      from = range.to;
+      return [name, range];
+    }),
+  ) as { readonly [S in StoryName]: Range };
+
+  const at: Fib["at"] = (name) => {
+    const [index, former] = TABLES[name];
+    const place = old ? former : index < listed ? list + 8 * index : null;
+    if (place === null || place + 8 > head.length) return { offset: 0, length: 0 };
+    return { offset: v.getUint32(place, true), length: v.getUint32(place + 4, true) };
+  };
+  const page = (n: number): PageRun => ({
+    first: v.getUint16(0x18a + n, true),
+    count: v.getUint16(0x18e + n, true),
+  });
+  return {
+    old,
+    template: (flags & 1) !== 0,
+    encrypted: (flags & 0x100) !== 0,
+    glossary: (flags & 1) !== 0 && v.getUint16(8, true) !== 0,
+    codePage: old ? codePageOf(v.getUint16(6, true)) : 1252,
+    tables: old ? MAIN_STREAM : (flags & 0x200) !== 0 ? "1Table" : "0Table",
+    stories,
+    textAt: v.getUint32(0x18, true),
+    at,
+    pages: old && head.length >= 0x192 ? { runs: page(0), paragraphs: page(2) } : null,
+  };
+}

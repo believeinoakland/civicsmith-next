@@ -16,6 +16,7 @@ import type {
 } from "../contract.ts";
 import { readCursor, writeCursor } from "./cursor.ts";
 import { HEAD_BYTES, readHead, tellCompound, tellContainer } from "./detect.ts";
+import { openDoc } from "./doc/index.ts";
 import { openDocx } from "./docx/index.ts";
 import { openHtml } from "./html/index.ts";
 import { openOdp } from "./odp/index.ts";
@@ -39,6 +40,7 @@ type Readers = { readonly [F in DocumentFormat]: Entry };
 // canon:ggpyge — Every format entry answers the same questions
 const READERS: Readers = {
   docx: { office: openDocx },
+  doc: { compound: openDoc },
   odt: { office: openOdt },
   pptx: { office: openPptx },
   odp: { office: openOdp },

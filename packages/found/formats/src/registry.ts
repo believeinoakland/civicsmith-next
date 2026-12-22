@@ -3,6 +3,7 @@
 
 import type { Flavour, ImageTypes, OdfFlavour, OpcFlavour } from "@civicsmith/found-formats-container";
 import type { FormatKey, FormatRow, OtherFormat, UnreadFormat } from "../contract.ts";
+import { MAIN_STREAM } from "./doc/names.ts";
 import { OLE_SIGNATURE } from "./ole/index.ts";
 import {
   carries,
@@ -139,6 +140,17 @@ export const formatRows: readonly FormatRow[] = Object.freeze([
     `${office}.wordprocessingml.template`,
     macro("word", "document"),
     macro("word", "template"),
+  ),
+  row(
+    {
+      format: "doc",
+      mediaType: "application/msword",
+      container: "word-processing",
+      reader: "found/formats",
+      limit: ["office", "bytes"],
+      readBy: "elements",
+    },
+    "application/x-msword",
   ),
   row(
     {
@@ -283,7 +295,8 @@ export const rowOf = (format: string): FormatRow | null => rowsByFormat.get(form
 
 /** The declared types of the recognized types that have no reader. */
 const UNREAD_TYPES: Readonly<Record<UnreadFormat, readonly string[]>> = {
-  "legacy-word": ["application/msword", "application/x-msword"],
+  // Word's own type is its reader's, whichever Word wrote the file.
+  "legacy-word": [],
   "legacy-excel": ["application/vnd.ms-excel", "application/msexcel", "application/x-msexcel", "application/x-excel"],
   "legacy-powerpoint": ["application/vnd.ms-powerpoint", "application/mspowerpoint"],
   "legacy-office": ["application/vnd.ms-outlook", "application/x-ole-storage"],
@@ -345,15 +358,20 @@ export function namedAs(flavour: string): Named | null {
 }
 
 const LEGACY: ReadonlySet<UnreadFormat> = new Set<UnreadFormat>(["legacy-word", "legacy-excel", "legacy-powerpoint"]);
+/** What a file of a type is that carries no signature: a program's before it wrote compound files. */
+const BEFORE: ReadonlyMap<FormatKey, UnreadFormat> = new Map([["doc", "legacy-word"]]);
 
-/** The legacy office kind a declared type names, or null. */
-export const legacyOf = (declared: Named | null): UnreadFormat | null =>
-  declared !== null && "unread" in declared && LEGACY.has(declared.unread) ? declared.unread : null;
+/** The legacy office kind a declared type names, or null: of a file with no signature, that alone tells it. */
+export function legacyOf(declared: Named | null): UnreadFormat | null {
+  if (declared === null) return null;
+  if ("format" in declared) return BEFORE.get(declared.format) ?? null;
+  return LEGACY.has(declared.unread) ? declared.unread : null;
+}
 
 /** What the root of a compound file holds that tells which office program wrote it, asked in this order. */
 // canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
 export const COMPOUND_STREAMS: readonly (Named & { readonly stream: string })[] = Object.freeze([
-  { stream: "WordDocument", unread: "legacy-word" },
+  { stream: MAIN_STREAM, format: "doc" },
   { stream: "Workbook", unread: "legacy-excel" },
   // Excel 5 and 95.
   { stream: "Book", unread: "legacy-excel" },

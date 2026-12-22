@@ -194,7 +194,7 @@ const ACTS: ReadonlyMap<string, number | null> = new Map([
 /** What a field's code does when a program opens or updates the document, and the address it fetches, or null for a
  * field that does neither. */
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
-function actionOfField(code: string): { readonly action: Action; readonly url: string | null } | null {
+export function actionOfField(code: string): { readonly action: Action; readonly url: string | null } | null {
   let type: string | null = null;
   const named: string[] = [];
   for (const { word, quoted } of wordsOf(code)) {
