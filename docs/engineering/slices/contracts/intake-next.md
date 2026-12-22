@@ -35,7 +35,7 @@ Names are proposals. "Internal" means: no context, no sight, never shown to a me
 18. (e), `72kdx3`: one act beside `openToTeam`: takes documents, projects and a reason, and limits each, an archive with every file cut from it.
     - Admitted to the member who brought it in, and only where every arrival of the document is theirs: another who brought the same bytes for the whole team is not overruled.
     - Refused: `PublicNotLimited` (fetched, from their own browser, or said to be posted), as at the upload; `HeldOpenly` where another document holds the bytes open; `LimitRefused`'s other codes; and a new code where something outside those projects rests on it.
-    - What rests on it is what cites it in the record, whoever sees that. The refusal names only what the caller sees, but the code alone can tell that something they can't see cites it (question 3).
+    - What rests on it is what cites it in the record, whoever sees that. The refusal names only what the caller sees, but the code alone can tell that something they can't see cites it (question 3 of `intake-next-port.md`).
     - "Once opened it is never limited again" leaves `openToTeam`'s comment, and `kernel/record`'s "it is never widened or narrowed".
     - The answer says that others may already have read it, for the screen.
     - `LimitedDocument` and `HeldDocument.limitedTo` need no change. A copy already open stays open.
@@ -60,7 +60,7 @@ The design: the picture is named by its place, a page and rectangle or a member 
 
 - **`kernel/record`** (`72kdx3`): an act that restricts a held team-wide bundle to projects, in its owner's transaction, with who may do so asked of the owner as a release is, and refused, or answered, with what cites it from outside those projects. Its feed reports the change as a release is reported. Find, file safety and sources follow that feed.
 - **`intake/fetch`**: the day-end timestamp (`unnamed-source-time.md`, seven points); an order's own word on whether an archive may be asked, and the fallback's figures as set (a read); `http` where a site offers nothing better, said of the connection (`f79d4s`).
-- **`slice/case-document`, `tool/case-checker`:** a third thing to say of a timestamp, below (question 2).
+- **`slice/case-document`, `tool/case-checker`:** a third thing to say of a timestamp, below (question 2 of `intake-next-port.md`).
 - **`kernel/authority`:** nothing. That a project is active, asked with no caller, is there now.
 
 ## 4. Refusals and limits a member would meet that the canon does not state

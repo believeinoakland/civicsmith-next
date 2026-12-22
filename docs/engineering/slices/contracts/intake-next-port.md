@@ -1,6 +1,6 @@
 # Acquisition, file safety and sources, before their code: report
 
-22 December 2026, branch `claude/s-intake-next`, from `main` at pull request 185. Contracts only: no implementation, no test written or run. The three packages and their users (`slice/find`, `content`, `operations`, `following`, `inquiry`) type-check, Biome is clean on the three, and no citation in them has an old title. No blind check was made. **The exact list for `intake/capture`, and what every other package must change, is in `intake-next.md`.**
+22 December 2026, branch `claude/s-intake-next`, from `main` at pull request 185. Contracts only: no implementation, no test written or run. Of the old code only its OCR worker was looked at: it reads a page whole and takes no rectangle, so nothing there shows how one picture reads. The three packages and their users (`slice/find`, `content`, `operations`, `following`, `inquiry`) type-check, Biome is clean on the three, and no citation in them has an old title. No blind check was made. **The exact list for `intake/capture`, and what every other package must change, is in `intake-next.md`.**
 
 Tests kept, dropped, added: none.
 
