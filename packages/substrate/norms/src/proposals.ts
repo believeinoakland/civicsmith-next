@@ -486,6 +486,7 @@ const PROPOSALS_PAGE_MAX = 200;
 
 /** A page of the proposals made for a project (or for none), in the state asked, oldest first. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export async function proposalsRun(
   state: NormsState,
   ctx: CallContext,
@@ -502,8 +503,8 @@ export async function proposalsRun(
   if (limit < 1 || limit > PROPOSALS_PAGE_MAX) return refuse("arguments_malformed");
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT seq FROM ${PROPOSAL} WHERE id = ${after}`);
-    if (row === undefined) return refuse("position_malformed");
+    const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after}`);
+    if (row === undefined || !proposalSeen(state, ctx, row)) return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = (

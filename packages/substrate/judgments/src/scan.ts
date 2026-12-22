@@ -1,6 +1,6 @@
-// Judgments the call may see, read from the core's listing of its two kinds in id order, so a judgment the call may
-// not see is neither answered nor counted. The core holds the detail, so a filter on it reads every judgment: linear
-// in the judgments held, against an index judgments would keep beside the core's own copy.
+// Judgments the call may see, read from the core's listing of its two kinds in the order they were declared, so a
+// judgment the call may not see is neither answered nor counted. The core holds the detail, so a filter on it reads
+// every judgment: linear in the judgments held, against an index judgments would keep beside the core's own copy.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { PositionMalformed } from "@civicsmith/substrate-entities";
@@ -14,9 +14,9 @@ import type { JudgmentsState } from "./state.ts";
 /** The most norms the core answers to one listing call. */
 const KINDS_PAGE_MAX = 500;
 
-/** Reads the judgments the call may see, of the kinds given, in id order after a position, keeping those `keep`
- *  admits, until `limit` and one past it are found or none is left; `next` is the position to go on from, or `null`
- *  at the end. */
+/** Reads the judgments the call may see, of the kinds given, in the order they were declared after a position, keeping
+ *  those `keep` admits, until `limit` and one past it are found or none is left; `next` is the position to go on from,
+ *  or `null` at the end. */
 export function judgmentsPage(
   state: JudgmentsState,
   ctx: CallContext,
@@ -45,7 +45,7 @@ export function judgmentsPage(
   }
 }
 
-/** Every judgment the call may see that `keep` admits, in id order. */
+/** Every judgment the call may see that `keep` admits, in the order they were declared. */
 export function judgmentsWhere(
   state: JudgmentsState,
   ctx: CallContext,

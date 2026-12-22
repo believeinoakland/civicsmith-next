@@ -27,7 +27,7 @@ import { appendRow, judgedDetail, newFact } from "./facts.ts";
 import { findDeclared } from "./find.ts";
 import { answered, holdNames, namedEvents, namedPassages, relationDetailSeen } from "./named.ts";
 import { heldText, kindOf, normDetail, portionRow, portionSeen, textReadable, withdrawalOf } from "./norms.ts";
-import { accept, refuse } from "./outcome.ts";
+import { accept, POSITION_MALFORMED, refuse } from "./outcome.ts";
 import {
   calendarDate,
   canonical,
@@ -241,6 +241,14 @@ export function relationSeen(state: NormsState, ctx: CallContext, row: Row): boo
     state.sees(ctx, json<CitedPassage>(row.cites).document) &&
     (effective?.event === undefined || state.seesEvent(ctx, effective.event))
   );
+}
+
+/** Where in the order of writing a page after the relation goes on from, or `null` where the call sees no such relation.
+ *  The place counts hidden relations too, so it is never answered. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function placeAfterRelation(state: NormsState, ctx: CallContext, id: string): number | null {
+  const [row] = state.rows(sql`SELECT * FROM ${RELATION} WHERE id = ${id}`);
+  return row === undefined || !relationSeen(state, ctx, row) ? null : Number(row.write_order);
 }
 
 type RelationDetail = { readonly end?: "from" | "to"; readonly layerCode?: string } & OffendingItems;
@@ -459,12 +467,8 @@ export async function relationsOfRun(
   if (limit < 1 || limit > RELATIONS_PAGE_MAX) return refuse("arguments_malformed");
   if (state.normRow(ctx, norm) === null) return refuse("norm_unknown");
   if (!setKnown(state, set)) return refuse("set_unknown");
-  let position = 0;
-  if (after !== null) {
-    const [row] = state.rows(sql`SELECT write_order FROM ${RELATION} WHERE id = ${after}`);
-    if (row === undefined) return refuse("position_malformed");
-    position = Number(row.write_order);
-  }
+  const position = after === null ? 0 : placeAfterRelation(state, ctx, after);
+  if (position === null) return refuse("position_malformed");
   const rows = state
     .rows(
       sql`SELECT * FROM ${RELATION} WHERE set_name = ${set} AND (from_norm = ${norm} OR to_norm = ${norm}) AND write_order > ${position} ORDER BY write_order`,
@@ -613,13 +617,10 @@ export function releaseNorm(
 
 // ---- the one neighbours read ----
 
-/** The walk's refusal of a position this read did not make. */
-const POSITION_MALFORMED = "position_malformed" as ForeignCode;
-
 /** The standing relations at the node the call may see, by `relationSeen`, of the kinds asked, each graded B on the
  *  connection scale as an explicit textual reference in a captured document; a temporal relation holds from its
  *  effective date, any other is undetermined at any moment asked. A node whose set of one kind, counting only the
- *  relations the call may see, is past its hub bound answers the set's size. */
+ *  relations the call may see, is past its hub bound answers the set's size. A position is the last relation answered. */
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
 // canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
 // canon:fdx1z9 — An explicit link or an explicit textual reference is not a hunch, but an earned connection of grade A or B
@@ -629,8 +630,8 @@ export function neighboursOf(
   ask: NeighboursAsk,
 ): Outcome<NeighboursPage, ForeignCode> {
   const kinds = [...state.kindInfo.values()].filter((info) => ask.kinds === null || ask.kinds.includes(info.name));
-  const after = ask.after === null ? 0 : Number(ask.after);
-  if (!Number.isSafeInteger(after) || after < 0) return refuse(POSITION_MALFORMED);
+  const after = ask.after === null ? 0 : placeAfterRelation(state, ctx, ask.after);
+  if (after === null) return refuse(POSITION_MALFORMED);
   const node = ask.node;
   const standingAt = (kind: string) =>
     state.rows(
@@ -646,14 +647,13 @@ export function neighboursOf(
   const atDay = ask.at === null ? null : String(ask.at).slice(0, 10);
   const items: Relationship[] = [];
   let next: NeighboursCursor | null = null;
-  let last = after;
   for (const row of rows) {
     if (Number(row.write_order) <= after) continue;
     const effective = row.effective === null ? null : json<{ date?: string; event?: string }>(row.effective);
     const from = effective?.date ?? null;
     if (atDay !== null && from !== null && atDay < from) continue;
     if (items.length === ask.limit) {
-      next = String(last) as NeighboursCursor;
+      next = (items.at(-1)?.id ?? null) as NeighboursCursor | null;
       break;
     }
     const cited = json<CitedPassage>(row.cites);
@@ -667,7 +667,6 @@ export function neighboursOf(
       grounds: { basis: { cites: [cited.document as Id<string>] }, grade: { scale: "connection", letter: "B" } },
       undeterminedAt: ask.at !== null,
     });
-    last = Number(row.write_order);
   }
   return accept({ items, next, hub: null });
 }

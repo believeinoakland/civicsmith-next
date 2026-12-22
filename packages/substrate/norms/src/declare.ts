@@ -47,7 +47,12 @@ export const PACKAGE_NAME = named("@civicsmith/substrate-norms");
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 
 // canon:2g8cqe — A norm is a record object of its own type, with history, audit and export
-export const NORM_ID: IdKind<"STD"> = must(declareIdKind("STD", "sequential", null, false), "the norm id kind");
+// canon:dcw5xt — An id carries no count and is never issued again
+// canon:a7ncz0 — The id grammar
+export const NORM_ID: IdKind<"STD"> = must(
+  declareIdKind("STD", "opaque", "sequential", false, true),
+  "the norm id kind",
+);
 export const FACT_ID: IdKind<"NRF"> = must(declareIdKind("NRF", "opaque", null, false), "the fact id kind");
 
 /** The norm bundle's type name. */

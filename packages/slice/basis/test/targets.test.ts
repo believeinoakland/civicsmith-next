@@ -9,7 +9,7 @@ const SOUND: readonly Record<string, unknown>[] = [
   { kind: "inquiry", inquiry: "INQ-2026-0002-dredging-cost" },
   { kind: "published_case", case: "CASE-2026-a1b2c3d4e5f6a7b8", edition: 2, finding: "INQ-2026-0003-berth-fees" },
   { kind: "imported_finding", imported: "IMP-2026-a1b2c3d4e5f6a7b8", edition: 1, finding: "INQ-2025-0400-their-own" },
-  { kind: "standard", norm: "STD-2026-0001", portion: "2.29.010" },
+  { kind: "standard", norm: "STD-2026-a1b2c3d4e5f6a7b8", portion: "2.29.010" },
   { kind: "calculation", calculation: "CALC-2026-a1b2c3d4e5f6a7b8" },
   { kind: "occurrence", obligation: "DUT-2026-a1b2c3d4e5f6a7b8", occurrence: `OCC-${"0".repeat(32)}` },
   {
@@ -39,11 +39,11 @@ test("each of the eight kinds is read as it was given, and refused by the field 
     }
     assert.deepEqual(refusal({ ...sound, grade: "A" }), ["leg_malformed", "grade", null]);
   }
-  assert.deepEqual(readLegTarget({ kind: "standard", norm: "STD-2026-0001" }), {
+  assert.deepEqual(readLegTarget({ kind: "standard", norm: "STD-2026-a1b2c3d4e5f6a7b8" }), {
     ok: true,
-    value: { kind: "standard", norm: "STD-2026-0001", portion: null },
+    value: { kind: "standard", norm: "STD-2026-a1b2c3d4e5f6a7b8", portion: null },
   });
-  assert.deepEqual(refusal({ kind: "standard", norm: "STD-2026-0001", portion: " " }), [
+  assert.deepEqual(refusal({ kind: "standard", norm: "STD-2026-a1b2c3d4e5f6a7b8", portion: " " }), [
     "leg_malformed",
     "portion",
     null,

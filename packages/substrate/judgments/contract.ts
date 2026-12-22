@@ -328,9 +328,9 @@ export const correctProceeding: Op<
   "authored"
 > = correctProceedingImpl;
 
-/** A proceeding as read: its facet, its parties on the date asked (organisations' lines), and the judgments made in
- *  it that the viewer may see, in id order. Nothing of a register is stored or answered here: a register is a
- *  reading made by the slice that reads it. */
+/** A proceeding as read: its facet, its parties on the date asked (organisations' lines), and the judgments made in it
+ *  that the viewer may see, in the order they were declared. Nothing of a register is stored or answered here: a
+ *  register is a reading made by the slice that reads it. */
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
 export type ProceedingRead = {
@@ -653,7 +653,7 @@ export const readJudgment: Op<
 export type KindNotJudgments = "kind_not_judgments";
 
 /** Takes a kind of judgment (or `null` for both), a proceeding (or `null`), an issuer (or `null`), a position and a
- *  limit (at most 200), and answers a page of judgments the viewer may see, in id order. */
+ *  limit (at most 200), and answers a page of judgments the viewer may see, in the order they were declared. */
 export const judgmentsIn: Op<
   {
     readonly kind: string | null;

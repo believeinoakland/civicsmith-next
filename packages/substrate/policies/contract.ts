@@ -367,10 +367,10 @@ export const readPolicy: Op<
   "look"
 > = readPolicyImpl;
 
-/** Takes a series and an issuer (or `null`), a number (or `null`), a position and a limit (at most 200), and answers
- *  a page of the policies held in that family the viewer may see, every version its own norm; a restricted one the
- *  viewer may not see is neither listed nor counted. One call reads at most `SCAN_MAX` policies and commitments, so a
- *  page may hold fewer than its limit and still name a next position. */
+/** Takes a series and an issuer (or `null`), a number (or `null`), a position and a limit (at most 200), and answers a
+ *  page of the policies held in that family the viewer may see, every version its own norm; a restricted one the
+ *  viewer may not see is neither listed nor counted; in the order they were declared. One call reads at most
+ *  `SCAN_MAX` policies and commitments, so a page may hold fewer than its limit and still name a next position. */
 // canon:rdrym3 — A policy is held in its family, its series with issuer and number, provision by provision
 export const policiesInFamily: Op<
   {
@@ -396,8 +396,8 @@ export type HeldTarget = { readonly norm: NormId; readonly target: Target; reado
 
 /** Takes the handle, the call's context, a body (or `null` for every body), a position and a limit (at most 200), and
  *  answers a page of the targets held on policies and commitments the context may see, whose issuer or owner is that
- *  body, every version its own norm. Like `policiesInFamily`, one call reads at most `SCAN_MAX` of them, so a page
- *  may hold fewer than its limit and still name a next position. */
+ *  body, every version its own norm, in the order they were declared. Like `policiesInFamily`, one call reads at most
+ *  `SCAN_MAX` of them, so a page may hold fewer than its limit and still name a next position. */
 export const targetsOf: (
   policies: Policies,
   ctx: CallContext,
