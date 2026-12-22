@@ -106,7 +106,7 @@ test("the heavy kinds' alpha figures are the ones read now", () => {
   assert.equal(readBounds.sheet_worker.bytes.standard, 9_000_000);
   assert.equal(boundOf("sheet_worker", "memory_bytes"), 96 * mib);
   assert.equal(boundOf("sheet_worker", "ms"), 120_000);
-  assert.equal(boundOf("office", "retained_objects"), 250_000);
+  assert.equal(boundOf("office", "retained_objects"), 500_000);
   assert.equal(readBounds.workbook.cells.standard, 250_000);
 });
 
@@ -127,7 +127,7 @@ test("the protective figures hold their stated values", () => {
     },
     image: { edge: 65_535, chunks: 65_536, row_stride: 8 * mib, pixels: 120_000_000 },
     xml: { tag: 64 * 1024 },
-    office: { entries: 100_000, retained_objects: 250_000 },
+    office: { entries: 100_000, retained_objects: 500_000 },
   };
   for (const [kind, names] of Object.entries(want)) {
     for (const [name, f] of Object.entries(names)) assert.equal(at(kind, name).protective, f, `${kind}/${name}`);

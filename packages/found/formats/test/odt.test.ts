@@ -55,7 +55,7 @@ test("every paragraph of the body is a unit at its own number, tables included, 
     ].map(([n, text]) => [para(n as number), text]),
   );
   assert.deepEqual([piece.totals?.paragraphs, structure.facts.paragraphs, structure.facts.tables], [9, 9, 1]);
-  assert.deepEqual(piece.unread, []);
+  assert.deepEqual(piece.unread, [unread("list-numbers-unread", { count: 1 })]);
   const empty = await read("");
   assert.deepEqual([empty.piece.units, empty.structure.facts.paragraphs, empty.structure.tables], [[], 0, []]);
 });
@@ -97,13 +97,13 @@ test("white space in the markup is one space and none at a paragraph's start, an
   );
 });
 
-test("a drawing's title, a script and bytes held in the markup are no text", async () => {
+test("a drawing's title is no text of its paragraph, and a script and bytes held in the markup are none at all", async () => {
   const { piece, structure } = await read(
     `<text:p>Seen<draw:frame><draw:image><office:binary-data>iVBORw0KGgo=</office:binary-data></draw:image><svg:title>A map</svg:title><svg:desc>of the ward</svg:desc></draw:frame><text:script script:language="JavaScript">alert(1)</text:script><draw:frame><draw:object><math:math><math:mi>x</math:mi></math:math></draw:object></draw:frame></text:p>`,
   );
   assert.deepEqual(
     piece.units.map((u) => u.text),
-    ["Seen"],
+    ["Seen", "A map\nof the ward"],
   );
   assert.deepEqual(piece.unread, [unread("part-not-opened", { at: para(0) })]);
   assert.deepEqual(structure.active, [{ kind: "script-event", part: "content.xml" }]);
@@ -591,7 +591,7 @@ test("what a file would make the reader hold is refused with the limit it is ove
       `<text:p>${"<text:bookmark text:name='b'/>".repeat(2)}</text:p>${"<text:p>x</text:p>".repeat(retained_objects.standard)}`,
       over(retained_objects, retained_objects.standard + 1),
     ],
-    ["<text:span>".repeat(retained_objects.standard), over(retained_objects, retained_objects.standard + 1)],
+    ["<text:span>".repeat(retained_objects.standard), over(retained_objects, retained_objects.standard + 2)],
     [
       `<text:p>${Array.from({ length: 20_000 }, (_, i) => `${running}${i}'/>`).join("")}</text:p>${"<text:p/>".repeat(4000)}`,
       over(decoded_chars, decoded_chars.standard + 1),

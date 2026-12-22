@@ -67,7 +67,7 @@ test("each value is the attribute its type names, as written; the displayed text
 });
 
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
-test("addresses accumulate through repeats and covered cells: a value right of a merge keeps its column", async () => {
+test("addresses accumulate through repeats and covered cells: a value right of a merge keeps its column, and one under it its text", async () => {
   const merged = `<table:table-cell office:value-type="string" table:number-columns-spanned="2"><text:p>wide</text:p></table:table-cell>${covered()}`;
   const body = table(
     "M",
@@ -83,13 +83,13 @@ test("addresses accumulate through repeats and covered cells: a value right of a
   assert.deepEqual(r.rows, [
     ["wide", null, "right"],
     ["x", "x", null, null, null, null, null, "y"],
-    [null, null, null, null, "after"],
+    [null, null, null, "ghost", "after"],
   ]);
   const ranged = await cells(ods(body), "M", "B4:H5");
   assert.equal(ranged.firstColumn, 2);
   assert.deepEqual(ranged.rows, [
     ["x", null, null, null, null, null, "y"],
-    [null, null, null, "after"],
+    [null, null, "ghost", "after"],
   ]);
 });
 

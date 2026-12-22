@@ -7,6 +7,9 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentLink, ExternalLink, UnitKind, Unread } from "../../contract.ts";
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
+import { isVisible, symbolsIn } from "../units.ts";
+import { HIDDEN, HidingStyles, Standing, type Stretch } from "./hidden.ts";
+import { Lists } from "./lists.ts";
 import type { TreeReader } from "./tree.ts";
 
 /** One paragraph as its text comes. White space of the markup is read as OpenDocument has it: a run of it is one space,
@@ -16,7 +19,15 @@ export class Paragraph {
   /** Whether a picture stands in it, and whether a text box does. */
   picture = false;
   box = false;
+  readonly standing: Standing;
+  /** What its visible words rest on, as `hidden.ts` keeps it; null for none. */
+  rests: Set<Stretch> | null = null;
+  /** Whether the file writes a number into it. */
+  numbered = false;
   private blank = true;
+  constructor(style: string | null = null) {
+    this.standing = new Standing(style);
+  }
   /** Adds character data, and answers what of it was kept. */
   add(raw: string): string {
     let kept = raw.replace(/[ \t\r\n]+/g, " ");
@@ -47,6 +58,8 @@ export class Holder {
   /** The field of `signed` whose character data is passing. */
   field: keyof Signed | null = null;
   picture = false;
+  /** What the visible words of its closed paragraphs rest on. */
+  readonly rests = new Set<Stretch>();
   constructor(signed: Signed | null = null) {
     this.signed = signed;
   }
@@ -62,6 +75,8 @@ export class Piece extends Holder {
   readonly part: string;
   /** The body paragraph it hangs at, by its index from zero; `null` for none. */
   para: number | null;
+  /** What may hide it whole, for one that is drawn. */
+  cover: Cover | null = null;
   constructor(kind: UnitKind, part: string, para: number | null, signed: Signed | null = null) {
     super(signed);
     this.kind = kind;
@@ -69,6 +84,18 @@ export class Piece extends Holder {
     this.para = para;
   }
 }
+
+/** What may hide a box, a picture or an object where it is drawn: `gone` where the file hides what it stands in or a
+ * tracked change deleted it; the paragraph it is in and the stretch of it, null outside one; and the piece. */
+export type Cover = {
+  readonly gone: boolean;
+  readonly standing: Standing | null;
+  readonly stretch: Stretch | null;
+  readonly piece: Piece | null;
+};
+
+/** An embedded object where it is drawn. */
+export type Drawn = { readonly at: () => DocumentLink["from"]; readonly cover: Cover | null };
 
 export const unsigned = (): Signed => ({ author: null, date: null, initials: null });
 
@@ -79,19 +106,30 @@ const SIGNATURE: ReadonlyMap<string, keyof Signed> = new Map([
   ["loext:sender-initials", "initials"],
 ]);
 
-/** The elements whose content is no text of the document: a note's own number, a drawing's title and description, a
- * script, a picture's or an object's bytes or its own document. */
+/** The elements whose content is no text of the document: a note's own number, a drawing's or a table's title and
+ * description, a script, a picture's or an object's bytes or its own document. */
 const NO_TEXT: ReadonlySet<string> = new Set([
   "text:note-citation",
   "text:script",
   "svg:title",
   "svg:desc",
+  "table:title",
+  "table:desc",
   "office:binary-data",
   "draw:object",
   "draw:object-ole",
   "draw:applet",
   "draw:plugin",
 ]);
+const TITLES: ReadonlySet<string> = new Set(["svg:title", "table:title"]);
+const DESCRIPTIONS: ReadonlySet<string> = new Set(["svg:desc", "table:desc"]);
+/** The elements that may be hidden with all that stands in them, besides every drawing. */
+const HIDEABLE: ReadonlySet<string> = new Set(["text:section", "text:hidden-text"]);
+
+/** Whether an element says that the file does not show it: outright, or by a condition whose outcome it states. */
+const isUnseen = (attrs: Attributes): boolean =>
+  attrs.get("display") === "none" || attrs.get("is-hidden")?.trim() === "true";
+
 /** The same in a deck, whose page numbers the program fills in where a slide is shown: the file holds a placeholder. */
 export const DECK_NO_TEXT: ReadonlySet<string> = new Set([...NO_TEXT, "text:page-number"]);
 
@@ -125,6 +163,15 @@ export abstract class Walk implements TreeReader {
   readonly acts: Acts;
   protected readonly gathered: Gathered;
   protected readonly holders: Holder[] = [];
+  /** The styles the part defines. */
+  readonly styles = new HidingStyles();
+  /** What of the part a program numbers. */
+  readonly lists: Lists;
+  /** How many characters of its text stand for no character of Unicode's. */
+  symbols = 0;
+  // The sections, drawings and conditional texts open, whether the file hides each, and how many it does.
+  private readonly hideable: boolean[] = [];
+  private unseen = 0;
   /** How many paragraphs are open, in every holder. */
   protected paragraphsOpen = 0;
   private skipped = 0;
@@ -134,6 +181,22 @@ export abstract class Walk implements TreeReader {
     this.part = part;
     this.gathered = gathered;
     this.acts = new Acts(part, gathered);
+    this.lists = new Lists(gathered);
+  }
+
+  private readonly stretched = (): void => this.gathered.object();
+
+  /** What may hide what is drawn here. */
+  protected cover(): Cover {
+    const { holder } = this;
+    const standing = holder?.paragraphs.at(-1)?.standing ?? null;
+    const piece = holder instanceof Piece ? holder : null;
+    return {
+      gone: this.unseen > 0 || piece?.kind === "tracked-deletion",
+      standing,
+      stretch: standing?.stretch(this.styles, this.stretched) ?? null,
+      piece,
+    };
   }
 
   /** An element opened, a paragraph included. */
@@ -148,11 +211,27 @@ export abstract class Walk implements TreeReader {
   /** Text a paragraph of `holder` took. */
   protected took(_holder: Holder, _text: string): void {}
 
+  /** What the file says of a drawing, or of the table open, for those who cannot see it: its title, its description or
+   * both, a line each. */
+  protected abstract described(text: string, table: boolean): void;
+  // The title or description in hand; and a title that closed, which waits for its description.
+  private saying: string | null = null;
+  private titled: string | null = null;
+  private ofTable = false;
+  private says(text: string | null): void {
+    const said = [this.titled, text].filter((s) => s !== null && isVisible(s)).join("\n");
+    this.titled = null;
+    if (said !== "") this.described(said, this.ofTable);
+  }
+  // The paragraph each run of text open is in.
+  private readonly spans: (Paragraph | null)[] = [];
+
   protected get holder(): Holder | null {
     return this.holders.at(-1) ?? null;
   }
 
   private readonly within: (Holder | null)[] = [];
+  private readonly places: ReturnType<Lists["place"]>[] = [];
 
   open(name: string, attrs: Attributes): void {
     this.acts.see(name, attrs);
@@ -160,16 +239,40 @@ export abstract class Walk implements TreeReader {
       this.skipped++;
       return;
     }
+    if (this.titled !== null && !DESCRIPTIONS.has(name)) this.says(null);
+    if (HIDEABLE.has(name) || name.startsWith("draw:")) {
+      const unseen = isUnseen(attrs);
+      this.hideable.push(unseen);
+      if (unseen) this.unseen++;
+    }
     switch (name) {
+      case "text:span": {
+        const paragraph = this.holder?.paragraphs.at(-1) ?? null;
+        paragraph?.standing.enter(attrs.get("style-name"));
+        this.spans.push(paragraph);
+        return;
+      }
+      case "text:hidden-paragraph": {
+        const standing = this.holder?.paragraphs.at(-1)?.standing;
+        if (standing !== undefined && attrs.get("is-hidden") === "true") standing.hidden = true;
+        break;
+      }
       case "text:p":
       case "text:h": {
+        const place = this.lists.place(name, attrs, this.holder);
         const holder = this.paragraphOpens(name, attrs);
         this.within.push(holder);
+        this.places.push(place);
         if (holder !== null) {
           this.paragraphsOpen++;
-          holder.paragraphs.push(new Paragraph());
+          holder.paragraphs.push(new Paragraph(attrs.get("style-name")));
         }
         return;
+      }
+      case "text:number": {
+        const paragraph = this.holder?.paragraphs.at(-1);
+        if (paragraph !== undefined) paragraph.numbered = true;
+        break;
       }
       case "text:s": {
         const count = /^\d+$/.exec(attrs.get("c") ?? "1");
@@ -183,8 +286,14 @@ export abstract class Walk implements TreeReader {
         this.exact("\n", 1);
         return;
     }
+    this.lists.open(name, attrs, this.holder);
     this.enter(name, attrs);
     if (this.noText.has(name)) this.skipped = 1;
+    // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+    if (TITLES.has(name) || DESCRIPTIONS.has(name)) {
+      this.saying = "";
+      this.ofTable = name.startsWith("table:");
+    }
     const field = SIGNATURE.get(name);
     const holder = this.holder;
     if (field !== undefined && holder?.signed && holder.paragraphs.length === 0) holder.field = field;
@@ -192,13 +301,34 @@ export abstract class Walk implements TreeReader {
 
   close(name: string): void {
     if (this.skipped > 0 && --this.skipped > 0) return;
+    if (this.titled !== null && !DESCRIPTIONS.has(name)) this.says(null);
+    if ((HIDEABLE.has(name) || name.startsWith("draw:")) && this.hideable.pop() === true) this.unseen--;
+    this.lists.close(name);
     switch (name) {
+      case "text:span":
+        this.spans.pop()?.standing.leave();
+        return;
+      case "svg:title":
+      case "table:title":
+        this.titled = this.saying ?? "";
+        this.saying = null;
+        break;
+      case "svg:desc":
+      case "table:desc":
+        this.says(this.saying);
+        this.saying = null;
+        break;
       case "text:p":
       case "text:h": {
         const holder = this.within.pop() ?? null;
+        const place = this.places.pop() ?? null;
         const paragraph = holder?.paragraphs.pop();
         if (holder === null || paragraph === undefined) return;
         this.paragraphsOpen--;
+        if (paragraph.standing.hidden && paragraph.rests !== null) paragraph.rests = new Set([HIDDEN]);
+        for (const stretch of paragraph.rests ?? []) holder.rests.add(stretch);
+        const deleted = holder instanceof Piece && holder.kind === "tracked-deletion";
+        if (place !== null && !paragraph.numbered && !deleted && isVisible(paragraph.text)) place.count++;
         this.paragraphCloses(holder, paragraph);
         return;
       }
@@ -217,12 +347,22 @@ export abstract class Walk implements TreeReader {
 
   text(text: string): void {
     const holder = this.holder;
+    if (this.saying !== null) {
+      this.gathered.text(text.length);
+      this.saying += text;
+    }
     if (this.skipped > 0 || holder === null) return;
     const paragraph = holder.paragraphs.at(-1);
     if (paragraph !== undefined) {
       const kept = paragraph.add(text);
       if (kept === "") return;
       this.gathered.text(kept.length);
+      this.symbols += symbolsIn(kept);
+      const under = paragraph.standing.under(kept, this.unseen > 0, this.styles, this.stretched);
+      if (under !== null) {
+        paragraph.rests ??= new Set();
+        paragraph.rests.add(under);
+      }
       this.took(holder, kept);
     } else if (holder.field !== null && holder.signed !== null) {
       this.gathered.text(text.length);
@@ -256,7 +396,7 @@ export abstract class Walk implements TreeReader {
 
   /** A piece's paragraph, given its line where it opened, so one within another keeps the file's order. */
   protected lineOf(holder: Holder): (text: string) => void {
-    this.gathered.object();
+    this.gathered.paragraph();
     const at = holder.lines.push("") - 1;
     return (text) => {
       holder.lines[at] = text;
@@ -357,7 +497,8 @@ export class Acts {
       this.fonts.add(memberOf(href));
     }
   }
-  private names(type: string, target: string): void {
+  /** Counts and keeps what the part names, by the kind of element that names it. */
+  names(type: string, target: string): void {
     this.gathered.object();
     this.gathered.text(target.length);
     this.external.push({ part: this.part, type, target });

@@ -8,11 +8,15 @@
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentRefusal, OverLimit, Unread } from "../../contract.ts";
+import { owned } from "../docx/kept.ts";
 import { Gathered, scanPart } from "../office/parts.ts";
 import type { PartReader } from "../office/scan.ts";
 import type { OfficeFile, Section } from "../reader.ts";
-import { type Element, unread } from "../units.ts";
+import { type Element, symbolsIn, symbolsUnread, unread } from "../units.ts";
 import type { Block } from "./blocks.ts";
+
+/** A copy of a text cut from a longer one, which would else keep the longer one, a whole piece of its part, alive. */
+export const kept = owned;
 
 const { decoded_chars: DECODED, piece_chars: IN_HAND } = readBounds.office;
 // What a string or a run of text costs beyond its characters.
@@ -21,9 +25,6 @@ const STRING_COST = 32;
 const WIDE = /[\u0100-\uffff]/;
 /** The bytes a text's characters take in memory. */
 export const roomOf = (text: string): number => (WIDE.test(text) ? 2 : 1) * text.length;
-
-/** A copy of a text cut from a longer one, which would else keep the longer one, a whole piece of its part, alive. */
-export const kept = (text: string): string => (text.length < 13 ? text : ` ${text}`.slice(1));
 
 const over = (
   bound: { readonly key: OverLimit["key"]; readonly standard: number },
@@ -158,6 +159,13 @@ const WINDOW = 2 * IN_HAND.standard;
 // A walk whose window is behind it ends as one over a limit does, by this refusal, which no answer gives.
 const PASSED: OverLimit = Object.freeze(over(DECODED, null));
 
+/** The characters of symbol fonts in what a part's elements say. */
+export const symbolsOf = (part: string | null, elements: readonly Element[]): readonly Unread[] =>
+  symbolsUnread(
+    part,
+    elements.reduce((n, { text }) => n + symbolsIn(text), 0),
+  );
+
 /** What a walk of every block told: `unread` is what of the part as a whole was not read; `lost` says that none of the
  * part was, and the blocks given are let go. */
 export type RowsWalked = { readonly unread: readonly Unread[]; readonly lost: boolean };
@@ -200,6 +208,7 @@ export function rowSections(
         if (walked.lost) elements.length = notes.length = 0;
         if (index === 0) notes.push(...walked.unread);
       }
+      notes.push(...symbolsOf(part.name, elements));
       return { ok: true, elements, unread: notes };
     },
   });

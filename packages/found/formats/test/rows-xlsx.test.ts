@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { losable, served } from "./support/files.ts";
+import { chart, diagram } from "./support/graphics.ts";
 import { cellAt, linesOf, opened, placed, rangeAt, structureOf, told, unreadOf, whole } from "./support/rows.ts";
 import { readWithin } from "./support/small-heap.ts";
 import { enc, type Member, REL, rels, sheet, sst, styles, type XlsxSpec, xlsx, zip } from "./support/zip.ts";
@@ -471,14 +472,117 @@ test("a part that is not opened is stated by the relationship that names it, whe
   });
   assert.deepEqual(
     (await whole(bytes, "xlsx")).unread,
-    ["xl/graphs/g1.xml", "xl/stuff/o ne.bin", "xl/diagrams/data1.xml"].map((part) =>
+    ["xl/stuff/o ne.bin", "xl/graphs/g1.xml", "xl/diagrams/data1.xml"].map((part) =>
       unreadOf("part-not-opened", { part }),
     ),
   );
 });
 
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("the words of a workbook's charts and what it says of its pictures are units, hidden with their sheet", async () => {
+  const said =
+    '<xdr:twoCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:row>4</xdr:row></xdr:from><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Picture 1" descr="The seal"/></xdr:nvPicPr></xdr:pic></xdr:twoCellAnchor>';
+  const bytes = xlsx({
+    sheets: [
+      { name: "Shown", xml: sheet(row(1, inline("A1", "x"))) },
+      {
+        name: "Kept",
+        state: "hidden",
+        xml: sheet(row(1, inline("A1", "y"))),
+        rels: rels([{ id: "d", type: `${REL}/drawing`, target: "/xl/drawings/drawing1.xml" }]),
+      },
+    ],
+    extra: [
+      { name: "xl/drawings/drawing1.xml", data: `<xdr:wsDr xmlns:xdr="x">${said}</xdr:wsDr>` },
+      {
+        name: "xl/drawings/_rels/drawing1.xml.rels",
+        data: rels([{ id: "g", type: `${REL}/chart`, target: "../charts/Chart1.xml" }]),
+      },
+      { name: "xl/charts/chart1.xml", data: chart },
+      { name: "xl/diagrams/data1.xml", data: diagram("Plan") },
+    ],
+  });
+  const read = await whole(bytes, "xlsx");
+  placed(read, await structureOf(bytes, "xlsx"));
+  assert.deepEqual(
+    read.units.slice(2).map((u) => [u.kind, u.place.ref, u.text.split("\n")[0], u.hidden, u.anchor?.ref ?? null]),
+    [
+      ["picture-text", "Kept picture", "The seal", true, "Kept!B5"],
+      ["graphic-text", "xl/charts/chart1.xml", "Spending by year", true, null],
+      ["graphic-text", "xl/diagrams/data1.xml", "Plan", false, null],
+    ],
+  );
+  assert.deepEqual(read.unread, []);
+});
+
+// canon:vf3zdg — Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
+test("a workbook's chart is at the cell it is drawn at, what of it was not read too, and a shape the file hides is hidden", async () => {
+  const at = (row: number, inner: string): string =>
+    `<xdr:twoCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:row>${row}</xdr:row></xdr:from>${inner}</xdr:twoCellAnchor>`;
+  const own = (name: string, more = ""): string => `<xdr:cNvPr id="2" name="n" descr="${name}"${more}/>`;
+  const drawn = (id: string, more = ""): string =>
+    `<xdr:graphicFrame>${own(id, more)}<c:chart xmlns:c="c" r:id="${id}"/></xdr:graphicFrame>`;
+  const words = "<xdr:txBody><a:p><a:r><a:t>in a hidden group</a:t></a:r></a:p></xdr:txBody>";
+  const drawing =
+    at(4, drawn("cut")) +
+    at(6, drawn("unseen", ' hidden="1"')) +
+    at(8, `<xdr:grpSp>${own("group", ' hidden="true"')}<xdr:sp>${words}</xdr:sp></xdr:grpSp>`) +
+    at(9, `<xdr:sp>${own("after")}</xdr:sp>`);
+  const bytes = xlsx({
+    sheets: [
+      {
+        name: "S",
+        xml: sheet(row(1, inline("A1", "x"))),
+        rels: rels([{ id: "d", type: `${REL}/drawing`, target: "/xl/drawings/drawing1.xml" }]),
+      },
+    ],
+    extra: [
+      {
+        name: "xl/drawings/drawing1.xml",
+        data: `<xdr:wsDr xmlns:xdr="x" xmlns:a="a" xmlns:r="r">${drawing}</xdr:wsDr>`,
+      },
+      {
+        name: "xl/drawings/_rels/drawing1.xml.rels",
+        data: rels([
+          { id: "cut", type: `${REL}/chart`, target: "../charts/chart1.xml" },
+          { id: "unseen", type: `${REL}/chart`, target: "../charts/chart2.xml" },
+        ]),
+      },
+      { name: "xl/charts/chart1.xml", data: chart.slice(0, -30) },
+      { name: "xl/charts/chart2.xml", data: chart },
+      {
+        name: "xl/charts/_rels/chart2.xml.rels",
+        data: rels([{ id: "u", type: `${REL}/chartUserShapes`, target: "../drawings/drawing2.xml" }]),
+      },
+      {
+        name: "xl/drawings/drawing2.xml",
+        data: '<c:userShapes xmlns:c="c" xmlns:a="a"><a:p><a:r><a:t>on the chart</a:t></a:r></a:p></c:userShapes>',
+      },
+    ],
+  });
+  const read = await whole(bytes, "xlsx");
+  const structure = await structureOf(bytes, "xlsx");
+  placed(read, structure);
+  assert.deepEqual(
+    read.units.slice(1).map((u) => [u.place.ref, u.text.split("\n")[0], u.hidden, u.anchor?.ref ?? null]),
+    [
+      ["S picture", "cut", false, "S!B5"],
+      ["S picture #2", "unseen", true, "S!B7"],
+      ["S picture #3", "group", true, "S!B9"],
+      ["S text box", "in a hidden group", true, "S!B9"],
+      ["S picture #4", "after", false, "S!B10"],
+      ["xl/charts/chart1.xml", "Spending by year", false, "S!B5"],
+      ["xl/charts/chart2.xml", "Spending by year", true, "S!B7"],
+      ["xl/drawings/drawing2.xml", "on the chart", true, "S!B7"],
+    ],
+  );
+  const cut = unreadOf("markup-unterminated", { part: "xl/charts/chart1.xml", at: cellAt("S", "B5") });
+  assert.deepEqual(read.unread, [cut]);
+  assert.deepEqual(structure.unread, [cut]);
+});
+
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-test("a workbook none of whose sheets can be read is refused by what lost its first, a size with its figure", async () => {
+test("a workbook none of whose sheets can be read is refused by what lost its first, and one past what is held whole is read", async () => {
   const bad = sheet(row(1, inline("A1", "bad &#0; mark")));
   const refusal = async (bytes: Uint8Array): Promise<unknown> => (await opened(bytes, "xlsx")).units(null);
   assert.deepEqual(await refusal(xlsx({ sheets: ["A", "B"].map((name) => ({ name, xml: bad })) })), {
@@ -487,9 +591,8 @@ test("a workbook none of whose sheets can be read is refused by what lost its fi
     part: "xl/worksheets/sheet1.xml",
     detail: null,
   });
-  // A sheet the container leaves unread for its size, beside one that is read and then alone.
-  const { alpha: limit, key } = readBounds.archive.member_bytes;
-  const size = limit + 1;
+  // A sheet that states more than is ever held whole is passed in pieces, so what is found wrong is that it is shorter.
+  const size = readBounds.archive.member_bytes.alpha + 1;
   const large = (n: number): Uint8Array => {
     const main = '<workbook xmlns:r="q"><sheets>';
     const sheets = Array.from({ length: n }, (_, i) => `<sheet name="S${i}" r:id="r${i}"/>`).join("");
@@ -508,8 +611,9 @@ test("a workbook none of whose sheets can be read is refused by what lost its fi
   };
   const read = await whole(large(2), "xlsx");
   assert.deepEqual(told(read), [["sheet-rows", "S1!A1:A1", "read"]]);
-  assert.deepEqual(read.unread, [unreadOf("part-unreadable", { part: "xl/s0.xml", detail: "over-inline-bound" })]);
-  assert.deepEqual(await refusal(large(1)), { ok: false, code: "over-limit", key, limit, size });
+  assert.deepEqual(read.unread, [unreadOf("part-unreadable", { part: "xl/s0.xml", detail: "size-mismatch" })]);
+  const lost = { ok: false, code: "part-unreadable", part: "xl/s0.xml", detail: "size-mismatch" };
+  assert.deepEqual(await refusal(large(1)), lost);
 });
 
 // canon:pwc60v — A Worker has a 128 MB memory ceiling

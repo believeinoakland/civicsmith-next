@@ -1,4 +1,4 @@
-// The cells of an extent: a whole delimited file, or a sheet's range of an XLSX or ODS workbook, read to the end.
+// The cells of an extent: a whole delimited file, or a sheet's range of an XLSX, ODS or XLS workbook, read to the end.
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
@@ -9,6 +9,7 @@ import type {
   CellsRefused,
   CellUndetermined,
   SheetExtent,
+  SheetFormat,
   TypedCell,
 } from "../contract.ts";
 import { GRID_COLUMNS, GRID_ROWS, type Rect, range } from "./address.ts";
@@ -16,7 +17,10 @@ import { readDelimited } from "./delimited.ts";
 import { walkOds } from "./ods.ts";
 import { openWorkbook, overLimit } from "./package.ts";
 import type { WalkedCell } from "./sheet.ts";
+import { isCompound, readXlsSheets } from "./xls/workbook.ts";
 import { readXlsxBook, readXlsxSupport, walkXlsxSheet } from "./xlsx.ts";
+
+type WorkbookFormat = Exclude<SheetFormat, "delimited">;
 
 /** How many cells the ranges read together have come to. */
 type Counted = { cells: number };
@@ -49,7 +53,7 @@ class Gather {
       this.typed.push({ row: c.row, column: c.column, kind: c.kind, stored: c.stored });
   }
   // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
-  finish(format: "xlsx" | "ods"): CellsRead | CellsRefusal {
+  finish(format: WorkbookFormat): CellsRead | CellsRefusal {
     const bound = readBounds.table.cells;
     if (this.over) return overLimit(bound.key, bound.standard, this.counted.cells);
     const numbers = [...this.byRow.keys()].sort((a, b) => a - b);
@@ -123,25 +127,40 @@ export async function readSheets(
   const all = (why: CellsRefusal): readonly CellsRefusal[] => read.map(({ to }) => (to instanceof Gather ? why : to));
   if (bytes.length === 0) return all(refused("empty"));
   if (!read.some(({ to }) => to instanceof Gather)) return all(refused("empty"));
-  const opened = await openWorkbook(bytes);
-  if (!("container" in opened)) return all(opened);
   const gathering = new Map<string, Gather[]>();
   for (const { sheet, to } of read)
     if (to instanceof Gather) gathering.set(sheet, [...(gathering.get(sheet) ?? []), to]);
-  const finish = (sheets: readonly { readonly name: string }[], why: ReadonlyMap<string, CellsRefusal>) => {
+  const finish = (
+    sheets: readonly { readonly name: string }[],
+    why: ReadonlyMap<string, CellsRefusal>,
+    format: WorkbookFormat,
+  ) => {
     const named = new Set(sheets.map(({ name }) => name));
     return read.map(({ sheet, to }) => {
       if (!(to instanceof Gather)) return to;
       if (!named.has(sheet)) return refused("sheet-absent", sheet, sheets.length);
-      return why.get(sheet) ?? to.finish(opened.format);
+      return why.get(sheet) ?? to.finish(format);
     });
   };
 
+  if (isCompound(bytes)) {
+    const walked = await readXlsSheets(
+      bytes,
+      [...gathering.keys()],
+      (name, c) => {
+        for (const to of gathering.get(name) ?? []) to.add(c);
+      },
+      (name) => gathering.get(name)?.every((to) => to.over) ?? true,
+    );
+    return walked.ok ? finish(walked.sheets, walked.why, "xls") : all(walked);
+  }
+  const opened = await openWorkbook(bytes);
+  if (!("container" in opened)) return all(opened);
   if (opened.format === "ods") {
     const walked = await walkOds(opened, (name, c) => {
       for (const to of gathering.get(name) ?? []) to.add(c);
     });
-    return "sheets" in walked ? finish(walked.sheets, new Map()) : all(walked);
+    return "sheets" in walked ? finish(walked.sheets, new Map(), "ods") : all(walked);
   }
   const book = await readXlsxBook(opened);
   if (!("sheets" in book)) return all(book);
@@ -159,5 +178,5 @@ export async function readSheets(
       if (!("hidden" in walked)) why.set(sheet.name, walked);
     }
   }
-  return finish(book.sheets, why);
+  return finish(book.sheets, why, "xlsx");
 }

@@ -3,11 +3,22 @@
 // stands in; its tables, its links and the places they name.
 
 import type { TableRead } from "../../contract.ts";
-import { cellName, GRID_COLUMNS, GRID_ROWS } from "../address.ts";
 import { Changes } from "../odf/changes.ts";
-import { Frames, Holder, LINKS, type Made, type Missed, type Paragraph, Piece, unsigned, Walk } from "../odf/walk.ts";
+import type { Rests } from "../odf/hidden.ts";
+import {
+  type Drawn,
+  Frames,
+  Holder,
+  LINKS,
+  type Made,
+  type Missed,
+  type Paragraph,
+  Piece,
+  unsigned,
+  Walk,
+} from "../odf/walk.ts";
 import type { Attributes } from "../office/scan.ts";
-import { type Element, isVisible, paraPlace, tablePlace } from "../units.ts";
+import { type Element, isVisible, type ParagraphElement, paraPlace, tablePlace } from "../units.ts";
 
 /** A table as it is walked: its number, its rows and columns so far, repeats included, and the cell open in it. */
 type Table = {
@@ -16,8 +27,8 @@ type Table = {
   columns: number;
   row: number;
   column: number;
-  /** `undefined` outside a cell, `null` in one past any grid. */
-  cell: string | null | undefined;
+  /** The column of the cell open, `undefined` outside one. */
+  cell: number | undefined;
 };
 
 /** The drawings that hold words of their own, as a text box does. */
@@ -52,16 +63,20 @@ const counted = (n: number): number | null => (Number.isSafeInteger(n) ? n : nul
 
 export class TextBody extends Walk {
   /** The body's paragraphs that show something. */
-  readonly elements: Element[] = [];
+  readonly elements: ParagraphElement[] = [];
+  /** What the visible words of each of them rest on, in the same order. */
+  readonly rests: Rests[] = [];
   /** The pieces outside the body, in the order they open. */
   readonly pieces: Piece[] = [];
   /** Those of them that take their names after every other. */
   readonly later = new Set<Piece>();
+  /** What is said of pictures, named apart from every other piece, and of tables, each with its table's number. */
+  readonly pictureTexts = new Map<Piece, number | null>();
   readonly changes: Changes;
   readonly links: Made[] = [];
   readonly missed: Missed[] = [];
   /** The place each embedded object is drawn at, by its member's name as the part writes it. */
-  readonly objects = new Map<string, () => Element["place"] | null>();
+  readonly objects = new Map<string, Drawn>();
   readonly tables: Table[] = [];
   /** The paragraph each bookmark stands in, and each named table. */
   readonly bookmarks = new Map<string, number>();
@@ -141,31 +156,40 @@ export class TextBody extends Walk {
       if (text !== "") outer.exact(text);
       outer.picture ||= paragraph.picture;
       outer.box ||= paragraph.box;
+      for (const stretch of paragraph.rests ?? []) {
+        outer.rests ??= new Set();
+        outer.rests.add(stretch);
+      }
       return;
     }
-    const place = paraPlace(this.para);
+    const { para } = this;
     if (!isVisible(text)) {
-      if (paragraph.picture && !paragraph.box) this.misses(place);
+      if (paragraph.picture && !paragraph.box) this.misses(paraPlace(para));
       return;
     }
-    this.gathered.object();
+    this.gathered.paragraph();
+    this.rests.push(this.styles.rests(paragraph.rests));
     const table = this.openTables.at(-1);
-    if (table !== undefined && table.cell !== undefined)
+    if (table !== undefined && table.cell !== undefined) {
+      this.gathered.paragraph();
       this.elements.push({
         kind: "table-cell",
-        place,
+        para,
         text,
-        cell: table.cell === null ? tablePlace(table.index) : tablePlace(table.index, table.cell),
+        cell: { table: table.index, row: table.row, column: table.cell },
       });
-    else if (heading !== undefined) this.elements.push({ kind: "heading", place, text, level: heading });
-    else this.elements.push({ kind: "body", place, text });
+    } else if (heading !== undefined) this.elements.push({ kind: "heading", para, text, level: heading });
+    else this.elements.push({ kind: "body", para, text });
   }
 
   // ---- everything else ----
 
   protected override enter(name: string, attrs: Attributes): void {
     if (!this.inBody) {
-      if (name !== "office:text") return;
+      if (name !== "office:text") {
+        this.styles.see(name, attrs, (chars) => this.gathered.text(chars));
+        return;
+      }
       this.inBody = true;
       this.found = true;
       this.holders.push(this.body);
@@ -183,6 +207,11 @@ export class TextBody extends Walk {
     }
     if (this.changes.declaring) {
       this.changes.enter(name, attrs);
+      const { holder } = this;
+      const href = name === "draw:object" || name === "draw:object-ole" ? attrs.get("href") : null;
+      // What a deletion drew is at the paragraph it is marked at, known at the end.
+      if (href !== null && holder instanceof Piece)
+        this.drawn(href, () => (holder.para === null ? null : paraPlace(holder.para)));
       return;
     }
     if (name === "text:tracked-changes") {
@@ -241,6 +270,16 @@ export class TextBody extends Walk {
     }
   }
 
+  protected override described(text: string, table: boolean): void {
+    if (!this.inBody) return;
+    this.gathered.object();
+    const piece = new Piece("picture-text", this.part, this.changes.declaring ? null : this.here);
+    piece.lines.push(text);
+    piece.cover = this.cover();
+    this.pieces.push(piece);
+    this.pictureTexts.set(piece, table ? (this.openTables.at(-1)?.index ?? null) : null);
+  }
+
   private opens(name: string, piece: Piece): void {
     this.gathered.object();
     if (!CITED_FIRST.has(name) || this.citedFirst > 0) this.later.add(piece);
@@ -261,15 +300,23 @@ export class TextBody extends Walk {
     if (name === "draw:object" || name === "draw:object-ole") {
       const href = attrs.get("href");
       const at = this.place();
-      this.keeps(href ?? "");
-      if (href === null) this.missed.push({ code: "part-not-opened", at });
-      else if (!this.objects.has(href)) this.objects.set(href, at);
+      if (href === null) {
+        this.gathered.object();
+        this.missed.push({ code: "part-not-opened", at });
+      } else this.drawn(href, at);
       return;
     }
     if (!SHAPES.has(name)) return;
     const paragraph = this.holder?.paragraphs.at(-1);
     if (paragraph !== undefined && name !== "draw:image") paragraph.box = true;
-    this.opens(name, new Piece("text-box", this.part, this.here));
+    const box = new Piece("text-box", this.part, this.here);
+    box.cover = this.cover();
+    this.opens(name, box);
+  }
+
+  private drawn(href: string, at: Drawn["at"]): void {
+    this.keeps(href);
+    if (!this.objects.has(href)) this.objects.set(href, { at, cover: this.cover() });
   }
 
   /** A picture stands here, in a paragraph, a piece or the body itself. */
@@ -322,7 +369,7 @@ export class TextBody extends Walk {
       table.column = 0;
     } else if (name === "table:table-cell" || name === "table:covered-table-cell") {
       const column = table.column + 1;
-      table.cell = table.row > GRID_ROWS || column > GRID_COLUMNS ? null : cellName(table.row, column);
+      table.cell = column;
       table.column += repeated(attrs.get("number-columns-repeated"));
     }
   }

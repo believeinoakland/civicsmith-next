@@ -193,7 +193,11 @@ const table: ReadBoundsTable = {
     // The old reader's whole-read ceiling inline; the published limit of a document.
     bytes: heavy(24 * mib, mb100, "office", "bytes"),
     entries: same(100_000, "office", "entries"),
-    retained_objects: same(250_000, "office", "retained_objects"),
+    // A paragraph and a cell count for one; a link, a change or another thing kept with places and names of its own for
+    // two. Measured: a text of 499,000 paragraphs, or a table of 249,000 cells and their paragraphs, is read within a
+    // heap of 128 MB beside as many characters as `decoded_chars` allows.
+    // canon:pwc60v — A Worker has a 128 MB memory ceiling
+    retained_objects: same(500_000, "office", "retained_objects"),
     text_bytes: row(mb100, 20 * mib, mb100, "limit.office.text_bytes"),
     streamed_text_bytes: row(mb100, 32 * mib, mb100, "limit.office.streamed_text_bytes"),
     // A count of characters, not bytes.

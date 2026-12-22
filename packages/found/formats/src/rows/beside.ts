@@ -2,9 +2,10 @@
 // prints with.
 
 import type { SheetCellExtent } from "@civicsmith/found-passages";
-import { corner, GRID_COLUMNS, GRID_ROWS } from "../address.ts";
+import { corner as cornerOf, GRID_COLUMNS, GRID_ROWS } from "../address.ts";
 import type { Gathered } from "../office/parts.ts";
 import { oneBranch, type PartReader } from "../office/scan.ts";
+import { isVisible } from "../units.ts";
 import { decodeEscapes, richTextReader } from "../xlsx.ts";
 import { type Attr, attr, type XmlReader } from "../xml.ts";
 import { cellPlace } from "./blocks.ts";
@@ -25,7 +26,7 @@ export function notesReader(sheet: string, taken: Taken, take: (note: SheetNote)
   let author: string | null = null;
   const note = (text: string, attrs: readonly Attr[]): void => {
     hand.empty();
-    const at = corner(attr(attrs, "ref") ?? "");
+    const at = cornerOf(attr(attrs, "ref") ?? "");
     const by = attr(attrs, "authorId");
     take({
       at: at === null ? null : cellPlace(sheet, at.row, at.column),
@@ -59,10 +60,20 @@ export function notesReader(sheet: string, taken: Taken, take: (note: SheetNote)
   };
 }
 
-/** Reads a drawing part: `take` is given each shape's words, a line a paragraph, and the cell its corner stands in. */
+type Corner = { readonly row: number; readonly column: number };
+
+/** The elements of a drawing part that may be hidden, with all that stands in them. */
+const SHAPES: ReadonlySet<string> = new Set(["sp", "pic", "graphicFrame", "cxnSp", "grpSp"]);
+
+/** Where something is drawn on a sheet: the cell its corner stands in, null for none, and whether the file hides it. */
+export type DrawnAt = { readonly corner: Corner | null; readonly hidden: boolean };
+
+/** Reads a drawing part: `take` is given each shape's words, a line a paragraph, and what the part says of its pictures
+ * and other drawings; `uses`, the id of each relationship a chart or a diagram is drawn by. */
 export function shapesReader(
   taken: Gathered,
-  take: (text: string, at: { readonly row: number; readonly column: number } | null) => void,
+  take: (kind: "text-box" | "picture-text", text: string, at: DrawnAt) => void,
+  uses: (id: string, at: DrawnAt) => void = () => {},
 ): PartReader {
   const hand = new Hand(taken);
   let corners: { row: number; column: number } | null = null;
@@ -72,26 +83,46 @@ export function shapesReader(
   let body: string[] | null = null;
   let line = "";
   let inT = false;
+  const corner = (): Corner | null =>
+    corners !== null &&
+    corners.row > 0 &&
+    corners.row <= GRID_ROWS &&
+    corners.column > 0 &&
+    corners.column <= GRID_COLUMNS
+      ? { ...corners }
+      : null;
+  // The shapes open, each with whether it or one around it is hidden; and the most ever open at once.
+  const shapes: { readonly name: string; hidden: boolean }[] = [];
+  let deepest = 0;
+  const here = (): DrawnAt => ({ corner: corner(), hidden: shapes.at(-1)?.hidden ?? false });
   const end = (): void => {
     if (body === null) return;
     if (line !== "") body.push(line);
     line = "";
-    const at =
-      corners !== null &&
-      corners.row > 0 &&
-      corners.row <= GRID_ROWS &&
-      corners.column > 0 &&
-      corners.column <= GRID_COLUMNS
-        ? corners
-        : null;
     const text = kept(body.join("\n"));
     body = null;
     hand.empty();
-    if (/\S/.test(text)) take(text, at === null ? null : { ...at });
+    if (/\S/.test(text)) take("text-box", text, here());
   };
   return oneBranch({
-    open(name, _attrs, empty) {
-      if (name === "from") {
+    open(name, attrs, empty) {
+      if (SHAPES.has(name) && !empty) {
+        shapes.push({ name, hidden: here().hidden });
+        if (shapes.length > deepest) {
+          deepest = shapes.length;
+          taken.object();
+        }
+      }
+      if (name === "chart" || name === "relIds") {
+        const id = attrs.prefixed(name === "chart" ? "id" : "dm");
+        if (id !== null) uses(id, here());
+      }
+      if (name === "cNvPr") {
+        const shape = shapes.at(-1);
+        if (shape !== undefined && /^(?:1|true)$/.test(attrs.get("hidden") ?? "")) shape.hidden = true;
+        const said = [attrs.get("title"), attrs.get("descr")].filter((s) => s !== null && isVisible(s));
+        if (said.length > 0) take("picture-text", said.join("\n"), here());
+      } else if (name === "from") {
         inFrom = !empty;
         corners = { row: 0, column: 0 };
       } else if (inFrom && (name === "row" || name === "col")) {
@@ -109,6 +140,7 @@ export function shapesReader(
     },
     close(name) {
       if (name === "from") inFrom = false;
+      else if (shapes.at(-1)?.name === name) shapes.pop();
       else if (name === number) {
         // The file counts rows and columns from zero.
         const n = /^\s*\d{1,7}\s*$/.test(digits) ? Number(digits) + 1 : 0;
@@ -137,8 +169,11 @@ export function shapesReader(
 const CODE = /&(?:&|"[^"]*"|K(?:[0-9A-Fa-f]{6}|\d\d[+-]\d{3})|\d+|[A-Za-z])/g;
 
 /** A header's or footer's own words, a line for each of its sides that has any. */
-export function headerText(written: string): string {
-  return decodeEscapes(written)
+export const headerText = (written: string): string => headerWords(decodeEscapes(written));
+
+/** The same of one whose characters are all written as themselves. */
+export function headerWords(written: string): string {
+  return written
     .replace(CODE, (code) => (code === "&&" ? "&" : /^&[LCR]$/.test(code) ? "\n" : ""))
     .split("\n")
     .map((side) => side.trim())

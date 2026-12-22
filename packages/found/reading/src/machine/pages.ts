@@ -17,7 +17,7 @@ import type {
 } from "../../contract.ts";
 import { mergePdfWorker, needsPdfWorker, picturePages } from "../rules/tiers.ts";
 import { isUndecoded, mainProducer, placed, producersAt, withLines } from "./account.ts";
-import { inAskOrder, isBarePicture, openPicture, type PageRead, pictureMark, readPage, roomFor } from "./pictures.ts";
+import { inAskOrder, openPicture, type PageRead, pictureMark, readPage, roomFor } from "./pictures.ts";
 import { failedWhy, landed, noFacts, refusedWhole } from "./settle.ts";
 import type { Hand, OpenPicture, RangeAt, Reading, StoredFacts, StoredFirst } from "./state.ts";
 
@@ -72,14 +72,13 @@ function unreadOf(
   given: PdfWorkerAnswer["pages"][number]["unread"] = null,
 ): PageUnread | null {
   // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
-  const asPicture = ocr ? "not-reached" : "no-ocr-worker";
-  if (picturePages([page]).length > 0) return asPicture;
+  if (picturePages([page]).length > 0) return ocr ? "not-reached" : "no-ocr-worker";
   if (glyphs(page.text) > 0) return null;
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-  if (given === "page-over-bound" && !isBarePicture(page)) return given;
+  if (given === "page-over-bound") return given;
   if (page.undetermined.some((mark) => mark.reason === "page-unreadable")) return "page-unreadable";
   if (page.undetermined.some(isUndecoded)) return "undecoded";
-  return isBarePicture(page) ? asPicture : null;
+  return null;
 }
 
 /** Pages settled as far as the text layer goes: each with its text and the tier that gave it, or why it has none. */

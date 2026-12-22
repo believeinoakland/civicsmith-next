@@ -232,7 +232,8 @@ export type PieceCut = (buffer: string) => number;
 
 /**
  * Reads one member as text in pieces, never holding it whole: inflated in windows, decoded as a stream by its own
- * encoding, and handed to `onPiece` in order, each piece ending where `cut` says. A promise `onPiece` returns is
+ * encoding, and handed to `onPiece` in order, each piece ending where `cut` says. Only a member's published limit bounds
+ * it, so `over-inline-bound`, which is of a member held whole, is never answered here. A promise `onPiece` returns is
  * awaited before the next piece. Verification comes as the member ends, so a caller answered with a refusal has been
  * given pieces of something that is not the member and discards what it built from them. Answers the member's size.
  */
@@ -330,7 +331,7 @@ export interface DecodeOptions {
 
 /** Decoded text with how its encoding was found: `assumed` when nothing declared it, the count and share of
  * replacement characters, and the offsets of windows whose own detection disagrees with the file's. */
-// canon:qna2sa — A decoding choice made before any text exists is found by signature and recorded on the reading, never guessed
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 export interface DecodedText {
   readonly ok: true;
   readonly text: string;
@@ -353,7 +354,7 @@ export interface EncodingUnsupported {
  * layout, the declared encoding, the text's own declaration, and only then the bytes themselves (valid UTF-8, or
  * UTF-8 with few stray bytes, is UTF-8; anything else windows-1252).
  */
-// canon:qna2sa — A decoding choice made before any text exists is found by signature and recorded on the reading, never guessed
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 export const decodeText: (bytes: ByteInput, options?: DecodeOptions) => DecodedText | EncodingUnsupported =
   decode.decodeText;
 
@@ -783,6 +784,17 @@ export const streamMember: (
 ) => { readonly chunks: AsyncIterable<Uint8Array>; readonly done: Promise<MemberCut | CutRefused | MemberCorrupt> } =
   archive.streamMember;
 
+/** A SHA-256 taken over bytes as they pass, so that what is hashed is never held whole. */
+export interface Sha256Hasher {
+  /** Adds bytes; awaited before the next are given. */
+  update(bytes: Uint8Array): void | Promise<void>;
+  /** The digest of every byte given; nothing is added after it. */
+  finish(): Promise<Sha256Hex>;
+}
+
+/** A new hasher, for the content of a container this package does not open. */
+export const sha256Hasher: () => Sha256Hasher = archive.sha256Hasher;
+
 // ---- VBA projects ----
 
 /** The procedure names that run a macro on their own, matched as whole words without regard to case. */
@@ -843,3 +855,13 @@ export const readVbaProject: (
   | (MemberUnread & { readonly part: PartName })
   | { readonly ok: false; readonly code: VbaCode; readonly part: PartName }
 > = vba.readVbaProject;
+
+/** Reads a VBA project from the streams of its `VBA` storage, for an office file that is itself a compound file and
+ * holds the storage in it. `stream` gives a stream's bytes by its name, without regard to case, or null for none.
+ * `part` names the project in the answer. What is read, and what never is, is as in `readVbaProject`. */
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+export const readVbaStreams: (
+  part: string,
+  stream: (name: string) => Promise<Uint8Array | null>,
+) => Promise<VbaProject | { readonly ok: false; readonly code: VbaCode; readonly part: PartName }> = vba.readVbaStreams;

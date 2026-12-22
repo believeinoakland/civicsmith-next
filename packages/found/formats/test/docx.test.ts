@@ -121,7 +121,8 @@ test("each paragraph is a unit by its number, inserted text in it and deleted te
     ["tracked-deletion", "word/document.xml|\u00b61 run 3", "gone", "0.2"],
   ]);
   assert.deepEqual(piece.totals, { paragraphs: 6, rows: null, words: 9, setAside: 0 });
-  assert.deepEqual(piece.unread, []);
+  // The check box is a symbol font's own character, which stands for no text.
+  assert.deepEqual(unreads(piece.unread), [["symbols-unread", "word/document.xml", "-", 1]]);
 });
 
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
@@ -421,6 +422,8 @@ test("every part beside the body is units of its own kind, named alone in its pa
     ["body", "1", "Kept on", "-"],
     ["body", "2", "noted", "-"],
     ["body", "3", "end", "-"],
+    // A line above the notes that its author wrote words for.
+    ["footnote", "word/footnotes.xml|footnote -1", "---", "-"],
     ["footnote", "word/footnotes.xml|footnote 2", "Cost:\t$5", "0.1"],
     ["footnote", "word/footnotes.xml|footnote 3", "Same", "0.2"],
     ["tracked-deletion", "word/footnotes.xml|\u00b62 run 4", "$4", "0.1"],
@@ -595,16 +598,17 @@ test("what is not read is stated: a picture alone, a chart, a diagram, an embedd
     ["0", "words"],
     ["3", "tail"],
   ]);
-  const [last, ...rest] = unreads(piece.unread).reverse();
-  assert.deepEqual(last?.slice(0, 3), ["part-unreadable", "word/comments.xml", "-"]);
-  assert.deepEqual(rest.reverse(), [
+  const stated = unreads(piece.unread);
+  const [comments] = stated.splice(5, 1);
+  assert.deepEqual(comments?.slice(0, 3), ["part-unreadable", "word/comments.xml", "-"]);
+  assert.deepEqual(stated, [
     ["picture-unread", "word/document.xml", "1", null],
-    ["part-not-opened", "word/charts/chart1.xml", "2.0", null],
-    ["part-not-opened", "word/diagrams/data1.xml", "-", null],
     ["part-not-opened", "word/embeddings/sheet.xlsx", "-", null],
     ["part-malformed", "word/footnotes.xml", "-", null],
     ["picture-unread", "word/logo.xml", "word/logo.xml|word/logo.xml", null],
     ["part-malformed", "word/footer1.xml", "-", null],
+    ["part-not-opened", "word/charts/chart1.xml", "2.0", null],
+    ["part-not-opened", "word/diagrams/data1.xml", "-", null],
   ]);
   assert.deepEqual((await hold(bytes)).unread, piece.unread);
   const many = readBounds.reading.piece_units.standard + 5;
@@ -1028,15 +1032,16 @@ test("a body that cannot be read refuses the document by code, the same for its 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 test("a document that holds more than may be kept is refused with the limit, and one at it is read", async () => {
   const over = { ok: false, code: "over-limit", key: readBounds.office.retained_objects.key, limit: RETAINED };
-  const shapes: [string, string][] = [
-    ["paragraphs", "<w:p/>".repeat(RETAINED + 1)],
-    ["one-cell tables", "<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>".repeat(RETAINED / 2 + 1)],
-    ["links", p("<w:hyperlink/>".repeat(RETAINED))],
-    ["nested tables", "<w:tbl><w:tr><w:tc>".repeat(RETAINED + 1)],
-    ["nested insertions", `<w:p>${"<w:ins>".repeat(RETAINED)}`],
+  // A paragraph and a cell count for one, and a thing kept with a place of its own for two.
+  const shapes: [string, string, number][] = [
+    ["paragraphs", "<w:p/>".repeat(RETAINED + 1), 1],
+    ["one-cell tables", "<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>".repeat(RETAINED / 4 + 1), 2],
+    ["links", p("<w:hyperlink/>".repeat(RETAINED / 2)), 1],
+    ["nested tables", "<w:tbl><w:tr><w:tc>".repeat(RETAINED / 2 + 1), 1],
+    ["nested insertions", `<w:p>${"<w:ins>".repeat(RETAINED / 2)}`, 1],
   ];
-  for (const [what, body] of shapes)
-    assert.deepEqual(await refusalOf(docx(body)), { ...over, size: RETAINED + 1 }, what);
+  for (const [what, body, past] of shapes)
+    assert.deepEqual(await refusalOf(docx(body)), { ...over, size: RETAINED + past }, what);
   assert.equal((await read(docx("<w:p/>".repeat(RETAINED)))).totals?.paragraphs, RETAINED);
 
   const text = readBounds.office.streamed_text_bytes;
@@ -1075,7 +1080,7 @@ test("names and addresses are held to the limit on characters as text is, a part
 });
 
 test("what a document's parts hold together is held to the limits, though each part alone is within them", async () => {
-  const each = RETAINED / 2 + 1;
+  const each = RETAINED / 4 + 1;
   const links = partOf("hdr", p('<w:hyperlink w:anchor="a"/>'.repeat(each)));
   const parts = [1, 2].map((n) => ({ name: `word/header${n}.xml`, data: links }));
   const doc = await open(docx(p(r("a")), [], parts));

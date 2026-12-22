@@ -14,7 +14,7 @@ import type {
 import { composeChain } from "../rules/chain.ts";
 import { picturePages } from "../rules/tiers.ts";
 import { isUndecoded, layerPartsOf, placed } from "./account.ts";
-import { inAskOrder, isBarePicture, openPicture, pictureMark, roomFor } from "./pictures.ts";
+import { inAskOrder, openPicture, pictureMark, roomFor } from "./pictures.ts";
 import { digestIn, noFacts } from "./settle.ts";
 import {
   type OpenPicture,
@@ -87,9 +87,7 @@ function linesOf(held: HeldReading): Pick<Reading, "producers" | "ways"> & { rea
 function pictureOf(page: HeldPage, own: string): LadderPage | null {
   const as: LadderPage = { page: page.page, text: own, undetermined: page.marks };
   if (picturePages([as]).length === 1) return as;
-  return isTranscribed(page) || isBarePicture(as)
-    ? { ...as, undetermined: [...as.undetermined, pictureMark(page.page)] }
-    : null;
+  return isTranscribed(page) ? { ...as, undetermined: [...as.undetermined, pictureMark(page.page)] } : null;
 }
 
 /** Whether a page to be read from its picture has a text layer too, a page number whose text the caller holds. */

@@ -264,8 +264,15 @@ test("what a reader stated unread is counted: text for good, a picture owed, a l
     "partial",
     null,
   ]);
+  for (const code of ["symbols-unread", "list-numbers-unread"] as const)
+    assert.deepEqual(await counted([code]), [1, 0, "partial", null]);
   assert.deepEqual(await counted(["picture-unread"]), [0, 1, "partial", null]);
-  assert.deepEqual(await counted(["links-unread", "properties-unread", "furniture-kept"]), [0, 0, "whole", 1]);
+  assert.deepEqual(await counted(["links-unread", "properties-unread", "furniture-kept", "hidden-words-kept"]), [
+    0,
+    0,
+    "whole",
+    1,
+  ]);
 });
 
 test("a structure that cannot be read does not lose the text, and the paragraphs counted at the end stand", async () => {
@@ -322,6 +329,11 @@ test("a document refused at any piece is refused whole; one whose reader failed 
     why: "reader-failed",
     code: "lost",
   });
+  // A document reader's own defect is no fault of the file.
+  const defect = { ok: false, code: "reader-failed", detail: null } as const;
+  const why = { why: "reader-failed", code: "reader-failed" };
+  assert.deepEqual((await drive(told(), breaking(0, defect))).finished.stated, why);
+  assert.deepEqual((await drive(told(), breaking(1, defect))).finished.cut, why);
   const cut = await drive(told(), breaking(1, failed({ ended: true })));
   assert.equal(cut.finished.stated, null);
   assert.equal(cut.finished.completeness, "partial");

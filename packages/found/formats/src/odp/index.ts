@@ -1,4 +1,5 @@
-// OpenDocument decks: the slides, each one unit followed by its text boxes and the words of its hidden shapes, then the
+// OpenDocument decks: the slides, each one unit followed by its text boxes, the words of its hidden shapes and what is
+// said of its pictures, then the
 // slides' notes, their comments and the text of the master pages, each a unit of its own kind.
 
 import type { EnvelopeRead } from "../../contract.ts";
@@ -37,6 +38,11 @@ const deck: Kind<Deck> = {
         const box = places.name(walked.part, `slide ${number} shape ${shape.number}`);
         body.push({ kind: "text-box", place: box, text: shape.text, hidden: unshown, anchor: at });
       }
+      for (const { piece, shape, within, hidden: own } of slide.described) {
+        const of = [`slide ${number}`, shape === null ? null : `shape ${shape}`].filter((s) => s !== null).join(" ");
+        places.give(piece, `${of} (${within === null ? "" : `${within}, `}picture)`);
+        body.push(...places.element(piece, { hidden: hidden || own, anchor: slidePlace(number, shape) }));
+      }
       if (notes !== null) {
         places.give(notes, `slide ${number} (notes)`);
         said.push(...places.element(notes, { hidden, anchor: place }));
@@ -71,6 +77,9 @@ const deck: Kind<Deck> = {
         envelope.items.push(item);
       }
     }
+    const hiddenShapes = new Set(
+      walked.slides.flatMap((s) => s.shapes.flatMap((shape) => (shape.hidden ? [`${s.number} ${shape.number}`] : []))),
+    );
     const beside: Element[] = [...said, ...remarks];
     for (const { piece, name } of walked.running) {
       places.give(piece, name);
@@ -92,6 +101,10 @@ const deck: Kind<Deck> = {
       },
       tables: null,
       envelope: envelope.items,
+      kept: { body: [], beside: [] },
+      hides: (at) =>
+        at?.kind === "slide-shape" &&
+        (walked.slides[at.slide - 1]?.hidden === true || hiddenShapes.has(`${at.slide} ${at.shape}`)),
       named(fragment) {
         const slide = walked.names.get(fragment);
         if (slide !== undefined) return slidePlace(slide);

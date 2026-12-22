@@ -1,18 +1,46 @@
-// Which paragraphs a Word file makes headings, and at what level: by a paragraph's own outline level, else by its
-// style's or by that of the styles it is based on. How a paragraph looks is never asked.
+// What a Word file's styles say of a paragraph: whether it is a heading and at what level, by its own outline level,
+// else by its style's or by that of the styles it is based on; which list it is in; and whether its words are hidden.
+// How a paragraph looks is asked for nothing else.
 
 import type { PartName } from "@civicsmith/found-formats-container";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
+import { Nearest } from "../office/nearest.ts";
 import { Gathered, scanSidePart } from "../office/parts.ts";
+import type { Attributes } from "../office/scan.ts";
 import type { OfficeFile } from "../reader.ts";
-import { unread } from "../units.ts";
+import { type HiddenWords, unread } from "../units.ts";
 import { owned } from "./kept.ts";
+import type { ListPlace, Shows } from "./story.ts";
+
+/** The list a paragraph is in: its number, the level in it where one is stated, and the style that names the list. */
+export type ListIn = { readonly list: string; readonly level: number | null; readonly by: string | null };
 
 /** A heading's level from 1, `null` for a document's title, which has none. */
 export type Heading = { readonly level: number | null };
 
-type Style = { name: string | null; basedOn: string | null; outline: number | null };
+/** The list that is none: it takes a paragraph out of its style's. */
+const NO_LIST = "0";
+
+type Style = {
+  name: string | null;
+  basedOn: string | null;
+  outline: number | null;
+  list: string | null;
+  level: number | null;
+  vanish: boolean | null;
+};
+const blank = (): Style => ({ name: null, basedOn: null, outline: null, list: null, level: null, vanish: null });
+
+/** What each style of a kind states of one thing. */
+const nearest = <T>(styles: ReadonlyMap<string, Style>, stated: (style: Style) => T | null): Nearest<T> =>
+  new Nearest((id) => {
+    const style = styles.get(id);
+    return style === undefined ? undefined : { value: stated(style), basedOn: style.basedOn };
+  });
+
+/** A toggle of formatting as an element states it: on, unless it says otherwise. */
+export const isOn = (attrs: Attributes): boolean => !/^(?:0|false|off)$/.test(attrs.get("val") ?? "");
 
 /** An outline level as a file states it, from 0; 9 is body text. */
 export const outlineOf = (stated: string | null): number | null =>
@@ -30,12 +58,53 @@ function headingNamed(name: string): Heading | undefined {
 
 export class Styles {
   private readonly byId = new Map<string, Style>();
+  private readonly ofRuns = new Map<string, Style>();
+  private readonly lists = nearest(this.byId, (s) => s.list);
+  private readonly levels = nearest(this.byId, (s) => s.level);
+  private readonly vanishing = nearest(this.byId, (s) => s.vanish);
+  private readonly vanishingRuns = nearest(this.ofRuns, (s) => s.vanish);
   private readonly known = new Map<string, Heading | null>();
   private usual: string | null = null;
 
   add(id: string, style: Style, usual: boolean): void {
     this.byId.set(id, style);
     if (usual) this.usual = id;
+  }
+
+  /** Adds a style of runs. */
+  addRuns(id: string, style: Style): void {
+    this.ofRuns.set(id, style);
+  }
+
+  /** The list a paragraph is in: what it states itself, and for what it does not, what its style does; and the style
+   * that names the list, where the paragraph does not. Null for none, stated or not. */
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  listOf(style: string | null, own: ListPlace | null): ListIn | null {
+    const at = style ?? this.usual;
+    const by = own?.list === undefined || own.list === null ? this.lists.of(at) : null;
+    const list = own?.list ?? by?.value ?? null;
+    if (list === null || list === NO_LIST) return null;
+    return { list, level: own?.level ?? this.levels.of(at)?.value ?? null, by: by?.id ?? null };
+  }
+
+  /** How much of a text is hidden. */
+  // canon:vkfdk1 — What the envelope adds
+  hidden({ shown, hid, by }: Shows): HiddenWords {
+    let some = hid;
+    let shows = shown;
+    for (const styles of by) {
+      if (some && shows) break;
+      if (this.hides(styles)) some = true;
+      else shows = true;
+    }
+    return shows ? (some ? "part" : "none") : "all";
+  }
+
+  // Hiding is a toggle: a run's style turns about what its paragraph's says.
+  private hides(styles: string): boolean {
+    const [paragraph = "", run = ""] = styles.split("\u0000");
+    const ofParagraph = this.vanishing.of(paragraph || this.usual)?.value ?? false;
+    return ofParagraph !== (this.vanishingRuns.of(run || null)?.value ?? false);
   }
 
   /** What a paragraph of this style and outline level of its own is; null for no heading. */
@@ -103,20 +172,24 @@ export async function readStyles(
           const type = attrs.get("type") ?? "paragraph";
           former = false;
           style = null;
-          if (id === null || type !== "paragraph") return;
+          if (id === null || (type !== "paragraph" && type !== "character")) return;
           gathered.object();
-          style = { name: null, basedOn: null, outline: null };
-          styles.add(own(id), style, /^(?:1|true|on)$/.test(attrs.get("default") ?? ""));
+          style = blank();
+          if (type === "character") styles.addRuns(own(id), style);
+          else styles.add(own(id), style, /^(?:1|true|on)$/.test(attrs.get("default") ?? ""));
           if (empty) style = null;
-        } else if (name === "pPrChange") former = !empty;
+        } else if (name === "pPrChange" || name === "rPrChange") former = !empty;
         else if (style === null || former) return;
         else if (name === "name") style.name = own(attrs.get("val"));
         else if (name === "basedOn") style.basedOn = own(attrs.get("val")) || null;
         else if (name === "outlineLvl") style.outline = outlineOf(attrs.get("val"));
+        else if (name === "numId") style.list = own(attrs.get("val")) || null;
+        else if (name === "ilvl") style.level = outlineOf(attrs.get("val"));
+        else if (name === "vanish") style.vanish = isOn(attrs);
       },
       close(name) {
         if (name === "style") style = null;
-        else if (name === "pPrChange") former = false;
+        else if (name === "pPrChange" || name === "rPrChange") former = false;
       },
       text() {},
     },
