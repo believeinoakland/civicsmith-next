@@ -6,7 +6,7 @@ Read on 22 December 2026 (UTC).
 - **[S]** = search summary only. The page was not opened; wording in quotes came through a search summary and must be checked before anyone relies on it.
 - **[NF]** = not found.
 - "Silent" means nothing was found that permits it. It is not permission.
-- **Main gap.** The session's network settings refused most provider sites (cursor.com, opencode.ai, factory.ai, ampcode.com, augmentcode.com, jetbrains.com, ollama.com, kilo.ai, warp.dev, replit.com, poe.com, huggingface.co, vercel.com, devin.ai, cognition.ai, windsurf.com, zed.dev, tabnine.com, sourcegraph.com, cerebras.ai, docs.aws.amazon.com, docs.databricks.com, docs.snowflake.com, docs.oracle.com, cloud.ibm.com). WebFetch was refused too. So the legal terms of nearly every Part 1 provider are [S]. Exceptions read in full text: OpenRouter terms, Augment CLI licence, and the licence files in each npm package.
+- **Main gap.** The session's network settings refused most provider sites (cursor.com, opencode.ai, factory.ai, ampcode.com, augmentcode.com, jetbrains.com, ollama.com, kilo.ai, warp.dev, replit.com, poe.com, huggingface.co, vercel.com, devin.ai, cognition.ai, windsurf.com, zed.dev, tabnine.com, sourcegraph.com, cerebras.ai, docs.aws.amazon.com, docs.databricks.com, docs.snowflake.com, docs.oracle.com, cloud.ibm.com). WebFetch was refused too. So the legal terms of nearly every Part 1 provider are [S]. Exceptions read from the provider: OpenRouter terms (searched for the relevant clauses), OpenCode terms (from its public repository), Augment CLI licence, and the licence files in each npm package.
 - No program was installed, signed in to, or run. Facts come from documents and published type files.
 
 # Part 1
@@ -46,8 +46,8 @@ Read on 22 December 2026 (UTC).
 - **(e)** `opencode stats --json`; Go responses report `opencode.allowance` [P]. Limits: 5-hour, weekly, monthly.
 - **(f)** Linux binary 216 MB; version 1.19.6 on npm, 17 Nov 2026; very frequent releases. `"update": "disable"` in global config turns updates off [P config.mdx].
 - **KEY POINT: program allowed (MIT); plan use through a third party FORBIDDEN without written approval.**
-  - "You will only use the Services for your own internal use, and not on behalf of or for the benefit of any third party" [S opencode.ai/legal/terms-of-service, version effective 25 Nov 2026].
-  - Barred: "resells, sublicenses, or otherwise makes the Services, or any account, API key, credentials, or Credits, available to any third party, except as expressly approved by OpenCode in writing" [S same].
+  - "You will only use the Services for your own internal use, and not on behalf of or for the benefit of any third party" [P repo anomalyco/opencode, services/site/src/lib/legal/terms-of-service.ts, effective 25 Nov 2026; published at opencode.ai/legal/terms-of-service]. "You" is the organisation when someone agrees on its behalf [P same].
+  - Barred: "resells, sublicenses, or otherwise makes the Services, or any account, API key, credentials, or Credits, available to any third party, except as expressly approved by OpenCode in writing" [P repo anomalyco/opencode, services/site/src/lib/legal/history.ts, added 25 Nov 2026].
   - Go is "designed for OpenCode and other coding agents that produce similar types of requests. Traffic is monitored for abuse" [P go.mdx]. A non-coding assistant may not fit.
   - Reading note: a customer using its own plan in its own cloud account may be "own internal use". That is our reading, not theirs.
 
@@ -149,6 +149,6 @@ Read in full or in part: the overview and the aws, google-cloud, anthropic, open
 For providers with only a static key, Cloudflare AI Gateway can hold it in Secrets Store and add it to requests [P developers.cloudflare.com/ai-gateway/configuration/bring-your-own-keys/].
 
 # What to settle next
-1. Open the refused sites (or have a person read them) and confirm every [S] quotation, first Cursor, OpenCode, Kilo and Ollama.
+1. Open the refused sites (or have a person read them) and confirm every [S] quotation, first Cursor, Kilo and Ollama.
 2. Ask Cursor and OpenCode in writing: may a product run the program in the CUSTOMER'S own cloud account, signed in by the customer, on the customer's plan? Many clauses above are aimed at a vendor serving third parties from its own account; whether the customer-hosted case falls inside them is a legal reading nobody has given.
 3. Test before relying on: Cursor `tools: []`; Ollama sign-in inside a container with a separate `HOME`; Azure through `oidc_tokens`.
