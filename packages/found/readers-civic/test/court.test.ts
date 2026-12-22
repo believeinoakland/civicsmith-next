@@ -147,7 +147,7 @@ test("a page of the right address without the register's structure is not matche
     assert.equal(verdict(detectRegister(kind, page("", { memberCapture: true }), FIRST)), "not_register");
 });
 
-// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act with their own credential, the price shown first
+// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 test("an eCourt register matches only a member's own capture; any other is refused, and nothing is read from it", () => {
   for (const memberCapture of [undefined, false]) {
     const o = memberCapture === undefined ? {} : { memberCapture };
@@ -340,7 +340,7 @@ test("every CPUC report row is read with its date, type, filer and description a
   assert.equal(decision?.text, "Decision D2602035 - Decision Closing Proceeding. Application 21-06-021 is closed.");
 });
 
-// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act with their own credential, the price shown first
+// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 test("the fictional eCourt register, marked so, is read row by row, its paid document links marked", () => {
   assert.match(ROA, /FICTIONAL FIXTURE, marked as such/);
   const r = ec(ROA);

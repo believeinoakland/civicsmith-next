@@ -258,6 +258,7 @@ export const lawLevels = contract.lawLevels;
 export const counterpartyLevels = Object.freeze(["state", "county", "city", "district"]);
 export const localNameKinds = Object.freeze(["office", "law", "program", "place"]);
 export const periodStarts = contract.periodStarts;
+export const rereadDue = contract.rereadDue;
 export const periodUnits = contract.periodUnits;
 export const dutyHolders = contract.dutyHolders;
 export const legalFactTriggers = contract.legalFactTriggers;

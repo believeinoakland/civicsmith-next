@@ -2,17 +2,30 @@
 // its scheme, a go-to or destination is an anchor on the page it resolves to, an embedded file is addressed by its
 // content. A link that cannot be resolved is undetermined with the step that failed, never dropped or invented.
 
-import type { AnchorText, LinkSource, LinkWhy, PdfDictMap, PdfLink, Rect, Sha256Hex } from "../contract.ts";
+import type { AnchorText, LinkSource, LinkWhy, PdfDictMap, PdfLink, PdfStream, Rect, Sha256Hex } from "../contract.ts";
 import { DEST_HOPS_MAX, getBound } from "./bounds.ts";
 import type { PdfDoc } from "./document.ts";
 import { nameOfIn } from "./fonts.ts";
 import { sha256Hex } from "./sha256.ts";
-import type { Placed } from "./text.ts";
+import type { Placed, Slicer } from "./text.ts";
 import { isArr, isRef, isStr, isStream, type Obj } from "./values.ts";
 
 type Unanchored<L> = L extends PdfLink ? Omit<L, "anchor"> : never;
 /** A link before its anchor text is read. */
 export type RawLink = Unanchored<PdfLink>;
+
+type FileDigest = { readonly sha256: Sha256Hex; readonly bytes: number };
+
+/** What one reading of links keeps: the thread's slices, null where nobody asked for any; the digest of each file it has
+ *  met, null for one that cannot be decoded, so that a file many links name is hashed once; and the document's named
+ *  destinations, read when a link first names one. */
+export interface LinkReading {
+  readonly sl: Slicer | null;
+  readonly digests: Map<number | PdfStream, FileDigest | null>;
+  named: ReadonlyMap<string, Obj> | null;
+}
+
+export const linkReading = (sl: Slicer | null): LinkReading => ({ sl, digests: new Map(), named: null });
 
 /** `http` and `https` are addresses the record may hold elsewhere, and so is a reference with no scheme; any other
  *  scheme (`mailto`, `javascript`, `tel`, `file`) is not carried. */
@@ -47,13 +60,18 @@ type DestResult = { ok: true; page: number } | { ok: false; why: LinkWhy; dest?:
 
 // A destination to a page index: a name or string looked up first, then an array whose first element is a page (a
 // reference, or for a remote go-to a page number from zero).
-function resolveDestination(doc: PdfDoc, destIn: Obj | undefined, depth = 0): DestResult {
+async function resolveDestination(
+  doc: PdfDoc,
+  destIn: Obj | undefined,
+  using: LinkReading,
+  depth = 0,
+): Promise<DestResult> {
   const dest = doc.resolve(destIn);
   if (dest === null || dest === undefined) return { ok: false, why: "dest-absent" };
   if (typeof dest === "object" && (dest.t === "name" || dest.t === "str")) {
-    const found = lookupNamedDest(doc, dest.v);
+    const found = await lookupNamedDest(doc, dest.v, using);
     if (found === null || depth >= DEST_HOPS_MAX) return { ok: false, why: "named-dest-unresolved", dest: dest.v };
-    return resolveDestination(doc, found, depth + 1);
+    return resolveDestination(doc, found, using, depth + 1);
   }
   if (isArr(dest)) {
     const first = dest.items[0];
@@ -72,7 +90,7 @@ function resolveDestination(doc: PdfDoc, destIn: Obj | undefined, depth = 0): De
 }
 
 // A name in the catalog's `/Dests` dictionary or its `/Names /Dests` tree; a named destination is often `<< /D [ … ] >>`.
-function lookupNamedDest(doc: PdfDoc, name: string): Obj | null {
+async function lookupNamedDest(doc: PdfDoc, name: string, using: LinkReading): Promise<Obj | null> {
   const root = doc.root;
   if (!root) return null;
   const unwrap = (v: Obj | undefined): Obj => {
@@ -83,40 +101,15 @@ function lookupNamedDest(doc: PdfDoc, name: string): Obj | null {
   if (dests && name in dests) return unwrap(dests[name]);
   const names = doc.dictOf(root.Names);
   if (names) {
-    const hit = searchNameTree(doc, names.Dests, name, 0, new Set());
-    if (hit !== null) return unwrap(hit);
-  }
-  return null;
-}
-
-// A node is entered once: a kid named twice, or a node that names itself, is not walked again.
-function searchNameTree(
-  doc: PdfDoc,
-  nodeIn: Obj | undefined,
-  name: string,
-  depth: number,
-  seen: Set<number>,
-): Obj | null {
-  if (isRef(nodeIn)) {
-    if (seen.has(nodeIn.n)) return null;
-    seen.add(nodeIn.n);
-  }
-  const node = doc.resolve(nodeIn);
-  const map = node !== null && typeof node === "object" && node.t === "dict" ? node.map : null;
-  if (!map || depth > getBound("tree_depth")) return null;
-  const names = doc.resolve(map.Names);
-  if (isArr(names)) {
-    for (let i = 0; i + 1 < names.items.length; i += 2) {
-      const key = doc.resolve(names.items[i]);
-      if (isStr(key) && key.v === name) return names.items[i + 1] ?? null;
+    if (using.named === null) {
+      // The first of a name's values is the one it leads to.
+      const named = new Map<string, Obj>();
+      for (const [key, value] of await nameTreePairs(doc, names.Dests, using.sl))
+        if (key !== null && value !== null && !named.has(key)) named.set(key, value);
+      using.named = named;
     }
-  }
-  const kids = doc.resolve(map.Kids);
-  if (isArr(kids)) {
-    for (const kid of kids.items) {
-      const hit = searchNameTree(doc, kid, name, depth + 1, seen);
-      if (hit !== null) return hit;
-    }
+    const hit = using.named.get(name);
+    if (hit !== undefined) return unwrap(hit);
   }
   return null;
 }
@@ -145,6 +138,7 @@ async function embeddedFileRecord(
   filespec: Obj | undefined,
   source: LinkSource,
   name: string | null,
+  using: LinkReading,
 ): Promise<RawLink> {
   const fs = doc.dictOf(filespec);
   if (!fs) return undetermined(source, "embedded-filespec-unresolved", { name });
@@ -153,20 +147,28 @@ async function embeddedFileRecord(
   const stream = doc.resolve(streamRef);
   const label = embeddedName(doc, fs, name);
   if (!isStream(stream)) return undetermined(source, "embedded-stream-absent", { name: label });
-  let sha: Sha256Hex;
-  let size: number;
-  const streamed = await doc.streamDigest(stream);
-  if (streamed && "sha" in streamed) {
-    sha = streamed.sha;
-    size = streamed.bytes;
-  } else if (streamed) return undetermined(source, "embedded-stream-undecodable", { name: label });
-  else {
+  const digest = await digestOf(doc, stream, isRef(streamRef) ? streamRef.n : stream, using);
+  if (digest === null) return undetermined(source, "embedded-stream-undecodable", { name: label });
+  return { partition: "intra", target: { sha256: digest.sha256, name: label, bytes: digest.bytes }, source };
+}
+
+async function digestOf(
+  doc: PdfDoc,
+  stream: PdfStream,
+  key: number | PdfStream,
+  { sl, digests }: LinkReading,
+): Promise<FileDigest | null> {
+  const known = digests.get(key);
+  if (known !== undefined) return known;
+  let digest: FileDigest | null = null;
+  const streamed = await doc.streamDigest(stream, sl);
+  if (streamed === undefined) {
     const bytes = await doc.streamDecoded(stream, "embedded_file");
-    if (!bytes) return undetermined(source, "embedded-stream-undecodable", { name: label });
-    sha = await sha256Hex(bytes);
-    size = bytes.length;
-  }
-  return { partition: "intra", target: { sha256: sha, name: label, bytes: size }, source };
+    if (sl) await sl.go();
+    if (bytes) digest = { sha256: await sha256Hex(bytes), bytes: bytes.length };
+  } else if ("sha" in streamed) digest = { sha256: streamed.sha, bytes: streamed.bytes };
+  digests.set(key, digest);
+  return digest;
 }
 
 const destNameOf = (doc: PdfDoc, dest: Obj | undefined): string | null => {
@@ -174,14 +176,16 @@ const destNameOf = (doc: PdfDoc, dest: Obj | undefined): string | null => {
   return d !== null && typeof d === "object" && (d.t === "name" || d.t === "str") ? d.v : null;
 };
 
-// Every pair of a name tree, in order, each node entered once.
-function nameTreePairs(
+// Every pair of a name tree, in order. A node is entered once: a kid named twice, or a node that names itself, is not
+// walked again.
+async function nameTreePairs(
   doc: PdfDoc,
   nodeIn: Obj | undefined,
+  sl: Slicer | null,
   depth = 0,
   acc: [string | null, Obj][] = [],
   seen: Set<number> = new Set(),
-): [string | null, Obj][] {
+): Promise<[string | null, Obj][]> {
   if (isRef(nodeIn)) {
     if (seen.has(nodeIn.n)) return acc;
     seen.add(nodeIn.n);
@@ -192,77 +196,125 @@ function nameTreePairs(
   const names = doc.resolve(map.Names);
   if (isArr(names)) {
     for (let i = 0; i + 1 < names.items.length; i += 2) {
+      if (sl) await sl.add(1);
       const key = doc.resolve(names.items[i]);
       acc.push([isStr(key) ? key.v : null, names.items[i + 1] ?? null]);
     }
   }
   const kids = doc.resolve(map.Kids);
-  if (isArr(kids)) for (const kid of kids.items) nameTreePairs(doc, kid, depth + 1, acc, seen);
+  if (isArr(kids))
+    for (const kid of kids.items) {
+      if (sl) await sl.add(1);
+      await nameTreePairs(doc, kid, sl, depth + 1, acc, seen);
+    }
   return acc;
 }
 
-/** Every link of the document: each page's link and file-attachment annotations, then the catalog's embedded files,
- *  which have no element (their source is null, stated rather than invented). */
-export async function readLinks(doc: PdfDoc): Promise<RawLink[]> {
-  const links: RawLink[] = [];
-  for (let pageIdx = 0; pageIdx < doc.pageCount; pageIdx++) {
-    const page = doc.pageDict(pageIdx);
-    if (!page) continue;
-    const annots = doc.resolve(page.Annots);
-    if (!isArr(annots)) continue;
-    for (const annotRef of annots.items) {
-      const map = doc.dictOf(annotRef);
-      if (!map) continue;
-      const subtype =
-        map.Subtype !== null && typeof map.Subtype === "object" && map.Subtype.t === "name" ? map.Subtype.v : null;
-      const source = { page: pageIdx, rect: rectOf(doc, map) };
-      if (subtype === "FileAttachment") {
-        links.push(await embeddedFileRecord(doc, map.FS, source, strOf(doc, map.Contents)));
-        continue;
-      }
-      if (subtype !== "Link") continue;
-      const action = doc.dictOf(map.A);
-      const sName = action ? nameOfIn(doc, action.S) : null;
-      if (sName === "URI" && action) {
-        const uri = strOf(doc, action.URI);
-        if (uri === null) links.push(undetermined(source, "uri-action-without-uri"));
-        else {
-          const partition = classifyUri(uri);
-          links.push({ partition, target: { url: uri }, source });
-        }
-        continue;
-      }
-      if ((sName === "GoTo" && action) || map.Dest) {
-        const dest = sName === "GoTo" && action ? action.D : map.Dest;
-        const res = resolveDestination(doc, dest);
-        if (res.ok) {
-          links.push({
-            partition: "anchor",
-            target: { page: res.page, fragment: `#page=${res.page + 1}`, dest: destNameOf(doc, dest) },
-            source,
-          });
-        } else links.push(undetermined(source, res.why, res.dest !== undefined ? { dest: res.dest } : {}));
-        continue;
-      }
-      links.push(
-        sName
-          ? undetermined(source, "unsupported-action", { action: sName })
-          : undetermined(source, "link-without-action-or-dest"),
-      );
-    }
+/** A page's link and file-attachment annotations, in its own order. */
+async function* linkAnnotations(
+  doc: PdfDoc,
+  pageIdx: number,
+  sl: Slicer | null,
+): AsyncGenerator<{ subtype: string; map: PdfDictMap }> {
+  const annots = doc.resolve(doc.pageDict(pageIdx)?.Annots);
+  if (!isArr(annots)) return;
+  for (const annotRef of annots.items) {
+    if (sl) await sl.add(1);
+    const map = doc.dictOf(annotRef);
+    const subtype = map?.Subtype;
+    if (!map || subtype === null || typeof subtype !== "object" || subtype.t !== "name") continue;
+    if (subtype.v === "Link" || subtype.v === "FileAttachment") yield { subtype: subtype.v, map };
   }
-  const names = doc.root ? doc.dictOf(doc.root.Names) : null;
-  if (names) {
-    for (const [name, filespec] of nameTreePairs(doc, names.EmbeddedFiles)) {
-      links.push(await embeddedFileRecord(doc, filespec, null, name));
+}
+
+/** How many links a page makes. */
+export async function linkCount(doc: PdfDoc, pageIdx: number, sl: Slicer | null): Promise<number> {
+  let n = 0;
+  for await (const _ of linkAnnotations(doc, pageIdx, sl)) n++;
+  return n;
+}
+
+/** The links a page makes. */
+export async function pageLinks(doc: PdfDoc, pageIdx: number, using: LinkReading): Promise<RawLink[]> {
+  const links: RawLink[] = [];
+  for await (const { subtype, map } of linkAnnotations(doc, pageIdx, using.sl)) {
+    const source = { page: pageIdx, rect: rectOf(doc, map) };
+    if (subtype === "FileAttachment") {
+      links.push(await embeddedFileRecord(doc, map.FS, source, strOf(doc, map.Contents), using));
+      continue;
     }
+    const action = doc.dictOf(map.A);
+    const sName = action ? nameOfIn(doc, action.S) : null;
+    if (sName === "URI" && action) {
+      const uri = strOf(doc, action.URI);
+      if (uri === null) links.push(undetermined(source, "uri-action-without-uri"));
+      else {
+        const partition = classifyUri(uri);
+        links.push({ partition, target: { url: uri }, source });
+      }
+      continue;
+    }
+    if ((sName === "GoTo" && action) || map.Dest) {
+      const dest = sName === "GoTo" && action ? action.D : map.Dest;
+      const res = await resolveDestination(doc, dest, using);
+      if (res.ok) {
+        links.push({
+          partition: "anchor",
+          target: { page: res.page, fragment: `#page=${res.page + 1}`, dest: destNameOf(doc, dest) },
+          source,
+        });
+      } else links.push(undetermined(source, res.why, res.dest !== undefined ? { dest: res.dest } : {}));
+      continue;
+    }
+    links.push(
+      sName
+        ? undetermined(source, "unsupported-action", { action: sName })
+        : undetermined(source, "link-without-action-or-dest"),
+    );
   }
   return links;
 }
 
+/** A file the catalog attaches to the document as a whole: its name there, and its specification. */
+export type AttachedFile = readonly [string | null, Obj];
+
+/** The files the catalog attaches to the document as a whole. */
+export async function attachedFiles(doc: PdfDoc, sl: Slicer | null): Promise<readonly AttachedFile[]> {
+  const names = doc.root ? doc.dictOf(doc.root.Names) : null;
+  return names ? nameTreePairs(doc, names.EmbeddedFiles, sl) : [];
+}
+
+/** The links of those files, which have no element (their source is null, stated rather than invented). */
+export async function fileLinks(doc: PdfDoc, files: readonly AttachedFile[], using: LinkReading): Promise<RawLink[]> {
+  const links: RawLink[] = [];
+  for (const [name, filespec] of files) {
+    if (using.sl) await using.sl.add(1);
+    links.push(await embeddedFileRecord(doc, filespec, null, name, using));
+  }
+  return links;
+}
+
+/** Every link of the document: each page's, then the files attached to the whole. */
+export async function readLinks(doc: PdfDoc): Promise<RawLink[]> {
+  const using = linkReading(null);
+  const links: RawLink[] = [];
+  for (let pageIdx = 0; pageIdx < doc.pageCount; pageIdx++)
+    for (const l of await pageLinks(doc, pageIdx, using)) links.push(l);
+  for (const l of await fileLinks(doc, await attachedFiles(doc, null), using)) links.push(l);
+  return links;
+}
+
+/** A link with the text under it, `placed` being its page's glyphs. */
+export const anchored = async (link: RawLink, placed: Placed | null, sl: Slicer | null): Promise<PdfLink> =>
+  ({ ...link, anchor: await anchorOf(link.source ? placed : null, link.source, sl) }) as PdfLink;
+
+// A glyph met by a link's rectangle is a sixteenth of a slice's unit, told this many at a time.
+const GLYPHS_STEP = 1024;
+const GLYPHS_A_UNIT = 16;
+
 /** The text tier 1 shows under a link: each glyph whose ink point lies in the rectangle, in showing order, anything
  *  between two such glyphs one space, trimmed; `why` names what keeps the reading from being complete. */
-export function anchorOf(placed: Placed | null, source: LinkSource): AnchorText {
+async function anchorOf(placed: Placed | null, source: LinkSource, sl: Slicer | null): Promise<AnchorText> {
   if (!source?.rect) return { text: null, why: "no-rect", tier: 1 };
   if (!placed) return { text: null, why: "text-not-read", tier: 1 };
   const [a, b, c, d] = source.rect;
@@ -274,6 +326,7 @@ export function anchorOf(placed: Placed | null, source: LinkSource): AnchorText 
   let out = "";
   let gap = false;
   for (let i = 0; i < placed.pieces.length; i++) {
+    if (sl && i > 0 && i % GLYPHS_STEP === 0) await sl.add(GLYPHS_STEP / GLYPHS_A_UNIT);
     const p = placed.pieces[i]!;
     const bx = placed.boxes[i];
     if (bx && !/^\s*$/.test(p) && inside(bx.c)) {
@@ -283,6 +336,7 @@ export function anchorOf(placed: Placed | null, source: LinkSource): AnchorText 
     } else gap = true;
   }
   out = out.replace(/\s+/g, " ").trim();
+  if (sl) await sl.add(((placed.pieces.length % GLYPHS_STEP) + placed.undecodedCenters.length) / GLYPHS_A_UNIT);
   const undecodable = placed.undecodedCenters.some(inside);
   if (!out.length)
     return {

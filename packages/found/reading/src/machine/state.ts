@@ -7,8 +7,9 @@ import {
   type DocumentFormat,
   type DocumentHead,
   type DocumentRefusal,
-  type DocumentStructure,
   type DocumentTotals,
+  type StructureCursor,
+  type StructureEnd,
   type Unit,
   type UnitsCursor,
   type Unread,
@@ -34,6 +35,7 @@ import type {
   ReadingState,
   ReadPart,
   StateRefused,
+  StructureRead,
   Tier,
 } from "../../contract.ts";
 
@@ -114,7 +116,16 @@ export interface RangeAt {
 /** Where the reading stands: the step it is at, once nothing waits to be stored. */
 export type At =
   | { readonly at: "format" }
-  | { readonly at: "piece"; readonly cursor: UnitsCursor | null; readonly through: number; readonly started: boolean }
+  /** `beside` is where what the document holds beside its text goes on, once its text is read. */
+  | {
+      readonly at: "piece";
+      readonly cursor: UnitsCursor | null;
+      readonly through: number;
+      readonly started: boolean;
+      readonly beside: StructureCursor | null;
+    }
+  /** `total` is what the document's pieces were counted in. */
+  | { readonly at: "structure"; readonly cursor: StructureCursor | null; readonly total: number }
   | ({ readonly at: "pages" } & RangeAt)
   /** `hand` is `null` for an encrypted document, of which only the PDF worker reads anything. */
   | ({ readonly at: "pdf-worker"; readonly hand: Hand | null } & RangeAt)
@@ -141,11 +152,14 @@ export interface StoredFirst {
   readonly detection: Extract<Detection, { readonly ok: true }>;
   readonly title: string | null;
   readonly head: DocumentHead | null;
-  readonly structure: (Omit<DocumentStructure, "facts"> & { readonly facts: StoredFacts }) | null;
-  readonly structureRefused: DocumentRefusal | null;
   readonly pageCount: number | null;
   readonly notes: readonly Note[];
 }
+
+/** A piece of a document's structure, its facts as stored. */
+export type StoredStructure = Omit<StructureRead, "end"> & {
+  readonly end: (Omit<StructureEnd, "facts"> & { readonly facts: StoredFacts }) | null;
+};
 
 /** A piece to store. `classify` says that its text is what a recognizer reads, and what of the document that is. */
 export interface StoredPiece {
@@ -157,6 +171,7 @@ export interface StoredPiece {
   readonly chain: StoredChain | null;
   readonly unread: readonly Unread[];
   readonly notes: readonly Note[];
+  readonly structure: StoredStructure | DocumentRefusal | null;
   readonly counters: Counters;
   readonly progress: { readonly of: "pages" | "bytes"; readonly read: number; readonly total: number };
   readonly first: StoredFirst | null;
@@ -310,7 +325,7 @@ export function classifiableOf(
 
 // The form of the state. It changes with any change to what a reading keeps or to how a document is cut into pieces,
 // so a state stored under an earlier form is refused, never read as this one.
-const FORM = "reading-state/3";
+const FORM = "reading-state/4";
 
 /** The state as it is stored: the reading in one text, behind a checksum over it and the capture it is of. The checksum
  *  finds a mistake, so that nothing read back need be checked field by field; it is no signature. */
