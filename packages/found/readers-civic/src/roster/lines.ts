@@ -1,56 +1,104 @@
 // The line-level reading the roster and chart readers share: what a name looks like, which contact points a line
 // carries (so that they are left unread), which of the jurisdiction's staff titles it prints, and its stated dates.
 //
-// What stays in code: the shape of a personal name in Latin script, of an e-mail address and a phone number, and, in
-// English, a street address, the words that name a kind of unit, and the function words a sentence opens with. Every local word comes from the jurisdiction. A span here is only name-shaped: a name in a
-// script without case, a one-word name and a name in capitals are not seen, and a two-to-four-word capitalized phrase
-// that is not a person's name is; so nothing built on a span asserts that it is a person.
+// What stays in code: the shape of a personal name in Latin script, of an e-mail address and a phone number. The words
+// are the jurisdiction's language's (`RosterWords`, read once per reading): the particles and suffixes a name may hold,
+// the words that make a capitalized phrase not a name (function words, kinds of unit, the words of a schedule and of a
+// blank form, month and weekday names), the words that name a kind of unit, a street address's words, an extension's,
+// and the month names a date is written with. A jurisdiction whose language is not named reads no name, no address
+// and no date written in words. A span here is only name-shaped: a name in a script without case, a one-word name and
+// a name in capitals are not seen, and a two-to-four-word capitalized phrase that is not a person's name is; so
+// nothing built on a span asserts that it is a person.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
-import { compile, hits, IN_PROSE, patterns, vocabulary } from "../shared.ts";
+import type { LanguageWordKind } from "@civicsmith/found-jurisdictions";
+import { compile, hits, IN_PROSE, languageEntries, languagePiece, patterns, vocabulary } from "../shared.ts";
 
-// A word that, opening or ending a span, makes it a phrase rather than a name: function words, kinds of unit, the
-// words of a schedule and of a blank form, and what a chart prints in an empty box.
-const NOT_NAME_WORDS = new Set(
-  `a an and are as at be by but for from has have he her his i if in is it its
-  of on or our she that the their these they this those to was we were will with your you all any each
-  every no not yes please dear total page pages date name names updated update regular meeting meetings
-  agenda minutes notes note item items vacant reserved pending tbd tba none open position positions
-  office offices division divisions section sections unit units bureau bureaus department departments
-  dept agency agencies program programs programme services service center centre centers team teams
-  branch board boards committee committees commission commissions council councils organization
-  organisation organizations administration management operations group groups area areas district
-  districts foundation inc llc company co corporation association union local hospital school schools
-  college university library police fire works public city county state staff members member roster
-  chart directory contacts contact phone email fax address street avenue suite floor plaza level
-  january february march april may june july august september october november december monday tuesday
-  wednesday thursday friday saturday sunday chair chairs`
-    .split(/\s+/)
-    .filter(Boolean),
-);
+// A word list of the language as a test of one word: plain words looked up in a set (so the common word costs no
+// pattern), any other entry as a pattern matching the whole word, case aside.
+const META = /[\\^$.|?*+()[\]{}]/;
+function wordTest(j: Jurisdiction, kinds: readonly LanguageWordKind[]): (w: string) => boolean {
+  const plain = new Set<string>();
+  const other: string[] = [];
+  for (const kind of kinds)
+    for (const e of languageEntries(j, kind)) {
+      if (META.test(e.pattern.re)) other.push(e.pattern.re);
+      else plain.add(e.pattern.re.toLowerCase());
+    }
+  const re = other.length ? compile({ re: other.map((x) => `(?:${x})`).join("|") }, (x) => `^(?:${x})$`, "iu") : null;
+  return (w) => plain.has(w) || (!!re && re.test(w));
+}
 
-// The words that make a short line name a unit, as its last word or its first before "of".
-export const UNIT_WORDS = new Set(
-  `office division section unit bureau department dept agency program programme
-  services center centre team branch board committee commission council councils administration
-  operations group area district task force`
-    .split(/\s+/)
-    .filter(Boolean),
-);
+/** The words of the jurisdiction's language a roster or chart is read by, taken once per reading. */
+export interface RosterWords {
+  /** Whether a word, cleaned and lower-cased, makes a span a phrase rather than a name. */
+  readonly phraseWord: (w: string) => boolean;
+  /** Whether a word, lower-cased, names a kind of unit. */
+  readonly unitWord: (w: string) => boolean;
+  /** Whether a word, lower-cased, joins a unit's kind to what it is of. */
+  readonly unitJoin: (w: string) => boolean;
+  /** A generational suffix as a whole word. */
+  readonly suffix: RegExp;
+  readonly nameAt: RegExp;
+  readonly nameWhole: RegExp;
+  /** Global, so its `lastIndex` is set to 0 before each use and left at 0 after. */
+  readonly nameAll: RegExp;
+  readonly street: RegExp;
+  readonly phone: RegExp;
+  readonly extension: RegExp;
+  readonly datesInRows: string;
+  readonly fullDate: RegExp;
+  readonly monthOf: (name: string) => number;
+}
 
 const L = "\\p{Lu}";
 const l = "\\p{Ll}";
 // One word of a name: a capitalized word (hyphens and apostrophes inside it, internal capitals as in "McDonald"), or
 // an initial; a particle may sit between words.
 const WORD = `(?:${L}${l}+(?:${L}${l}+)*(?:[-'’]${L}?${l}+)*|${L}\\.)`;
-const PARTICLE = "(?:de|del|della|di|da|dos|du|la|le|van|von|der|den|ter|bin|ibn|al)";
 const NICK = `(?:["“][\\p{L}]+["”])`;
-const SUFFIX = "(?:,?\\s+(?:Jr\\.?|Sr\\.?|II|III|IV))";
-// Two to four name words, optionally one quoted nickname and one generational suffix.
-const NAME_SRC = `${WORD}(?:\\s+(?:${PARTICLE}\\s+)?(?:${NICK}\\s+)?${WORD}){1,3}${SUFFIX}?`;
-const NAME_AT = new RegExp(`^(?:${NAME_SRC})`, "u");
-const NAME_WHOLE = new RegExp(`^(?:${NAME_SRC})$`, "u");
-// Global, so its `lastIndex` is set to 0 before each use and left at 0 after: it carries nothing from one call to the next.
-const NAME_ALL = new RegExp(`(?<![\\p{L}\\p{N}])${NAME_SRC}(?![\\p{L}\\p{N}])`, "gu");
+
+/** The roster words of the jurisdiction's language. */
+export function rosterWords(j: Jurisdiction): RosterWords {
+  const PARTICLE = languagePiece(j, "name_particles");
+  const SUFFIX = `(?:,?\\s+${languagePiece(j, "name_suffixes")})`;
+  // Two to four name words, optionally one quoted nickname and one generational suffix.
+  const NAME_SRC = `${WORD}(?:\\s+(?:${PARTICLE}\\s+)?(?:${NICK}\\s+)?${WORD}){1,3}${SUFFIX}?`;
+  const ext = languagePiece(j, "extension_words");
+  // A phone number in any numbering plan: one written with its country code (`+` and groups of digits), or a local
+  // number of three digits and four, by a separator or a space, with its area code before it in parentheses or as
+  // three digits; an extension after it in the language's words.
+  const PHONE_SRC = `(?:\\+\\d{1,3}(?:[\\s.-]?\\(?\\d{1,5}\\)?){1,6}(?!\\d)|(?:\\(\\d{3}\\)\\s?|\\b\\d{3}[-.\\s])?\\b\\d{3}[-.\\s]\\d{4}\\b)(?:\\s*${ext}\\s*\\d{1,6})?`;
+  const EXTENSION_SRC = `\\b${ext}\\s*\\d{3,6}\\b`;
+  // A street address: a number, up to four capitalized words, a street word, and a suite, floor or room.
+  const STREET_SRC = `\\b\\d{1,6}\\s+(?:[NSEW]\\.?\\s+)?(?:[A-Z0-9][\\w'.-]*\\s+){0,4}${languagePiece(j, "street_words")}\\b\\.?(?:,?\\s*${languagePiece(j, "address_unit_words")}\\s*[\\w-]+)?`;
+  const MONTH = `(?:${languagePiece(j, "months")}|${languagePiece(j, "month_abbreviations")})`;
+  const months = [...languageEntries(j, "months"), ...languageEntries(j, "month_abbreviations")].map((e) => ({
+    re: compile(e.pattern, (x) => `^(?:${x})$`, "i"),
+    value: e.value,
+  }));
+  return {
+    phraseWord: wordTest(j, ["not_name_words", "months", "weekdays"]),
+    unitWord: wordTest(j, ["unit_words"]),
+    unitJoin: wordTest(j, ["unit_joiners"]),
+    suffix: new RegExp(`^${languagePiece(j, "name_suffixes")},?$`),
+    nameAt: new RegExp(`^(?:${NAME_SRC})`, "u"),
+    nameWhole: new RegExp(`^(?:${NAME_SRC})$`, "u"),
+    nameAll: new RegExp(`(?<![\\p{L}\\p{N}])${NAME_SRC}(?![\\p{L}\\p{N}])`, "gu"),
+    street: new RegExp(STREET_SRC, "g"),
+    phone: new RegExp(PHONE_SRC, "gi"),
+    extension: new RegExp(EXTENSION_SRC, "gi"),
+    // A date in the forms a schedule prints: a month named with a day, or a three-part numeric date.
+    datesInRows: `\\b${MONTH}\\.?\\s+\\d{1,2}\\b|\\b\\d{1,2}\\/\\d{1,2}\\/\\d{2,4}\\b`,
+    fullDate: new RegExp(
+      `\\b(${MONTH})\\.?\\s+(\\d{1,2}),?\\s+(\\d{4})\\b|\\b(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})\\b|\\b(${MONTH})\\.?,?\\s+(\\d{4})\\b`,
+      "i",
+    ),
+    monthOf: (name) => {
+      const m = months.find((x) => x.re?.test(name));
+      return m && typeof m.value === "number" ? m.value : 0;
+    },
+  };
+}
 
 // Is this UTF-16 code unit white space as `\s` reads it?
 const isSpaceCode = (c: number): boolean =>
@@ -82,11 +130,11 @@ function countWords(s: string, cap = Number.POSITIVE_INFINITY): number {
   return n;
 }
 
-const phraseWord = (w: string): boolean => NOT_NAME_WORDS.has(w.replace(/["“”.,]+/g, "").toLowerCase());
+const phraseWord = (rw: RosterWords, w: string): boolean => rw.phraseWord(w.replace(/["“”.,]+/g, "").toLowerCase());
 
 // A name ends where a phrase word begins: a run is cut at its first phrase word, and what is left is a name only while
 // it keeps two name words. A span is never shortened from its front, which would choose a name inside a phrase.
-function cut(run: string): string | null {
+function cut(rw: RosterWords, run: string): string | null {
   let end = 0;
   let n = 0;
   let pos = 0;
@@ -94,9 +142,9 @@ function cut(run: string): string | null {
     let to = pos;
     while (to < run.length && !isSpaceCode(run.charCodeAt(to))) to++;
     const w = run.slice(pos, to);
-    if (phraseWord(w)) break;
+    if (phraseWord(rw, w)) break;
     end = to;
-    if (!/^["“]/.test(w) && !/^(?:Jr\.?|Sr\.?|II|III|IV),?$/.test(w) && !/^\p{Ll}/u.test(w)) n++;
+    if (!/^["“]/.test(w) && !rw.suffix.test(w) && !/^\p{Ll}/u.test(w)) n++;
     pos = to;
     while (pos < run.length && isSpaceCode(run.charCodeAt(pos))) pos++;
   }
@@ -116,13 +164,13 @@ export interface Span {
 }
 
 /** The name-shaped spans of a string, in order. */
-export function nameSpans(s: string): Span[] {
+export function nameSpans(rw: RosterWords, s: string): Span[] {
   const out: Span[] = [];
-  const re = NAME_ALL;
+  const re = rw.nameAll;
   re.lastIndex = 0;
   for (let m = re.exec(s); m !== null; m = re.exec(s)) {
-    if (phraseWord(firstWord(m[0]))) continue;
-    const t = cut(m[0]);
+    if (phraseWord(rw, firstWord(m[0]))) continue;
+    const t = cut(rw, m[0]);
     if (t) out.push({ text: t, index: m.index });
   }
   re.lastIndex = 0;
@@ -130,46 +178,35 @@ export function nameSpans(s: string): Span[] {
 }
 
 /** Whether the string holds a name-shaped span. */
-export function hasNameSpan(s: string): boolean {
-  const re = NAME_ALL;
+export function hasNameSpan(rw: RosterWords, s: string): boolean {
+  const re = rw.nameAll;
   re.lastIndex = 0;
   let found = false;
   for (let m = re.exec(s); !found && m !== null; m = re.exec(s))
-    found = !phraseWord(firstWord(m[0])) && cut(m[0]) !== null;
+    found = !phraseWord(rw, firstWord(m[0])) && cut(rw, m[0]) !== null;
   re.lastIndex = 0;
   return found;
 }
 
 /** Whether the whole string, trimmed and a trailing comma or semicolon aside, is one name-shaped span. */
-export function isName(s: string): boolean {
+export function isName(rw: RosterWords, s: string): boolean {
   const t = String(s)
     .trim()
     .replace(/[,;]+$/, "")
     .trim();
-  return !!t && NAME_WHOLE.test(t) && cut(t) === t;
+  return !!t && rw.nameWhole.test(t) && cut(rw, t) === t;
 }
 
 /** The leading name-shaped span of a string, or null. */
-export function leadingName(s: string): string | null {
-  const m = NAME_AT.exec(String(s).trim());
-  return m && !phraseWord(firstWord(m[0])) ? cut(m[0]) : null;
+export function leadingName(rw: RosterWords, s: string): string | null {
+  const m = rw.nameAt.exec(String(s).trim());
+  return m && !phraseWord(rw, firstWord(m[0])) ? cut(rw, m[0]) : null;
 }
 
 // ---- contact points: found so that they are left unread, never kept ----
 
 export const EMAIL_SRC = "\\b[A-Za-z0-9][A-Za-z0-9._%+-]*@(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}\\b";
-// A phone number in any numbering plan: one written with its country code (`+` and groups of digits), or a local
-// number of three digits and four, by a separator or a space, with its area code before it in parentheses or as
-// three digits.
-const PHONE_SRC =
-  "(?:\\+\\d{1,3}(?:[\\s.-]?\\(?\\d{1,5}\\)?){1,6}(?!\\d)|(?:\\(\\d{3}\\)\\s?|\\b\\d{3}[-.\\s])?\\b\\d{3}[-.\\s]\\d{4}\\b)(?:\\s*(?:x|ext\\.?)\\s*\\d{1,6})?";
-const EXTENSION_SRC = "\\b(?:x|ext\\.?)\\s*\\d{3,6}\\b";
-const STREET_SRC =
-  "\\b\\d{1,6}\\s+(?:[NSEW]\\.?\\s+)?(?:[A-Z0-9][\\w'.-]*\\s+){0,4}(?:Street|St|Avenue|Ave|Boulevard|Blvd|Road|Rd|Way|Drive|Dr|Lane|Ln|Court|Ct|Place|Pl|Plaza|Parkway|Pkwy|Square|Sq|Terrace|Highway|Hwy)\\b\\.?(?:,?\\s*(?:Suite|Ste\\.?|Floor|Fl\\.?|Room|Rm\\.?|Unit|#)\\s*[\\w-]+)?";
 const EMAIL = new RegExp(EMAIL_SRC, "g");
-const PHONE = new RegExp(PHONE_SRC, "gi");
-const EXTENSION = new RegExp(EXTENSION_SRC, "gi");
-const STREET = new RegExp(STREET_SRC, "g");
 // A character any contact point needs: an "@", a digit, or the mark of a cut.
 const CONTACT_POSSIBLE = /[@\d\u0000]/;
 const MARK = "\u0000";
@@ -192,7 +229,7 @@ export interface Bare {
 /** A line with every contact point removed: its words closed up, the runs between removed points (a boundary no name
  *  runs across), and how many were removed. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
-export function withoutContacts(line: string): Bare {
+export function withoutContacts(rw: RosterWords, line: string): Bare {
   const raw = String(line);
   if (!CONTACT_POSSIBLE.test(raw)) {
     const text = tidy(raw);
@@ -214,9 +251,9 @@ export function withoutContacts(line: string): Bare {
   };
   let marked = raw;
   if (raw.includes("@")) marked = cutAll(EMAIL, marked);
-  marked = cutAll(STREET, marked);
-  marked = cutAll(PHONE, marked);
-  marked = cutAll(EXTENSION, marked);
+  marked = cutAll(rw.street, marked);
+  marked = cutAll(rw.phone, marked);
+  marked = cutAll(rw.extension, marked);
   if (!cuts && !raw.includes(MARK)) {
     const text = tidy(raw);
     return { text, parts: text ? [text] : [], removed: 0 };
@@ -349,26 +386,15 @@ export function namedAs(selfLines: readonly SelfLine[], kind: DocKind): { as: Se
 
 // ---- dates ----
 
-const MONTH =
-  "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-// A date in the forms a schedule prints: a month named with a day, or a three-part numeric date.
-const DATE_IN_ROWS = `\\b${MONTH}\\.?\\s+\\d{1,2}\\b|\\b\\d{1,2}\\/\\d{1,2}\\/\\d{2,4}\\b`;
-const FULL_DATE = new RegExp(
-  `\\b(${MONTH})\\.?\\s+(\\d{1,2}),?\\s+(\\d{4})\\b|\\b(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})\\b|\\b(${MONTH})\\.?,?\\s+(\\d{4})\\b`,
-  "i",
-);
-
 /** How many dates a text's rows carry. */
-export function datesIn(text: string): number {
-  const re = new RegExp(DATE_IN_ROWS, "gi");
+export function datesIn(rw: RosterWords, text: string): number {
+  const re = new RegExp(rw.datesInRows, "gi");
   let n = 0;
   while (re.exec(text)) n++;
   return n;
 }
 
 const pad = (n: string | number): string => String(n).padStart(2, "0");
-const monthOf = (s: string): number => MONTHS.indexOf(s.slice(0, 3).toLowerCase()) + 1;
 
 export interface Dated {
   readonly text: string;
@@ -414,9 +440,10 @@ function calendarDay(y: number, m: number, d: number): string | null {
  *  calendar: a two-digit year is never expanded, a numeric date is read in the order the jurisdiction's locale writes
  *  one (none where the locale is not stated, or writes the year first), and a day that is not in its month gives
  *  none. */
-export function statedDate(lines: readonly Line[], order: NumericOrder | null): Dated | null {
+export function statedDate(rw: RosterWords, lines: readonly Line[], order: NumericOrder | null): Dated | null {
+  const monthOf = rw.monthOf;
   for (const x of lines) {
-    const m = FULL_DATE.exec(x.text);
+    const m = rw.fullDate.exec(x.text);
     if (!m) continue;
     const text = m[0];
     const offset = x.offset + m.index;
@@ -453,9 +480,9 @@ function hasLetter(str: string, a: number, b: number): boolean {
   return false;
 }
 
-/** Whether a short line is a unit's label: its last word, or its first before "of", a kind of unit. Its words are
- *  counted in place, so the common line costs no copy. */
-export function isUnitLine(s: string): boolean {
+/** Whether a short line is a unit's label: its last word, or its first before a joining word ("of"), a kind of unit.
+ *  Its words are counted in place, so the common line costs no copy. */
+export function isUnitLine(rw: RosterWords, s: string): boolean {
   const str = String(s);
   let n = 0;
   let first = "";
@@ -476,8 +503,8 @@ export function isUnitLine(s: string): boolean {
     lastB = i;
   }
   if (!n) return false;
-  if (UNIT_WORDS.has(lettersOf(str, lastA, lastB))) return true;
-  return n >= 3 && UNIT_WORDS.has(first) && second === "of";
+  if (rw.unitWord(lettersOf(str, lastA, lastB))) return true;
+  return n >= 3 && rw.unitWord(first) && rw.unitJoin(second);
 }
 
 export const wordCount = (s: string): number => countWords(String(s));

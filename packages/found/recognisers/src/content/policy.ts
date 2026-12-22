@@ -1,7 +1,9 @@
 // The readings of a policy, one item of a numbered series a body or organization issues: its header, its outline
 // sections, definitions, applicability, responsible parties and timeframes. Which series exist, how each is labeled and
-// numbered and the labels a header prints are the active profiles'; outline numbering, page furniture, date shapes and
-// the English words of applicability, a responsibility table and a period are place-free. Nothing here says whether a
+// numbered and the labels a header prints are the active profiles', and so are the words its writers mark it with (page
+// furniture, the headings of definitions and of applicability, the applying voice, a responsibility table's head:
+// `policy_words`); the words of a period (number words, units, frequencies, limits) are its language's. Outline
+// numbering and date shapes are place-free. Nothing here says whether a
 // provision is required, recommended, allowed or discretionary: a member confirms a force on the document's own words.
 
 import type { View } from "@civicsmith/found-jurisdictions";
@@ -20,10 +22,34 @@ import type {
 import { textDigest } from "../sha256.ts";
 import { caps, readHeader } from "./policy-header.ts";
 import { readDefinitions } from "./sections.ts";
+import { languageEntries, languagePiece, useRegex, vocabRegex } from "./vocab.ts";
 import { type Line, lineIndex } from "./windows.ts";
 
+/** The words a policy is read by, taken from the view once per reading. */
+export interface PolicyWords {
+  readonly view: View;
+  readonly furniture: (line: string) => boolean;
+  readonly definitionsHeading: RegExp | null;
+  readonly appliesHeading: RegExp | null;
+  readonly applies: RegExp | null;
+  readonly tableHead: RegExp | null;
+}
+const W = "policy_words";
+// A page number alone on its line is furniture by its shape; a page's other furniture is in the writers' words.
+const PAGE_NUMBER_LINE = /^\s*\d{1,3}\s*$/;
+export function policyWords(view: View): PolicyWords {
+  const furniture = useRegex(view, W, "furniture");
+  return {
+    view,
+    furniture: (line) => PAGE_NUMBER_LINE.test(line) || !!furniture?.test(line),
+    definitionsHeading: useRegex(view, W, "definitions_heading"),
+    appliesHeading: useRegex(view, W, "applicability_heading"),
+    applies: useRegex(view, W, "applies", "g"),
+    tableHead: useRegex(view, W, "responsibility_table"),
+  };
+}
+
 const indentOf = (l: Line): number => l.text.length - l.text.trimStart().length;
-const FURNITURE = /^\s*(?:Page\s+\d+\s+of\s+\d+|\d{1,3})\s*$/i;
 const OUTLINE_LINE = /^\s*(?:[IVX]{1,5}|[A-Z]|\d{1,2}|[a-z])[.)]\s+\S/;
 const DOT_LEADERS = /\.{4,}/;
 const PAGE_NUMBER_END = /\s\d{1,3}\s*$/;
@@ -104,6 +130,7 @@ export function readOutline(
   from: number,
   skip: readonly { start: number; end: number }[],
   locate: Locate,
+  words: PolicyWords,
 ): Section[] {
   const lines = lineIndex(raw);
   const out: MutableSection[] = [];
@@ -116,7 +143,7 @@ export function readOutline(
   };
   for (let li = 0; li < lines.length; li++) {
     const l = lines.at(li);
-    if (l.start < from || FURNITURE.test(l.text) || skip.some((s) => l.start >= s.start && l.start < s.end)) continue;
+    if (l.start < from || words.furniture(l.text) || skip.some((s) => l.start >= s.start && l.start < s.end)) continue;
     const t = l.text.trim();
     if (isTocLine(t)) continue;
     // A contents entry wrapped onto a second line, which carries its page number.
@@ -195,13 +222,17 @@ function placed<T extends { start: number }>(
 
 // ---- definitions ----
 
-const DEFINITIONS_HEADING = /^definitions?\b/i;
 /** The definitional voice, and each entry of a section headed as definitions, its term the entry's heading up to the
  *  dash or colon opening its meaning. A term given twice gives two. */
-export function readPolicyDefinitions(raw: string, sections: readonly Section[], locate: Locate): Definition[] {
-  const out: Definition[] = readDefinitions(raw, sections, locate);
+export function readPolicyDefinitions(
+  raw: string,
+  sections: readonly Section[],
+  locate: Locate,
+  words: PolicyWords,
+): Definition[] {
+  const out: Definition[] = readDefinitions(raw, sections, locate, words.view);
   for (const s of sections) {
-    if (!s.heading || !DEFINITIONS_HEADING.test(s.heading)) continue;
+    if (!s.heading || !words.definitionsHeading?.test(s.heading)) continue;
     for (const c of sections) {
       if (c.path.length !== s.path.length + 1 || c.path.slice(0, -1).join("/") !== s.path.join("/") || !c.heading)
         continue;
@@ -216,10 +247,6 @@ export function readPolicyDefinitions(raw: string, sections: readonly Section[],
 }
 
 // ---- applicability ----
-
-const APPLIES_HEADING = /^(?:applicability|scope|eligibility)\b/i;
-const APPLIES =
-  /\b(?:this\s+(?:order|policy|instruction|directive|special\s+order|general\s+order|procedure|bulletin|regulation|administrative\s+instruction)\s+(?:shall\s+)?appl(?:y|ies)\s+to|appl(?:y|ies)\s+to\s+all|(?:is|are)\s+applicable\s+to|shall\s+apply\s+to)\b/gi;
 
 function sentenceAround(raw: string, at: number, endAt: number): { start: number; end: number } {
   let start = at;
@@ -253,13 +280,13 @@ export function readApplicability(
   sections: readonly Section[],
   from: number,
   locate: Locate,
+  words: PolicyWords,
 ): Applicability[] {
   const out: Applicability[] = [];
   for (const s of sections)
-    if (s.heading && APPLIES_HEADING.test(s.heading))
+    if (s.heading && words.appliesHeading?.test(s.heading))
       out.push(placed(sections, { start: s.start, end: s.end, source: s.source }));
-  APPLIES.lastIndex = 0;
-  for (const m of raw.matchAll(APPLIES)) {
+  for (const m of words.applies ? raw.matchAll(words.applies) : []) {
     if (m.index < from) continue;
     const { start, end } = sentenceAround(raw, m.index, m.index + m[0].length);
     if (out.some((x) => start >= x.start && start < x.end)) continue;
@@ -270,7 +297,6 @@ export function readApplicability(
 
 // ---- responsibilities ----
 
-const TABLE_HEAD = /^\s*Responsible\s+Part(?:y|ies)\s*(?:\/|\s)\s*Actions?\s*$/i;
 const STEP = /^(.*?)(?:^|\s)(\d{1,2})\.[ \t]+(\S.*)$/;
 
 interface Row {
@@ -290,6 +316,7 @@ export function readResponsibilities(
   sections: readonly Section[],
   from: number,
   locate: Locate,
+  words: PolicyWords,
 ): { rows: Responsibility[]; unread: ResponsibilityUnread[]; extents: { start: number; end: number }[] } {
   const lines = lineIndex(raw);
   const rows: Responsibility[] = [];
@@ -298,7 +325,7 @@ export function readResponsibilities(
   const tables: { i: number; head: Line; stop: number }[] = [];
   for (let i = 0; i < lines.length; i++) {
     const head = lines.at(i);
-    if (head.start < from || !TABLE_HEAD.test(head.text)) continue;
+    if (head.start < from || !words.tableHead?.test(head.text)) continue;
     const sec = holder(sections, head.start);
     // The table runs to the end of its section, or to the next roman outline heading.
     let stop = sec ? sec.end : raw.length;
@@ -317,7 +344,7 @@ export function readResponsibilities(
       for (let j = i + 1; j < lines.length && lines.start(j) < stop; j++) {
         const l = lines.at(j);
         const t = l.text.trim();
-        if (t && !FURNITURE.test(l.text)) recurs.set(t, 0);
+        if (t && !words.furniture(l.text)) recurs.set(t, 0);
       }
     for (let j = 0; j < lines.length; j++) {
       const t = lines.at(j).text.trim();
@@ -345,7 +372,7 @@ export function readResponsibilities(
       const l = lines.at(j);
       if (
         !l.text.trim() ||
-        FURNITURE.test(l.text) ||
+        words.furniture(l.text) ||
         ((recurs.get(l.text.trim()) ?? 0) >= 3 && !/[.;:]\s*$/.test(l.text))
       )
         continue;
@@ -482,46 +509,57 @@ export function readResponsibilities(
 
 // ---- timeframes ----
 
-const WORDS: Readonly<Record<string, number>> = {
-  one: 1,
-  two: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  nine: 9,
-  ten: 10,
-  eleven: 11,
-  twelve: 12,
-  fifteen: 15,
-  twenty: 20,
-  thirty: 30,
-  forty: 40,
-  "forty-five": 45,
-  sixty: 60,
-  ninety: 90,
-};
-const AMOUNT = `(?:\\d{1,4}|${Object.keys(WORDS).join("|")})(?:[ \\t]*\\(\\d{1,4}\\))?`;
-const UNIT = "(?:minutes?|hours?|(?:calendar|business|working)[ \\t]+days?|days?|weeks?|months?|years?)";
-const TIMEFRAME = new RegExp(
-  `\\b(?:(?:within|no[ \\t]+later[ \\t]+than|not[ \\t]+later[ \\t]+than|no[ \\t]+more[ \\t]+than|not[ \\t]+to[ \\t]+exceed|at[ \\t]+least|every|prior[ \\t]+to|in[ \\t]+excess[ \\t]+of)[ \\t]+)?(?:the[ \\t]+)?(?<amount>${AMOUNT})[ \\t-]*(?<unit>${UNIT})\\b|\\b(?<every>annually|semi-annually|biannually|quarterly|monthly|weekly|daily|biennially)\\b`,
-  "gi",
-);
-const unitsOf = (u: string): TimeframeUnits | null => {
-  const s = u.toLowerCase().replace(/\s+/g, " ");
-  if (/business|working/.test(s)) return "business_days";
-  for (const k of ["minute", "hour", "day", "week", "month", "year"] as const) if (s.includes(k)) return `${k}s`;
-  return null;
+// A period as the view's language states it: an optional limit (`within`, `no later than`), an amount in digits or
+// in number words, and a unit, or a frequency alone. The amount's value is the digits' or the number word's; the unit's
+// is the value its language gives it.
+function timeframeOf(view: View): { re: RegExp; numbers: Map<string, number>; units: TimeframeUnitWord[] } | null {
+  const numberWords = languageEntries(view, "numbers");
+  const units = languageEntries(view, "time_units")
+    .map((w) => ({ re: vocabRegex(w.pattern, (x) => `^(?:${x})$`, "i"), value: w.value }))
+    .filter((u): u is TimeframeUnitWord => !!u.re && typeof u.value === "string");
+  if (!units.length) return null;
+  const numbers = new Map<string, number>();
+  for (const w of numberWords) if (typeof w.value === "number") numbers.set(w.pattern.re.toLowerCase(), w.value);
+  const amount = `(?:\\d{1,4}|${languagePiece(view, "numbers")})(?:[ \\t]*\\(\\d{1,4}\\))?`;
+  const re = new RegExp(
+    `\\b(?:${languagePiece(view, "time_limits")}[ \\t]+)?(?:${languagePiece(view, "articles")}[ \\t]+)?(?<amount>${amount})[ \\t-]*(?<unit>${languagePiece(view, "time_units")})\\b|\\b(?<every>${languagePiece(view, "frequencies")})\\b`,
+    "gi",
+  );
+  return { re, numbers, units };
+}
+interface TimeframeUnitWord {
+  readonly re: RegExp;
+  readonly value: string;
+}
+const TIMEFRAME_UNITS: readonly TimeframeUnits[] = [
+  "minutes",
+  "hours",
+  "days",
+  "business_days",
+  "weeks",
+  "months",
+  "years",
+];
+// The unit a matched unit word is, by the first of the language's units that reads it whole.
+const unitsOf = (units: readonly TimeframeUnitWord[], u: string): TimeframeUnits | null => {
+  const s = u.replace(/\s+/g, " ");
+  const hit = units.find((x) => x.re.test(s));
+  return hit && (TIMEFRAME_UNITS as readonly string[]).includes(hit.value) ? (hit.value as TimeframeUnits) : null;
 };
 
 /** Each passage stating a period or a time limit; `amount` and `units` only where the text states them plainly. A
  *  reading, never a deadline. */
-export function readTimeframes(raw: string, sections: readonly Section[], from: number, locate: Locate): Timeframe[] {
+export function readTimeframes(
+  raw: string,
+  sections: readonly Section[],
+  from: number,
+  locate: Locate,
+  view: View,
+): Timeframe[] {
   const out: Timeframe[] = [];
-  TIMEFRAME.lastIndex = 0;
-  for (const m of raw.matchAll(TIMEFRAME)) {
+  const tf = timeframeOf(view);
+  if (!tf) return out;
+  for (const m of raw.matchAll(tf.re)) {
     if (m.index < from) continue;
     const t: { -readonly [K in keyof Timeframe]?: Timeframe[K] } & {
       text: string;
@@ -538,9 +576,9 @@ export function readTimeframes(raw: string, sections: readonly Section[], from: 
     if (amountText) {
       const a = amountText.toLowerCase();
       const digits = /\((\d{1,4})\)/.exec(a) ?? /^(\d{1,4})/.exec(a);
-      const amount = digits ? Number(digits[1]) : WORDS[a.trim()];
+      const amount = digits ? Number(digits[1]) : tf.numbers.get(a.trim());
       if (amount !== undefined && Number.isFinite(amount)) t.amount = amount;
-      const units = unitsOf(m.groups?.unit ?? "");
+      const units = unitsOf(tf.units, m.groups?.unit ?? "");
       if (units && t.amount !== undefined) t.units = units;
     }
     out.push(placed(sections, t) as Timeframe);
@@ -554,12 +592,13 @@ export function readTimeframes(raw: string, sections: readonly Section[], from: 
 export function readPolicy(view: View, raw: string, locate: Locate = () => null): PolicyReadings {
   const h = readHeader(view, raw, locate);
   const from = h.header ? h.header.end : 0;
-  const resp0 = readResponsibilities(raw, [], from, locate);
-  const sections = readOutline(raw, from, resp0.extents, locate);
-  const responsibilities = readResponsibilities(raw, sections, from, locate);
-  const definitions = readPolicyDefinitions(raw, sections, locate).filter((d) => d.start >= from);
-  const applicability = readApplicability(raw, sections, from, locate);
-  const timeframes = readTimeframes(raw, sections, from, locate);
+  const words = policyWords(view);
+  const resp0 = readResponsibilities(raw, [], from, locate, words);
+  const sections = readOutline(raw, from, resp0.extents, locate, words);
+  const responsibilities = readResponsibilities(raw, sections, from, locate, words);
+  const definitions = readPolicyDefinitions(raw, sections, locate, words).filter((d) => d.start >= from);
+  const applicability = readApplicability(raw, sections, from, locate, words);
+  const timeframes = readTimeframes(raw, sections, from, locate, view);
   const digests: Record<string, string> = {};
   for (const s of sections) digests[s.path.join("/")] = textDigest(raw, s.start, s.end);
   const unplacedCount = (l: readonly { section: readonly string[] | null }[]): number =>

@@ -3,9 +3,30 @@
 // corpora the module is measured on (real published documents, kept as provenance, never as a place in code).
 
 import { readFileSync } from "node:fs";
-import { combine, list, type View, validate } from "@civicsmith/found-jurisdictions";
+import {
+  combine,
+  documentWordUses,
+  get,
+  list,
+  type ProfileId,
+  type View,
+  validate,
+} from "@civicsmith/found-jurisdictions";
 
 const p = (re: string, flags?: string) => (flags ? { re, flags } : { re });
+
+/** The words the made-up places' clerks write, and the language they write in: those of the first held profile, whose
+ *  documents the made-up ones were written after, each with the test basis. A register word names the first profile's
+ *  systems, which the made-up places do not hold, so those are left out. */
+export const CLERKS: Record<string, object[]> = (() => {
+  const first = get("oakland-alameda" as ProfileId) as unknown as { vocabulary: Record<string, object[]> };
+  const out: Record<string, object[]> = {};
+  for (const key of Object.keys(documentWordUses))
+    if (key !== "register_words" && first.vocabulary[key])
+      out[key] = first.vocabulary[key].map((e) => ({ ...e, basis: "TEST" }));
+  return out;
+})();
+const ENGLISH = { value: "en", basis: "TEST" };
 const fact = (pattern: object, extra?: object) => ({ pattern, basis: "TEST", ...(extra || {}) });
 
 /** Port Alder's code's section form, unlike the first profile's: `<chapter>-<section>`
@@ -30,7 +51,9 @@ export const PORT_ALDER = {
     },
   },
   systems: [{ origin: "pa-records", name: "Port Alder records", hosts: ["records.portalder.test"], basis: "TEST" }],
+  language: ENGLISH,
   vocabulary: {
+    ...CLERKS,
     furniture: [fact(p("^Town of Port Alder$")), fact(p("^Office of the Town Recorder$")), fact(p("^View Record$"))],
     bodies: [fact(p("(Harbor Commission|Select Board|Committee)\\s*$", "i"))],
     member_titles: [fact(p("^Selectperson"))],
@@ -72,7 +95,9 @@ export const LAKEMONT = {
     },
   },
   systems: [{ origin: "lk-records", name: "Lakemont records", hosts: ["records.lakemont.test"], basis: "TEST" }],
+  language: ENGLISH,
   vocabulary: {
+    ...CLERKS,
     furniture: [fact(p("^City of Lakemont$"))],
     bodies: [fact(p("Lakemont Council\\s*$", "i"))],
     member_titles: [fact(p("^Alderman"))],
@@ -118,8 +143,18 @@ const combined = (ids: string[]): View => {
   if (!r.ok) throw new Error("fixture views do not combine");
   return r.view;
 };
-/** No profile: nothing local is known. */
-export const EMPTY: View = combined([]);
+/** No local fact is known: a profile holding only the language its documents are written in and the words its clerks
+ *  write, and no place's spaces, systems, bodies or forms. */
+export const EMPTY: View = view({
+  id: "words-only-test",
+  name: "Words only (test)",
+  covers: ["Nowhere"],
+  test: true,
+  language: ENGLISH,
+  vocabulary: CLERKS,
+});
+/** No profile at all: not even the words a document is written in. */
+export const NONE: View = combined([]);
 /** Every non-test held profile, passed explicitly. */
 export const HELD: View = combined(
   list()

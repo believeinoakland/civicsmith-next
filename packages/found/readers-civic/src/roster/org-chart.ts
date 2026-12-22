@@ -15,8 +15,9 @@ import type {
   OverLimit,
   RosterDetection,
   StatedReport,
+  WordsLacking,
 } from "../../contract.ts";
-import { at, type Keyed } from "../shared.ts";
+import { at, hasLanguage, type Keyed, languagePiece, wordsLacking } from "../shared.ts";
 import {
   eachLine,
   isName,
@@ -26,12 +27,12 @@ import {
   namedAs,
   removeSpans,
   rosterWordPatterns,
+  rosterWords,
   type SelfLine,
   selfNamingLine,
   selfNamingLines,
   titlePatterns,
   titleSpans,
-  UNIT_WORDS,
   withoutContacts,
   wordCount,
 } from "./lines.ts";
@@ -46,7 +47,9 @@ export const CHART_SHARE = 0.4;
 // Measured: the charts' median line is 2 to 4 words.
 export const CHART_SHORT = 5;
 
-const REPORTS = /^(.+?)\s+(?:reports|report|reporting)\s+(?:directly\s+)?to\s+(?:the\s+)?(.+?)[.;]?$/i;
+// A stated report, `<post> reports to <post>`, in the words of the jurisdiction's language.
+const reportsOf = (j: Jurisdiction): RegExp =>
+  new RegExp(`^(.+?)\\s+${languagePiece(j, "reports_to")}(.+?)[.;]?$`, "i");
 
 interface Boxes {
   readonly lines: Line[];
@@ -65,6 +68,8 @@ interface Boxes {
 // a histogram of word counts and the self-naming lines are all it keeps.
 function readBoxes(raw: string, j: Jurisdiction, keep: boolean): Boxes {
   const titles = titlePatterns(j);
+  const rw = rosterWords(j);
+  const REPORTS = reportsOf(j);
   const selfPatterns = keep ? [] : rosterWordPatterns(j);
   const b: Boxes = {
     lines: [],
@@ -89,7 +94,7 @@ function readBoxes(raw: string, j: Jurisdiction, keep: boolean): Boxes {
       const s = selfNamingLine(x, selfPatterns);
       if (s) b.self.push(s);
     }
-    const { text } = withoutContacts(x.text);
+    const { text } = withoutContacts(rw, x.text);
     if (!text) return;
     const rep = keep ? REPORTS.exec(text) : null;
     if (rep?.[1] && rep[2]) b.pairs.push({ from: rep[1].trim(), to: rep[2].trim(), offset: x.offset });
@@ -98,12 +103,12 @@ function readBoxes(raw: string, j: Jurisdiction, keep: boolean): Boxes {
     if (only) {
       const rest = removeSpans(text, ts);
       b.postLines.add(n);
-      if (ts.length === 1 && isName(rest)) {
+      if (ts.length === 1 && isName(rw, rest)) {
         if (keep) b.posts.push({ label: only.text.trim(), name: rest, offset: x.offset });
         return;
       }
       if (keep) for (const h of ts) b.posts.push({ label: h.text.trim(), offset: x.offset + h.index });
-    } else if (isName(text)) {
+    } else if (isName(rw, text)) {
       named++;
       return;
     }
@@ -112,7 +117,7 @@ function readBoxes(raw: string, j: Jurisdiction, keep: boolean): Boxes {
       .slice(text.lastIndexOf(" ") + 1)
       .replace(/[^\p{L}]/gu, "")
       .toLowerCase();
-    if (isUnitLine(text) && (UNIT_WORDS.has(last) || !leadingName(text.replace(/^\d{1,3}[.)]?\s+/, "")))) {
+    if (isUnitLine(rw, text) && (rw.unitWord(last) || !leadingName(rw, text.replace(/^\d{1,3}[.)]?\s+/, "")))) {
       b.unitLines.add(n);
       if (keep) b.units.push({ label: text, offset: x.offset });
     }
@@ -136,6 +141,7 @@ function medianOf(hist: Map<number, number>, total: number): number {
 export function detectOrgChart(document: CivicText, j: Jurisdiction): RosterDetection {
   const over = textOver(document);
   if (over) return { match: false, ...over };
+  if (!hasLanguage(j)) return { match: false, code: "no_language", lines: 0 };
   const b = readBoxes(String(document?.text ?? ""), j, false);
   const no = (code: Extract<RosterDetection, { code: string; lines: number }>["code"]): RosterDetection => ({
     match: false,
@@ -162,9 +168,10 @@ export function detectOrgChart(document: CivicText, j: Jurisdiction): RosterDete
 }
 
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
-export function readOrgChart(document: CivicText, j: Jurisdiction): OrgChartReading | OverLimit {
+export function readOrgChart(document: CivicText, j: Jurisdiction): OrgChartReading | OverLimit | WordsLacking {
   const over = textOver(document);
   if (over) return over;
+  if (!hasLanguage(j)) return wordsLacking("no_language");
   const b = readBoxes(String(document?.text ?? ""), j, true);
   const self = selfNamingLines(b.lines, rosterWordPatterns(j));
   const locate = document?.locate;

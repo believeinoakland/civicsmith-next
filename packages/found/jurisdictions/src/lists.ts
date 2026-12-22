@@ -40,6 +40,8 @@ export const sections = Object.freeze([
   "pointers",
   "records_help",
   "forums",
+  "language",
+  "language_words",
 ] as const);
 export const idSpaces = Object.freeze([
   "enactment",
@@ -81,7 +83,185 @@ export const vocabularyKeys = Object.freeze([
   "response_statuses",
   "member_types",
   "policy_headers",
+  "agenda_words",
+  "minutes_words",
+  "report_words",
+  "calendar_words",
+  "law_words",
+  "policy_words",
+  "directory_words",
+  "financial_words",
+  "register_words",
 ] as const);
+
+// The document-word keys: the words a jurisdiction's own clerks, staff and systems write to mark a document or its
+// parts, each entry `{use, pattern, basis}` (a register word may name the `system` it is printed by). A use names what
+// the words mark; where a reader reads a pattern's groups, the use says which. Entries of one use are read together.
+// canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
+export const documentWordUses = Object.freeze({
+  // A meeting agenda: its masthead; the furniture its print carries on every page; the roll call; the marks of an item's
+  // subject and recommendation blocks; an item's subject and its sender as labeled lines (the value in group 1, or
+  // empty when it is on the next line).
+  agenda_words: Object.freeze([
+    "masthead",
+    "furniture",
+    "roll_call",
+    "subject_mark",
+    "recommendation_mark",
+    "subject_label",
+    "from_label",
+  ] as const),
+  // Meeting minutes: the masthead; the print furniture; a motion made and its result; a tally's label; the frame
+  // (convened and adjourned, each with its clock time); an attendance label alone on its line (its kind in group 1);
+  // an item's labeled subject and sender (as for an agenda); a recorded motion (mover, seconder, what, and result in
+  // groups 1 to 4); a disposition (what, and what was done, in groups 1 and 2); and each tally (label and what follows
+  // in groups 1 and 2).
+  minutes_words: Object.freeze([
+    "masthead",
+    "furniture",
+    "motion_made",
+    "motion_result",
+    "tally_label",
+    "convened",
+    "adjourned",
+    "attendance_label",
+    "subject_label",
+    "from_label",
+    "motion_record",
+    "disposition",
+    "vote_tally",
+  ] as const),
+  // A staff report: the labels of its memorandum header, one use for each field; its recommendation's heading; and its
+  // sign-off.
+  report_words: Object.freeze([
+    "memo_to",
+    "memo_from",
+    "memo_subject",
+    "memo_date",
+    "recommendation_heading",
+    "signoff",
+  ] as const),
+  // A meeting calendar: its range control's label, the heads of its document columns, the status words its system
+  // writes into a meeting's title, and a word its address carries.
+  calendar_words: Object.freeze(["date_range", "document_column", "cancelled", "rescheduled", "address_word"] as const),
+  // Legal drafting: the enacting voice, a recital, codifying language, the ordaining voice; the word a citation names a
+  // part of a code by; the marks a code's section heading may open with; an instrument's own section heading and a
+  // reference to it; the verbs that define, "as used in this", the parts of a law it names and the words naming a term;
+  // the exceptive voice; and the abbreviations legal text cites by, after which no sentence ends.
+  law_words: Object.freeze([
+    "enacting",
+    "recital",
+    "codifying",
+    "ordaining",
+    "code_part",
+    "section_mark",
+    "instrument_section",
+    "section_ref",
+    "defines",
+    "as_used",
+    "defined_part",
+    "term_word",
+    "excepts",
+    "abbreviation",
+  ] as const),
+  // A policy: its page furniture and contents lines; the headings of definitions and of applicability; the applying
+  // voice; a responsibility table's head; the label a series' number is printed after; and the abbreviations a line
+  // may end with.
+  policy_words: Object.freeze([
+    "furniture",
+    "contents",
+    "definitions_heading",
+    "applicability_heading",
+    "applies",
+    "responsibility_table",
+    "number_label",
+    "abbreviation",
+  ] as const),
+  // A staff directory naming itself.
+  directory_words: Object.freeze(["self_naming"] as const),
+  // A financial document: a table's caption.
+  financial_words: Object.freeze(["caption"] as const),
+  // A register page: the page's title as a sign-in, error or search page; a row's sealing statement (unsealed, sealed,
+  // under seal, a request to seal, and leave granted); a fee's purchase word; the register's heading, its parties'
+  // heading and the heads of its columns; the page's own field labels; and the words of its pagination.
+  register_words: Object.freeze([
+    "sign_in",
+    "error",
+    "search",
+    "unsealed",
+    "sealed",
+    "under_seal",
+    "seal_request",
+    "granted",
+    "purchase",
+    "register_heading",
+    "parties_heading",
+    "column_date",
+    "column_text",
+    "column_filer",
+    "column_kind",
+    "column_document",
+    "party_name_column",
+    "party_role_column",
+    "field_number",
+    "field_caption",
+    "field_forum",
+    "field_kind",
+    "field_status",
+    "field_filed",
+    "field_filed_by",
+    "field_staff",
+    "field_assigned",
+    "field_referred",
+    "assigned",
+    "page",
+    "page_of",
+  ] as const),
+} as const);
+
+// The kinds of word in a language's shared list (the words of the language itself, never a place's), each entry
+// `{pattern, value?}`; a profile names its language and may add entries with their basis. The kinds that carry a value
+// say what it is in `languageWordValues`.
+export const languageWordKinds = Object.freeze([
+  "months",
+  "month_abbreviations",
+  "weekdays",
+  "numbers",
+  "articles",
+  "conjunctions",
+  "continuation_words",
+  "connectors",
+  "sentence_words",
+  "not_name_words",
+  "unit_words",
+  "unit_joiners",
+  "name_particles",
+  "name_suffixes",
+  "street_words",
+  "address_unit_words",
+  "extension_words",
+  "reports_to",
+  "abbreviations",
+  "totals",
+  "scales",
+  "currency_signs",
+  "time_units",
+  "time_limits",
+  "frequencies",
+  "relative_periods",
+  "date_blanks",
+] as const);
+// What a value is for the kinds that carry one: a month's number (1 to 12), a weekday's (1, Monday, to 7), a number
+// word's value, the unit a time word is, which conjunction a word is, and which part of a date a blank stands for.
+export const languageWordValues = Object.freeze({
+  months: Object.freeze({ from: 1, to: 12 }),
+  month_abbreviations: Object.freeze({ from: 1, to: 12 }),
+  weekdays: Object.freeze({ from: 1, to: 7 }),
+  numbers: Object.freeze({ from: 0, to: 1_000_000 }),
+  time_units: Object.freeze(["minutes", "hours", "days", "business_days", "weeks", "months", "years"] as const),
+  conjunctions: Object.freeze(["and", "or"] as const),
+  date_blanks: Object.freeze(["any", "day", "month", "year"] as const),
+} as const);
 export const dataVocabulary = Object.freeze({
   vote_values: ["value", "label", "citation", "basis"],
   response_statuses: ["status", "label", "citation", "applies_to", "basis"],

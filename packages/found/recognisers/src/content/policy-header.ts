@@ -1,6 +1,8 @@
 // The header block of a policy: what the document claims about itself, each field read by the labels the active
-// profiles give for it, and its series by the view's standard sources that have one. What is place-free stays here:
-// outline numbering, page furniture, calendar date shapes, and that a label is followed by its value.
+// profiles give for it, and its series by the view's standard sources that have one. The words a policy's writers print
+// around it (a number's label, page furniture, a contents page, the abbreviations a line may end with) are the view's
+// `policy_words`, and the names of months and the blanks of a date left unfilled are its language's. What is
+// place-free stays here: outline numbering, calendar date shapes, and that a label is followed by its value.
 //
 // The header is anchored where a line opens with a series' label and its number follows (a series printing its number
 // under its own label is anchored by the label alone); a label a layout scatters across lines is matched word by word
@@ -17,7 +19,45 @@ import type {
   PolicyHeader,
   PolicyHeaderValue,
 } from "../../contract.ts";
-import { list, vocabRegex, vocabulary } from "./vocab.ts";
+import { languageEntries, languagePiece, list, usePiece, vocabRegex, vocabulary } from "./vocab.ts";
+
+const W = "policy_words";
+
+/** The words a header is read by, taken from the view once per reading. */
+export interface HeaderWords {
+  readonly view: View;
+  /** A line of page furniture: a page number, a roman page number, the writers' furniture, or a contents line. */
+  readonly furniture: RegExp;
+  /** A line ending with an abbreviation, which ends no sentence. */
+  readonly abbreviated: RegExp;
+  readonly date: RegExp;
+  readonly placeholder: RegExp;
+  readonly blank: RegExp;
+}
+export function headerWords(view: View): HeaderWords {
+  const furniture = usePiece(view, W, "furniture");
+  const contents = usePiece(view, W, "contents");
+  const mon = `(?:${languagePiece(view, "months")}|${languagePiece(view, "month_abbreviations")})`;
+  const blank = (value: string): string => {
+    const srcs = languageEntries(view, "date_blanks")
+      .filter((w) => w.value === value)
+      .map((w) => w.pattern.re);
+    return srcs.length ? `(?:${srcs.join("|")})` : "(?!)";
+  };
+  return {
+    view,
+    furniture: new RegExp(`^\\s*(?:\\d{1,3}|[ivxlc]{1,6})\\s*$|${furniture}|${contents}`, "i"),
+    abbreviated: new RegExp(`\\b${usePiece(view, W, "abbreviation")}\\.$`),
+    date: new RegExp(
+      `(?<![A-Za-z0-9])(?:(?<d1>\\d{1,2})[ \\t]+(?<m1>${mon})\\.?[ \\t]+(?<y1>\\d{4}|\\d{2})|(?<m2>${mon})\\.?[ \\t]+(?<d2>\\d{1,2}),?[ \\t]+(?<y2>\\d{4})|(?<m3>\\d{1,2})/(?<d3>\\d{1,2})/(?<y3>\\d{4}|\\d{2}))(?![A-Za-z0-9])`,
+      "gi",
+    ),
+    placeholder: new RegExp(
+      `(?<![A-Za-z0-9])(?:${blank("any")}|${blank("day")}|\\d{1,2})[ \\t]+(?:${blank("any")}|${blank("month")}|[A-Za-z]{3,9})\\.?[ \\t]+(?:${blank("any")}|${blank("year")}|\\d{2,4})(?![A-Za-z0-9])`,
+    ),
+    blank: new RegExp(`\\b(?:${blank("any")}|${blank("month")}|${blank("day")}|${blank("year")})\\b`),
+  };
+}
 
 export const HEADER_FIELDS: readonly HeaderField[] = Object.freeze([
   "type",
@@ -88,6 +128,8 @@ export interface Series {
  *  its citation pattern. A standard's designation is cited inside a header, never the series it names. */
 export function policySeries(view: View): Series[] {
   const out: Series[] = [];
+  // The label a series' number may be printed after.
+  const numberLabel = usePiece(view, W, "number_label");
   for (const s of list(view, "standard_sources")) {
     const sr = s.series as { label?: unknown; key?: unknown } | undefined;
     if (s.kind !== "policy" || !sr || typeof sr !== "object" || typeof sr.label !== "string" || !sr.label.trim())
@@ -105,7 +147,7 @@ export function policySeries(view: View): Series[] {
     );
     const number = numSrc
       ? compile(
-          `^[ \\t:.,#–—-]*(?:No\\.?|Number)?[ \\t:#]*\\n?[ \\t]*(${numSrc})(?![A-Za-z0-9])`,
+          `^[ \\t:.,#–—-]*${numberLabel}?[ \\t:#]*\\n?[ \\t]*(${numSrc})(?![A-Za-z0-9])`,
           `i${flags.replace("i", "")}`,
         )
       : null;
@@ -178,7 +220,6 @@ function linesOf(raw: string): RawLine[] {
   }
   return out;
 }
-const FURNITURE = /^\s*(?:Page\s+\d+\s+of\s+\d+|\d{1,3}|[ivxlc]{1,6}|.*\bTOC\b.*|TABLE OF CONTENTS?)\s*$/i;
 const OUTLINE = /^\s*(?:[IVXL]{1,6}|[A-Z]|\d{1,2}|[a-z])[.)][ \t]+\S/;
 // Body text: a line of prose, eight words or more and mostly lower case, as no header value is printed.
 const isBody = (t: string): boolean => {
@@ -193,28 +234,27 @@ export const caps = (t: string): boolean => {
 
 // ---- the dates ----
 
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-const MON =
-  "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)";
-const DATE = new RegExp(
-  `(?<![A-Za-z0-9])(?:(?<d1>\\d{1,2})[ \\t]+(?<m1>${MON})\\.?[ \\t]+(?<y1>\\d{4}|\\d{2})|(?<m2>${MON})\\.?[ \\t]+(?<d2>\\d{1,2}),?[ \\t]+(?<y2>\\d{4})|(?<m3>\\d{1,2})/(?<d3>\\d{1,2})/(?<y3>\\d{4}|\\d{2}))(?![A-Za-z0-9])`,
-  "gi",
-);
 // A date with blanks left in it ("XX XX 21", "DD MMM YY"): a placeholder, kept as written.
-const PLACEHOLDER =
-  /(?<![A-Za-z0-9])(?:XX|DD|\d{1,2})[ \t]+(?:XX|MMM?|[A-Za-z]{3,9})\.?[ \t]+(?:XX|YY(?:YY)?|\d{2,4})(?![A-Za-z0-9])/;
-const isPlaceholder = (t: string): boolean => PLACEHOLDER.test(t) && /\b(?:XX|MMM?|DD|YY(?:YY)?)\b/.test(t);
+const isPlaceholder = (hw: HeaderWords, t: string): boolean => hw.placeholder.test(t) && hw.blank.test(t);
+
+// A month's number from its name or abbreviation in the view's language, or 0.
+function monthOf(view: View, name: string): number {
+  for (const kind of ["months", "month_abbreviations"] as const)
+    for (const w of languageEntries(view, kind))
+      if (typeof w.value === "number" && vocabRegex(w.pattern, (x) => `^(?:${x})$`, "i")?.test(name)) return w.value;
+  return 0;
+}
 
 /** A whole calendar date read off a text, or null. A two-digit year 00–49 is the 2000s and 50–99 the 1900s, which the
  *  measured headers (1981 to 2024) bear out. */
-export function readDate(text: string): { date: string; index: number; text: string } | null {
-  DATE.lastIndex = 0;
-  const m = DATE.exec(String(text ?? ""));
+export function readDate(hw: HeaderWords, text: string): { date: string; index: number; text: string } | null {
+  hw.date.lastIndex = 0;
+  const m = hw.date.exec(String(text ?? ""));
   if (!m) return null;
   const g = m.groups ?? {};
   const y = g.y1 ?? g.y2 ?? g.y3 ?? "";
   const mname = g.m1 ?? g.m2;
-  const month = mname ? MONTHS.indexOf(mname.slice(0, 3).toLowerCase()) + 1 : Number(g.m3);
+  const month = mname ? monthOf(hw.view, mname) : Number(g.m3);
   const day = Number(g.d1 ?? g.d2 ?? g.d3);
   const year = y.length === 4 ? Number(y) : Number(y) + (Number(y) < 50 ? 2000 : 1900);
   const probe = new Date(Date.UTC(year, month - 1, day));
@@ -299,13 +339,13 @@ function anchors(raw: string, series: readonly Series[], labels: readonly Header
 
 // Where the block begins: the anchor's line and the lines a boxed layout prints above it, back to the first line that
 // ends a sentence or reads as prose, so a revision memorandum's own fields are never the order's.
-function blockStart(lines: readonly RawLine[], offset: number): number {
+function blockStart(hw: HeaderWords, lines: readonly RawLine[], offset: number): number {
   let i = lines.findIndex((l) => offset >= l.start && offset <= l.end);
   if (i < 0) return 0;
   let k = 0;
   while (i > 0 && k < 12) {
     const t = (lines[i - 1] as RawLine).text.trim();
-    if (t && (isBody(t) || (/\.\s*$/.test(t) && !/\b(?:Rev|No|Nos)\.$/.test(t)) || t.split(/\s+/).length > 12)) break;
+    if (t && (isBody(t) || (/\.\s*$/.test(t) && !hw.abbreviated.test(t)) || t.split(/\s+/).length > 12)) break;
     i--;
     k++;
   }
@@ -325,12 +365,13 @@ export function readHeader(view: View, raw: string, locate: Locate = () => null)
   if (!series.length && !labels.length) return { header: null, why: "no_series_or_labels" };
   const all = anchors(text, series, labels);
   const first = all[0] ?? null;
-  let best = readAt(text, labels, first, locate);
+  const hw = headerWords(view);
+  let best = readAt(hw, text, labels, first, locate);
   const fields = (r: HeaderReading): number => (r.header ? HEADER_FIELDS.length - r.header.missing.length : -1);
   for (const a of all.slice(1)) {
     if (!first || a.series !== first.series || !a.number || !first.number || a.number.text !== first.number.text)
       continue;
-    const r = readAt(text, labels, a, locate);
+    const r = readAt(hw, text, labels, a, locate);
     if (fields(r) > fields(best)) best = r;
   }
   return best;
@@ -356,13 +397,19 @@ export const HEADER_BLOCK = 1 << 16;
 
 // The block read from one anchor (or, with none, from the first label), from the lines around it, widened until the
 // reading stays inside them, so a large text is never cut into a list of all its lines.
-function readAt(raw: string, labels: readonly HeaderLabel[], a: Anchor | null, locate: Locate): HeaderReading {
-  if (!a) return readAtLines(raw, labels, null, locate, null, true).result;
+function readAt(
+  hw: HeaderWords,
+  raw: string,
+  labels: readonly HeaderLabel[],
+  a: Anchor | null,
+  locate: Locate,
+): HeaderReading {
+  if (!a) return readAtLines(hw, raw, labels, null, locate, null, true).result;
   let lo = a.start > 0 ? raw.lastIndexOf("\n", a.start - 1) + 1 : 0;
   for (let k = 0; k < 14 && lo > 0; k++) lo = lo - 1 > 0 ? raw.lastIndexOf("\n", lo - 2) + 1 : 0;
   for (let hi = a.start + REGION; ; hi *= 2) {
     const { lines, full } = linesBetween(raw, lo, hi);
-    const r = readAtLines(raw, labels, a, locate, lines, full);
+    const r = readAtLines(hw, raw, labels, a, locate, lines, full);
     if (full || !r.exhausted) return r.result;
   }
 }
@@ -370,6 +417,7 @@ function readAt(raw: string, labels: readonly HeaderLabel[], a: Anchor | null, l
 type Header = { -readonly [K in keyof PolicyHeader]: PolicyHeader[K] } & Partial<Record<HeaderField, Value>>;
 
 function readAtLines(
+  hw: HeaderWords,
   raw: string,
   labels: readonly HeaderLabel[],
   a: Anchor | null,
@@ -378,7 +426,7 @@ function readAtLines(
   full: boolean,
 ): { exhausted: boolean; result: HeaderReading } {
   let exhausted = false;
-  const from = a && given ? blockStart(given, a.start) : 0;
+  const from = a && given ? blockStart(hw, given, a.start) : 0;
   // With no anchor the first label is looked for only in the first HEADER_SCAN characters.
   let firstLabel: number | null = null;
   if (!a) {
@@ -408,7 +456,7 @@ function readAtLines(
       break;
     }
     if (
-      FURNITURE.test(l.text) ||
+      hw.furniture.test(l.text) ||
       OUTLINE.test(l.text) ||
       (isBody(l.text) &&
         !labels.some((x) => {
@@ -466,16 +514,16 @@ function readAtLines(
     }
     if (DATE_FIELDS.has(s.field)) {
       const beside = field(raw, s.end, vEnd, locate);
-      if (beside && !readDate(beside.text) && isPlaceholder(beside.text)) {
+      if (beside && !readDate(hw, beside.text) && isPlaceholder(hw, beside.text)) {
         header[s.field] = { ...beside, date: null, why: "placeholder_date" };
         continue;
       }
       // Beside its label; else, as a boxed layout prints it, below labels that are not dates, to the next date label.
-      let d = readDate(raw.slice(s.end, vEnd));
+      let d = readDate(hw, raw.slice(s.end, vEnd));
       const base = s.end;
       if (!d) {
         const nextDateLabel = spans.find((o) => o !== s && o.start >= s.end && DATE_FIELDS.has(o.field));
-        d = readDate(raw.slice(s.end, nextDateLabel ? nextDateLabel.start : end));
+        d = readDate(hw, raw.slice(s.end, nextDateLabel ? nextDateLabel.start : end));
       }
       if (d && !usedDates.has(base + d.index)) {
         const start = base + d.index;
@@ -565,7 +613,8 @@ function readAtLines(
   }
   if (!inline) {
     let i = endLine;
-    while (i < lines.length && (FURNITURE.test((lines[i] as RawLine).text) || !(lines[i] as RawLine).text.trim())) i++;
+    while (i < lines.length && (hw.furniture.test((lines[i] as RawLine).text) || !(lines[i] as RawLine).text.trim()))
+      i++;
     if (!full && i >= lines.length - 1) exhausted = true;
     const li = lines[i];
     if (li && !OUTLINE.test(li.text) && caps(li.text)) {
@@ -574,7 +623,7 @@ function readAtLines(
         j + 1 < lines.length &&
         caps((lines[j + 1] as RawLine).text) &&
         !OUTLINE.test((lines[j + 1] as RawLine).text) &&
-        !FURNITURE.test((lines[j + 1] as RawLine).text)
+        !hw.furniture.test((lines[j + 1] as RawLine).text)
       )
         j++;
       if (!full && j + 1 >= lines.length - 1) exhausted = true;
@@ -602,7 +651,7 @@ function readAtLines(
   // The dates a boxed layout prints beside a title, taken out.
   const t2 = header.title;
   if (t2?.text) {
-    const d = readDate(t2.text);
+    const d = readDate(hw, t2.text);
     if (d && d.index > 0 && d.index + d.text.length >= t2.text.length - 1) t2.text = tidy(t2.text.slice(0, d.index));
   }
 

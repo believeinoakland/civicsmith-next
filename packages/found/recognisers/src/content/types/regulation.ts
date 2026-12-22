@@ -19,17 +19,29 @@ import { bySeverity, change, isMeaningful, worstSignificance } from "../../chang
 import { textDigest } from "../../sha256.ts";
 import { diffEntities } from "../entities.ts";
 import { codeHeadingsIn, readDefinitions, readExceptions, readSections } from "../sections.ts";
-import { anyMatch, codePatterns, enactmentNumber, enactmentPatterns, vocabPatterns } from "../vocab.ts";
+import {
+  allUses,
+  anyMatch,
+  codePatterns,
+  enactmentNumber,
+  enactmentPatterns,
+  useRegex,
+  vocabPatterns,
+  type WordNeeds,
+  wordsLacking,
+} from "../vocab.ts";
 import { counted, mergedHits, rawMergedHits, referenceBook, scanFlatMany, spend } from "../windows.ts";
 
-// The operative voice, a body enacting in the present: the language of enactment, the same wherever one ordains.
-const ENACTING =
-  /\b(?:DOES\s+(?:HEREBY\s+)?(?:ORDAIN|RESOLVE)|BE\s+IT\s+(?:FURTHER\s+)?(?:ORDAINED|RESOLVED)|IT\s+IS\s+(?:FURTHER\s+)?(?:ORDAINED|RESOLVED)|NOW,?\s+THEREFORE[^.]{0,160}?\b(?:ORDAINS?|RESOLVED?))\b/i;
-// A recital chain: one WHEREAS is a quotation; a chain is how an instrument establishes its grounds.
-const RECITAL = /\bWHEREAS\b/gi;
+// The jurisdiction's law words: the operative voice (a body enacting in the present), the recital that opens a ground
+// (one is a quotation; a chain is how an instrument establishes its grounds), and codifying language.
+const W = "law_words";
+// What it reads by: lacking any of it, it answers its code and reads nothing.
+const NEEDS: WordNeeds = { keys: { law_words: allUses(W) }, language: true };
+const never = /(?!)/;
+const enactingOf = (view: View): RegExp => useRegex(view, W, "enacting") ?? never;
+const recitalOf = (view: View): RegExp => useRegex(view, W, "recital", "g") ?? never;
+const codifyingOf = (view: View): RegExp => useRegex(view, W, "codifying", "g") ?? never;
 const captions = (view: View) => enactmentPatterns(view, { blankNumber: true });
-const CODIFYING =
-  /\b(?:is\s+hereby\s+(?:amended|added|repealed|deleted)|hereby\s+(?:amended|repealed)|Municipal\s+Code\s+(?:Section|Chapter))\b/gi;
 // The enacting body, immediately above its own caption.
 const bodyEnds = (view: View): RegExp[] => vocabPatterns(view, "bodies", (re) => `(?:${re})[^A-Za-z0-9]{0,40}$`);
 
@@ -133,7 +145,7 @@ export function sectionChanges(
 // The structure readings of an instrument or a code section.
 function structure(view: View, raw: string, form: LawForm | null, locate: Locate) {
   const { sections, sectionsWhy } = readSections(raw, form, view, locate);
-  const definitions = readDefinitions(raw, sections, locate);
+  const definitions = readDefinitions(raw, sections, locate, view);
   const exceptions = readExceptions(raw, sections, form, view, locate);
   const digests: Record<string, string> = {};
   for (const x of sections) digests[x.path.join("/")] = textDigest(raw, x.start, x.end);
@@ -160,19 +172,21 @@ export const regulation: ContentType = counted({
   // Four families: the operative voice, a recital chain, the instrument's caption, codifying language. A code section
   // served by a codifier enacts nothing and is recognized by a heading of a code the view names opening it, or recurring.
   detect(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { match: false, confidence: "none", why: lacking };
     const t = String(ctx.text ?? "");
     const signals: Signal[] = [];
     let enacting = false;
     let caption = false;
     let codeCites = 0;
-    scanFlatMany(t, [{ re: ENACTING, on: () => void (enacting = true) }]);
+    scanFlatMany(t, [{ re: enactingOf(ctx.view), on: () => void (enacting = true) }]);
     mergedHits(t, captions(ctx.view), () => void (caption = true));
     mergedHits(t, codePatterns(ctx.view), () => void codeCites++);
     if (enacting) signals.push({ code: "enacting_formula" });
-    const recitals = countIn(t, RECITAL);
+    const recitals = countIn(t, recitalOf(ctx.view));
     if (recitals >= 2) signals.push({ code: "recital_chain", count: recitals });
     if (caption) signals.push({ code: "instrument_caption" });
-    const codify = countIn(t, CODIFYING) + codeCites;
+    const codify = countIn(t, codifyingOf(ctx.view)) + codeCites;
     if (codify) signals.push({ code: "codification", count: codify });
     // A code section or charter article may quote an enacting clause, so a text opened or divided by a code's headings
     // is the code first; an instrument's own caption under its body still decides for the instrument.
@@ -193,13 +207,16 @@ export const regulation: ContentType = counted({
   // It does not decide whether the instrument was adopted: a proposed and an enacted ordinance read the same here, and
   // whether a body passed it is the minutes' business.
   parse(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { entities: [], why: lacking };
     const raw = String(ctx.text ?? "");
     const locate = ctx.locate;
     let enacts = false;
-    scanFlatMany(raw, [{ re: ENACTING, on: () => void (enacts = true) }]);
+    scanFlatMany(raw, [{ re: enactingOf(ctx.view), on: () => void (enacts = true) }]);
     const cap = ownCaption(raw, captions(ctx.view), bodyEnds(ctx.view), 2500);
     const number = cap?.number ?? null;
-    const instrument = cap ? cap.kind : /\bORDAIN/i.test(raw) ? "ordinance" : null;
+    // With no caption of its own, an instrument in the ordaining voice is an ordinance.
+    const instrument = cap ? cap.kind : useRegex(ctx.view, W, "ordaining")?.test(raw) ? "ordinance" : null;
     // The title: the first substantial mostly-capitals sentence after the own caption (a blank of the template, such as
     // a sponsor line, may stand between them), with the template's own blanks taken out.
     let title: string | null = null;
@@ -219,7 +236,7 @@ export const regulation: ContentType = counted({
         break;
       }
     }
-    const recitals = countIn(raw, RECITAL);
+    const recitals = countIn(raw, recitalOf(ctx.view));
     const book = referenceBook(locate);
     // Its own number is a document fact, not a reference to itself.
     const ownKey = number ? `${instrument}:${number}` : null;

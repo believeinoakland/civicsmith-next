@@ -6,9 +6,11 @@
 // It cannot see a directory without addresses, and on a two-column page an entry's `line` is that line, never a
 // pairing guessed across columns.
 
+import type { View } from "@civicsmith/found-jurisdictions";
 import type { Assessment, Change, ContentType, Entity, Reading, Signal } from "../../../contract.ts";
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { diffEntities, entity, intactCount } from "../entities.ts";
+import { allUses, languagePiece, useRegex, type WordNeeds, wordsLacking } from "../vocab.ts";
 import { counted, firstLines, flatCount, spend } from "../windows.ts";
 
 /** The fewest distinct addresses at one domain that make contact points a document's body: below every measured
@@ -29,10 +31,13 @@ const LOCAL = /[A-Za-z0-9._%+-]/;
 const WORD = /[A-Za-z0-9_]/;
 const ALNUM = /[A-Za-z0-9]/;
 const PHONE = /(?:\(\d{3}\)\s?|\b\d{3}[-.\s])?\b\d{3}[-.]\d{4}\b/g;
-// A date as a schedule prints it; a bare `08/23` revision stamp is not one.
-const DATE =
-  /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/gi;
-const SELF_NAMING = /\b(?:directory|staff|roster|contacts)\b/i;
+// A date as a schedule prints it, a month named in the view's language with its day, or three numbers; a bare `08/23`
+// revision stamp is not one.
+const dateIn = (view: View): RegExp =>
+  new RegExp(
+    `\\b(?:${languagePiece(view, "months")}|${languagePiece(view, "month_abbreviations")})\\.?\\s+\\d{1,2}\\b|\\b\\d{1,2}\\/\\d{1,2}\\/\\d{2,4}\\b`,
+    "gi",
+  );
 
 function emailAt(
   raw: string,
@@ -100,13 +105,23 @@ function addresses(raw: string): {
 }
 
 // The title line, when the document names itself as this kind in its first five lines.
-const titleLine = (raw: string): string | null => firstLines(raw, 5).find((l) => SELF_NAMING.test(l)) ?? null;
+// The words are the jurisdiction's `directory_words`; with none, no title is read.
+const titleLine = (view: View, raw: string): string | null => {
+  const self = useRegex(view, "directory_words", "self_naming");
+  return self ? (firstLines(raw, 5).find((l) => self.test(l)) ?? null) : null;
+};
+
+// What it reads by: its self-naming words and its language (a schedule's dates). Lacking any of it, it answers its code
+// and reads nothing.
+const NEEDS: WordNeeds = { keys: { directory_words: allUses("directory_words") }, language: true };
 
 export const staffDirectory: ContentType = counted({
   key: "staff_directory",
   version: 1,
   watching: "membership",
   detect(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { match: false, confidence: "none", why: lacking };
     const raw = String(ctx.text ?? "");
     const { all, domain, atDomain, read, cut } = addresses(raw);
     // Density at one organization's domain is the deciding leg: nothing else makes a directory.
@@ -122,7 +137,7 @@ export const staffDirectory: ContentType = counted({
     const seen = cut ? raw.slice(0, read) : raw;
     // A schedule names its contacts; its rows are changes.
     const floor = Math.max(3, atDomain / 2);
-    if (flatCount(seen, DATE, Math.ceil(floor)) >= floor) return { match: false, confidence: "none" };
+    if (flatCount(seen, dateIn(ctx.view), Math.ceil(floor)) >= floor) return { match: false, confidence: "none" };
     spend(seen.length);
     const phones = new Set<string>();
     for (const p of seen.matchAll(PHONE)) {
@@ -130,7 +145,7 @@ export const staffDirectory: ContentType = counted({
       phones.add(p[0].replace(/\D/g, ""));
     }
     if (phones.size) signals.push({ code: "phone_numbers", count: phones.size });
-    const title = titleLine(raw);
+    const title = titleLine(ctx.view, raw);
     if (title) {
       signals.push({ code: "self_titled", text: title.slice(0, 80) });
       return { match: true, confidence: "certain", signals };
@@ -140,6 +155,8 @@ export const staffDirectory: ContentType = counted({
   // One entry per distinct address, keyed by the bare address: an identifier the document assigns and stable across
   // revisions, where a person's name is not.
   parse(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { entities: [], why: lacking };
     const raw = String(ctx.text ?? "");
     const { all, domain, atDomain, read, cut } = addresses(raw);
     const entities: Entity[] = [];
@@ -175,7 +192,7 @@ export const staffDirectory: ContentType = counted({
         ),
       );
     }
-    const title = titleLine(raw);
+    const title = titleLine(ctx.view, raw);
     return {
       entities,
       domain,
