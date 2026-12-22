@@ -10,9 +10,8 @@ import type {
   ReadAnswer,
   ReadRequest,
   RequestMalformed,
-  RequestUnrecognized,
+  RouteUnknown,
   Unanswered,
-  UnansweredCode,
   VersionAnswer,
 } from "../contract.ts";
 import { routes } from "./routes.ts";
@@ -22,18 +21,18 @@ type Fields = Readonly<Record<string, unknown>>;
 const pageUnread: Readonly<Record<PageUnread, true>> = { "no-text-recovered": true, "page-unreadable": true };
 
 const notRead: Readonly<Record<NotReadCode, true>> = {
-  "no-file-at-digest": true,
+  "file-not-found": true,
   "password-required": true,
   "document-unreadable": true,
-  "digest-mismatched": true,
-  "file-store-unbound": true,
-  "file-store-failed": true,
+  "digest-mismatch": true,
+  "store-not-bound": true,
+  "file-unreadable": true,
 };
 
 const requestFields: Readonly<Record<RequestMalformed["field"], true>> = {
   body: true,
-  capture: true,
-  namespace: true,
+  key: true,
+  digest: true,
   from: true,
   count: true,
 };
@@ -76,8 +75,8 @@ function pagesReadOf(answer: Fields, request: ReadRequest): PagesRead | null {
   return { ok: true, build, pageCount, from, pages: read, cutShort };
 }
 
-function unrecognizedOf({ ok, build, code }: Fields): RequestUnrecognized | null {
-  return ok === false && isBuild(build) && code === "request-unrecognized" ? { ok, build, code } : null;
+function routeUnknownOf({ ok, build, code }: Fields): RouteUnknown | null {
+  return ok === false && isBuild(build) && code === "route-unknown" ? { ok, build, code } : null;
 }
 
 function readAnswerOf(answer: unknown, request: ReadRequest): ReadAnswer | null {
@@ -90,17 +89,15 @@ function readAnswerOf(answer: unknown, request: ReadRequest): ReadAnswer | null 
   if (code === "over-worker-bound" && isCount(size) && isCount(bound) && key === "limit.pdf.worker_bytes") {
     return { ok, build, code, size, bound, key };
   }
-  return unrecognizedOf(answer);
+  return routeUnknownOf(answer);
 }
 
-function versionAnswerOf(answer: unknown): VersionAnswer | RequestUnrecognized | null {
+function versionAnswerOf(answer: unknown): VersionAnswer | RouteUnknown | null {
   if (!isFields(answer)) return null;
   const { ok, worker, build } = answer;
   if (ok === true && worker === "pdf-worker" && isBuild(build)) return { ok, worker, build };
-  return unrecognizedOf(answer);
+  return routeUnknownOf(answer);
 }
-
-const unanswered = (code: UnansweredCode): Unanswered => ({ ok: false, code });
 
 export function pdfWorker(binding: PdfWorkerBinding): PdfWorker {
   // Sends one request and gives its answer once `check` recognizes it.
@@ -109,19 +106,26 @@ export function pdfWorker(binding: PdfWorkerBinding): PdfWorker {
     body: unknown,
     check: (answer: unknown) => Answer | null,
   ): Promise<Answer | Unanswered> {
-    let answer: unknown;
+    let status: number | null = null;
     try {
       // The host names no address: a service binding sends every request to the worker it is bound to.
       const response = await binding.fetch(`https://pdf-worker${route.path}`, {
         method: route.method,
         ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
       });
-      answer = await response.json();
+      status = response.status;
+      const answer: unknown = await response.json();
+      const known = check(answer);
+      if (known !== null) return known;
+      // Only a worker names its build; the platform, answering in its place, does not.
+      if (status === 200 || (isFields(answer) && isBuild(answer.build)))
+        return { ok: false, code: "answer-unreadable" };
     } catch (error) {
-      // A body that arrived and is not JSON is a parse error; anything else is the binding's own failure.
-      return unanswered(error instanceof SyntaxError ? "answer-unrecognized" : "worker-unreachable");
+      // A body that arrived whole and is not JSON is a parse error; anything else means that no answer arrived.
+      if (!(error instanceof SyntaxError)) return { ok: false, code: "worker-unreachable", status: null };
+      if (status === 200) return { ok: false, code: "answer-unreadable" };
     }
-    return check(answer) ?? unanswered("answer-unrecognized");
+    return { ok: false, code: "worker-unreachable", status };
   }
 
   return {

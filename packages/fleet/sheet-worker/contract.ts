@@ -1,9 +1,10 @@
 // The contract of `fleet/sheet-worker`: the spreadsheet worker, a program beside the main program that recomputes every
-// formula of a captured workbook with its own pinned engine. The main program names a capture by its digest; the worker
-// reads the bytes from the captures' file store itself and answers each formula cell's value, or refuses with a code
-// saying why the workbook is not recomputed here. It compares nothing with the values the file cached and judges
-// nothing. This module is what the main program imports: the requests and answers, and a typed client over the binding
-// it holds. It never reaches the engine; the worker's own entry is `src/worker.ts`, which only the bundler reads.
+// formula of a captured workbook with its own pinned engine. The main program names a captured file by its key and its
+// digest; the worker reads the bytes from the file store itself, holds them to the digest, and answers each formula
+// cell's value, or refuses with a code saying why the workbook is not recomputed here. It compares nothing with the
+// values the file cached and judges nothing. This module is what the main program imports: the requests and answers,
+// and a typed client over the binding it holds. It never reaches the engine; the worker's own entry is `src/worker.ts`,
+// which only the bundler reads.
 
 import type { BoundKey } from "@civicsmith/found-runtime-limits";
 import { sheetWorkerClient as sheetWorkerClientImpl } from "./src/client.ts";
@@ -26,22 +27,17 @@ export type EngineBuild = {
 // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
 export const pinnedEngine: EngineBuild = pinnedEngineImpl;
 
-/** Who answered: the worker's own version as its running build was given it (`null` when it was given none), and the
- *  engine that build is pinned to. */
+/** Who answered, as every answer of the worker's says it: the worker's own version as its running build was given it
+ *  (`null` when it was given none), and the engine that build is pinned to. */
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
 // canon:daq5hh — Every statement of a recompute discloses the engine and version, its measured agreement, and "open it in any spreadsheet program"
 export type AnsweredBy = { readonly build: string | null; readonly engine: EngineBuild };
 
 // ---- the request ----
 
-/** The part of the captures' file store a capture is read from: the record's (`bio`), or that of live verification
- *  (`scratch`). */
-// canon:zj31fe — Scratch
-export type CaptureStore = "bio" | "scratch";
-
-/** What to recompute: a captured workbook by the SHA-256 of its bytes, 64 hexadecimal digits in either case, and the
- *  part of the file store that holds it. */
-export type RecomputeRequest = { readonly capture: string; readonly store: CaptureStore };
+/** What to recompute: a captured workbook by its key in the file store, as the caller composes it (the worker knows no
+ *  layout of the store), and by its digest, the SHA-256 of its bytes as 64 lower-case hexadecimal characters. */
+export type RecomputeRequest = { readonly key: string; readonly digest: string };
 
 // ---- a workbook recomputed ----
 
@@ -108,8 +104,8 @@ export type RecomputedCell = {
   readonly doubt: CellDoubt | null;
 };
 
-/** How many formula cells there are, how many of them are errors, how many in doubt and how many volatile, and how many further cells hold
- *  an array formula's spilled values: those are not listed, their formula is, at its anchor. */
+/** How many formula cells there are, how many of them are errors, how many in doubt and how many volatile, and how many
+ *  further cells hold an array formula's spilled values: those are not listed, their formula is, at its anchor. */
 export type RecomputeCounts = {
   readonly formulaCells: number;
   readonly errors: number;
@@ -121,9 +117,8 @@ export type RecomputeCounts = {
 /** A workbook recomputed whole: every formula cell once, in the order of its sheet, then row, then column; the counts;
  *  and whether the workbook carries macros, which were not run. */
 // canon:m378h9 — No macro in a workbook is run, and no external link is followed
-export type Recomputed = {
+export type Recomputed = AnsweredBy & {
   readonly ok: true;
-  readonly answeredBy: AnsweredBy;
   readonly macrosPresent: boolean;
   readonly counts: RecomputeCounts;
   readonly cells: readonly RecomputedCell[];
@@ -133,26 +128,24 @@ export type Recomputed = {
 
 /** Why a request, sound or not, reached no workbook. */
 export type RequestCode =
-  /** The request names no capture by 64 hexadecimal digits. Nothing was read. */
-  | "capture-malformed"
-  /** The request names no part of the file store that exists. Nothing was read, and no part was guessed. */
-  | "store-unknown"
   /** Recomputing is off on this instance until an administrator turns it on. Nothing was read. */
   // canon:9gak8a — Without the spreadsheet worker, the instance answers that the workbook is not recomputed here, and why
   | "not-enabled"
-  /** The worker was installed without its binding to the captures' file store. */
+  /** The worker was installed without its binding to the file store. */
   | "store-not-bound"
-  /** That part of the file store holds no capture of that digest. */
-  | "capture-absent"
-  /** The file store failed while the capture was read; the same request may succeed later. */
-  | "capture-unreadable"
-  /** The bytes held under that digest do not have it: the file store's copy is not the capture. Nothing was recomputed. */
-  | "capture-altered"
-  /** The worker answers no such method and path. */
-  | "route-unknown";
+  /** The file store holds no file under that key. */
+  | "file-not-found"
+  /** The file store failed while the file was read; the same request may succeed later. */
+  | "file-unreadable"
+  /** The bytes held under that key do not have the digest given: they are not the capture. Nothing was recomputed. */
+  | "digest-mismatch";
 
-/** Why the engine is absent from a running worker. */
-export type EngineAbsence =
+/** The request is not one this contract describes: `field` names the first part found wrong, in the order listed. Nothing
+ *  was read. */
+export type RequestMalformed = { readonly code: "request-malformed"; readonly field: "body" | "key" | "digest" };
+
+/** Why the engine of a running worker cannot be used. */
+export type EngineFault =
   /** The worker was installed without its engine as a compiled module. */
   | "not-a-module"
   /** The module is not the pinned engine: its exports, its named build or its length differ. */
@@ -190,12 +183,12 @@ export type UnsupportedSetting =
   | "precision-as-displayed";
 
 /** Why a workbook is not recomputed here. The worker checks for an absent engine, the file's size, its digest, a
- *  workbook, its other sizes, its external links and its settings, in that order, before the engine loads it, and answers the first that applies.
- *  A refused workbook is never partly recomputed. */
+ *  workbook, its other sizes, its external links and its settings, in that order, before the engine loads it, and
+ *  answers the first that applies. A refused workbook is never partly recomputed. */
 // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
 export type WorkbookRefusal =
   /** The engine did not load as the pinned build, so no workbook is recomputed. */
-  | { readonly code: "engine-absent"; readonly detail: EngineAbsence }
+  | { readonly code: "engine-absent"; readonly fault: EngineFault }
   | OverLimit
   /** The bytes are not a workbook the engine reads. */
   | { readonly code: "not-a-workbook"; readonly detail: NotAWorkbook }
@@ -221,20 +214,25 @@ export type WorkbookRefusal =
   | { readonly code: "time-limit"; readonly key: BoundKey; readonly limitMs: number; readonly elapsedMs: number };
 
 /** A refusal the worker answered, and who answered. */
-export type RecomputeRefused = { readonly ok: false; readonly answeredBy: AnsweredBy } & (
-  | { readonly code: RequestCode }
-  | WorkbookRefusal
-);
+export type RecomputeRefused = AnsweredBy & { readonly ok: false } & (
+    | { readonly code: RequestCode }
+    | RequestMalformed
+    | WorkbookRefusal
+  );
+
+/** The worker answers no such method and path: it and the main program are of builds whose requests differ. */
+// canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
+export type RouteUnknown = AnsweredBy & { readonly ok: false; readonly code: "route-unknown" };
 
 // ---- the worker's version ----
 
-/** What a running worker says of itself: who answers; why its engine is absent, asked of the engine itself and never
- *  assumed (`null` when it loads); whether recomputing is turned on; and the limits it holds a workbook to. */
+/** What a running worker says of itself: who answers; why its engine cannot be used, asked of the engine itself and
+ *  never assumed (`null` when it loads); whether recomputing is turned on; and the limits it holds a workbook to. */
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
-export type VersionAnswer = {
+export type VersionAnswer = AnsweredBy & {
   readonly ok: true;
-  readonly answeredBy: AnsweredBy;
-  readonly engineAbsent: EngineAbsence | null;
+  readonly worker: "sheet-worker";
+  readonly fault: EngineFault | null;
   readonly enabled: boolean;
   readonly limits: {
     readonly bytes: number;
@@ -246,16 +244,14 @@ export type VersionAnswer = {
 
 // ---- the client the main program uses ----
 
-/** Why a call over the binding brought no answer of the worker's. */
-export type NoAnswerCode =
-  /** The call failed, or what came back was not the worker's: the worker is unreachable, or the platform ended it past
-   *  its CPU limit, or its memory limit where formulas make long texts or several large workbooks come at once. */
-  | "no-answer"
-  /** The worker answered something this contract does not describe: it is another build. */
-  | "answer-malformed";
-
-/** A call that brought no answer of the worker's. */
-export type NoAnswer = { readonly ok: false; readonly code: NoAnswerCode };
+/** Why a call over the binding brought no answer of the worker's to give. */
+export type Unanswered =
+  /** No worker answered: the call failed before an answer came back whole (`status` null), or the platform answered in
+   *  the worker's place, with that HTTP status, as when it ended the worker past its CPU limit, or its memory limit
+   *  where formulas make long texts or several large workbooks come at once. Asking again may succeed. */
+  | { readonly ok: false; readonly code: "worker-unreachable"; readonly status: number | null }
+  /** What answered is not an answer of this contract: a worker of another build, most likely. Nothing of it is given. */
+  | { readonly ok: false; readonly code: "answer-unreadable" };
 
 /** The main program's binding to the worker, as the platform gives a service binding; the caller passes it in. */
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
@@ -263,16 +259,16 @@ export type SheetWorkerBinding = {
   fetch(
     url: string,
     init?: { method?: string; headers?: Record<string, string>; body?: string },
-  ): Promise<{ json(): Promise<unknown> }>;
+  ): Promise<{ readonly status: number; json(): Promise<unknown> }>;
 };
 
 /** The worker as the main program calls it. Every failure is a returned code: neither call throws. */
 export type SheetWorkerClient = {
   /** Asks the worker to recompute a captured workbook; answers it recomputed whole, or why it is not recomputed here.
    *  Each call computes afresh, and changes nothing. */
-  readonly recompute: (request: RecomputeRequest) => Promise<Recomputed | RecomputeRefused | NoAnswer>;
+  readonly recompute: (request: RecomputeRequest) => Promise<Recomputed | RecomputeRefused | RouteUnknown | Unanswered>;
   /** Asks the worker which build and which engine answer, and what state they are in. */
-  readonly version: () => Promise<VersionAnswer | NoAnswer>;
+  readonly version: () => Promise<VersionAnswer | RouteUnknown | Unanswered>;
 };
 
 /** Takes the main program's binding to the worker and returns the client over it. What comes back is checked against
@@ -282,7 +278,7 @@ export const sheetWorkerClient: (binding: SheetWorkerBinding) => SheetWorkerClie
 
 // ---- what an installation gives the worker ----
 
-/** What an installation of the worker sets: the name of its one binding, to the captures' file store, which it only
+/** What an installation of the worker sets: the name of its one binding, to the file store, which it only
  *  reads; the names of its two settings, its version and the switch, with the one value that turns recomputing on; and
  *  the CPU limit its workbook limits rest on. */
 export type WorkerConfiguration = {

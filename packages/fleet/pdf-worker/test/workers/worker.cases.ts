@@ -46,13 +46,14 @@ class Files {
   }
 }
 
-/** The worker over a store holding `bytes` as one capture of the record, and the request for it. */
+/** The worker over a store holding `bytes` as one captured file, and the request for it. */
 function holding(bytes: Uint8Array): { worker: PdfWorker; request: ReadRequest; files: Files } {
-  const capture = digestOf(bytes);
-  const files = new Files((key) => (key === `bio/captures/${capture}` ? stored(bytes) : null));
+  const digest = digestOf(bytes);
+  const key = `oakland/captured/${digest}`;
+  const files = new Files((asked) => (asked === key ? stored(bytes) : null));
   return {
     worker: pdfWorker(bindingTo({ CAPTURES: files.store, VERSION: "1.2.3" })),
-    request: { capture, namespace: "bio" },
+    request: { key, digest },
     files,
   };
 }
@@ -363,21 +364,20 @@ export const Cases = casesObject({
       const binding = bindingTo({ CAPTURES: files.store });
       const ask = async (body: string): Promise<unknown> =>
         (await binding.fetch("https://pdf-worker/read", { method: "POST", body })).json();
-      const { capture } = request;
+      const { key, digest } = request;
       const wrong: readonly (readonly [field: string, body: unknown])[] = [
         ["body", null],
         ["body", 7],
-        ["capture", {}],
-        ["capture", { ...request, capture: capture.slice(1) }],
-        ["capture", { ...request, capture: `${capture}a` }],
-        ["capture", { ...request, capture: `g${capture.slice(1)}` }],
-        ["capture", { ...request, capture: "A".repeat(64) }],
-        ["capture", { capture: 12, namespace: "other", from: -1 }],
-        ["namespace", { capture }],
-        ["namespace", { ...request, namespace: "Scratch" }],
-        ["namespace", { ...request, namespace: "" }],
-        ["namespace", { ...request, namespace: "constructor" }],
-        ["namespace", { ...request, namespace: ["bio"], from: -1 }],
+        ["key", {}],
+        ["key", { digest }],
+        ["key", { ...request, key: "" }],
+        ["key", { key: 12, digest: "no digest", from: -1 }],
+        ["digest", { key }],
+        ["digest", { ...request, digest: digest.slice(1) }],
+        ["digest", { ...request, digest: `${digest}a` }],
+        ["digest", { ...request, digest: `g${digest.slice(1)}` }],
+        ["digest", { ...request, digest: "A".repeat(64) }],
+        ["digest", { ...request, digest: 12, from: -1 }],
         ...[-1, 1.5, "2", null].flatMap((value) => [
           ["from", { ...request, from: value, count: value }] as const,
           ["count", { ...request, count: value }] as const,
@@ -391,19 +391,19 @@ export const Cases = casesObject({
       assert.deepEqual(files.got, []);
     },
 
-  // canon:zj31fe — Scratch
-  "a capture is read from the namespace named, and one the store has no file for is said to have none": async () => {
-    const { worker, request, files } = holding(tenPages);
-    const none = { ok: false, build: "1.2.3", code: "no-file-at-digest" };
-    assert.deepEqual(await worker.readText({ ...request, namespace: "scratch" }), none);
-    assert.deepEqual(await worker.readText({ ...request, capture: "f".repeat(64) }), none);
-    assert.deepEqual(files.got, [`scratch/captures/${request.capture}`, `bio/captures/${"f".repeat(64)}`]);
-  },
+  "a file is read under the key given, as it is given, and one the store does not hold is said to be absent":
+    async () => {
+      const { worker, request, files } = holding(tenPages);
+      const none = { ok: false, build: "1.2.3", code: "file-not-found" };
+      assert.equal((await worker.readText(request)).ok, true);
+      assert.deepEqual(await worker.readText({ ...request, key: "another/captured/file" }), none);
+      assert.deepEqual(files.got, [request.key, "another/captured/file"]);
+    },
 
   // canon:pwc60v — A Worker has a 128 MB memory ceiling
   "a file over the worker's bound is not opened, and its size and the bound are given": async () => {
     const bound = boundOf("pdf", "worker_bytes");
-    const request = { capture: digestOf(tenPages), namespace: "bio" } as const;
+    const request = { key: "file", digest: digestOf(tenPages) } as const;
     let opened = 0;
     const ofSize = (size: number): PdfWorker => {
       const files = new Files(() => {
@@ -439,8 +439,8 @@ export const Cases = casesObject({
       return { size, body, arrayBuffer: () => Promise.reject(new Error("the file was asked for")) };
     });
     const answer = await pdfWorker(bindingTo({ CAPTURES: files.store, VERSION: "1.2.3" })).readText({
-      capture: digestOf(tenPages),
-      namespace: "bio",
+      key: "file",
+      digest: digestOf(tenPages),
     });
     assert.deepEqual([answer.ok, "code" in answer && answer.code], [false, "over-worker-bound"]);
   },
@@ -449,10 +449,10 @@ export const Cases = casesObject({
   "bytes that are not the capture's are not read as it": async () => {
     const files = new Files(() => stored(tenPages));
     const client = pdfWorker(bindingTo({ CAPTURES: files.store, VERSION: "1.2.3" }));
-    assert.deepEqual(await client.readText({ capture: "b".repeat(64), namespace: "bio" }), {
+    assert.deepEqual(await client.readText({ key: "file", digest: "b".repeat(64) }), {
       ok: false,
       build: "1.2.3",
-      code: "digest-mismatched",
+      code: "digest-mismatch",
     });
   },
 
@@ -471,17 +471,17 @@ export const Cases = casesObject({
         let asked = 0;
         const files = new Files(() => (asked++ === 0 ? stored(cut) : second()));
         const client = pdfWorker(bindingTo({ CAPTURES: files.store, VERSION: "1.2.3" }));
-        assert.deepEqual(await client.readText({ capture: digestOf(cut), namespace: "bio" }), {
+        assert.deepEqual(await client.readText({ key: "file", digest: digestOf(cut) }), {
           ok: false,
           build: "1.2.3",
-          code: "file-store-failed",
+          code: "file-unreadable",
         });
         assert.equal(asked, 2);
       }
     },
 
   "a file store not bound, one that fails, and a file that breaks off are each said": async () => {
-    const request = { capture: digestOf(tenPages), namespace: "bio" } as const;
+    const request = { key: "file", digest: digestOf(tenPages) } as const;
     const codeOver = async (env: Env): Promise<unknown> => {
       const answer = await pdfWorker(bindingTo(env)).readText(request);
       return answer.ok ? "read" : answer.code;
@@ -493,9 +493,9 @@ export const Cases = casesObject({
       ...stored(tenPages),
       arrayBuffer: () => Promise.reject(new Error("the connection was lost")),
     }));
-    assert.equal(await codeOver({}), "file-store-unbound");
-    assert.equal(await codeOver({ CAPTURES: failing.store }), "file-store-failed");
-    assert.equal(await codeOver({ CAPTURES: breaking.store }), "file-store-failed");
+    assert.equal(await codeOver({}), "store-not-bound");
+    assert.equal(await codeOver({ CAPTURES: failing.store }), "file-unreadable");
+    assert.equal(await codeOver({ CAPTURES: breaking.store }), "file-unreadable");
   },
 
   // canon:qjapzr — A fleet member holds no record and writes nothing to it
@@ -523,7 +523,7 @@ export const Cases = casesObject({
   // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
   "every answer says which build gave it, and none is invented for a deployment that states none": async () => {
     const files = new Files(() => stored(tenPages)).store;
-    const request = { capture: digestOf(tenPages), namespace: "bio", count: 1 } as const;
+    const request = { key: "file", digest: digestOf(tenPages), count: 1 } as const;
     for (const [env, build] of [
       [{ CAPTURES: files, VERSION: "4.5.6" }, "4.5.6"],
       [{ CAPTURES: files }, null],
@@ -551,7 +551,7 @@ export const Cases = casesObject({
     ] as const) {
       const request = new Request<unknown, IncomingRequestCfProperties>(`https://pdf-worker${path}`, { method });
       const response = await worker.fetch(request, env);
-      const refused = { ok: false, build: "1.2.3", code: "request-unrecognized" };
+      const refused = { ok: false, build: "1.2.3", code: "route-unknown" };
       assert.deepEqual([response.status, await response.json()], [404, refused], `${method} ${path}`);
     }
   },

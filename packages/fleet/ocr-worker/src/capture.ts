@@ -6,10 +6,19 @@ export interface CaptureBucket {
   get(
     key: string,
     options?: { readonly range: { readonly offset: number; readonly length: number } },
-  ): Promise<{ readonly size: number; arrayBuffer(): Promise<ArrayBuffer> } | null>;
+  ): Promise<{
+    readonly size: number;
+    /** The digests the store keeps of the whole file: its SHA-256 where the file was put whole with one. */
+    readonly checksums?: { readonly sha256?: ArrayBuffer };
+    arrayBuffer(): Promise<ArrayBuffer>;
+  } | null>;
 }
 
-/** A capture: its size, its first bytes, and a read of any range of it. `failure` is the error a read ended in, null
+/** The file under the key is not the one of the digest given. */
+export class DigestMismatched extends Error {}
+
+/** A capture: its size, its first bytes, and a read of any range of it, held to the capture's digest when it is of the
+ *  whole. `failure` is the error a read ended in, null
  *  while none has since it was last set so: a reader that answers a failed read as an unreadable file would otherwise
  *  hide that the store, and not the file, was at fault. */
 export interface Capture {
@@ -22,8 +31,16 @@ export interface Capture {
 /** The first read: enough to tell what the capture is and to find a picture's header, and the whole of a small one. */
 const HEAD_BYTES = 65_536;
 
-/** Opens the capture at `key`, or null where there is none. */
-export async function openCapture(bucket: CaptureBucket, key: string): Promise<Capture | null> {
+const hex = (digest: ArrayBuffer): string =>
+  Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+/** Opens the capture at `key`, or null where there is none. Throws `DigestMismatched` where the file there is seen not
+ *  to have `digest`: by the store's own record of it, or by its bytes when the first read holds them all. */
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+export async function openCapture(bucket: CaptureBucket, key: string, digest: string): Promise<Capture | null> {
+  const hold = (held: ArrayBuffer): void => {
+    if (hex(held) !== digest) throw new DigestMismatched("the file under the key has another digest");
+  };
   let first: Awaited<ReturnType<CaptureBucket["get"]>>;
   try {
     first = await bucket.get(key, { range: { offset: 0, length: HEAD_BYTES } });
@@ -33,8 +50,10 @@ export async function openCapture(bucket: CaptureBucket, key: string): Promise<C
     if (first !== null && first.size !== 0) throw e;
   }
   if (first === null) return null;
-  const size = first.size;
+  const { size, checksums } = first;
+  if (checksums?.sha256 !== undefined) hold(checksums.sha256);
   const head = new Uint8Array(await first.arrayBuffer());
+  if (head.length >= size) hold(await crypto.subtle.digest("SHA-256", head));
   const capture: Capture = {
     size,
     head,
@@ -46,7 +65,9 @@ export async function openCapture(bucket: CaptureBucket, key: string): Promise<C
       try {
         const part = await bucket.get(key, { range: { offset, length: end - offset } });
         if (part === null) throw new Error("the capture is no longer held");
-        return new Uint8Array(await part.arrayBuffer());
+        const bytes = await part.arrayBuffer();
+        if (offset === 0 && end === size) hold(await crypto.subtle.digest("SHA-256", bytes));
+        return new Uint8Array(bytes);
       } catch (e) {
         capture.failure = e;
         throw e;

@@ -3,6 +3,7 @@
 // fail, or rate exactly a fifth of its words.
 
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { picturePixels } from "@civicsmith/found-images";
 import { member } from "../src/member.ts";
@@ -11,6 +12,7 @@ import {
   clientOver,
   engineOf,
   flatJpeg,
+  KEY,
   line,
   pdf,
   png,
@@ -30,21 +32,21 @@ const none = { blank: 0, unanchored: 0 };
 const PRINTED = png(300, 200, (x, y) => (y % 20 < 8 && x > 20 && x < 280 && x % 9 < 5 ? 20 : 235));
 
 test("a malformed request names its first malformed part, and the store is not asked", async () => {
-  const good = { sha256: sha256(SCAN), store: "bio", page: 0 };
+  const good = { key: KEY, digest: sha256(SCAN), page: 0 };
   const bucket = bucketOf(SCAN);
   const client = clientOver(engineOf([]), bucket);
   for (const [change, field] of [
-    [{ sha256: sha256(SCAN).toUpperCase() }, "sha256"],
-    [{ sha256: "abc", store: "nowhere" }, "sha256"],
-    [{ store: undefined }, "store"],
-    // canon:zj31fe — Scratch
-    [{ store: "Scratch" }, "store"],
-    [{ store: "constructor", page: -1 }, "store"],
+    [{ key: undefined }, "key"],
+    [{ key: "", digest: "abc" }, "key"],
+    [{ key: 7 }, "key"],
+    [{ digest: sha256(SCAN).toUpperCase() }, "digest"],
+    [{ digest: "abc", page: -1 }, "digest"],
+    [{ digest: undefined }, "digest"],
     [{ page: -1 }, "page"],
     [{ page: 0.5 }, "page"],
     [{ page: "0" }, "page"],
   ] as const)
-    assert.deepEqual(await client.read({ ...good, ...change }), refused("bad-request", { field }));
+    assert.deepEqual(await client.read({ ...good, ...change }), refused("request-malformed", { field }));
   assert.deepEqual(bucket.asked, []);
   const handle = member(engineOf([]));
   for (const body of ["not JSON", "[]", "null"]) {
@@ -52,15 +54,14 @@ test("a malformed request names its first malformed part, and the store is not a
       CAPTURES: bucket,
       VERSION: "build-7",
     });
-    assert.equal(response.status, 400);
-    assert.deepEqual(await response.json(), refused("bad-request", { field: "body" }));
+    assert.deepEqual(await response.json(), refused("request-malformed", { field: "body" }));
   }
 });
 
 test("a Worker with no binding to the file store says so", async () => {
   assert.deepEqual(
-    await clientOver(engineOf([])).read({ sha256: sha256(SCAN), store: "bio", page: 0 }),
-    refused("not-configured", { build: null }),
+    await clientOver(engineOf([])).read({ key: KEY, digest: sha256(SCAN), page: 0 }),
+    refused("store-not-bound", { build: null }),
   );
 });
 
@@ -74,11 +75,32 @@ test("a Worker whose engine is not the measured one reads nothing, and its versi
   assert.equal(version.fault, "model-not-measured");
 });
 
-test("a capture held in neither namespace is not found, and one in either is read", async () => {
-  const client = clientOver(engineOf([clear, clear]), bucketOf(SCAN));
-  assert.deepEqual(await client.read({ sha256: "0".repeat(64), store: "bio", page: 0 }), refused("capture-not-found"));
-  for (const store of ["bio", "scratch"])
-    assert.ok((await client.read({ sha256: sha256(SCAN), store, page: 0 })).ok, store);
+test("a file is read under the key given, and one the store does not hold is said to be absent", async () => {
+  const client = clientOver(engineOf([clear]), bucketOf(SCAN));
+  const digest = sha256(SCAN);
+  assert.deepEqual(await client.read({ key: "elsewhere", digest, page: 0 }), refused("file-not-found"));
+  assert.ok((await client.read({ key: KEY, digest, page: 0 })).ok);
+});
+
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+test("bytes seen not to have the digest given are not read as the capture", async () => {
+  const other = "0".repeat(64);
+  const large = pdf([{ width: 400, height: 300 }]);
+  const noise = createHash("shake256", { outputLength: 90_000 }).update("noise").digest();
+  const photograph = png(300, 300, (x, y) => noise[y * 300 + x] ?? 0);
+  assert.ok(photograph.length > 65_536);
+  for (const [shows, bytes, kept] of [
+    ["held whole by the first read", SCAN, undefined],
+    ["read whole after it", photograph, undefined],
+    ["read by ranges, by the store's own digest of it", large, sha256(large)],
+  ] as const) {
+    const client = clientOver(engineOf([]), bucketOf(bytes, kept === undefined ? {} : { kept }));
+    assert.deepEqual(await client.read({ key: KEY, digest: other, page: 0 }), refused("digest-mismatch"), shows);
+  }
+  // The one case the contract says is not checked.
+  const unchecked = clientOver(engineOf([clear]), bucketOf(large));
+  assert.ok((await unchecked.read({ key: KEY, digest: other, page: 0 })).ok);
+  assert.ok((await readWith(engineOf([clear]), large, 0, bucketOf(large, { kept: sha256(large) }))).ok);
 });
 
 test("bytes that are neither a PDF nor a picture, and a page a document does not have, are refused by name", async () => {
@@ -422,10 +444,11 @@ test("a failure names its step and its error, whichever part failed", async (t) 
     assert.ok(!answer.ok && answer.code === "reading-failed", JSON.stringify(answer));
     assert.deepEqual([answer.stage, answer.error, answer.detail.length], ["capture", "RangeError", 200]);
   }
+  // The page is cut by ranges, so the only digest taken is that of its pixels.
   t.mock.method(crypto.subtle, "digest", async () => Promise.reject(new TypeError("no digest")));
   const engine = engineOf([]);
   assert.deepEqual(
-    await readWith(engine, SCAN),
+    await readWith(engine, large),
     refused("reading-failed", { stage: "image", error: "TypeError", detail: "no digest" }),
   );
   assert.equal(engine.sessions, 0);
@@ -441,6 +464,6 @@ test("another route is refused by the build that has none", async () => {
   ] as const) {
     const response = await handle(new Request(`https://ocr-worker${path}`, { method }), { VERSION: "build-7" });
     assert.equal(response.status, 404);
-    assert.deepEqual(await response.json(), refused("no-such-route"));
+    assert.deepEqual(await response.json(), refused("route-unknown"));
   }
 });

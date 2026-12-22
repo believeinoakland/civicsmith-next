@@ -54,7 +54,7 @@ export const Cases = casesObject({
 
   "installed with nothing bound, the Worker still answers, by code": async () => {
     const { ctx } = invocation();
-    const scanner = over({}, ctx);
+    const scanner = over({ VERSION: "" }, ctx);
     const version = await scanner.version();
     assert.ok(version.ok);
     assert.equal(version.build, null);
@@ -74,8 +74,9 @@ export const Cases = casesObject({
       ["POST", "/__proto__"],
     ] as const) {
       const request = new Request(`https://file-scanner${path}`, { method });
-      const response = await worker.fetch(request as Parameters<typeof worker.fetch>[0], {}, ctx);
-      assert.deepEqual([response.status, await response.json()], [404, { ok: false, code: "unknown" }], path);
+      const response = await worker.fetch(request as Parameters<typeof worker.fetch>[0], { VERSION: "0.1.0" }, ctx);
+      const unknown = { ok: false, code: "route-unknown", build: "0.1.0" };
+      assert.deepEqual([response.status, await response.json()], [404, unknown], path);
     }
   },
 

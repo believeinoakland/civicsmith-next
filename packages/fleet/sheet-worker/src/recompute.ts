@@ -2,7 +2,7 @@
 // cells in the contract's terms.
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { NotAWorkbook, OverLimit, Recomputed, VersionAnswer, WorkbookRefusal } from "../contract.ts";
+import type { AnsweredBy, NotAWorkbook, OverLimit, Recomputed, VersionAnswer, WorkbookRefusal } from "../contract.ts";
 import type { Engine } from "./engine.ts";
 import { judge } from "./judge.ts";
 import { survey, whyNoWorkbook } from "./survey.ts";
@@ -27,7 +27,7 @@ export type Time = { readonly now: () => number; readonly turn: () => Promise<vo
 
 /** What recomputing a workbook comes to, before who answered is added. */
 export type Outcome =
-  ({ readonly ok: true } & Omit<Recomputed, "ok" | "answeredBy">) | ({ readonly ok: false } & WorkbookRefusal);
+  ({ readonly ok: true } & Omit<Recomputed, "ok" | keyof AnsweredBy>) | ({ readonly ok: false } & WorkbookRefusal);
 
 /** The refusal of a size over a limit, or null. */
 export function overLimit(

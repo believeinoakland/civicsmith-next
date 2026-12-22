@@ -4,20 +4,23 @@
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
   CellCause,
-  EngineAbsence,
-  NoAnswer,
+  EngineFault,
   NotAWorkbook,
   Recomputed,
   RecomputeRefused,
   RequestCode,
+  RequestMalformed,
+  RouteUnknown,
   SheetWorkerBinding,
   SheetWorkerClient,
+  Unanswered,
   UnsupportedSetting,
   VersionAnswer,
   WorkbookRefusal,
 } from "../contract.ts";
 
 type Check = (value: unknown) => boolean;
+type Fields = Readonly<Record<string, unknown>>;
 
 const string: Check = (value) => typeof value === "string";
 const number: Check = (value) => typeof value === "number" && value >= 0;
@@ -40,11 +43,12 @@ const oneOf =
   (value) =>
     typeof value === "string" && Object.hasOwn(codes, value);
 
+/** Who answered. Only a worker of ours says so; the platform, answering in its place, does not. */
 const answeredBy = object({
   build: orNull(string),
   engine: object({ name: string, version: string, wasmBytes: number, wasmSha256: string }),
 });
-const absence = oneOf<EngineAbsence>({ "not-a-module": true, "other-build": true, "not-started": true });
+const fault = oneOf<EngineFault>({ "not-a-module": true, "other-build": true, "not-started": true });
 
 const LIMIT_KEYS = new Set<unknown>(
   Object.values(readBounds).flatMap((kind) => Object.values(kind).map((row) => row.key)),
@@ -91,14 +95,13 @@ const cell = object({
   doubt: orNull(doubt),
 });
 const recomputedFields = object({
-  answeredBy,
   macrosPresent: boolean,
   counts: object({ formulaCells: count, errors: count, doubted: count, volatile: count, spillCells: count }),
   cells: (given) => Array.isArray(given) && given.every(cell),
 });
 /** A workbook recomputed, its counts those of the cells listed. */
 const recomputed: Check = (given) => {
-  if (!recomputedFields(given)) return false;
+  if (!answeredBy(given) || !recomputedFields(given)) return false;
   const { cells, counts } = given as Recomputed;
   const holding = (is: (one: Recomputed["cells"][number]) => boolean) => cells.filter(is).length;
   return (
@@ -111,16 +114,14 @@ const recomputed: Check = (given) => {
 
 const bare = object({});
 /** What each refusal carries beside its code. */
-const refusals: Readonly<Record<RequestCode | WorkbookRefusal["code"], Check>> = {
-  "capture-malformed": bare,
-  "store-unknown": bare,
+const refusals: Readonly<Record<RequestCode | RequestMalformed["code"] | WorkbookRefusal["code"], Check>> = {
+  "request-malformed": object({ field: oneOf<RequestMalformed["field"]>({ body: true, key: true, digest: true }) }),
   "not-enabled": bare,
   "store-not-bound": bare,
-  "capture-absent": bare,
-  "capture-unreadable": bare,
-  "capture-altered": bare,
-  "route-unknown": bare,
-  "engine-absent": object({ detail: absence }),
+  "file-not-found": bare,
+  "file-unreadable": bare,
+  "digest-mismatch": bare,
+  "engine-absent": object({ fault }),
   "not-a-workbook": object({
     detail: oneOf<NotAWorkbook>({ "not-a-zip": true, "not-xlsx": true, "part-unreadable": true }),
   }),
@@ -139,51 +140,59 @@ const refusals: Readonly<Record<RequestCode | WorkbookRefusal["code"], Check>> =
   "time-limit": object({ key: limitKey, limitMs: number, elapsedMs: number }),
 };
 
-const isRefused = (given: Record<string, unknown>): boolean =>
+const isRefused = (given: Fields): boolean =>
   given.ok === false &&
-  answeredBy(given.answeredBy) &&
+  answeredBy(given) &&
   typeof given.code === "string" &&
   Object.hasOwn(refusals, given.code) &&
   refusals[given.code as keyof typeof refusals](given);
 
-const version = object({
-  answeredBy,
-  engineAbsent: orNull(absence),
+const isRouteUnknown = (given: Fields): boolean =>
+  given.ok === false && answeredBy(given) && given.code === "route-unknown";
+
+const versionFields = object({
+  worker: oneOf({ "sheet-worker": true }),
+  fault: orNull(fault),
   enabled: boolean,
   limits: object({ bytes: number, cells: number, memory: number, loadMs: number }),
 });
 
-const NO_ANSWER: NoAnswer = Object.freeze({ ok: false, code: "no-answer" });
-const MALFORMED: NoAnswer = Object.freeze({ ok: false, code: "answer-malformed" });
+const isRecomputeAnswer = (given: Fields): boolean =>
+  given.ok === true ? recomputed(given) : isRefused(given) || isRouteUnknown(given);
+
+const isVersionAnswer = (given: Fields): boolean =>
+  given.ok === true ? answeredBy(given) && versionFields(given) : isRouteUnknown(given);
 
 export function sheetWorkerClient(binding: SheetWorkerBinding): SheetWorkerClient {
-  /** The JSON object a call brought, or why it brought none. The binding alone decides who answers, so the address's
-   *  host names nobody. */
-  async function ask(path: string, init: { method: string; headers?: Record<string, string>; body?: string }) {
-    let given: unknown;
+  /** Sends one request and gives its answer once `is` recognizes it. The binding alone decides who answers, so the
+   *  address's host names nobody. */
+  async function ask<Answer>(
+    is: (given: Fields) => boolean,
+    path: string,
+    init: { method: string; headers?: Record<string, string>; body?: string },
+  ): Promise<Answer | Unanswered> {
+    let status: number | null = null;
     try {
-      given = await (await binding.fetch(`https://sheet-worker${path}`, init)).json();
-    } catch {
-      return NO_ANSWER;
+      const response = await binding.fetch(`https://sheet-worker${path}`, init);
+      status = response.status;
+      const given: unknown = await response.json();
+      if (typeof given === "object" && given !== null && is(given as Fields)) return given as Answer;
+      if (status === 200 || answeredBy(given)) return { ok: false, code: "answer-unreadable" };
+    } catch (failure) {
+      // A body that arrived whole and is not JSON is a parse error; anything else means that no answer arrived.
+      if (!(failure instanceof SyntaxError)) return { ok: false, code: "worker-unreachable", status: null };
+      if (status === 200) return { ok: false, code: "answer-unreadable" };
     }
-    return typeof given === "object" && given !== null ? (given as Record<string, unknown>) : MALFORMED;
+    return { ok: false, code: "worker-unreachable", status };
   }
 
   return {
-    recompute: async ({ capture, store }) => {
-      const given = await ask("/recompute", {
+    recompute: ({ key, digest }) =>
+      ask<Recomputed | RecomputeRefused | RouteUnknown>(isRecomputeAnswer, "/recompute", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ capture, store }),
-      });
-      if (given === NO_ANSWER) return NO_ANSWER;
-      if (given.ok === true && recomputed(given)) return given as unknown as Recomputed;
-      return isRefused(given as Record<string, unknown>) ? (given as unknown as RecomputeRefused) : MALFORMED;
-    },
-    version: async () => {
-      const given = await ask("/version", { method: "GET" });
-      if (given === NO_ANSWER) return NO_ANSWER;
-      return given.ok === true && version(given) ? (given as unknown as VersionAnswer) : MALFORMED;
-    },
+        body: JSON.stringify({ key, digest }),
+      }),
+    version: () => ask<VersionAnswer | RouteUnknown>(isVersionAnswer, "/version", { method: "GET" }),
   };
 }

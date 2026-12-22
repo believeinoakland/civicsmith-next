@@ -65,15 +65,22 @@ test("an instance with no scanner, or one whose scanner does not answer, is told
   await everyAnswer(fileScanner(undefined), { ok: false, code: "scanner-absent" });
   await everyAnswer(fileScanner(null), { ok: false, code: "scanner-absent" });
   const down = fileScanner({ fetch: () => Promise.reject(new Error("down")) });
-  await everyAnswer(down, { ok: false, code: "scanner-unreachable" });
+  const unreachable = (status: number | null) => ({ ok: false, code: "worker-unreachable", status });
+  await everyAnswer(down, unreachable(null));
+  await everyAnswer(fileScanner({ fetch: async () => new Response("<html>", { status: 502 }) }), unreachable(502));
+  await everyAnswer(answering({ error: "overloaded" }, 503), unreachable(503));
+  const cut = new ReadableStream({ start: (c) => c.error(new Error("the connection was lost")) });
+  assert.deepEqual(await fileScanner({ fetch: async () => new Response(cut) }).tools(), unreachable(null));
+  const route = { ok: false, code: "route-unknown", build: "9" };
+  await everyAnswer(answering(route, 404), route);
 });
 
 test("an answer in no form the contract states is taken for nothing", async () => {
-  const unreadable = { ok: false, code: "scanner-answer-unreadable" };
-  await everyAnswer(answering({ ok: false, code: "unknown" }, 404), unreadable);
+  const unreadable = { ok: false, code: "answer-unreadable" };
+  await everyAnswer(answering({ ok: false, code: "unknown", build: null }, 404), unreadable);
   await everyAnswer(answering({ ok: false, code: "a-code-of-a-later-build" }), unreadable);
   await everyAnswer(answering([]), unreadable);
-  await everyAnswer(fileScanner({ fetch: async () => new Response("<html>", { status: 502 }) }), unreadable);
+  await everyAnswer(fileScanner({ fetch: async () => new Response("<html>") }), unreadable);
   const { startMirror: _, ...rest } = everyMethod(answering({ ok: true }));
   for (const [method, answer] of Object.entries(rest)) assert.deepEqual(await answer, unreadable, method);
   assert.deepEqual(await answering({ ok: false, code: "service-refused" }).rebuild({ target, tool }), unreadable);
@@ -81,7 +88,7 @@ test("an answer in no form the contract states is taken for nothing", async () =
 
 // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 test("verdicts are taken only when each is one the contract states, for the file asked about", async () => {
-  const unreadable = { ok: false, code: "scanner-answer-unreadable" };
+  const unreadable = { ok: false, code: "answer-unreadable" };
   const scan = (verdicts: unknown) => answering({ ok: true, verdicts }).scan([target]);
   assert.deepEqual(await scan([VERDICT]), { ok: true, verdicts: [VERDICT] });
   const { result: _, ...unsaid } = VERDICT;
@@ -113,7 +120,7 @@ test("verdicts are taken only when each is one the contract states, for the file
 });
 
 test("an answer that names what this build does not know, or contradicts itself, is taken for nothing", async () => {
-  const unreadable = { ok: false, code: "scanner-answer-unreadable" };
+  const unreadable = { ok: false, code: "answer-unreadable" };
   const address = { ok: true, listed: true, categories: [], risks: ["X"], privacy: "hash-prefix" };
   const check = (body: object) => answering(body).checkAddress({ address: "https://example.org/", tool });
   assert.deepEqual(await check(address), address);
@@ -148,6 +155,7 @@ test("a version is taken only whole, though it may name a tool of a later build"
   };
   const version = {
     ok: true,
+    worker: "file-scanner",
     build: "2.0.0",
     clamav: "1.4.3",
     libreoffice: "7.4.7",
@@ -161,7 +169,7 @@ test("a version is taken only whole, though it may name a tool of a later build"
     limits: scannerLimits,
   };
   assert.deepEqual(await answering(version).version(), version);
-  const unreadable = { ok: false, code: "scanner-answer-unreadable" };
+  const unreadable = { ok: false, code: "answer-unreadable" };
   for (const wrong of [
     { signatures: {} },
     { signatures: { ...none, lastError: { code: "zzz" } } },
@@ -170,6 +178,7 @@ test("a version is taken only whole, though it may name a tool of a later build"
     { lists: undefined },
     { lists: [{ id: "t1" }] },
     { poppler: undefined },
+    { worker: "pdf-worker" },
   ]) {
     assert.deepEqual(await answering({ ...version, ...wrong }).version(), unreadable, JSON.stringify(wrong));
   }

@@ -4,26 +4,21 @@
 // refusals, and a typed client over the binding the main program holds. It imports no engine; the worker's own entry
 // is `src/worker.ts`, which nothing imports.
 //
-// The worker reads a captured file from the team's file store by its digest, checks its bytes against that digest, and
-// writes nothing. Every refusal is a
-// returned code; none is words for a person. Asking again for the same capture and pages gives the same answer from
-// the same build, except where a code says the store or the worker could not be reached.
+// The worker reads a captured file from the team's file store under the key it is given, checks its bytes against the
+// digest given beside it, and writes nothing. Every refusal is a returned code; none is words for a person. Asking again
+// for the same file and pages gives the same answer from the same build, except where a code says the store or the
+// worker could not be reached.
 
 import { pdfWorker as pdfWorkerImpl } from "./src/client.ts";
 
 // ---- what is asked ----
 
-/** The part of the file store a capture is read from: the team's record, or the scratch space live verification runs
- *  in. Each is the first part of a stored file's name. */
-// canon:zj31fe — Scratch
-export type Namespace = "bio" | "scratch";
-
-/** Which capture to read, and which of its pages. `capture` is its SHA-256 digest as 64 lower-case hexadecimal
- *  characters. The pages are `count` from `from`, counted from zero; `from` is 0 when absent, and `count` the pages
+/** Which file to read, and which of its pages. `key` is the file's key in the file store, as the caller composes it: the
+ *  worker knows no layout of the store. `digest` is the file's SHA-256 as 64 lower-case hexadecimal characters. The pages are `count` from `from`, counted from zero; `from` is 0 when absent, and `count` the pages
  *  left when absent or when more than are left. Only the pages asked for are decoded. */
 export interface ReadRequest {
-  readonly capture: string;
-  readonly namespace: Namespace;
+  readonly key: string;
+  readonly digest: string;
   readonly from?: number;
   readonly count?: number;
 }
@@ -81,7 +76,7 @@ export interface RequestMalformed {
   readonly ok: false;
   readonly build: Build;
   readonly code: "request-malformed";
-  readonly field: "body" | "capture" | "namespace" | "from" | "count";
+  readonly field: "body" | "key" | "digest" | "from" | "count";
 }
 
 /** The file is larger than this worker opens: its size, the most the worker opens, both in bytes, and that ceiling's
@@ -99,22 +94,23 @@ export interface OverWorkerBound {
 
 /** Why a well-formed request for a file within bounds was not read. */
 export type NotReadCode =
-  /** The file store holds no file under this digest in this namespace. It does not say the capture is not held: a
-   *  capture held in parts has no file under its whole digest. */
+  /** The file store holds no file under this key. It does not say the capture is not held: a capture held in parts has no
+   *  file under the key of its whole. */
   // canon:5e2cyt — A capture held in parts is never called absent or new for want of an object under its whole hash
-  | "no-file-at-digest"
+  | "file-not-found"
   /** The document opens only with a password, which is not held. One encrypted with an empty password is read. */
   | "password-required"
   /** The engine could not open the file: it is not a PDF, or is damaged past repair, as an encrypted one is that has lost
    *  what its key is made from. */
   | "document-unreadable"
-  /** The file under this digest has another digest: its bytes are not the capture's, and none of them was read. */
+  /** The file under this key has another digest than the one given: its bytes are not the capture's, and no text of it
+   *  was read. */
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
-  | "digest-mismatched"
+  | "digest-mismatch"
   /** The worker was deployed without its binding to the file store. */
-  | "file-store-unbound"
+  | "store-not-bound"
   /** The file store failed to answer or to give the file whole. Asking again may succeed. */
-  | "file-store-failed";
+  | "file-unreadable";
 
 /** A well-formed request for a file within bounds, not read. */
 export interface NotRead {
@@ -123,16 +119,16 @@ export interface NotRead {
   readonly code: NotReadCode;
 }
 
-/** The worker reached answers no request by this route and method: it and the main program are of builds whose requests
- *  differ. `build` is the one reached. */
-export interface RequestUnrecognized {
+/** The worker reached answers no such method and path: it and the main program are of builds whose requests differ.
+ *  `build` is the one reached. */
+export interface RouteUnknown {
   readonly ok: false;
   readonly build: Build;
-  readonly code: "request-unrecognized";
+  readonly code: "route-unknown";
 }
 
 /** What the worker answers to a request to read. */
-export type ReadAnswer = PagesRead | RequestMalformed | RequestUnrecognized | OverWorkerBound | NotRead;
+export type ReadAnswer = PagesRead | RequestMalformed | RouteUnknown | OverWorkerBound | NotRead;
 
 /** Which build of the worker is answering. */
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
@@ -143,18 +139,14 @@ export interface VersionAnswer {
 }
 
 /** Why the client has no answer of the worker's to give. */
-export type UnansweredCode =
-  /** The binding failed before an answer came back whole. Asking again may succeed. */
-  | "worker-unreachable"
-  /** What came back is not an answer this contract describes: the platform's own error page, or a build that speaks
-   *  another contract. */
-  | "answer-unrecognized";
-
-/** The worker gave no answer this contract describes. */
-export interface Unanswered {
-  readonly ok: false;
-  readonly code: UnansweredCode;
-}
+export type Unanswered =
+  /** No worker answered: the call failed before an answer came back whole (`status` null), or the platform answered in
+   *  the worker's place, with that HTTP status, as when it ended the worker for its memory or its time. Asking again
+   *  may succeed. */
+  | { readonly ok: false; readonly code: "worker-unreachable"; readonly status: number | null }
+  /** What answered is not an answer of this contract, or not one to this request: a worker of another build, most
+   *  likely. Nothing of it is given. */
+  | { readonly ok: false; readonly code: "answer-unreadable" };
 
 // ---- the client ----
 
@@ -163,7 +155,7 @@ export interface PdfWorkerBinding {
   fetch(
     url: string,
     init: { readonly method: string; readonly headers?: Record<string, string>; readonly body?: string },
-  ): Promise<{ json(): Promise<unknown> }>;
+  ): Promise<{ readonly status: number; json(): Promise<unknown> }>;
 }
 
 /** The PDF worker as the main program calls it. No method throws or rejects. */
@@ -172,7 +164,7 @@ export interface PdfWorker {
   // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
   readText(request: ReadRequest): Promise<ReadAnswer | Unanswered>;
   /** Asks which build is answering. */
-  version(): Promise<VersionAnswer | RequestUnrecognized | Unanswered>;
+  version(): Promise<VersionAnswer | RouteUnknown | Unanswered>;
 }
 
 /** Takes the main program's binding to the worker and returns the worker as typed calls. Every answer is checked against

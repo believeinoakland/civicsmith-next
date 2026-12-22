@@ -5,10 +5,8 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import { anchorOf, type CapLetter, confidenceOf } from "@civicsmith/found-text-chain";
 import type {
   Answerer,
-  AnswerUnreadable,
   EngineFault,
   FailedStage,
-  NoSuchRoute,
   OcrBinding,
   OcrClient,
   OcrLine,
@@ -18,7 +16,8 @@ import type {
   PageReading,
   PageRefusal,
   ReadingNote,
-  Unreachable,
+  RouteUnknown,
+  Unanswered,
 } from "../contract.ts";
 import { PAGE_URL, VERSION_URL } from "./wire.ts";
 
@@ -159,13 +158,14 @@ const reading = (page: number): Check =>
 const REFUSALS: {
   readonly [R in PageRefusal as R["code"]]: Checks<Omit<R, "ok" | "code" | keyof Answerer>>;
 } = {
-  "bad-request": {
-    field: oneOf<"body" | "sha256" | "store" | "page">({ body: true, sha256: true, store: true, page: true }),
+  "request-malformed": {
+    field: oneOf<"body" | "key" | "digest" | "page">({ body: true, key: true, digest: true, page: true }),
   },
-  "no-such-route": {},
-  "not-configured": {},
+  "route-unknown": {},
+  "store-not-bound": {},
   "engine-absent": { fault },
-  "capture-not-found": {},
+  "file-not-found": {},
+  "digest-mismatch": {},
   "capture-too-large": { size: count, bound: count, key: boundKey },
   "neither-pdf-nor-picture": {},
   "no-such-page": { pages: count },
@@ -198,19 +198,19 @@ function isPageAnswer(v: unknown, page: number): v is PageReading | PageRefusal 
   return ok === true ? reading(page)(v) : ok === false && refusal(v);
 }
 
-const isVersion = (v: unknown): v is OcrVersion | NoSuchRoute =>
+const isVersion = (v: unknown): v is OcrVersion | RouteUnknown =>
   answerer(v) &&
-  (object<Pick<OcrVersion, "ok" | "fault">>({ ok: (ok) => ok === true, fault: orNull(fault) })(v) ||
-    object<Pick<NoSuchRoute, "ok" | "code">>({ ok: (ok) => ok === false, code: (c) => c === "no-such-route" })(v));
+  (object<Pick<OcrVersion, "ok" | "worker" | "fault">>({
+    ok: (ok) => ok === true,
+    worker: (worker) => worker === "ocr-worker",
+    fault: orNull(fault),
+  })(v) ||
+    object<Pick<RouteUnknown, "ok" | "code">>({ ok: (ok) => ok === false, code: (c) => c === "route-unknown" })(v));
 
 /** The contract's `ocrClient`. */
 export function ocrClient(binding: OcrBinding): OcrClient {
-  async function ask<T>(
-    is: (v: unknown) => v is T,
-    ...call: Parameters<OcrBinding["fetch"]>
-  ): Promise<T | Unreachable | AnswerUnreadable> {
+  async function ask<T>(is: (v: unknown) => v is T, ...call: Parameters<OcrBinding["fetch"]>): Promise<T | Unanswered> {
     let status: number | null = null;
-    let answered = false;
     try {
       const response = await binding.fetch(...call);
       status = response.status;
@@ -218,21 +218,21 @@ export function ocrClient(binding: OcrBinding): OcrClient {
       if (is(answer)) return answer;
       // Only a Worker of ours names its build and engine; the platform, answering in its place, does not.
       // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
-      answered = answerer(answer);
-    } catch {
-      // What was thrown says nothing the caller can use: the call did not arrive, or its body is not JSON.
+      if (status === 200 || answerer(answer)) return { ok: false, code: "answer-unreadable" };
+    } catch (error) {
+      // A body that arrived whole and is not JSON is a parse error; anything else means that no answer arrived.
+      if (!(error instanceof SyntaxError)) return { ok: false, code: "worker-unreachable", status: null };
+      if (status === 200) return { ok: false, code: "answer-unreadable" };
     }
-    return answered || status === 200
-      ? { ok: false, code: "answer-unreadable" }
-      : { ok: false, code: "unreachable", status };
+    return { ok: false, code: "worker-unreachable", status };
   }
 
   return {
-    readPage: ({ sha256, store, page }) =>
+    readPage: ({ key, digest, page }) =>
       ask((v) => isPageAnswer(v, page), PAGE_URL, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ sha256, store, page }),
+        body: JSON.stringify({ key, digest, page }),
       }),
     version: () => ask(isVersion, VERSION_URL, { method: "GET" }),
   };

@@ -2,7 +2,7 @@
 
 import renderer from "../container/packages-renderer.json" with { type: "json" };
 import scanner from "../container/packages-scanner.json" with { type: "json" };
-import type { ScannerVersion } from "../contract.ts";
+import type { RouteUnknown, ScannerVersion } from "../contract.ts";
 import type { Deps } from "./deps.ts";
 import { scannerLimits } from "./limits.ts";
 import { mirrorState, startMirror } from "./mirror.ts";
@@ -37,6 +37,7 @@ function pinned(
 async function version(deps: Deps): Promise<ScannerVersion> {
   return {
     ok: true,
+    worker: "file-scanner",
     build: deps.build,
     clamav: pinned(scanner, "clamav"),
     libreoffice: pinned(renderer, "libreoffice-core"),
@@ -94,7 +95,11 @@ export async function handle(deps: Deps, request: Request): Promise<Response> {
   const { pathname } = new URL(request.url);
   const routes = request.method === "GET" ? GETS : request.method === "POST" ? POSTS : {};
   const route = Object.hasOwn(routes, pathname) ? routes[pathname] : undefined;
-  if (route === undefined) return json({ ok: false, code: "unknown" }, 404);
+  if (route === undefined) {
+    // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
+    const unknown: RouteUnknown = { ok: false, code: "route-unknown", build: deps.build };
+    return json(unknown, 404);
+  }
   const asked: unknown = request.method === "POST" ? await request.json().catch(() => null) : null;
   let answer: object;
   try {

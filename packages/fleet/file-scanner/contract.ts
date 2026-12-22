@@ -15,14 +15,27 @@ export interface ScannerBinding {
   fetch(request: Request): Promise<Response>;
 }
 
-/** Why no answer of the scanner's own was had, whatever was asked. */
-export type BindingCode =
+/** Why the client has no answer of the scanner's to what was asked. */
+export type Unanswered =
   /** This instance has no file scanner: the caller holds no binding to one. */
-  | "scanner-absent"
-  /** The binding was called and nothing answered. */
-  | "scanner-unreachable"
-  /** What answered is not an answer this contract knows, so nothing is taken from it. */
-  | "scanner-answer-unreadable";
+  | { readonly ok: false; readonly code: "scanner-absent" }
+  /** No scanner answered: the call failed before an answer came back whole (`status` null), or the platform answered in
+   *  the scanner's place, with that HTTP status, as when it ended the scanner for its memory or its time. Asking again
+   *  may succeed. */
+  | { readonly ok: false; readonly code: "worker-unreachable"; readonly status: number | null }
+  /** What answered is not an answer of this contract, or not one to this request: a scanner of another build, most
+   *  likely. Nothing of it is given. */
+  | { readonly ok: false; readonly code: "answer-unreadable" }
+  | RouteUnknown;
+
+/** The scanner answers no such method and path: it and the main program are of builds whose requests differ. `build` is
+ *  the one reached. */
+// canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
+export interface RouteUnknown {
+  readonly ok: false;
+  readonly code: "route-unknown";
+  readonly build: string | null;
+}
 
 /** A refusal: its code, and nothing done. */
 export interface Refused<Code extends string> {
@@ -173,7 +186,6 @@ export interface Verdicts {
 
 /** Why a whole scan call was refused. */
 export type ScanCode =
-  | BindingCode
   | StoreCode
   /** The call names no target, or more than `scannerLimits.scanBatch`. */
   | "bad-batch";
@@ -232,7 +244,8 @@ export type RouteCode = "bad-route";
 
 /** A safe view refused. `again` says whether the same call may succeed later. */
 export type SafeViewRefused =
-  | Refused<BindingCode | StoreCode | TargetCode | RouteCode>
+  | Unanswered
+  | Refused<StoreCode | TargetCode | RouteCode>
   /** The document needs a password. */
   // canon:nwtrhw — An encrypted original is never opened as safe, and no password prompt is built
   | { readonly ok: false; readonly code: "encrypted"; readonly again: false }
@@ -344,6 +357,7 @@ export interface ListState {
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
 export interface ScannerVersion {
   readonly ok: true;
+  readonly worker: "file-scanner";
   /** The build that answered, as it was installed; null when it was installed with none stated. */
   readonly build: string | null;
   /** The versions the container images are built with. Asking wakes no container: what ran is stated in each verdict. */
@@ -817,7 +831,7 @@ export type CallRefused =
   | { readonly ok: false; readonly code: "service-refused"; readonly status: number };
 
 /** Why any call that names a tool was refused before or while it was called. */
-export type ToolCallRefused = Refused<BindingCode> | ToolRefused | CallRefused;
+export type ToolCallRefused = Unanswered | ToolRefused | CallRefused;
 
 /** A file handed to a sandbox: its reference for the result, and how long to wait before asking for it. */
 export interface Submitted {
@@ -973,26 +987,26 @@ export type ToolTested =
 /** The scanner, called. Every method answers a value; none throws for anything the scanner or a tool does. */
 export interface FileScanner {
   /** What answers now: its build, engines, signatures, catalog and limits. */
-  version(): Promise<ScannerVersion | Refused<BindingCode | "store-unavailable">>;
+  version(): Promise<ScannerVersion | Unanswered | Refused<"store-unavailable">>;
 
   // canon:bfzanq — The scanner uses only signatures mirrored into the team's own storage, and stale ones mean not scanned
   /**
    * Scans duplicates of the files with the built-in scanner. Answers one verdict per target, in order; a target that
    * cannot be scanned is `not-scanned` and never fails the others.
    */
-  scan(targets: readonly Target[]): Promise<Verdicts | Refused<ScanCode>>;
+  scan(targets: readonly Target[]): Promise<Verdicts | Unanswered | Refused<ScanCode>>;
 
   /**
    * Asks for a mirror run now. Answers once the request is kept, not once the run ends: `version` states the run, and
    * the scanner's own schedule finishes one that is cut short. The scanner mirrors daily without being asked.
    */
-  startMirror(): Promise<{ readonly ok: true } | Refused<BindingCode | StoreCode>>;
+  startMirror(): Promise<{ readonly ok: true } | Unanswered | Refused<StoreCode>>;
 
   /** Makes the safe view of a stored document. */
   safeView(request: { readonly target: Target; readonly route: SafeViewRoute }): Promise<SafeView | SafeViewRefused>;
 
   /** The catalog of the scanner that answers. */
-  tools(): Promise<ToolCatalog | Refused<BindingCode>>;
+  tools(): Promise<ToolCatalog | Unanswered>;
 
   /**
    * Has the named tool scan the file. Answers one verdict per engine it reports; a file that could not be read or
@@ -1001,7 +1015,7 @@ export interface FileScanner {
   scanWith(request: {
     readonly target: Target;
     readonly tool: ToolCall;
-  }): Promise<Verdicts | Refused<BindingCode | StoreCode | "private-mode-not-honored"> | ToolRefused>;
+  }): Promise<Verdicts | Unanswered | Refused<StoreCode | "private-mode-not-honored"> | ToolRefused>;
 
   /** Hands the file to the named sandbox. The scanner keeps nothing of it: the caller keeps the reference. */
   submitToSandbox(request: {
@@ -1035,7 +1049,7 @@ export interface FileScanner {
   refreshList(
     tool: ToolCall,
   ): Promise<
-    ListRefreshed | Refused<BindingCode | StoreCode | NoListCode> | ToolRefused | (ListError & { readonly ok: false })
+    ListRefreshed | Unanswered | Refused<StoreCode | NoListCode> | ToolRefused | (ListError & { readonly ok: false })
   >;
 
   /** Sends the counts, and nothing else, to the named log tool. */
@@ -1045,7 +1059,7 @@ export interface FileScanner {
   }): Promise<{ readonly ok: true; readonly sentAt: string } | ToolCallRefused | CountsInvalid>;
 
   /** Tests the named tool with its own probe, reading no stored file. */
-  testTool(tool: ToolCall): Promise<ToolTested | Refused<BindingCode> | ToolRefused>;
+  testTool(tool: ToolCall): Promise<ToolTested | Unanswered | ToolRefused>;
 }
 
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it

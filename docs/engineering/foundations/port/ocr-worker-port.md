@@ -70,3 +70,7 @@ From `ocr-worker-verify.md`: 13 fixed (V4 and V8 in part), 1 answered by stating
 - **V14** fixed: another route is answered `no-such-route` with 404, naming build and engine.
 
 Seen in passing, not this package's: `found/formats-pdf` loses a page's image when its raw stream opens with more than 4 MiB of zero bytes (an unfiltered black image), and a page too large to be cut is then `page-unreadable`.
+
+## At the integration of the four workers
+
+Where this section and those above differ, this one holds. A request names a file by `key`, which the main program composes (`fileKey` of `kernel/store`), and `digest`; no worker knows the store's layout. V9 no longer holds: the Worker now holds a file to its digest by the bucket's own record of its SHA-256, and by its bytes whenever it is read whole (`digest-mismatch`). A page cut by ranges out of a file put in parts, of which the bucket keeps no SHA-256, is still not checked, and the contract says so. `bad-request`, `capture-not-found`, `not-configured` and `no-such-route` are now `request-malformed`, `file-not-found`, `store-not-bound` and `route-unknown`. Every coded answer has status 200 but an unknown route. The four workers share one form for: the version (`worker`, `build`, then what is the worker's own), an unknown route (`route-unknown` with the build, status 404), and no answer (`worker-unreachable` with the platform's status, or null; `answer-unreadable`). The contract and the client compile without the Workers types. Question 1 is answered so.

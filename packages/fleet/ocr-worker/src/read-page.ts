@@ -10,7 +10,7 @@ import type {
   PageRefusal,
   ReadingNote,
 } from "../contract.ts";
-import type { Capture } from "./capture.ts";
+import { type Capture, DigestMismatched } from "./capture.ts";
 import type { EngineReading, EngineSession, OcrEngine } from "./engine.ts";
 import { CAP, MEASURED_BY } from "./identity.ts";
 import { type Bare, kindOf, renderPage } from "./page-image.ts";
@@ -99,8 +99,8 @@ const liesUpright = (a: Attempt): boolean => !yieldsNoText(a) && !linesRunUp(a.l
 
 /** Whether the page reads better in `a` than in `b`: lines before none; lines across the image before lines up it, since
  *  the engine reads a page on its side as well as an upright one (426 words of the tests' scan against 405 upright),
- *  unless they read under half as many words, as a stray mark across a page does; then more words read, never a larger share of fewer, for one mark taken for a word
- *  is all of its reading; then the share, then the words' mean rating. */
+ *  unless they read under half as many words, as a stray mark across a page does; then more words read, never a larger
+ *  share of fewer, for one mark taken for a word is all of its reading; then the share, then the words' mean rating. */
 // canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
 function readsBetter(a: Attempt, b: Attempt): boolean {
   if (a.lines.length === 0 || b.lines.length === 0) return a.lines.length > 0;
@@ -142,6 +142,7 @@ async function readTurning(
       stage = "engine";
       return judge(rendered.image, page, await engine.read(rendered.frame));
     } catch (e) {
+      if (capture.failure instanceof DigestMismatched) return { ok: false, code: "digest-mismatch" };
       return capture.failure === null ? failed(stage, e) : failed("capture", capture.failure);
     }
   };
@@ -164,7 +165,7 @@ async function readTurning(
     const turned = await attempt(turn);
     if ("ok" in turned) {
       undetermined = true;
-      if (turned.code === "reading-failed") failure ??= turned;
+      if (turned.code === "reading-failed" || turned.code === "digest-mismatch") failure ??= turned;
     } else if (readsBetter(turned, chosen)) chosen = turned;
   }
   // A page may hold text at the way up that failed, so finding none at the others says nothing of the page.

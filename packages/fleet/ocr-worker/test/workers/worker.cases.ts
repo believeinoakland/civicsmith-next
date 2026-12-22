@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import type { Sha256Hex } from "@civicsmith/found-images";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
-import { type CaptureStore, type OcrBinding, ocrClient, type PageReading } from "../../contract.ts";
+import { type OcrBinding, ocrClient, type PageReading } from "../../contract.ts";
 import worker from "../../src/worker.ts";
 import clean from "../fixtures/page-110dpi.jpg";
 import blankPicture from "../fixtures/page-blank.jpg";
@@ -19,11 +19,12 @@ const boundTo = (env: CasesEnv): OcrBinding => ({
 });
 
 /** Reads a page of `bytes`, held in the bucket as a capture. */
-async function read(env: CasesEnv, bytes: ArrayBuffer | Uint8Array, page = 0, store: CaptureStore = "scratch") {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  const sha256 = Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("") as Sha256Hex;
-  await env.FILES.put(`${store}/captures/${sha256}`, bytes);
-  return ocrClient(boundTo(env)).readPage({ sha256, store, page });
+async function read(env: CasesEnv, bytes: ArrayBuffer | Uint8Array, page = 0) {
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const digest = Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("") as Sha256Hex;
+  const key = `oakland/captured/${digest}`;
+  await env.FILES.put(key, bytes, { sha256: digest });
+  return ocrClient(boundTo(env)).readPage({ key, digest, page });
 }
 
 function isRead(answer: Awaited<ReturnType<typeof read>>): asserts answer is PageReading {
@@ -71,6 +72,7 @@ export const Cases = casesObject({
   "the Worker says which build it is and that its engine and language data are the measured ones": async (_, env) => {
     assert.deepEqual(await ocrClient(boundTo(env)).version(), {
       ok: true,
+      worker: "ocr-worker",
       build: "build-7",
       engine: {
         name: "tesseract-wasm",
@@ -90,7 +92,7 @@ export const Cases = casesObject({
     _,
     env,
   ) => {
-    const reading = await read(env, scan, 0, "bio");
+    const reading = await read(env, scan);
     isRead(reading);
     assert.equal(reading.build, "build-7");
     assert.equal(reading.kind, "page");
@@ -218,14 +220,27 @@ export const Cases = casesObject({
     assert.doesNotMatch(textOf(photograph), /levy/i);
   },
 
-  "a capture the namespace does not hold, and one that holds no bytes, are told apart": async (_, env) => {
+  "a file the store does not hold, one that holds no bytes, and one of another digest are told apart": async (
+    _,
+    env,
+  ) => {
     const absent = await ocrClient(boundTo(env)).readPage({
-      sha256: "0".repeat(64) as Sha256Hex,
-      store: "scratch",
+      key: "elsewhere",
+      digest: "0".repeat(64) as Sha256Hex,
       page: 0,
     });
-    assert.ok(!absent.ok && absent.code === "capture-not-found");
+    assert.ok(!absent.ok && absent.code === "file-not-found");
     const empty = await read(env, new Uint8Array(0));
     assert.ok(!empty.ok && empty.code === "neither-pdf-nor-picture", JSON.stringify(empty));
+    // Large enough to be read by ranges, so what tells it is the digest the store keeps.
+    assert.ok(scan.byteLength > 65_536);
+    const kept = await crypto.subtle.digest("SHA-256", scan);
+    await env.FILES.put("another", scan, { sha256: kept });
+    const other = await ocrClient(boundTo(env)).readPage({
+      key: "another",
+      digest: "0".repeat(64) as Sha256Hex,
+      page: 0,
+    });
+    assert.ok(!other.ok && other.code === "digest-mismatch", JSON.stringify(other));
   },
 });

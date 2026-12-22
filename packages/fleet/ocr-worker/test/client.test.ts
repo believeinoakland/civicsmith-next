@@ -54,7 +54,8 @@ const reading: PageReading = {
 const answering = (body: unknown, status = 200): OcrBinding => ({
   fetch: async () => new Response(typeof body === "string" ? body : JSON.stringify(body), { status }),
 });
-const ask = (binding: OcrBinding) => ocrClient(binding).readPage({ sha256: DIGEST, store: "bio", page: 3 });
+const ask = (binding: OcrBinding) =>
+  ocrClient(binding).readPage({ key: "oakland/captured/a", digest: DIGEST, page: 3 });
 
 test("importing the contract loads neither the engine nor a decoder", () => {
   assert.ok(loaded.some((url) => url.endsWith("/src/client.ts")));
@@ -66,20 +67,31 @@ test("importing the contract loads neither the engine nor a decoder", () => {
 
 test("a call that throws, and one the platform answers in the Worker's place, are unreachable", async () => {
   const thrown = ask({ fetch: async () => Promise.reject(new Error("exceeded its memory")) });
-  assert.deepEqual(await thrown, { ok: false, code: "unreachable", status: null });
-  assert.deepEqual(await ask(answering("<html>1102</html>", 503)), { ok: false, code: "unreachable", status: 503 });
-  assert.deepEqual(await ocrClient(answering("", 404)).version(), { ok: false, code: "unreachable", status: 404 });
+  assert.deepEqual(await thrown, { ok: false, code: "worker-unreachable", status: null });
+  const broken = ask({ fetch: async () => ({ status: 200, json: () => Promise.reject(new Error("cut off")) }) });
+  assert.deepEqual(await broken, { ok: false, code: "worker-unreachable", status: null });
+  assert.deepEqual(await ask(answering("<html>1102</html>", 503)), {
+    ok: false,
+    code: "worker-unreachable",
+    status: 503,
+  });
+  assert.deepEqual(await ocrClient(answering("", 404)).version(), {
+    ok: false,
+    code: "worker-unreachable",
+    status: 404,
+  });
 });
 
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
 test("an answer of another build and engine is taken as it is", async () => {
   assert.deepEqual(await ask(answering(reading)), reading);
   const refusals: { readonly [R in PageRefusal as R["code"]]: Omit<R, "ok" | "code" | keyof typeof who> } = {
-    "bad-request": { field: "page" },
-    "no-such-route": {},
-    "not-configured": {},
+    "route-unknown": {},
+    "request-malformed": { field: "page" },
+    "store-not-bound": {},
     "engine-absent": { fault: "core-not-compiled" },
-    "capture-not-found": {},
+    "file-not-found": {},
+    "digest-mismatch": {},
     "capture-too-large": { size: 2, bound: 1, key: "limit.pdf.worker_bytes" },
     "neither-pdf-nor-picture": {},
     "no-such-page": { pages: 0 },
@@ -102,19 +114,23 @@ test("an answer of another build and engine is taken as it is", async () => {
     const refusal = { ok: false, code, ...more, ...who };
     assert.deepEqual(await ask(answering(refusal)), refusal);
   }
-  const noRoute = { ok: false, code: "no-such-route", ...who };
+  const noRoute = { ok: false, code: "route-unknown", ...who };
   assert.deepEqual(await ocrClient(answering(noRoute, 404)).version(), noRoute);
 });
 
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
 test("an answer a Worker of another build made, but this contract does not know, is unreadable whatever its status", async () => {
   for (const [body, status] of [
-    [{ ok: false, code: "bad-request", field: "turn", ...who }, 400],
+    [{ ok: false, code: "request-malformed", field: "turn", ...who }, 400],
     [{ ok: false, code: "gone", ...who }, 404],
     [{ ok: false, code: "engine-absent", fault: "tired", ...who }, 503],
   ] as const)
     assert.deepEqual(await ask(answering(body, status)), { ok: false, code: "answer-unreadable" });
-  assert.deepEqual(await ask(answering({ error: "overloaded" }, 503)), { ok: false, code: "unreachable", status: 503 });
+  assert.deepEqual(await ask(answering({ error: "overloaded" }, 503)), {
+    ok: false,
+    code: "worker-unreachable",
+    status: 503,
+  });
 });
 
 test("an answer that is not one of the contract's, or is about another page, is unreadable", async () => {
@@ -148,8 +164,11 @@ test("an answer that is not one of the contract's, or is about another page, is 
     ],
   ] as const)
     assert.deepEqual(await ask(answering(body)), { ok: false, code: "answer-unreadable" }, shows);
-  assert.deepEqual(await ocrClient(answering({ ok: true, ...who, fault: "tired" })).version(), {
-    ok: false,
-    code: "answer-unreadable",
-  });
+  const version = { ok: true, worker: "ocr-worker", ...who, fault: null };
+  assert.deepEqual(await ocrClient(answering(version)).version(), version);
+  for (const wrong of [{ fault: "tired" }, { worker: "pdf-worker" }, { worker: undefined }])
+    assert.deepEqual(await ocrClient(answering({ ...version, ...wrong })).version(), {
+      ok: false,
+      code: "answer-unreadable",
+    });
 });

@@ -2,14 +2,10 @@
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": ".",
-    "types": ["@cloudflare/workers-types"]
+    "rootDir": "."
   },
-  "include": ["contract.ts", "src"],
+  "files": ["contract.ts", "src/client.ts", "src/wire.ts"],
   "references": [
-    {
-      "path": "../../found/formats-pdf"
-    },
     {
       "path": "../../found/images"
     },

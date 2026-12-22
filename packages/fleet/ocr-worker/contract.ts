@@ -12,19 +12,18 @@ import { ocrClient as ocrClientImpl } from "./src/client.ts";
 
 // ---- what is asked ----
 
-/** The namespaces captures are held under in the team's file store: the record's own, and scratch. A capture's bytes
- *  are at `<store>/captures/<sha256>`. */
-// canon:zj31fe — Scratch
-export type CaptureStore = "bio" | "scratch";
-
-/** One page of one capture: the digest of the captured bytes, the namespace they are held under, and the page's index
- *  from zero. A picture file (JPEG or PNG) is a document of one page, page 0. The digest says where the bytes are: a
- *  page is read by ranges, so the Worker does not hold what it read to the digest, and whoever writes a capture under
- *  its digest answers for it. */
+/** One page of one capture: the captured file's key in the file store, as the caller composes it (the Worker knows no
+ *  layout of the store), its digest, and the page's index from zero. A picture file (JPEG or PNG) is a document of one
+ *  page, page 0.
+ *
+ *  The digest is what the bytes are held to: the file store's own record of the file's SHA-256, where it keeps one, and
+ *  the bytes themselves whenever the file is read whole. One case is not checked: a page cut by ranges out of a file the
+ *  store keeps no digest of, as it keeps none of a file put in parts. Whoever put that file under its key answers for
+ *  it. */
 // canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
 export interface PageRequest {
-  readonly sha256: Sha256Hex;
-  readonly store: CaptureStore;
+  readonly key: string;
+  readonly digest: Sha256Hex;
   readonly page: number;
 }
 
@@ -56,12 +55,13 @@ export type EngineFault =
   /** The language data that arrived is not the data the engine's fidelity was measured with, by its SHA-256. */
   | "model-not-measured";
 
-/** What the Worker says of itself: which build and engine answer, and `fault`, null when the engine is there and its
+/** What the Worker says of itself, as `ocr-worker`: which build and engine answer, and `fault`, null when the engine is there and its
  *  language data, digested as it was loaded, is `engine.modelSha256`. The core's bytes cannot be read back from a
  *  compiled module, so `engine.coreSha256` is what the build was made from. */
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
 export interface OcrVersion extends Answerer {
   readonly ok: true;
+  readonly worker: "ocr-worker";
   readonly fault: EngineFault | null;
 }
 
@@ -145,23 +145,23 @@ export interface PageReading extends Answerer {
 
 /** The request is not one the Worker answers: `field` names the first part that is malformed (`body` when it is not
  *  the JSON of an object). Nothing was read. */
-export interface BadRequest extends Answerer {
+export interface RequestMalformed extends Answerer {
   readonly ok: false;
-  readonly code: "bad-request";
-  readonly field: "body" | "sha256" | "store" | "page";
+  readonly code: "request-malformed";
+  readonly field: "body" | "key" | "digest" | "page";
 }
 
-/** The request names no route this build has, as a caller of another build's may. */
+/** The Worker answers no such method and path: it and the main program are of builds whose requests differ. */
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
-export interface NoSuchRoute extends Answerer {
+export interface RouteUnknown extends Answerer {
   readonly ok: false;
-  readonly code: "no-such-route";
+  readonly code: "route-unknown";
 }
 
 /** The Worker was deployed without its binding to the file store. */
-export interface NotConfigured extends Answerer {
+export interface StoreNotBound extends Answerer {
   readonly ok: false;
-  readonly code: "not-configured";
+  readonly code: "store-not-bound";
 }
 
 /** The Worker's engine cannot be used, so no page can be read; nothing was read of the capture. */
@@ -171,10 +171,18 @@ export interface EngineAbsent extends Answerer {
   readonly fault: EngineFault;
 }
 
-/** The namespace holds no capture with that digest. */
-export interface CaptureNotFound extends Answerer {
+/** The file store holds no file under that key. */
+export interface FileNotFound extends Answerer {
   readonly ok: false;
-  readonly code: "capture-not-found";
+  readonly code: "file-not-found";
+}
+
+/** The file under that key has another digest than the one given: its bytes are not the capture's, and nothing read
+ *  from them is given. */
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+export interface DigestMismatch extends Answerer {
+  readonly ok: false;
+  readonly code: "digest-mismatch";
 }
 
 /** The page could not be cut out of the file by ranges, or the capture is a picture, and the whole file is over its
@@ -277,11 +285,12 @@ export interface ReadingFailed extends Answerer {
 
 /** What the Worker answers when it does not read a page. */
 export type PageRefusal =
-  | BadRequest
-  | NoSuchRoute
-  | NotConfigured
+  | RequestMalformed
+  | RouteUnknown
+  | StoreNotBound
   | EngineAbsent
-  | CaptureNotFound
+  | FileNotFound
+  | DigestMismatch
   | CaptureTooLarge
   | NotAPageImage
   | NoSuchPage
@@ -292,20 +301,15 @@ export type PageRefusal =
   | NotLegible
   | ReadingFailed;
 
-/** The Worker gave no answer of its own: the call threw (`status` null), or the platform answered in its place, with
- *  that status, as when it ended the Worker for its memory or its time. */
-export interface Unreachable {
-  readonly ok: false;
-  readonly code: "unreachable";
-  readonly status: number | null;
-}
-
-/** What answered is not an answer of this contract, whatever its status, or is about another page than the one asked
- *  for: a Worker of another build, most likely. Nothing of it is given. */
-export interface AnswerUnreadable {
-  readonly ok: false;
-  readonly code: "answer-unreadable";
-}
+/** Why the client has no answer of the Worker's to give. */
+export type Unanswered =
+  /** No Worker answered: the call failed before an answer came back whole (`status` null), or the platform answered in
+   *  the Worker's place, with that HTTP status, as when it ended the Worker for its memory or its time. Asking again
+   *  may succeed. */
+  | { readonly ok: false; readonly code: "worker-unreachable"; readonly status: number | null }
+  /** What answered is not an answer of this contract, whatever its status, or is about another page than the one asked
+   *  for: a Worker of another build, most likely. Nothing of it is given. */
+  | { readonly ok: false; readonly code: "answer-unreadable" };
 
 // ---- the client ----
 
@@ -322,10 +326,10 @@ export interface OcrBinding {
 export interface OcrClient {
   /** Reads one page: one call of the Worker. What a page not read means for the record is the caller's. */
   // canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
-  readPage(request: PageRequest): Promise<PageReading | PageRefusal | Unreachable | AnswerUnreadable>;
+  readPage(request: PageRequest): Promise<PageReading | PageRefusal | Unanswered>;
   /** Asks the Worker which build it is and whether its engine is there. */
   // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
-  version(): Promise<OcrVersion | NoSuchRoute | Unreachable | AnswerUnreadable>;
+  version(): Promise<OcrVersion | RouteUnknown | Unanswered>;
 }
 
 /** Takes the main program's service binding to the OCR worker and returns the client over it. Every answer is checked

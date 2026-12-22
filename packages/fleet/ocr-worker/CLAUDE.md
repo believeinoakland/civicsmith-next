@@ -26,4 +26,6 @@ One third-party dependency, `tesseract-wasm` 0.11.0, pinned exactly: the JavaScr
 - A page not clearly legible as it lies is read at all four ways up, each reading about 10 seconds of CPU on a full 300 dpi page, so the Worker's configuration must set the CPU limit to the 300,000 ms of `found/runtime-limits`' `platformFigures`.
 - One engine instance reads every way up of a page, since an instance's memory never shrinks. Two calls in one isolate each have their own; what the platform does then is not measured.
 - Its environment is `CAPTURES`, the team's file store, and `VERSION`, the build. There is no setting that changes what the engine does, since its fidelity was measured on one way of running it.
+- A file is read under the key the request gives, which the main program composes (`fileKey` of `kernel/store`). `src/capture.ts` holds it to the digest beside it, but for a page cut by ranges out of a file the bucket keeps no SHA-256 of, which is one put in parts.
+- Two TypeScript projects: `tsconfig.json` holds the contract and the client, compiled without the Workers types as a user of them is, and `src/tsconfig.json` the Worker, with them.
 - The engine is behind an interface (`src/engine.ts`), so `test/member.test.ts` can make it fail and rate words at the exact fractions the canon names; `test/worker.test.ts` runs the real one, as deployed, in workerd.

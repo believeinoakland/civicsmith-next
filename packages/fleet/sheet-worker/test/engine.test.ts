@@ -24,7 +24,7 @@ const compile = (bytes: Uint8Array): WebAssembly.Module =>
 const compiled = compile(WASM);
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
-/** The client over a worker running `engine`, its file store holding `bytes` for every capture. */
+/** The client over a worker running `engine`, its file store holding `bytes` under every key. */
 function over(engine: unknown, bytes: Uint8Array) {
   const held = { size: bytes.byteLength, arrayBuffer: async () => new Uint8Array(bytes).buffer };
   const handler = sheetWorker({ engine, now: () => 0, random: () => 0.25, turn: async () => {} });
@@ -34,7 +34,7 @@ function over(engine: unknown, bytes: Uint8Array) {
 }
 
 /** The request for `bytes`, by their digest. */
-const requestFor = (bytes: Uint8Array) => ({ capture: sha256(bytes), store: "bio" }) as const;
+const requestFor = (bytes: Uint8Array) => ({ key: "file", digest: sha256(bytes) });
 
 // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
 test("the wasm carried is the pinned build, and its source names the same commit", () => {
@@ -68,13 +68,13 @@ test("a worker whose module is not the pinned engine recomputes nothing and says
     // An import the glue does not give.
     [restated("__wbg_now_", "__wbg_not_"), "not-started"],
   ];
-  for (const [engine, detail] of cases) {
+  for (const [engine, fault] of cases) {
     const client = over(engine, new Uint8Array([1, 2, 3]));
     const answer = await client.recompute(requestFor(new Uint8Array([1, 2, 3])));
-    assert.ok(!answer.ok && answer.code === "engine-absent", detail);
-    assert.equal(answer.detail, detail);
+    assert.ok(!answer.ok && answer.code === "engine-absent", fault);
+    assert.equal(answer.fault, fault);
     const version = await client.version();
-    assert.equal(version.ok && version.engineAbsent, detail);
+    assert.equal(version.ok && version.fault, fault);
   }
 });
 
@@ -109,11 +109,8 @@ function agrees(formula: FormulaCell, cell: RecomputedCell | undefined): boolean
   if (cell === undefined) return false;
   if (cell.result.kind === "error") return cell.result.error === cached;
   if (cell.result.kind !== "number") return cell.result.value === cached;
-  // A date's cell stores days since the end of 1899, which `found/formats` gives as the date alone.
-  const stored =
-    formula.cachedKind === "date"
-      ? (Date.parse(cached.includes("T") ? `${cached}Z` : cached) - Date.UTC(1899, 11, 30)) / 86_400_000
-      : Number(cached);
+  // The engine gives a date as the number its cell stores.
+  const stored = Number(formula.cachedKind === "date" ? formula.cachedStored : cached);
   const [a, b] = [Number(cell.result.value), stored];
   return Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b));
 }

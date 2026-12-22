@@ -1,7 +1,7 @@
 // The engine over its compiled module. The module arrives compiled, since Workers compile wasm only at upload; this
 // file does not import it, so the same code runs over the module the platform compiled and one compiled elsewhere.
 
-import type { EngineAbsence } from "../contract.ts";
+import type { EngineFault } from "../contract.ts";
 import { makeGlue } from "./engine/glue.mjs";
 import { pinnedEngine } from "./pinned-engine.ts";
 
@@ -92,7 +92,7 @@ export type Sources = { readonly now: () => number; readonly random: () => numbe
 /** Takes what arrived as the engine's module and starts an instance of its own over it, or answers why there is none.
  *  An instance is never used twice: one workbook's trap leaves nothing broken for the next. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-export function openEngine(module: unknown, { now, random }: Sources): Engine | EngineAbsence {
+export function openEngine(module: unknown, { now, random }: Sources): Engine | EngineFault {
   if (!(module instanceof WebAssembly.Module)) return "not-a-module";
   if (!isPinned(module)) return "other-build";
   let glue: ReturnType<typeof makeGlue> | null = makeGlue({ now, random });

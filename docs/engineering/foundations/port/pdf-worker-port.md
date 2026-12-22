@@ -86,3 +86,7 @@ From the blind verification (`pdf-worker-verify.md`). Each finding was checked a
 ### Question
 
 - The engine's build carries no tables for the predefined East Asian character maps, so text in those fonts is never decoded by this worker, only said to be undetermined. Adding the tables enlarges this Worker's bundle. Recommend a later change, once such documents are seen in the record.
+
+## At the integration of the four workers
+
+Where this section and those above differ, this one holds. A request names a file by `key`, which the main program composes (`fileKey` of `kernel/store`), and `digest`; no worker knows the store's layout. The codes are now `file-not-found`, `digest-mismatch`, `store-not-bound`, `file-unreadable` and `route-unknown`. The four workers share one form for: the version (`worker`, `build`, then what is the worker's own), an unknown route (`route-unknown` with the build, status 404), and no answer (`worker-unreachable` with the platform's status, or null; `answer-unreadable`). Question 1 is answered so; question 4 is folded (`w6j6ej`); question 5 is settled by the canon (`cacyfj`).

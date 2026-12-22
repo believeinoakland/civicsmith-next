@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type PdfWorkerBinding, pdfWorker } from "../contract.ts";
 
-const request = { capture: "a".repeat(64), namespace: "bio", from: 2, count: 1 } as const;
+const request = { key: "oakland/captured/a", digest: "a".repeat(64), from: 2, count: 1 } as const;
 
 const read = {
   ok: true,
@@ -16,21 +16,21 @@ const read = {
 };
 
 /** A binding that answers every request with `answer`. */
-const answering = (answer: unknown): PdfWorkerBinding => ({
-  fetch: async () => ({ json: async () => structuredClone(answer) }),
+const answering = (answer: unknown, status = 200): PdfWorkerBinding => ({
+  fetch: async () => ({ status, json: async () => structuredClone(answer) }),
 });
 
 test("an answer of the contract's is given as it came", async () => {
   const refusals = [
     { ok: false, build: null, code: "request-malformed", field: "count" },
     { ok: false, build: "1", code: "over-worker-bound", size: 9, bound: 8, key: "limit.pdf.worker_bytes" },
-    { ok: false, build: "1", code: "no-file-at-digest" },
+    { ok: false, build: "1", code: "file-not-found" },
     { ok: false, build: "1", code: "password-required" },
     { ok: false, build: "1", code: "document-unreadable" },
-    { ok: false, build: "1", code: "digest-mismatched" },
-    { ok: false, build: "1", code: "request-unrecognized" },
-    { ok: false, build: "1", code: "file-store-unbound" },
-    { ok: false, build: "1", code: "file-store-failed" },
+    { ok: false, build: "1", code: "digest-mismatch" },
+    { ok: false, build: "1", code: "route-unknown" },
+    { ok: false, build: "1", code: "store-not-bound" },
+    { ok: false, build: "1", code: "file-unreadable" },
   ];
   for (const answer of [read, ...refusals]) {
     assert.deepEqual(await pdfWorker(answering(answer)).readText(request), answer);
@@ -69,14 +69,14 @@ test("an answer the contract does not describe is never passed on as one", async
   ]) {
     assert.deepEqual(
       await pdfWorker(answering(answer)).readText(request),
-      { ok: false, code: "answer-unrecognized" },
+      { ok: false, code: "answer-unreadable" },
       JSON.stringify(answer),
     );
   }
-  const unrecognized = { ok: false, build: "1", code: "request-unrecognized" };
-  assert.deepEqual(await pdfWorker(answering(unrecognized)).version(), unrecognized);
+  const unknown = { ok: false, build: "1", code: "route-unknown" };
+  assert.deepEqual(await pdfWorker(answering(unknown)).version(), unknown);
   for (const answer of [null, { ok: true, build: "1" }, { ok: true, worker: "another-worker", build: "1" }]) {
-    assert.deepEqual(await pdfWorker(answering(answer)).version(), { ok: false, code: "answer-unrecognized" });
+    assert.deepEqual(await pdfWorker(answering(answer)).version(), { ok: false, code: "answer-unreadable" });
   }
 });
 
@@ -88,7 +88,7 @@ test("an answer to another range than the one asked for is never passed on", asy
     held: typeof pages,
   ): Promise<boolean> => {
     const answer = { ...read, from, pages: held };
-    return (await pdfWorker(answering(answer)).readText({ capture: request.capture, namespace: "bio", ...range })).ok;
+    return (await pdfWorker(answering(answer)).readText({ key: request.key, digest: request.digest, ...range })).ok;
   };
   for (const [range, from, held, isAnswer] of [
     [{ count: 3 }, 0, pages.slice(0, 3), true],
@@ -105,19 +105,31 @@ test("an answer to another range than the one asked for is never passed on", asy
   }
 });
 
-test("a page of the platform's that is not JSON is unrecognized, and a binding that fails is unreachable", async () => {
-  const page: PdfWorkerBinding = {
-    fetch: async () => new Response("<h1>Worker threw exception</h1>", { status: 500 }),
-  };
+test("no answer, and one of the platform's in the worker's place, are told from a worker's of another build", async () => {
+  const platform = (status: number): PdfWorkerBinding => ({
+    fetch: async () => new Response("<h1>Worker threw exception</h1>", { status }),
+  });
   const rejecting: PdfWorkerBinding = { fetch: () => Promise.reject(new Error("the worker is not there")) };
   const throwing: PdfWorkerBinding = {
     fetch() {
       throw new Error("the binding is broken");
     },
   };
-  assert.deepEqual(await pdfWorker(page).readText(request), { ok: false, code: "answer-unrecognized" });
-  for (const binding of [rejecting, throwing]) {
-    assert.deepEqual(await pdfWorker(binding).readText(request), { ok: false, code: "worker-unreachable" });
-    assert.deepEqual(await pdfWorker(binding).version(), { ok: false, code: "worker-unreachable" });
+  const breaking: PdfWorkerBinding = {
+    fetch: async () => ({ status: 200, json: () => Promise.reject(new Error("the connection was lost")) }),
+  };
+  for (const [binding, status] of [
+    [platform(500), 500],
+    [answering({ error: "overloaded" }, 503), 503],
+    [rejecting, null],
+    [throwing, null],
+    [breaking, null],
+  ] as const) {
+    const unreachable = { ok: false, code: "worker-unreachable", status };
+    assert.deepEqual(await pdfWorker(binding).readText(request), unreachable);
+    assert.deepEqual(await pdfWorker(binding).version(), unreachable);
+  }
+  for (const binding of [platform(200), answering({ ok: false, build: "9", code: "a code of a later build's" }, 503)]) {
+    assert.deepEqual(await pdfWorker(binding).readText(request), { ok: false, code: "answer-unreadable" });
   }
 });

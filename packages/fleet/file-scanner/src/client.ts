@@ -5,7 +5,6 @@
 import type {
   AddressChecked,
   AddressCode,
-  BindingCode,
   CallCode,
   CountsInvalid,
   FileScanner,
@@ -19,6 +18,7 @@ import type {
   Refused,
   RefusedToolReason,
   RenderFailedCause,
+  RouteUnknown,
   SafeView,
   SandboxResult,
   ScanCode,
@@ -32,6 +32,7 @@ import type {
   ToolCatalog,
   ToolCode,
   ToolTested,
+  Unanswered,
   UnknownCause,
   Verdict,
   VerdictResult,
@@ -83,7 +84,7 @@ const TOOL: Table<ToolCode> = {
   "tunnel-not-bound": true,
   "monthly-limit-reached": true,
 };
-const SCAN: Table<Exclude<ScanCode, BindingCode | StoreCode>> = { "bad-batch": true };
+const SCAN: Table<Exclude<ScanCode, StoreCode>> = { "bad-batch": true };
 const ADDRESS: Table<AddressCode> = { ...STORE, "bad-address": true, "list-absent": true, "list-stale": true };
 const LIST: Table<ListErrorCode> = { ...CALL, "list-unreadable": true, "list-checksum-mismatch": true };
 const COUNTS: Table<CountsInvalid["code"]> = { "counts-invalid": true };
@@ -186,8 +187,7 @@ const TOOLS: Table<VerdictTool> = {
 const has = <Code extends string>(table: Table<Code>, code: unknown): code is Code =>
   typeof code === "string" && Object.hasOwn(table, code);
 
-const refused = (code: BindingCode): Refused<BindingCode> => ({ ok: false, code });
-const UNREADABLE = refused("scanner-answer-unreadable");
+const UNREADABLE = { ok: false, code: "answer-unreadable" } as const;
 
 const textOrNull = (v: unknown): boolean => v === null || typeof v === "string";
 const isStatus = (v: unknown): boolean => Number.isSafeInteger(v);
@@ -288,6 +288,7 @@ const statesFigures = (v: unknown, known: object): boolean =>
 /** A tool's id here is only text: a later build may offer a tool this one does not know, and what it answers must still
  *  say which build it is. */
 const isVersion = (v: Fields): boolean =>
+  v.worker === "file-scanner" &&
   textOrNull(v.build) &&
   [v.clamav, v.libreoffice, v.poppler, v.catalogReadOn].every(isText) &&
   isMirror(v.signatures) &&
@@ -300,12 +301,17 @@ const areVerdicts = (v: unknown): v is readonly Verdict[] => Array.isArray(v) &&
 
 /** What came back, before any method reads it: a refusal the method knows, an answer, or no answer at all. */
 type Reply<Code extends string> =
-  | { readonly kind: "refused"; readonly refusal: Refused<BindingCode | Code> }
+  | { readonly kind: "refused"; readonly refusal: Unanswered | Refused<Code> }
   | { readonly kind: "answer"; readonly fields: Fields; readonly body: ReadableStream<Uint8Array> | null };
 
-const no = (code: BindingCode): { readonly kind: "refused"; readonly refusal: Refused<BindingCode> } => ({
+const unreachable = (status: number | null): Unanswered => ({ ok: false, code: "worker-unreachable", status });
+
+const isRouteUnknown = (v: Fields): v is Fields & RouteUnknown =>
+  v.ok === false && v.code === "route-unknown" && textOrNull(v.build);
+
+const no = (refusal: Unanswered): { readonly kind: "refused"; readonly refusal: Unanswered } => ({
   kind: "refused",
-  refusal: refused(code),
+  refusal,
 });
 
 async function ask<Code extends string>(
@@ -315,12 +321,12 @@ async function ask<Code extends string>(
   codes: Table<Code>,
   carries: typeof CARRIES = CARRIES,
 ): Promise<Reply<Code>> {
-  if (binding === null || binding === undefined) return no("scanner-absent");
-  let response: Response;
+  if (binding === null || binding === undefined) return no({ ok: false, code: "scanner-absent" });
+  let status: number | null = null;
   let fields: unknown;
   let file: ReadableStream<Uint8Array> | null = null;
   try {
-    response = await binding.fetch(
+    const response = await binding.fetch(
       new Request(
         `https://file-scanner${path}`,
         body === null
@@ -328,23 +334,23 @@ async function ask<Code extends string>(
           : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) },
       ),
     );
-  } catch {
-    return no("scanner-unreachable");
-  }
-  const particulars = response.headers.get(PARTICULARS);
-  if (particulars !== null) {
-    const split = await splitParticulars(response.body as ReadableStream<Uint8Array> | null, Number(particulars));
-    fields = split?.fields;
-    file = split?.file ?? null;
-  } else {
-    try {
+    status = response.status;
+    const particulars = response.headers.get(PARTICULARS);
+    if (particulars !== null) {
+      const split = await splitParticulars(response.body as ReadableStream<Uint8Array> | null, Number(particulars));
+      fields = split?.fields;
+      file = split?.file ?? null;
+    } else {
       fields = await response.json();
-    } catch {
-      return no("scanner-answer-unreadable");
     }
+  } catch (error) {
+    // A body that arrived whole and is not JSON is a parse error; anything else means that no answer arrived.
+    if (!(error instanceof SyntaxError)) return no({ ok: false, code: "worker-unreachable", status: null });
+    return no(status === 200 ? UNREADABLE : unreachable(status));
   }
   if (isFields(fields)) {
     if (fields.ok === true) return { kind: "answer", fields, body: file };
+    if (isRouteUnknown(fields)) return no(fields);
     if (fields.ok === false && has(codes, fields.code)) {
       const more = Object.hasOwn(carries, fields.code) ? carries[fields.code] : undefined;
       if (more === undefined || more[1](fields[more[0]])) {
@@ -353,12 +359,13 @@ async function ask<Code extends string>(
     }
   }
   await file?.cancel().catch(() => {});
-  return no("scanner-answer-unreadable");
+  // The scanner answers with another status only where it names its build; the platform, in its place, names none.
+  const isScanner = status === 200 || (isFields(fields) && textOrNull(fields.build));
+  return no(isScanner ? UNREADABLE : unreachable(status));
 }
 
 /** `answer` when the method finds the fields in shape, else the one refusal for an answer that is not. */
-const taken = <T>(ok: boolean, fields: Fields): T | Refused<BindingCode> =>
-  ok ? (fields as unknown as T) : UNREADABLE;
+const taken = <T>(ok: boolean, fields: Fields): T | Unanswered => (ok ? (fields as unknown as T) : UNREADABLE);
 
 const SAFE_VIEW_CARRIES: typeof CARRIES = {
   encrypted: ["again", (v) => v === false],

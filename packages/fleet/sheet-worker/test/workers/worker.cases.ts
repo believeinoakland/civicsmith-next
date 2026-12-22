@@ -8,6 +8,7 @@ import {
   pinnedEngine,
   type Recomputed,
   type RecomputeRefused,
+  type RecomputeRequest,
   type SheetWorkerBinding,
   sheetWorkerClient,
   workerConfiguration,
@@ -30,18 +31,19 @@ const bound = (env: Environment, fetch = worker.fetch): SheetWorkerBinding => ({
   fetch: (url, init) => fetch(new Request(url, init), env),
 });
 
-/** Holds bytes as a capture in the file store, and answers their digest. */
-async function captured(env: CasesEnv, bytes: Uint8Array<ArrayBuffer>, store = "bio"): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  const capture = [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-  await env.FILES.put(`${store}/captures/${capture}`, bytes);
-  return capture;
+/** Holds bytes as a captured file in the file store, and answers the request for it. */
+async function captured(env: CasesEnv, bytes: Uint8Array<ArrayBuffer>): Promise<RecomputeRequest> {
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const digest = [...hash].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  const key = `oakland/captured/${digest}`;
+  await env.FILES.put(key, bytes);
+  return { key, digest };
 }
 
 /** What the worker answers for a workbook captured now. */
 async function answered(env: CasesEnv, bytes: Uint8Array<ArrayBuffer>, fetch = worker.fetch) {
-  const capture = await captured(env, bytes);
-  return sheetWorkerClient(bound({ ...ON, CAPTURES: env.FILES }, fetch)).recompute({ capture, store: "bio" });
+  const request = await captured(env, bytes);
+  return sheetWorkerClient(bound({ ...ON, CAPTURES: env.FILES }, fetch)).recompute(request);
 }
 
 async function recomputed(env: CasesEnv, bytes: Uint8Array<ArrayBuffer>): Promise<Recomputed> {
@@ -54,8 +56,8 @@ async function recomputed(env: CasesEnv, bytes: Uint8Array<ArrayBuffer>): Promis
 async function refused(env: CasesEnv, bytes: Uint8Array<ArrayBuffer>, fetch = worker.fetch) {
   const answer = await answered(env, bytes, fetch);
   assert.equal(answer.ok, false);
-  const { answeredBy, ok, ...refusal } = answer as RecomputeRefused;
-  assert.deepEqual(answeredBy, { build: "1.2.3", engine: pinnedEngine });
+  const { build, engine, ok, ...refusal } = answer as RecomputeRefused;
+  assert.deepEqual({ build, engine }, { build: "1.2.3", engine: pinnedEngine });
   return refusal;
 }
 
@@ -75,6 +77,7 @@ function recording(get: (key: string) => unknown) {
 }
 
 const A = "ab".repeat(32);
+const ABSENT = { key: `oakland/captured/${A}`, digest: A };
 const EXTERNAL = {
   parts: { "xl/externalLinks/externalLink1.xml": "<externalLink/>" },
   types: {
@@ -91,32 +94,36 @@ export const Cases = casesObject({
       const version = await sheetWorkerClient(bound(ON)).version();
       assert.deepEqual(version, {
         ok: true,
-        answeredBy: { build: "1.2.3", engine: pinnedEngine },
-        engineAbsent: null,
+        worker: "sheet-worker",
+        build: "1.2.3",
+        engine: pinnedEngine,
+        fault: null,
         enabled: true,
         limits: { bytes: BYTES, cells: CELLS, memory: MEMORY, loadMs: LOAD_MS },
       });
       const unset = await sheetWorkerClient(bound({})).version();
       assert.ok(unset.ok);
-      assert.deepEqual([unset.answeredBy.build, unset.enabled], [null, false]);
+      assert.deepEqual([unset.build, unset.enabled], [null, false]);
     },
 
-  "a request naming no capture or no store is refused before anything is read": async () => {
+  "a malformed request names its first malformed part, and nothing is read": async () => {
     const { CAPTURES, calls } = recording(() => null);
-    const client = sheetWorkerClient(bound({ ...ON, CAPTURES }));
-    const code = async (capture: unknown, store: unknown) => {
-      const answer = await client.recompute({ capture, store } as never);
-      return answer.ok ? null : answer.code;
-    };
-    for (const capture of [undefined, 7, "ab".repeat(31), `${A}a`, "zz".repeat(32), `../${A}`])
-      assert.equal(await code(capture, "bio"), "capture-malformed");
-    for (const store of [undefined, null, 3, "", "BIO", "bio/x", "scratch "])
-      assert.equal(await code(A, store), "store-unknown");
-    const response = await bound({ ...ON, CAPTURES }).fetch("https://sheet-worker/recompute", {
-      method: "POST",
-      body: "not json",
-    });
-    assert.equal(((await response.json()) as RecomputeRefused).code, "capture-malformed");
+    const binding = bound({ ...ON, CAPTURES });
+    const ask = async (body: string) =>
+      (await binding.fetch("https://sheet-worker/recompute", { method: "POST", body })).json();
+    const wrong: readonly (readonly [string, unknown])[] = [
+      ["body", null],
+      ["body", "text"],
+      ...[undefined, null, 3, ""].map((key) => ["key", { ...ABSENT, key }] as const),
+      ...[undefined, 7, A.slice(1), `${A}a`, "zz".repeat(32), A.toUpperCase()].map(
+        (digest) => ["digest", { ...ABSENT, digest }] as const,
+      ),
+      ["key", {}],
+    ];
+    const refusal = { ok: false, code: "request-malformed", build: "1.2.3", engine: pinnedEngine };
+    for (const [field, body] of wrong)
+      assert.deepEqual(await ask(JSON.stringify(body)), { ...refusal, field }, JSON.stringify(body));
+    assert.deepEqual(await ask("not json"), { ...refusal, field: "body" });
     assert.deepEqual(calls, []);
   },
 
@@ -125,29 +132,29 @@ export const Cases = casesObject({
     const { CAPTURES, calls } = recording(() => null);
     for (const SHEET_RECOMPUTE of [undefined, "", "off", "ON", "on ", "true", "1"]) {
       const env = { CAPTURES, ...(SHEET_RECOMPUTE === undefined ? {} : { SHEET_RECOMPUTE }) };
-      const answer = await sheetWorkerClient(bound(env)).recompute({ capture: A, store: "bio" });
+      const answer = await sheetWorkerClient(bound(env)).recompute(ABSENT);
       assert.deepEqual(answer, {
         ok: false,
         code: "not-enabled",
-        answeredBy: { build: null, engine: pinnedEngine },
+        build: null,
+        engine: pinnedEngine,
       });
     }
     assert.deepEqual(calls, []);
   },
 
-  "a file store not bound, a capture it does not hold and a read that fails are told apart": async (_, env) => {
+  "a file store not bound, a file it does not hold and a read that fails are told apart": async (_, env) => {
     const code = async (environment: Environment) => {
-      const answer = await sheetWorkerClient(bound(environment)).recompute({ capture: A, store: "bio" });
+      const answer = await sheetWorkerClient(bound(environment)).recompute(ABSENT);
       return answer.ok ? null : answer.code;
     };
     assert.equal(await code(ON), "store-not-bound");
-    await env.FILES.put(`scratch/captures/${A}`, "held in the other store");
-    assert.equal(await code({ ...ON, CAPTURES: env.FILES }), "capture-absent");
+    assert.equal(await code({ ...ON, CAPTURES: env.FILES }), "file-not-found");
     const fails = () => Promise.reject(new Error("the store failed"));
-    assert.equal(await code({ ...ON, CAPTURES: { get: fails } }), "capture-unreadable");
+    assert.equal(await code({ ...ON, CAPTURES: { get: fails } }), "file-unreadable");
     assert.equal(
       await code({ ...ON, CAPTURES: { get: async () => ({ size: 1, arrayBuffer: fails }) } }),
-      "capture-unreadable",
+      "file-unreadable",
     );
   },
 
@@ -161,7 +168,12 @@ export const Cases = casesObject({
     ] as const) {
       const response = await worker.fetch(new Request(`https://sheet-worker${path}`, { method }), ON);
       assert.equal(response.status, 404, `${method} ${path}`);
-      assert.equal(((await response.json()) as RecomputeRefused).code, "route-unknown");
+      assert.deepEqual(await response.json(), {
+        ok: false,
+        code: "route-unknown",
+        build: "1.2.3",
+        engine: pinnedEngine,
+      });
     }
   },
 
@@ -174,7 +186,7 @@ export const Cases = casesObject({
         "Alpha Beta": { A1: "=Zed!A2" },
       }),
     );
-    assert.deepEqual(answer.answeredBy, { build: "1.2.3", engine: pinnedEngine });
+    assert.deepEqual({ build: answer.build, engine: answer.engine }, { build: "1.2.3", engine: pinnedEngine });
     assert.deepEqual(answer.counts, { formulaCells: 4, errors: 0, doubted: 0, volatile: 0, spillCells: 0 });
     assert.equal(answer.macrosPresent, false);
     const cell = (sheet: string, address: string, formula: string, value: string) => ({
@@ -210,22 +222,19 @@ export const Cases = casesObject({
     assert.deepEqual(results[4], { kind: "boolean", value: "TRUE" });
   },
 
-  "a capture is read from the store named, by its digest in either case, and refused where the bytes held are not it":
-    async (_, env) => {
-      const real = await captured(env, workbook({ S: { A1: "=6*7" } }));
-      const other = await captured(env, workbook({ S: { A1: "=1" } }), "scratch");
-      await env.FILES.put(`scratch/captures/${real}`, workbook({ S: { A1: "=1" } }));
-      const client = sheetWorkerClient(bound({ ...ON, CAPTURES: env.FILES }));
-      const value = async (capture: string, store: "bio" | "scratch") => {
-        const answer = await client.recompute({ capture, store });
-        return answer.ok ? answer.cells[0]?.result : answer.code;
-      };
-      assert.deepEqual(await value(real, "bio"), { kind: "number", value: "42" });
-      assert.deepEqual(await value(other, "scratch"), { kind: "number", value: "1" });
-      assert.equal(await value(other, "bio"), "capture-absent");
-      assert.equal(await value(real, "scratch"), "capture-altered");
-      assert.deepEqual(await value(real.toUpperCase(), "bio"), { kind: "number", value: "42" });
-    },
+  "a file is read under the key given, and refused where its bytes do not have the digest given": async (_, env) => {
+    const real = await captured(env, workbook({ S: { A1: "=6*7" } }));
+    const other = await captured(env, workbook({ S: { A1: "=1" } }));
+    const client = sheetWorkerClient(bound({ ...ON, CAPTURES: env.FILES }));
+    const value = async (request: RecomputeRequest) => {
+      const answer = await client.recompute(request);
+      return answer.ok ? answer.cells[0]?.result : answer.code;
+    };
+    assert.deepEqual(await value(real), { kind: "number", value: "42" });
+    assert.deepEqual(await value(other), { kind: "number", value: "1" });
+    assert.equal(await value({ ...real, key: "elsewhere" }), "file-not-found");
+    assert.equal(await value({ ...real, digest: other.digest }), "digest-mismatch");
+  },
 
   // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
   "a cell the engine cannot compute carries the engine's error and its cause, traced to the cell it came from": async (
@@ -481,8 +490,8 @@ export const Cases = casesObject({
       size: BYTES + 1,
       arrayBuffer: () => assert.fail("the bytes were read"),
     }));
-    const answer = await sheetWorkerClient(bound({ ...ON, CAPTURES })).recompute({ capture: A, store: "bio" });
-    const { answeredBy: _, ...refusal } = answer as RecomputeRefused;
+    const answer = await sheetWorkerClient(bound({ ...ON, CAPTURES })).recompute(ABSENT);
+    const { build: _, engine: _engine, ...refusal } = answer as RecomputeRefused;
     assert.deepEqual(refusal, {
       ok: false,
       code: "over-limit",
@@ -673,23 +682,23 @@ export const Cases = casesObject({
 
   // canon:qjapzr — A fleet member holds no record and writes nothing to it
   "only a read of the capture is ever asked of the file store": async (_, env) => {
-    const capture = await captured(env, workbook({ S: { A1: "=1" } }));
+    const request = await captured(env, workbook({ S: { A1: "=1" } }));
     const { CAPTURES, calls } = recording((key) => env.FILES.get(key));
     const client = sheetWorkerClient(bound({ ...ON, CAPTURES }));
-    assert.equal((await client.recompute({ capture, store: "bio" })).ok, true);
-    await client.recompute({ capture: A, store: "bio" });
+    assert.equal((await client.recompute(request)).ok, true);
+    await client.recompute(ABSENT);
     await client.version();
-    assert.deepEqual(calls, [`get bio/captures/${capture}`, `get bio/captures/${A}`]);
+    assert.deepEqual(calls, [`get ${request.key}`, `get ${ABSENT.key}`]);
   },
 
   "the configuration names the binding, the settings and the one value the worker reads, and the platform's CPU limit":
     async (_, env) => {
-      const capture = await captured(env, workbook({ S: { A1: "=1" } }));
+      const request = await captured(env, workbook({ S: { A1: "=1" } }));
       const { captures, version, enabled, cpuMs } = workerConfiguration;
       assert.deepEqual([cpuMs, cpuMs], [platformFigures.cpuMs, 300_000]);
       const configured = { [captures]: env.FILES, [version]: "9", [enabled.setting]: enabled.on };
-      const answer = await sheetWorkerClient(bound(configured)).recompute({ capture, store: "bio" });
+      const answer = await sheetWorkerClient(bound(configured)).recompute(request);
       assert.ok(answer.ok);
-      assert.equal(answer.answeredBy.build, "9");
+      assert.equal(answer.build, "9");
     },
 });

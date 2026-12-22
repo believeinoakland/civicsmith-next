@@ -136,30 +136,43 @@ export function flatJpeg(width: number, height: number): Uint8Array {
 /** A range asked of the bucket; null for a whole object. */
 export type Asked = { readonly offset: number; readonly length: number } | null;
 
-/** A bucket of one capture, held in both namespaces, that records what is asked of it. `size` stands for a larger
- *  object: what is past the bytes reads as zeros. `failAfter` makes every read after that many fail, or `fails` of
- *  them. */
+/** The key a test's bucket holds its file under. */
+export const KEY = "oakland/captured/file";
+
+/** A bucket of one file, under `KEY`, that records what is asked of it. `size` stands for a larger file: what is past
+ *  the bytes reads as zeros, and `digest` is of all of it. `kept` is the digest the bucket says it keeps of the file,
+ *  none when left out. `failAfter` makes every read after that many fail, or `fails` of them. */
 export function bucketOf(
   bytes: Uint8Array,
   {
     size = bytes.length,
     failAfter = Number.POSITIVE_INFINITY,
     fails = Number.POSITIVE_INFINITY,
-  }: { size?: number; failAfter?: number; fails?: number } = {},
-): CaptureBucket & { readonly asked: Asked[] } {
-  const keys = ["bio", "scratch"].map((store) => `${store}/captures/${sha256(bytes)}`);
+    kept,
+  }: { size?: number; failAfter?: number; fails?: number; kept?: Sha256Hex } = {},
+): CaptureBucket & { readonly asked: Asked[]; readonly digest: Sha256Hex } {
   const asked: Asked[] = [];
   return {
     asked,
+    get digest() {
+      const hash = createHash("sha256").update(bytes);
+      for (let left = size - bytes.length; left > 0; left -= 1 << 20)
+        hash.update(new Uint8Array(Math.min(left, 1 << 20)));
+      return hash.digest("hex") as Sha256Hex;
+    },
     async get(key, options) {
       asked.push(options?.range ?? null);
       if (asked.length > failAfter && asked.length <= failAfter + fails)
         throw new RangeError(`the store is down${".".repeat(300)}`);
-      if (!keys.includes(key)) return null;
+      if (key !== KEY) return null;
       const { offset, length } = options?.range ?? { offset: 0, length: size };
       const part = new Uint8Array(Math.max(0, Math.min(length, size - offset)));
       part.set(bytes.subarray(offset, offset + part.length));
-      return { size, arrayBuffer: async () => part.buffer };
+      return {
+        size,
+        ...(kept === undefined ? {} : { checksums: { sha256: new Uint8Array(Buffer.from(kept, "hex")).buffer } }),
+        arrayBuffer: async () => part.buffer,
+      };
     },
   };
 }
@@ -229,9 +242,8 @@ export const readWith = (
   engine: OcrEngine,
   bytes: Uint8Array,
   page = 0,
-  bucket: CaptureBucket = bucketOf(bytes),
-): ReturnType<OcrClient["readPage"]> =>
-  clientOver(engine, bucket).readPage({ sha256: sha256(bytes), store: "bio", page });
+  bucket: CaptureBucket & { readonly digest: Sha256Hex } = bucketOf(bytes),
+): ReturnType<OcrClient["readPage"]> => clientOver(engine, bucket).readPage({ key: KEY, digest: bucket.digest, page });
 
 /** Reads a page as `readWith`, and holds that it was read. */
 export async function readingOf(...args: Parameters<typeof readWith>): Promise<PageReading> {

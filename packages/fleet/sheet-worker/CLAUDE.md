@@ -22,7 +22,9 @@ Third-party, carried and not installed: [IronCalc](https://github.com/ironcalc/I
 
 ## Notes
 
-`src/worker.ts` is the worker's own entry, read by the bundler alone; the contract imports nothing that reaches it or the engine. A worker already installed may be another build, so the client checks every answer, and what the main program states of the engine comes from `answeredBy`, not from `pinnedEngine`.
+A file is read under the key the request gives, which the main program composes (`fileKey` of `kernel/store`), and its bytes are held to the digest beside it.
+
+`src/worker.ts` is the worker's own entry, read by the bundler alone; the contract imports nothing that reaches it or the engine. A worker already installed may be another build, so the client checks every answer, and what the main program states of the engine comes from the answer (`build`, `engine`), not from `pinnedEngine`.
 
 Three things in `src/` are true of the pinned engine alone, and are to be worked out again with another: the functions it holds (`held-functions.ts`), what its errors' messages mean (`causeOf` in `judge.ts`), and what a workbook costs it in memory (`COST` in `survey.ts`).
 

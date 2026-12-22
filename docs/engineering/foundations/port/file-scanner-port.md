@@ -91,3 +91,7 @@ From the blind verification (`file-scanner-verify.md`): 31 findings, all fixed b
 **Contract changes** (no package uses this contract yet): `StoreCode` gains `store-unavailable`, and `version` may answer it (V18); `ToolCode` gains `host-not-public` (V20); `Verdict` gains the optional `copyLeft` and `TestFailed` gains `copy-not-deleted` (V26); the comments on `batch-budget` (V19) and `defender-files` (V26) say what is now true.
 
 **Tests now**: 96, all passing: workerd scan 13, mirror 14, safe view 6, worker 4, tools 22, catalog 7; Node client 7, scanning image 11, renderer image 12.
+
+## At the integration of the four workers
+
+Where this section and those above differ, this one holds. The workers' harness gives one bucket, `FILES`. The four workers share one form for: the version (`worker`, `build`, then what is the worker's own), an unknown route (`route-unknown` with the build, status 404), and no answer (`worker-unreachable` with the platform's status, or null; `answer-unreadable`). `scanner-unreachable` and `scanner-answer-unreadable` are now `worker-unreachable` and `answer-unreadable`; what the platform answers in the scanner's place is `worker-unreachable`, not an unreadable answer. `scanner-absent` stays, since this client alone takes an absent binding. The contract and the client compile without the Workers types. Question 1's recommendation is followed; question 3 is answered by harvest map §6 item 311 (f).

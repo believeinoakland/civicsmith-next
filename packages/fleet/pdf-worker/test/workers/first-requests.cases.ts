@@ -28,7 +28,7 @@ export const Cases = casesObject({
     const client = pdfWorker({
       fetch: (url, init) => worker.fetch(new Request<unknown, IncomingRequestCfProperties>(url, init), env),
     });
-    const read = await client.readText({ capture: digestOf(bytes), namespace: "bio" });
+    const read = await client.readText({ key: "file", digest: digestOf(bytes) });
     assert.ok(read.ok);
     assert.deepEqual(
       read.pages.map((page) => page.text),

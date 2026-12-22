@@ -3,8 +3,12 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": ".",
-    "types": ["@cloudflare/workers-types", "node"]
+    "types": ["node"]
   },
-  "include": ["contract.ts", "src", "container/*.json"],
-  "references": [{ "path": "../../found/runtime-limits" }, { "path": "container" }]
+  "files": ["contract.ts", "src/client.ts", "src/limits.ts", "src/verdicts.ts", "src/wire.ts"],
+  "references": [
+    {
+      "path": "../../found/runtime-limits"
+    }
+  ]
 }

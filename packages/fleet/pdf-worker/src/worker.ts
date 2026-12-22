@@ -1,15 +1,7 @@
 // The PDF worker's entry. It holds one binding to data, the file store of captured files, and only reads from it.
 
 import { boundOf, readBounds } from "@civicsmith/found-runtime-limits";
-import type {
-  Build,
-  Namespace,
-  NotReadCode,
-  ReadAnswer,
-  RequestMalformed,
-  RequestUnrecognized,
-  VersionAnswer,
-} from "../contract.ts";
+import type { Build, NotReadCode, ReadAnswer, RequestMalformed, RouteUnknown, VersionAnswer } from "../contract.ts";
 import { type Range, readPages } from "./read.ts";
 import { routes } from "./routes.ts";
 
@@ -22,12 +14,9 @@ export interface Env {
   readonly VERSION?: string;
 }
 
-// canon:zj31fe — Scratch
-const namespaces: Readonly<Record<Namespace, true>> = { bio: true, scratch: true };
-
 interface Asked {
-  readonly capture: string;
   readonly key: string;
+  readonly digest: string;
   readonly range: Range;
 }
 
@@ -36,13 +25,12 @@ const isWhole = (value: unknown): value is number => Number.isSafeInteger(value)
 /** The request, checked in the order the contract lists its fields; or the first field found wrong. */
 function askedOf(body: unknown): Asked | RequestMalformed["field"] {
   if (typeof body !== "object" || body === null) return "body";
-  const { capture, namespace, from, count } = body as Readonly<Record<string, unknown>>;
-  if (typeof capture !== "string" || !/^[0-9a-f]{64}$/.test(capture)) return "capture";
-  // An unknown namespace is named as such: the store would answer it as a file that is not there.
-  if (typeof namespace !== "string" || !Object.hasOwn(namespaces, namespace)) return "namespace";
+  const { key, digest, from, count } = body as Readonly<Record<string, unknown>>;
+  if (typeof key !== "string" || key === "") return "key";
+  if (typeof digest !== "string" || !/^[0-9a-f]{64}$/.test(digest)) return "digest";
   if (from !== undefined && !isWhole(from)) return "from";
   if (count !== undefined && !isWhole(count)) return "count";
-  return { capture, key: `${namespace}/captures/${capture}`, range: { from: from ?? 0, count: count ?? null } };
+  return { key, digest, range: { from: from ?? 0, count: count ?? null } };
 }
 
 /** The file store could not give a file it was asked for. */
@@ -88,10 +76,10 @@ async function read(body: unknown, env: Env, build: Build): Promise<ReadAnswer> 
   const asked = askedOf(body);
   if (typeof asked === "string") return { ok: false, build, code: "request-malformed", field: asked };
   const store = env.CAPTURES;
-  if (store === undefined) return notRead("file-store-unbound");
+  if (store === undefined) return notRead("store-not-bound");
   try {
     const file = await getFile(store, asked.key);
-    if (file === null) return notRead("no-file-at-digest");
+    if (file === null) return notRead("file-not-found");
     const bound = boundOf("pdf", "worker_bytes");
     if (file.size > bound) {
       // The answer is known, and a store that fails while its file is let go does not change it.
@@ -112,15 +100,15 @@ async function read(body: unknown, env: Env, build: Build): Promise<ReadAnswer> 
       if (held === null) throw new FileStoreFailed("the file left the store while it was read");
       const bytes = await bytesOf(held, room);
       // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
-      if ((await digestOf(bytes.subarray(0, bytes.length - room))) !== asked.capture) {
-        throw new DigestMismatched("the bytes under the capture's name have another digest");
+      if ((await digestOf(bytes.subarray(0, bytes.length - room))) !== asked.digest) {
+        throw new DigestMismatched("the bytes under the key have another digest");
       }
       return bytes;
     }, asked.range);
     return typeof reading === "string" ? notRead(reading) : { ok: true, build, ...reading };
   } catch (error) {
-    if (error instanceof FileStoreFailed) return notRead("file-store-failed");
-    if (error instanceof DigestMismatched) return notRead("digest-mismatched");
+    if (error instanceof FileStoreFailed) return notRead("file-unreadable");
+    if (error instanceof DigestMismatched) return notRead("digest-mismatch");
     throw error;
   }
 }
@@ -138,7 +126,7 @@ export default {
       const body: unknown = await request.json().catch(() => null);
       return Response.json(await read(body, env, build));
     }
-    const unrecognized: RequestUnrecognized = { ok: false, build, code: "request-unrecognized" };
-    return Response.json(unrecognized, { status: 404 });
+    const unknown: RouteUnknown = { ok: false, build, code: "route-unknown" };
+    return Response.json(unknown, { status: 404 });
   },
 } satisfies ExportedHandler<Env>;
