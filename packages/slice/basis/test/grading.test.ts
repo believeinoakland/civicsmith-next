@@ -10,6 +10,7 @@ import {
   freezeStrength,
   GRADING_VERSION,
   GRADING_VERSIONS,
+  gradeChain,
   gradeFinding,
   type LegFacts,
   type LegReading,
@@ -336,6 +337,30 @@ test("a finding beneath many others is read as fast as beneath one, and a chain 
   const long: Record<string, LegFacts[]> = { top: Array.from({ length: 20_000 }, (_, place) => on(`n${place}`)) };
   for (let place = 0; place < 20_000; place++) long[`n${place}`] = [on(`n${place + 1}`)];
   assert.equal(why(strengthOf(long).axes.connection.legs[0]), "depth_reached");
+});
+
+// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
+test("a chain read whole gives each finding what it is given alone, circles and the depth bound among them", () => {
+  const ring = { r0: [on("r1")], r1: [on("r2"), facts({ connection: ["B"] })], r2: [on("r0")], above: [on("r0")] };
+  const chains: Record<string, LegFacts[]>[] = [
+    chainOf(DEPTH_BOUND + 3),
+    ring,
+    { ...ring, r2: [on("r0", { hunch: true }), facts({ connection: ["C"] })] },
+    { a: [on("b"), on("c")], b: [on("c")], c: [on("not given"), facts({ capture: ["A"] })], itself: [on("itself")] },
+  ];
+  for (const chain of chains)
+    for (const entries of [Object.entries(chain), Object.entries(chain).reverse()]) {
+      const given = new Map(entries);
+      const read = gradeChain(GRADING_VERSION, given);
+      assert.ok(read.ok);
+      assert.deepEqual([...read.value.keys()], [...given.keys()]);
+      for (const [finding, strength] of read.value) assert.deepEqual(strength, strengthOf(chain, finding), finding);
+    }
+  assert.deepEqual(gradeChain("civicsmith-grading/0", new Map()), { ok: false, code: "grading_version_unknown" });
+  // Read finding by finding, a line this long would not end.
+  const line = gradeChain(GRADING_VERSION, new Map(Object.entries(chainOf(20_000))));
+  assert.ok(line.ok);
+  assert.equal(line.value.get(`f${20_000 - DEPTH_BOUND}`)?.axes.connection.letter, "B");
 });
 
 // canon:1agfmv — Across legs all needed, strength is the weakest; across independent grounds, the strongest ground

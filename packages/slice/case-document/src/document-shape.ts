@@ -1,0 +1,628 @@
+// The form of a case document's facts, checked where they enter: every field of its type, and none beside. The grading
+// method reads what is admitted here without checking it again.
+
+import { checkRecipe, type MethodVersion, type Recipe } from "@civicsmith/found-calc";
+import { type DateTime, isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
+import { type ContentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
+import {
+  canonicalJson,
+  type GradeLetter,
+  type Instant,
+  type JsonValue,
+  parseTeamSlug,
+  type TeamSlug,
+} from "@civicsmith/kernel-grammar";
+import {
+  type AppliedStatement,
+  type Axis,
+  type Bar,
+  type Bound,
+  type BoundKind,
+  type FrozenStrength,
+  type GradingVersion,
+  type Independence,
+  type LegRole,
+  type LegTarget,
+  type OriginKind,
+  readLegTarget,
+} from "@civicsmith/slice-basis";
+import type {
+  AcceptedWork,
+  Acknowledgments,
+  Attestation,
+  BiasManifest,
+  CarriedSide,
+  CaseCalculation,
+  CaseDocument,
+  CaseFalsifier,
+  CaseFinding,
+  CaseFormat,
+  CaseIndependence,
+  CaseLeg,
+  CaseLegFacts,
+  ChainFinding,
+  ChecksVersion,
+  Cite,
+  CitedConnection,
+  CitedEdition,
+  CitedOccurrence,
+  CitedPassage,
+  CitedStandard,
+  ContentAuthor,
+  Credit,
+  CustodyHop,
+  DisclosedContradiction,
+  DividedFrom,
+  DraftablePart,
+  FindingRole,
+  LensStatement,
+  LevelSearched,
+  Look,
+  MachineDraft,
+  Material,
+  MemberAttestation,
+  NamedPerson,
+  NamedSource,
+  OpenedThinking,
+  PreviousEdition,
+  Recipient,
+  RelatedWork,
+  Searched,
+  SearchLevel,
+  SearchOutcome,
+  Sentence,
+  StatementKind,
+  StatementWriter,
+  TieAttestation,
+  TimelineItem,
+  Travels,
+  WithheldSource,
+} from "../contract.ts";
+import {
+  anyJson,
+  chosen,
+  count,
+  digest,
+  type Fields,
+  flag,
+  id,
+  instant,
+  isRow,
+  keyed,
+  list,
+  matching,
+  none,
+  object,
+  oneOf,
+  ordinal,
+  orNull,
+  type Shape,
+  tagged,
+  text,
+  word,
+  yes,
+} from "./shape.ts";
+
+const has = (row: Readonly<Record<string, unknown>>, name: string): boolean => Object.hasOwn(row, name);
+
+// A finding's key names its folder in the case file, on whatever system a stranger opens it.
+const KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const isFindingKey = (key: string): boolean => key.length <= 64 && KEY.test(key);
+const key: Shape<string> = matching(isFindingKey);
+
+// ---- who ----
+
+const credit: Shape<Credit> = tagged<Credit, "level">("level", {
+  team: object({ level: word("team") }),
+  project: object({ level: word("project") }),
+  cover: object({ level: word("cover"), name: text }),
+  name: object({ level: word("name"), name: text }),
+});
+const reader = chosen<Credit | Recipient>((row) => (has(row, "recipient") ? object({ recipient: text }) : credit));
+const withheld: Shape<WithheldSource> = object({ withheld: yes, reason: text });
+const namedSource: Shape<NamedSource> = tagged<NamedSource, "basis">("basis", {
+  published_it: object({ named: text, basis: word("published_it") }),
+  consent: object({ named: text, basis: word("consent") }),
+  already_public: object({ named: text, basis: word("already_public"), citation: text }),
+});
+
+// ---- sentences ----
+
+const level = oneOf<SearchLevel>({ meaning: true, content: true, documents: true, internet: true });
+const cite: Shape<Cite> = tagged<Cite, "to">("to", {
+  finding: object({ to: word("finding"), finding: text }),
+  leg: object({ to: word("leg"), finding: text, leg: count }),
+  material: object({ to: word("material"), material: digest }),
+  calculation: object({ to: word("calculation"), calculation: id("CALC") }),
+  timeline: object({
+    to: word("timeline"),
+    lane: oneOf<"they_did" | "we_did">({ they_did: true, we_did: true }),
+    item: count,
+  }),
+  level: object({ to: word("level"), level }),
+  look: object({ to: word("look"), item: count }),
+  exclusion: object({ to: word("exclusion"), item: count }),
+  lens: object({ to: word("lens"), statement: text }),
+  contradiction: object({ to: word("contradiction"), item: count }),
+  previous_edition: object({ to: word("previous_edition") }),
+});
+const sentence: Shape<Sentence> = object({
+  text,
+  cites: list(cite),
+  as: oneOf<Sentence["as"]>({ fact: true, opinion: true, question: true, own_reason: true }),
+});
+
+// ---- the findings and what they rest on ----
+
+const letter = oneOf<GradeLetter>({ A: true, B: true, C: true, D: true });
+const axis = oneOf<Axis>({ capture: true, connection: true, testimony: true });
+const role = oneOf<LegRole>({ supports: true, cuts_against: true });
+
+type OnAxis = FrozenStrength[Axis];
+const onAxis: Shape<OnAxis> = tagged<OnAxis, "state">("state", {
+  graded: object({ state: word("graded"), letter }),
+  unrated: object({ state: word("unrated"), letter: none }),
+  undetermined: object({ state: word("undetermined"), letter: none }),
+});
+const strength: Shape<FrozenStrength> = object({ capture: onAxis, connection: onAxis, testimony: onAxis });
+
+/** An extent as the grammar reads it, with nothing stated that the grammar would leave out. */
+const extent: Shape<Extent> = (value, at) => {
+  const read = readExtent(value);
+  if (!read.ok) return at;
+  return Object.keys(value as object).every((name) => Object.hasOwn(read.extent, name)) ? null : at;
+};
+// A content address is in a digest's form; whether it is the passage's own is a check of the case.
+const address = matching<ContentAddress>((value) => /^[0-9a-f]{64}$/.test(value));
+const passage: Shape<CitedPassage> = object({
+  capture: digest,
+  extent,
+  chain: orNull(text),
+  quoted: text,
+  address,
+});
+
+/** A date-time by its form alone. Its zone is a name, since which zones a runtime knows is no fact of the case. */
+const dateTime: Shape<DateTime> = (value, at) => {
+  const bad = object<DateTime>({
+    value: text,
+    precision: oneOf({ day: true, minute: true, second: true, edtf: true }),
+    zone: matching((zone) => zone.trim() !== ""),
+  })(value, at);
+  if (bad !== null) return bad;
+  const { value: written, precision } = value as DateTime;
+  if (precision === "edtf") return "refused" in parseEdtf(written) ? `${at}.value` : null;
+  const time = { day: /^$/, minute: /^T([01]\d|2[0-3]):[0-5]\d$/, second: /^T([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/ }[
+    precision
+  ];
+  return isCalendarDate(written.slice(0, 10)) && time.test(written.slice(10)) ? null : `${at}.value`;
+};
+
+const target: Shape<LegTarget> = (value, at) => {
+  const read = readLegTarget(value);
+  if (!read.ok) return read.field === null ? at : `${at}.${read.field}`;
+  // A field given in another form than the target keeps, such as one left out, is not the target the page would name.
+  return canonicalJson(read.value as unknown as JsonValue) === canonicalJson(value as JsonValue) ? null : at;
+};
+
+const editionFields: Fields<CitedEdition> = { manifest: digest, address: text, strength };
+const accepted: Shape<AcceptedWork> = object<AcceptedWork>({
+  ...editionFields,
+  team: text,
+  case: text,
+  edition: ordinal,
+  recreated: oneOf({ recreated: true, recreated_in_part: true }),
+  missing: list(text),
+  accepted: object({ by: credit, at: instant, reason: text }),
+  openIssues: list(text),
+});
+const standard: Shape<CitedStandard> = object({
+  title: text,
+  madeBy: text,
+  citedAs: text,
+  text: orNull(text),
+  heldIn: list(digest),
+});
+const occurrence: Shape<CitedOccurrence> = object({
+  duty: text,
+  owedBy: text,
+  owedTo: orNull(text),
+  due: orNull(dateTime),
+  heldIn: list(digest),
+});
+const connection: Shape<CitedConnection> = object({
+  from: text,
+  to: text,
+  relationship: text,
+  asserted: object({ by: text, says: text }),
+  heldIn: list(digest),
+});
+
+const bound: Shape<Bound> = object({
+  kind: oneOf<BoundKind>({
+    document_capture: true,
+    text_derivation: true,
+    attested_text: true,
+    edge: true,
+    stated: true,
+    input: true,
+    held_text: true,
+    trigger: true,
+    assertion: true,
+    weaker_end: true,
+  }),
+  letter: orNull(letter),
+});
+type Effect = AppliedStatement["effect"];
+const applied: Shape<AppliedStatement> = object({
+  statement: text,
+  effect: tagged<Effect, "did">("did", {
+    lowered: object({ did: word("lowered"), axis, to: letter }),
+    excluded: object({ did: word("excluded") }),
+    inference_refused: object({ did: word("inference_refused") }),
+  }),
+});
+const legFacts: Shape<CaseLegFacts> = object({
+  own: object({ capture: list(bound), connection: list(bound) }),
+  hunch: flag,
+  independentOf: list(count),
+  applied: list(applied),
+});
+
+const legFields = { target, role, ground: orNull(text), facts: legFacts };
+const versionCited = (value: unknown, at: string): string | null =>
+  value === "undetermined" ? null : object({ capture: digest })(value, at);
+/** What a leg states beside its target is that of the target's kind and no other's. */
+const REST: Readonly<Record<LegTarget["kind"], Shape<unknown>>> = {
+  content: object({ ...legFields, version: versionCited, passages: list(passage) }),
+  inquiry: object(legFields),
+  calculation: object(legFields),
+  published_case: object({ ...legFields, published: object(editionFields) }),
+  imported_finding: object({ ...legFields, accepted }),
+  standard: object({ ...legFields, standard }),
+  occurrence: object({ ...legFields, occurrence }),
+  derived_connection: object({ ...legFields, connection }),
+};
+const leg: Shape<CaseLeg> = (value, at) => {
+  if (!isRow(value)) return at;
+  const bad = target(value["target"], `${at}.target`);
+  return bad ?? REST[(value["target"] as LegTarget).kind](value, at);
+};
+
+const falsifier = chosen<CaseFalsifier>((row) =>
+  has(row, "none") ? object({ none: yes, acceptedBy: credit, acceptedAt: instant }) : object({ stated: text }),
+);
+const ORIGINS: Readonly<Record<OriginKind | "not_stated", true>> = {
+  document: true,
+  capture: true,
+  address: true,
+  event: true,
+  person: true,
+  issuer: true,
+  table: true,
+  calculation: true,
+  standard: true,
+  obligation: true,
+  not_stated: true,
+};
+const independence: Shape<CaseIndependence> = object({
+  state: oneOf<Independence["state"]>({ not_asked: true, independent: true, shared: true, undetermined: true }),
+  shared: list(object({ first: text, second: text, through: list(oneOf(ORIGINS)) })),
+});
+const dividedFrom: Shape<DividedFrom> = object<DividedFrom>({
+  parent: (value, at) => (value === "not_published" ? null : id("INQ")(value, at)),
+  siblings: list(id("INQ")),
+  othersNotPublished: flag,
+});
+const chainFinding: Shape<ChainFinding> = object({
+  key,
+  inquiry: id("INQ"),
+  question: text,
+  version: text,
+  claim: text,
+  falsifier,
+  legs: list(leg),
+  grounds: list(object({ label: text, assertedBy: credit, at: instant, statement: orNull(text) })),
+  independence,
+  appliedToClaim: list(text),
+  dividedFrom: orNull(dividedFrom),
+});
+const findingRole = oneOf<FindingRole>({ relied_on: true, supporting: true });
+const caseFinding: Shape<CaseFinding> = object({ key, role: findingRole, edition: ordinal, sha256: digest, strength });
+
+// ---- the evidence ----
+
+const hop: Shape<CustodyHop> = object<CustodyHop>({
+  who: (value, at) =>
+    value === "unrecorded"
+      ? null
+      : chosen<Exclude<CustodyHop["who"], "unrecorded">>((row) =>
+          has(row, "member") ? object({ member: credit }) : has(row, "withheld") ? withheld : object({ named: text }),
+        )(value, at),
+  did: text,
+  at: orNull(instant),
+});
+
+/** A signed account shows its signer's key, so it is admitted only beside a member credited by name. */
+// canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
+const memberAttestation: Shape<MemberAttestation> = (value, at) => {
+  const bad = object({
+    by: word("member"),
+    at: instant,
+    credit,
+    signed: orNull(object({ statement: text, signature: text })),
+  })(value, at);
+  if (bad !== null) return bad;
+  const { credit: by, signed } = value as MemberAttestation;
+  return signed === null || by.level === "name" ? null : `${at}.signed`;
+};
+const attestation: Shape<Attestation> = tagged<Attestation, "by">("by", {
+  member: memberAttestation as Shape<never>,
+  timestamp: object({ by: word("timestamp"), authority: text, at: instant, token: digest }),
+  archive: object({ by: word("archive"), locator: text, at: instant }),
+  project: object({ by: word("project"), at: instant }),
+  team: object({ by: word("team") }),
+});
+const travels: Shape<Travels> = tagged<Travels, "as">("as", {
+  whole: object({ as: word("whole"), container: orNull(digest) }),
+  photo_copy: object({ as: word("photo_copy"), copy: digest, pixels: digest, covered: flag }),
+  cleaned_copy: object({ as: word("cleaned_copy"), copy: digest }),
+  fingerprint: object({ as: word("fingerprint") }),
+});
+const author = chosen<ContentAuthor>((row) =>
+  has(row, "undetermined")
+    ? object({ undetermined: yes, asOf: instant, basis: text })
+    : has(row, "withheld")
+      ? withheld
+      : object({ named: text }),
+);
+const materialFields = {
+  sha256: digest,
+  document: id<string>(),
+  title: orNull(text),
+  text: orNull(digest),
+  custody: list(hop),
+  travels,
+};
+const documentFields = {
+  ...materialFields,
+  is: oneOf<Exclude<Material["is"], "observation">>({ document: true, photo: true, member_document: true }),
+  author,
+  attestations: list(attestation),
+};
+// canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+const fromWithheld = object({ ...documentFields, source: withheld, origin: none, archivedCopy: none });
+const fromNamed = object({ ...documentFields, source: namedSource, origin: orNull(text), archivedCopy: orNull(text) });
+const observation = object({
+  ...materialFields,
+  is: word("observation"),
+  author: none,
+  source: none,
+  origin: none,
+  archivedCopy: none,
+  attestations: list(attestation),
+});
+const material: Shape<Material> = (value, at) => {
+  if (!isRow(value)) return at;
+  if (value["is"] !== "observation")
+    return (isRow(value["source"]) && has(value["source"], "withheld") ? fromWithheld : fromNamed)(value, at);
+  // The member whose account it is stands first among those who vouch for it.
+  return (
+    observation(value, at) ??
+    memberAttestation((value["attestations"] as readonly unknown[])[0], `${at}.attestations[0]`)
+  );
+};
+
+const recipe: Shape<Recipe> = (value, at) => (checkRecipe(value).ok ? null : at);
+const calculation: Shape<CaseCalculation> = object<CaseCalculation>({
+  calculation: id("CALC"),
+  question: text,
+  recipe: orNull(recipe),
+  inputs: list(
+    object<CaseCalculation["inputs"][number]>({
+      name: text,
+      sha256: digest,
+      carried: (value, at) => (value === true ? null : object({ notCarried: digest })(value, at)),
+    }),
+  ),
+  results: anyJson,
+  resultKey: digest,
+  method: oneOf<MethodVersion>({ "bio-calc/1": true }),
+  recomputed: oneOf<CaseCalculation["recomputed"]>({ agrees: true, differs: true, unbound: true }),
+  disclosed: orNull(text),
+});
+
+const levelSearched: Shape<LevelSearched> = object({
+  outcome: oneOf<SearchOutcome>({
+    searched: true,
+    partial: true,
+    never_looked: true,
+    undetermined: true,
+    no_subjects: true,
+  }),
+  subjects: count,
+  looked: count,
+  neverLooked: count,
+  undetermined: count,
+  unidentified: count,
+  lastLooked: orNull(instant),
+});
+const look: Shape<Look> = object({ level, asked: text, outcome: text, at: instant });
+const searched: Shape<Searched> = object({
+  at: instant,
+  levels: object({
+    meaning: levelSearched,
+    content: levelSearched,
+    documents: levelSearched,
+    internet: levelSearched,
+  }),
+  looks: list(look),
+});
+const timelineItem: Shape<TimelineItem> = object<TimelineItem>({
+  when: orNull(dateTime),
+  what: text,
+  source: (value, at) => (value === "team_record" ? null : object({ material: digest })(value, at)),
+});
+
+// ---- what the case discloses ----
+
+const statementWriter = chosen<StatementWriter>((row) =>
+  has(row, "undetermined")
+    ? object({ undetermined: yes })
+    : object({ by: credit, from: oneOf<"draft" | "publishing">({ draft: true, publishing: true }) }),
+);
+const acknowledgments: Shape<Acknowledgments> = object({
+  read: list(object({ by: reader, at: instant })),
+  leftOut: object({ writer: count, publisher: count, undetermined: count }),
+  draft: orNull(object({ tiedBy: credit, at: instant })),
+});
+const lensStatement: Shape<LensStatement> = object({
+  id: text,
+  kind: oneOf<LensStatement["kind"]>({ scrutiny: true, inference: true, pattern: true }),
+  subject: text,
+  text,
+  justification: text,
+  citations: list(text),
+  withheld: count,
+});
+const scope = oneOf<"team" | "project">({ team: true, project: true });
+const lens: Shape<BiasManifest> = object({
+  sets: list(object({ set: text, revision: ordinal, scope })),
+  statements: keyed(lensStatement, "id"),
+  fingerprint: digest,
+  pinsNotAdopted: list(
+    object({
+      set: text,
+      revision: ordinal,
+      scope,
+      state: oneOf<"draft" | "proposed" | "retired">({ draft: true, proposed: true, retired: true }),
+    }),
+  ),
+});
+const side: Shape<CarriedSide> = object({ at: cite, says: text });
+const contradiction: Shape<DisclosedContradiction> = object<DisclosedContradiction>({
+  findings: list(text),
+  sides: (value, at) => {
+    if (!Array.isArray(value) || value.length !== 2) return at;
+    const other = isRow(value[1]) && has(value[1], "notCarried") ? object({ notCarried: yes }) : side;
+    return side(value[0], `${at}[0]`) ?? other(value[1], `${at}[1]`);
+  },
+  publisherSays: orNull(text),
+});
+const person: Shape<NamedPerson> = object({
+  name: text,
+  basis: oneOf<NamedPerson["basis"]>({
+    act: true,
+    position: true,
+    tie: true,
+    interest: true,
+    consent: true,
+    already_public: true,
+    private_party: true,
+  }),
+  cites: list(cite),
+});
+const tie: Shape<TieAttestation> = object({ by: credit, at: instant, signs: flag, ties: list(text) });
+const PARTS: Readonly<Record<Extract<DraftablePart, string>, true>> = {
+  title: true,
+  addressed: true,
+  area: true,
+  exclusions: true,
+  says: true,
+  why_this_subject: true,
+  scope: true,
+  left_out: true,
+  acknowledgment: true,
+  what_changed: true,
+  account: true,
+  accepted_work: true,
+  materials: true,
+  calculations: true,
+  timeline: true,
+  searched: true,
+  lens: true,
+  contradictions: true,
+  people: true,
+  ties: true,
+  thinking: true,
+  comments: true,
+  related_work: true,
+};
+const machineDraft: Shape<MachineDraft> = object<MachineDraft>({
+  part: (value, at) => (isRow(value) ? object({ finding: text })(value, at) : oneOf(PARTS)(value, at)),
+  then: oneOf<MachineDraft["then"]>({ revised: true, adopted: true }),
+});
+const thinking: Shape<OpenedThinking> = object({
+  is: oneOf<OpenedThinking["is"]>({ ruled_out: true, hunch_cleared: true, note: true }),
+  text,
+});
+const previous: Shape<PreviousEdition> = object({
+  edition: ordinal,
+  document: digest,
+  preparedAt: instant,
+  title: text,
+  findings: list(object({ inquiry: id("INQ"), claim: text, role: findingRole, strength })),
+});
+const relatedWork: Shape<RelatedWork> = object({ team: text, title: text, address: text });
+
+// canon:qf0mbd — A project's bar is a grade for capture and one for connection, with testimony shown beside them
+const barFields = { declaredAt: instant, reason: text };
+const captureBar = oneOf<Exclude<GradeLetter, "D">>({ A: true, B: true, C: true });
+const bar = chosen<Bar & { readonly declaredAt: Instant; readonly reason: string }>((row) =>
+  row["capture"] === null
+    ? object({ ...barFields, capture: none, connection: letter })
+    : object({ ...barFields, capture: captureBar, connection: orNull(letter) }),
+);
+const statements: Shape<CaseDocument["statements"]> = object<CaseDocument["statements"]>({
+  says: list(sentence),
+  why_this_subject: list(sentence),
+  scope: list(sentence),
+  left_out: list(sentence),
+  acknowledgment: list(sentence),
+  what_changed: list(sentence),
+} satisfies Readonly<Record<StatementKind, unknown>>);
+
+export const teamSlug = matching<TeamSlug>((value) => parseTeamSlug(value).ok);
+export const caseFormat = oneOf<CaseFormat>({ "civicsmith-case/1": true });
+export const caseId = id("CASE");
+
+// canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched
+// canon:ta68p1 — A case document without its manifest block is refused
+export const caseDocument: Shape<CaseDocument> = object<CaseDocument>({
+  format: caseFormat,
+  language: word("en"),
+  method: object({
+    grading: oneOf<GradingVersion>({ "civicsmith-grading/1": true }),
+    checks: oneOf<ChecksVersion>({ "civicsmith-checks/1": true }),
+  }),
+  team: object({ slug: teamSlug, name: text, address: text }),
+  case: caseId,
+  edition: ordinal,
+  project: id<string>(),
+  title: text,
+  addressed: object({ to: text, for: text }),
+  area: text,
+  relatedWork: list(relatedWork),
+  previous: orNull(previous),
+  publisher: credit,
+  preparedAt: instant,
+  statementWriter,
+  acknowledgments,
+  statements,
+  account: list(sentence),
+  machineDrafts: list(machineDraft),
+  exclusions: list(object({ what: text, why: text })),
+  bar: orNull(bar),
+  findings: keyed(caseFinding, "key"),
+  chain: keyed(chainFinding, "key"),
+  materials: keyed(material, "sha256"),
+  calculations: keyed(calculation, "calculation"),
+  searched,
+  timeline: object({ theyDid: list(timelineItem), weDid: list(timelineItem) }),
+  lens,
+  contradictions: list(contradiction),
+  people: list(person),
+  ties: list(tie),
+  comments: list(object({ by: reader, at: instant, text })),
+  thinking: list(thinking),
+});

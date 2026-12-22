@@ -28,6 +28,7 @@ import {
   freezeStrength as freezeStrengthImpl,
   GRADING_VERSION as GRADING_VERSIONImpl,
   GRADING_VERSIONS as GRADING_VERSIONSImpl,
+  gradeChain as gradeChainImpl,
   gradeFinding as gradeFindingImpl,
 } from "./src/grading.ts";
 import { independenceOf as independenceOfImpl, independentLegs as independentLegsImpl } from "./src/origins.ts";
@@ -753,6 +754,15 @@ export const gradeFinding: (
   facts: ChainFacts,
   finding: string,
 ) => Outcome<Strength, GradingVersionUnknown | FindingNotGiven> = gradeFindingImpl;
+
+/** Takes a grading version and a chain, and returns the strength of every finding given, by its key, each the one
+ *  `gradeFinding` gives for it; or refuses a version never published. It reads the whole chain once, so what it costs
+ *  grows with the chain and not with the findings times the chain. Never throws. */
+// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
+export const gradeChain: (
+  version: string,
+  facts: ChainFacts,
+) => Outcome<ReadonlyMap<string, Strength>, GradingVersionUnknown> = gradeChainImpl;
 
 /** Takes a strength and returns it as an edition freezes it: one state and letter per axis. */
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
