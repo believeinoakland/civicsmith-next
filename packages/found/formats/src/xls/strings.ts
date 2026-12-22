@@ -3,6 +3,7 @@
 
 import { encodingOfCodePage } from "../ole/text.ts";
 import { type Decoder, decoder } from "../platform.ts";
+import type { Former } from "./older.ts";
 import { u16, u32 } from "./records.ts";
 
 /** A text read: null where its bytes are in an encoding this package does not decode; its bytes; and where it ends. */
@@ -32,9 +33,14 @@ const OWN_PAGES: Readonly<Record<number, number>> = { 32768: 10000, 32769: 1252 
 /** Reads a workbook's texts: BIFF8's, or BIFF5's in the code page it states. */
 export class Texts {
   readonly biff8: boolean;
+  readonly codePage: number;
+  /** The Excel before 5 whose tokens the formulas are of, null for a later one. */
+  readonly former: Former | null;
   private readonly page: Decoder | null;
-  constructor(biff8: boolean, codePage: number) {
+  constructor(biff8: boolean, codePage: number, former: Former | null = null) {
     this.biff8 = biff8;
+    this.former = former;
+    this.codePage = codePage;
     const encoding = biff8 ? null : encodingOfCodePage(OWN_PAGES[codePage] ?? codePage);
     this.page = encoding === null ? null : decoder(encoding, true);
   }

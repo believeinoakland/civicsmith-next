@@ -16,6 +16,7 @@ import {
   opensRtf,
   opensXml,
 } from "./openings.ts";
+import { opensWorkbook } from "./xls/older.ts";
 
 const docx = "word/document.xml";
 const xlsx = "xl/workbook.xml";
@@ -150,7 +151,7 @@ export const formatRows: readonly FormatRow[] = Object.freeze([
     macro("word", "document"),
     macro("word", "template"),
   ),
-  // canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+  // canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
   row(
     {
       format: "doc",
@@ -443,6 +444,16 @@ export const SIGNATURES: readonly Signature[] = Object.freeze<Signature[]>([
   ...branded("avif", AVIF_BRANDS),
   { unread: "bmp", at: 0, bytes: ascii("BM"), holds: isBitmap },
   { unread: "ico", at: 0, bytes: [0, 0, 1, 0], holds: isIcon },
+  // Excel's own stream with no compound file around it, which is what Excel wrote before 5. Its first record says what it
+  // is of by four numbers.
+  ...[0x00, 0x02, 0x04, 0x08].map(
+    (of): Signature => ({
+      format: "xls",
+      at: 0,
+      bytes: [0x09, of],
+      holds: opensWorkbook,
+    }),
+  ),
   { unread: "gzip", at: 0, bytes: [0x1f, 0x8b] },
   // `BZh` and a digit, then the mark of its first block, or, in one that holds nothing, of its end.
   {

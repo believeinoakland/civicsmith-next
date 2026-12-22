@@ -29,7 +29,7 @@ const malformed = (part: string) => ({ ok: false, code: "part-malformed", part, 
 
 // ---- cells ----
 
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
 test("each kind of cell is read at its own place, an empty one keeping its column and each row its number", async () => {
   const bytes = one(

@@ -3,12 +3,16 @@
 // not know is not spelled in part.
 
 import { cellName, columnLetters } from "../address.ts";
-import { FUNCTIONS, USER_DEFINED } from "./functions.ts";
+import { FORMERLY, FUNCTIONS, USER_DEFINED } from "./functions.ts";
+import type { Former } from "./older.ts";
 import { f64, u16 } from "./records.ts";
 import type { Texts } from "./strings.ts";
 
 /** A cell by its row and column from zero, as the file counts them. */
 export type At = { readonly row: number; readonly column: number };
+
+/** The formula of a name a program made for a reference, and whether that is shown with no `$`. */
+export type Made = { readonly tokens: Uint8Array; readonly relative: boolean };
 
 /** What a formula may name outside its own cells, each null where the workbook does not hold it. */
 export interface Scope {
@@ -21,6 +25,8 @@ export interface Scope {
   /** BIFF5: the same, a link below zero being this workbook's own sheets from `first` to `last`. */
   sheets5(link: number, first: number, last: number): string | null;
   linkedName5(link: number, index: number): string | null;
+  /** Before Excel 5: the formula of a name the program made for a cell or a range, null for any other name. */
+  made(link: number | null, index: number): Made | null;
 }
 
 const ERRORS: Readonly<Record<number, string>> = {
@@ -75,6 +81,10 @@ class Unspelled extends Error {}
 // A formula a program writes is of 8,192 characters at most. Names and shared formulas let a few bytes stand for many.
 const MAX_CHARS = 65_536;
 
+/** How deep the names a program made may name one another; none it made does. */
+const MAX_NESTED = 2;
+const NONE = new Uint8Array(0);
+
 /** Reads the tokens of one formula. */
 class Speller {
   private readonly b: Uint8Array;
@@ -82,6 +92,11 @@ class Speller {
   private readonly base: At;
   private readonly scope: Scope;
   private readonly biff8: boolean;
+  // Before Excel 5 a token's own numbers took less room, and a reference to another file stood between two tokens that
+  // name the file ("OpenOffice.org's Documentation of the Microsoft Excel File Format", 3.4 to 3.10; what the first of
+  // the two holds is as LibreOffice 4.0's import reads it, sc/source/filter/oox/formulaparser.cxx).
+  private readonly former: Former | null;
+  private link: number | null = null;
   private at = 0;
   private extraAt = 0;
   private readonly stack: string[] = [];
@@ -90,12 +105,16 @@ class Speller {
   private opening = "";
   private closing = "";
 
-  constructor(tokens: Uint8Array, extra: Uint8Array, base: At, scope: Scope) {
+  private readonly nested: number;
+
+  constructor(tokens: Uint8Array, extra: Uint8Array, base: At, scope: Scope, nested = 0) {
+    this.nested = nested;
     this.b = tokens;
     this.extra = extra;
     this.base = base;
     this.scope = scope;
     this.biff8 = scope.texts.biff8;
+    this.former = scope.texts.former;
   }
 
   /** Passes `n` bytes and answers where they begin. */
@@ -110,6 +129,14 @@ class Speller {
   }
   private short(): number {
     return u16(this.b, this.take(2));
+  }
+  /** A size or an offset, which Excel 2 writes in one byte. */
+  private size(): number {
+    return this.former === 2 ? this.byte() : this.short();
+  }
+  /** A function's number, which took one byte before Excel 4. */
+  private function(): number {
+    return this.former !== null && this.former < 4 ? this.byte() : this.short();
   }
   private takeExtra(n: number): number {
     const at = this.extraAt;
@@ -154,8 +181,12 @@ class Speller {
         const of = this.pop();
         return this.push(`${token === 0x12 ? "+" : "-"}${of}`);
       }
-      case 0x14:
-        return this.push(`${this.pop()}%`);
+      case 0x14: {
+        const of = this.pop();
+        const { before } = this;
+        this.before = "";
+        return this.push(`${of}${before}%`);
+      }
       case 0x15: {
         const text = `${this.opening}(${this.pop()}${this.closing})`;
         this.opening = this.closing = "";
@@ -171,6 +202,19 @@ class Speller {
       }
       case 0x19:
         return this.attribute();
+      case 0x1a: {
+        const { former } = this;
+        if (former === null) throw new Unspelled();
+        this.take(former === 2 ? 4 : 6);
+        this.link = signed(this.short(), 16);
+        this.take(former === 2 ? 1 : 2);
+        return;
+      }
+      case 0x1b:
+        if (this.former === null) throw new Unspelled();
+        this.take(this.former === 2 ? 3 : 4);
+        this.link = null;
+        return;
       case 0x1c:
         return this.push(errorText(this.byte()));
       case 0x1d:
@@ -180,16 +224,18 @@ class Speller {
       case 0x1f:
         return this.push(numeral(f64(this.b, this.take(8))));
       case 0x20:
-        this.take(7);
+        this.take(this.former === 2 ? 6 : 7);
         return this.push(this.array());
       case 0x21: {
-        const func = FUNCTIONS.get(this.short());
-        if (func === undefined || func.takes === null) throw new Unspelled();
-        return this.call(func.name, func.takes);
+        const number = this.function();
+        const func = FUNCTIONS.get(number);
+        const takes = (this.former === null ? undefined : FORMERLY.get(number)) ?? func?.takes ?? null;
+        if (func === undefined || takes === null) throw new Unspelled();
+        return this.call(func.name, takes);
       }
       case 0x22: {
         const count = this.byte() & 0x7f;
-        const number = this.short();
+        const number = this.function();
         // The first of a user's function's arguments, the deepest, is its name.
         if (number === USER_DEFINED) return this.call(null, count);
         const func = FUNCTIONS.get(number);
@@ -198,35 +244,42 @@ class Speller {
       }
       case 0x23: {
         const index = this.short();
-        this.take(this.biff8 ? 2 : 12);
-        return this.push(this.scope.name(index));
+        this.take(this.biff8 ? 2 : this.former === null ? 12 : this.former === 2 ? 5 : 8);
+        const made = this.former === null ? null : this.scope.made(this.link, index);
+        if (made !== null && this.nested < MAX_NESTED) {
+          // A cell in it is told from the one the formula stands in.
+          const { base, scope, link } = this;
+          const named = new Speller(made.tokens, NONE, base, scope, this.nested + 1).spell();
+          return this.push(`${link === null ? "" : this.linked()}${made.relative ? named.replaceAll("$", "") : named}`);
+        }
+        return this.push(this.link === null ? this.scope.name(index) : this.scope.linkedName5(this.link, index));
       }
       case 0x24:
       case 0x2c:
-        return this.push(this.reference(token === 0x2c));
+        return this.push(`${this.linked()}${this.reference(token === 0x2c)}`);
       case 0x25:
       case 0x2d:
-        return this.push(this.area(token === 0x2d));
+        return this.push(`${this.linked()}${this.area(token === 0x2d)}`);
       case 0x26:
         // What follows says how the area was reached, and is spelled as itself; the area found is not needed.
-        this.take(6);
+        this.take(this.former === 2 ? 4 : 6);
         this.takeExtra((this.biff8 ? 8 : 6) * u16(this.extra, this.takeExtra(2)));
         return;
       case 0x27:
       case 0x28:
-        this.take(6);
+        this.take(this.former === 2 ? 4 : 6);
         return;
       case 0x29:
       case 0x2e:
       case 0x2f:
-        this.take(2);
+        this.size();
         return;
       case 0x2a:
         this.take(this.biff8 ? 4 : 3);
-        return this.push("#REF!");
+        return this.push(`${this.linked()}#REF!`);
       case 0x2b:
         this.take(this.biff8 ? 8 : 6);
-        return this.push("#REF!");
+        return this.push(`${this.linked()}#REF!`);
       case 0x39: {
         if (this.biff8) {
           const link = this.short();
@@ -254,12 +307,21 @@ class Speller {
     }
   }
 
+  /** What stands before the `!` of a reference between the tokens that name another file; empty for one of the sheet. */
+  private linked(): string {
+    const sheets = this.link === null ? "" : this.scope.sheets5(this.link, 0, 0);
+    if (sheets === null) throw new Unspelled();
+    return sheets;
+  }
+
   private attribute(): void {
     const kind = this.byte();
-    const at = this.take(2);
-    if ((kind & 0x04) !== 0) this.take(2 * (u16(this.b, at) + 1));
+    const at = this.at;
+    const size = this.size();
+    if ((kind & 0x04) !== 0) this.take((this.former === 2 ? 1 : 2) * (size + 1));
     else if ((kind & 0x10) !== 0) this.call("SUM", 1);
-    else if ((kind & 0x40) !== 0) {
+    // Those of Excel 3 all stand before the formula.
+    else if ((kind & 0x40) !== 0 && this.former !== 3) {
       const [type = 0, count = 0] = this.b.subarray(at, at + 2);
       const space = (type % 2 === 0 ? " " : "\n").repeat(count);
       if (type < 2 || type === 6) this.before += space;
@@ -273,7 +335,9 @@ class Speller {
     for (let i = 0; i < count; i++) args.unshift(this.pop());
     const named = name ?? args.shift()?.trim().replace(NEWER, "$1");
     if (named === undefined) throw new Unspelled();
-    this.push(`${named}(${args.join(",")})`);
+    const { closing } = this;
+    this.closing = "";
+    this.push(`${named}(${args.join(",")}${closing})`);
   }
 
   private array(): string {

@@ -903,7 +903,7 @@ export interface OpenedDocument {
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 // canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 // canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
 // canon:6zw72x — A document has three kinds of region: evidentiary, presentational and mechanical
 // canon:ctbwte — A paragraph of a captured web page is an indexed unit and can be cited

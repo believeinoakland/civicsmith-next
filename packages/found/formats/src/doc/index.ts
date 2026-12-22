@@ -67,7 +67,7 @@ import { cellOf } from "./tables.ts";
 import { DocText } from "./text.ts";
 
 /** Opens a Word file from before 2007. */
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 export const openDoc: CompoundReader = (file) => answered(() => open(file));
 
 async function open(file: CompoundFile): Promise<OfficeOpened> {
