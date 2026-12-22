@@ -229,6 +229,19 @@ export const Cases = casesObject({
     ]);
   },
 
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  // canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
+  "a passage of a document nothing can be cited from now is refused with why": async (state) => {
+    const w = await world(state);
+    const set = content([statement({ citations: [passage(captured(w).id)] })]);
+    for (const why of ["not_citable_yet", "observation_withdrawn"] as const) {
+      w.passages.answer = why;
+      assert.deepEqual((await checked(w, set)).findings, [
+        { code: "citation_not_in_use", at: 0, cited: 0, heldFor: why },
+      ]);
+    }
+  },
+
   // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
   "every passage refused is told, each by its place among those its statement cites": async (state) => {
     const w = await world(state);
