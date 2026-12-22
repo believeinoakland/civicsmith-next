@@ -1,13 +1,14 @@
 // An address cut back in what looks keeps: the looks at it and what they found, the leads that give it, and the
 // messages looks came under; what is another address, or another's words, as it was; and what is refused.
 import assert from "node:assert/strict";
-import { askHold, type HoldCheck } from "@civicsmith/kernel-store";
+import { askHold, type HoldCheck, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   carryLook,
   cutLookAddress,
   type FrontierLooked,
   type LookId,
+  looksUnder,
   readFrontier,
   readLead,
   readLook,
@@ -20,6 +21,7 @@ import {
 } from "../../contract.ts";
 import {
   absent,
+  actor,
   append,
   ask,
   byScheduler,
@@ -27,6 +29,8 @@ import {
   capture,
   code,
   expungings,
+  id,
+  idsOf,
   inTx,
   logged,
   MINUTE,
@@ -154,7 +158,101 @@ export const Cases = casesObject({
       { subject: address(KEPT), entered: null, trace: "none" },
     ]);
     assert.ok(stands?.looked === true && stands.latest.id === bare);
+    value(await cutting(w));
+    assert.notEqual(markOf(w, later), markOf(w, first), "nothing kept joins a look to those cut before it was made");
   },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "the address is found on a host spelled otherwise, with no scheme, and in every form an archive's copy names it by":
+    async (s) => {
+      const w = await sweeping(s);
+      const bare = PAID.slice("https://".length);
+      const look = (text: string) => logged(w, absent(w, { subject: address(text) }));
+      const spelled = [
+        bare,
+        "https://p%61id.example.org/results?name=jane+doe&page=1",
+        "https://ｐaid.example.org/results?name=jane+doe&page=1",
+        `https://web.archive.org/web/20200102030405/${bare}`,
+        `https://web.archive.org/web/2020/${PAID}`,
+        `https://web.archive.org/web/20200102030405id_/${encodeURIComponent(PAID)}`,
+        `https://web.archive.org/web/${PAID}`,
+        `https://web.archive.org/web/2021/https://web.archive.org/web/2020/${PAID}`,
+      ].map(look);
+      const near = look(`https://web.archive.org/web/2020/${NEAR}`);
+      value(await cutting(w));
+      for (const one of spelled) assert.equal(markOf(w, one), markOf(w, spelled[0] as LookId));
+      assert.equal(reading(w, near).subject.kind, "address");
+      assert.ok(!rowsHeld(s).includes("jane"));
+
+      const foreign = look("https://bücher.example/r?name=jane");
+      value(await cutting(w, "https://bücher.example/r?name=jane", "https://bücher.example/r"));
+      assert.equal(reading(w, foreign).subject.kind, "cut_address");
+      const numbered = look("http://0x7f.1/r?name=jane");
+      value(await cutting(w, "http://127.0.0.1/r?name=jane", "http://127.0.0.1/r"));
+      assert.equal(reading(w, numbered).subject.kind, "cut_address");
+    },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "words that follow a # are cut, and another search there, or the page itself, keeps its address": async (s) => {
+    const w = await sweeping(s);
+    const look = (text: string) => logged(w, absent(w, { subject: address(text) }));
+    const paid = `${KEPT}#name=jane doe`;
+    const [jane, escaped, ortiz, page] = [
+      look(paid),
+      look(`${KEPT}#name=jane%20doe`),
+      look(`${KEPT}#name=ortiz`),
+      look(KEPT),
+    ] as const;
+    value(await cutting(w, paid));
+    assert.deepEqual(reading(w, jane).subject, { kind: "cut_address", address: KEPT, was: markOf(w, escaped) });
+    assert.deepEqual(
+      [ortiz, page].map((one) => reading(w, one).subject),
+      [address(`${KEPT}#name=ortiz`), address(KEPT)],
+    );
+    const app = look("https://paid.example.org/#/search?name=jane");
+    value(await cutting(w, "https://paid.example.org/#/search?name=jane", "https://paid.example.org/"));
+    assert.equal(reading(w, app).subject.kind, "cut_address");
+    assert.ok(!rowsHeld(s).includes("jane"));
+  },
+
+  // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "a cut moves no look: of those made at one instant the latest stays so, and a page read on goes on from its place":
+    async (s) => {
+      const w = await sweeping(s);
+      const { lead } = written(await ask(w, "ann", recordLead, { words: "Ask the clerk", locator: null }));
+      const on = async (state: "present" | "looked_absent") =>
+        written(
+          await ask(w, "ann", recordLeadLook, {
+            lead,
+            at: null,
+            state,
+            result: state === "present" ? address(PAID) : null,
+            words: "Looked.",
+          }),
+        ).look.id;
+      const looks = [await on("present"), await on("looked_absent"), await on("looked_absent")];
+      const subjects = [PAID, NEAR, KEPT].map((text) => logged(w, absent(w, { subject: address(text) })));
+      const leadPage = async (after: string | null) => value(await ask(w, "ann", readLead, { lead, after, limit: 2 }));
+      const under = (after: string | null) =>
+        value(looksUnder(w.looks, w.ctx.ann, { kind: "sweep", act: id("SWP-1") }, after, 2));
+      const before = await leadPage(null);
+      const first = under(null);
+      value(await cutting(w));
+      value(await cutting(w, KEPT, "https://paid.example.org/"));
+      const after = await leadPage(null);
+      assert.equal(after.lead.state, "looked_absent");
+      assert.deepEqual(
+        after.looks.items.map(({ look }) => look.id),
+        before.looks.items.map(({ look }) => look.id),
+      );
+      assert.deepEqual(
+        (await leadPage(before.looks.next)).looks.items.map(({ look }) => look.id),
+        looks.slice(2),
+      );
+      assert.deepEqual(idsOf(first.items), subjects.slice(0, 2));
+      assert.deepEqual(idsOf(under(first.next).items), subjects.slice(2));
+    },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "an address cut once is cut further by its shorter form, and each search stays its own": async (s) => {
@@ -163,6 +261,7 @@ export const Cases = casesObject({
     value(await cutting(w));
     value(await cutting(w, NEAR));
     const marks = [markOf(w, one), markOf(w, two)];
+    assert.notEqual(marks[0], marks[1]);
     const tombs = expungings(w).length;
     value(await cutting(w));
     value(await cutting(w, KEPT, KEPT));
@@ -212,11 +311,34 @@ export const Cases = casesObject({
       assert.deepEqual(digests()?.sort(), ['"digest":"address_cut"', kept].sort());
       assert.deepEqual([carry("m-1", PAID), carry("m-2", NEAR)], [paid, near]);
       assert.ok(!rowsHeld(s).includes("jane"), "it was not recorded anew");
+
+      // One counted on a look that found the subject elsewhere.
+      const found = (message: string, text: string, change: "first" | "unchanged") =>
+        value(
+          carryLook(
+            w.looks,
+            STEPS,
+            message,
+            byScheduler(w),
+            absent(w, { state: "present", result: address(text), change }),
+          ),
+        );
+      const held = digests()?.length ?? 0;
+      found("m-3", "https://clerk.example.gov/x", "first");
+      assert.equal(found("m-4", PAID, "unchanged").logged, "counted");
+      const counted = digests() ?? [];
+      value(await cutting(w));
+      const left = digests() ?? [];
+      assert.deepEqual([held + 2, left.length], [counted.length, counted.length]);
+      assert.equal(left.filter((one) => one.includes("address_cut")).length, 2, "m-1 and m-4");
+      assert.equal(found("m-4", PAID, "unchanged").logged, "counted");
+      assert.ok(!rowsHeld(s).includes("jane"));
     },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  "a cut is a member's own, is refused under a hold or where none can be asked about, and is asked of the whole store":
+  // canon:p832q6 — No transaction spans two scopes
+  "a cut is a member's own, is refused under a hold or where none can be asked about, is asked of the whole store, only shortens, and joins no other scope":
     async (s) => {
       const standing = { now: false as boolean | null };
       const w = await sweeping(s, async () => standing.now);
@@ -238,6 +360,20 @@ export const Cases = casesObject({
           inTx(w, (tx) => cutLookAddress(w.looks, tx, w.ctx.bo, { address: PAID, kept: KEPT, hold })),
         ),
         TypeError,
+      );
+      for (const kept of ["https://evil.example/", `${PAID}&page=2`])
+        await assert.rejects(cutting(w, PAID, kept), TypeError, kept);
+      await assert.rejects(
+        askHold(w.stepsStore, { form: "whole" }, (hold) =>
+          Promise.resolve(
+            transact(
+              w.stepsStore,
+              { producedBy: { component: STEPS.name, version: "1.0.0" }, actor: actor("bo") },
+              (tx) => cutLookAddress(w.looks, tx, w.ctx.bo, { address: PAID, kept: KEPT, hold }),
+            ),
+          ),
+        ),
+        "in another scope",
       );
       assert.deepEqual(reading(w, look).subject, address(PAID), "nothing was written");
     },

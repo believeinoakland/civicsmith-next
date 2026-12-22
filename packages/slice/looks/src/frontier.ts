@@ -72,7 +72,7 @@ const levelRows = (state: LooksState, level: SearchLevel, { ms, written }: Writt
 function leadRows(viewer: Viewer, { ms, written }: Written): readonly Row[] {
   const { author, projects } = viewer.reach();
   return viewer.state.rows(
-    sql`SELECT l.*, l.ms AS latest_ms, l.write_order AS written FROM ${LEAD_LOOK} AS l JOIN ${LEAD} AS d ON d.id = json_extract(l.subject, '$.lead') WHERE (d.author = ${author} OR EXISTS (SELECT 1 FROM ${LEAD_SHARE} AS s WHERE s.lead = d.id AND s.project IN (SELECT value FROM json_each(${JSON.stringify(projects)})))) AND (l.ms, l.write_order) < (${ms}, ${written}) ORDER BY l.ms DESC, l.write_order DESC LIMIT ${WALK}`,
+    sql`SELECT l.*, l.ms AS latest_ms, coalesce(l.first_order, l.write_order) AS written FROM ${LEAD_LOOK} AS l JOIN ${LEAD} AS d ON d.id = json_extract(l.subject, '$.lead') WHERE (d.author = ${author} OR EXISTS (SELECT 1 FROM ${LEAD_SHARE} AS s WHERE s.lead = d.id AND s.project IN (SELECT value FROM json_each(${JSON.stringify(projects)})))) AND (l.ms, coalesce(l.first_order, l.write_order)) < (${ms}, ${written}) ORDER BY l.ms DESC, coalesce(l.first_order, l.write_order) DESC LIMIT ${WALK}`,
   );
 }
 

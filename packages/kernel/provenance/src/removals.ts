@@ -2,14 +2,16 @@
 // of it: as a caller may be told, and by the package that made the removal.
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { wholeRestriction } from "@civicsmith/kernel-record";
 import { append, type ExpungeGround, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Provenance, RemovalNumber, RemovedElsewhere } from "../contract.ts";
 import { Kernel, limitedTo, must, numbered, openNow, rows, runIn, seesDocument } from "./kernel.ts";
 import { projectOf, text } from "./rows.ts";
 import { REGISTER, REMOVAL_COUNT, REMOVALS } from "./tables.ts";
 
-/** The projects one of which a caller must see to have seen the document, read from its rows before they go; `null` for
- *  one open to the team, and on a ground whose removals are told whoever could see it. */
+/** The projects one of which a caller must see to have seen the document, read before its rows go: those its row names,
+ *  which are only as many as the row's writer saw, and every one the record restricts it to. `null` for one open to the
+ *  team, and on a ground whose removals are told whoever could see it. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function couldSee(
   kernel: Kernel,
@@ -21,10 +23,11 @@ export function couldSee(
   if (ground !== "confidential") return null;
   const [home] = runIn(own, sql`SELECT * FROM ${REGISTER} WHERE document = ${document} ORDER BY write_order LIMIT 1`);
   if (home === undefined || openNow(kernel, ctx, home)) return null;
-  return limitedTo({
+  const named = limitedTo({
     project: projectOf(home),
     restrictedTo: home.restricted_to === null ? null : text(home, "restricted_to"),
   });
+  return [...new Set([...(named ?? []), ...(wholeRestriction(kernel.hold, document) ?? [])])].sort();
 }
 
 /** Writes, for each capture just removed that documents are homes of still, a row beside each of them, and returns the

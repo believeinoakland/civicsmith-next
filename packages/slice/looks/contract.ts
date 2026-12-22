@@ -212,8 +212,9 @@ export type LookSubject =
   AddressSubject | CaptureSubject | PassageSubject | ReferenceSubject | EntitySubject | DescribedSubject;
 
 /** An address that was cut back since the look (`cutLookAddress`): the shorter one, which says where the look was made
- *  and names no one page. `was` is an opaque mark that every look at the same longer address carries, and no look at
- *  another, so two are at one subject when their marks agree. It is only ever read: nobody can ask how such a subject
+ *  and names no one page. `was` is an opaque mark that every look at the same longer address cut in one act carries, and
+ *  no look at another, so two are at one subject when their marks agree. A look made at that address after the act, and
+ *  cut by a later one, carries another mark: nothing is kept by which the two could be joined. It is only ever read: nobody can ask how such a subject
  *  stands, or record another look at it. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type CutAddress = { readonly kind: "cut_address"; readonly address: string; readonly was: string };
@@ -505,14 +506,15 @@ export type LookCut = { readonly address: string; readonly kept: string; readonl
  *  more, the shorter one takes its place. Words that only hold it among others stay as their author wrote them, for
  *  `expungeWords`, and so does a reference, whose words are its document's.
  *
- *  The address is found however it is spelled (`found/html-capture`'s `normalizeAddress`), over `http` or `https`, and
- *  within the address of an archive's copy of it. A cut address can be cut further, by its shorter form; every look
+ *  The address is found however it is spelled (`found/html-capture`'s `normalizeAddress`), over `http` or `https`, with
+ *  its scheme or not, and within the address of an archive's copy of it, escaped there or not. What follows `#` tells no
+ *  two addresses apart, save where that alone is cut: then only looks at what followed it are. A cut address can be cut further, by its shorter form; every look
  *  that is kept under that form is then cut.
  *
  *  The longer address is destroyed as an expunging on the confidential ground destroys, so while a hold stands, or it
  *  cannot be told whether one does, it is refused; and it is made through the store's `expunge`, so a tombstone of that
  *  ground names each row by its key, beside the one that took its place. An answer asked of one bundle is a defect and
- *  throws. Internal: it applies no sight, and answers nothing of what it reached; whether somebody's public look at the
+ *  throws, and so is a shorter address that is not the longer one cut back (`kernel/provenance`'s `isCutBack`). Internal: it applies no sight, and answers nothing of what it reached; whether somebody's public look at the
  *  address keeps it whole is the caller's to weigh first. It works only when the caller's transaction is open in the
  *  corpus scope: passing any other is a defect and throws. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

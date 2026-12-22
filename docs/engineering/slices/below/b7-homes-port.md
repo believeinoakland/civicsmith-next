@@ -53,3 +53,29 @@ Both are technical, for the coordinator; the recommendation is followed meanwhil
 
 - **`5d3t3q`** says that a log row is never updated and that expunging removes "never the row". `pv4be6`, which is newer, takes the address out of every place that kept it. *Recommend:* add to `5d3t3q` that an address cut back replaces its row by one that says the rest unchanged.
 - **`pv4be6`: does "every place that kept the address" include a sentence a member wrote in a lead?** *Recommend:* no, as decision 11, and say so in the entry.
+
+## Fixes
+
+22 December 2026, of the findings in `b7-homes-verify.md`. Twelve fixed, none rejected (V5 by narrowing the promise).
+
+- **V1, fixed.** Where the two addresses part only after `#`, what follows it now tells looks apart, so those words are cut and another search on the page stays. Where more is cut, `#` tells nothing apart, as before.
+- **V2, fixed.** A row written again keeps the place it first took (`first_order`, a new column of both tables of looks), and every order and page position reads that.
+- **V3, fixed.** A row that could spell the host otherwise (an escape, a character outside ASCII, a host in numbers) is read too, in batches.
+- **V4, fixed.** A copy is known by a time of 1 to 14 digits, its original with or without a scheme, escaped or not, a copy of a copy, and the Internet Archive's address with no time.
+- **V5, fixed in the contract.** The mark is one for the looks cut in one act. *Against a keyed mark:* its key would lie beside it, and the address could be guessed from the two, which is why the digests go.
+- **V6, fixed.** A message counted on a row that says another address keeps its own (`found_at`, a new column), by which the cut finds the digest and clears both. A message counted before that column cannot be found; no site is installed.
+- **V7, fixed.** The whole restriction is asked of the record when the bytes go, through a new item there: provenance has no other way to know a project its writer did not see.
+- **V8, fixed.** `isCutBack` is the one rule; either cut throws on a `kept` that breaks it, so nothing is lengthened. `intake/capture` can answer `address_not_cut` by it.
+- **V9, fixed.** An address with no scheme is read as a web address; where it stood whole as an origin's name or an issuer, it is cut there too.
+- **V10, fixed.** A file's receipt names the container's receipt it was built from (`container_receipt`, a new column). A row written before that is known by its hops, as it was.
+- **V11, fixed.** By the same number a file cut by itself follows its container further back, and is never lengthened.
+- **V12, fixed.** A case or assertion for each promise listed.
+
+| Contract item | Change | Contracts that use it |
+|---|---|---|
+| record `wholeRestriction` | new, internal: V7 | `kernel/provenance` |
+| provenance `isCutBack` | new: V8, one rule for three packages | `slice/looks`; `intake/capture` when written |
+| provenance `cutReceiptAddress` | comment: throws on any address not cut back; which files follow; names cut (V8 to V11) | `intake/capture` |
+| looks `cutLookAddress`, `CutAddress` | comment: throws likewise; `#`; the mark of one act (V1, V4, V5, V8) | `intake/capture` |
+
+No type of an existing item changed, so no dependent was type-checked again. Tests run once: record 189, provenance 132, looks 107, all passed. The first question above (`5d3t3q`) still stands: a cut row is still replaced, now in its own place.

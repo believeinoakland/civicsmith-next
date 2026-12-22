@@ -6,12 +6,21 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { deleteBundle, registerProjectReader, releaseRestriction } from "@civicsmith/kernel-record";
 import { askHold, type ExpungeGround, parseStoreName, purge } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { expungeDocument, type RemovalNumber, removalHolders, removedElsewhere } from "../../contract.ts";
+import {
+  expungeDocument,
+  homesOf,
+  type RemovalNumber,
+  registerBytes,
+  removalHolders,
+  removedElsewhere,
+} from "../../contract.ts";
 import {
   ANNS,
   actor,
   type Captured,
+  CYS,
   capture,
+  createDocument,
   digest,
   direct,
   id,
@@ -27,7 +36,12 @@ const UNLAWFUL: ExpungeGround = { ground: "unlawful_to_hold" };
 const CONFIDENTIAL: ExpungeGround = { ground: "confidential" };
 
 /** Removes a document and expunges what provenance holds of it, as a member's op would, and answers the removals. */
-async function expunged(w: World, held: Captured, ground: ExpungeGround, ctx: CallContext = w.ctx.ann) {
+async function expunged(
+  w: World,
+  held: Omit<Captured, "receipt">,
+  ground: ExpungeGround,
+  ctx: CallContext = w.ctx.ann,
+) {
   const { document } = held;
   return value(
     await askHold(w.intakeStore, { form: "bundle", bundle: document }, (hold) =>
@@ -92,6 +106,28 @@ export const Cases = casesObject({
       );
       await expunged(w, released, CONFIDENTIAL);
       assert.equal(told(w, w.ctx.bo, beside).length, 1);
+    },
+
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "a confidential removal is told to who sees any project the document was limited to, though who registered it saw one":
+    async (s) => {
+      const w = await world(s);
+      value(registerProjectReader(w.record, () => ({ owners: [actor("ann")] })));
+      const both = value(
+        inTx(w.intakeStore, (tx) => {
+          const made = createDocument(w, tx, [], w.ctx.scheduler, [ANNS, CYS]);
+          const registered = registerBytes(w.provenance, tx, w.ctx.ann, BYTES, made.bundle, []);
+          return registered.ok ? { ok: true as const, value: made } : registered;
+        }),
+      );
+      const open = capture(w, BYTES, direct());
+      const before = homesOf(w.provenance, w.ctx.cy, BYTES);
+      assert.ok(before.home === "held" && before.documents.includes(both.bundle));
+      await expunged(w, { document: both.bundle, version: both.version }, CONFIDENTIAL);
+      assert.deepEqual(
+        [w.ctx.ann, w.ctx.cy, w.ctx.bo].map((ctx) => told(w, ctx, open).length),
+        [1, 1, 0],
+      );
     },
 
   // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground

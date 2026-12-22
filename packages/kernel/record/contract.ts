@@ -90,6 +90,7 @@ import {
   changesAfter as changesAfterImpl,
   dependentsOf as dependentsOfImpl,
   readBundle as readBundleImpl,
+  wholeRestriction as wholeRestrictionImpl,
 } from "./src/reads.ts";
 import {
   registerReleaseJudge as registerReleaseJudgeImpl,
@@ -867,6 +868,16 @@ export const heldAndVisible: (
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 // canon:0c6kn6 — Purge
 export const purgedBundle: (hold: RecordHold, bundle: Id<string>) => boolean = purgedBundleImpl;
+
+/** Takes a package's hold and a bundle's id, and returns every project the bundle's sight is restricted to, one removed
+ *  by a gated deletion included; or `null`, alike for one never restricted, one released since and one not held. It is
+ *  looked for where the hold is and then in each team-wide scope, as `readBundle` looks. Internal: it takes no context
+ *  and applies no sight, for a package that must judge later who could see a bundle that will be gone by then. What it
+ *  names is shown to nobody. */
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const wholeRestriction: (hold: RecordHold, bundle: Id<string>) => readonly Id<string>[] | null =
+  wholeRestrictionImpl;
 
 // ---- focus ----
 

@@ -16,7 +16,8 @@ import type {
 
 /** The chain of the container an unpacked capture was cut from: its hops, whether and how it was fetched, where it
  *  came from when received, how many containers it lies inside itself, with the document of each, its own first, the
- *  document of the page whose fetch it states, if any, and whether the address it came at was cut back. */
+ *  document of the page whose fetch it states, if any, whether the address it came at was cut back, and the number of
+ *  the receipt all this was read from. */
 export type ContainerChain = {
   readonly hops: readonly Hop[];
   readonly fetched: boolean;
@@ -26,6 +27,7 @@ export type ContainerChain = {
   readonly documents: readonly Id<string>[];
   readonly page: Id<string> | null;
   readonly addressCut: boolean;
+  readonly receipt: number;
 };
 
 /** How the page a part was served with was fetched: from its source or from an archive. */

@@ -41,13 +41,24 @@ const LOG_SHAPE: Migration["statements"] = (t) => [
   sql`CREATE INDEX ${t}_by_time ON ${t} (ms)`,
 ];
 
+/** Beside that shape, `first_order`: the place in the order rows were written that a row took when the look was
+ *  recorded, for one written again since with an address cut back; `null` for any other, whose `write_order` it is. Looks
+ *  are ordered by the one or the other, so a cut moves none. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+const KEEPS_PLACE: Migration["statements"] = (t) => [sql`ALTER TABLE ${t} ADD COLUMN first_order INTEGER`];
+
 /** Every look but those made on leads, and the rows that sum runs up. */
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
-export const LOOK = table("look", "append-only", { key: ["id"] }, created(LOG_SHAPE));
+export const LOOK = table("look", "append-only", { key: ["id"] }, created(LOG_SHAPE, KEEPS_PLACE));
 
 /** The looks made on leads, in the log's one shape, apart so that the log can leave without them. */
 // canon:cntv9f — A lead is readable by its author and those it was shared with
-export const LEAD_LOOK = table("lead_look", "append-only", { key: ["id"], exportClass: "never" }, created(LOG_SHAPE));
+export const LEAD_LOOK = table(
+  "lead_look",
+  "append-only",
+  { key: ["id"], exportClass: "never" },
+  created(LOG_SHAPE, KEEPS_PLACE),
+);
 
 /** Beside each look at a subject: how many routine revisits repeated it and when the latest was made, and where it
  *  stands among its level's looks: the instant it was last made (`latest_ms`); the order in which rows and revisits were
@@ -89,15 +100,19 @@ export const LEAD_LOOK_WORDS = table(
 
 /** Each message a package handed a look over under: the digest of who looked and of the look without its words (none once
  *  an address of the look was cut back), the row
- *  it was recorded as or counted on, and the answer given. */
+ *  it was recorded as or counted on, the answer given, and the address a look counted on a row that says another found
+ *  its subject at, by which that digest is found when the address is cut back (`null` for any other). */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 export const MESSAGE = table(
   "message",
   "append-only",
   { key: ["sender", "message"] },
-  created((t) => [
-    sql`CREATE TABLE ${t} (sender TEXT NOT NULL, message TEXT NOT NULL, digest TEXT NOT NULL, look TEXT NOT NULL, answer TEXT NOT NULL, recorded_at TEXT NOT NULL)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (sender TEXT NOT NULL, message TEXT NOT NULL, digest TEXT NOT NULL, look TEXT NOT NULL, answer TEXT NOT NULL, recorded_at TEXT NOT NULL)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN found_at TEXT`],
+  ),
 );
 
 /** Each run that was summed up, with the answer given. */

@@ -5,7 +5,14 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { askHold, tombstones } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { cutReceiptAddress, type Observation, type Receipt, receiptsAt, receiptsOf } from "../../contract.ts";
+import {
+  cutReceiptAddress,
+  isCutBack,
+  type Observation,
+  type Receipt,
+  receiptsAt,
+  receiptsOf,
+} from "../../contract.ts";
 import {
   ANNS,
   capture,
@@ -25,6 +32,7 @@ import {
 
 const PAID = "https://paid.example.org/people/results?name=jane+doe";
 const KEPT = "https://paid.example.org/people/results";
+const ROOT = "https://paid.example.org/";
 const signedIn = direct(PAID, "paid.example.org", { signedInAs: "member" });
 
 const cutting = (w: World, receipts: readonly Receipt[], kept = KEPT, ctx: CallContext = w.ctx.ann) =>
@@ -47,6 +55,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(s);
     const led = "https://paid.example.org/session/jane-doe/1";
+    const page = capture(w, digest("page"), direct("https://paid.example.org/people", "paid.example.org"));
     const observed: Readonly<Record<string, Observation>> = {
       direct: { ...signedIn, fetch: fetchOf(led, { signedInAs: "member" }) } as Observation,
       archive: {
@@ -71,6 +80,29 @@ export const Cases = casesObject({
         locator: { locator: "address", address: PAID },
         source: { source: "stated", giver: "Dana Ortiz" },
       },
+      doorbell: {
+        route: "doorbell",
+        locator: { locator: "address", address: PAID },
+        source: { source: "unnamed_sender", receipt: "KNOCK-77" },
+      },
+      imported: {
+        route: "imported",
+        locator: { locator: "address", address: PAID },
+        fetch: fetchOf(PAID),
+        publisher: "Partner Team",
+        edition: digest("edition"),
+      },
+      with_page: {
+        route: "with_page",
+        page: page.receipt.capture,
+        pageDocument: page.document,
+        pageArrival: { by: w.ctx.ann.caller, at: page.receipt.at },
+        locator: { locator: "address", address: PAID },
+        retrievedFrom: led,
+        servedBy: "paid.example.org",
+        servedAt: "2026-12-21T09:00:00Z" as Instant,
+        archivedAt: null,
+      },
     };
     for (const [route, one] of Object.entries(observed)) {
       const { receipt } = capture(w, digest(route), one);
@@ -93,13 +125,14 @@ export const Cases = casesObject({
       );
     }
     assert.ok(!rowsHeld(w).includes("jane"));
+    assert.deepEqual(reading(w, page.receipt.capture), [page.receipt], "a part's address is never its page's");
     for (const address of [PAID, KEPT]) {
       assert.deepEqual(receiptsAt(w.provenance, w.ctx.ann, address, 0, 10).receipts, [], "a version of no address");
     }
     const kept = tombstones(w.provenanceStore, 0, 100).tombstones;
     assert.deepEqual(
       kept.map((one) => [one.table, one.key, one.ground.ground, one.by]),
-      [1, 2, 3, 4].map((seq) => ["receipts", { seq }, "confidential", "ann"]),
+      [2, 3, 4, 5, 6, 7, 8].map((seq) => ["receipts", { seq }, "confidential", "ann"]),
     );
   },
 
@@ -117,7 +150,13 @@ export const Cases = casesObject({
         ),
       ];
       const { write_order: _, ...early } = row as Record<string, string | number | null>;
-      damaged(w, "receipts", { ...early, seq: 1000, capture: digest("early"), cut_from: null });
+      damaged(w, "receipts", {
+        ...early,
+        seq: 1000,
+        capture: digest("early"),
+        cut_from: null,
+        container_receipt: null,
+      });
       value(await cutting(w, [zip.receipt]));
       const [cut] = reading(w, digest("letter"));
       assert.deepEqual(
@@ -130,6 +169,7 @@ export const Cases = casesObject({
       assert.equal(cut?.addressCut, true);
       for (const { receipt } of [zip, inner, letter]) assert.equal(reading(w, receipt.capture).length, 1);
       assert.ok(!rowsHeld(w).includes("jane"));
+      assert.equal(reading(w, digest("early"))[0]?.addressCut, true);
 
       // One cut from the container afterwards is at no address either.
       const late = capture(w, digest("late"), unpackedFrom(w, digest("zip"), "late.pdf")).receipt;
@@ -147,7 +187,102 @@ export const Cases = casesObject({
         locator: "address",
         address: `${KEPT}#memo.pdf`,
       });
+
+      // One cut by itself follows its container further back, and is never lengthened to what its container keeps.
+      const at = (text: string) => reading(w, digest(text))[0]?.hops[0]?.asserts.locator;
+      value(await cutting(w, [other.receipt], ROOT));
+      assert.deepEqual(at("memo"), { locator: "address", address: `${ROOT}#memo.pdf` });
+      const last = capture(w, digest("last zip"), signedIn);
+      const note = capture(w, digest("note"), unpackedFrom(w, digest("last zip"), "note.pdf"));
+      value(await cutting(w, [note.receipt], ROOT));
+      value(await cutting(w, [last.receipt]));
+      assert.deepEqual(
+        [at("last zip"), at("note")],
+        [
+          { locator: "address", address: KEPT },
+          { locator: "address", address: `${ROOT}#note.pdf` },
+        ],
+      );
     },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "a file cut from one upload keeps its address when another upload of the same archive, alike in all but its instant, is cut":
+    async (s) => {
+      const w = await world(s);
+      const upload: Observation = {
+        route: "upload",
+        locator: { locator: "address", address: PAID },
+        source: { source: "stated", giver: "Dana Ortiz" },
+      };
+      const first = capture(w, digest("zip"), upload);
+      const letter = capture(w, digest("letter"), unpackedFrom(w, digest("zip"), "letter.pdf"));
+      w.clock.advance(1000);
+      const second = value(receive(w, digest("zip"), first.document, upload));
+      value(await cutting(w, [second]));
+      assert.deepEqual(reading(w, digest("letter")), [letter.receipt]);
+      assert.deepEqual(reading(w, digest("zip"))[0], first.receipt);
+      value(await cutting(w, [first.receipt]));
+      assert.ok(!rowsHeld(w).includes("jane"));
+    },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "an address given without its scheme is cut wherever it stands, as an origin's name too": async (s) => {
+    const w = await world(s);
+    const address = "paid.example.org/people/results?name=jane";
+    const held = [
+      capture(w, digest("saved"), {
+        route: "own_browser",
+        locator: { locator: "address", address },
+        source: {
+          source: "own_browser",
+          began: "2026-12-21T09:00:00Z" as Instant,
+          means: "saved_file",
+          signedInAs: "member",
+        },
+      }),
+      capture(w, digest("fetched"), direct(address, "paid.example.org", { signedInAs: "member" })),
+    ];
+    const kept = "paid.example.org/people/results";
+    value(
+      await cutting(
+        w,
+        held.map(({ receipt }) => receipt),
+        kept,
+      ),
+    );
+    assert.ok(!rowsHeld(w).includes("jane"));
+    const [saved] = reading(w, digest("saved"));
+    assert.deepEqual(
+      saved?.hops.map(({ who, asserts }) => [who, asserts.locator]),
+      ["ann", kept].map((who) => [who, { locator: "address", address: kept }]),
+    );
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "an address is another cut back where it ends within the other's path, on the same host": () => {
+    for (const kept of [
+      KEPT,
+      ROOT,
+      "https://paid.example.org",
+      "http://PAID.example.org/people/",
+      "paid.example.org/",
+      PAID,
+    ])
+      assert.equal(isCutBack(PAID, kept), true, kept);
+    for (const kept of [
+      `${PAID}&page=2`,
+      `${KEPT}?name=jane`,
+      `${KEPT}#jane`,
+      `${KEPT}/jane`,
+      "https://paid.example.org/other",
+      "https://paid.example.org.evil.example/people/results",
+      "https://jane@paid.example.org/people/results",
+      "",
+    ])
+      assert.equal(isCutBack(PAID, kept), false, kept);
+    assert.equal(isCutBack("doi:10.1/jane", "doi:10.1/"), true);
+    assert.equal(isCutBack("doi:10.1/", "doi:10.1/jane"), false);
+  },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
@@ -200,24 +335,39 @@ export const Cases = casesObject({
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  "a cut is a member's own, is refused under a hold or where none can be asked about, and names no other host": async (
-    s,
-  ) => {
-    const standing = { now: false as boolean | null };
-    const w = await world(s, async () => standing.now);
-    const { receipt } = capture(w, digest("result"), signedIn);
-    for (const ctx of [w.ctx.assistant, w.ctx.scheduler, w.ctx.operator])
-      refusedWith(await cutting(w, [receipt], KEPT, ctx), "cut_unauthored", ctx.class);
-    for (const [now, code] of [
-      [true, "hold_in_place"],
-      [null, "hold_unknown"],
-    ] as const) {
-      standing.now = now;
-      refusedWith(await cutting(w, [receipt]), code);
-      refusedWith(await cutting(w, []), code, "whether or not a receipt is reached");
-    }
-    standing.now = false;
-    await assert.rejects(cutting(w, [receipt], "https://elsewhere.example.org/"), TypeError);
-    assert.deepEqual(reading(w, digest("result")), [receipt], "nothing was written");
-  },
+  // canon:p832q6 — No transaction spans two scopes
+  "a cut is a member's own, is refused under a hold or where none can be asked about, only shortens, and joins no other scope":
+    async (s) => {
+      const standing = { now: false as boolean | null };
+      const w = await world(s, async () => standing.now);
+      const { receipt } = capture(w, digest("result"), signedIn);
+      for (const ctx of [w.ctx.assistant, w.ctx.scheduler, w.ctx.operator])
+        refusedWith(await cutting(w, [receipt], KEPT, ctx), "cut_unauthored", ctx.class);
+      for (const [now, code] of [
+        [true, "hold_in_place"],
+        [null, "hold_unknown"],
+      ] as const) {
+        standing.now = now;
+        refusedWith(await cutting(w, [receipt]), code);
+        refusedWith(await cutting(w, []), code, "whether or not a receipt is reached");
+      }
+      standing.now = false;
+      for (const kept of ["https://elsewhere.example.org/", `${PAID}&page=2`])
+        await assert.rejects(cutting(w, [receipt], kept), TypeError, kept);
+      const other = capture(w, digest("another"), signedIn);
+      const asked = (store: World["intakeStore"], form: Parameters<typeof askHold>[1]) =>
+        askHold(store, form, (hold) =>
+          inTx(store, (tx) =>
+            cutReceiptAddress(w.provenance, tx, w.ctx.ann, { arrivals: [other.receipt, receipt], kept: KEPT, hold }),
+          ),
+        );
+      await assert.rejects(asked(w.intakeStore, { form: "bundle", bundle: other.document }), "of one document alone");
+      await assert.rejects(asked(w.termsStore, { form: "whole" }), "in another scope");
+      assert.deepEqual(reading(w, digest("result")), [receipt], "nothing was written");
+      assert.deepEqual(reading(w, digest("another")), [other.receipt], "nor of the one it was asked of");
+      value(await cutting(w, [receipt], ROOT));
+      const cut = reading(w, digest("result"));
+      await assert.rejects(cutting(w, [receipt]), TypeError, "nothing is lengthened again");
+      assert.deepEqual(reading(w, digest("result")), cut);
+    },
 });

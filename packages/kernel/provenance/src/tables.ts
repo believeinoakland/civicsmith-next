@@ -95,7 +95,8 @@ export const PARTS = table(
  *  documents of those containers, as a JSON list from the innermost out (or `null` for none; a row written before the
  *  third step, or cut from what such a row holds, lists fewer than its depth), and the document of the page whose fetch
  *  it states, for a page's part and what was cut from one (`null` for none, and in a row written before the fourth
- *  step). So that it can be exported, it says that
+ *  step), and the number of its container's receipt whose chain it repeats (`null` for a capture that lies inside none,
+ *  and in a row written before the fifth step). So that it can be exported, it says that
  *  a giver, the words on a record made or obtained in person, or a directing act is withheld and never which: the first
  *  two are in `GIVERS`, and the act in `DIRECTIONS`. */
 // canon:pspvfz — Provenance
@@ -116,6 +117,13 @@ export const RECEIPTS = table(
     ),
     { step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN cut_from TEXT`] },
     { step: 4, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN page_document TEXT`] },
+    {
+      step: 5,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN container_receipt INTEGER`,
+        sql`CREATE INDEX ${t}_by_container ON ${t} (container_receipt)`,
+      ],
+    },
   ],
 );
 

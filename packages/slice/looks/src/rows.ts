@@ -216,7 +216,7 @@ function atSubject(
 ): readonly Row[] {
   if ("lead" in subject)
     return state.rows(
-      sql`SELECT l.*, l.ms AS latest_ms, l.write_order AS place FROM ${LEAD_LOOK} AS l WHERE l.subject_key = ${subject.lead} AND (l.ms, l.write_order) < (${ms}, ${place}) ORDER BY l.ms DESC, l.write_order DESC LIMIT ${size}`,
+      sql`SELECT l.*, l.ms AS latest_ms, coalesce(l.first_order, l.write_order) AS place FROM ${LEAD_LOOK} AS l WHERE l.subject_key = ${subject.lead} AND (l.ms, coalesce(l.first_order, l.write_order)) < (${ms}, ${place}) ORDER BY l.ms DESC, coalesce(l.first_order, l.write_order) DESC LIMIT ${size}`,
     );
   if ("words" in subject)
     return state.rows(
@@ -259,7 +259,7 @@ export function rowOf(state: LooksState, id: string): Row | null {
 /** One row of the looks on leads, by its id, with what the looker wrote as `wrote`. */
 export function leadLookRow(state: LooksState, id: string): Row | null {
   const [row] = state.rows(
-    sql`SELECT l.*, l.ms AS latest_ms, l.write_order AS written, w.words AS wrote FROM ${LEAD_LOOK} AS l LEFT JOIN ${LEAD_LOOK_WORDS} AS w ON w.look = l.id WHERE l.id = ${id}`,
+    sql`SELECT l.*, l.ms AS latest_ms, coalesce(l.first_order, l.write_order) AS written, w.words AS wrote FROM ${LEAD_LOOK} AS l LEFT JOIN ${LEAD_LOOK_WORDS} AS w ON w.look = l.id WHERE l.id = ${id}`,
   );
   return row ?? null;
 }

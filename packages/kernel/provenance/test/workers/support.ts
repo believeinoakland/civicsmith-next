@@ -151,6 +151,7 @@ export const TERMS = (): PackageDeclaration<"meaning"> => ({
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
   bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: "s-2" as SessionId },
+  cy: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: "s-3" as SessionId },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
   // An assistant whose run is over Ann's project, while Bo's keeps its material from AI.
   run: { caller: actor("ai-2"), class: "assistant", actsFor: actor("run"), session: null },
@@ -161,10 +162,13 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
 const SIGHTS: Readonly<Record<string, Sight>> = {
   ann: { projects: [id("PRJ-2026-0001")], skeleton: [], administers: false },
   bo: { projects: [], skeleton: [], administers: false },
+  cy: { projects: [id("PRJ-2026-0002")], skeleton: [], administers: false },
   run: { projects: [id("PRJ-2026-0001")], skeleton: [], administers: false, keptAway: [id("PRJ-2026-0002")] },
 };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "assistant" | "run" | "scheduler" | "operator", CallContext>>;
+export type Contexts = Readonly<
+  Record<"ann" | "bo" | "cy" | "assistant" | "run" | "scheduler" | "operator", CallContext>
+>;
 
 /** Everything a case starts from. */
 export type World = {
@@ -318,6 +322,9 @@ export const large = (path: string, digest: Sha256Hex, bytes = 1000): GivenFile 
 
 /** The project Ann sees and Bo does not. */
 export const ANNS = id("PRJ-2026-0001");
+
+/** The project Cy sees, and neither Ann nor Bo. */
+export const CYS = id("PRJ-2026-0002");
 
 /** A new document holding the files given, promoted through intake's hold in the transaction given; its sight
  *  restricted to the projects given, if any. */

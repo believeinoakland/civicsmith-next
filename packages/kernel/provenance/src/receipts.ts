@@ -86,6 +86,10 @@ function within(document: DocumentSight, container: DocumentSight): boolean {
 const pageOf = (parent: Parent): Id<string> | null =>
   parent !== null && "container" in parent ? parent.container.page : null;
 
+// The number of the container's receipt a file's own is built from.
+const containerOf = (parent: Parent): number | null =>
+  parent !== null && "container" in parent ? parent.container.receipt : null;
+
 // Whether a part served with either of two fetches made for one member would be recorded alike.
 const madeAlike = (one: Fetch, other: Fetch): boolean =>
   one.signedInAs === other.signedInAs && canonicalJson(one.directedBy) === canonicalJson(other.directedBy);
@@ -115,8 +119,8 @@ function parentOf(
     if (!within(seen, outer)) return refuse("container_restricted");
     const { hops, fetched, source, addressCut } = held.receipt;
     const documents = [document, ...held.cutFrom];
-    const { fetch, depth, page } = held;
-    return accept({ container: { hops, fetched, fetch, source, depth, documents, page, addressCut } });
+    const { fetch, depth, page, seq } = held;
+    return accept({ container: { hops, fetched, fetch, source, depth, documents, page, addressCut, receipt: seq } });
   }
   if (observed.route === "with_page") {
     const document = observed.pageDocument;
@@ -231,6 +235,7 @@ export function recordReceipt(
       depth: built.depth,
       cut_from: built.cutFrom.length === 0 ? null : canonicalJson(built.cutFrom),
       page_document: observed.route === "with_page" ? observed.pageDocument : pageOf(parent.value),
+      container_receipt: containerOf(parent.value),
     }),
     "a receipt's row",
   );

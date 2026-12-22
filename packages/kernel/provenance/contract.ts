@@ -30,6 +30,7 @@ import type {
   PackageStore,
   Transaction,
 } from "@civicsmith/kernel-store";
+import { isCutBack as isCutBackImpl } from "./src/address.ts";
 import { captureUnstated as captureUnstatedImpl } from "./src/checks.ts";
 import { cutReceiptAddress as cutReceiptAddressImpl } from "./src/cut.ts";
 import { determineAuthority as determineAuthorityImpl } from "./src/determine.ts";
@@ -553,10 +554,18 @@ export type ReceiptCut = {
   readonly hold: HoldAnswer;
 };
 
+/** Takes an address and a shorter one, and answers whether the shorter is that address cut back: of the same host, its
+ *  path where the address' own begins, with nothing after its path, however either is spelled and over whichever scheme,
+ *  one given without its scheme included; or the very address itself. Of a text that is no web address it is where that
+ *  text begins, short of any `?` or `#`. Every place that cuts one address back holds to this one rule. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const isCutBack: (address: string, kept: string) => boolean = isCutBackImpl;
+
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, the context of
  *  the member's own call and a cut, and puts the shorter address in the place of the longer in each receipt given, and
- *  in each receipt of a file cut from it that states the same arrival, at any depth: in the locators of its hops, where
- *  a file's inner path still follows it, and as the address actually fetched, whatever that was, since where the longer
+ *  in each receipt of a file cut from it that was built from this arrival's receipt, at any depth, one cut back by itself
+ *  before included, unless what that one was left is shorter still: in the locators of its hops, where a file's inner
+ *  path still follows it, where an address that names no host stands whole as an origin's name, and as the address actually fetched, whatever that was, since where the longer
  *  led may hold the same words. All else a receipt states stays, its number too; or refuses, writing nothing. Every
  *  other receipt keeps its address, another arrival of the same document or of the same bytes included: which arrivals
  *  a mark reaches is the caller's to say. One given that has no receipt, or whose receipt states no address, is passed
@@ -566,8 +575,9 @@ export type ReceiptCut = {
  *
  *  The longer address is destroyed as an expunging on the confidential ground destroys, so while a hold stands, or it
  *  cannot be told whether one does, it is refused; and it is made through the store's `expunge`, so a tombstone of that
- *  ground names each receipt by its number, beside the row that took its place. A shorter address of another host than
- *  the receipt's is a defect and throws, and so is an answer asked of one bundle when a receipt of another is given.
+ *  ground names each receipt by its number, beside the row that took its place. A shorter address that is not the
+ *  receipt's own cut back (`isCutBack`) is a defect and throws, so nothing lengthens one already cut; and so is an answer
+ *  asked of one bundle when a receipt of another is given.
  *  Internal: it applies no sight, and answers nothing of what it reached. It works only when the caller's transaction is
  *  open in provenance's scope: passing any other is a defect and throws. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

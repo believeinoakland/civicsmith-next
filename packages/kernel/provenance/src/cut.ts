@@ -12,7 +12,8 @@ import {
   sql,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { CutUnauthored, Hop, Provenance, ReceiptCut } from "../contract.ts";
+import type { ContentAuthority, CutUnauthored, FetchSeen, Hop, Provenance, ReceiptCut } from "../contract.ts";
+import { isCutBack } from "./address.ts";
 import { hostOf } from "./chain.ts";
 import { Kernel, must, runIn } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -28,19 +29,25 @@ function cameAt(row: Row): string | null {
   return locator?.locator === "address" ? locator.address : null;
 }
 
-/** The receipts of the files cut from an arrival, at any depth: each ends in the arrival's own hops, which its
- *  container's document gave it. A row written before its containers were listed is known by the hops alone. */
+/** The receipts of the files cut from an arrival, at any depth, by the receipt each was built from. A row written before
+ *  that was kept is known by its containers and its hops, which end in the arrival's own; one written before its
+ *  containers were listed, by the hops alone. */
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
 function cutFrom(own: Transaction, arrival: Row): readonly Row[] {
   const hops = hopsOf(arrival);
   const chain = json(hops);
-  return runIn(
+  const early = runIn(
     own,
-    sql`SELECT * FROM ${RECEIPTS} AS r WHERE r.depth > ${arrival.depth ?? 0} AND (EXISTS (SELECT 1 FROM json_each(r.cut_from) AS j WHERE j.value = ${text(arrival, "document")}) OR coalesce(json_array_length(r.cut_from), 0) < r.depth)`,
+    sql`SELECT * FROM ${RECEIPTS} AS r WHERE r.container_receipt IS NULL AND r.depth > ${arrival.depth ?? 0} AND (EXISTS (SELECT 1 FROM json_each(r.cut_from) AS j WHERE j.value = ${text(arrival, "document")}) OR coalesce(json_array_length(r.cut_from), 0) < r.depth)`,
   ).filter((row) => {
     const its = hopsOf(row);
     return its.length > hops.length && json(its.slice(-hops.length)) === chain;
   });
+  const from = JSON.stringify([arrival, ...early].map((row) => Number(row.seq)));
+  return runIn(
+    own,
+    sql`WITH RECURSIVE cut (seq) AS (SELECT value FROM json_each(${from}) UNION SELECT r.seq FROM cut AS c JOIN ${RECEIPTS} AS r ON r.container_receipt = c.seq) SELECT * FROM ${RECEIPTS} WHERE seq IN (SELECT seq FROM cut) AND seq <> ${arrival.seq ?? null} ORDER BY seq`,
+  );
 }
 
 /** The row with the shorter address in place of the one its chain came at, and of the one it was fetched from. Its own
@@ -51,17 +58,31 @@ function shortened(row: Row, address: string, kept: string): Row {
   // A file cut from a container is located within the container's address, after `#`.
   const cut = (at: string): string =>
     at === address || at.startsWith(`${address}#`) ? kept + at.slice(address.length) : at;
+  const fetch = row.fetch === null ? null : (JSON.parse(text(row, "fetch")) as FetchSeen);
+  // An address that names no host stands whole where the origin's name does.
+  const whole = [address, ...(fetch === null ? [] : [fetch.retrievedFrom])].filter((at) => hostOf(at) === at);
+  const named = (who: string): string => (whole.includes(who) ? kept : who);
   const hops = hopsOf(row).map((hop) => {
     const { locator } = hop.asserts;
-    return locator.locator === "address"
-      ? { ...hop, asserts: { ...hop.asserts, locator: { ...locator, address: cut(locator.address) } } }
-      : hop;
+    return {
+      ...hop,
+      who: named(hop.who),
+      asserts:
+        locator.locator === "address"
+          ? { ...hop.asserts, locator: { ...locator, address: cut(locator.address) } }
+          : hop.asserts,
+    };
   });
-  const fetch = row.fetch === null ? null : { ...JSON.parse(text(row, "fetch")), retrievedFrom: kept };
+  const authority = JSON.parse(text(row, "authority")) as ContentAuthority;
   return {
     ...held,
     hops: json(hops),
-    fetch: fetch === null ? null : json(fetch),
+    fetch: fetch === null ? null : json({ ...fetch, retrievedFrom: kept }),
+    authority: json(
+      authority.status === "determined"
+        ? { ...authority, issuer: named(authority.issuer) }
+        : { ...authority, otherOrigins: [...new Set(authority.otherOrigins.map(named))] },
+    ),
     address: address === kept ? (row.address ?? null) : null,
   };
 }
@@ -85,11 +106,13 @@ export function cutReceiptAddress(
     for (const arrival of came) {
       const address = cameAt(arrival);
       if (address === null) continue;
-      if (hostOf(address) !== hostOf(kept))
-        throw new TypeError("provenance: an address is not cut back to another host");
+      if (!isCutBack(address, kept)) throw new TypeError("provenance: the address kept is not the receipt's cut back");
       for (const row of [arrival, ...cutFrom(own, arrival)]) {
-        const cut = shortened(row, address, kept);
-        if (cut.hops === row.hops && cut.fetch === row.fetch) continue;
+        const its = cameAt(row);
+        // A file cut back further by itself already keeps no more than it was left.
+        if (its === null || !isCutBack(its, kept)) continue;
+        const cut = shortened(row, its, kept);
+        if (cut.hops === row.hops && cut.fetch === row.fetch && cut.authority === row.authority) continue;
         must(
           expunge(own, RECEIPTS, { seq: row.seq ?? null }, { ground: "confidential" }, ctx.caller, hold),
           "the expunging of a receipt's longer address",
