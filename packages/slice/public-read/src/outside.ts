@@ -5,10 +5,9 @@ import * as network from "@civicsmith/slice-network";
 export type Outside = Pick<typeof fetch, "readPublicAddress" | "declareService" | "callService"> &
   Pick<typeof network, "openingsAfter">;
 
-// Each is looked up when it is called, so that this package loads beside a version of either that does not have it yet.
 export const OUTSIDE: Outside = Object.freeze({
-  readPublicAddress: (value) => fetch.readPublicAddress(value),
-  declareService: (...given) => fetch.declareService(...given),
-  callService: (...given) => fetch.callService(...given),
-  openingsAfter: (...given) => network.openingsAfter(...given),
-} satisfies Outside);
+  readPublicAddress: fetch.readPublicAddress,
+  declareService: fetch.declareService,
+  callService: fetch.callService,
+  openingsAfter: network.openingsAfter,
+});

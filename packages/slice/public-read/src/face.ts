@@ -18,7 +18,7 @@ import { shownDomain } from "./domain.ts";
 import { add, Kernel, text, textOrNull, whole } from "./kernel.ts";
 import { copiedSlug } from "./keys.ts";
 import { accept, refuse } from "./outcome.ts";
-import { LOGOS, MATTER_STAKES, SETTINGS } from "./tables.ts";
+import { LOGOS, MATTER_STAKES, SETTINGS, SETTINGS_CONTINUED } from "./tables.ts";
 
 // ---- settings ----
 
@@ -27,23 +27,42 @@ export type Setting = "display_name" | "stake" | "account" | "logo" | "domain";
 /** One row of a setting: its place among that setting's rows, and what was set. */
 export type SetRow = { readonly place: number } & SetTo<string>;
 
-const setRow = (row: Row): SetRow => ({
-  place: whole(row, "place"),
-  to: textOrNull(row, "value"),
-  by: text(row, "set_by") as Actor,
-  at: text(row, "set_at") as Instant,
-});
+/** The most UTF-16 units of a value in one row: at most 1.5 MB as UTF-8, within what the store takes in a row. */
+const VALUE_PIECE = 500_000;
+
+/** A value cut into what one row takes each, never inside a character, which storage would lose. */
+function piecesOf(value: string): readonly [string, ...string[]] {
+  const end = /[\ud800-\udbff]/.test(value.charAt(VALUE_PIECE - 1)) ? VALUE_PIECE - 1 : VALUE_PIECE;
+  return value.length <= end ? [value] : [value.slice(0, end), ...piecesOf(value.slice(end))];
+}
+
+function setRow(kernel: Kernel, row: Row): SetRow {
+  const place = whole(row, "place");
+  const held = textOrNull(row, "value");
+  const rest =
+    held === null || held.length < VALUE_PIECE - 1
+      ? []
+      : kernel.rows(
+          sql`SELECT text FROM ${SETTINGS_CONTINUED} WHERE setting = ${text(row, "setting")} AND place = ${place} ORDER BY piece`,
+        );
+  return {
+    place,
+    to: held === null ? null : [held, ...rest.map((one) => text(one, "text"))].join(""),
+    by: text(row, "set_by") as Actor,
+    at: text(row, "set_at") as Instant,
+  };
+}
 
 export function latestOf(kernel: Kernel, setting: Setting): SetRow | null {
   const row = kernel.one(sql`SELECT * FROM ${SETTINGS} WHERE setting = ${setting} ORDER BY place DESC LIMIT 1`);
-  return row === null ? null : setRow(row);
+  return row === null ? null : setRow(kernel, row);
 }
 
 // canon:xx89t3 — Every authored act is attributed
 export const historyOf = (kernel: Kernel, setting: Setting): readonly SetTo<string>[] =>
   kernel
     .rows(sql`SELECT * FROM ${SETTINGS} WHERE setting = ${setting} ORDER BY place`)
-    .map(setRow)
+    .map((row) => setRow(kernel, row))
     .map(({ to, by, at }) => ({ to, by, at }));
 
 /** Sets a setting, `null` for none, with whatever else the commit holds. */
@@ -55,9 +74,11 @@ export function set(
   beside: (tx: Transaction) => void = () => {},
 ): void {
   const place = (latestOf(kernel, setting)?.place ?? 0) + 1;
+  const [first, ...rest] = value === null ? [null] : piecesOf(value);
   kernel.write((tx) => {
     beside(tx);
-    add(tx, SETTINGS, { setting, place, value, set_by: by, set_at: kernel.now() });
+    add(tx, SETTINGS, { setting, place, value: first ?? null, set_by: by, set_at: kernel.now() });
+    for (const [i, piece] of rest.entries()) add(tx, SETTINGS_CONTINUED, { setting, place, piece: i + 1, text: piece });
   });
 }
 

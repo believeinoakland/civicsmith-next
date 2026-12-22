@@ -22,6 +22,15 @@ const HOUR = 60 * 60_000;
 const SLUG = "harbor-watch" as never;
 const [FILE, OLDER] = DOMAIN_FILE_PATHS;
 
+const held = (until: Instant): DomainAnswer => ({
+  ok: false,
+  code: "host_held",
+  host: HOST,
+  why: "allowance_spent",
+  until,
+});
+const SPENT: DomainAnswer = { ok: false, code: "requests_spent" };
+
 const sound = (origin = ORIGIN): DomainAnswer => ({ status: 200, body: domainFile(origin, SLUG) });
 const claim = (w: World, host: string | null = HOST) =>
   act<DomainAsked<DomainClaim | null>>(w, "claim_domain", { host });
@@ -85,13 +94,21 @@ export const Cases = casesObject({
       [older(text("no")(), other), ["mismatched", "not_the_file"], [FILE, OLDER]],
       [() => ({ status: 500 }), ["undetermined", "other_answer"], [FILE]],
       [() => ({ status: 403 }), ["undetermined", "other_answer"], [FILE]],
-      [() => ({ refused: "body_too_large" }), ["undetermined", "other_answer"], [FILE]],
       [
-        () => ({ refused: "source_failed", reason: "unreachable", status: null }),
+        () => ({ ok: false, code: "body_too_large", statedBytes: null, limitBytes: DOMAIN_FILE_MAX }),
+        ["undetermined", "other_answer"],
+        [FILE],
+      ],
+      [
+        () => ({ ok: false, code: "source_failed", reason: "unreachable", status: null }),
         ["undetermined", "no_answer"],
         [FILE],
       ],
-      [() => ({ refused: "source_failed", reason: "empty", status: 404 }), ["absent", "no_file"], [FILE, OLDER]],
+      [
+        () => ({ ok: false, code: "source_failed", reason: "empty", status: 404 }),
+        ["absent", "no_file"],
+        [FILE, OLDER],
+      ],
       [() => ({ status: 200, body: "{", breaks: true }), ["undetermined", "no_answer"], [FILE]],
     ] as [World["now"]["domain"], [string, string | null], string[]][]) {
       w.now.domain = domain;
@@ -175,15 +192,11 @@ export const Cases = casesObject({
     await verified(w);
     const until = instantAt(w.clock.now() + 2 * HOUR, "millisecond");
     for (const [domain, ownHosts, unasked] of [
-      [() => ({ refused: "host_held", until }), true, { why: "host_held", until }],
-      [() => ({ refused: "requests_spent" }), true, { why: "requests_spent" }],
+      [() => held(until), true, { why: "host_held", until }],
+      [() => SPENT, true, { why: "requests_spent" }],
       [() => sound(), false, { why: "own_hosts_unread" }],
       // The first path was answered, and what stands at the second could not be asked.
-      [
-        (path: string) => (path === FILE ? { status: 404 } : { refused: "host_held", until }),
-        true,
-        { why: "host_held", until },
-      ],
+      [(path: string) => (path === FILE ? { status: 404 } : held(until)), true, { why: "host_held", until }],
     ] as [World["now"]["domain"], boolean, object][]) {
       w.now.domain = domain;
       w.now.ownHosts = ownHosts;
@@ -199,11 +212,11 @@ export const Cases = casesObject({
     }
     // A claim that has no verdict yet is asked again as soon as it may be.
     w.now.ownHosts = true;
-    w.now.domain = () => ({ refused: "host_held", until });
+    w.now.domain = () => held(until);
     assert.deepEqual(verdictOf(await claim(w)), null);
     await fire(w.scheduler);
     assert.equal(w.alarm.at, Date.parse(until));
-    w.now.domain = () => ({ refused: "requests_spent" });
+    w.now.domain = () => SPENT;
     await claim(w);
     await fire(w.scheduler);
     const soon = w.alarm.at ?? 0;
@@ -225,7 +238,7 @@ export const Cases = casesObject({
     const lapsed = instantAt(Date.parse(at) + DOMAIN_STANDS_DAYS * DAY, "millisecond");
     assert.deepEqual((await settings(w)).domain?.latest, { at: lapsed, verdict: "undetermined", why: "not_checked" });
     // Nor does a claim that was never checked stay without a word.
-    w.now.domain = () => ({ refused: "requests_spent" });
+    w.now.domain = () => SPENT;
     await claim(w);
     assert.equal((await settings(w)).domain?.latest, null);
     w.clock.advance(DOMAIN_STANDS_DAYS * DAY);
@@ -240,7 +253,7 @@ export const Cases = casesObject({
     const nextIn = async () => ((await fire(w.scheduler)).next === null ? null : (w.alarm.at ?? 0) - w.clock.now());
     const waits = [];
     waits.push(await nextIn());
-    w.now.domain = () => ({ refused: "source_failed", reason: "no_answer", status: null });
+    w.now.domain = () => ({ ok: false, code: "source_failed", reason: "no_answer", status: null });
     w.clock.advance(DAY);
     for (let i = 0; i < 7; i++) {
       const wait = await nextIn();
@@ -385,6 +398,13 @@ export const Cases = casesObject({
     const [again] = await items(w);
     assert.equal(again?.detail.code, "not_checked");
     assert.notEqual(again?.id, item.id);
+    // A check made after the verdict lapsed finds why, and changes neither the occurrence nor when it began.
+    const lapsed = now(w);
+    w.clock.advance(DAY);
+    w.now.domain = () => ({ status: 404 });
+    await recheck(w);
+    const [same] = await items(w);
+    assert.deepEqual([same?.id, same?.detail.code, same?.raised], [again?.id, "no_file", { at: lapsed }]);
     await claim(w, null);
     assert.deepEqual(await items(w), []);
   },

@@ -1,5 +1,5 @@
 // A picture as an administrator gives it, made into the logo the team's copy keeps.
-import { stripMetadata } from "@civicsmith/found-images";
+import { decodeJpeg, decodePng, stripMetadata } from "@civicsmith/found-images";
 import { type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { ArgumentsMalformed, LogoMedia, LogoRefused } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -22,13 +22,26 @@ const mediaOf = (bytes: Uint8Array): LogoMedia | null =>
       ? "image/jpeg"
       : null;
 
+/** Whether a picture opens. Of a kind of coding the decoders do not read, such as a progressive JPEG or an interlaced PNG,
+ *  which any browser may show, only its container is judged, by what strips it. */
+async function opens(media: LogoMedia, bytes: Uint8Array): Promise<boolean> {
+  if (media === "image/png") {
+    const png = await decodePng(bytes);
+    return png.ok || png.feature === "interlaced";
+  }
+  const jpeg = decodeJpeg(bytes);
+  return jpeg.ok || ["unsupported-process", "unsupported-components", "unsupported-sampling"].includes(jpeg.code);
+}
+
 /** The logo a text in base64 is, without what the picture told of who made it or where. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-export function logoFrom(
+export async function logoFrom(
   picture: string,
-): Outcome<
-  { readonly media: LogoMedia; readonly bytes: Uint8Array; readonly sha256: Sha256Hex },
-  ArgumentsMalformed | LogoRefused
+): Promise<
+  Outcome<
+    { readonly media: LogoMedia; readonly bytes: Uint8Array; readonly sha256: Sha256Hex },
+    ArgumentsMalformed | LogoRefused
+  >
 > {
   // A text this long is of a picture past the bound, whatever it holds.
   if (picture.length > Math.ceil(LOGO_MAX_BYTES / 3) * 4) return refuse("logo_too_large");
@@ -38,7 +51,7 @@ export function logoFrom(
   const media = mediaOf(given);
   if (media === null) return refuse("logo_not_a_kind");
   const stripped = stripMetadata(given);
-  return stripped.ok
+  return stripped.ok && (await opens(media, stripped.bytes))
     ? accept({ media, bytes: stripped.bytes, sha256: sha256(stripped.bytes) })
     : refuse("logo_does_not_open");
 }

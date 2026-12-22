@@ -54,7 +54,6 @@ export const writeFeed: typeof Contract.writeFeed = (page, words) => {
     orderEntry: by.entry,
   });
 
-  const published = new Map(page.entries.map(({ entry }) => [entry.entry, entry.publishedAt]));
   const entryTitle = (entry: PublishedEntry): string => {
     const values = { entry: entry.entry, date: entry.date };
     const what = say(`entry.${entry.kind}`, values);
@@ -62,15 +61,14 @@ export const writeFeed: typeof Contract.writeFeed = (page, words) => {
       ? what
       : say("entry.taken_back", { ...values, what, by: entry.takenBack.by, byDate: entry.takenBack.date });
   };
-  const entries = page.entries.flatMap(({ address: link, entry }) => {
-    const { says, takenBack } = entry;
-    const changed = takenBack === null ? undefined : published.get(takenBack.by);
+  const entries = page.entries.flatMap(({ address: link, updated, entry }) => {
+    const { says } = entry;
     return [
       "<entry>",
       element("id", namedBy(entry.sha256)),
       asText("title", entryTitle(entry)),
       element("published", entry.publishedAt),
-      element("updated", changed ?? entry.publishedAt),
+      element("updated", updated),
       ...(link === null ? [] : [`<link rel="alternate" href="${escaped(link)}"/>`]),
       asText(
         "content",

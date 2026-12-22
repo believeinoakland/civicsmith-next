@@ -66,15 +66,41 @@ const chunk = (type: string, data: readonly number[]): number[] => {
   const body = [...new TextEncoder().encode(type), ...data];
   return [...u32(data.length), ...body, ...u32(crc(new Uint8Array(body)))];
 };
-async function png(text: string): Promise<Uint8Array> {
+async function png(
+  text: string,
+  { side = 1, interlaced = false, data }: { side?: number; interlaced?: boolean; data?: string } = {},
+): Promise<Uint8Array> {
   const pixels = new Blob([new Uint8Array([0, 128])]).stream().pipeThrough(new CompressionStream("deflate"));
-  const data = [...new Uint8Array(await new Response(pixels).arrayBuffer())];
+  const coded = [
+    ...(data === undefined ? new Uint8Array(await new Response(pixels).arrayBuffer()) : new TextEncoder().encode(data)),
+  ];
   return new Uint8Array([
     ...[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
-    ...chunk("IHDR", [...u32(1), ...u32(1), 8, 0, 0, 0, 0]),
+    ...chunk("IHDR", [...u32(side), ...u32(side), 8, 0, 0, 0, interlaced ? 1 : 0]),
     ...chunk("tEXt", [...new TextEncoder().encode(`Author\0${text}`)]),
-    ...chunk("IDAT", data),
+    ...chunk("IDAT", coded),
     ...chunk("IEND", []),
+  ]);
+}
+
+/** A baseline JPEG of one grey block, with a comment that says who made it; `coded` is its one scan's data. */
+function jpeg(text: string, { frame = 0xc0, coded = [0x3f] }: { frame?: number; coded?: number[] } = {}): Uint8Array {
+  const segment = (marker: number, body: readonly number[]) => {
+    const length = body.length + 2;
+    return [0xff, marker, length >> 8, length & 255, ...body];
+  };
+  // Each table has one code, of one bit, for nothing more: no difference, and the end of the block.
+  const table = (its: number) => segment(0xc4, [its, 1, ...Array.from({ length: 15 }, () => 0), 0]);
+  return new Uint8Array([
+    ...[0xff, 0xd8],
+    ...segment(0xfe, [...new TextEncoder().encode(text)]),
+    ...segment(0xdb, [0, ...Array.from({ length: 64 }, () => 1)]),
+    ...segment(frame, [8, 0, 8, 0, 8, 1, 1, 0x11, 0]),
+    ...table(0x00),
+    ...table(0x10),
+    ...segment(0xda, [1, 1, 0, 0, 63, 0]),
+    ...coded,
+    ...[0xff, 0xd9],
   ]);
 }
 const base64 = (bytes: Uint8Array): string => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
@@ -169,6 +195,17 @@ export const Cases = casesObject({
         for (const two of ["one\ntwo", "one\r\n\r\ntwo"]) assert.equal(await tried(two), lines ? "ok" : "text_refused");
         assert.equal(await tried("half \ud83c"), "arguments_malformed");
       }
+      // All of them at once, each at its bound, in characters that take the most room.
+      const full = "\u{1f30a}".repeat(accountText);
+      const most = {
+        kinds: Array.from({ length: accountItems }, (_, i) => ({ inItsWords: full.slice(0, 2 * (accountText - i)) })),
+        focus: Array.from({ length: accountItems }, () => full),
+        why: "\u{1f30a}".repeat(accountWhy),
+      };
+      assert.equal(await code(w, "show_account", account(most)), "ok");
+      assert.deepEqual((await page(w, { at: "team" })).account, most);
+      await act(w, "set_display_name", { name: "Another name" });
+      assert.deepEqual((await page(w, { at: "team" })).account, most);
       const many = Array.from({ length: accountItems + 1 }, () => "professional");
       assert.equal(await code(w, "show_account", account({ kinds: many })), "text_refused");
       assert.equal(await code(w, "show_account", account({ kinds: many.slice(1) })), "ok");
@@ -257,6 +294,11 @@ export const Cases = casesObject({
       ["", "arguments_malformed"],
       [base64(new TextEncoder().encode("GIF89a of nothing")), "logo_not_a_kind"],
       [base64(picture.slice(0, 40)), "logo_does_not_open"],
+      // Each has a sound container, and no picture in it.
+      [base64(await png("", { data: "<script>alert(1)</script>" })), "logo_does_not_open"],
+      [base64(await png("", { side: 0 })), "logo_does_not_open"],
+      [base64(await png("", { side: 0, interlaced: true })), "logo_does_not_open"],
+      [base64(jpeg("", { coded: [] })), "logo_does_not_open"],
       [base64(new Uint8Array(LOGO_MAX_BYTES + 1)), "logo_too_large"],
       ["A".repeat(4 * LOGO_MAX_BYTES), "logo_too_large"],
     ] as const)
@@ -264,6 +306,13 @@ export const Cases = casesObject({
     assert.equal((await file(w, { at: "logo" })).sha256, logo?.sha256);
     assert.equal((await act<TeamIdentity>(w, "set_logo", { picture: null })).logo, null);
     refused(await open(w, { at: "logo" }), "logo_unset");
+    const photo = await act<TeamIdentity>(w, "set_logo", { picture: base64(jpeg("Ana Ruiz made this")) });
+    const kept = await file(w, { at: "logo" });
+    assert.deepEqual([photo.logo?.media, kept.media, kept.name], ["image/jpeg", "image/jpeg", "logo.jpg"]);
+    assert.equal((await textOf(kept)).includes("Ana"), false);
+    // A browser shows these, though no decoder here does.
+    for (const other of [await png("", { interlaced: true }), jpeg("", { frame: 0xc2 })])
+      assert.equal(await code(w, "set_logo", { picture: base64(other) }), "ok");
   },
 
   // canon:xx89t3 — Every authored act is attributed

@@ -91,6 +91,9 @@ export const checksOf = (kernel: Kernel, claim: number, most: number): readonly 
 
 const later = (at: Instant, milliseconds: number): Instant => instantAt(Date.parse(at) + milliseconds, "millisecond");
 
+/** When a check, or a claim never checked, is worth nothing more unless another check is made. */
+export const lapseOf = (at: Instant): Instant => later(at, DOMAIN_STANDS_DAYS * DAY);
+
 /** What the latest check is worth now, held against an address and a slug: the check; that none was made for too long,
  *  from when that was so; or `null` where none was made of these yet. */
 // canon:j9bded — A web domain is shown publicly only while its latest verdict is verified
@@ -102,7 +105,7 @@ export function standingCheck(
   slug: string | null,
 ): DomainCheck | null {
   const [latest] = checksOf(kernel, claim.place, 1);
-  const lapses = later(latest?.check.at ?? claim.at, DOMAIN_STANDS_DAYS * DAY);
+  const lapses = lapseOf(latest?.check.at ?? claim.at);
   if (compareInstants(kernel.now(), lapses) >= 0) return { at: lapses, verdict: "undetermined", why: "not_checked" };
   return latest !== undefined && latest.address === address && latest.slug === slug ? latest.check : null;
 }

@@ -12,9 +12,19 @@ import {
 } from "@civicsmith/found-signatures";
 import { canonicalJson, type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { checkCaseDocument, readCaseDocument } from "@civicsmith/slice-case-document";
-import { caseFileOf } from "@civicsmith/slice-publication";
+import { caseFileOf, publishEdition, readyEdition } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { publicDataPath, publicPath, readPublicPath, showMatterStake, startPublicRead } from "../../contract.ts";
+import {
+  type CasesPage,
+  PUBLIC_PAGE_BYTES,
+  PUBLIC_PAGE_MOST,
+  publicAddressOf,
+  publicDataPath,
+  publicPath,
+  readPublicPath,
+  showMatterStake,
+  startPublicRead,
+} from "../../contract.ts";
 import {
   act,
   ask,
@@ -37,6 +47,7 @@ import {
   MINUTES_ID,
   MINUTES_TEXT,
   newCase,
+  now,
   ORIGIN,
   OTHER_PROJECT,
   open,
@@ -51,6 +62,7 @@ import {
   revised,
   settle,
   TWO_FINDINGS,
+  takeBack,
   textOf,
   value,
   type World,
@@ -78,6 +90,95 @@ async function published(w: World) {
 }
 
 export const Cases = casesObject({
+  // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
+  "the page of an edition says when it was signed and, apart from it, when it was published": async (state, env) => {
+    const w = await world(state, env);
+    const of = newCase(w);
+    const signedAt = now(w);
+    const cleared = value(await clearing(w, caseOf(of)));
+    w.clock.advance(60_000);
+    const publishedAt = now(w);
+    await carry(w, cleared);
+    value(publishEdition(w.publication, value(await readyEdition(w.publication, w.ctx, cleared))));
+    const { edition } = await page(w, { at: "case", case: of, edition: 1 });
+    assert.deepEqual([edition.signedAt, edition.publishedAt], [signedAt, publishedAt]);
+  },
+
+  // canon:15k68j — Work products are reachable at a stable address; critical ones should be hosted on two independent platforms
+  "a page says its own address, and none where the copy's is not known or no address asks for the page": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { of } = await published(w);
+    const other = newCase(w);
+    await publish(w, caseOf(other));
+    const target = { at: "docket", case: of, after: null } as const;
+    assert.equal(publicAddressOf(w.publicRead, target), `${ORIGIN}${publicPath(target)}`);
+    assert.equal(publicAddressOf(w.publicRead, { at: "team" }), `${ORIGIN}/`);
+    const list = async (project: string | null, after: string | null) =>
+      value((await ask(w, "list_cases", { project, after, limit: 1 })) as never) as CasesPage;
+    const all = await list(null, null);
+    assert.ok(all.next !== null);
+    assert.equal(all.address, `${ORIGIN}/public/cases`);
+    // The address a page gives is answered by that page.
+    const { address } = await list(null, all.next);
+    const { target: again } = value(readPublicPath((address ?? "").slice(ORIGIN.length)));
+    assert.deepEqual(again, { at: "cases", after: all.next });
+    const one = await list(PROJECT, null);
+    assert.ok(one.next !== null);
+    assert.deepEqual([one.address, (await list(PROJECT, one.next)).address], [null, null]);
+    w.now.origin = null;
+    assert.equal(publicAddressOf(w.publicRead, target), null);
+    const feed = await page(w, { at: "feed", case: of });
+    assert.deepEqual([feed.address, feed.entries.map((entry) => entry.address)], [null, [null, null]]);
+  },
+
+  // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
+  "a feed gives the newest hundred entries, and says one taken back changed when that was placed": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const of = newCase(w);
+    await publish(w, caseOf(of));
+    for (let i = 1; i <= PUBLIC_PAGE_MOST; i++) await place(w, of, response(`Reply ${i}`));
+    const placed = now(w);
+    w.clock.advance(60_000);
+    await place(w, of, takeBack(2));
+    const { entries, updated } = await page(w, { at: "feed", case: of });
+    assert.deepEqual(
+      entries.map(({ entry }) => entry.entry),
+      Array.from({ length: PUBLIC_PAGE_MOST }, (_, i) => PUBLIC_PAGE_MOST + 1 - i),
+    );
+    assert.equal(updated, now(w));
+    assert.deepEqual(
+      entries.slice(-2).map((entry) => entry.updated),
+      [placed, now(w)],
+    );
+  },
+
+  "a finding's page is cut before it is too long for another copy to take, and the next begins there": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const cases = [];
+    for (let i = 0; i < 5; i++) {
+      const of = newCase(w);
+      await publish(w, caseOf(of));
+      cases.push(of);
+    }
+    // Every case of the project gives the stake in its matter, so a long one makes each item of the page long.
+    const says = "a".repeat(Math.floor(PUBLIC_PAGE_BYTES / 4.5));
+    value(showMatterStake(w.publicRead, PROJECT, { says, since: now(w) }));
+    const first = await page(w, { at: "finding", question: LEASE_Q, after: null });
+    const rest = await page(w, { at: "finding", question: LEASE_Q, after: first.next });
+    const casesOf = (one: typeof first) => one.published.map((its) => its.in.case);
+    assert.deepEqual([casesOf(first), casesOf(rest), rest.next], [cases.slice(0, 4), cases.slice(4), null]);
+    assert.ok(new TextEncoder().encode(JSON.stringify(first)).length <= PUBLIC_PAGE_BYTES);
+  },
+
   // canon:t5sg25 — A citation names an edition, and is never silently redirected
   // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
   // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice

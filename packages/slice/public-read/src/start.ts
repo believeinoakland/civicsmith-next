@@ -100,7 +100,7 @@ export function startWith(start: PublicReadStart, outside: Outside): Started {
     if (!admin.ok) return admin;
     if (picture === null) set(kernel, "logo", null, ctx.caller);
     else {
-      const logo = logoFrom(picture);
+      const logo = await logoFrom(picture);
       if (!logo.ok) return logo;
       const { media, bytes, sha256 } = logo.value;
       set(kernel, "logo", sha256, ctx.caller, (tx) => holdLogo(tx, sha256, media, bytes));

@@ -17,9 +17,8 @@ import { readOpening, type SealWeek } from "@civicsmith/slice-seal-format";
 import type { SealShown } from "../contract.ts";
 import { add, type Kernel, keep, kept, text, whole } from "./kernel.ts";
 import { must } from "./outcome.ts";
-import { wholeWithheldBy } from "./shown.ts";
+import { placedFirst, wholeWithheldBy } from "./shown.ts";
 import { OPENINGS } from "./tables.ts";
-import { utf8Length } from "./text.ts";
 
 const PHASE = 61;
 const AFTER = "openings_after";
@@ -52,7 +51,6 @@ export function publicSeals(kernel: Kernel): ConsumerSpec {
             edition,
             week,
             opened_at: at,
-            bytes: utf8Length(opening),
             records: JSON.stringify([...new Set(work.map(({ record }) => record))]),
             text: opening,
           });
@@ -70,14 +68,12 @@ export function publicSeals(kernel: Kernel): ConsumerSpec {
 /** An opening as it is held. */
 type Opened = {
   readonly at: EditionRef;
-  readonly bytes: number;
   readonly shown: SealShown;
   readonly records: readonly Id<string>[];
 };
 
 const openedOf = (row: Row): Opened => ({
   at: { case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") },
-  bytes: whole(row, "bytes"),
   records: JSON.parse(text(row, "records")) as readonly Id<string>[],
   shown: {
     week: text(row, "week") as SealWeek,
@@ -120,11 +116,8 @@ function namingWithheldBy(kernel: Kernel, at: EditionRef, record: Id<string>): O
 export function openingWithheldBy(kernel: Kernel, { at, records }: Opened, edition: PublishedEdition): OrderRef | null {
   const by = wholeWithheldBy(edition);
   if (by !== null || edition.document.shown === "whole") return by;
-  for (const record of records) {
-    const order = namingWithheldBy(kernel, at, record);
-    if (order !== null) return order;
-  }
-  return null;
+  const orders = records.map((record) => namingWithheldBy(kernel, at, record)).filter((order) => order !== null);
+  return placedFirst(edition, orders);
 }
 
 /** The same, for an opening asked for by its own digest. */

@@ -1,9 +1,9 @@
 // The one item this package puts before members: that the team's domain, once shown to the public, no longer is.
-import type { Instant } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
 import { declareItemKind, type Item, type ItemKind, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import { sql } from "@civicsmith/kernel-store";
 import type { DomainCheck, DomainItemCode } from "../contract.ts";
-import { checksOf, claimOf, standingCheck } from "./domain.ts";
+import { checksOf, claimOf, lapseOf, standingCheck } from "./domain.ts";
 import { type Kernel, text, whole } from "./kernel.ts";
 import { checkDomain, claimDomain } from "./ops.ts";
 import { accept, must } from "./outcome.ts";
@@ -53,7 +53,7 @@ function lost(kernel: Kernel): Lost | null {
   const claim = claimOf(kernel);
   if (claim === null) return null;
   const verified = kernel.one(
-    sql`SELECT begun FROM ${CHECKS} WHERE claim = ${claim.place} AND verdict = 'verified' ORDER BY begun DESC LIMIT 1`,
+    sql`SELECT begun, at FROM ${CHECKS} WHERE claim = ${claim.place} AND verdict = 'verified' ORDER BY begun DESC LIMIT 1`,
   );
   if (verified === null) return null;
   const now = standingCheck(kernel, claim, kernel.start.origin(), kernel.team());
@@ -62,6 +62,8 @@ function lost(kernel: Kernel): Lost | null {
   const first = kernel.one(
     sql`SELECT at FROM ${CHECKS} WHERE claim = ${claim.place} AND begun > ${begun} ORDER BY begun LIMIT 1`,
   );
+  const lapse = lapseOf(text(verified, "at") as Instant);
+  const next = first === null ? null : (text(first, "at") as Instant);
   // A verdict that is of another address or slug than the copy has now, with none made since: the file it found is of
   // that other one.
   const why = now === null ? movedWhy(kernel, claim.place) : reasonOf(now);
@@ -70,7 +72,8 @@ function lost(kernel: Kernel): Lost | null {
     key: `${claim.place}-${begun}`,
     host: claim.host,
     why,
-    since: first !== null ? (text(first, "at") as Instant) : now === null ? null : now.at,
+    // The verdict had lapsed already where the check after it came too late.
+    since: next === null ? (now === null ? null : lapse) : compareInstants(lapse, next) < 0 ? lapse : next,
   };
 }
 

@@ -3,23 +3,27 @@ import assert from "node:assert/strict";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { caseFileOf, type EntryBody, type OrderedPart } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import type { CasePage, FindingOpening, PublicTarget, Withheld } from "../../contract.ts";
+import type { CasePage, FindingOpening, PublicTarget, SignedStatement, Withheld } from "../../contract.ts";
 import {
   CLAIM,
   caseOf,
   DREDGING_Q,
   file,
+  held,
   id,
   LEASE_Q,
   MINUTES,
   newCase,
+  now,
   open,
   opened,
   order,
   page,
   place,
   publish,
+  REPLY,
   refused,
+  response,
   revised,
   settle,
   TWO_FINDINGS,
@@ -109,6 +113,131 @@ export const Cases = casesObject({
     assert.ok("over" in signatures[1] && signatures[1].signature !== null);
     assert.equal(edition.document.shown, "in_part");
     assert.equal(JSON.stringify(signatures).includes(DREDGING_Q), false);
+  },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "no signature is given that an order withholds, by itself or with the text it is over": async (state, env) => {
+    const w = await world(state, env);
+    const of = await published(w);
+    const file = (path: string): OrderedPart => ({ part: "file", edition: 1, path });
+    /** What the signatures given and withheld are over, in the page's order: the case, two findings, two documents. */
+    const given = async (): Promise<readonly unknown[]> => {
+      const { signatures } = await page(w, { at: "case", case: of, edition: 1 });
+      assert.ok(Array.isArray(signatures));
+      return signatures.map((one: SignedStatement) => one.signature !== null);
+    };
+    assert.deepEqual(await given(), [true, true, true, true, true]);
+    for (const [part, expected] of [
+      [{ part: "material", material: MINUTES }, [false, false, true, false, true]],
+      [field("chain[1].claim"), [false, true, false, true, true]],
+      [file("findings/dredging/finding.json.sig"), [true, true, false, true, true]],
+      [file(`materials/${MINUTES}/material.sig`), [true, true, true, false, true]],
+      [file("case.md.sig"), [false, true, true, true, true]],
+    ] as const) {
+      const entry = await place(w, of, ordered(part));
+      assert.deepEqual(await given(), expected, JSON.stringify(part));
+      await place(w, of, unseal(entry));
+    }
+  },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "a finding's key or a document's digest withheld is in no file's name and no path a fingerprint gives": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const of = await published(w);
+    const { manifest } = value(caseFileOf(w.publication, { case: of, edition: 1 }));
+    const signature = `materials/${MINUTES}/material.sig`;
+    /** What the door and the fingerprint's page say of the file at a path. */
+    const told = async (path: string) => {
+      const its = manifest.files.find((one) => one.path === path)?.sha256;
+      assert.ok(its !== undefined);
+      const { name } = await file(w, { at: "file", sha256: its });
+      const found = await page(w, { at: "fingerprint", sha256: its });
+      assert.ok(found.found === "published");
+      return { its, name, places: found.places };
+    };
+    const at = { case: of, edition: 1 };
+    const texts = ["findings/dredging/finding.json", "findings/dredging/finding.json.sig"] as const;
+    for (const path of texts) {
+      const { name, places } = await told(path);
+      assert.deepEqual([name, places], [`${of}-1-${path.replace(/^.*finding/, "dredging")}`, [{ at, path }]]);
+    }
+    for (const [part, paths] of [
+      [field("findings[1].key"), texts],
+      [field("chain[1].key"), texts],
+      [{ part: "file", edition: 1, path: "case.md" }, [texts[1], signature]],
+      [field("materials[0].sha256"), [signature]],
+    ] as const) {
+      const entry = await place(w, of, ordered(part));
+      for (const path of paths) {
+        const { its, name, places } = await told(path);
+        assert.equal(name, `${its}${path.slice(path.lastIndexOf("."))}`);
+        assert.deepEqual(places, [{ at, path: { withheld: { case: of, entry } } }], JSON.stringify(part));
+      }
+      await place(w, of, unseal(entry));
+    }
+    // The other finding's keeps its own.
+    await place(w, of, ordered(field("chain[1].key")));
+    assert.equal((await told("findings/lease/finding.json")).name, `${of}-1-lease.json`);
+  },
+
+  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+  "of several orders the one placed first is named": async (state, env) => {
+    const w = await world(state, env);
+    const of = await published(w);
+    const target = { at: "case", case: of, edition: 1 } as const;
+    const first = { withheld: { case: of, entry: await place(w, of, ordered(field("findings[1]"))) } };
+    await place(w, of, ordered(field("findings[0]")));
+    const both = await page(w, target);
+    assert.deepEqual([both.findings, both.signatures], [first, first]);
+    const title = { withheld: { case: of, entry: await place(w, of, ordered(field("title"))) } };
+    await place(w, of, ordered({ part: "edition" }));
+    assert.deepEqual((await page(w, { at: "docket", case: of, after: null })).title, title);
+  },
+
+  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+  "of several orders that withhold an opened seal the one placed first is named": async (state, env) => {
+    const w = await world(state, env);
+    const of = await published(w);
+    w.now.openings.push(opened(w, of, [LEASE_Q, DREDGING_Q], 3));
+    await settle(w);
+    const by = { case: of, entry: await place(w, of, ordered(field("chain[1]"))) };
+    await place(w, of, ordered(field("chain[0]")));
+    const { openings } = await page(w, { at: "seals", case: of, edition: 1, after: null });
+    assert.deepEqual(Array.isArray(openings) && openings[2], { withheld: by });
+  },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "a feed says that what an order withholds changed when the order was placed, on whichever docket": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const of = await published(w);
+    const other = newCase(w);
+    await publish(w, caseOf(other));
+    const placed = now(w);
+    const reply = await place(w, of, response());
+    await place(w, other, response());
+    w.clock.advance(60_000);
+    // The same letter was brought to both dockets, and the order is on the other's.
+    const by = {
+      case: other,
+      entry: await place(w, other, order("seal", [{ part: "material", material: held(REPLY) }])),
+    };
+    const feed = await page(w, { at: "feed", case: of });
+    assert.deepEqual(
+      feed.entries.map(({ entry, updated }) => [entry.entry, entry.publishedAt, updated, entry.says]),
+      [[reply, placed, now(w), { withheld: by }]],
+    );
+    assert.equal(feed.updated, now(w));
+    w.clock.advance(60_000);
+    await place(w, other, order("seal", [{ part: "field", edition: 1, at: "title" }]));
+    const titled = await page(w, { at: "feed", case: of });
+    assert.ok(typeof titled.title !== "string");
+    assert.equal(titled.updated, now(w));
   },
 
   // canon:m3nb22 — A count is a disclosure

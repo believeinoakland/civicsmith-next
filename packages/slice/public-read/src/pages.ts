@@ -3,7 +3,9 @@
 import { caseRatifyStatement, NS_DOCKET, NS_RATIFY, sha256Hex } from "@civicsmith/found-signatures";
 import {
   canonicalJson,
+  compareInstants,
   type Id,
+  type Instant,
   type JsonValue,
   type Outcome,
   type Sha256Hex,
@@ -22,6 +24,7 @@ import {
   editionsOf,
   editionsOfFinding,
   nextDocketEntry,
+  type OrderRef,
   type PositionUnknown,
   type PublishedEdition,
   type PublishedEntry,
@@ -62,7 +65,7 @@ import { teamKeys } from "./keys.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { addressOf } from "./paths.ts";
 import { openingOf, openingOrder, openingsOf, openingWithheldBy } from "./seals.ts";
-import { editionShown, partStatement, Shown, wholeWithheldBy, withheld } from "./shown.ts";
+import { editionShown, partStatement, pathJudge, Shown, wholeWithheldBy, withheld } from "./shown.ts";
 import { fromUtf8, utf8Length } from "./text.ts";
 
 export const PUBLIC_FORMAT: PublicFormat = "civicsmith-public/1";
@@ -133,7 +136,9 @@ export function casesPage(
   const { publication } = kernel.start;
   const position = positionIn({ of: "publishedCases", project }, after);
   if (!position.ok) return position;
-  const page = { ...headOf(kernel, { at: "cases", after }), at: "cases" as const, after };
+  const head = headOf(kernel, { at: "cases", after });
+  // No public address asks for one project's cases.
+  const page = { ...head, address: project === null ? head.address : null, at: "cases" as const, after };
   const { items, next } = fill(page, limit, (most) => {
     const cases = publishedCases(publication, project, position.value, most);
     return { ...cases, items: cases.items.map((one) => ({ ...one, matterStake: matterStakeOf(kernel, one.project) })) };
@@ -166,6 +171,17 @@ const statement = (bytes: Uint8Array): string => {
   return text;
 };
 
+/** A signature of an edition, or `null` where an order withholds the file it is or the text it is over. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+function signatureShown(kernel: Kernel, { standing }: PublishedEdition, over: Sha256Hex, signature: string) {
+  const isWithheld = (digest: Sha256Hex): boolean => {
+    const places = whereIs(kernel.start.publication, digest);
+    return !places.ok && places.code === "file_withheld";
+  };
+  // An order that reaches a file reaches every edition that carries it, so most editions need no such look.
+  return standing.withheld.length > 0 && [over, sha256(signature)].some(isWithheld) ? null : signature;
+}
+
 /** Every signature of an edition with the statement it is over, the case's own first. */
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
@@ -179,13 +195,17 @@ function signaturesShown(kernel: Kernel, shown: Shown): readonly (SignedStatemen
       over: "case",
       statement: statement(caseRatifyStatement(of, edition, signed)),
       namespace: NS_RATIFY,
-      signature: document.shown === "whole" ? document.signature : null,
+      signature: document.shown === "whole" ? signatureShown(kernel, shown.edition, digest, document.signature) : null,
     },
     ...parts.map((part): SignedStatement | Withheld => {
       const by = shown.signatureBy(part);
-      return by === null
-        ? { over: part.of, statement: statement(partStatement(part)), namespace: NS_RATIFY, signature: part.signature }
-        : withheld(by);
+      if (by !== null) return withheld(by);
+      return {
+        over: part.of,
+        statement: statement(partStatement(part)),
+        namespace: NS_RATIFY,
+        signature: signatureShown(kernel, shown.edition, part.sha256, part.signature),
+      };
     }),
   ];
 }
@@ -361,6 +381,16 @@ export function entryPage(
   });
 }
 
+const latest = (first: Instant, ...rest: readonly Instant[]): Instant =>
+  rest.reduce((last, one) => (compareInstants(one, last) > 0 ? one : last), first);
+
+/** When the order that withholds something was placed, or nothing where none does. */
+const orderedAt = (kernel: Kernel, given: object | string): readonly Instant[] => {
+  if (typeof given === "string" || !("withheld" in given)) return [];
+  const { case: of, entry } = given.withheld as OrderRef;
+  return [entryAt(kernel, of, entry).publishedAt];
+};
+
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
 export function feedPage(kernel: Kernel, of: Id<"CASE">): Outcome<FeedPage, CaseUnknown> {
   const editions = editionsOf(kernel.start.publication, of);
@@ -368,18 +398,28 @@ export function feedPage(kernel: Kernel, of: Id<"CASE">): Outcome<FeedPage, Case
   const newest = editions.at(-1);
   if (first === undefined || newest === undefined) return refuse("case_unknown");
   const last = docketLength(kernel, of);
-  const entries = Array.from({ length: Math.min(last, PUBLIC_PAGE_MOST) }, (_, i) => entryAt(kernel, of, last - i));
+  const entries = Array.from({ length: Math.min(last, PUBLIC_PAGE_MOST) }, (_, i) => {
+    const entry = entryAt(kernel, of, last - i);
+    const { takenBack } = entry;
+    return {
+      address: addressOf(kernel, { at: "entry", case: of, entry: entry.entry }),
+      updated: latest(
+        entry.publishedAt,
+        ...(takenBack === null ? [] : [entryAt(kernel, of, takenBack.by).publishedAt]),
+        ...orderedAt(kernel, entry.says),
+      ),
+      entry,
+    };
+  });
+  const named = caseNamed(kernel, of, newest.edition);
   return accept({
     ...headOf(kernel, { at: "feed", case: of }),
     at: "feed",
     case: of,
     firstEdition: documentOf(kernel, of, first.edition),
-    ...caseNamed(kernel, of, newest.edition),
-    updated: entries[0]?.publishedAt ?? first.publishedAt,
-    entries: entries.map((entry) => ({
-      address: addressOf(kernel, { at: "entry", case: of, entry: entry.entry }),
-      entry,
-    })),
+    ...named,
+    updated: latest(first.publishedAt, ...entries.map(({ updated }) => updated), ...orderedAt(kernel, named.title)),
+    entries,
   });
 }
 
@@ -451,7 +491,14 @@ export function fingerprintPage(kernel: Kernel, digest: Sha256Hex): FingerprintP
     sha256: digest,
   };
   const places = whereIs(kernel.start.publication, digest);
-  if (places.ok) return { ...head, found: "published", places: places.value };
+  if (places.ok) {
+    const pathBy = pathJudge(kernel.start.publication);
+    const shown = places.value.map((place) => {
+      const by = pathBy(place);
+      return by !== null && "path" in place ? { at: place.at, path: withheld(by) } : place;
+    });
+    return { ...head, found: "published", places: shown };
+  }
   if (places.code === "file_withheld" && places.order !== undefined)
     return { ...head, found: "withheld", by: places.order };
   const opened = openingOf(kernel, digest);

@@ -41,6 +41,7 @@ const WORDS = Object.fromEntries(KEYS.map((key) => [key, `${key}: ${FILLED}`])) 
 
 const entry = (n: number, over: Partial<PublishedEntry> = {}): FeedPage["entries"][number] => ({
   address: `${ORIGIN}/public/cases/${of}/docket/${n}`,
+  updated: at(`11:00:0${n}`),
   entry: {
     entry: n,
     date: "2026-12-21",
@@ -121,9 +122,9 @@ test("each word is the edge's, filled from the page, and what an order withholds
   const text = written(feed({ title: { withheld: { case: other, entry: 9 } }, entries: [withheld] }));
   assert.match(named(text, "title")[0] ?? "", new RegExp(`^feed.title_withheld: .*${other} 9$`));
   assert.match(named(text, "content")[0] ?? "", new RegExp(`^entry.withheld: .*${other} 9$`));
-  // An entry taken back is changed when that was placed.
-  const updated = named(written(feed({ entries: [entry(2, { kind: "take_back" }), taken] })), "updated");
-  assert.deepEqual(updated, [at("10:00:02"), at("10:00:02"), at("10:00:02")]);
+  // When each last changed is the page's to say, beside when it was placed.
+  assert.deepEqual(named(written(feed()), "updated"), [at("10:00:02"), at("11:00:02"), at("11:00:01")]);
+  assert.deepEqual(named(written(feed()), "published"), [at("10:00:02"), at("10:00:01")]);
 });
 
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake

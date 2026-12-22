@@ -35,12 +35,12 @@ For the packages above: `teamIdentityOf`, `displayNameOf`, `claimedHost`, `publi
 
 ## Dependencies
 
-`slice/publication`, `slice/network` (`openingsAfter` alone), `slice/seal-format`, `slice/case-document`, `slice/basis`, `tool/case-checker`, `intake/fetch` (`declareService` and `callService`, for the team's own domain), `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/notice`, `kernel/record` (a type), `kernel/scheduler`, `found/signatures`, `found/images` (`stripMetadata`, for the logo). The owners' keys are given by the composition root. No third-party dependency.
+`slice/publication`, `slice/network` (`openingsAfter` alone), `slice/seal-format`, `slice/case-document`, `slice/basis`, `tool/case-checker`, `intake/fetch` (`declareService` and `callService`, for the team's own domain), `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/notice`, `kernel/record` (a type), `kernel/scheduler`, `found/signatures`, `found/images` (`stripMetadata`, `decodePng` and `decodeJpeg`, for the logo). The owners' keys are given by the composition root. No third-party dependency.
 
 ## Where things are
 
 - `src/pages.ts`: every page, made once for the ops and the door; `files.ts` every file; `door.ts` the two together. `paths.ts` holds the addresses.
-- `src/shown.ts`: what may be shown of an edition under an order. A field newly shown is asked of it by its path.
+- `src/shown.ts`: what may be shown of an edition under an order. A field newly shown is asked of it by its path, and so is a case file's path (`pathJudge`), which may be made with a finding's key or a document's digest.
 - `src/face.ts`: the settings and what the public sees of them. Who set what leaves only through `historyOf`, for `identitySettings`.
 - `src/domain.ts`, `keys.ts` and `seals.ts`: the consumers `public-domain`, `public-keys` and `public-seals`, each with what it keeps. `items.ts`: the item on a domain no longer shown.
 - `src/feed.ts` and `pulled.ts` with `shape.ts`: the feed's text, and another team's pages read.

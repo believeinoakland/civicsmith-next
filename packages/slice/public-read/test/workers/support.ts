@@ -14,7 +14,7 @@ import {
   type SshPublicKey,
   sha256Hex,
 } from "@civicsmith/found-signatures";
-import type { Fetching } from "@civicsmith/intake-fetch";
+import type { Fetching, PublicAddress, Service } from "@civicsmith/intake-fetch";
 import { CREDENTIALS_PACKAGE, keyStanding } from "@civicsmith/kernel-credentials";
 import {
   type Id,
@@ -76,7 +76,7 @@ import {
   writeCaseDocument,
   writeFinding,
 } from "@civicsmith/slice-case-document";
-import type { Network, OpeningMade } from "@civicsmith/slice-network";
+import type { Network, OpeningMade, OpeningPosition } from "@civicsmith/slice-network";
 import {
   appendDocketEntry,
   type ClearedEdition,
@@ -419,10 +419,12 @@ export const ANA_M = actor("ana");
 export const BO_M = actor("bo");
 export const CY_M = actor("cy");
 
-/** The pretended domain's answer to a request for a path: a status with a body, or a refusal of `callService`. */
+type Called = Awaited<ReturnType<Outside["callService"]>>;
+
+/** The pretended domain's answer to a request for a path: a status with a body, or a refusal as `callService` gives it. */
 export type DomainAnswer =
-  | { readonly status: number; readonly body?: string | Uint8Array | readonly Uint8Array[]; readonly breaks?: true }
-  | { readonly refused: string; readonly [detail: string]: unknown };
+  | { readonly status: number; readonly body?: string | Uint8Array; readonly breaks?: true }
+  | Extract<Called, { readonly ok: false }>;
 
 /** The team's copy as a case has it, and what is true now, which the case may change. */
 export type World = {
@@ -469,16 +471,17 @@ export const CHECKER: Omit<CheckerBuild, "read"> = {
   releasedAt: "https://civicsmith.example.org/releases/1/checker",
 };
 
-const bodyOf = (answer: Extract<DomainAnswer, { status: number }>, mostBytes: number) => {
-  const given = answer.body ?? "";
-  const pieces = Array.isArray(given) ? [...given] : [typeof given === "string" ? bytes(given) : (given as Uint8Array)];
+const bodyOf = (
+  { body = "", breaks }: Exclude<DomainAnswer, { readonly ok: false }>,
+  mostBytes: number,
+): Extract<Called, { readonly ok: true }>["value"]["body"] => {
+  const pieces = [typeof body === "string" ? bytes(body) : body];
   let read = 0;
   return {
     begins: 0,
     async next() {
       const piece = pieces.shift();
-      if (piece === undefined)
-        return answer.breaks ? { ok: false, code: "body_interrupted" } : { ok: true, value: null };
+      if (piece === undefined) return breaks ? { ok: false, code: "body_interrupted" } : { ok: true, value: null };
       read += piece.length;
       return read > mostBytes
         ? { ok: false, code: "body_too_large", statedBytes: null, limitBytes: mostBytes }
@@ -489,38 +492,37 @@ const bodyOf = (answer: Extract<DomainAnswer, { status: number }>, mostBytes: nu
 };
 
 /** Stands in for `intake/fetch` and `slice/network`, as their contracts have the four items used of them. */
-const pretend = (w: Pick<World, "now" | "asked">): Outside =>
-  ({
-    readPublicAddress: (value: unknown) => {
+const pretend = (w: Pick<World, "now" | "asked">): Outside => {
+  const hosts = new Map<Service, string>();
+  return {
+    readPublicAddress: (value) => {
       const host = /^https:\/\/([a-z0-9.-]+)\//.exec(String(value))?.[1];
       return host?.includes(".") && !/\.(?:local|test|internal)$/.test(host)
-        ? { ok: true, value }
+        ? { ok: true, value: value as PublicAddress }
         : { ok: false, code: "address_not_public" };
     },
-    declareService: (_: unknown, host: string) =>
-      w.now.ownHosts ? { ok: true, value: { host } } : { ok: false, code: "not_own_host" },
-    callService: async (
-      _: unknown,
-      service: { host: string },
-      request: { address: string },
-      bounds: { mostBytes: number },
-    ) => {
-      const url = new URL(request.address);
-      assert.equal(url.host, service.host);
+    declareService: (_, host) => {
+      if (!w.now.ownHosts) return { ok: false, code: "not_own_host" };
+      const service = {} as Service;
+      hosts.set(service, host);
+      return { ok: true, value: service };
+    },
+    callService: async (_, service, { address }, { mostBytes }) => {
+      const url = new URL(address);
+      assert.equal(url.host, hosts.get(service));
       w.asked.push(url.pathname);
       const answer = await w.now.domain(url.pathname);
-      if ("refused" in answer) {
-        const { refused: code, ...detail } = answer;
-        return { ok: false, code, ...detail };
-      }
-      return { ok: true, value: { status: answer.status, headers: [], body: bodyOf(answer, bounds.mostBytes) } };
+      return "ok" in answer
+        ? answer
+        : { ok: true, value: { status: answer.status, headers: [], body: bodyOf(answer, mostBytes) } };
     },
-    openingsAfter: (_: unknown, after: string | null, limit: number) => {
+    openingsAfter: (_, after, limit) => {
       const from = after === null ? 0 : Number(after);
       const items = w.now.openings.slice(from, from + limit);
-      return { items, next: items.length === 0 ? after : String(from + items.length) };
+      return { items, next: items.length === 0 ? after : (String(from + items.length) as OpeningPosition) };
     },
-  }) as unknown as Outside;
+  };
+};
 
 /** The public door over the case's own object, beside the published record it reads. `started` is given what it was
  *  started with, before anyone is admitted. */
@@ -879,6 +881,13 @@ export const unseal = (earlier: number, parts: readonly [OrderedPart, ...Ordered
   captured: captured(`an order that ends ${earlier}`),
   order: { effect: "unseal", order: earlier, parts },
   says: "The judge ended the earlier order.",
+});
+
+export const takeBack = (entry: number): EntryBody => ({
+  kind: "take_back",
+  shelf: "listed",
+  entry,
+  reason: "It was sent to another team.",
 });
 
 export const withdrawal = (reason: string): EntryBody => ({ kind: "withdrawal", shelf: "listed", reason });

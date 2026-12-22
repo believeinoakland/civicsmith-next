@@ -712,7 +712,8 @@ export type PublicFormat = "civicsmith-public/1";
 export const PUBLIC_FORMAT: PublicFormat = PUBLIC_FORMATImpl;
 
 /** What every page begins with: its format; the page's own address, which for a case names the edition answered, so
- *  that it may be cited, or `null` while the copy's address is not known; and the team, whose name heads it. */
+ *  that it may be cited, or `null` while the copy's address is not known, and on a page no public address asks for, one
+ *  project's list of cases (`listCases`); and the team, whose name heads it. */
 // canon:ezdzd5 — Everything public is the team's; its name heads every public page
 // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
 // canon:048veg — The reader cites the edition, and follows corrections on the docket; may read an unofficial translation
@@ -793,7 +794,7 @@ export type FindingOpening = {
 };
 
 /** One signature a reader can check by itself with ordinary tools: what it is over, the exact statement signed, the
- *  namespace, and the armored signature, or `null` where it is withheld with the text it is over. The key is the
+ *  namespace, and the armored signature, or `null` where an order withholds it or the text it is over. The key is the
  *  edition's. */
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
@@ -927,8 +928,10 @@ export type EntryPage = PageHead & {
 };
 
 /** A case's feed: the digest of its first edition's signed text, which stands for the case wherever the copy moves; its
- *  title; the stake in its matter; when its docket last changed, or the case was published where it is empty; and its
- *  newest entries, newest first, at most `PUBLIC_PAGE_MOST`, each with its address. Nobody subscribes to it and nobody
+ *  title; the stake in its matter; when it last changed: an entry placed, an order that withholds something it shows, or,
+ *  with neither, the case published; and its newest entries, newest first, at most `PUBLIC_PAGE_MOST`, each with its
+ *  address and when what is shown of it last changed: when it was placed, taken back, or withheld by the order that
+ *  withholds it, so that a feed reader that holds its words takes it again. Nobody subscribes to it and nobody
  *  is told: whoever wants it asks, and no list of them is kept. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
@@ -939,7 +942,11 @@ export type FeedPage = PageHead & {
   readonly title: string | Withheld;
   readonly matterStake: MatterStake;
   readonly updated: Instant;
-  readonly entries: readonly { readonly address: string | null; readonly entry: PublishedEntry }[];
+  readonly entries: readonly {
+    readonly address: string | null;
+    readonly updated: Instant;
+    readonly entry: PublishedEntry;
+  }[];
 };
 
 /** One opening of a weekly seal, copied as it was made: its week, when it was opened, its text and that text's
@@ -980,6 +987,11 @@ export type SealsPage = PageHead & {
 /** Where a published opening of a weekly seal is: the edition it was opened for, and its week. */
 export type SealFilePlace = { readonly at: EditionRef; readonly sealOf: SealWeek };
 
+/** Where a published file is, in a case file, at a path made with a finding's key or a document's digest that an order
+ *  withholds from the edition: the edition, and the order in the path's place. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export type WithheldPath = { readonly at: EditionRef; readonly path: Withheld };
+
 /** Whether the team published bytes of a digest: where, in every case and docket that has them, or as an opened seal;
  *  that they were and a court order withholds them; or that nothing published has them. The last is an answer, no
  *  refusal and no fault of anyone's file: a file never published, a photo's original whose copy alone was, and a file
@@ -990,7 +1002,7 @@ export type SealFilePlace = { readonly at: EditionRef; readonly sealOf: SealWeek
 // canon:wft8ra — Verification is mechanical
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type FingerprintPage = PageHead & { readonly at: "fingerprint"; readonly sha256: Sha256Hex } & (
-    | { readonly found: "published"; readonly places: readonly (FilePlace | SealFilePlace)[] }
+    | { readonly found: "published"; readonly places: readonly (FilePlace | WithheldPath | SealFilePlace)[] }
     | { readonly found: "withheld"; readonly by: OrderRef }
     | { readonly found: "not_published" }
   );
@@ -1122,7 +1134,7 @@ export type ProgramUnavailable = "program_unavailable";
 
 /** A file served to anyone, whether a file of the published record, an opened seal by its text's digest, the logo or
  *  what Civicsmith publishes to check a case with: its digest and size, told without reading it; a name to save it
- *  by; its media type; how it may be shown; and a reader of any range of it, which judges a court order again at each
+ *  by, which tells nothing an order withholds; its media type; how it may be shown; and a reader of any range of it, which judges a court order again at each
  *  read, so that one placed while the file is being taken stops the rest.
  *
  *  What a case carries came from outside and may be made to do harm. So only what Civicsmith itself wrote is ever

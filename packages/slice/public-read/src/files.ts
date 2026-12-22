@@ -21,6 +21,7 @@ import type { Kernel } from "./kernel.ts";
 import { copiedSlug, teamKeys, writePublishedKeys } from "./keys.ts";
 import { accept, refuse } from "./outcome.ts";
 import { openingOf, openingOrder } from "./seals.ts";
+import { pathJudge } from "./shown.ts";
 import { utf8 } from "./text.ts";
 
 type FileOutcome = Outcome<PublicFile, PublicRefusal, { readonly order?: OrderRef }>;
@@ -55,7 +56,10 @@ const own = (bytes: Uint8Array, name: string, media: string): PublicFile => ({
 /** How a place in the published record says its file may be shown, `null` for one that came from outside. */
 type Showing = { readonly name: string; readonly media: string } | null;
 
-function showingAt(place: FilePlace): Showing {
+/** How a file of a digest is shown for standing at a place. Its name is of the path there, or of its digest alone where an
+ *  order withholds what the path is made with. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+function showingAt(place: FilePlace, digest: Sha256Hex, pathBy: (place: FilePlace) => OrderRef | null): Showing {
   if ("docket" in place) {
     const { docket } = place;
     return place.as === "entry" ? { name: `${docket.case}-docket-${docket.entry}.json`, media: JSON_TEXT } : null;
@@ -64,6 +68,7 @@ function showingAt(place: FilePlace): Showing {
   const its = `${place.at.case}-${place.at.edition}`;
   if (place.path === MANIFEST_PATH) return { name: `${its}-manifest.json`, media: JSON_TEXT };
   const entry = readCaseFilePath(place.path);
+  const named = (name: string): string => (pathBy(place) === null ? name : digest);
   switch (entry?.is) {
     case "complete_edition":
       return { name: `${its}.html`, media: "text/html; charset=utf-8" };
@@ -72,11 +77,11 @@ function showingAt(place: FilePlace): Showing {
     case "case_signature":
       return { name: `${its}.md.sig`, media: TEXT };
     case "finding":
-      return { name: `${its}-${entry.finding}.json`, media: JSON_TEXT };
+      return { name: `${named(`${its}-${entry.finding}`)}.json`, media: JSON_TEXT };
     case "finding_signature":
-      return { name: `${its}-${entry.finding}.json.sig`, media: TEXT };
+      return { name: `${named(`${its}-${entry.finding}.json`)}.sig`, media: TEXT };
     case "material_signature":
-      return { name: `${entry.material}.sig`, media: TEXT };
+      return { name: `${named(entry.material)}.sig`, media: TEXT };
     default:
       return null;
   }
@@ -97,7 +102,9 @@ function published(kernel: Kernel, digest: Sha256Hex): FileOutcome {
   if (!size.ok) return size;
   const found = whereIs(publication, digest);
   const places = found.ok ? found.value : [];
-  const showing = places.map(showingAt).find((one) => one !== null) ?? null;
+  const pathBy = pathJudge(publication);
+  let showing: Showing = null;
+  for (const place of places) showing ??= showingAt(place, digest, pathBy);
   return accept({
     sha256: digest,
     size: size.value,
