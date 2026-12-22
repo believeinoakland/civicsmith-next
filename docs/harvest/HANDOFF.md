@@ -56,7 +56,7 @@ Brought up to date on the evening of 22 December 2026. The newest "Now" section 
 | Reading a picture beside a page's text (`found/reading`, then `intake/acquisition`'s contract) | `integration-below6.md`, "In no unit yet", 4 |
 | An owner for bringing in a public register (`3gq50j`, screen `6w0wxd`), before levels 4 and 5 close | `../engineering/slices/contracts/following.md`, T4 |
 | Titles only: notices `ncjd4s493`, `neej8xysf`, `nbrfrqw0s`; three citations of `ddfese` in `slice/publication` | with the notices pass |
-| A test container in the Civicsmith Cloudflare account, approved by Bob on 22 December, not run: the token lacks permission for containers, and he has been asked to add it | item 341 |
+| In the first walk or development deployment: read what headers arrive from a container's own requests, and whether any names the team. No separate test container (approved by Bob on 22 December, refused by Cloudflare for want of a permission, nothing created; then dropped, as Arch #4 relayed his words that day that this is learned from use) | item 341; `../engineering/slices/contracts/browser.md` once merged |
 | Litigation holds: with `slice/plans` or `slice/action`, no package of their own | `../engineering/slices/survey/g-action.md` |
 | Programs of AI providers, after Arch #4's new research on terms: add adapters for those newly allowed; the 17 and 12 of the first survey are provisional | item 336; `../engineering/slices/survey/provider-terms/` |
 | Lines to Bob, not questions, not known to have reached him: the assistant loses a login when its member signs out; turning archive saves off drops those waiting; no built-in AI until the founder answers; and what members see of `claude/below6` | `integration-below6.md`, decisions 4, 5, 7, 8 |
