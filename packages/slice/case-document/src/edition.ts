@@ -30,6 +30,7 @@ const STYLE = [
   "h1{font-size:1.7rem}h2{font-size:1.35rem;border-bottom:1px solid #767676;margin-top:2.5rem}h3{font-size:1.1rem}",
   "h1,h2,h3,p,li,blockquote{white-space:pre-line;overflow-wrap:anywhere}",
   "blockquote{margin:.75rem 0;padding-left:.75rem;border-left:3px solid #767676}",
+  ".highlighted{border:2px solid #1b1b1b;padding:.5rem}",
   ".notice{font:.8rem/1.4 Helvetica,Arial,sans-serif;border:1px solid #595959;padding:.5rem;overflow-wrap:anywhere}",
   ".team{font-size:1.2rem;font-weight:bold}",
   ".foot{font-size:.8rem;color:#595959}",
@@ -37,7 +38,8 @@ const STYLE = [
   ".notice{display:table-header-group;break-inside:avoid;border:0}.pages>main{display:table-row-group}h2,h3{break-after:avoid}}",
 ].join("");
 
-const itemHtml = ({ text, under }: Item): string => `<li>${escaped(text)}${under.map(blockHtml).join("")}</li>`;
+const itemHtml = ({ text, under, highlighted }: Item): string =>
+  `<li${highlighted === true ? ' class="highlighted"' : ""}>${escaped(text)}${under.map(blockHtml).join("")}</li>`;
 
 function blockHtml(block: Block): string {
   switch (block.is) {

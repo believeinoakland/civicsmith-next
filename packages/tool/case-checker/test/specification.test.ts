@@ -6,6 +6,8 @@ import {
   CASE_LIMITS,
   type CaseFileEntry,
   CHECKS,
+  type ContradictionStanding,
+  type DisclosedContradiction,
   gradingMethodText,
   MANIFEST_PATH,
   type ManifestFaultCode,
@@ -19,6 +21,7 @@ import {
   caseOf,
   day,
   digest,
+  instant,
   MINUTES,
   minutes,
   OWNER,
@@ -108,6 +111,24 @@ test("it names every publication check, every departure of a manifest, and every
   const unnamed = unnamedMinutes([{ by: "project", day: day("2024-03-05") }]);
   const deletedBy = { entry: 3, on: "2026-09-04", ground: "unlawful_to_hold" } as const;
   const second = caseOf({ edition: 2, previous: { edition: 1, document: digest("the first"), deletedBy } });
+  const side = { at: { to: "leg", finding: "lease", leg: 0 }, says: "Approved" } as const;
+  const disclosed = {
+    findings: ["lease"],
+    acknowledged: { by: { level: "team" }, at: instant() },
+    publisherSays: null,
+  } as const;
+  const contradictions: readonly DisclosedContradiction[] = [
+    { ...disclosed, standing: "in_tension", sides: [side, { notCarried: true }] },
+    { ...disclosed, standing: "not_shown", sides: [side] },
+  ];
+  const standings: Readonly<Record<ContradictionStanding, true>> = {
+    in_tension: true,
+    explained: true,
+    held_irreconcilable: true,
+    not_shown: true,
+  };
+  for (const standing of Object.keys(standings)) assert.ok(says(`\`${standing}\``), standing);
+  walk(contradictions);
   for (const value of [doc, manifest, caseOf({ materials: [minutes(), photo()] }), unnamed, second, registerRow()])
     walk(value);
   // The names a recipe gives its own inputs are its writer's, and the engine's own step fields are the engine's.

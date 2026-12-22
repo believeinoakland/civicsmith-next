@@ -1,4 +1,4 @@
-import { type Adapter, byLines, byPasting, fields, reasonOf, useWithin, written } from "../adapter.mts";
+import { type Adapter, byLines, byPasting, fields, reasonOf, useWithin } from "../adapter.mts";
 
 const SETTINGS = JSON.stringify({
   security: { auth: { selectedType: "oauth-personal" } },
@@ -20,7 +20,7 @@ export const adapter: Adapter = {
 
   // It asks for the code only before its own screen, which then stays up.
   signIn: (run) =>
-    byPasting(run, { argv: ["gemini", "--skip-trust", "--screen-reader"] }, () => written(run, CREDENTIALS)),
+    byPasting(run, { argv: ["gemini", "--skip-trust", "--screen-reader"] }, () => run.settled(CREDENTIALS)),
 
   async *answer(run, ask) {
     const argv = [

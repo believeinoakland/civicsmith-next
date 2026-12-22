@@ -113,7 +113,7 @@ The facts have exactly the fields below; a text that lacks one, or has another, 
 | \`timeline\` | \`theyDid\` and \`weDid\`, each a list of \`{when, what, source}\`, \`source\` being \`{material}\` or \`team_record\` |
 | \`actions\` | a list of \`{is, what, when}\`, \`is\` being \`act\`, \`escalation\` or \`evidence_seeking\`; or \`stopped_pursuing\`, which also has \`reason\` |
 | \`lens\` | the declared bias in force: \`sets\`, a list of \`{set, revision, scope}\`; \`statements\`, a list of \`{id, kind, subject, text, justification, citations, withheld}\`; \`fingerprint\`; and \`pinsNotAdopted\`, a list of \`{set, revision, scope, state}\` |
-| \`contradictions\` | a list of \`{findings, sides, publisherSays}\`, two sides, each \`{at, says}\`, the second perhaps \`{notCarried: true}\` |
+| \`contradictions\` | a list of \`{findings, standing, sides, acknowledged, publisherSays}\`. \`standing\` is \`in_tension\`, \`explained\` or \`held_irreconcilable\`, with two sides, each \`{at, says}\`, the second perhaps \`{notCarried: true}\`, a side in the team's record that the case does not carry; or \`not_shown\`, with the first side alone, where the other is a record the publisher does not show and says no more of. \`acknowledged\` is \`{by, at}\`, \`by\` a credit. \`publisherSays\` is null or words |
 | \`people\` | a list of \`{name, basis, cites}\` |
 | \`ties\` | a list of \`{by, at, signs, ties}\` |
 | \`comments\` | a list of \`{by, at, text}\` |
@@ -290,7 +290,7 @@ These are judged from the case document alone. The sentence checks read English.
 | \`searched_inconsistent\` | what is said of a search is not what its counts give |
 | \`lens_inconsistent\` | a bias statement applied is not printed, the fingerprint is not that of those printed, or some are printed with no set adopted |
 | \`machine_drafts_inconsistent\` | a part is listed twice, or a finding listed is not in the chain |
-| \`reference_unlisted\` | something else in the document names what it does not hold, or a person has no name or no cited basis |
+| \`reference_unlisted\` | something else in the document names what it does not hold; a person has no name or no cited basis; or a contradiction bears on no finding, has a side that says nothing, or is acknowledged under a blank name |
 | \`metadata_missing\` | the title, whom it is addressed to and for what, the area, a stake or an act is blank |
 | \`previous_edition_missing\` | an edition after the first does not state the one before, or a first edition states one |
 | \`statement_missing\` | a statement is empty; \`what_changed\` is asked from the second edition on |

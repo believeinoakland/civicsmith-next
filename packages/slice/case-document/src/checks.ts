@@ -848,9 +848,10 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     const { doc, chain, lists } = reading;
     const items = [...doc.timeline.theyDid, ...doc.timeline.weDid];
     return [
-      ...doc.contradictions.flatMap(({ findings, sides }) => [
+      ...doc.contradictions.flatMap(({ findings, sides, acknowledged: { by } }) => [
         ...findings.filter((finding) => !chain.has(finding)).map((finding) => ({ finding })),
-        ...sides.filter((side) => "at" in side && !reading.resolves(side.at)).map(() => ({})),
+        ...sides.flatMap((side) => ("at" in side && (blank(side.says) || !reading.resolves(side.at)) ? [{}] : [])),
+        ...(findings.length === 0 || ("name" in by && blank(by.name)) ? [{}] : []),
       ]),
       ...items.flatMap(({ source }) =>
         source === "team_record" || lists.materials.has(source.material) ? [] : [{ material: source.material }],

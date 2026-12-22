@@ -132,7 +132,8 @@ export function nextTurn(tx: Transaction, table: TableDeclaration, document: str
   return Number(last?.turn ?? 0) + 1;
 }
 
-/** Tells the packages above that a document has changed in what a search tells of it, by no write to its bundle. */
+/** Tells the packages above that a document has changed in what a search tells of it, by no write to its bundle, or in who
+ *  may see it. */
 export function noteChanged(tx: Transaction, document: string): void {
   runIn(tx, sql`DELETE FROM ${CHANGED} WHERE document = ${document}`);
   runIn(tx, sql`INSERT INTO ${CHANGED} (document) VALUES (${document})`);

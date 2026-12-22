@@ -40,7 +40,7 @@ import { noteWith } from "./held.ts";
 import { copiesOf, isBroughtByAnother, isPublished, whose } from "./origins.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { documentRow, holderOf, limitedTo, seenRow, sees } from "./sight.ts";
-import { add, CaptureState, idOf, nextTurn, runIn } from "./state.ts";
+import { add, CaptureState, idOf, nextTurn, noteChanged, runIn } from "./state.ts";
 import {
   ACCOUNT,
   ARRIVAL,
@@ -153,6 +153,7 @@ function openOne(
   confide(state, tx, document, "opened", ctx.caller, reason);
   // What it may be compared with, and linked to, is judged anew.
   runIn(tx, sql`UPDATE ${DOCUMENT} SET limited = 0, derive_due = ${state.now()} WHERE document = ${document}`);
+  noteChanged(tx, document);
   return idOf<"INFO">(document);
 }
 
@@ -384,6 +385,7 @@ export function limitAll(
         tx,
         sql`UPDATE ${DOCUMENT} SET limited = 1, held_by = ${ctx.caller}, derive_due = ${state.now()} WHERE document = ${document}`,
       );
+      noteChanged(tx, document);
     }
     return accept({ limited: bundles, othersMayHaveRead: true as const });
   });

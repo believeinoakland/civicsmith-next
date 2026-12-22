@@ -54,13 +54,14 @@ import { isDayAlone, isUnnamed, statesDay } from "./hour.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { orderedWords, type Say, sayIn } from "./words.ts";
 
-/** One piece of a section. An item of a list may hold further pieces beneath it. */
+/** One piece of a section. An item of a list may hold further pieces beneath it, and be one a reader must not miss, whose
+ *  words say so and which a form that can marks as well. */
 export type Block =
   | { readonly is: "heading"; readonly text: string }
   | { readonly is: "paragraph"; readonly text: string }
   | { readonly is: "quote"; readonly text: string }
   | { readonly is: "list"; readonly items: readonly Item[] };
-export type Item = { readonly text: string; readonly under: readonly Block[] };
+export type Item = { readonly text: string; readonly under: readonly Block[]; readonly highlighted?: true };
 
 export type Section = { readonly section: EditionSection; readonly heading: string; readonly blocks: readonly Block[] };
 
@@ -1436,28 +1437,44 @@ function lens(teller: Teller): readonly Block[] {
 }
 
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+// canon:kz6rn4 — The disclosure is stated and attributed
 // canon:dj60qc — A document's unseen side of a disclosed contradiction is a disclosure, not a basis, and stays out
 function contradictions(teller: Teller): readonly Block[] {
   const { doc, say } = teller;
-  return listed(
-    doc.contradictions.map(({ findings: bearing, sides: [one, other], publisherSays }, place) =>
-      item(
+  const disclosed = listed(
+    doc.contradictions.map(({ findings: bearing, standing, sides, acknowledged, publisherSays }, place) => {
+      const [one, other] = [sides[0], sides[1] ?? null];
+      const told = item(
         say("label.contradiction", {
           number: place + 1,
           findings: bearing.map((key) => say("part.finding", { finding: key })).join("; ") || say("label.none"),
         }),
         [
           list([
+            say(`contradiction.${standing}`),
             say("label.side", { at: teller.cite(one.at), says: one.says }),
-            "notCarried" in other
-              ? say("contradiction.not_carried")
-              : say("label.other_side", { at: teller.cite(other.at), says: other.says }),
+            ...(other === null
+              ? []
+              : [
+                  "notCarried" in other
+                    ? say("contradiction.not_carried")
+                    : say("label.other_side", { at: teller.cite(other.at), says: other.says }),
+                ]),
+            say("label.acknowledged", {
+              credit: creditWords(say, acknowledged.by),
+              at: momentWords(say, acknowledged.at),
+            }),
             ...(publisherSays === null ? [] : [say("label.publisher_says", { words: publisherSays })]),
           ]),
         ],
-      ),
-    ),
+      );
+      // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
+      return standing === "not_shown" ? { ...told, highlighted: true } : told;
+    }),
   );
+  // With none disclosed, how far was looked is as much to be said.
+  // canon:g2hjvc — The disclosure reaches one level, and says so
+  return [paragraph(say("contradiction.one_level")), ...orEmpty(say, disclosed)];
 }
 
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication

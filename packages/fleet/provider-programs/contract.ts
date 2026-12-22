@@ -1,10 +1,14 @@
 // The contract of `fleet/provider-programs`: AI providers' own programs, run unmodified for the members who sign in to
 // them, as the main program uses them. Each sign-in has a container of its own. The provider's token stays with the
-// provider's program there; between runs what that program keeps of the sign-in is sealed, and nothing here gives it to
-// a caller. A program is sent a text and answers with a text: its own tools, its reach to files and its reach to any
-// host but its provider's are off. Every refusal is a returned code, and nothing here carries a sentence a person reads.
+// provider's program there: between runs the keyholder keeps the files the program has it in, and while it runs the
+// keyholder is its one way to its provider. This package passes references to a sign-in, and neither opens those files
+// nor carries a request that has the token in it. A program is sent a text and answers with a text: its own tools, its
+// reach to files and its reach to any host but its provider's are off. Every refusal is a returned code. Nothing here
+// carries a sentence of Civicsmith's that a person reads; a provider's own words are carried as they were read.
 
+import type { GiveForm } from "@civicsmith/fleet-keyholder";
 import * as client from "./src/client.ts";
+import * as configuration from "./src/configuration.ts";
 import * as programs from "./src/programs.ts";
 
 // ---- the binding ----
@@ -67,11 +71,20 @@ export type ToolsOff = "none-offered" | "uses-refused" | "container-only";
  *  the provider's own documents or published package say it; or others report it. None is a sign-in with an account. */
 export type Known = "run" | "read" | "reported";
 
+/** Words of a provider's own that leave it in doubt whether its plan may be used so: the words as they stand, the page
+ *  they are on, and the day they were read. They are a quotation, and are shown as one. */
+export interface ProviderWords {
+  readonly text: string;
+  readonly page: string;
+  readonly read: string;
+}
+
 /** One program: whose it is and its name, which are the provider's own words; the version the images here hold, `null`
  *  where it is taken from the provider when the image is built; how its sign-in ends; whether a call must name a
- *  model; the longest prompt and instructions it takes together, in bytes of UTF-8; whether its answer comes in pieces
- *  as it is made, or whole at its end; whether it states the tokens used; how its tools are off; and how far its
- *  sign-in, its answers and its switches are known. */
+ *  model, and whether it may; the longest prompt and instructions it takes together, in bytes of UTF-8; whether its answer comes in pieces
+ *  as it is made, or whole at its end; whether it states the tokens used; how its tools are off; how far its sign-in,
+ *  its answers and its switches are known; and the provider's `words` that a member is shown before they connect, none
+ *  where what was read of its terms leaves no doubt. */
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export interface ProgramFacts {
   readonly program: ProgramId;
@@ -80,19 +93,23 @@ export interface ProgramFacts {
   readonly version: string | null;
   readonly signInEnds: SignInEnd;
   readonly modelNeeded: boolean;
+  readonly modelTaken: boolean;
   readonly promptBytes: number;
   readonly inPieces: boolean;
   readonly statesUse: boolean;
   readonly toolsOff: ToolsOff;
   readonly known: { readonly signIn: Known; readonly answers: Known; readonly toolsOff: Known };
+  readonly words: readonly ProviderWords[];
 }
 
-/** Every program there is an adapter for. Whether an instance can run one is `version`'s to say. */
+/** Every program there is an adapter for. One whose provider's own words plainly rule this use out is not among them.
+ *  Whether an instance can run one is `version`'s to say: it runs none until its deployment names what it installed. */
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 // canon:69w1v3 — The assistant supports several AI providers, chosen by team, project and member; Anthropic is one of them
 export const programCatalog: readonly ProgramFacts[] = programs.programCatalog;
 
-/** The most the worker takes and how long it waits: characters of a member's name and of a version; characters of the
- *  code a provider's page gives; bytes of a model's name; milliseconds a member has at most to finish a sign-in, an answer may take in all, a program may say nothing while it answers, and a container stays up unused. */
+/** The most the worker takes and how long it waits: characters of a member's name and of a version; characters of
+ *  the code a provider's page gives, which the keyholder's form takes; bytes of a model's name; milliseconds a member has at most to finish a sign-in, an answer may take in all, a program may say nothing while it answers, and a container stays up unused. */
 export interface ProgramLimits {
   readonly nameChars: number;
   readonly codeChars: number;
@@ -112,8 +129,8 @@ export type SignInId = string & { readonly [kind]: "SignInId" };
 
 /**
  * What opens one sign-in, and the whole of what the main program holds of it. It is a secret, made here, that no
- * provider knows: what the program keeps is sealed under this and a key only the worker holds, so neither the main
- * program nor the worker's own store opens it alone. The caller keeps it sealed to the member, as `keepSecret` of
+ * provider knows, and not the provider's token: what the program keeps is sealed under this and a key only the keyholder
+ * holds, so neither opens it alone. The caller keeps it sealed to the member, as `keepSecret` of
  * `kernel/credentials` does, and destroys it when the sign-in ends.
  */
 // canon:g9d4dd — A member's own subscription serves only that member
@@ -141,12 +158,13 @@ export type RefCode =
   // canon:g9d4dd — A member's own subscription serves only that member
   | "sign-in-unknown"
   /** The request is not in the shape this contract states, or a text in it is not one the worker takes: the member, the
-   *  holder, a version or a code is empty or longer than `programLimits` allows; a code is of more than one line; the
-   *  prompt is empty; or a model's name is longer than allowed, begins with anything but a letter or a digit, or holds
+   *  holder or a version is empty or longer than `programLimits` allows; the prompt is empty; or a model's name is longer than allowed, begins with anything but a letter or a digit, or holds
    *  anything but letters, digits and `_ . : / @ + [ ] -`. */
   | "request-malformed"
-  /** The worker was installed without the key it seals with, or with one shorter than 32 characters. */
-  | "seal-key-missing";
+  /** The worker was installed without its doors to the keyholder, or that keyholder was not itself installed whole. No
+   *  program is run without it. */
+  // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+  | "keyholder-missing";
 
 /** Why a program did not run. */
 export type RunCode =
@@ -156,19 +174,24 @@ export type RunCode =
   | "program-not-installed"
   /** The image holds another version of the program than the one installed is stated to be. Nothing was sent to it. */
   | "version-differs"
-  /** No container could be had, or it ended before it answered. The same call may succeed later. */
+  /** No container could be had, or it ended before it answered, or the keyholder did not answer. The same call may
+   *  succeed later. */
   | "container-unavailable"
   /** The program is answering for this sign-in already. It answers one call at a time. */
   | "busy";
 
-/** The page the member opens; the code they type there, where the page asks for one; and when the sign-in lapses, an ISO
- *  8601 instant. The page is the provider's own: a member reads its address before they open it. */
+/** The page the member opens; the code they type there, where the page asks for one; the form by which their own browser
+ *  hands the code the page gives them to the keyholder, where it gives one (`code-pasted`); and when the sign-in lapses,
+ *  an ISO 8601 instant. The page is the provider's own: a member reads its address before they open it. What the page
+ *  gives may be the account's token itself, so no caller takes it from them. The form ends with the browser sent on to
+ *  the main program's own address, carrying what `ProgramReturned` of `fleet/keyholder` says, under this `signIn`. */
 export interface SignInOpened {
   readonly ok: true;
   readonly signIn: SignInId;
   readonly holder: Holder;
   readonly page: string;
   readonly codeToType: string | null;
+  readonly give: GiveForm | null;
   readonly lapses: string;
 }
 
@@ -190,11 +213,14 @@ export type FinishCode =
   | RunCode
   /** The member has not finished on the provider's page yet. Asked again, it may have ended. */
   | "sign-in-waiting"
-  /** This sign-in ends with a code from the provider's page, and none was given. */
+  /** This sign-in ends with a code from the provider's page, and none was given by the form yet. */
   | "code-needed"
+  /** The request carried a code. A code is taken by the keyholder's form alone. It was sent nowhere. */
+  | "code-by-form"
   /** The provider refused: the code is wrong or used, or the member did not approve. The sign-in is gone. */
   | "sign-in-refused"
-  /** It was not finished in the time it had, or its container ended. The sign-in is gone. */
+  /** It was not finished in the time it had, or its container ended, or the provider accepted it and the keyholder did
+   *  not keep what the program wrote of it. The sign-in is gone. */
   | "sign-in-lapsed"
   /** It was finished before. */
   | "sign-in-finished";
@@ -233,7 +259,8 @@ export type AnswerFailure =
   | "time-limit"
   /** The program ended without a whole answer, for a reason not known here. */
   | "program-failed"
-  /** The container ended, or the call to it broke off, before the answer did. */
+  /** The container ended, or the call to it broke off, before the answer did; or the keyholder did not give the program
+   *  its sign-in. */
   | "cut-off";
 
 /** What an answer gives, in order: pieces of text, and one end. `whole` says whether the provider ended the answer by
@@ -260,7 +287,9 @@ export type AskCode =
   /** The prompt and the instructions are together longer than the program takes. */
   | "prompt-too-long"
   /** The program needs a model named, and none was. */
-  | "model-needed";
+  | "model-needed"
+  /** The program takes no model by name (`modelTaken`), and one was named. */
+  | "model-not-taken";
 
 // ---- moving on, and the end ----
 
@@ -287,7 +316,8 @@ export interface VersionNotInstalled {
   readonly installed: string | null;
 }
 
-/** The sign-in is gone: its container is ended and what was sealed is deleted. `programSignedOut` says whether the
+/** The sign-in is gone: its container is ended and what was kept of it is erased, at once or, should the keyholder not
+ *  answer, as soon as it does; until then it is sealed and nobody can open it. `programSignedOut` says whether the
  *  program's own sign-out ran and ended well first; where it did not, or where the program has none, the provider may
  *  hold the sign-in as good until the member ends it there. */
 export interface SignedOut {
@@ -298,14 +328,14 @@ export interface SignedOut {
 // ---- which build answers ----
 
 /** What a running worker says of itself: its build; the programs whose images it was installed with, each with the
- *  version it holds; and whether it has the key it seals with. */
+ *  version it holds; and whether it was given its doors to the keyholder, for each of those programs too. */
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
 export interface ProgramsVersion {
   readonly ok: true;
   readonly worker: "provider-programs";
   readonly build: string | null;
   readonly installed: readonly { readonly program: ProgramId; readonly version: string }[];
-  readonly sealKey: boolean;
+  readonly keyholder: boolean;
 }
 
 // ---- the client ----
@@ -323,15 +353,16 @@ export interface ProviderPrograms {
     readonly member: string;
   }): Promise<SignInOpened | Refused<OpenCode> | Unanswered>;
 
-  /** Ends a sign-in, with the code the provider's page gave, or `null` where it gives none; then the caller asks again
-   *  while the answer is `sign-in-waiting`. */
+  /** Ends a sign-in, once the member has approved, and given by the form the code the provider's page gave where it gives
+   *  one; the caller asks again while the answer is `sign-in-waiting`. `code` is `null` or left out: a code given here is
+   *  refused, since it would have come by the main program. */
   // canon:dzdc69 — Copy the code the provider's page shows you, paste it, and connect with it
   finishSignIn(
-    request: SignInRef & { readonly code: string | null },
+    request: SignInRef & { readonly code?: string | null },
   ): Promise<SignedIn | Refused<FinishCode> | Unanswered>;
 
-  /** Has the member's program answer. What it keeps of the sign-in is sealed again as soon as the program changes it,
-   *  and everything else it wrote, the prompt and the answer among it, is deleted when the answer ends. */
+  /** Has the member's program answer. What it keeps of the sign-in goes to the keyholder as soon as the program changes
+   *  it, and everything else it wrote, the prompt and the answer among it, is deleted when the answer ends. */
   ask(request: SignInRef & { readonly ask: Ask }): Promise<Answering | Refused<AskCode> | Unanswered>;
 
   /** How a sign-in stands. It wakes no container. */
@@ -352,3 +383,27 @@ export interface ProviderPrograms {
 /** The worker behind `binding`. An instance without one has no binding: every method then answers `worker-absent`. */
 export const providerPrograms: (binding: ProgramsBinding | null | undefined) => ProviderPrograms =
   client.providerPrograms;
+
+// ---- what an installation gives the worker ----
+
+/** What an installation of the worker sets. It has no secret of its own.
+ *
+ *  `signIns` binds the Durable Object class `signInClass`, which has SQLite storage and a container application of the
+ *  scheduling policy `durable-object`, whose named images are the programs' names. `keyholder` is a service binding to the
+ *  keyholder's `programSignInsEntrypoint`, and each of `doors` one to its `programDoorEntrypoint` whose `props` name the
+ *  program; both names are `workerConfiguration`'s of `fleet/keyholder`. `programs` is a JSON object of each installed
+ *  program's version, and `version` the build. With no `programs`, no program is offered. The worker has no public
+ *  address, and `invocationLogs` is off. */
+export interface ProgramsConfiguration {
+  readonly signIns: "SIGN_INS";
+  readonly signInClass: "SignIn";
+  readonly keyholder: "KEYHOLDER";
+  readonly doors: readonly { readonly program: ProgramId; readonly binding: string }[];
+  readonly programs: "PROGRAMS";
+  readonly version: "VERSION";
+  readonly invocationLogs: false;
+}
+
+/** The worker's configuration, for the programs that bundle and install it. It names no copy's resource. */
+// canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
+export const programsConfiguration: ProgramsConfiguration = configuration.programsConfiguration;
