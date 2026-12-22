@@ -260,7 +260,13 @@ export const Cases = casesObject({
   "a page that is an error, that cannot be reached or that shows nothing is none": async (state) => {
     for (const [serves, shown, code, detail] of [
       [{ status: 404 }, {}, "source_refused", { reason: "not_found", status: 404 }],
-      [{ status: 429, headers: { "Retry-After": "600" } }, {}, "source_refused", { reason: "too_many" }],
+      // A host's own word that its refusal is an archived one excuses it nothing.
+      [
+        { status: 429, headers: { "Retry-After": "600", "memento-datetime": "Thu, 02 Jan 2020 03:04:05 GMT" } },
+        {},
+        "source_refused",
+        { reason: "too_many" },
+      ],
       [{ status: 500 }, {}, "source_failed", { reason: "source_error", status: 500 }],
       ["unreachable", {}, "source_failed", { reason: "unreachable" }],
       ["no_answer", {}, "source_failed", { reason: "no_answer" }],
