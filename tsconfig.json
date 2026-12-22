@@ -20,6 +20,9 @@
       "path": "packages/found/passages/test"
     },
     {
+      "path": "packages/found/query/test"
+    },
+    {
       "path": "packages/found/id-spaces/test"
     },
     {
