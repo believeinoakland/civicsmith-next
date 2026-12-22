@@ -167,7 +167,7 @@ export type ResultSource =
 /** One test's result as whoever opened and scored it states it: where it comes from; the AI, by one id for every test
  *  of it, listed or not, with its name; the provider, the host and the exact version tested, since another version is
  *  another AI and its results are never this one's; the day it was tested; the team's name, only where the sealed results
- *  say that the team agreed to be named; the names the AI answered under; and what was measured, as `found/ai-gate`
+ *  say that the team agreed to be named, and published only once checked with it (`checkName`); the names the AI answered under; and what was measured, as `found/ai-gate`
  *  measures it, with every answer held, on its own invented items or, for a run of Civicsmith's own alone, on real public
  *  matters. It holds no conversation. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
@@ -186,6 +186,21 @@ export type ResultGiven = {
   readonly jobs: SharedResult["jobs"];
   readonly typical: ListedAi["typical"];
 };
+
+/** A name a team asked to be shown under on its result that counts: the result, by its receipt; the name; the AI; the
+ *  day it was tested; and who checked it with that team, and when, or `null` until then. */
+// canon:npzxaq — Results other teams sent
+export type NameClaimed = {
+  readonly receipt: Sha256Hex;
+  readonly team: string;
+  readonly ai: AiId;
+  readonly name: string;
+  readonly day: Day;
+  readonly checked: { readonly by: "bob"; readonly at: Instant } | null;
+};
+
+/** The result gives another name than the one checked, or none, as once the team took it off. */
+export type NameDiffers = "name_differs";
 
 /** The service holds no sealed results, or no result, under that receipt. */
 export type ReceiptUnknown = "receipt_unknown";
@@ -232,7 +247,7 @@ export type ServiceState = Published & {
 
 /** The acts by which the list is kept. Each that changes what the list says signs and serves a new list before it
  *  answers. Two credentials are configured: Bob's takes every act; the keeper's takes all but those that are Bob's
- *  decision, `admitAi` and `restorePlan`.
+ *  own, `admitAi`, `restorePlan` and `checkName`.
  *
  *  Beside these acts, the service applies the standing rule by itself, at least once an hour and at each result
  *  recorded, from what it holds: an announced end marks an AI `watch`, and `retired` when the day comes; a part that
@@ -273,7 +288,8 @@ export type ListActs = {
   /** Keeps what was found in sealed results opened elsewhere, or in a run of Civicsmith's own. The verdicts are not
    *  taken from it but worked out from what was measured, by the pass marks in force whenever a list is made. The list's
    *  results join what counting tests measured of an AI, part by part, within one version of the gate, the one the part's
-   *  newest test was made at; an older result joins once it is recorded again at that version. A set of items asked twice
+   *  newest test was made at; an older result joins once it is recorded again at that version, which it is only where
+   *  that version says that it still scores the set the result was made on (`found/ai-gate`'s `SETS_SCORED`). A set of items asked twice
    *  counts once, as the newest test asked it, and a test that did not finish a part is joined only where none did. An
    *  AI's own listing goes by the newest of Civicsmith's own tests that rated each part. The same source recorded
    *  again takes the place of what was recorded of it, as when a corrected scorer reads it again. A result counts for
@@ -293,6 +309,18 @@ export type ListActs = {
   readonly discardSealed: (discarded: {
     readonly receipt: Sha256Hex;
   }) => Acted<Published, ReceiptUnknown | FilesUnavailable>;
+  /** Answers the names teams asked to be shown under on their results that count: those not checked first, then the
+   *  newest test first; at most 100. Each stands on the list only once checked. */
+  // canon:npzxaq — Results other teams sent
+  readonly claimedNames: () => Acted<readonly NameClaimed[]>;
+  /** Bob's word that a name on a result was checked with the team it names, which is kept with when he gave it. The
+   *  result is then published under that name, and before it as of a team that asked to be named. It is of that name on
+   *  that result alone: another name recorded there since waits for a check of its own. */
+  // canon:npzxaq — Results other teams sent
+  readonly checkName: (checked: {
+    readonly receipt: Sha256Hex;
+    readonly team: string;
+  }) => Acted<Published, ReceiptUnknown | NameDiffers>;
   /** Takes a team's name off its result, at the team's asking, and keeps it off however often that is recorded. */
   readonly withdrawName: (withdrawn: { readonly receipt: Sha256Hex }) => Acted<Published, ReceiptUnknown>;
   /** Answers the counts teams sent for the days from one to another, both included. */

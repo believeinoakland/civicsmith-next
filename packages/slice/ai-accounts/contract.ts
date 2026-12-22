@@ -338,8 +338,9 @@ export type MoneySpan = { readonly low: Money; readonly high: Money };
 export type Span = { readonly low: number; readonly high: number };
 
 /** What teams' tests found of one AI, listed or not: each part's result; the speed and cost of standard jobs; and each
- *  test counted, by the day it was made and the grade it carries, with the team named where the service publishes it. A
- *  test counts for six months. No test's conversation is ever here. */
+ *  test counted, by the day it was made and the grade it carries, with the team named where the service publishes it.
+ *  `nameUnchecked` says that a team asked to be named and has not been checked with, so that no name is given. A test
+ *  counts for six months. No test's conversation is ever here. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 // canon:npzxaq — Results other teams sent
 export type SharedResult = {
@@ -347,7 +348,12 @@ export type SharedResult = {
   readonly name: string;
   readonly parts: { readonly [P in AiPart]: PartResult };
   readonly jobs: readonly { readonly job: string; readonly seconds: Span; readonly typical: TypicalUse }[];
-  readonly tests: readonly { readonly by: string | null; readonly day: Day; readonly grade: string }[];
+  readonly tests: readonly {
+    readonly by: string | null;
+    readonly nameUnchecked: boolean;
+    readonly day: Day;
+    readonly grade: string;
+  }[];
 };
 
 /** A plan or an AI the list names and this release cannot read, since it says something the release does not know: its
