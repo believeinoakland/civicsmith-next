@@ -32,7 +32,8 @@ Brought up to date on the evening of 22 December 2026. The newest "Now" section 
 
 | Batch | Branch, and its units' | What it brings | Arguments |
 |---|---|---|---|
-| Intake's capture | `claude/capture`, `claude/s-b7-homes`, `s-capture` | Rows 2 and 3 of `integration-below6.md`'s "In no unit yet", then the code of `intake/capture` | `capture.json` |
+| Intake's capture: landing, pull request 211 (its hold lifted: `8rmqvz` is met, `zfxwwe` and `72kdx3` go to the next unit) | `claude/capture` | Its §6 text and folds (`5d3t3q`, `pv4be6`, `gse9ge`) await a number, with `below7`'s follow-ups and `sub-leaks`' | `capture.json` |
+| Intake's code, two chains, to start when 211 has merged | `claude/s-capture2`, then `s-file-safety`, then `s-acquisition`; beside them `s-sources`, then `contract-browser-tool` | Capture's second round; the other three packages; the contract of our own browser tool (item 359) | `intake-code.json` |
 | Guides and norms: **merged**, pull request 182 | `claude/below7` | Its decisions 1 to 5 await a number | `below7.json` |
 | Our own browser: contract merged (pull request 180), code under way | `claude/browser`, `claude/s-browser` | `fleet/browser` | `browser-code.json` |
 | Below levels 4 and 5: **merged**, pull request 185 | `claude/below8` | Its decisions and two folds (`a7ncz0`, `sm6c0p`) are item 353, to be recorded | `below8.json` |
