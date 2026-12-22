@@ -1,10 +1,11 @@
 // The contract of `intake/sources`: who a source is and what may be told of them, and the inbox where what a person who
 // is not a member sends waits until a member acts on it, the doorbell's knocks among it.
 // These are the most dangerous facts a team holds. So every op here admits a member's own session alone, but for the
-// three a person with no account reaches; nothing here admits the assistant or the operator's token, since what an AI
-// or a tool reads has left the inbox; no read tells a detail of a source beside other things, but only by itself, to
-// the members named for it, each time written down; and what is refused never says why where that would tell of a
-// source. It lives in the corpus, in tables no other package reads, none of which is ever exported.
+// three a person with no account reaches; no op admits the assistant or the operator's token, since what an AI or a
+// tool reads has left the inbox, and of what other packages call only `restsOf`, which tells of no source, answers for
+// one; no read tells a detail of a source beside other things, but only by itself, to the members named for it, each
+// time written down, unless consent or the public record opens it; and what is refused never says why where that would
+// tell of a source. It lives in the corpus, in tables no other package reads, none of which is ever exported.
 
 import type {
   AlreadyHeld,
@@ -110,16 +111,21 @@ export type SecretKeyMalformed = "secret_key_malformed";
  *  consumers `sources-clear`, `sources-tell` and `sources-gatekeeper`; provides every op below; and returns the
  *  handle, or refuses. Called once by the composition root, at startup.
  *
- *  `sources-clear` clears what was discarded (`DISCARDS_KEPT_DAYS`), and takes from an item whose document was expunged
- *  everything its sender gave. `sources-tell` flags what cites a source's documents for re-evaluation (`SourceRung`).
- *  `sources-gatekeeper` does what `Gatekeeper` says, while it is on. Each re-derives what is due from what is held, may
- *  run twice or be stopped at any instant, and does what has waited longest first. */
+ *  `sources-clear` clears what was discarded (`DISCARDS_KEPT_DAYS`); takes from an item whose document was expunged
+ *  everything its sender gave; drops the fingerprints of senders that no bound still counts; and drops each waiting
+ *  file that no item holds. Two items may hold the same bytes, so a file is dropped only when the last of them has let
+ *  it go. A file is named in this package's own rows before it is put, so one put for an item that was then refused, or
+ *  never written, is found and dropped, and one that could not be dropped is tried again at every run. `sources-tell`
+ *  flags what cites a source's documents for re-evaluation (`SourceRung`). `sources-gatekeeper` does what `Gatekeeper`
+ *  says, while it is on. Each re-derives what is due from what is held, may run twice or be stopped at any instant, and
+ *  does what has waited longest first. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
 // canon:vgf406 — A source's firmer identity reaches the findings on their material as a notice to re-evaluate
 export declare const startSources: (
   start: SourcesStart,
@@ -146,7 +152,13 @@ export type InboxId = Id<"INBX">;
 
 /** The most arrivals of one kind: from one sender, and in all, in any stretch of so many minutes. How many came is
  *  estimated by a sliding window: those of the stretch before, in proportion to how much of it the last minutes still
- *  reach, and those of this one. The method is published with the figures. */
+ *  reach, and those of this one. The method is published with the figures.
+ *
+ *  A sender is counted by the call's `CallerSource`, never an address. It is kept with the count alone, never on an
+ *  item nor beside one, since there it would join two knocks sent with no secret, or let whoever holds the key try a
+ *  person's address against a knock; and it is dropped at the next run once no stretch still counted reaches it. */
+// canon:hd7czd — Hand material to the team
+// canon:xvmk0h — A source's records are exempt from purge and never leak
 // canon:wphg6m — A limit the team publishes is a bound it holds, counted in the same transaction as the write
 // canon:by3gze — At most 5 knocks from one source and 10 in total in any 10 minutes
 export type ArrivalBounds = {
@@ -158,8 +170,9 @@ export type ArrivalBounds = {
 /** The doorbell's bounds: 5 from one sender and 10 in all, in any 10 minutes. */
 // canon:by3gze — At most 5 knocks from one source and 10 in total in any 10 minutes
 export declare const KNOCK_BOUNDS: ArrivalBounds;
-/** The bounds on a source's answers (`answerAsSource`), the same figures counted apart from knocks, so that a flood at
- *  the doorbell never keeps a source from withdrawing. */
+/** The bounds on a source's answers (`answerAsSource`), the same figures counted apart from knocks. They bound every
+ *  answer but one: a withdrawal by a secret the team knows is taken whatever came before it, from that address or any
+ *  other, so that no flood of knocks or of made-up secrets keeps a source from withdrawing. */
 // canon:wphg6m — A limit the team publishes is a bound it holds, counted in the same transaction as the write
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export declare const ANSWER_BOUNDS: ArrivalBounds;
@@ -173,25 +186,34 @@ export declare const SECRET_CHARACTERS_MIN: 20;
 export declare const CONTACT_MAX: 300;
 
 /** This sender has reached the bound on one sender (`_sender`), or the whole door has reached the bound in all
- *  (`_all`). Nothing was received, and nothing of it is kept but the day's total. `until` is the first instant at which
- *  one more would be let in if nothing else came. */
+ *  (`_all`). Nothing was received, and nothing of it is kept but the day's total of knocks. The refusal is the code
+ *  alone; until when the bound holds is answered by `doorbell`. */
 // canon:3w96wr — A would-be knocker is told whenever a limit is in effect
 // canon:54cr6t — Knocks turned away are counted as totals only
 export type BoundReached = "bound_reached_sender" | "bound_reached_all";
 
-/** Takes nothing, and answers what someone about to knock is told: the bounds; the largest file and the fewest
- *  characters of a secret; and the bound in effect for them now, with until when, `null` for none. Admitted to a
- *  person with no account, and to a member's session. It counts as no knock. */
+/** A bound as it is published, and whether it is in effect for whoever asks: the figures; and which has been reached,
+ *  `null` for none, with the first instant at which one more would be let in if nothing else came. */
+// canon:3w96wr — A would-be knocker is told whenever a limit is in effect
+// canon:wphg6m — A limit the team publishes is a bound it holds, counted in the same transaction as the write
+export type BoundTold = {
+  readonly bounds: ArrivalBounds;
+  readonly inEffect: { readonly bound: BoundReached; readonly until: Instant } | null;
+};
+
+/** Takes nothing, and answers what someone about to knock, or to answer about consent, is told: the bound on knocks and
+ *  the bound on answers, with which of them is in effect for them now; and the largest file and the fewest characters
+ *  of a secret. Admitted to a person with no account, and to a member's session. It counts as neither. */
 // canon:3w96wr — A would-be knocker is told whenever a limit is in effect
 // canon:wphg6m — A limit the team publishes is a bound it holds, counted in the same transaction as the write
 // canon:hd7czd — Hand material to the team
 export declare const doorbell: Op<
   Record<never, never>,
   {
-    readonly bounds: ArrivalBounds;
+    readonly knocks: BoundTold;
+    readonly answers: BoundTold;
     readonly bytesMax: number;
     readonly secretMin: number;
-    readonly inEffect: { readonly bound: BoundReached; readonly until: Instant } | null;
   },
   ArgumentsMalformed,
   "look"
@@ -216,15 +238,20 @@ export type KnockerSecret = { readonly own: string } | "make_one" | null;
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 export type Pseudonym = Branded<string, "Pseudonym">;
 
-/** What a sender is told once their material is held: the receipt's id; the file's digest and size; when it came; their
- *  pseudonym, `null` where they gave no secret; and the secret made for them, told here and never again. */
+/** What a sender is told once their material is held: the receipt's id; the file's digest and size; when it came; the
+ *  receipt's fingerprint; their pseudonym, `null` where they gave no secret; and the secret made for them, told here
+ *  and never again. The fingerprint is the SHA-256 of the id, the digest, the size and the instant together. A
+ *  published case names an unnamed source's receipt by it: whoever holds the receipt can recognize it, and nobody can
+ *  work back from it to the file. */
 // canon:sx5m84 — Hand the team material through the doorbell
+// canon:bas156 — Published case
 // canon:hd7czd — Hand material to the team
 export type KnockReceipt = {
   readonly receipt: InboxId;
   readonly sha256: Sha256Hex;
   readonly bytes: number;
   readonly received: Instant;
+  readonly fingerprint: Sha256Hex;
   readonly pseudonym: Pseudonym | null;
   readonly secret: string | null;
 };
@@ -240,9 +267,10 @@ export type SecretWeak = "secret_weak";
  *  them in the inbox, answering the receipt; or refuses, keeping nothing. Admitted to a person with no account, and to
  *  no one else: a member uploads.
  *
- *  It writes one inbox item and its file, and touches nothing of the record. The bound is counted in the commit that
- *  writes the item, by the sender's opaque source and never their address; senders whose address is unknown count as
- *  one. The secret is held only as a digest under the team's key. Nothing the answer says tells whether the bytes, the
+ *  It writes one inbox item and its file, and touches nothing of the record. The bound is judged before the file is put
+ *  and counted in the commit that writes the item, by the sender's opaque source and never their address; senders whose
+ *  address is unknown count as one. A file put for a knock then refused is dropped, at once or at the consumer's next
+ *  run. The secret is held only as a digest under the team's key. Nothing the answer says tells whether the bytes, the
  *  secret or the pseudonym were known before. Where the files cannot be reached it says so, and is neither a bound
  *  reached nor a receipt. */
 // canon:k08zk3 — The doorbell is the one route into a team's copy that needs no account, token or session
@@ -325,8 +353,10 @@ export declare const receiveItem: (
 
 /** Takes the owner's hold, a member's context and an item of its kind, and marks the item as recorded by that member;
  *  or refuses. The owner calls it after its own act is committed, naming the item in what it writes: where the instance
- *  is stopped between the two, the item still waits, the owner finds its act done, and calls again. A second call
- *  changes nothing. */
+ *  is stopped between the two, the item still waits, the owner finds its act done, and calls again. The owner's act is
+ *  done by then, so it governs whatever became of the item meanwhile: one discarded, returned or expunged is marked
+ *  recorded too. A second call changes nothing. A file filed from such an item is an arrival whose giver is stated as
+ *  an upload's is (`recordGiver`), by the member who recorded it. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
@@ -336,27 +366,30 @@ export declare const itemRecorded: (
   hold: InboxHold,
   ctx: CallContext,
   item: Id<string>,
-) => Outcome<true, NotASession | ItemUnknown | ItemStanding>;
+) => Outcome<true, NotASession | ItemUnknown>;
 
 // ---- the inbox, as members see it ----
 
 /** The item is not held, or the call may not see it; the two answer alike. */
 export type ItemUnknown = "item_unknown";
-/** The item does not stand as the act needs: it was handled already, was not discarded, holds no file, or is one that
- *  only being recorded ends, as a source's withdrawal is. */
+/** The item does not stand as the act needs: it was handled already, was not discarded, was expunged, holds no file, is
+ *  of a kind that only its owner's act records, or is one that only being recorded ends, as a source's withdrawal
+ *  is. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export type ItemStanding = "item_standing";
 
 /** Why the gatekeeper discarded an item. */
 // canon:xs06z7 — A gatekeeper that dismisses obvious spam and flooding is optional, and its work is labeled as machine work
 export type GatekeeperReason =
-  /** The same bytes already wait, or were discarded and are still kept. */
+  /** An earlier knock that every member may see, waiting or discarded and still kept, is of the same bytes, and this
+   *  one says nothing new: it has no note, or the same one. */
+  // canon:m3nb22 — A count is a disclosure
   | "same_again"
-  /** It is words alone, and they are nothing but web addresses. */
+  /** It is words alone, and they are nothing but web addresses, ten or more. One link, or a few, may be a tip. */
   | "only_addresses";
 
-/** The last thing done with an item: what; by whom, or that the gatekeeper did it, which is machine work, and why; when;
- *  and the member's reason, `null` for the gatekeeper's. */
+/** The last thing done with an item: what; by whom, or that the gatekeeper did it, which is machine work, and why;
+ *  when; and the member's reason, `null` for the gatekeeper's. */
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, recorded with when and by whom
 // canon:zs2kg2 — Inbox
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -367,29 +400,39 @@ export type ItemHandled = {
   readonly reason: string | null;
 };
 
+/** That what something held was expunged: on what ground, with the order or the demand where there is one; by whom; and
+ *  when. It never says what was removed. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type Removed = { readonly ground: ExpungeGround; readonly by: Actor; readonly at: Instant };
+
 /** An inbox item, as the call may see it. `status` is `new` until a member handled it, and again once one returned it;
- *  a handled one stays in the list, and a discarded one until it is cleared. `file` is what it holds, with the name and
- *  type its sender gave; `words` and `contact` are the sender's own, shown as theirs and never as evidence that they are
- *  so. `source` is who sent it, for a knock and an answer, and `pseudonym` the secret they presented. `answer` is what a
- *  source answered. `about` is what an item of another package's kind is about, in that package's terms. `document` is
- *  what a pulled one became, and `project` the project it was pulled for, told only to a call that sees that project in
- *  full. `holdsPublication` marks a source's withdrawal nobody has recorded.
+ *  a handled one stays in the list, and a discarded one until it is cleared. It is `expunged` once what it held was, by
+ *  itself or with the document it became: `expunged` then says so, `file`, `words` and `contact` are `null`, and
+ *  nothing more can be done with it. `file` is what it holds, with the name and type its sender gave; `words` and
+ *  `contact` are the sender's own, shown as theirs and never as evidence that they are so. `source` is who sent it, for
+ *  a knock and an answer, and `pseudonym` the secret they presented. `answer` is what a source answered. `about` is
+ *  what an item of another package's kind is about, in that package's terms. `document` is what a pulled one became,
+ *  and `project` the project it was pulled for, told only to a call that sees that project in full. `holdsPublication`
+ *  marks a source's withdrawal nobody has recorded.
  *
- *  Every member sees a knock, and an answer whose source they see; an item of another kind is seen as its owner says.
- *  Once pulled, an item is seen by whoever may see the document: one that was limited to projects is absent for everyone
- *  else, from here, from every count and from its sender's other material. */
+ *  Every member sees a knock. An answer is seen by whoever sees its source and, where it is about an entry, the entry.
+ *  An item of another kind is seen as its owner says. Once pulled, an item is seen by whoever may see the document: one
+ *  that was limited to projects is absent for everyone else, from here, from every count and from its sender's other
+ *  material. Where the document is no longer held, being expunged or given up for its redacted copy, the item is seen
+ *  as the document last was, so a handled item, and a withdrawal by its sender, never go out of everyone's sight. */
 // canon:tgj7tp — The doorbell's inbox, as members see it
 // canon:zs2kg2 — Inbox
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:m3nb22 — A count is a disclosure
 export type InboxItem = {
   readonly item: InboxId;
   readonly kind: InboxKindName;
   readonly received: Instant;
-  readonly status: "new" | "handled" | "discarded";
+  readonly status: "new" | "handled" | "discarded" | "expunged";
   readonly file: {
     readonly capture: Sha256Hex;
     readonly bytes: number;
@@ -403,6 +446,7 @@ export type InboxItem = {
   readonly answer: SourceAnswer | null;
   readonly about: string | null;
   readonly handled: ItemHandled | null;
+  readonly expunged: Removed | null;
   readonly document: InformationId | null;
   readonly project: Id<string> | null;
   readonly holdsPublication: boolean;
@@ -440,7 +484,8 @@ export declare const inboxItem: Op<
 >;
 
 /** Takes the handle, the call's context and an item, and returns the file that waits with it, or refuses; for the
- *  package that shows a file in safe view, which is the one way a waiting file is looked at. */
+ *  package that shows a file in safe view, which is the one way a waiting file is looked at. It answers a member's own
+ *  session alone: for every other class of caller the item is unknown. */
 // canon:1s31s9 — Before a verdict a file is looked at only in safe view, marked as not yet checked
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export declare const waitingFile: (
@@ -449,8 +494,8 @@ export declare const waitingFile: (
   item: Id<string>,
 ) => Outcome<NonNullable<InboxItem["file"]>, ItemUnknown | ItemStanding>;
 
-/** One day's arrivals turned away at the doorbell, by the UTC day: how many in all, whatever the reason; and how many of
- *  them when the bound in all was reached. */
+/** One day's arrivals turned away at the doorbell, by the UTC day: how many in all, whatever the reason; and how many
+ *  of them when the bound in all was reached. */
 // canon:54cr6t — Knocks turned away are counted as totals only
 export type TurnedAway = { readonly day: string; readonly count: number; readonly whileFull: number };
 
@@ -465,11 +510,12 @@ export declare const knocksTurnedAway: Op<
   "look"
 >;
 
-/** Takes an item with a file, how the member states and weighs it, what it is for, the projects it is limited to
- *  (`null` for the whole team) and a reason, and files it as a document held for review, answering that. In one commit
- *  the item is marked pulled by the member, and the document is made with an unnamed sender as its source, known by the
- *  item's id, and the sender's note as their words. Their contact goes nowhere. The member vouches for nothing by it.
- *  Admitted to a session of a member who holds contribute. */
+/** Takes a knock, how the member states and weighs it, what it is for, the projects it is limited to (`null` for the
+ *  whole team) and a reason, and files it as a document held for review, answering that. In one commit the item is
+ *  marked pulled by the member, and the document is made with an unnamed sender as its source, known by the item's id,
+ *  and the sender's note as their words. Their contact goes nowhere. The member vouches for nothing by it. An item of
+ *  another package's kind is refused: its owner's act files it. Admitted to a session of a member who holds
+ *  contribute. */
 // canon:t9mq2k — Pulling admits a knock's material as a held capture and commits the member to nothing more
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 // canon:hpw9ba — The capturing member is never recorded as the source
@@ -531,8 +577,8 @@ export declare const returnItem: Op<
 >;
 
 /** Whether the gatekeeper is on, who last turned it on or off, and when; the last two `null` where nobody has: it is
- *  off until someone turns it on. While it is on it discards a new knock for a `GatekeeperReason` and no other, never one
- *  from a sender who presented a secret or left a contact. It works by fixed rules inside the team's own copy, and
+ *  off until someone turns it on. While it is on it discards a new knock for a `GatekeeperReason` and no other, never
+ *  one from a sender who presented a secret or left a contact. It works by fixed rules inside the team's own copy, and
  *  sends nothing anywhere. What it discards stays as long as what a member does, and any member may return it, after
  *  which it is never discarded by the gatekeeper again. */
 // canon:xs06z7 — A gatekeeper that dismisses obvious spam and flooding is optional, and its work is labeled as machine work
@@ -544,8 +590,10 @@ export type Gatekeeper = { readonly on: boolean; readonly by: Actor | null; read
 export declare const gatekeeper: Op<Record<never, never>, Gatekeeper, ArgumentsMalformed | NotASession, "look">;
 
 /** Takes whether the gatekeeper is on, and turns it so, answering how it stands. Admitted to an administrator's
- *  session. */
+ *  session. Provisional: the canon says that a team may have one and not who decides, and the list of what an
+ *  administrator may do does not name this. Bob is asked. */
 // canon:xs06z7 — A gatekeeper that dismisses obvious spam and flooding is optional, and its work is labeled as machine work
+// canon:y830vm — An administrator's powers beyond membership, and nothing else
 export declare const setGatekeeper: Op<
   { readonly on: boolean },
   Gatekeeper,
@@ -566,7 +614,9 @@ export type SourceId = Id<"SRC">;
 
 /** The source is not held, or the call may not see it; the two answer alike. A member sees a source while they may see
  *  something it gave, in the inbox or in the record, or are named to read a detail of it, or recorded something of it
- *  themselves. An administrator sees no more than any member does. */
+ *  themselves. What is no longer held counts as seen by whoever could see it last. To see a redacted copy, or a file
+ *  cut from an archive, is not to see what it came from, nor the source of that. An administrator sees no more than any
+ *  member does. To see a source is not to see its history: each entry has a sight of its own (`SourceEntry`). */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:m3nb22 — A count is a disclosure
 export type SourceUnknown = "source_unknown";
@@ -577,14 +627,15 @@ export type SourceUnknown = "source_unknown";
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 export type Audience = "team" | "public";
 
-/** How far a source is known, from its standing entries:
- *  `unknown`; `same_knocker`, a secret by which they are known again came with more than one item the call may see;
+/** How far a source is known, from the entries the call sees and as they stand to it: `unknown`; `same_knocker`, a
+ *  secret by which they are known again came with more than one item the call may see;
  *  `partly_known`, something about them, or a name that one member alone knows; `known_to_team`, a name the team knows;
  *  `publicly_known`, a name the public knows. A hostile claim raises none, and no rung says that a detail is stored.
  *
- *  Where a member's act changes how far a source is known, each finding or fact that cites a document of theirs is
- *  flagged for re-evaluation, whoever may see that document, naming the document and never the source. No grade changes
- *  by it. */
+ *  Where a member's act makes a source better or less well known, or states that a source of whom something is known
+ *  gave a document (`recordGiver`), each finding or fact that cites a document this touches is flagged for
+ *  re-evaluation, whoever may see that document, naming the document and never the source. That is judged on every
+ *  entry, seen or not. No grade changes by it. */
 // canon:k6sc1p — A source's identity is a ladder
 // canon:srvcd5 — The three ladders members see, and a closed project's
 // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
@@ -598,11 +649,22 @@ export type EntryId = Branded<string, "EntryId">;
 export type Detail = { readonly entry: EntryId } | "pseudonym";
 
 /** One entry of a source's history, short of what only its readers are told: when and by whom it was recorded; what
- *  kind of thing was revealed, a link naming the other source; how, and to whom it is known; whether the detail itself
- *  is held, or is known and was not stored, or was expunged; whether it is confirmed, which a hostile claim never is; who
- *  may read the detail and its evidence, and whether the caller may; the entry it takes the place of or the claim it
- *  confirms, and the one that took its place, `null` for none; and the audiences a consent stands for now. An entry that
- *  links to a source the call may not see is absent, and nothing refers to it. */
+ *  kind of thing was revealed; how, and to whom it is known; whether the detail itself is held, or is known and was not
+ *  stored, or was expunged, with that (`expunged`, `null` for none); whether it is confirmed, which a hostile claim
+ *  never is, and which an entry confirming one is while the source's consent to that stands; who may read the detail
+ *  and its evidence, and whether the caller may; the entry it takes the place of or the claim it confirms, and the
+ *  latest that took its place, `null` for none; and the audiences a consent stands for now. That a source is linked
+ *  with another is told here; with which is a detail like any other (`readDetail`).
+ *
+ *  An entry is seen by the member who recorded it, by its readers, and by whoever may see everything the source had
+ *  given that its recorder could see then, where they could see any of it. So what was learned from material limited to
+ *  projects stays with those who may see that material, though the source knocks again or is named as the giver of an
+ *  open document; and what was learned from open material is not hidden by material its recorder never saw. A mistake
+ *  is seen by whoever sees the entry it is about. A link is absent for whoever may not see the other source, whatever
+ *  else they are.
+ *
+ *  An entry the call does not see is absent, and nothing here tells of it: what refers to it reads `null`, and the
+ *  entry it took the place of stands, to that call, as though nothing had. */
 // canon:gd690k — A source is held as a dated, attributed history of disclosures
 // canon:22hhnv — A disclosure says what, how and to whom, with evidence
 // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
@@ -610,6 +672,8 @@ export type Detail = { readonly entry: EntryId } | "pseudonym";
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
 // canon:54kb1a — A claim that two sources are one person does not merge them
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type SourceEntry = {
   readonly entry: EntryId;
   readonly at: Instant;
@@ -617,11 +681,12 @@ export type SourceEntry = {
   readonly revealed:
     | { readonly kind: "name" }
     | { readonly kind: "attribute"; readonly attribute: SourceAttribute }
-    | { readonly kind: "link"; readonly to: SourceId }
+    | { readonly kind: "link" }
     | { readonly kind: "mistaken" };
   readonly how: Revealing["how"];
   readonly knownTo: "member" | Audience;
   readonly detail: "held" | "not_stored" | "expunged" | "none";
+  readonly expunged: Removed | null;
   readonly confirmed: boolean;
   readonly readers: readonly Actor[];
   readonly mayRead: boolean;
@@ -631,9 +696,9 @@ export type SourceEntry = {
   readonly consented: readonly Audience[];
 };
 
-/** A source, as the call may see it: its id; its pseudonym, `null` where it presented no secret; how far it is known, and
- *  the entries that rests on; the audiences a consent to show the pseudonym stands for; its history, oldest first; and
- *  whether a withdrawal of theirs waits in the inbox. */
+/** A source, as the call may see it: its id; its pseudonym, `null` where it presented no secret; how far it is known,
+ *  and the entries that rests on; the audiences a consent to show the pseudonym stands for; its history, oldest first,
+ *  as far as the call sees it; and whether a withdrawal of theirs that the call sees waits in the inbox. */
 // canon:gd690k — A source is held as a dated, attributed history of disclosures
 // canon:k6sc1p — A source's identity is a ladder
 // canon:6yvt2d — A source
@@ -659,9 +724,9 @@ export declare const source: Op<
   "look"
 >;
 
-/** Takes a source, a position (or `null`) and a limit, and answers what it gave that the call may see, newest first: the
- *  inbox item, the document, or both, and when it came. Where the source has a pseudonym, what this says is that the same
- *  secret was presented, and nothing of who. Admitted to a member's session. */
+/** Takes a source, a position (or `null`) and a limit, and answers what it gave that the call may see, newest first:
+ *  the inbox item, the document, or both, and when it came. Where the source has a pseudonym, what this says is that
+ *  the same secret was presented, and nothing of who. Admitted to a member's session. */
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 // canon:m38p0q — Show that several knocks came from one person, without saying who
 // canon:zs2kg2 — Inbox
@@ -672,40 +737,50 @@ export declare const givenBy: Op<
   "look"
 >;
 
-/** Takes the handle, and returns the reader `substrate/organisations` asks whether a source is held and the call may see
- *  it. It answers false for every class but a member's own session. */
+/** Takes the handle, and returns the reader `substrate/organisations` asks whether a source is held and the call may
+ *  see it. It answers false for every class but a member's own session. */
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
 export declare const sourceReader: (sources: Sources) => (ctx: CallContext, source: Id<string>) => boolean;
 
 // ---- who gave a document ----
 
-/** The document was not given to the member as an upload says: it was fetched, made in person, said to be published at
- *  an address, or pulled from the inbox, where its source is its sender's for good. */
+/** No person gave this arrival to the member, or its source is settled by how it came: it was fetched, in the member's
+ *  own browser too, made in person or brought in with another team's case; it is a knock pulled from the inbox, whose
+ *  source is its sender for good; or the document was cut from another, whose giver is stated there. */
 export type NotGiven = "not_given";
-/** Another member brought the document in, and is still on the team. */
+/** Another member brought this arrival in, and is still on the team. */
 export type NotTheBringer = "not_the_bringer";
 
-/** Takes an uploaded document that was given to the member, who gave it, and why the member says so, and records it:
- *  a source already held, since the same person gave both; a source not held before, unnamed until something is known;
- *  or that no person gave it, as when the member took it from a public counter. What the capture itself states of where
- *  it came from never changes. A later statement governs, and none is removed. No one is ever taken to be the source
- *  by default, and never the member who brought it in. Admitted to a session of the member who brought the document in,
- *  holding contribute; or, once they have left the team, of any member who holds it and may see the document. */
+/** Takes a document, the instant of one arrival of it that was given to the member who brought it in, who gave it, and
+ *  why the member says so, and records it: a source already held, since the same person gave both; a source not held
+ *  before, unnamed until something is known; or that no person gave it, as when the member took it from a public
+ *  counter. The same bytes may come more than once (`AlreadyHeld`), so each arrival has its own giver, and to state
+ *  one's changes nothing of another's. One said to be published at an address as well may have been given by a person
+ *  all the same. Where two came at that instant, the caller's own is meant.
+ *
+ *  What the capture itself states of where it came from never changes. For one arrival a later statement governs, and
+ *  none is removed (`giversStated`). No one is ever taken to be the source by default, and never the member who brought
+ *  it in. Admitted to a session of the member who brought that arrival in, holding contribute; or, once they have left
+ *  the team, of any member who holds it and may see the document. */
 // canon:d5fzkw — Source and disclosure
 // canon:zaczyy — A source may be named or unnamed; a capture's stated source never changes
 // canon:hpw9ba — The capturing member is never recorded as the source
 // canon:gd690k — A source is held as a dated, attributed history of disclosures
+// canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
+// canon:vgf406 — A source's firmer identity reaches the findings on their material as a notice to re-evaluate
 export declare const recordGiver: Op<
   {
     readonly document: string;
+    readonly arrived: string;
     readonly giver: { readonly source: string } | "someone_new" | "no_one";
     readonly reason: string;
   },
-  { readonly document: InformationId; readonly source: SourceId | null },
+  { readonly document: InformationId; readonly arrived: Instant; readonly source: SourceId | null },
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing
   | DocumentUnknown
+  | ArrivalUnknown
   | NotGiven
   | NotTheBringer
   | SourceUnknown
@@ -713,15 +788,52 @@ export declare const recordGiver: Op<
   "authored"
 >;
 
-/** Takes a document, and answers the sources behind it that the call may see, and whether a member has still to say who
- *  gave it. A file cut from an archive, a part of a page and a redacted copy have the sources of what they came from.
- *  None for one the record fetched. Admitted to a member's session. */
+/** Who gave one arrival of a document: when it arrived; whether the caller brought it in, any other member's name being
+ *  no part of the answer; whether a person gave it, no person did, or a member has still to say; and the source, `null`
+ *  where no person gave it or none is stated. */
 // canon:d5fzkw — Source and disclosure
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
+export type ArrivalGiver = {
+  readonly arrived: Instant;
+  readonly own: boolean;
+  readonly gave: "person" | "no_one" | "unstated";
+  readonly source: SourceId | null;
+};
+
+/** Takes a document, and answers who gave each arrival of it, the first first. A file cut from an archive, a part of a
+ *  page and a redacted copy have the arrivals of what they came from. `originUnseen` says that the document came from
+ *  one the call may not see: then no arrival is answered, which says neither that a person gave it nor that none did.
+ *  Admitted to a member's session. */
+// canon:d5fzkw — Source and disclosure
+// canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export declare const sourcesOf: Op<
   { readonly document: string },
-  { readonly sources: readonly SourceId[]; readonly unstated: boolean },
+  { readonly arrivals: readonly ArrivalGiver[]; readonly originUnseen: boolean },
   ArgumentsMalformed | NotASession | DocumentUnknown,
+  "look"
+>;
+
+/** One statement of who gave an arrival of a document (`recordGiver`): which arrival; the source, `null` for no one;
+ *  and who said so, when, and why. */
+// canon:gd690k — A source is held as a dated, attributed history of disclosures
+export type GiverStated = {
+  readonly arrived: Instant;
+  readonly source: SourceId | null;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string;
+};
+
+/** Takes a document, a position (or `null`) and a limit, and answers every statement made of who gave it, newest first,
+ *  those a later one replaced too. One that names a source the call may not see is absent. Admitted to a member's
+ *  session. */
+// canon:gd690k — A source is held as a dated, attributed history of disclosures
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+export declare const giversStated: Op<
+  { readonly document: string; readonly after: string | null; readonly limit: number },
+  CapturePage<GiverStated>,
+  ArgumentsMalformed | NotASession | DocumentUnknown | PositionMalformed,
   "look"
 >;
 
@@ -734,8 +846,8 @@ export type SourceAttribute = "occupation" | "employer" | "role" | "other";
 export declare const DETAIL_MAX: 400;
 
 /** What was revealed: a name; something about them; that they and another source are one person, which merges nothing;
- *  or that an earlier entry was mistaken. `value` is the detail, or `null` for one the team records as known and does not
- *  store, which no read then answers. */
+ *  or that an earlier entry was mistaken. `value` is the detail, or `null` for one the team records as known and does
+ *  not store, which no read then answers. */
 // canon:22hhnv — A disclosure says what, how and to whom, with evidence
 // canon:97pwfh — The team may record that a detail is known without storing it
 // canon:54kb1a — A claim that two sources are one person does not merge them
@@ -754,34 +866,48 @@ export type Revealing =
   | { readonly how: "hostile"; readonly claimedBy: string; readonly claimedOn: string };
 
 /** What an entry or a consent rests on: the member's words, and what they cite, a held document, a web address or an
- *  inbox item, `null` for none. */
+ *  inbox item, `null` for none. The words are never blank and stand by themselves: what they cite may be discarded and
+ *  cleared, or expunged, and then reads as gone. */
 // canon:22hhnv — A disclosure says what, how and to whom, with evidence
 export type SourceEvidence = {
   readonly words: string;
   readonly cites: { readonly document: string } | { readonly address: string } | { readonly item: string } | null;
 };
 
+/** Where the public can already read a detail: a web address; or a held document that the record itself fetched as the
+ *  public can, neither signed in nor given by anyone, so never the source's own material. */
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+export type PublicAt = { readonly document: string } | { readonly address: string };
+
 /** What was revealed or how is not as its type says: a link to the source itself; a detail blank or too long; a claimed
- *  day that is no day or is still to come; an entry that is mistaken and names none; or a confirmation of what is no
- *  hostile claim, or that is one itself. */
+ *  day that is no day or is still to come; an entry that is mistaken and names none; a confirmation of what is no
+ *  hostile claim, or that is one itself; or a public citation (`publicAt`) of what is not a name or an attribute known
+ *  to the public, is a hostile party's claim or confirms one. */
 export type DisclosureMalformed = "disclosure_malformed";
-/** The evidence is blank or longer than `intake/capture`'s `WORDS_MAX`, or cites what is not held or the call may not see, or what is no address. */
+/** The evidence is blank or longer than `intake/capture`'s `WORDS_MAX`; or it, or a public citation, cites what is not
+ *  held or the call may not see, or what is no address; or a public citation is of a document the record did not itself
+ *  fetch as the public can. */
 // canon:22hhnv — A disclosure says what, how and to whom, with evidence
 export type EvidenceMissing = "evidence_missing";
 /** No member is named to read the detail and its evidence, or one named is not active on the team. */
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
 export type ReadersMissing = "readers_missing";
-/** The source's history holds no such entry that the call may see, or another took its place; or the act is about a
- *  detail, and the entry reveals none of its own, being a link or a mistake. */
+/** The source's history holds no such entry that the call may see, or another that the call may see took its place; or
+ *  the act is about a detail, and the entry reveals none that is ever shown, being a link or a mistake; or it is about
+ *  confirming a hostile claim, and the entry is none. */
 export type EntryUnknown = "entry_unknown";
-/** A hostile claim is confirmed only with the source's consent, and no evidence of it was given. */
+/** A hostile claim is confirmed only while the source's consent to that stands (`ConsentTo`), and none does. */
 // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
 export type ConsentMissing = "consent_missing";
 
-/** Takes a source; what was revealed, how, and to whom it is known; its evidence; the members who may read the detail
- *  and the evidence, at least one; the entry it takes the place of, `null` for none; and the hostile claim it confirms
- *  with the evidence of the source's consent to that, `null` for neither; and adds the entry to the source's history,
- *  answering it. No entry is ever changed.
+/** Takes a source; what was revealed, how, and to whom it is known; where the public can already read it (`publicAt`),
+ *  `null` for not stated; its evidence; the members who may read the detail and the evidence, at least one; the entry
+ *  it takes the place of, `null` for none; and the hostile claim it confirms, `null` for none; and adds the entry to
+ *  the source's history, answering it. No entry is ever changed. Only the entry named is replaced: two names, or two
+ *  employers, may stand together.
+ *
+ *  `publicAt` is not evidence. To give it opens the detail, with the citation, to every member who sees the entry, no
+ *  reading being logged, and to the public in a case (`Shown`); the evidence stays with the readers.
  *
  *  Every entry names its readers, one with no stored detail too, since its evidence may tell as much. A reader is given
  *  sight of the source by it, and not of any document. A consent given for an entry does not pass to the one that takes
@@ -799,10 +925,11 @@ export declare const recordDisclosure: Op<
     readonly revealed: Revealed;
     readonly revealing: Revealing;
     readonly knownTo: "member" | Audience;
+    readonly publicAt: PublicAt | null;
     readonly evidence: SourceEvidence;
     readonly readers: readonly string[];
     readonly supersedes: string | null;
-    readonly confirms: { readonly claim: string; readonly consent: SourceEvidence } | null;
+    readonly confirms: string | null;
   },
   SourceEntry,
   | ArgumentsMalformed
@@ -821,36 +948,48 @@ export declare const recordDisclosure: Op<
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
 export type DetailWithheld = "detail_withheld";
 
-/** Takes a source and an entry of its history, and answers what only its readers are told: the detail, `null` where none
- *  is stored; the evidence, what it cites read as `not_seen` where the reader may not see it; and, for a hostile claim,
- *  who made it and when. The reading is logged in the same commit, and where it cannot be, nothing is answered. A read,
- *  whose record is an observation and no act on the source. Admitted to a session of an active member named to read
- *  it. */
+/** Evidence as one of its readers is told it: the words; and what they cite, `not_seen` where the reader may not see
+ *  it, `gone` where it was cleared or expunged. */
+// canon:22hhnv — A disclosure says what, how and to whom, with evidence
+export type EvidenceRead = {
+  readonly words: string;
+  readonly cites: SourceEvidence["cites"] | "not_seen" | "gone";
+};
+
+/** Takes a source and an entry of its history, and answers what only its readers are told: the detail, `null` where
+ *  none is stored; for a link, the other source; the evidence, what it cites reading `not_seen` where the reader may
+ *  not see it and `gone` where it is no longer held; and, for a hostile claim, who made it and when. The reading is
+ *  logged in the same commit, and where it cannot be, nothing is answered. A read, whose record is an observation and
+ *  no act on the source. Admitted to a session of an active member named to read it. */
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
 // canon:97pwfh — The team may record that a detail is known without storing it
+// canon:22hhnv — A disclosure says what, how and to whom, with evidence
 // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
 export declare const readDetail: Op<
   { readonly source: string; readonly entry: string },
   {
     readonly entry: EntryId;
     readonly value: string | null;
-    readonly evidence: {
-      readonly words: string;
-      readonly cites: SourceEvidence["cites"] | "not_seen";
-    } | null;
+    readonly link: SourceId | null;
+    readonly evidence: EvidenceRead | null;
     readonly claim: { readonly by: string; readonly on: string } | null;
   },
   ArgumentsMalformed | NotASession | SourceUnknown | EntryUnknown | DetailWithheld,
   "authored"
 >;
 
-/** One reading of a source's detail: which entry, by whom and when. */
+/** One reading of what only readers are told: of an entry (`readDetail`) or of a consent's evidence
+ *  (`readConsentEvidence`), by whom and when. */
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
-export type DetailRead = { readonly entry: EntryId; readonly by: Actor; readonly at: Instant };
+export type DetailRead = {
+  readonly of: { readonly entry: EntryId } | { readonly consent: ConsentId };
+  readonly by: Actor;
+  readonly at: Instant;
+};
 
 /** Takes a source, a position (or `null`) and a limit, and answers the readings of its details, newest first: to an
- *  administrator who may see the source, all of them; to any other member, those of the entries they may read
- *  themselves. Admitted to a member's session. */
+ *  administrator who may see the source, those of every entry they see; to any other member, those of what they may
+ *  read themselves. Admitted to a member's session. */
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
 export declare const detailReads: Op<
   { readonly source: string; readonly after: string | null; readonly limit: number },
@@ -861,34 +1000,42 @@ export declare const detailReads: Op<
 
 // ---- consent ----
 
+/** What a source may consent to, one thing at a time: that a detail be shown to an audience; or that a hostile claim,
+ *  by its entry, be confirmed, which shows nothing to anyone by itself. */
+// canon:f5684r — A consent covers one entry for one audience
+// canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
+export type ConsentTo = { readonly detail: Detail; readonly audience: Audience } | { readonly confirm: EntryId };
+
 /** A question put to a source: its id, which the member gives the source by whatever way they have of reaching them. It
  *  is no credential: it answers nothing without the source's secret. */
 export type AskId = Branded<string, "AskId">;
 
 /** The source has no secret by which it could answer; a member records what it says (`recordConsent`). */
 export type NoSecret = "no_secret";
-/** The entry is a hostile claim. Its detail is confirmed by an entry of its own, and that one is consented to. */
+/** The entry is a hostile claim, whose detail is never shown as it stands. The source is asked whether it may be
+ *  confirmed (`ConsentTo`); it is then confirmed by an entry of its own, and that one's detail is consented to. */
 // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
 export type ClaimUnconfirmed = "claim_unconfirmed";
 
-/** Takes a source, a detail and an audience, and makes a question the source can answer with their secret. Civicsmith
- *  sends it to no one. Admitted to a session of a member who holds contribute and may see the source. */
+/** Takes a source and what they are asked to consent to, and makes a question the source can answer with their secret.
+ *  Civicsmith sends it to no one. Admitted to a session of a member who holds contribute and may see the source. */
 // canon:67vap4 — Record how a source's identity became known, and publish it only with consent
 // canon:f5684r — A consent covers one entry for one audience
 // canon:e7sb3z — A source with no account consents by presenting their secret
+// canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
 export declare const askConsent: Op<
-  { readonly source: string; readonly detail: Detail; readonly audience: Audience },
-  { readonly ask: AskId; readonly source: SourceId; readonly detail: Detail; readonly audience: Audience },
+  { readonly source: string; readonly to: ConsentTo },
+  { readonly ask: AskId; readonly source: SourceId; readonly to: ConsentTo },
   ArgumentsMalformed | NotASession | CapabilityMissing | SourceUnknown | EntryUnknown | NoSecret | ClaimUnconfirmed,
   "authored"
 >;
 
-/** What a source answered by their secret: which detail and audience, or everything about them; whether they consent or
- *  withdraw, which is also how they decline; and when. */
+/** What a source answered by their secret: to what, or everything about them; whether they consent or withdraw, which
+ *  is also how they decline; and when, the last time where a withdrawal was sent again while it waited. */
 // canon:e7sb3z — A source with no account consents by presenting their secret
 // canon:f5684r — A consent covers one entry for one audience
 export type SourceAnswer = {
-  readonly to: { readonly detail: Detail; readonly audience: Audience } | "everything";
+  readonly to: ConsentTo | "everything";
   readonly answer: "consent" | "withdraw";
   readonly at: Instant;
 };
@@ -898,11 +1045,16 @@ export type SourceAnswer = {
 // canon:e7sb3z — A source with no account consents by presenting their secret
 export type AnswerUnrecognized = "answer_unrecognized";
 
-/** Takes a secret, a question or `null` for everything about the source, and whether they consent or withdraw, and keeps
- *  it in the inbox until a member records it, answering when it came; or refuses. Everything may be withdrawn, never
- *  consented to. From that moment a withdrawal holds publication (`withdrawalsWaiting`). It is counted by
- *  `ANSWER_BOUNDS` in the commit that writes it, recognized or not. It never says what the question was about, and
- *  takes as long whether or not the secret is known. Admitted to a person with no account, and to no one else. */
+/** Takes a secret, a question or `null` for everything about the source, and whether they consent or withdraw, and
+ *  keeps it in the inbox until a member records it, answering when it came; or refuses. Everything may be withdrawn,
+ *  never consented to. From that moment a withdrawal holds publication (`withdrawalsWaiting`). It never says what the
+ *  question was about, and takes as long whether or not the secret is known. Admitted to a person with no account, and
+ *  to no one else.
+ *
+ *  A consent, and an answer that is not recognized, is counted by `ANSWER_BOUNDS` in the commit that keeps or refuses
+ *  it, and refused while a bound is in effect. A withdrawal that is recognized is neither counted nor ever refused for
+ *  a bound. It can fill nothing: one that repeats a withdrawal still waiting makes no second item, and only its time
+ *  moves on (`SourceAnswer.at`), so that it still ends a consent that came between the two. */
 // canon:e7sb3z — A source with no account consents by presenting their secret
 // canon:vh5cnx — A source's consent from outside enters the history only when a member records it
 // canon:y34vs4 — Only an authenticated member's act writes record state
@@ -915,23 +1067,67 @@ export declare const answerAsSource: Op<
   "authored"
 >;
 
-/** A consent or a withdrawal as the history holds it: which source; of which detail, or of everything; for whom, a
- *  withdrawal of everything being for everyone; which; when it was given, for one that came by the source's secret when
- *  it arrived and else when it was recorded; whether it came by their secret; and who recorded it.
+/** A consent's or a withdrawal's id in a source's history. */
+export type ConsentId = Branded<string, "ConsentId">;
+
+/** A consent or a withdrawal as the history holds it: its id; which source; to what, or of everything, for everyone;
+ *  which; when it was given, for one that came by the source's secret when it arrived, and else as the member who
+ *  recorded it states; when it was recorded and by whom; whether it came by their secret; and whether the caller may
+ *  read its evidence.
  *
- *  A consent covers one detail for one audience, and nothing published under it is ever unpublished. It stands from when
- *  it was given until a withdrawal given later, whichever was recorded first. A withdrawal for an audience ends every
- *  consent for it and for any wider one. */
+ *  A consent covers one thing, and nothing published under it is ever unpublished. It stands from when it was given
+ *  until a withdrawal given at the same instant or later, whichever was recorded first: a consent recorded late never
+ *  outlives a withdrawal that came after it was given. A withdrawal for an audience ends every consent for it and for
+ *  any wider one, and one of everything ends consents to confirm a claim too. */
 // canon:f5684r — A consent covers one entry for one audience
 // canon:vh5cnx — A source's consent from outside enters the history only when a member records it
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
+// canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
 export type ConsentEntry = {
+  readonly consent: ConsentId;
   readonly source: SourceId;
-  readonly of: { readonly detail: Detail; readonly audience: Audience } | "everything";
+  readonly of: ConsentTo | "everything";
   readonly gives: "consent" | "withdrawal";
   readonly given: Instant;
-  readonly bySecret: boolean;
+  readonly recorded: Instant;
   readonly recordedBy: Actor;
+  readonly bySecret: boolean;
+  readonly mayRead: boolean;
 };
+
+/** Takes a source, a position (or `null`) and a limit, and answers the consents and withdrawals its history holds,
+ *  newest recorded first, those no longer standing too. One about an entry the call does not see is absent. Admitted to
+ *  a member's session. */
+// canon:vh5cnx — A source's consent from outside enters the history only when a member records it
+// canon:gd690k — A source is held as a dated, attributed history of disclosures
+// canon:6yvt2d — A source
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+export declare const consents: Op<
+  { readonly source: string; readonly after: string | null; readonly limit: number },
+  CapturePage<ConsentEntry>,
+  ArgumentsMalformed | NotASession | SourceUnknown | PositionMalformed,
+  "look"
+>;
+
+/** The source's history holds no such consent or withdrawal that the call may see. */
+export type ConsentUnknown = "consent_unknown";
+
+/** Takes a source and a consent or withdrawal of theirs, and answers the evidence it rests on, `null` for one that came
+ *  by their secret, which is its evidence, and for one since expunged. It is told to whoever may read the entry it is
+ *  about; and, for one about the pseudonym or about everything, to whoever recorded it. The reading is logged as
+ *  `readDetail`'s is, and where it cannot be, nothing is answered. Admitted to a session of an active member who may
+ *  read it. */
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+// canon:f5684r — A consent covers one entry for one audience
+export declare const readConsentEvidence: Op<
+  { readonly source: string; readonly consent: string },
+  { readonly consent: ConsentId; readonly evidence: EvidenceRead | null },
+  ArgumentsMalformed | NotASession | SourceUnknown | ConsentUnknown | DetailWithheld,
+  "authored"
+>;
+
+/** When it was given is no instant, or is still to come. */
+export type GivenMalformed = "given_malformed";
 
 /** Takes an item that is a source's answer, and a reason, and records it in the source's history as the source's own,
  *  the secret they presented being its evidence. A consent to an entry another has taken the place of is refused, and
@@ -946,17 +1142,18 @@ export declare const recordAnswer: Op<
   "authored"
 >;
 
-/** Takes a source, a detail, an audience and the evidence, and records the consent the source gave a member, by any way
- *  but their secret. Its evidence is told to whoever may read the entry, and for a pseudonym to whoever recorded it.
- *  Whether it was asked as the case is published is seen to by the package that publishes. Admitted to a session of a
- *  member who holds contribute and may see the source. */
+/** Takes a source, what they consented to, the instant they gave it and the evidence, and records the consent the
+ *  source gave a member, by any way but their secret. A member who knows only the day gives its first instant, so that
+ *  a withdrawal of the same day is never taken for the earlier. Its evidence is read by `readConsentEvidence`. Whether
+ *  it was asked as the case is published is seen to by the package that publishes. Admitted to a session of a member
+ *  who holds contribute and may see the source. */
 // canon:f5684r — A consent covers one entry for one audience
 // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
 export declare const recordConsent: Op<
   {
     readonly source: string;
-    readonly detail: Detail;
-    readonly audience: Audience;
+    readonly to: ConsentTo;
+    readonly given: string;
     readonly evidence: SourceEvidence;
   },
   ConsentEntry,
@@ -966,46 +1163,59 @@ export declare const recordConsent: Op<
   | SourceUnknown
   | EntryUnknown
   | ClaimUnconfirmed
+  | GivenMalformed
   | EvidenceMissing,
   "authored"
 >;
 
-/** Takes a source, a detail with an audience or everything, and the evidence, and records that the source took their
- *  consent back, or gave none. It is never refused for want of a consent. Admitted to a session of a member who holds
- *  contribute and may see the source. */
+/** Takes a source, what they take back or everything, the instant they did so and the evidence, and records that the
+ *  source took their consent back, or gave none. A member who knows only the day gives its last instant, or now where
+ *  it is today. It is never refused for want of a consent. Admitted to a session of a member who holds contribute and
+ *  may see the source. */
 // canon:f5684r — A consent covers one entry for one audience
 export declare const recordWithdrawal: Op<
   {
     readonly source: string;
     readonly of: ConsentEntry["of"];
+    readonly given: string;
     readonly evidence: SourceEvidence;
   },
   ConsentEntry,
-  ArgumentsMalformed | NotASession | CapabilityMissing | SourceUnknown | EntryUnknown | EvidenceMissing,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | SourceUnknown
+  | EntryUnknown
+  | GivenMalformed
+  | EvidenceMissing,
   "authored"
 >;
 
 // ---- what may be shown ----
 
-/** A detail that may be shown to an audience, and why: a consent stands; or it is public already, with where. A source's
- *  pseudonym is one; a link between two sources is none. Only an entry that is known to the public and cites a document or an address is public already. A
- *  hostile claim never is, wherever it was published, and nor is an entry that confirms one: to repeat it would tell
- *  that it is true. */
+/** A detail that may be shown to an audience, and why: a consent stands; or it is public already, with where. A
+ *  source's pseudonym is one, by consent alone; a link between two sources is none.
+ *
+ *  Public already is only what an entry known to the public gives a public citation for (`PublicAt`), while a document
+ *  cited so is still held. A hostile claim never is, wherever it was published, nor an entry that confirms one: to
+ *  repeat it would tell that it is true. Nor is a detail of the same kind as any hostile claim ever recorded of the
+ *  source, an attribute's kind being what it is of, whoever is said to have revealed it: that takes the source's
+ *  consent. An entry whose place another took, one that was mistaken, and one confirming a claim whose consent was
+ *  withdrawn are shown to no one, whatever consent was given for them. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
+// canon:gd690k — A source is held as a dated, attributed history of disclosures
 // canon:0x2dz0 — Being a source stays protected; a source's public facts as a person are ordinary
 export type Shown = {
   readonly detail: Detail;
   readonly is: "name" | "pseudonym" | SourceAttribute;
   readonly value: string;
-} & (
-  | { readonly basis: "consent" }
-  | { readonly basis: "already_public"; readonly where: { readonly document: string } | { readonly address: string } }
-);
+} & ({ readonly basis: "consent" } | { readonly basis: "already_public"; readonly where: PublicAt });
 
-/** Takes a source and an audience, and answers the details that may be shown to it. Nothing is said of the rest, not
- *  even that there is any. It answers only what consent or the public record opens, so it is no reading of a withheld
- *  detail and is not logged. A detail known and not stored is never here. Admitted to a member's session. */
+/** Takes a source and an audience, and answers the details that may be shown to it, of the entries the call sees and as
+ *  they stand to it. Nothing is said of the rest, not even that there is any. It answers only what consent or the
+ *  public record opens, so it is no reading of a withheld detail and is not logged. A detail known and not stored is
+ *  never here. Admitted to a member's session. */
 // canon:k6sc1p — A source's identity is a ladder
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:97pwfh — The team may record that a detail is known without storing it
@@ -1016,26 +1226,58 @@ export declare const mayBeShown: Op<
   "look"
 >;
 
-/** What may be told of who gave a document, for an audience. `rests` is what the document stands on:
- *  `no_source`, the record fetched it, or a member made it or states that no one gave it;
- *  `named`, at least one source of it may be named;
- *  `withheld`, none may, whether or not the team knows who they are;
- *  `undetermined`, a member has still to say who gave it, and it is to be treated as withheld.
- *  `sources` is each source with what may be shown of it, which for one that shows nothing is "an unnamed source" and
- *  no more. What a document's own words, its name, its note or its custody tell of a source is not judged here. */
-// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+/** What a document stands on, for an audience, by all its arrivals:
+ *  `no_source`, one of them at least came from no person: the record or the member's own browser fetched it, a member
+ *  made it or states that no one gave it, it came with another team's case, or it is a citation that holds no bytes. A
+ *  case cites it by that, and tells nothing of anyone who gave it as well;
+ *  `named`, every arrival was given, and at least one of their sources may be named;
+ *  `withheld`, every arrival was given and stated, and none of their sources may be named;
+ *  `undetermined`, none may be named, and a member has still to say who gave one of them: it is to be treated as
+ *  withheld.
+ *
+ *  It is judged on everything held, whatever the call may see, so that what is hidden from a caller is never read as no
+ *  source. A file cut from an archive and a redacted copy rest on what they came from. A detail that is public already
+ *  counts, here and in `SourceTold`, only where everyone who may see the document may see its entry, so that a case
+ *  never tells its other readers what some members alone were told. */
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:nwmb6j — Off-the-record material's grade reflects an unnamed source and its attestations, and never equals a named source's
-export type Attribution = {
-  readonly rests: "no_source" | "named" | "withheld" | "undetermined";
-  readonly sources: readonly { readonly source: SourceId; readonly shown: readonly Shown[] }[];
+export type Rests = "no_source" | "named" | "withheld" | "undetermined";
+
+/** Why a source is not named: nothing lets the team name them, neither their consent nor a public record of it. It is
+ *  the one reason, the same whether or not the team knows who they are or was refused, since to say that would tell a
+ *  reader that there is a name to be had. */
+// canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+export type WithheldReason = "nothing_allows_naming";
+
+/** One source behind a document, for the package that publishes: the source; the receipts of the knocks by which this
+ *  document came from them, each as its fingerprint and when it came, none for a source who came another way; what may
+ *  be shown of them; and why their name is withheld, `null` where it is not. One that shows nothing is "an unnamed
+ *  source", with a receipt's fingerprint and time, which are kept though the knock's file is expunged. */
+// canon:bas156 — Published case
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+// canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+export type SourceTold = {
+  readonly source: SourceId;
+  readonly receipts: readonly { readonly fingerprint: Sha256Hex; readonly received: Instant }[];
+  readonly shown: readonly Shown[];
+  readonly withheld: WithheldReason | null;
 };
 
-/** Takes the handle, the call's context, a document and an audience, and returns what may be told of who gave it now,
- *  or refuses. The package that publishes asks it, and `withdrawalsWaiting`, last, in the turn in which the case
- *  becomes public: both answer at once and wait for nothing. The sources' ids are for that package to judge by, and
- *  never to be published. */
+/** What may be told of who gave a document, for an audience: what it stands on; and each source of it, none where it
+ *  stands on `no_source`. Whether evidence is independent is `sameGiver`'s to say. What a document's own words, its
+ *  name, its note or its custody tell of a source is not judged here. */
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export type Attribution = {
+  readonly rests: Rests;
+  readonly sources: readonly SourceTold[];
+};
+
+/** Takes the handle, the context of a member's session, a document and an audience, and returns what may be told of who
+ *  gave it now, or refuses; for every other class of caller the document is unknown. The package that publishes asks
+ *  it, and `withdrawalsWaiting`, last, in the turn in which the case becomes public: both answer at once and wait for
+ *  nothing. The sources' ids are for that package to judge by, and never to be published or told to its caller. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
@@ -1046,10 +1288,33 @@ export declare const attributionOf: (
   audience: Audience,
 ) => Outcome<Attribution, DocumentUnknown>;
 
+/** Takes the handle, a call's context, a document and an audience, and returns what the document stands on, or refuses
+ *  one the call may not see. It is all that a grade needs, tells of no source, and so answers a call of any class, the
+ *  assistant's too. */
+// canon:nwmb6j — Off-the-record material's grade reflects an unnamed source and its attestations, and never equals a named source's
+export declare const restsOf: (
+  sources: Sources,
+  ctx: CallContext,
+  document: Id<string>,
+  audience: Audience,
+) => Outcome<Rests, DocumentUnknown>;
+
+/** Takes the handle and documents, and returns each two of them behind which stands one source, or two that a standing
+ *  entry says are one person, so that neither is independent evidence beside the other. A document that stands on
+ *  `no_source` is in no pair. Internal: it applies no sight, and says nothing of who. */
+// canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
+// canon:54kb1a — A claim that two sources are one person does not merge them
+export declare const sameGiver: (
+  sources: Sources,
+  documents: readonly Id<string>[],
+) => readonly (readonly [Id<string>, Id<string>])[];
+
 /** Takes the handle and documents, and returns those behind which a source stands whose withdrawal waits in the inbox.
- *  While any does, a case that shows anything of the source is not published, a scheduled one included. Internal: it
- *  applies no sight, so that a withdrawal holds a publisher who may not see it. Its caller tells only that one
- *  waits. */
+ *  While any does, a case that shows anything of the source is not published, a scheduled one included. A document that
+ *  stands on an arrival no person gave names no source, and is not held; but a source whom a member stated when the
+ *  withdrawal came, or since, stands behind it until the withdrawal is recorded, whatever is stated of its giver
+ *  meanwhile. Internal: it applies no sight, so that a withdrawal holds a publisher who may not see it. Its caller
+ *  tells only that one waits. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export declare const withdrawalsWaiting: (sources: Sources, documents: readonly Id<string>[]) => readonly Id<string>[];
 
@@ -1091,7 +1356,7 @@ export type PaidMark = {
 /** Takes a document, the instant of the caller's own arrival of it, and the service it is a result of, or `null` for
  *  none, which takes back a mark made in error; and marks that one arrival. The latest governs, and none is removed.
  *  What was searched for is not asked, and is not to be written. Admitted to a session of the member who captured
- *  it. */
+ *  it, holding contribute. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:waqscn — A paid people-search database is used only by a member's own act, on their own account or the team's, under the vendor's terms
 export declare const markPaidResult: Op<
@@ -1117,26 +1382,33 @@ export declare const paidMarks: Op<
 >;
 
 /** Takes the handle, and returns the reader capture asks whether an arrival is a paid result: true where a mark stands
- *  on it, and false where none does. */
+ *  on it; `null`, which keeps it lowered, where none does and it came signed in, by a fetch or in the member's browser,
+ *  or whether it did cannot be told; and false for every other. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:eamk94 — A paid-service result is capped one rank below a public capture of the same page
 export declare const paidReader: (sources: Sources) => PaidReader;
 
 // ---- expunging ----
 
-/** What an expunging here removed: what it was, the ground, and whether a litigation hold stood. */
+/** What an expunging here removed: what it was; the ground; whether a litigation hold stood; and what still holds an
+ *  item's file, of what the caller may see: another item with the same bytes, or a document, the one a pulled item
+ *  became among them. Both are empty for a detail. That others hold it is not told here, but by `expungedStillHeld`. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 export type SourceExpunged = {
   readonly expunged: { readonly item: InboxId } | { readonly source: SourceId; readonly entry: EntryId };
   readonly ground: ExpungeGround;
   readonly underHold: boolean;
+  readonly stillHeld: { readonly items: readonly InboxId[]; readonly documents: readonly InformationId[] };
 };
 
-/** Takes an item, a ground and a reason, and removes its file, its words and its contact, leaving that it came, that this
- *  was done, on what ground, by whom and when. The document a pulled one became stays, and is expunged by itself; when a
- *  document is expunged, its item loses the same by itself. A source's answer cannot be expunged. The reason is kept for
- *  good, so it never holds what was removed.
+/** Takes an item, a ground and a reason, and removes its file with the name, the type and the digest it came with, its
+ *  words and its contact, leaving that it came, that this was done, on what ground, by whom and when
+ *  (`InboxItem.expunged`). The bytes are gone from the files that wait within the consumer's next run, unless another
+ *  item holds them, and what still holds them is told (`SourceExpunged`), so that nothing stays in silence. The
+ *  document a pulled one became stays, and is expunged by itself; when a document is expunged, its item loses the same
+ *  by itself. A source's answer cannot be expunged. The reason is kept for good, so it never holds what was removed.
  *
  *  While any litigation hold stands in the team, or none can be asked about, the confidential ground is refused; the
  *  other three proceed and record it. Its rung is irreversible. Admitted to a session of a member who holds contribute
@@ -1163,8 +1435,9 @@ export declare const expungeItem: Op<
 
 /** Takes a source, an entry, a ground and a reason, and removes the entry's detail and its evidence, and that of every
  *  consent to it, for every reader, under the same rules as `expungeItem`. That something of its kind became known
- *  stays, with who recorded it and the readings of it, and it counts on the ladder as before. Admitted to a session of a
- *  member who holds contribute and may see the source, a reader of the detail or not. */
+ *  stays, with who recorded it, the readings of it and the expunging (`SourceEntry.expunged`), and it counts on the
+ *  ladder as before; its public citation goes too. Admitted to a session of a member who holds contribute and may see
+ *  the source, a reader of the detail or not. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -1207,6 +1480,30 @@ export declare const expungedUnderHold: (
     readonly by: Actor;
     readonly at: Instant;
     readonly hold: "in_place" | "unknown";
+  }[];
+  readonly next: SourceFeedPosition | null;
+};
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns, for each item expunged
+ *  and each document expunged whose file had come through the inbox, everything else that still holds the bytes and
+ *  that `intake/capture`'s feed of the same name does not tell of: the one that is gone and on what ground; the item or
+ *  the document that remains; and who is to be told, for an item the administrators, and for a document as capture's
+ *  feed says. It is for the package that tells them, each only of what they may see. Internal: it applies no sight. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export declare const expungedStillHeld: (
+  sources: Sources,
+  after: SourceFeedPosition | null,
+  limit: number,
+) => {
+  readonly held: readonly {
+    readonly position: SourceFeedPosition;
+    readonly expunged: { readonly item: InboxId } | { readonly document: InformationId };
+    readonly ground: ExpungeGround["ground"];
+    readonly at: Instant;
+    readonly remains: { readonly item: InboxId } | { readonly document: InformationId };
+    readonly tell: { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "administrators";
   }[];
   readonly next: SourceFeedPosition | null;
 };
