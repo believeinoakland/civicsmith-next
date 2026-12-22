@@ -201,56 +201,70 @@ function nameTreePairs(
   return acc;
 }
 
-/** Every link of the document: each page's link and file-attachment annotations, then the catalog's embedded files,
- *  which have no element (their source is null, stated rather than invented). */
-export async function readLinks(doc: PdfDoc): Promise<RawLink[]> {
-  const links: RawLink[] = [];
-  for (let pageIdx = 0; pageIdx < doc.pageCount; pageIdx++) {
-    const page = doc.pageDict(pageIdx);
-    if (!page) continue;
-    const annots = doc.resolve(page.Annots);
-    if (!isArr(annots)) continue;
-    for (const annotRef of annots.items) {
-      const map = doc.dictOf(annotRef);
-      if (!map) continue;
-      const subtype =
-        map.Subtype !== null && typeof map.Subtype === "object" && map.Subtype.t === "name" ? map.Subtype.v : null;
-      const source = { page: pageIdx, rect: rectOf(doc, map) };
-      if (subtype === "FileAttachment") {
-        links.push(await embeddedFileRecord(doc, map.FS, source, strOf(doc, map.Contents)));
-        continue;
-      }
-      if (subtype !== "Link") continue;
-      const action = doc.dictOf(map.A);
-      const sName = action ? nameOfIn(doc, action.S) : null;
-      if (sName === "URI" && action) {
-        const uri = strOf(doc, action.URI);
-        if (uri === null) links.push(undetermined(source, "uri-action-without-uri"));
-        else {
-          const partition = classifyUri(uri);
-          links.push({ partition, target: { url: uri }, source });
-        }
-        continue;
-      }
-      if ((sName === "GoTo" && action) || map.Dest) {
-        const dest = sName === "GoTo" && action ? action.D : map.Dest;
-        const res = resolveDestination(doc, dest);
-        if (res.ok) {
-          links.push({
-            partition: "anchor",
-            target: { page: res.page, fragment: `#page=${res.page + 1}`, dest: destNameOf(doc, dest) },
-            source,
-          });
-        } else links.push(undetermined(source, res.why, res.dest !== undefined ? { dest: res.dest } : {}));
-        continue;
-      }
-      links.push(
-        sName
-          ? undetermined(source, "unsupported-action", { action: sName })
-          : undetermined(source, "link-without-action-or-dest"),
-      );
-    }
+/** A page's link and file-attachment annotations, in its own order. */
+function* linkAnnotations(doc: PdfDoc, pageIdx: number): Generator<{ subtype: string; map: PdfDictMap }> {
+  const annots = doc.resolve(doc.pageDict(pageIdx)?.Annots);
+  if (!isArr(annots)) return;
+  for (const annotRef of annots.items) {
+    const map = doc.dictOf(annotRef);
+    const subtype = map?.Subtype;
+    if (!map || subtype === null || typeof subtype !== "object" || subtype.t !== "name") continue;
+    if (subtype.v === "Link" || subtype.v === "FileAttachment") yield { subtype: subtype.v, map };
   }
+}
+
+/** How many links a page makes. */
+export function linkCount(doc: PdfDoc, pageIdx: number): number {
+  let n = 0;
+  for (const _ of linkAnnotations(doc, pageIdx)) n++;
+  return n;
+}
+
+/** The links a page makes. */
+export async function pageLinks(doc: PdfDoc, pageIdx: number): Promise<RawLink[]> {
+  const links: RawLink[] = [];
+  for (const { subtype, map } of linkAnnotations(doc, pageIdx)) {
+    const source = { page: pageIdx, rect: rectOf(doc, map) };
+    if (subtype === "FileAttachment") {
+      links.push(await embeddedFileRecord(doc, map.FS, source, strOf(doc, map.Contents)));
+      continue;
+    }
+    const action = doc.dictOf(map.A);
+    const sName = action ? nameOfIn(doc, action.S) : null;
+    if (sName === "URI" && action) {
+      const uri = strOf(doc, action.URI);
+      if (uri === null) links.push(undetermined(source, "uri-action-without-uri"));
+      else {
+        const partition = classifyUri(uri);
+        links.push({ partition, target: { url: uri }, source });
+      }
+      continue;
+    }
+    if ((sName === "GoTo" && action) || map.Dest) {
+      const dest = sName === "GoTo" && action ? action.D : map.Dest;
+      const res = resolveDestination(doc, dest);
+      if (res.ok) {
+        links.push({
+          partition: "anchor",
+          target: { page: res.page, fragment: `#page=${res.page + 1}`, dest: destNameOf(doc, dest) },
+          source,
+        });
+      } else links.push(undetermined(source, res.why, res.dest !== undefined ? { dest: res.dest } : {}));
+      continue;
+    }
+    links.push(
+      sName
+        ? undetermined(source, "unsupported-action", { action: sName })
+        : undetermined(source, "link-without-action-or-dest"),
+    );
+  }
+  return links;
+}
+
+/** The files the catalog attaches to the document as a whole, which have no element (their source is null, stated rather
+ *  than invented). */
+export async function documentFiles(doc: PdfDoc): Promise<RawLink[]> {
+  const links: RawLink[] = [];
   const names = doc.root ? doc.dictOf(doc.root.Names) : null;
   if (names) {
     for (const [name, filespec] of nameTreePairs(doc, names.EmbeddedFiles)) {
@@ -260,9 +274,22 @@ export async function readLinks(doc: PdfDoc): Promise<RawLink[]> {
   return links;
 }
 
+/** Every link of the document: each page's, then the files attached to the whole. */
+export async function readLinks(doc: PdfDoc): Promise<RawLink[]> {
+  const links: RawLink[] = [];
+  for (let pageIdx = 0; pageIdx < doc.pageCount; pageIdx++)
+    for (const l of await pageLinks(doc, pageIdx)) links.push(l);
+  for (const l of await documentFiles(doc)) links.push(l);
+  return links;
+}
+
+/** A link with the text under it, `placed` being its page's glyphs. */
+export const anchored = (link: RawLink, placed: Placed | null): PdfLink =>
+  ({ ...link, anchor: anchorOf(link.source ? placed : null, link.source) }) as PdfLink;
+
 /** The text tier 1 shows under a link: each glyph whose ink point lies in the rectangle, in showing order, anything
  *  between two such glyphs one space, trimmed; `why` names what keeps the reading from being complete. */
-export function anchorOf(placed: Placed | null, source: LinkSource): AnchorText {
+function anchorOf(placed: Placed | null, source: LinkSource): AnchorText {
   if (!source?.rect) return { text: null, why: "no-rect", tier: 1 };
   if (!placed) return { text: null, why: "text-not-read", tier: 1 };
   const [a, b, c, d] = source.rect;

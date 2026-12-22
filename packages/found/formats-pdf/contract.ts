@@ -660,7 +660,8 @@ export const readPdf: (bytes: unknown) => Promise<PdfReading | NotAPdf | TooLarg
 
 /** Which pages a range reads: from `from` (from zero), `count` pages (clamped to those left; all when absent), and, when
  *  `maxBytes` is a finite number above 0, no further once the pages' decoded content would pass it; nor, ever, once they
- *  would paint more images than one reading lists (65,536). At least one page is read. */
+ *  would paint more images than one reading lists (65,536) or make as many links. At least one page is read, however
+ *  many it holds. */
 export interface PageRange {
   readonly from?: number;
   readonly count?: number;
@@ -668,9 +669,13 @@ export interface PageRange {
 }
 
 /** A range's reading: the document's page count, where it began and the pages built, those pages' text and markers,
- *  the open's notes then the range's own, the document's title and page boxes, the images on its pages (null with the
- *  reason when one cannot be walked, and then `imagesListed` holds those of every other page), who made the document's text layer as the whole reading's `text.producer` states
- *  it, and its pages' glyph and word counts. `final` when the document is encrypted: the reading ends here. */
+ *  the open's notes then the range's own, the document's title and page boxes, the links its pages make, with the files
+ *  attached to the whole document in the range that reads its first page (so the links of all ranges are the whole
+ *  reading's), the images on its pages (null with the reason when one cannot be walked, and then `imagesListed` holds
+ *  those of every other page), who made the document's text layer as the whole reading's `text.producer` states it, and
+ *  its pages' glyph and word counts. `final` when the document is encrypted: the reading ends here, and `links` is empty
+ *  because none was looked for. */
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 export interface PdfRangeReading {
   readonly ok: true;
   readonly pages: number;
@@ -684,6 +689,7 @@ export interface PdfRangeReading {
   readonly notes: readonly Note[];
   readonly metadata: PdfMetadata;
   readonly pageBoxes: PageBoxes | null;
+  readonly links: readonly PdfLink[];
   readonly images: readonly PdfImage[] | null;
   readonly imagesWhy?: ImagesUnread;
   readonly imagesListed?: readonly PdfImage[];
