@@ -93,6 +93,33 @@ export const Cases = casesObject({
     await assert.rejects(ask(w, {} as Service), TypeError);
   },
 
+  // canon:xy09dq — Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
+  "an outside service is asked by the team's browser, and the team's own hosts alone over the main program's network":
+    async (state) => {
+      const w = await world(state);
+      const outside = value(declareService(w.fetching, "api.example.com", null, "outside"));
+      const own = value(declareService(w.fetching, "team.example.org", null, "own"));
+      w.net.on(/./, { body: "x" });
+      value(await ask(w, outside));
+      value(await ask(w, own, request("https://team.example.org/x")));
+      assert.deepEqual(
+        w.net.sent.map(({ by }) => by),
+        ["send", "own"],
+      );
+      w.team.down = { ok: false, code: "browser-stopped" };
+      w.clock.advance(MINUTE);
+      refusedWith(await ask(w, outside), "browser_down", { fault: "stopped" });
+      value(await ask(w, own, request("https://team.example.org/x")));
+      w.team.down = { ok: false, code: "browser-full", until: "2026-12-22T10:00:00.000Z" };
+      w.clock.advance(MINUTE);
+      refusedWith(await ask(w, outside), "browser_full", { until: "2026-12-22T10:00:00.000Z" });
+      for (const service of [outside, own])
+        refusedWith(
+          await ask(w, service, request(`http://${service === own ? "team.example.org" : "api.example.com"}/x`)),
+          "address_not_https",
+        );
+    },
+
   // canon:fta7mj — There is one allowance and one cool-off per host for the whole instance, and admissions are serialized
   "a service may be asked faster than sixty a minute, and documents of its host still keep to their own pace": async (
     state,
@@ -125,12 +152,17 @@ export const Cases = casesObject({
     for (const [answers, code, detail] of [
       ["unreachable", "source_failed", { reason: "unreachable", status: null }],
       ["no_answer", "source_failed", { reason: "no_answer" }],
-      ["requests_spent", "requests_spent", {}],
       [{ headers: { "content-length": "101" }, body: "x" }, "body_too_large", { statedBytes: 101, limitBytes: 100 }],
     ] as const) {
       w.net.on(API, answers);
       refusedWith(await ask(w, service), code, detail);
     }
+    w.team.privately.add("api.example.com");
+    refusedWith(await ask(w, service), "private_address");
+    w.team.privately.clear();
+    const own = value(declareService(w.fetching, "team.example.org", 6000, "own"));
+    w.net.on(/team/, "requests_spent");
+    refusedWith(await ask(w, own, request("https://team.example.org/x")), "requests_spent");
     w.net.on(API, { status: 204 });
     assert.equal(value(await value(await ask(w, service)).body.next()), null);
   },

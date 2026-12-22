@@ -9,7 +9,7 @@ for (const cases of [
   "archive",
   "pages",
   "render",
-  "logins",
+  "sign-ins",
   "hand-over",
   "attest",
   "services",
