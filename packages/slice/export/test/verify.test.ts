@@ -75,6 +75,14 @@ test("a manifest missing, not one, of another form, or not the one fingerprinted
     });
     assert.deepEqual(codes(await check(unnumbered)), ["manifest_malformed"]);
   }
+  // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+  for (const leftOut of [undefined, [{ owner: "@civicsmith/slice-probe", what: "nothing_much" }], ["private_leads"]]) {
+    const unsaid = changed((from) => {
+      from.manifest = ({ leftOut: _, ...manifest }) =>
+        leftOut === undefined ? manifest : { ...manifest, leftOut: leftOut as never };
+    });
+    assert.deepEqual(codes(await check(unsaid)), ["manifest_malformed"]);
+  }
   const later = changed((from) => {
     from.manifest = () => ({ form: 2, whatever: true });
   });

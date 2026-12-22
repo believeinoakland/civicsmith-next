@@ -9,7 +9,7 @@ import {
   parseTeamSlug,
 } from "@civicsmith/kernel-grammar";
 import { type ExpungeGround, parsePackageName, type Scope } from "@civicsmith/kernel-store";
-import type { ExportManifest, ManifestEntry, TableStated } from "../contract.ts";
+import type { ExportManifest, LeftOutCode, ManifestEntry, TableStated } from "../contract.ts";
 import { EXPORT_FORM, EXPORT_ID } from "./constants.ts";
 import { isObject } from "./values.ts";
 
@@ -103,6 +103,7 @@ const MANIFEST = record({
   began: instant,
   made: instant,
   tables: list(isStated),
+  leftOut: list(record({ owner, what: only("private_leads" satisfies LeftOutCode) })),
   ids: list(record({ prefix: text, year: count, from: (value) => count(value) && value !== 0 })),
   counts: COUNTS,
   parts: list(record({ entries: count, fingerprint: digest })),

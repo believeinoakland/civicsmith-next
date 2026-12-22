@@ -6,6 +6,7 @@ import {
   type Exporter,
   exportRows,
   exportTombstones,
+  type PackageName,
   type RowNames,
   type RowsWithheld,
   type Scope,
@@ -40,7 +41,7 @@ import {
 import { namesOf } from "./said.ts";
 import { isScope } from "./shapes.ts";
 import type { ExportState, Query } from "./state.ts";
-import { COMPLETIONS, FILES, NAMES, PACKAGE_NAME, PAGES, PARTS, TALLY, WHOLES } from "./tables.ts";
+import { COMPLETIONS, FILES, LEFT_OUT, NAMES, PACKAGE_NAME, PAGES, PARTS, TALLY, WHOLES } from "./tables.ts";
 import { utf8Size } from "./values.ts";
 
 // ---- what has left ----
@@ -203,6 +204,17 @@ function handPage(
 
 // ---- rows ----
 
+/** Keeps when what an export carries of what members wrote was settled, as the first page of the table that settles it
+ *  is taken: what comes behind that page may be left out, and what stood then is not. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+function settleLeftOut(state: ExportState, query: Query, id: string, owner: PackageName, table: string): void {
+  for (const one of state.leavesOut)
+    if (one.owner === owner && one.table === table)
+      query(
+        sql`INSERT OR REPLACE INTO ${LEFT_OUT} (export, owner, what, settled) VALUES (${id}, ${owner}, ${one.what}, ${state.now()})`,
+      );
+}
+
 export type PageArgs = {
   readonly export: string;
   readonly scope: string;
@@ -233,6 +245,7 @@ export function takePageRun(
     const reading = state.reading(owner, name);
     if (reading === null) return refuse("readings_unready");
     markRemoved(state, query, run, [table.scope]);
+    if (index === 0 && run.completed === null) settleLeftOut(state, query, run.export, owner, name);
     const part = partOf(table);
     const shape = shapeOf(table);
     const taken = partsTaken(query, run.export);
