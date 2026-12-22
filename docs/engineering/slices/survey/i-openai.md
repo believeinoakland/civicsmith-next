@@ -1,6 +1,6 @@
 # Is OpenAI's support sufficient?
 
-22 December 2026, for harvest map §6 item 335. Two reports hold the evidence: [what OpenAI and Cloudflare offer](i-openai/routes.md) and [how our contracts fit it](i-openai/contract-gaps.md). From documentation only: nothing was tried on a live account. OpenAI's policy pages (`openai.com`, `help.openai.com`, `platform.openai.com`) were blocked when these were written and are being read now; what they change is added here.
+22 December 2026, for harvest map §6 item 335. Two reports hold the evidence: [what OpenAI and Cloudflare offer](i-openai/routes.md) and [how our contracts fit it](i-openai/contract-gaps.md). From documentation only: nothing was tried on a live account. OpenAI's policy pages were then read at their source the same day, and this page is corrected to them.
 
 ## The routes
 
@@ -8,15 +8,15 @@
 |---|---|
 | An API key held by Cloudflare's gateway | Works. The shortest way in |
 | An organization's own account by a federated credential | Works, once an owner of the OpenAI organization sets it up. Beside the gateway, so without its logs, budgets or regional hosts |
-| Sign in with ChatGPT, through the keyholder | In doubt until its terms are read. It is reported to require tokens to be kept locally, not in a remote or managed environment |
+| Sign in with ChatGPT, through the keyholder | Barred by its published terms (4 November 2026): "Any persistent storage of Authentication Tokens must be local and under the user's control, not in a remote or managed environment." Before Bob, on `mcrxm7` |
 | Codex with a ChatGPT sign-in | Its page refuses it for commercial or hosted services. Before Bob, on `wrnn3d` |
 | ChatGPT Pro and Business subscribers' monthly API credits | Those members can connect by API key. Not offered to Plus, Go or Enterprise |
 
 ## What blocks OpenAI
 
 1. `slice/assistant`, `fleet/agent`, `found/ai-gate`, `fleet/ai-tester` and `dist/ai-list` are not written, and no key is set for signing the list of AIs (`AI_LIST_KEYS`).
-2. All seven privacy checks are required by default and one left unanswered is not met (`x28xse`). For OpenAI's API, training, retention and origin are answered. Whether people read its abuse logs, where it runs and under whose law, and whom it passes material to are not yet.
-3. ChatGPT subscriptions have no route that is settled.
+2. All seven privacy checks are required by default and one left unanswered is not met (`x28xse`). For OpenAI's API six of the seven can be answered (below); whether people read what is sent, by default, is before Bob on `x28xse`.
+3. ChatGPT subscriptions have no route its terms allow.
 
 ## What `slice/ai-accounts` must change
 
@@ -29,6 +29,29 @@
 7. An empty credit is not retried every hour; an answer cut short has an ending of its own; past 272K input tokens the long price covers the whole request.
 
 At the gateway, `byok_only` is on, or a missing key is billed to Cloudflare in silence, and content is left out of its logs, which keep prompts by default.
+
+## The privacy checks, for the API
+
+| Check | OpenAI's words | Met? |
+|---|---|---|
+| Trains on nothing sent | Not used to train its models by default. For "a limited subset of API customers" it "may use API content to train safety classifiers" | Yes, with that exception stated |
+| Nobody there reads it by default | Access is limited to "authorized employees that require access for engineering support, investigating potential platform abuse, and legal compliance" and contractors "solely to review for abuse and misuse" ([enterprise privacy](https://openai.com/enterprise-privacy/)) | Before Bob |
+| How long it is kept is stated | Abuse logs up to 30 days; `store: false` does not remove them. Zero retention needs a "qualifying use-case" and approval | Yes |
+| Where it runs and under whose law | Its [list of sub-processors](https://openai.com/policies/sub-processor-list/) gives places; California law outside Europe ([services agreement](https://openai.com/policies/services-agreement/)) | Yes |
+| Passed on to nobody unnamed | The same list names each, last updated 15 December 2026 | Yes |
+| Keep-away and first-use notice hold | Civicsmith's own | Yes, when built |
+| Developer is not a Chinese organization | | Yes |
+
+## Its rules, against what Civicsmith is for
+
+- **The API's agreement fits.** A team may make the application available to its end users, volunteers included. An API key may not pass to a third party, so a team's key never comes to Civicsmith's makers.
+- **The consumer terms do not,** and Sign in with ChatGPT carries them: "You must not use any Output relating to a person for any purpose that could have a legal or material impact on that person". The API's agreement has no such clause.
+- **The usage policies** name no exemption for journalism, research or civic work, and no bar on naming people or on public officials. They do bar "evaluation or classification of individuals based on their social behavior, personal traits, or biometric data (including social scoring, profiling, or inferring sensitive attributes)", identifying people in images, defamation, tailored legal advice, campaign messages at scale, and high-stakes acts in legal and government matters "without human review", submissions among them. Civicsmith's own rules already keep most of this: no scores of people, a member signs and sends, every sentence cited. "Lobbying" is not defined, so a letter urging a council's vote is a risk to watch.
+- **An opaque id for each person** lets OpenAI limit one person, not the whole organization.
+
+## ChatGPT subscribers' way in
+
+Pro ($100, $200 or $500 a month, by plan) and Business ($20 or $100 a paid seat, up to $500) claim monthly API credits. They land in one API organization the subscriber owns, lapse each month and cannot be pooled. Plus and Go get none; Enterprise and Edu are not established. With credits they connect by API key.
 
 ## Models
 
