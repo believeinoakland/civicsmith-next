@@ -61,6 +61,7 @@ Merged: `claude/s-ai-routes` (`eadc194`), with no conflict, then `origin/main` (
 ## Changed here
 
 - **`dist/ai-list`, test fixtures only** (`test/workers/support.ts`): `signIn` for `signInEnds`, `checks` inside each plan, and `moves`, as `ai-routes-port.md` foresaw.
+- **`intake/fetch`, one test** (`test/workers/services.cases.ts`): it failed the first `ci` run, through no change of these branches. It asked a service 20 times in a row and expected never to be held, but the gaps are drawn by chance, so about one run in nine is held for a moment (simulated). It now asks again at the instant it is told, and the bound on the whole time stands unchanged.
 - **`kernel/credentials`, comments only:** seven citations of `1yvbjm` take its present title.
 
 ## How it was checked
