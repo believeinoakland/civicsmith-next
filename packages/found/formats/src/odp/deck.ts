@@ -108,6 +108,8 @@ type Around = { readonly href: string | null; placed: boolean };
 
 export class Deck extends Walk {
   readonly slides: Slide[] = [];
+  /** The shapes a slide does not show, each by its slide's number and its own. */
+  readonly unshown = new Set<string>();
   /** The headers and footers stated for the whole deck, and the name the slides ask each by. */
   readonly running: { readonly piece: Piece; readonly name: string }[] = [];
   readonly links: Made[] = [];
@@ -138,9 +140,13 @@ export class Deck extends Walk {
   // The comments open, the innermost last.
   private readonly remarks: Piece[] = [];
 
-  constructor(part: string, gathered: Gathered, placeOf: Deck["placeOf"]) {
+  private readonly ended: (slide: Slide) => void;
+
+  /** `ended` is given each slide as it closes, whose shapes and their words are then let go. */
+  constructor(part: string, gathered: Gathered, placeOf: Deck["placeOf"], ended: Deck["ended"]) {
     super(part, gathered, DECK_NO_TEXT);
     this.placeOf = placeOf;
+    this.ended = ended;
   }
 
   private stands(holder: Holder): void {
@@ -363,6 +369,31 @@ export class Deck extends Walk {
     this.waiting = [];
     this.holders.length = 0;
     this.slide = null;
+    this.gives(slide);
+  }
+
+  /** Gives the slide a part that breaks off leaves open. */
+  finish(): void {
+    if (this.slide !== null) this.gives(this.slide);
+    this.slide = null;
+  }
+
+  private gives(slide: Slide): void {
+    let paragraphs = 0;
+    let chars = 0;
+    for (const { number, hidden, lines } of slide.shapes) {
+      if (hidden) {
+        this.gathered.paragraph();
+        this.unshown.add(`${slide.number} ${number}`);
+      }
+      paragraphs += lines.length;
+      for (const line of lines) chars += line.length;
+    }
+    this.gathered.release(2 * slide.shapes.length + paragraphs, chars);
+    this.ended(slide);
+    // What hangs on the slide may still name a shape.
+    for (const { lines } of slide.shapes) lines.length = 0;
+    slide.shapes.length = slide.described.length = 0;
   }
 
   /** A place whose only content is a picture is stated. */

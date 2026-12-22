@@ -4,7 +4,8 @@
 
 import type { TableRead } from "../../contract.ts";
 import { Changes } from "../odf/changes.ts";
-import type { Rests } from "../odf/hidden.ts";
+import type { Into } from "../odf/document.ts";
+import { Hiding } from "../odf/hidden.ts";
 import {
   type Drawn,
   Frames,
@@ -18,7 +19,7 @@ import {
   Walk,
 } from "../odf/walk.ts";
 import type { Attributes } from "../office/scan.ts";
-import { type Element, isVisible, type ParagraphElement, paraPlace, tablePlace } from "../units.ts";
+import { type Element, isVisible, Parted, paraPlace, tablePlace } from "../units.ts";
 
 /** A table as it is walked: its number, its rows and columns so far, repeats included, and the cell open in it. */
 type Table = {
@@ -62,10 +63,8 @@ const repeated = (value: string | null): number => {
 const counted = (n: number): number | null => (Number.isSafeInteger(n) ? n : null);
 
 export class TextBody extends Walk {
-  /** The body's paragraphs that show something. */
-  readonly elements: ParagraphElement[] = [];
-  /** What the visible words of each of them rest on, in the same order. */
-  readonly rests: Rests[] = [];
+  /** The body's paragraphs that hide some of their words. */
+  readonly parted = new Parted();
   /** The pieces outside the body, in the order they open. */
   readonly pieces: Piece[] = [];
   /** Those of them that take their names after every other. */
@@ -99,8 +98,20 @@ export class TextBody extends Walk {
   private readonly frames = new Frames();
   private readonly headings: (number | null | undefined)[] = [];
 
-  constructor(part: string, gathered: ConstructorParameters<typeof Walk>[1], placeOf: TextBody["placeOf"]) {
+  private readonly window: Into["window"];
+  private readonly ofMasters: Into["styles"];
+  // Made once the body begins, before which the part's own styles stand.
+  private hiding: Hiding | null = null;
+
+  constructor(
+    part: string,
+    gathered: ConstructorParameters<typeof Walk>[1],
+    placeOf: TextBody["placeOf"],
+    { window, styles }: Into,
+  ) {
     super(part, gathered);
+    this.window = window;
+    this.ofMasters = styles;
     this.placeOf = placeOf;
     this.changes = new Changes(gathered, this.holders, (kind, signed) => new Piece(kind, part, null, signed));
   }
@@ -163,23 +174,23 @@ export class TextBody extends Walk {
       return;
     }
     const { para } = this;
+    // Its words are the window's to count, where that keeps them.
+    this.gathered.release(0, text.length);
     if (!isVisible(text)) {
       if (paragraph.picture && !paragraph.box) this.misses(paraPlace(para));
       return;
     }
-    this.gathered.paragraph();
-    this.rests.push(this.styles.rests(paragraph.rests));
+    this.hiding ??= new Hiding([this.styles, ...this.ofMasters]);
+    const words = this.hiding.of(this.styles.rests(paragraph.rests));
+    if (words === "part") this.parted.add(para);
+    const more = words === "all" ? { hidden: true } : {};
     const table = this.openTables.at(-1);
     if (table !== undefined && table.cell !== undefined) {
-      this.gathered.paragraph();
-      this.elements.push({
-        kind: "table-cell",
-        para,
-        text,
-        cell: { table: table.index, row: table.row, column: table.cell },
-      });
-    } else if (heading !== undefined) this.elements.push({ kind: "heading", para, text, level: heading });
-    else this.elements.push({ kind: "body", para, text });
+      const cell = { table: table.index, row: table.row, column: table.cell };
+      this.window.take({ kind: "table-cell", para, text, cell, ...more });
+    } else if (heading !== undefined) this.window.take({ kind: "heading", para, text, level: heading, ...more });
+    else if (words === "all") this.window.take({ kind: "body", para, text, ...more });
+    else this.window.take({ kind: "body", para, text });
   }
 
   // ---- everything else ----

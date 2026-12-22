@@ -587,9 +587,10 @@ test("what a file would make the reader hold is refused with the limit it is ove
     ['<text:p><text:s text:c="2000000000"/></text:p>', over(decoded_chars, 2_000_000_000)],
     [`<text:p><text:s text:c="${"9".repeat(400)}"/></text:p>`, over(decoded_chars, null)],
     [box("<text:p/>".repeat(retained_objects.standard)), over(retained_objects, retained_objects.standard + 1)],
+    // What the body's words are beside is counted, and the words are not.
     [
-      `<text:p>${"<text:bookmark text:name='b'/>".repeat(2)}</text:p>${"<text:p>x</text:p>".repeat(retained_objects.standard)}`,
-      over(retained_objects, retained_objects.standard + 1),
+      `${"<text:p>x</text:p>".repeat(1000)}<text:p>${Array.from({ length: retained_objects.standard / 2 + 1 }, (_, i) => `<text:bookmark text:name='${i}'/>`).join("")}</text:p>`,
+      over(retained_objects, retained_objects.standard + 2),
     ],
     ["<text:span>".repeat(retained_objects.standard), over(retained_objects, retained_objects.standard + 2)],
     [

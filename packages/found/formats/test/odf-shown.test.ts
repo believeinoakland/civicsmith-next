@@ -295,7 +295,7 @@ test("a chart's figures keep their columns: a value without words is given, and 
   const of = (table: string): string => chartOf("T", []).replace("</table:table>", `${table}</table:table>`);
   const object = (n: number): string => `<draw:frame><draw:object xlink:href="./Object ${n}"/></draw:frame>`;
   const endless = `<table:table-row>${word("x", ' table:number-columns-repeated="999999999999"')}</table:table-row>`;
-  const long = readBounds.office.streamed_text_bytes.standard;
+  const long = readBounds.office.text_bytes.standard;
   const extra = [
     { name: "Object 1/content.xml", data: of(rows) },
     { name: "Object 2/content.xml", data: of(endless) },

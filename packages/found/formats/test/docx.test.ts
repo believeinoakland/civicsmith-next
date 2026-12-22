@@ -1032,17 +1032,17 @@ test("a body that cannot be read refuses the document by code, the same for its 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 test("a document that holds more than may be kept is refused with the limit, and one at it is read", async () => {
   const over = { ok: false, code: "over-limit", key: readBounds.office.retained_objects.key, limit: RETAINED };
-  // A paragraph and a cell count for one, and a thing kept with a place of its own for two.
+  // The body's own paragraphs and cells are not counted, and a thing kept with a place of its own counts for two.
   const shapes: [string, string, number][] = [
-    ["paragraphs", "<w:p/>".repeat(RETAINED + 1), 1],
-    ["one-cell tables", "<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>".repeat(RETAINED / 4 + 1), 2],
+    ["one-cell tables", "<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>".repeat(RETAINED / 2 + 1), 1],
     ["links", p("<w:hyperlink/>".repeat(RETAINED / 2)), 1],
-    ["nested tables", "<w:tbl><w:tr><w:tc>".repeat(RETAINED / 2 + 1), 1],
+    ["nested tables", "<w:tbl><w:tr><w:tc>".repeat(RETAINED / 2 + 1), 2],
+    ["paragraphs of a box", p(`<w:txbxContent>${"<w:p/>".repeat(RETAINED)}</w:txbxContent>`), 1],
     ["nested insertions", `<w:p>${"<w:ins>".repeat(RETAINED / 2)}`, 1],
   ];
   for (const [what, body, past] of shapes)
     assert.deepEqual(await refusalOf(docx(body)), { ...over, size: RETAINED + past }, what);
-  assert.equal((await read(docx("<w:p/>".repeat(RETAINED)))).totals?.paragraphs, RETAINED);
+  assert.equal((await read(docx("<w:p/>".repeat(RETAINED + 1)))).totals?.paragraphs, RETAINED + 1);
 
   const text = readBounds.office.streamed_text_bytes;
   const declared = main(documentOf(p(r("a"))), text.standard + 1);

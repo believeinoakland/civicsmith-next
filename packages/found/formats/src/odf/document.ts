@@ -1,5 +1,6 @@
 // An OpenDocument text or deck opened. Its whole text is in one part, `content.xml`, so the units and the structure come
-// of one reading of it and of the master pages in `styles.xml`, made when first asked for and kept.
+// of one reading of it and of the master pages in `styles.xml`, made when first asked for and kept; a body too long to be
+// held is read again for each window of its text.
 
 import type {
   DocParaExtent,
@@ -19,7 +20,8 @@ import type {
 import { outsideLink } from "../office/links.ts";
 import { bytesInFile, Gathered, hasPart, textOver } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
-import type { OfficeFile, OfficeReader, Section } from "../reader.ts";
+import { BodyWindow } from "../office/window.ts";
+import type { OfficeFile, OfficeReader } from "../reader.ts";
 import {
   type Element,
   hiddenKept,
@@ -34,6 +36,7 @@ import {
 } from "../units.ts";
 import type { Changes } from "./changes.ts";
 import { readObject } from "./chart.ts";
+import type { HidingStyles } from "./hidden.ts";
 import { type MasterPiece, Masters } from "./master.ts";
 import {
   activeOf,
@@ -64,6 +67,12 @@ import {
   type Signed,
   type Walk,
 } from "./walk.ts";
+
+/** What a walk of a body is given: the window its text goes to, and the styles its words may rest on besides its own. */
+export type Into<E extends Element | ParagraphElement = Element | ParagraphElement> = {
+  readonly window: BodyWindow<E>;
+  readonly styles: readonly HidingStyles[];
+};
 
 /** A walk of `content.xml`, as both formats' readers give one. */
 export interface Body extends Walk {
@@ -104,16 +113,15 @@ export class Places {
   }
 }
 
-/** What a format's reader makes of its walked body: its text, body first, and what it holds beside it. */
+/** What a format's reader makes of its walked body beside its own text, which the walk gave its window. */
 export type BodyRead = {
-  readonly body: readonly (Element | ParagraphElement)[];
   /** The pieces outside the body, the master pages' among them, in the order they are given. */
   readonly beside: readonly Element[];
   readonly paragraphs?: number;
   readonly facts: Pick<DocumentFacts, "container" | "paragraphs" | "slides" | "shapes" | "tables">;
   readonly tables: readonly TableRead[] | null;
-  /** The paragraphs of the body that hide some of their words, by their numbers, and the pieces beside it that do. */
-  readonly kept: { readonly body: readonly number[]; readonly beside: readonly Element["place"][] };
+  /** The paragraphs of the body that hide some of their words, as they are stated, and the pieces beside it that do. */
+  readonly kept: { readonly body: readonly Unread[]; readonly beside: readonly Element["place"][] };
   /** Whether an object drawn at this place, under this cover, is not shown. */
   hides(at: Extent | null, cover: Cover | null): boolean;
   readonly envelope: readonly EnvelopeRead[];
@@ -126,12 +134,13 @@ export type BodyRead = {
 export type Kind<B extends Body> = {
   /** Whether its master pages are a deck's. */
   readonly deck: boolean;
-  walk(part: string, gathered: Gathered, placeOf: (piece: Piece) => Extent | null): B;
+  walk(part: string, gathered: Gathered, placeOf: (piece: Piece) => Extent | null, into: Into): B;
   read(body: B, masters: Masters | null, places: Places): BodyRead;
 };
 
 type Loaded = {
   readonly ok: true;
+  readonly window: BodyWindow<Element | ParagraphElement>;
   readonly read: BodyRead;
   readonly body: Body;
   readonly masters: Masters | null;
@@ -164,36 +173,52 @@ export const opensOdf =
     if ("code" in meta) return meta;
 
     let loading: Promise<Loaded | DocumentRefusal> | null = null;
-    const loaded = async (): Promise<Loaded | DocumentRefusal> => {
-      const mine = loading ?? load(file, kind, manifest);
+    const loaded = async (from = 0): Promise<Loaded | DocumentRefusal> => {
+      const mine = loading ?? load(file, kind, manifest, from);
       loading = mine;
       const answer = await mine;
       // A source that did not give its bytes may give them when asked again.
       if (!answer.ok && answer.code === "source-unreadable" && loading === mine) loading = null;
       return answer;
     };
-    const section = (part: string, of: (l: Loaded) => Awaited<ReturnType<Section["read"]>>): Section => ({
-      bytes: bytesInFile(file, part),
-      read: async () => {
-        const l = await loaded();
-        return l.ok ? of(l) : l;
-      },
-    });
+    const holds = async (element: number): Promise<boolean> => {
+      const l = await loaded(element);
+      return !l.ok || l.window.holds(element);
+    };
+    /** The reading whose window holds this element of the body. */
+    const loadedAt = async (element: number): Promise<Loaded | DocumentRefusal> => {
+      // One reading is held at a time, so what the last one kept has no name here while the next is made.
+      while (!(await holds(element))) loading = null;
+      return loaded(element);
+    };
     return {
       ok: true,
       title: titleOf(meta.properties?.title ?? null),
       sections: [
-        section(file.mainPart, ({ read, unread: [body], said: [bodySaid] }) => ({
-          ok: true,
-          elements: read.body,
-          unread: [...body, ...bodySaid],
-          ...(read.paragraphs === undefined ? {} : { paragraphs: read.paragraphs }),
-        })),
-        section(STYLES_PART, ({ read, charts, unread: [, masters], said: [, mastersSaid] }) => ({
-          ok: true,
-          elements: [...read.beside, ...charts],
-          unread: [...masters, ...mastersSaid],
-        })),
+        {
+          bytes: bytesInFile(file, file.mainPart),
+          read: async (element) => {
+            const l = await loadedAt(element);
+            if (!l.ok) return l;
+            const { paragraphs } = l.read;
+            const { from, count, elements } = l.window;
+            return {
+              ok: true,
+              elements,
+              window: { from, count },
+              unread: [...l.unread[0], ...l.said[0]],
+              ...(paragraphs === undefined ? {} : { paragraphs }),
+            };
+          },
+        },
+        {
+          bytes: bytesInFile(file, STYLES_PART),
+          read: async () => {
+            const l = await loaded();
+            if (!l.ok) return l;
+            return { ok: true, elements: [...l.read.beside, ...l.charts], unread: [...l.unread[1], ...l.said[1]] };
+          },
+        },
       ],
       unread: [],
       structure: async (): Promise<DocumentStructure | DocumentRefusal> => {
@@ -270,21 +295,17 @@ function placesOf(body: Body, masters: Masters | null, places: Places): Readonly
   return drawn;
 }
 
+/** Reads the whole of the document but for its body's text, of which it keeps a window. */
 async function load<B extends Body>(
   file: OfficeFile,
   kind: Kind<B>,
   manifest: Manifest,
+  from: number,
 ): Promise<Loaded | DocumentRefusal> {
   const gathered = new Gathered();
   const places = new Places();
   const placeOf = (piece: Piece): Extent | null => places.of(piece);
-  const body = kind.walk(file.mainPart, gathered, placeOf);
-  const walked = await walkPart(file, file.mainPart, body, gathered);
-  if (!walked.ok) return walked;
-  // A part that holds no text body is not what the format allows, and never a document that is empty.
-  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-  if (!body.found) return { ok: false, code: "part-malformed", part: file.mainPart, detail: null };
-
+  // The master pages are read first, since the styles that hide the body's words may stand beside them.
   const besides: Unread[] = [];
   let masters: Masters | null = null;
   let lost: Unread | null = null;
@@ -300,6 +321,17 @@ async function load<B extends Body>(
     if (answer && walk.found) masters = walk;
     else lost = besides.at(-1) ?? null;
   }
+  const window = new BodyWindow<Element | ParagraphElement>(from, gathered);
+  const body = kind.walk(file.mainPart, gathered, placeOf, {
+    window,
+    styles: masters === null ? [] : [masters.styles],
+  });
+  const walked = await walkPart(file, file.mainPart, body, gathered);
+  if (!walked.ok) return walked;
+  // A part that holds no text body is not what the format allows, and never a document that is empty.
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  if (!body.found) return { ok: false, code: "part-malformed", part: file.mainPart, detail: null };
+
   const read = kind.read(body, masters, places);
   for (const missed of masters?.missed ?? [])
     besides.push(unread(missed.code, { part: STYLES_PART, at: places.at(missed.in) }));
@@ -328,6 +360,7 @@ async function load<B extends Body>(
   const { kept } = read;
   return {
     ok: true,
+    window,
     read,
     body,
     masters,
@@ -344,10 +377,7 @@ async function load<B extends Body>(
       besides,
     ],
     said: [
-      [
-        ...numbersUnread(body.part, body.lists.numbered(lists)),
-        ...hiddenKept(body.part, kept.body.length, (k) => paraPlace(kept.body[k] ?? 0)),
-      ],
+      [...numbersUnread(body.part, body.lists.numbered(lists)), ...kept.body],
       [
         ...(masters === null ? [] : numbersUnread(STYLES_PART, masters.lists.numbered(lists))),
         ...hiddenKept(null, kept.beside.length, (k) => kept.beside[k] ?? null),

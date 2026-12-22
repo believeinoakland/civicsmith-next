@@ -123,18 +123,27 @@ const TEXT_OF: ReadonlyMap<number, string> = new Map([
   [0x1e, "-"],
 ]);
 
+/** What is kept of each paragraph once it is let go: where it ends. */
+const END_BYTES = Int32Array.BYTES_PER_ELEMENT;
+
 const MARK = new RegExp(`[\\u0000-\\u001f${NO_CHARACTER}]`);
 
 /** The character a symbol's font code names; empty for one of a symbol font's own, which names none. */
 const symbolOf = (code: number): string =>
   code < 0x20 || (code >= 0xd800 && code <= 0xf8ff) ? "" : String.fromCharCode(code);
 
+/** What takes a story's paragraphs as they are read, each with its number and in their order, and says whether it keeps
+ * one; it is then the taker's to count. */
+export type Taker = (para: number, one: Paragraph) => boolean;
+
+/** Reads one story. With a `taker`, `paragraphs` holds only those it was not yet given. */
 export class StoryReader {
   readonly paragraphs = new Paragraphs<Cell, Said>(alike);
+  private readonly taker: Taker | null;
   private readonly styles: DocStyles;
   private readonly gathered: Gathered;
   private readonly sections: ReadonlySet<number>;
-  private readonly tables = new Tables();
+  private readonly tables: Tables;
   private ends = new Int32Array(1024);
   private count = 0;
   private readonly changes: Told[] = [];
@@ -164,9 +173,16 @@ export class StoryReader {
   private readonly unseen = new Set<number>();
 
   /** `sections` are the places where a section of the body ends. */
-  constructor(styles: DocStyles, gathered: Gathered, sections: ReadonlySet<number> = new Set()) {
+  constructor(
+    styles: DocStyles,
+    gathered: Gathered,
+    sections: ReadonlySet<number> = new Set(),
+    taker: Taker | null = null,
+  ) {
     this.styles = styles;
     this.gathered = gathered;
+    this.taker = taker;
+    this.tables = new Tables(gathered);
     this.sections = sections;
   }
 
@@ -183,6 +199,7 @@ export class StoryReader {
     if (this.begun) await this.endParagraph(text, this.at, null, null);
     this.endChange();
     this.restore();
+    if (this.taker !== null) this.gives(this.taker);
     if (this.gathered.refusal !== null) stop(this.gathered.refusal);
     return {
       ends: this.ends.subarray(0, this.count),
@@ -388,7 +405,6 @@ export class StoryReader {
     }
     this.gathered.paragraph();
     const cell = this.tables.cellAt(depth);
-    if (mark === CELL_END || marked.cellEnd) this.tables.endCell(depth);
     const { style, outline, list, level, numbered } = marked;
     const hidden = this.styles.hides(this.shown.values(), style);
     const endDeleted = run?.deleted ?? false;
@@ -400,18 +416,37 @@ export class StoryReader {
       this.holds();
       this.unseen.add(cp);
     }
+    this.ended(end);
+    if (!isVisible(words) && (this.picture || this.drawings.length > 0)) {
+      this.holds();
+      this.pictured.push({ at: end - 1, drawings: this.picture ? null : this.drawings });
+    }
+    // Words after a field's beginning are given back to their paragraphs where nothing ends it, so none is given while
+    // one is open.
+    if (this.taker !== null && this.coding.length === 0) this.gives(this.taker);
+    else if (cell !== null) cell.kept = true;
+    if (mark === CELL_END || marked.cellEnd) this.tables.endCell(depth);
+    if (endsRow) this.tables.endRow(depth, marked.row);
+    this.fresh();
+  }
+
+  /** Gives the taker the paragraphs it has not had. */
+  private gives(taker: Taker): void {
+    for (const [para, one] of this.paragraphs.taken()) {
+      this.gathered.release(1, one.text.length);
+      if (taker(para, one) && one.cell !== null) one.cell.kept = true;
+    }
+  }
+
+  /** Counts a paragraph, and keeps where it ends. */
+  private ended(end: number): void {
     if (this.count === this.ends.length) {
       const longer = new Int32Array(2 * this.count);
       longer.set(this.ends);
       this.ends = longer;
     }
+    this.gathered.text(END_BYTES);
     this.ends[this.count++] = end;
-    if (!isVisible(words) && (this.picture || this.drawings.length > 0)) {
-      this.holds();
-      this.pictured.push({ at: end - 1, drawings: this.picture ? null : this.drawings });
-    }
-    if (endsRow) this.tables.endRow(depth, marked.row);
-    this.fresh();
   }
 
   private fresh(): void {
@@ -477,7 +512,13 @@ export class StoryReader {
         if (change.change === "deletion") continue;
         this.gathered.text(said.length);
       }
-      // Words after the last paragraph's mark are that one's.
+      // Words after the last paragraph's mark are that one's, and where it was let go they are one of their own.
+      if (this.taker !== null && paragraph === this.count) {
+        const told = { style: 0, outline: null, list: null, level: null, numbered: null, hidden: "none" } as const;
+        this.gathered.paragraph();
+        this.paragraphs.set(this.count, "", null, { ...told, endHidden: false, endDeleted: false });
+        this.ended(this.at);
+      }
       const at = Math.min(paragraph, this.paragraphs.length - 1);
       const more = added.get(at) ?? { words: new Kept(), shown: [] };
       added.set(at, more);

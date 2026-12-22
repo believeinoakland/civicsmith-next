@@ -357,11 +357,18 @@ export const unreadOf = (refusal: PartRefused | OverLimit, part: string): Unread
     ? unread("part-unreadable", { part, detail: "over-limit" })
     : unread(refusal.code, { part: refusal.part, detail: refusal.detail });
 
-/** Things not read for one reason, one by one up to as many as a piece holds units, and the rest by their count. */
-export function stating(code: Unread["code"], all: readonly Partial<Unread>[]): readonly Unread[] {
-  const most = readBounds.reading.piece_units.standard;
-  const each = all.slice(0, most).map((one) => unread(code, one));
-  return all.length > most ? [...each, unread(code, { count: all.length - most })] : each;
+/** How many things not read for one reason are stated one by one. */
+export const STATED = readBounds.reading.piece_units.standard;
+
+/** Things not read for one reason, one by one up to as many as a piece holds units, and the rest by their count.
+ * `count` is how many there are, where `all` holds no more than are stated one by one. */
+export function stating(
+  code: Unread["code"],
+  all: readonly Partial<Unread>[],
+  count: number = all.length,
+): readonly Unread[] {
+  const each = all.slice(0, STATED).map((one) => unread(code, one));
+  return count > STATED ? [...each, unread(code, { count: count - STATED })] : each;
 }
 
 /** The characters of symbol fonts in a part. */
@@ -383,8 +390,21 @@ export const hiddenKept = (
 ): readonly Unread[] =>
   stating(
     "hidden-words-kept",
-    Array.from({ length: count }, (_, k) => {
+    Array.from({ length: Math.min(count, STATED) }, (_, k) => {
       const place = at(k);
       return { part: place?.kind === "doc-part" ? place.part : part, at: place };
     }),
+    count,
   );
+
+/** The paragraphs of a body that hide some of their words: as many places as are stated one by one, and their count. */
+export class Parted {
+  count = 0;
+  private readonly paras: number[] = [];
+  add(para: number): void {
+    if (this.count++ < STATED) this.paras.push(para);
+  }
+  stated(part: string): readonly Unread[] {
+    return hiddenKept(part, this.count, (k) => paraPlace(this.paras[k] ?? 0));
+  }
+}
