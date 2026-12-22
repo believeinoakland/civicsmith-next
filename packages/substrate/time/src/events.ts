@@ -5,7 +5,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type JsonValue, parseId, type Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type CitedPassage, type EntityId, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
 import type {
   Attestation,
@@ -22,8 +22,8 @@ import type {
   Where,
 } from "../contract.ts";
 import { order, plain, readDate } from "./dates.ts";
-import { EVENT_ID, EVENT_KINDS, EVENT_STATUSES, ROLES } from "./declare.ts";
-import { refuse } from "./outcome.ts";
+import { ATTESTATION_ID, EVENT_ID, EVENT_KINDS, EVENT_STATUSES, ROLES } from "./declare.ts";
+import { must, refuse } from "./outcome.ts";
 import {
   heldBound,
   idText,
@@ -261,7 +261,7 @@ export function holdAttestation(
   unchecked: UncheckedBound | null,
 ): AttestationId {
   const seq = nextSeq(tx, ATTESTATION);
-  const id = `att-${seq}` as AttestationId;
+  const id = must(allocateId(tx, ATTESTATION_ID, state.year(), null), "an attestation's id") as string as AttestationId;
   runIn(
     tx,
     sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${heldBound(unchecked)}, ${ctx.caller}, ${state.now()})`,

@@ -140,8 +140,8 @@ export const TIE_DISCLOSURE = table(
 );
 
 /** What the machine noticed matching a declared tie against a project, held apart: one row per tie, project and way
- *  the project names the entity (`through`, as JSON), with the denominator, when it was first noticed and the pass that
- *  last raised it. */
+ *  the project names the entity (`through`, as JSON), with when it was first noticed and the pass that last raised it. What it was
+ *  made against is counted at each read, as the reader may see it, so no number is held. */
 // canon:h98657 — A check's results go to their own table, never stored on the person
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
 export const TIE_NOTICED = table(
@@ -149,10 +149,13 @@ export const TIE_NOTICED = table(
   "never",
   "mutable",
   ["tie"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, match_key TEXT NOT NULL UNIQUE, tie TEXT NOT NULL, project TEXT NOT NULL, member TEXT NOT NULL, entity TEXT NOT NULL, through TEXT NOT NULL, denominator TEXT NOT NULL, made_at TEXT NOT NULL, pass INTEGER NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_member ON ${t} (member, seq)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, match_key TEXT NOT NULL UNIQUE, tie TEXT NOT NULL, project TEXT NOT NULL, member TEXT NOT NULL, entity TEXT NOT NULL, through TEXT NOT NULL, denominator TEXT NOT NULL, made_at TEXT NOT NULL, pass INTEGER NOT NULL)`,
+      sql`CREATE INDEX ${t}_by_member ON ${t} (member, seq)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} DROP COLUMN denominator`],
+  ),
 );
 
 /** When each of the machine's periodic runs last finished a pass, whether one is due at once (a change since), the
@@ -304,16 +307,25 @@ export const CHECK_RESULT = table(
   ]),
 );
 
-/** Each check version's denominator as the last completed pass counted it (`null` before one has), and the count
- *  of the pass under way. */
+/** Each person a check version's denominator counts, with the facts that put them in it (as JSON): `facts` as the last
+ *  completed pass held them (`null` for one no completed pass counted) and `found` as the pass under way did (`null`
+ *  for one it has not reached). A reader's count is of the people it may see so counted, so no number is held. A
+ *  number held before that is let go, and the next pass counts. */
+// canon:m3nb22 — A count is a disclosure
 export const CHECK_COUNT = table(
   "check_count",
   "administrators_only",
   "mutable",
   [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, counted INTEGER, counting INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (check_id, version))`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, counted INTEGER, counting INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (check_id, version))`,
+    ],
+    (t) => [
+      sql`DROP TABLE ${t}`,
+      sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, person TEXT NOT NULL, facts TEXT, found TEXT, PRIMARY KEY (check_id, version, person))`,
+    ],
+  ),
 );
 
 /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it

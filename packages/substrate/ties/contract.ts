@@ -106,7 +106,7 @@ import { startTies as startTiesImpl } from "./src/start.ts";
 
 // ---- binding ----
 
-/** What ties declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
+/** What ties declares to the store and to ops: its name, the meaning scope, its tables, its id kinds and its
  *  dependencies. */
 // canon:8va9ez — Entities, resolutions and connections belong to the shared record, not to a project
 export const TIES_PACKAGE: PackageDeclaration<MeaningScope> = TIES_PACKAGEImpl;
@@ -711,7 +711,8 @@ export const judgeFileMembership: Op<
 
 // ---- themes ----
 
-/** A theme's id kind: prefix `THEME`, sequential. A theme's id is no bundle, content or entity id, so an edge or an
+/** A theme's id kind: prefix `THEME`, sequential: every theme is answered to every caller, only its memberships in
+ *  documents they may not see withheld, so a counter tells nothing hidden. A theme's id is no bundle, content or entity id, so an edge or an
  *  end naming one is told apart by its prefix alone. */
 // canon:qqtdmh — A theme is not an entity; the entity kinds stay named things
 export const THEME_ID: IdKind<"THEME"> = THEME_IDImpl;

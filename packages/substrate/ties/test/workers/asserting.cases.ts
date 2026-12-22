@@ -50,6 +50,16 @@ export const Cases = casesObject({
       assert.deepEqual([listed.source, listed.containment], [[], []]);
     },
 
+  // canon:dcw5xt — An id carries no count and is never issued again
+  "a connection's id tells nothing of those made before it, between documents the caller may not see among them":
+    async (state) => {
+      const w = await world(state);
+      const made = value(
+        await act(w, assertConnection, { from: capture(w), to: capture(w), nature: "referential", basis: "x" }),
+      );
+      assert.match(String(made.written.id), /^CNX-\d{4}-[a-z0-9]{16}$/);
+    },
+
   // canon:ekyegk — Referential and temporal connections are never collapsed into one, and are shown apart
   // canon:5gcabv — A temporal connection is strictly directional
   "a temporal connection is its own kind, from the earlier, apart from a referential one on the same ends": async (

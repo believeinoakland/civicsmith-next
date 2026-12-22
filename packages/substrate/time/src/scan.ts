@@ -2,21 +2,24 @@
 // the stages and expected documents that have come overdue, with how each was derived; and the feed the slice that
 // shows "Noticed" reads them from.
 import { dayRange, localDay } from "@civicsmith/found-civil-time";
-import { canonicalJson, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { sql, transact } from "@civicsmith/kernel-store";
+import { allocateId, type Row, sql, transact } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { OverdueDerivation, OverduePosition, OverdueRaised, ProgressionKey } from "../contract.ts";
 import { plain } from "./dates.ts";
-import { PRODUCED_BY } from "./declare.ts";
+import { PRODUCED_BY, RAISED_ID } from "./declare.ts";
 import { eventIdOf, eventView, standing } from "./events.ts";
 import { OpenToTeam } from "./open-to-team.ts";
-import { accept, must } from "./outcome.ts";
+import { accept, must, refuse } from "./outcome.ts";
 import { definition, everyInstance, instanceOf, settledStages } from "./progressions.ts";
 import { json, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { PLACEMENT, RAISED, SCANNED, SETTLED } from "./tables.ts";
+
+/** How many of what was raised a read takes from storage at once while it fills a page with those the call may see. */
+const BATCH = 200;
 
 /** The scan's phase: after the kernel's own consumers. */
 const PHASE = 50;
@@ -63,9 +66,15 @@ export function scanOnce(state: TimeState, ctx: CallContext, day: string): void 
       for (const { progression, entity, stage, derivation } of raised) {
         const { from, fromWhen, due } = derivation;
         const counted = canonicalJson([from, fromWhen as unknown as JsonValue, due.value]);
+        const held = runIn(
+          tx,
+          sql`SELECT 1 AS held FROM ${RAISED} WHERE progression = ${progression} AND entity = ${entity} AND stage = ${stage} AND counted = ${counted}`,
+        );
+        if (held.length > 0) continue;
+        const id = must(allocateId(tx, RAISED_ID, state.year(), null), "a raised stage's id");
         runIn(
           tx,
-          sql`INSERT INTO ${RAISED} (progression, entity, stage, counted, day, derivation) VALUES (${progression}, ${entity}, ${stage}, ${counted}, ${day}, ${canonicalJson(derivation as unknown as JsonValue)}) ON CONFLICT DO NOTHING`,
+          sql`INSERT INTO ${RAISED} (id, progression, entity, stage, counted, day, derivation) VALUES (${id}, ${progression}, ${entity}, ${stage}, ${counted}, ${day}, ${canonicalJson(derivation as unknown as JsonValue)})`,
         );
       }
       runIn(tx, sql`DELETE FROM ${SETTLED}`);
@@ -127,29 +136,51 @@ function fromStands(state: TimeState, ctx: CallContext, derivation: OverdueDeriv
   return same(view.when) === same(fromWhen);
 }
 
-/** What the scan raised after the position that the call may see (the item each was timed from, and its when)
- *  and that still stands, oldest first, with the position to read after, past every item left out as well. */
+/** Whether the call may see the item what was raised was timed from, whatever its when now is. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function fromSeen(state: TimeState, ctx: CallContext, from: string): boolean {
+  if (eventIdOf(from) === null) return state.sees(ctx, from);
+  const event = standing(state, from);
+  return event !== null && typeof eventView(state, ctx, event, true) !== "string";
+}
+
+/** What the scan raised after the position that the call may see (the item each was timed from, and its when) and that
+ *  still stands, oldest first, with the position of the last answered, or the one given where none is. What is left out
+ *  moves nothing. */
+// canon:m3nb22 — A count is a disclosure
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function overdueRaisedRun(
   state: TimeState,
   ctx: CallContext,
   after: OverduePosition | null,
   limit: number,
-): { readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null } {
+): Outcome<{ readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null }, "position_malformed"> {
   const bounded = Math.max(1, Math.min(Math.trunc(limit) || 1, 500));
-  const rows = state.rows(
-    sql`SELECT * FROM ${RAISED} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${bounded}`,
-  );
-  const last = rows[rows.length - 1];
-  return {
-    items: rows
-      .map((row) => ({
+  const derivationOf = (row: Row) => json<OverdueDerivation>(row.derivation);
+  const [made] =
+    after === null ? [] : state.rows(sql`SELECT position, derivation FROM ${RAISED} WHERE id = ${String(after)}`);
+  if (after !== null && (made === undefined || !fromSeen(state, ctx, derivationOf(made).from)))
+    return refuse("position_malformed");
+  const items: OverdueRaised[] = [];
+  let next = after;
+  let from = Number(made?.position ?? 0);
+  for (;;) {
+    const rows = state.rows(sql`SELECT * FROM ${RAISED} WHERE position > ${from} ORDER BY position LIMIT ${BATCH}`);
+    for (const row of rows) {
+      const derivation = derivationOf(row);
+      if (!fromStands(state, ctx, derivation)) continue;
+      items.push({
         progression: text(row.progression) as ProgressionKey,
         entity: text(row.entity) as EntityId,
         stage: text(row.stage),
         day: text(row.day),
-        derivation: json<OverdueDerivation>(row.derivation),
-      }))
-      .filter((item) => fromStands(state, ctx, item.derivation)),
-    next: last === undefined ? after : (Number(last.position) as OverduePosition),
-  };
+        derivation,
+      });
+      next = text(row.id) as OverduePosition;
+      if (items.length === bounded) return accept({ items, next });
+    }
+    const last = rows.at(-1);
+    if (rows.length < BATCH || last === undefined) return accept({ items, next });
+    from = Number(last.position);
+  }
 }

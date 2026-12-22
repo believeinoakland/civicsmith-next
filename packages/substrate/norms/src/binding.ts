@@ -2,11 +2,9 @@
 // of it, an adoption, a binding norm that incorporates it, or a held law's imposition, each only while the version is
 // itself in force; otherwise a benchmark or undetermined by its kind. Whom a norm binds, as its read lists it; and
 // whether a norm is a measure.
-import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { AsJson } from "@civicsmith/substrate-entities";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { parseBindsAt, parseNormArgs } from "./declare.ts";
@@ -49,9 +47,8 @@ function adoptionStart(
 ): { readonly earliest: string | null; readonly latest: string | null } {
   const start = json<{ date?: string; event?: EventId }>(row.start);
   if (start.date !== undefined) return { earliest: start.date, latest: start.date };
-  const event = eventOf(state.given.time, ctx, start.event);
-  if (!event.ok || event.value.when === null) return { earliest: null, latest: null };
-  return dayBand(event.value.when as AsJson<DateTime>);
+  const when = state.whenOf(ctx, start.event);
+  return when === null ? { earliest: null, latest: null } : dayBand(when);
 }
 
 type Grounds = {

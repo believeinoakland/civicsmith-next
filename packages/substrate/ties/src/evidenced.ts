@@ -168,7 +168,7 @@ export async function judgeSharedRun(
       );
       const id =
         held === undefined
-          ? writeConnection(tx, {
+          ? writeConnection(state, tx, {
               kind: "shared_identifier",
               from: first.document,
               to: second.document,
@@ -219,7 +219,7 @@ export async function attachRun(
       sql`SELECT id FROM ${CONNECTION} WHERE kind = 'step_source' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
     );
     if (held !== undefined) return accept(readBack(state, ctx, tx, text(held.id)));
-    const id = writeConnection(tx, {
+    const id = writeConnection(state, tx, {
       kind: "step_source",
       from: relation.from,
       to: relation.to,
@@ -345,7 +345,7 @@ export async function recordFilesRun(
         out.push(readBack(state, ctx, tx, text(standing.id)));
         continue;
       }
-      const id = writeConnection(tx, {
+      const id = writeConnection(state, tx, {
         kind: "file_member",
         from: held.item,
         to: held.file,

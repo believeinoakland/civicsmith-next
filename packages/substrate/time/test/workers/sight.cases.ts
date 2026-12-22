@@ -2,6 +2,7 @@
 // nothing; an attestation it may not see is no part of the event to it; and the order of two events and an instance's
 // stages are read from the dates the call may see.
 import assert from "node:assert/strict";
+import { neighbours } from "@civicsmith/kernel-dimension";
 import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, judge } from "@civicsmith/kernel-record";
@@ -15,6 +16,8 @@ import {
   declareProgression,
   eventForAct,
   holdEvent,
+  holdRecurrence,
+  instancesFor,
   mergeEvents,
   placeInStage,
   readEvent,
@@ -24,6 +27,7 @@ import {
   setStatus,
   setWhere,
   splitEvent,
+  TIME_PACKAGE,
   timeline,
 } from "../../contract.ts";
 import {
@@ -33,6 +37,7 @@ import {
   documentText,
   entity,
   event,
+  onPage,
   refusedWith,
   testimony,
   value,
@@ -332,6 +337,57 @@ export const Cases = casesObject({
       "an item Bo may not see is not placed to him, and no date or grade of it reaches him",
     );
   },
+  // canon:dcw5xt — An id carries no count and is never issued again
+  "an attestation, a relation, a recurrence and a placement are named by ids that tell nothing of those made before":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "City Council");
+      await wrote(w, declareProgression, MEETINGS);
+      const [meeting, other] = [await event(w, "meeting", "2026-11-02"), await event(w, "vote")];
+      const related = await wrote(w, relateEvents, {
+        from: other.id,
+        to: meeting.id,
+        kind: "within",
+        attestation: testimony("It was taken there."),
+      });
+      const recurring = await wrote(w, holdRecurrence, {
+        body: council,
+        rule: "FREQ=WEEKLY;BYDAY=TH",
+        start: "2026-01-08",
+        zone: "America/Los_Angeles",
+        from: { observed: onPage(document(w), 1) },
+      });
+      for (const id of [meeting.attestations[0]?.id, related.attestation, related.id, recurring.id])
+        assert.match(String(id), /^[A-Z]{3}-2026-[a-z0-9]{16}$/);
+      await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+      const hops = value(
+        neighbours(w.reader, w.ctx.ann, TIME_PACKAGE.name, {
+          node: council as Id<string>,
+          kinds: null,
+          at: null,
+          after: null,
+          limit: 10,
+        }),
+      );
+      assert.deepEqual(
+        hops.items.map((one) => one.id),
+        [`${meeting.id}>${council}:meetings:meeting`],
+      );
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "an instance in which only what the call may not see is placed is as one nothing was placed in": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "City Council");
+    await wrote(w, declareProgression, MEETINGS);
+    const secret = await hiddenEvent(w);
+    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: secret.id });
+    const page = async (ctx?: CallContext) =>
+      value(await act(w, instancesFor, { over: [council], after: null, limit: 10 }, ctx));
+    assert.equal((await page()).items.length, 1);
+    assert.deepEqual(await page(w.ctx.bo), { items: [], next: null });
+  },
+
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a document the call may not see is not placed to it, and its id does not reach it": async (s) => {
     const w = await world(s);

@@ -334,7 +334,8 @@ export const PROPOSAL = table(
 
 /** Every stage the overdue scan raised, once each: by its instance and stage, and by what it was counted from and to
  *  (`counted`, as JSON: the item, its when, and the due day), so that one held on another day is raised anew though the
- *  same day is due. */
+ *  same day is due. Its id is drawn at random, as is that of one raised before it had any (by the
+ *  engine, since a migration is given no randomness), and says nothing of its place among them. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const RAISED = table(
   "overdue_raised",
@@ -344,13 +345,22 @@ export const RAISED = table(
   null,
   created((t) => [
     sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, due TEXT NOT NULL, day TEXT NOT NULL, derivation TEXT NOT NULL, UNIQUE (progression, entity, stage, due))`,
-  ]).concat({
-    step: 2,
-    statements: (t) => [
-      sql`ALTER TABLE ${t} RENAME COLUMN due TO counted`,
-      sql`UPDATE ${t} SET counted = json_array(json_extract(derivation, '$.from'), json_extract(derivation, '$.fromWhen'), counted)`,
-    ],
-  }),
+  ])
+    .concat({
+      step: 2,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} RENAME COLUMN due TO counted`,
+        sql`UPDATE ${t} SET counted = json_array(json_extract(derivation, '$.from'), json_extract(derivation, '$.fromWhen'), counted)`,
+      ],
+    })
+    .concat({
+      step: 3,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN id TEXT`,
+        sql`UPDATE ${t} SET id = 'OVD-' || substr(day, 1, 4) || '-' || lower(hex(randomblob(8)))`,
+        sql`CREATE UNIQUE INDEX ${t}_by_id ON ${t} (id)`,
+      ],
+    }),
 );
 
 /** Each stage of an instance that, at the last scan, nobody could read overdue: it, or one after it, holds something open

@@ -314,11 +314,30 @@ type Held = {
   readonly rests: readonly string[];
 };
 
+/** A fact that puts a person in a check's denominator: its owner, and the documents a sector read for it rests on. */
+type Counted = { readonly owner: Owner; readonly id: string; readonly rests: readonly string[] };
+
 /** Whether the call may see an input a derivation cites, asked of its owner. */
 function inputSeen(state: OrgState, ctx: CallContext, input: Held["inputs"][number]): boolean {
   if (input.owner === "event") return eventOf(state.time, ctx, input.id).ok;
   if (input.owner === "money") return factOf(state.money, ctx, input.id).ok;
   return standingLine(state, ctx, input.id);
+}
+
+/** How many people the last completed pass counted in a check version's denominator by a fact the call may see, or
+ *  `null` where no pass has counted that version. */
+// canon:m3nb22 — A count is a disclosure
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function countedFor(state: OrgState, ctx: CallContext, check: string, version: number): number | null {
+  const counted = state.rows(
+    sql`SELECT facts FROM ${CHECK_COUNT} WHERE check_id = ${check} AND version = ${version} AND facts IS NOT NULL`,
+  );
+  if (counted.length === 0) return null;
+  return counted.filter((row) =>
+    json<readonly Counted[]>(row.facts).some(
+      (fact) => fact.rests.every((document) => state.sees(ctx, document)) && inputSeen(state, ctx, fact),
+    ),
+  ).length;
 }
 
 /** A page of what the checks switched on for a project noticed: only from a version whose gate is recorded, only where
@@ -341,6 +360,7 @@ export async function checkResultsRun(
   const project = args.value.project;
   if (!seesProject(ctx, project) && !ctx.sight.administers) return accept({ items: [], next: null });
   const items: CheckNoticed[] = [];
+  const counts = new Map<string, number | null>();
   let last = "";
   for (const row of state.rows(
     sql`SELECT * FROM ${CHECK_RESULT} WHERE result_key > ${after ?? ""} ORDER BY result_key`,
@@ -353,15 +373,18 @@ export async function checkResultsRun(
     const [version] = state.rows(
       sql`SELECT denominator FROM ${CHECK_VERSION} WHERE check_id = ${held.check} AND version = ${held.version}`,
     );
-    const [count] = state.rows(
-      sql`SELECT counted FROM ${CHECK_COUNT} WHERE check_id = ${held.check} AND version = ${held.version}`,
-    );
+    const key = canonicalJson([held.check, held.version]);
+    let count = counts.get(key);
+    if (count === undefined) {
+      count = countedFor(state, ctx, held.check, held.version);
+      counts.set(key, count);
+    }
     items.push({
       check: held.check,
       version: held.version,
       derivation: held.inputs.map((input) => input.id as Id<string>),
       denominator: text(version?.denominator ?? ""),
-      counted: count === undefined || count.counted === null ? null : Number(count.counted),
+      counted: count,
     });
     last = text(row.result_key);
   }
@@ -549,7 +572,8 @@ const unitKey = (check: InterestCheck, person: string): string =>
 
 /** Evaluates every check's current version over the people the record holds, one check and person per unit of a
  *  pass, within its budget, resuming where the last firing stopped: each match held once, stamped with the pass, and
- *  each version's denominator counted (the people holding a fact of its first end) and kept as the pass ends, when
+ *  each version's denominator counted (the people holding a fact of its first end, each kept with those facts, so that
+ *  a reader's count leaves out what they may not see) and kept as the pass ends, when
  *  the results it did not raise again are removed. Reads only what the record holds, through the owners' reads; never
  *  a declared tie or a source link. Answers whether the pass ended. */
 // canon:v36r0q — The machine runs interest checks on its own over what the record already holds, and fetches nothing
@@ -564,7 +588,7 @@ export function runChecks(state: OrgState, ctx: CallContext, began: number): Pro
     name: "interest-checks",
     units: [...byKey.keys()],
     begin: (tx) => {
-      runIn(tx, sql`UPDATE ${CHECK_COUNT} SET counting = 0`);
+      runIn(tx, sql`UPDATE ${CHECK_COUNT} SET found = NULL`);
     },
     unit: async (key, pass) => {
       const { check, person } = byKey.get(key) as { check: InterestCheck; person: string };
@@ -602,20 +626,18 @@ export function runChecks(state: OrgState, ctx: CallContext, began: number): Pro
             sql`INSERT INTO ${CHECK_RESULT} (result_key, check_id, version, derivation, made_at, pass) VALUES (${result}, ${one.check}, ${one.version}, ${result}, ${at}, ${pass}) ON CONFLICT (result_key) DO UPDATE SET pass = excluded.pass`,
           );
         }
+        if (firsts.length === 0) return;
+        const facts = canonicalJson(firsts.map(({ owner, id, rests }) => ({ owner, id, rests })));
         runIn(
           tx,
-          sql`INSERT INTO ${CHECK_COUNT} (check_id, version, counted, counting) VALUES (${check.id}, ${check.version}, NULL, ${firsts.length > 0 ? 1 : 0}) ON CONFLICT (check_id, version) DO UPDATE SET counting = counting + excluded.counting`,
+          sql`INSERT INTO ${CHECK_COUNT} (check_id, version, person, facts, found) VALUES (${check.id}, ${check.version}, ${person}, NULL, ${facts}) ON CONFLICT (check_id, version, person) DO UPDATE SET found = excluded.found`,
         );
       };
     },
     end: (tx, pass) => {
       runIn(tx, sql`DELETE FROM ${CHECK_RESULT} WHERE pass < ${pass}`);
-      for (const check of checks)
-        runIn(
-          tx,
-          sql`INSERT INTO ${CHECK_COUNT} (check_id, version, counted, counting) VALUES (${check.id}, ${check.version}, 0, 0) ON CONFLICT (check_id, version) DO NOTHING`,
-        );
-      runIn(tx, sql`UPDATE ${CHECK_COUNT} SET counted = counting`);
+      runIn(tx, sql`DELETE FROM ${CHECK_COUNT} WHERE found IS NULL`);
+      runIn(tx, sql`UPDATE ${CHECK_COUNT} SET facts = found`);
     },
   });
 }
