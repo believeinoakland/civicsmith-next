@@ -598,21 +598,23 @@ export type KeyStoreAt = { readonly account: string; readonly gateway: string; r
  *
  *  `connections` binds the Durable Object class `connectionClass`, `testKeys` the class `testKeyClass`, `places` the
  *  class `placeClass`, which stores nothing and sees that a place is given one key at a time, and `programSignIns` the
- *  class `programSignInClass`. The main program's binding names the entrypoint `entrypoint`, and the AI tester's
- *  `testerEntrypoint`. Nothing outside the account can reach either, and the public address reaches only what a browser
- *  brings.
+ *  class `programSignInClass`. The main program's binding, and that of the assistant's worker, name the entrypoint
+ *  `entrypoint`, which answers this package's client and that of `fleet/provider-programs`; the AI tester's names
+ *  `testerEntrypoint`. Every class named here is bound to the keyholder and to no other program of the account: an
+ *  object takes what reaches it as checked already, so whoever had such a binding could start a container. Nothing
+ *  outside the account can reach either entrypoint, and the public address reaches only what a browser brings.
  *
  *  Providers' own programs run where `programs` is given, a JSON object of each installed program's version; without it
  *  none is offered and all else works. `programContainers` then binds the class `programContainerClass`, which has a
  *  container application as `containers` says: of the scheduling policy named, with an image under each installed
- *  program's name, and with the shell that whoever controls the account may open in a container (`ssh`) turned off, which
- *  the platform else leaves on. The main program has a second binding, to `programsEntrypoint`. No binding names the door
- *  the containers are given: the keyholder makes it from its own entrypoint, which takes a `compatibilityDate` of
- *  `2025-11-17` or later, and from `2026-04-01` a container sees no process of the machine's but its own.
+ *  program's name, and with the shell that whoever controls the account may open in a container (`ssh`) turned off,
+ *  which the platform else leaves on. No binding names the door the containers are given: the keyholder makes it from
+ *  its own entrypoint, which takes a `compatibilityDate` of `2025-11-17` or later, and from `2026-04-01` a container
+ *  sees no process of the machine's but its own.
  *
- *   `invocationLogs` is off, since the
- *  platform's own log of requests would keep the addresses browsers return to. `compatibilityFlags` are set, so that a
- *  name in the team's own zone is called as anyone would call it, and not at the server behind it.
+ *  `invocationLogs` is off, since the platform's own log of requests would keep the addresses browsers return to.
+ *  `compatibilityFlags` are set, so that a name in the team's own zone is called as anyone would call it, and not at the
+ *  server behind it.
  *
  *  `keyStoreToken` is a token of the account's own (not a person's) with two permissions, the least Cloudflare has for
  *  this: `Individual AI Gateway Write` for the one gateway `keyStore` names, and `Secrets Store Write`, which cannot be
@@ -642,7 +644,6 @@ export type WorkerConfiguration = {
   readonly placeClass: string;
   readonly programSignIns: "PROGRAM_SIGN_INS";
   readonly programSignInClass: string;
-  readonly programsEntrypoint: string;
   readonly programs: "PROGRAMS";
   readonly programContainers: "PROGRAM_CONTAINERS";
   readonly programContainerClass: string;

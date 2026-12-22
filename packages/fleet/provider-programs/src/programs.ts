@@ -421,3 +421,6 @@ export const programLimits: ProgramLimits = {
   silenceMs: 5 * 60_000,
   idleMs: 10 * 60_000,
 };
+
+/** All that `container/Dockerfile` takes from this package, itself among it. */
+export const imageSources = ["container/", "src/programs.ts", "src/wire.ts"] as const;

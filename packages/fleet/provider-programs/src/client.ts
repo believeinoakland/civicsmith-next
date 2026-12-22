@@ -23,7 +23,7 @@ import type {
   Updated,
 } from "../contract.ts";
 import { programLimits } from "./programs.ts";
-import { eventOf, isFields, isText, jsonLines, PATHS, type Path, SIGN_IN, textOrNull } from "./wire.ts";
+import { eventOf, isFields, isText, jsonLines, PATHS, type Path, PROGRAMS_HOST, SIGN_IN, textOrNull } from "./wire.ts";
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -118,7 +118,7 @@ async function send(
   let answer: Answer;
   try {
     answer = await binding.fetch(
-      `https://provider-programs${path}`,
+      `https://${PROGRAMS_HOST}${path}`,
       asked === null ? { method: "GET" } : { method: "POST", body: JSON.stringify(asked) },
     );
   } catch {

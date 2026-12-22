@@ -525,10 +525,10 @@ export type HiddenReader = (
 ) => { readonly hidden: boolean; readonly lastHidden: Instant | null } | null;
 
 /** What reaches outside this package, each given by the composition root: `programs` and `keyholder` are the clients of
- *  `fleet/provider-programs` and `fleet/keyholder`, each over a binding to its own door of this copy's keyholder, which
- *  runs providers' programs too; and `federated` every account its
- *  deployment names. One left `null` is not there in this copy: what needs it refuses with its own code, and everything
- *  else works. `tester` is the client of `fleet/ai-tester`, the locked container that tests a team's own AI. */
+ *  `fleet/provider-programs` and `fleet/keyholder`, both over this copy's one binding to its keyholder, which runs
+ *  providers' programs too, and `federated` every account its deployment names. One left `null` is not there in this
+ *  copy: what needs it refuses with its own code, and everything else works. `tester` is the client of
+ *  `fleet/ai-tester`, the locked container that tests a team's own AI. */
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
 export type AiAccountsReach = {

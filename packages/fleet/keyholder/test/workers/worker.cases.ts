@@ -83,7 +83,7 @@ function inMemory(): DurableObjectStorage {
 function deployed(
   state: DurableObjectState,
   settings: Partial<Record<keyof Env, unknown>> = {},
-  box = standInContainer("copilot", ""),
+  box: ReturnType<typeof standInContainer> | null = standInContainer("copilot", ""),
 ) {
   const env = {
     SEALING_KEY: "s".repeat(32),
@@ -111,7 +111,7 @@ function deployed(
     : null;
   // The runtime's own state, given what it has none of here.
   Object.defineProperties(state, {
-    container: { value: box, configurable: true },
+    container: { value: box ?? undefined, configurable: true },
     exports: { value: { ProgramDoor: ({ props }: { props: unknown }) => props }, configurable: true },
   });
   const ProgramContainer = program[workerConfiguration.programContainerClass as "ProgramContainer"];
@@ -127,9 +127,8 @@ function deployed(
   const tester = testCalls({ fetch: testerDoor });
   const browser = async (request: Request) =>
     program.default.fetch(request as Parameters<typeof program.default.fetch>[0], env);
-  const runs = exported[workerConfiguration.programsEntrypoint]?.prototype;
-  assert.ok(runs);
-  const programs = providerPrograms({ fetch: (url, init) => runs.fetch.call({ env }, new Request(url, init)) });
+  // The one binding an installation gives serves both clients.
+  const programs = providerPrograms({ fetch: (url, init) => door.fetch.call({ env }, new Request(url, init)) });
   const out = (name: string, request: Request): Promise<Response> =>
     program.ProgramDoor.prototype.fetch.call({ env, ctx: { props: { program: name } } } as never, request);
   return { main: keyholder(binding), binding, browser, tester, testerDoor, programs, out };
@@ -286,8 +285,13 @@ export const Cases = casesObject({
     assert.deepEqual(its.installed, []);
     assert.deepEqual(await programs.openSignIn(open), { ok: false, code: "program-not-installed" });
     const PROGRAMS = JSON.stringify({ copilot: programCatalog.find(({ program }) => program === "copilot")?.version });
-    for (const lacking of [{ SEALING_KEY: undefined }, { PROGRAM_CONTAINERS: undefined }]) {
-      const at = deployed(state, { PROGRAMS, ...lacking });
+    for (const [lacking, box] of [
+      [{ SEALING_KEY: undefined }],
+      [{ PROGRAM_CONTAINERS: undefined }],
+      // The class is bound, and was given no containers.
+      [{}, null],
+    ] as const) {
+      const at = deployed(state, { PROGRAMS, ...lacking }, box);
       const said = await at.programs.version();
       assert.ok(said.ok && !said.keyholder);
       assert.deepEqual(await at.programs.openSignIn(open), { ok: false, code: "keyholder-missing" });

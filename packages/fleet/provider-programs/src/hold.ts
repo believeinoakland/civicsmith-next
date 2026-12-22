@@ -157,7 +157,7 @@ export class Hold {
     const row = rowOf(named);
     if (row === undefined) return no("program-unknown");
     const { program } = row;
-    if (this.deps.door(program) === null) return no("keyholder-missing");
+    if (!this.whole(program)) return no("keyholder-missing");
     // Counted from before the program began to wait, so that it never lapses sooner than the member is told.
     const lapses = this.deps.now() + (row.signInMs ?? programLimits.signInMs);
     return this.taking(async () => {
@@ -209,14 +209,14 @@ export class Hold {
     if (this.taken()) return no("busy");
     return this.taking(async () => {
       // What a sign-in under way knows is in its container alone: a new one could not finish it.
-      if (this.deps.now() >= kept.lapses || !this.machine().running) return this.settle(kept);
+      if (this.deps.now() >= kept.lapses || !this.running()) return this.settle(kept);
       const refused = await this.lacksCode(kept);
       if (refused !== null) return no(refused);
       const finished = await this.asked(HOST.finish, refOf(kept, ref.holder), read.finished);
       // The member signed out meanwhile.
       if (this.gone) return no("sign-in-unknown");
       // The host may still be at it, and gives its end to whoever asks again.
-      if (finished === null && this.machine().running) return no("container-unavailable");
+      if (finished === null && this.running()) return no("container-unavailable");
       // It may have finished for a caller, or an object, that did not hear of it.
       if (finished === null || (!finished.ok && finished.code === "sign-in-lapsed")) return this.settle(kept);
       if (finished.ok) return this.signedIn(kept);
@@ -352,7 +352,7 @@ export class Hold {
       // The container ended, or is silent.
     }
     if (why === "time-limit") await this.halt();
-    else if (this.machine().running) await this.stop();
+    else if (this.running()) await this.stop();
     return { kind: "failed", code: why, use: null };
   }
 
@@ -365,7 +365,7 @@ export class Hold {
       ok: true,
       program: kept.program,
       state: kept.phase,
-      running: this.machine().running ? (this.found ?? (await this.deps.storage.get<string>(RUNNING)) ?? null) : null,
+      running: this.running() ? (this.found ?? (await this.deps.storage.get<string>(RUNNING)) ?? null) : null,
       answering: this.answering !== null,
     } as const;
   }
@@ -406,8 +406,8 @@ export class Hold {
 
   private async leave(kept: Kept, holder: string): Promise<{ readonly ok: true; readonly programSignedOut: boolean }> {
     let programSignedOut = false;
-    // Without its door the program cannot be shown its sign-in, and what is kept is destroyed all the same.
-    if (kept.phase === "signed-in" && (await this.freed()) && this.deps.door(kept.program) !== null) {
+    // Without its door, or a container, the program cannot be shown its sign-in, and what is kept is destroyed all the same.
+    if (kept.phase === "signed-in" && (await this.freed()) && this.whole(kept.program)) {
       programSignedOut = await this.taking(async () => {
         if ((await this.start(kept.program)) !== null) return false;
         return (await this.asked(HOST.signOut, refOf(kept, holder), read.signedOut))?.ok === true;
@@ -453,7 +453,7 @@ export class Hold {
       });
     }
     await this.taking(async () => {
-      if (this.machine().running && this.found === null) await this.stop();
+      if (this.running() && this.found === null) await this.stop();
       await this.halt();
     });
   }
@@ -469,12 +469,24 @@ export class Hold {
     const kept = await this.deps.storage.get<Kept>(KEPT);
     const [member, holder] = await Promise.all([digest(ref.member), digest(ref.holder)]);
     if (kept === undefined || !same(kept.member, member) || !same(kept.holder, holder)) return no("sign-in-unknown");
-    return opens && this.deps.door(kept.program) === null ? no("keyholder-missing") : kept;
+    return opens && !this.whole(kept.program) ? no("keyholder-missing") : kept;
   }
 
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  /** Whether the keyholder was installed whole for this program: its object has a container, and its container a door. */
+  private whole(program: ProgramId): boolean {
+    return this.deps.machine !== undefined && this.deps.door(program) !== null;
+  }
+
+  /** The container, once `whole` was asked. */
   private machine(): Machine {
-    if (this.deps.machine === undefined) throw new Error("the class has no container");
+    if (this.deps.machine === undefined) throw new Error("a container was reached before it was known to be there");
     return this.deps.machine;
+  }
+
+  /** Whether a container is up; an object that has none has none up. */
+  private running(): boolean {
+    return this.deps.machine?.running ?? false;
   }
 
   /** Whether something has the container, or is about to end the sign-in. */
@@ -566,7 +578,7 @@ export class Hold {
   private async ready(): Promise<HostHealth | null> {
     let waited = true;
     const answers = async (): Promise<HostHealth | null> => {
-      while (waited && this.machine().running) {
+      while (waited && this.running()) {
         try {
           const response = await this.send(HOST.health);
           const health = read.health(await response.json());
@@ -613,7 +625,7 @@ export class Hold {
 
   private async halt(): Promise<void> {
     this.found = null;
-    if (this.machine().running) {
+    if (this.running()) {
       await this.machine()
         .destroy()
         .catch(() => {});
@@ -641,7 +653,7 @@ export class Hold {
   /** Has the keyholder erase what it keeps of a sign-in that is over, and then forgets it here too; or sets the alarm to
    *  ask again after so many milliseconds. */
   private async erase(signIn: SignInId, again: number): Promise<void> {
-    if (this.machine().running) await this.halt();
+    if (this.running()) await this.halt();
     const ended = await this.deps.keeping.end(signIn);
     // A keyholder that was not installed whole may keep it still.
     if (ended.ok) await this.clear();

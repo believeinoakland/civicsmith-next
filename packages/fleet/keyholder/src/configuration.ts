@@ -15,7 +15,6 @@ export const workerConfiguration = Object.freeze({
   placeClass: "Place",
   programSignIns: "PROGRAM_SIGN_INS",
   programSignInClass: "ProgramSignIn",
-  programsEntrypoint: "Programs",
   programs: "PROGRAMS",
   programContainers: "PROGRAM_CONTAINERS",
   programContainerClass: "ProgramContainer",

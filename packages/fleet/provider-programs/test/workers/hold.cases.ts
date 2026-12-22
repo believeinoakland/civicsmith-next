@@ -861,7 +861,7 @@ export const Cases = casesObject({
     const reached: HoldRequest[] = [];
     const deps = {
       build: "b1",
-      whole: true,
+      whole: async () => true,
       programs: JSON.stringify({ copilot: COPILOT }),
       random: (n: number) => new Uint8Array(n),
       async reach(_signIn: string, request: Request) {
@@ -913,7 +913,7 @@ export const Cases = casesObject({
     assert.deepEqual(await send(PATHS.standing, { ...ref, signIn: "../x" }), { ok: false, code: "sign-in-unknown" });
     // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
     assert.deepEqual(await send(PATHS.finish, { ...ref, code: "a-code" }), { ok: false, code: "code-by-form" });
-    const bare = { ...deps, whole: false, reach: null };
+    const bare = { ...deps, whole: async () => false, reach: null };
     for (const [path, body] of [
       [PATHS.open, { program: "copilot", member: MEMBER }],
       [PATHS.standing, ref],
@@ -928,9 +928,32 @@ export const Cases = casesObject({
     assert.deepEqual(reached.at(-1), { act: "ask", member: MEMBER, holder: "h", ask });
   },
 
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "an object that was given no container refuses with a code, and still ends and forgets a sign-in": async (state) => {
+    const missing = { ok: false, code: "keyholder-missing" } as const;
+    const { ref, keyholder, deps } = await signedIn(state);
+    const bare = new Hold({ ...deps, machine: undefined });
+    assert.deepEqual(await bare.open(SIGN_IN, "copilot", MEMBER), missing);
+    assert.deepEqual(await bare.finish(ref), missing);
+    assert.deepEqual(await bare.ask(ref, ASK), missing);
+    assert.deepEqual(await bare.update(ref, COPILOT), missing);
+    const standing = await bare.standing(ref);
+    assert.ok(standing.ok && standing.running === null);
+    await bare.tick();
+    assert.deepEqual(await bare.signOut(ref), { ok: true, programSignedOut: false });
+    assert.deepEqual(keyholder.ended, [SIGN_IN]);
+    assert.equal(await stored(state), "[]");
+  },
+
   "a program runs only at the version its row states, or at the one stated where it states none": async () => {
     const version = async (programs: string | undefined, whole: boolean): Promise<unknown> => {
-      const deps = { build: null, whole, programs, random: (n: number) => new Uint8Array(n), reach: null };
+      const deps = {
+        build: null,
+        whole: async () => whole,
+        programs,
+        random: (n: number) => new Uint8Array(n),
+        reach: null,
+      };
       const said: unknown = await (await answerPrograms(deps, new Request(`https://w${PATHS.version}`))).json();
       assert.ok(isFields(said) && said.keyholder === whole && said.build === null);
       return said.installed;
@@ -953,7 +976,7 @@ export const Cases = casesObject({
     let its = run();
     const door = async (path: string, body: object): Promise<Asked> => {
       const reach = (_signIn: string, request: Request) => its.fetch(request);
-      const to = { build: null, whole: true, programs: undefined, random: deps.random, reach };
+      const to = { build: null, whole: async () => true, programs: undefined, random: deps.random, reach };
       const asked = new Request(`https://w${path}`, { method: "POST", body: JSON.stringify(body) });
       return (await answerPrograms(to, asked)).json();
     };

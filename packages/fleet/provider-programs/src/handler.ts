@@ -86,7 +86,7 @@ export async function answerPrograms(deps: ProgramsDoorDeps, request: Request): 
         const held = installed(program);
         return held === null ? [] : [{ program, version: held }];
       }),
-      keyholder: deps.whole,
+      keyholder: await deps.whole(),
     };
     return json(version);
   }

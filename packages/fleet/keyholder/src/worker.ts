@@ -1,12 +1,12 @@
-// The program's entry, read by the bundler alone. It has five doors. The main program reaches `MainProgram` and
-// `Programs` through its bindings, the AI tester `Tester` through its own, and a provider's own program in its container
-// `ProgramDoor`; nothing outside the account can reach any of them. The public address reaches the default export, which
-// takes only what a browser brings. `Connection` is each connection's own object, `TestKey` that of each test's key, and
+// The program's entry, read by the bundler alone. It has four doors. The main program and the assistant's worker reach
+// `MainProgram` through their bindings, the AI tester `Tester` through its own, and a provider's own program in its
+// container `ProgramDoor`; nothing outside the account can reach any of them. The public address reaches the default
+// export, which takes only what a browser brings. `Connection` is each connection's own object, `TestKey` that of each test's key, and
 // `Place` that of each place in the gateway's store. A sign-in in a provider's own program has two: `ProgramSignIn` keeps
 // it, and `ProgramContainer` has the container the program runs in.
 
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
-import { answerPrograms, type ProgramRun, programRun } from "@civicsmith/fleet-provider-programs";
+import { answerPrograms, type ProgramRun, programRun, programsHost } from "@civicsmith/fleet-provider-programs";
 import type {
   ConnectionName,
   ProgramSignInName,
@@ -61,6 +61,9 @@ declare global {
   }
 }
 
+/** The object asked whether the class was given containers. No sign-in has this name, and nothing is kept under it. */
+const NO_SIGN_IN = "no-sign-in";
+
 const random = (length: number): Bytes => crypto.getRandomValues(new Uint8Array(length));
 
 const outside: Outside = {
@@ -100,11 +103,30 @@ function depsOf(env: Env): Deps {
   };
 }
 
-/** The main program's door. */
+/** What is asked of providers' own programs, answered by the package that runs them. */
+function answerForPrograms(env: Env, request: Request): Promise<Response> {
+  const { PROGRAM_CONTAINERS: containers, PROGRAMS, VERSION } = env;
+  return answerPrograms(
+    {
+      build: VERSION || null,
+      whole: async () =>
+        containers !== undefined && depsOf(env).installed.ok && (await containers.getByName(NO_SIGN_IN).hasContainer()),
+      programs: PROGRAMS,
+      random,
+      reach: containers === undefined ? null : (signIn, asked) => containers.getByName(signIn).fetch(asked),
+    },
+    request,
+  );
+}
+
+/** The door of the main program and the assistant's worker: each has one binding, which carries the requests of two
+ *  clients, the keyholder's own and that of providers' own programs. */
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export class MainProgram extends WorkerEntrypoint<Env> {
   override fetch(request: Request): Promise<Response> {
-    return answerMainProgram(depsOf(this.env), request);
+    return new URL(request.url).hostname === programsHost
+      ? answerForPrograms(this.env, request)
+      : answerMainProgram(depsOf(this.env), request);
   }
 }
 
@@ -112,24 +134,6 @@ export class MainProgram extends WorkerEntrypoint<Env> {
 export class Tester extends WorkerEntrypoint<Env> {
   override fetch(request: Request): Promise<Response> {
     return answerTester(depsOf(this.env), request);
-  }
-}
-
-/** The main program's door to providers' own programs. */
-// canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
-export class Programs extends WorkerEntrypoint<Env> {
-  override fetch(request: Request): Promise<Response> {
-    const { PROGRAM_CONTAINERS: containers, PROGRAMS, VERSION } = this.env;
-    return answerPrograms(
-      {
-        build: VERSION || null,
-        whole: containers !== undefined && depsOf(this.env).installed.ok,
-        programs: PROGRAMS,
-        random,
-        reach: containers === undefined ? null : (signIn, asked) => containers.getByName(signIn).fetch(asked),
-      },
-      request,
-    );
   }
 }
 
@@ -290,6 +294,10 @@ export class ProgramContainer extends DurableObject<Env> {
     });
   }
 
+  /** Whether the installation gave this class a container application, which only its objects can tell. */
+  hasContainer(): boolean {
+    return machineOf(this.ctx) !== undefined;
+  }
   override fetch(request: Request): Promise<Response> {
     return this.#run.fetch(request);
   }

@@ -1,7 +1,10 @@
-// How the three builds speak: the client to the keyholder, and the keyholder to the program host in a container. JSON both ways,
-// except an answer under way, which is one JSON value to a line.
+// How the three builds speak: the client to the keyholder, and the keyholder to the program host in a container. JSON
+// both ways, except an answer under way, which is one JSON value to a line.
 
 import type { AnswerEvent, AnswerFailure, AnswerUse, Ask } from "../contract.ts";
+
+/** The host the client names in every request, by which the keyholder's door tells them from those of its own client. */
+export const PROGRAMS_HOST = "provider-programs";
 
 /** The client's requests to the keyholder. */
 export const PATHS = {

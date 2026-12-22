@@ -12,6 +12,7 @@ import * as client from "./src/client.ts";
 import * as handler from "./src/handler.ts";
 import * as programs from "./src/programs.ts";
 import * as reach from "./src/reach.ts";
+import * as wire from "./src/wire.ts";
 
 // ---- the binding ----
 
@@ -23,8 +24,8 @@ export interface AnswerBody {
   };
 }
 
-/** The main program's service binding to the keyholder's entrypoint for these programs (`programsEntrypoint` of
- *  `workerConfiguration` in `fleet/keyholder`), as the platform gives it; the caller passes it in. */
+/** A caller's one service binding to the keyholder (`entrypoint` of `workerConfiguration` in `fleet/keyholder`), as the
+ *  platform gives it; the caller passes it in. The main program and the assistant's worker have one. */
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export interface ProgramsBinding {
   fetch(
@@ -175,7 +176,8 @@ export type RefCode =
    *  holder or a version is empty or longer than `programLimits` allows; the prompt is empty; or a model's name is longer than allowed, begins with anything but a letter or a digit, or holds
    *  anything but letters, digits and `_ . : / @ + [ ] -`. */
   | "request-malformed"
-  /** The keyholder was not installed whole. It keeps the sign-ins, and no program is run without it. */
+  /** The keyholder was not installed whole: a setting it needs is missing, or it was given no containers. It keeps the
+   *  sign-ins, and no program is run without it. */
   // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
   | "keyholder-missing";
 
@@ -341,7 +343,7 @@ export interface SignedOut {
 // ---- which build answers ----
 
 /** What a running keyholder says of these programs: its build; those whose images it was installed with, each with the
- *  version it holds; and whether it was itself installed whole, without which none runs. */
+ *  version it holds; and whether it was itself installed whole, its containers among it, without which none runs. */
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
 export interface ProgramsVersion {
   readonly ok: true;
@@ -548,11 +550,15 @@ export interface ProgramRun {
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 export const programRun: (deps: ProgramRunDeps) => ProgramRun = handler.programRun;
 
-/** What the door of `ProviderPrograms` is handed: the build; whether the keyholder was installed whole; the text of
- *  `ProgramRunDeps.programs`; and what sends a request to the object of the sign-in named, null where there are none. */
+/** The host that `providerPrograms` names in every request, by which the keyholder tells them from its own client's. */
+export const programsHost: string = wire.PROGRAMS_HOST;
+
+/** What the door of `ProviderPrograms` is handed: the build; what finds out whether the keyholder was installed whole,
+ *  its containers among it, asked only for the version; the text of `ProgramRunDeps.programs`; and what sends a request
+ *  to the object of the sign-in named, null where there are none. */
 export interface ProgramsDoorDeps {
   readonly build: string | null;
-  readonly whole: boolean;
+  readonly whole: () => Promise<boolean>;
   readonly programs: string | undefined;
   readonly random: (bytes: number) => Uint8Array;
   readonly reach: ((signIn: string, request: Request) => Promise<Response>) | null;
@@ -560,3 +566,8 @@ export interface ProgramsDoorDeps {
 
 /** Answers one request of the client's, having checked it before any object is reached. */
 export const answerPrograms: (deps: ProgramsDoorDeps, request: Request) => Promise<Response> = handler.answerPrograms;
+
+/** What the images are built from, as files and folders of this package, for the release of the keyholder alone: the
+ *  program host, and the locks with the hashes of the programs that others publish. */
+// canon:ef9gr8 — Each member reaches a team as one bundled, hashed, signed artifact, and the installer never skips its verification
+export const imageSources: readonly string[] = programs.imageSources;

@@ -107,7 +107,7 @@ test("a member signs in, is answered after the container slept, and leaves nothi
       answerPrograms(
         {
           build: "b",
-          whole: true,
+          whole: async () => true,
           programs,
           random,
           reach: (signIn, request) => runOf(signIn).fetch(request),
