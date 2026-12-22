@@ -94,3 +94,14 @@ Each row of wave 2 below says **done** or **to do**.
 - **To do.** `substrate/ties`: a document released again reaches the pairs a derivation left out only at the entity's next resolution. `substrate/time`: the larger event an event is held `within` is kept with no attestation, so `readEvent` shows it to a call that may not see what states it.
 - **To do.** `substrate/contracts`: its walk answers a subcontract join to a call that may not see the document stating it, with no citation (`p80hn5`).
 - **To do.** `substrate/analysis`: `patternResults`' position is a row's number, which tells of results withheld (`m3nb22`).
+- **To do.** `substrate/time`: a meeting marked postponed, on its old date, reads as one that owes minutes, in the stage reader and in the measure of lateness. `0sqc31` names only a canceled one, so the entry comes first (`below/integration-below3.md`).
+
+From the intake contracts (`contracts/integration-contracts-intake.md`, "What other packages must do", which says who asks for each). None is made:
+
+- **To do.** `kernel/store`: a third kind of file store, for files the system derives. The hold check stands there once now (`askHold`), so `registerHoldCheck` goes from the contracts of `intake/capture` and `intake/sources`, after checking that `askHold` serves `sources-clear`.
+- **To do.** `kernel/provenance`: more than one home for the same bytes (T1: `jar177`, `ep3cxn` against `72kdx3`, to be folded first); routes for a page's part and a redacted copy.
+- **To do.** `kernel/record`: a type's owner says who may release a restriction; "newer" goes by when the source last served each document; `cascadesSetOff` for findings in a project's scope.
+- **To do.** `kernel/credentials`, or whoever counts attempts: the hourly figures for log tools, and the Security screen's level and ranking by country (`pe24m0`, `a48ekq`, `a2kr29`).
+- **To do.** `kernel/notice`: the kinds of notice the intake packages raise.
+- **To do.** `substrate/time`: `recordDatedFacts` takes a member's request to interpret a part; each dated fact keeps every request and finding it was drawn for, and is answered only to a call that sees one.
+- **To do.** `substrate/entities`, `time`, `ties`: an op that marks a name, date or membership that a new reading of a document no longer gives.
