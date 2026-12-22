@@ -16,7 +16,7 @@ import {
 } from "../../contract.ts";
 import { ai, BUILT_IN, CLOUD, FREE, from, KEYS, LARGE, listOf, MINI, SMALL, withAi, withPlan } from "./lists.ts";
 import { listKey } from "./signing.ts";
-import { at, DAY, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
+import { at, DAY, LIMITS, PASSWORD, refusedWith, value, type World, world } from "./support.ts";
 
 type Given = Omit<AiList, "unread">;
 const TEAM = { kind: "team" } as const;
@@ -113,8 +113,9 @@ export const Cases = casesObject({
         plan: KEYS,
         name: "n",
         password: PASSWORD,
-        given: { way: "key", key: "k" },
+        given: { way: "key" },
         told: [],
+        limitsTold: LIMITS,
       }),
       "plan_unknown",
     );
@@ -144,7 +145,6 @@ export const Cases = casesObject({
       await w.done(w.fay, orderAccounts, {
         owner: TEAM,
         accounts: [given.account, second.account, outside.account],
-        carriesOn: false,
       });
       const third = await w.account(w.fay, TEAM);
       assert.deepEqual(await order(), [given.account, second.account, outside.account, third.account]);
@@ -249,7 +249,7 @@ export const Cases = casesObject({
       await w.account(w.fay, TEAM);
       const own = await w.account(ann, { kind: "own" });
       const { hold } = value(await w.choose(ann, w.asked("ann")));
-      value(w.seam.trouble(hold, { what: "model_gone" }));
+      value(w.trouble(hold, { what: "model_gone" }));
       assert.equal(refusedWith(await w.choose(ann, w.asked("ann")), "no_ai_offered").account, own.account);
       refusedWith(await w.choose(w.fay, w.asked("fay")), "no_ai_offered");
       assert.deepEqual(await why(LARGE), []);

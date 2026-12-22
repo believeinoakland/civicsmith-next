@@ -1,5 +1,7 @@
 // The one reader of the list of AIs. It walks the text once, keeping the place it is at, and stops at the first fault.
 // A word this release does not know leaves out the one plan or AI that holds it; anything else wrong refuses the list.
+import { providers as keyholderRows, type ProviderId } from "@civicsmith/fleet-keyholder";
+import { type ProgramId, programCatalog } from "@civicsmith/fleet-provider-programs";
 import { isCalendarDate } from "@civicsmith/found-civil-time";
 import { type JsonValue, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type * as C from "../contract.ts";
@@ -142,20 +144,55 @@ const termAt = (spot: Spot): C.PlanTerm => ({
   takesEffect: nullOr(field(spot, "takesEffect"), dayAt),
 });
 
+/** What a plan is signed in to by: a program or a provider of the keyholder's that this release has, any other being
+ *  news. */
+const signInAt = (spot: Spot): C.PlanSignIn =>
+  wordAt(field(spot, "by"), ["program", "keyholder"]) === "program"
+    ? {
+        by: "program",
+        program: wordAt<ProgramId>(
+          field(spot, "program"),
+          programCatalog.map((row) => row.program),
+        ),
+      }
+    : {
+        by: "keyholder",
+        provider: wordAt<ProviderId>(
+          field(spot, "provider"),
+          keyholderRows.map((row) => row.id),
+        ),
+      };
+
+/** Whether a plan's sign-in is the one its ways need: a program for `program`, a provider whose token comes so to the
+ *  keyholder for each of the keyholder's ways, and none where no way is a sign-in. */
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+function isSignInFor(ways: readonly C.ConnectWay[], signIn: C.PlanSignIn | null): boolean {
+  const [byProgram, bySignIn, byToken] = (["program", "keyholder", "keyholder_token"] as const).map((way) =>
+    ways.includes(way),
+  );
+  if (signIn === null) return !byProgram && !bySignIn && !byToken;
+  if (signIn.by === "program") return byProgram === true && !bySignIn && !byToken;
+  const takes = keyholderRows.find((row) => row.id === signIn.provider)?.ways ?? [];
+  return (
+    !byProgram &&
+    (bySignIn || byToken) === true &&
+    (!bySignIn || takes.includes("sign-in")) &&
+    (!byToken || takes.includes("entered"))
+  );
+}
+
 function planAt(spot: Spot): C.ListedPlan {
   const ways = itemsAt(field(spot, "ways")).map((way) => wordAt(way, WAYS));
-  const ends = nullOr(field(spot, "signInEnds"), (held) =>
-    wordAt<C.SignInEnd>(held, ["code_pasted", "returned", "code_shown"]),
-  );
+  const signIn = nullOr(field(spot, "signIn"), signInAt);
   if (ways.length === 0) throw new Fault(field(spot, "ways").at);
-  if (ways.includes("sign_in") !== (ends !== null)) throw new Fault(field(spot, "signInEnds").at);
+  if (!isSignInFor(ways, signIn)) throw new Fault(field(spot, "signIn").at);
   return {
     plan: idAt(field(spot, "plan")),
     provider: idAt(field(spot, "provider")),
     name: wordsAt(field(spot, "name")),
     kind: wordAt(field(spot, "kind"), ["pay_per_use", "subscription", "built_in"]),
     ways,
-    signInEnds: ends,
+    signIn,
     guide: itemsAt(field(spot, "guide")).map((step) => ({
       words: wordsAt(field(step, "words")),
       page: nullOr(field(step, "page"), pageAt),
@@ -203,18 +240,20 @@ const typicalAt = (spot: Spot): C.TypicalUse => ({
   over: wholeAt(field(spot, "over"), 0),
 });
 
-/** A name that moves from one version to the next, and so names no exact one. */
+/** A name that by itself moves from one version to the next, taken so where its provider is not known to say. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 const MOVING = /(^|[-_:@./])(latest|default|stable)$/i;
 
 function aiAt(spot: Spot): C.ListedAi {
   const model = textAt(field(spot, "model"), ID_MAX);
-  if (MOVING.test(model)) throw new Fault(field(spot, "model").at);
+  const moves = factAt(field(spot, "moves"), flagAt);
+  if (moves.known ? moves.value : MOVING.test(model)) throw new Fault(field(spot, "model").at);
   const settings = plainJson(field(field(spot, "adapter"), "settings").value);
   if (settings === undefined) throw new Fault(`${spot.at}.adapter.settings`);
   const plans = itemsAt(field(spot, "plans")).map((held) => ({
     plan: idAt<C.AiPlanId>(field(held, "plan")),
     prices: factAt(field(held, "prices"), pricesAt),
+    checks: byName(CHECKS, (check) => factAt(field(field(held, "checks"), check), flagAt)),
   }));
   if (plans.length === 0) throw new Fault(field(spot, "plans").at);
   return {
@@ -227,6 +266,7 @@ function aiAt(spot: Spot): C.ListedAi {
       place: factAt(field(field(spot, "developer"), "place"), textAt),
     },
     model,
+    moves,
     answersAs: itemsAt(field(spot, "answersAs")).map((name) => textAt(name, ID_MAX)),
     plans,
     endsOn: factAt(field(spot, "endsOn"), dayAt),
@@ -235,7 +275,6 @@ function aiAt(spot: Spot): C.ListedAi {
       atLeast: wholeAt(field(field(spot, "adapter"), "atLeast"), 0),
       settings,
     },
-    checks: byName(CHECKS, (check) => factAt(field(field(spot, "checks"), check), flagAt)),
     parts: byName(PARTS, (part) => partAt(field(field(spot, "parts"), part))),
     typical: byName(PARTS, (part) => nullOr(field(field(spot, "typical"), part), typicalAt)),
     standing: standingAt(field(spot, "standing")),

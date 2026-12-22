@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "dependencies": {
+    "@tencent-ai/codebuddy-code": "^2.191.3"
+  }
+}

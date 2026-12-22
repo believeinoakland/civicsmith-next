@@ -13,6 +13,7 @@ import { type Days, daysApart, daysFor } from "./days.ts";
 import { allowedAt, reasonsAnywhere, termsFor } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, maySet, ownersNow, placeIn, sameOwner, TEAM } from "./owners.ts";
+import { myBudgets, sequenceFor } from "./ranking.ts";
 import { changesOf, checksFor, keptAway, setting } from "./settings.ts";
 import { byName } from "./shapes.ts";
 import type { AiState } from "./state.ts";
@@ -95,9 +96,13 @@ export async function myAi(state: AiState, ctx: CallContext, { project }: { read
       : { served: false, code: decided.code };
   });
   const order = orderOf(state, own);
+  const paying = sequenceFor(state, { member, project });
   return accept({
     serving,
     prefers: setting(state, own, "prefers")?.value ?? null,
+    paying: paying.map((held) => lineOf(catalog, held)),
+    ranking: setting(state, own, "ranking")?.value ?? null,
+    budgets: myBudgets(state, catalog, bench.days, member, paying),
     order,
     accounts: inOrder(state, own).map((held) => shown(state, catalog, bench.days, held)),
     removed: removedAccounts(state, own),
@@ -141,6 +146,11 @@ export async function ownersAi(
     order: orderOf(state, of),
     accounts: ownersList(state, of).accounts.map(seenBy),
     removed: maySetIt ? removedAccounts(state, of) : null,
+    federated: maySetIt
+      ? state.given.reach.federated
+          .filter((one) => sameOwner(one.owner, of))
+          .map(({ name, provider }) => ({ name, provider }))
+      : null,
     allowed: allowedAt(state, project),
     checks: checksOf(state, of),
     keptAway: keptAway(state, of),

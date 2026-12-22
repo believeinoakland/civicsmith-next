@@ -1,0 +1,12 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "typecheck": {
+      "inputs": ["contract.ts", "src/**", "container/**", "test/**", "tsconfig.json", "package.json"]
+    },
+    "test": {
+      "inputs": ["contract.ts", "src/**", "container/**", "test/**", "package.json"]
+    }
+  }
+}

@@ -191,6 +191,12 @@
       "path": "packages/fleet/archive-worker/test"
     },
     {
+      "path": "packages/fleet/keyholder/test"
+    },
+    {
+      "path": "packages/fleet/provider-programs/test"
+    },
+    {
       "path": "packages/fleet/ai-tester/test"
     },
     {
