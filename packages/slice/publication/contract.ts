@@ -1252,9 +1252,9 @@ export const findingAt: (
 
 /** Takes the handle, a question, the digest of one version's signed text or `null` for every version, a position and a
  *  limit, and returns a page of the editions the finding is a member of, oldest first. An empty first page says that it
- *  is in no published case, and so may still be divided, regrouped or set down; an edition withdrawn, or withheld by an
- *  order, still counts, since it stays published. */
-// canon:ddfese — A finding in a published case cannot be divided, re-grouped or set down; the route is to reopen
+ *  is in no published case, and so may still be set down, and divided or regrouped without being reopened; an edition
+ *  withdrawn, or withheld by an order, still counts, since it stays published. */
+// canon:ddfese — A finding in a published case is reopened before it is divided or regrouped, and is never set down
 // canon:z7fmf4 — A published finding cannot be set down
 // canon:5ph26k — A case has no strength of its own
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published

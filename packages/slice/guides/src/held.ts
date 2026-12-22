@@ -14,6 +14,7 @@ import type {
   GuideReview,
   GuideShown,
   GuideStanding,
+  GuideWithdrawal,
   LibraryGuide,
   MachineBeginning,
   Page,
@@ -23,7 +24,7 @@ import { withheld } from "./judge.ts";
 import { PAGE_TEXT, REVIEWS_SHOWN } from "./limits.ts";
 import { json, textOrNull } from "./shapes.ts";
 import type { GuidesState } from "./state.ts";
-import { GUIDE, GUIDE_TEXT, REVIEW, REVIEW_WORDS, STANDING } from "./tables.ts";
+import { ACT, ACT_REASON, GUIDE, GUIDE_TEXT, REVIEW, REVIEW_WORDS, STANDING } from "./tables.ts";
 
 /** A guide the team holds: its row, joined to its text (`body`, `NULL` once expunged) and to where it stands. */
 export type Held = { readonly held: Row };
@@ -178,13 +179,25 @@ function reviewsOf(state: GuidesState, id: string): NonNullable<GuideShown["revi
   return { count, latest: rows.map(reviewOf) };
 }
 
-/** A guide as it is shown to the call, with its reviews beside it for a member alone. */
+/** The last act that took a guide out of the team's, or `null` for none. */
+// canon:xq44j7 — Any contributing member may take a reading guide out of the team's, with a reason, and its author may adopt it again
+function withdrawalOf(state: GuidesState, id: string): GuideWithdrawal | null {
+  const [row] = state.rows(
+    sql`SELECT a.by, a.at, r.reason FROM ${ACT} AS a LEFT JOIN ${ACT_REASON} AS r ON r.guide = a.guide AND r.n = a.n WHERE a.guide = ${id} AND a.did = 'withdrawn' ORDER BY a.n DESC LIMIT 1`,
+  );
+  return row === undefined
+    ? null
+    : { by: String(row.by) as Actor, at: String(row.at) as Instant, reason: textOrNull(row.reason) };
+}
+
+/** A guide as it is shown to the call, with what members said of it beside it for a member alone. */
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
 export function shownOf(state: GuidesState, viewer: Viewer, found: Found): GuideShown {
   const guide = guideOf(state, viewer, found);
   return {
     guide,
     withheldFromAssistant: guide.body === null ? null : withheld(guide.body, state.rules),
+    withdrawn: viewer.assistant ? null : withdrawalOf(state, guide.id),
     reviews: viewer.assistant ? null : reviewsOf(state, guide.id),
   };
 }
@@ -205,19 +218,22 @@ export function giveShown(state: GuidesState, viewer: Viewer, found: Found): Giv
 
 // ---- pages ----
 
-/** What a page takes of each thing it lists: its position, how many characters it holds, and how it is answered. */
-export type Listed<T> = { readonly position: string; readonly size: number; readonly item: () => T };
+/** What a page takes of each thing it lists: its position, and how it is answered. */
+export type Listed<T> = { readonly position: string; readonly item: () => T };
 
-/** The first page of what is listed: at most `limit`, and fewer where they hold more text than a page may. */
-export function pageOf<T>(listed: Iterable<Listed<T>>, limit: number): Page<T> {
+/** The first page of what is listed: at most `limit`, and fewer where they hold more text than a page may. Each is
+ *  measured as it is answered, so that what stands beside a guide counts too. */
+export function pageOf<T extends JsonValue>(listed: Iterable<Listed<T>>, limit: number): Page<T> {
   const items: T[] = [];
   let next: string | null = null;
   let held = 0;
   for (const one of listed) {
-    if (next !== null && (items.length === limit || held + one.size > PAGE_TEXT)) return { items, next };
-    items.push(one.item());
+    if (items.length === limit) return { items, next };
+    const item = one.item();
+    held += JSON.stringify(item).length;
+    if (next !== null && held > PAGE_TEXT) return { items, next };
+    items.push(item);
     next = one.position;
-    held += one.size;
   }
   return { items, next: null };
 }
@@ -240,7 +256,3 @@ export function* inOrder(
     from = Number(last.place);
   }
 }
-
-/** A guide's length as it is held, by which a page is kept within its size. */
-export const sizeOf = (found: Found): number =>
-  "library" in found ? JSON.stringify(found.library.body).length : (textOrNull(found.held.body)?.length ?? 0);
