@@ -265,7 +265,7 @@ export const findingAt: typeof Contract.findingAt = (publication, ref, finding) 
 
 const startOf = (from: Place | null): number => (typeof from === "number" ? from : 0);
 
-// canon:ddfese — A finding in a published case cannot be divided, re-grouped or set down; the route is to reopen
+// canon:ddfese — A finding in a published case is reopened before it is divided or regrouped, and is never set down
 export const editionsOfFinding: typeof Contract.editionsOfFinding = (publication, finding, digest, after, limit) => {
   const kernel = Kernel.of(publication);
   const { items, next } = page({ of: "editionsOfFinding", finding, sha256: digest }, after, limit, (from, most) =>
