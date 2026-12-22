@@ -10,20 +10,22 @@
 // `slice/projects`'. A member's own account is `slice/content`'s; a hypothesis, and which findings a change reaches,
 // `slice/understanding`'s; a contradiction, `slice/contradiction`'s. It lives in the meaning scope.
 //
-// A question is the team's from the moment it is asked, with two exceptions, each limited to one project until a
-// member's act opens it: one asked in a member's own private matter, and one the assistant surfaced in a run over a
-// hidden project. A question the call may not see answers exactly as one that does not exist, in every item that takes
-// a context, and is left out of every list and count.
+// A question is the team's from the moment a member asks it, save one asked in a member's own private matter, which
+// is limited to that project until the member opens it. One the assistant surfaced in a run over a hidden project
+// has been asked by nobody, and is limited to that project until a member's act asks it of the team. A question the
+// call may not see answers exactly as one that does not exist, in every item that takes a context, and is left out
+// of every list and count.
 //
 // Two things are said of what a caller may not see, and no more. Of a leg: `withheld`, that the question rests on
-// something they may not see, with no id, kind, role or number. Of a project: nothing, not even in a refusal. No answer
-// depends on whether a hidden project draws on a question.
+// something they may not see, with no id, kind, role or number; the one strength everybody is given counts it all the
+// same. Of a project: nothing, not even in a refusal. No answer depends on whether a hidden project draws on a
+// question.
 //
 // Other packages read a question here and never as a bundle of `kernel/record`'s, which leaves nothing out of a
 // question's own document.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { ContentAddress, Extent } from "@civicsmith/found-passages";
+import type { Extent } from "@civicsmith/found-passages";
 import type { Acquiring, PurposeWordsReader } from "@civicsmith/intake-acquisition";
 import type { AsideAct, Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
@@ -89,6 +91,7 @@ import type {
   ProposalSetAside,
   Proposed,
   SettingAside,
+  Uptake,
   WorkHold,
   WorkKind,
   WorkProposalId,
@@ -125,12 +128,13 @@ import type {
   VersionDifference,
   VersionNameRefused,
 } from "@civicsmith/slice-basis";
-import type { Bias, LensFingerprint, LensStamp, StatementBearing, StatementRef } from "@civicsmith/slice-bias";
+import type { Bias, LensFingerprint, LensStamp, Serves, StatementBearing, StatementRef } from "@civicsmith/slice-bias";
 import type {
   CitedReader,
   Contents,
   NotCitableNow,
   ObservationWithdrawn,
+  PieceNamed,
   PlaceRefused,
   Survival,
 } from "@civicsmith/slice-content";
@@ -242,8 +246,10 @@ export declare const SURFACED_WAITS_DAYS: 30;
  *  the reader of the project a question was asked in as its focus, and who may open a limited question; registers its
  *  dimension, its producer of items and its consumers; provides every op below; and returns the handle, or refuses.
  *  Called once by the composition root, at startup, which then gives the readers at the end of this contract to the
- *  packages that ask for them. Every op that looks admits a member's session and the assistant; every authored op a
- *  session of a member who holds contribute; and none a caller with no credential.
+ *  packages that ask for them. Every op that looks admits a member's session and the assistant, but for
+ *  `newerCopiesNoticed`, which serves a member's own notices and admits a session alone; every authored op a session of
+ *  a member who holds contribute, but for `remindMeOfWait`, which any member's session may call; and none a caller with
+ *  no credential.
  *
  *  **Edges.** A question holds a `rests_on` edge to what each leg names: confirmed while the leg is in its live basis
  *  or in an accepted version, and severed otherwise, so that what was withdrawn holds nothing back and still hears of
@@ -251,23 +257,24 @@ export declare const SURFACED_WAITS_DAYS: 30;
  *  resolution's document), which is never a leg; and a `divided_from` edge to the question it was divided from.
  *
  *  **Checks**, at every write whoever makes it: the document's basis is read whole (`readQuestionBasis`); no version it
- *  held has changed; and no question comes to rest on itself through any chain of live legs and of versions not
- *  rejected.
+ *  held has changed, save one emptied by `expungeFromQuestion`; and no question comes to rest on itself through any
+ *  chain of live legs and of versions not rejected.
  *
  *  **Dimension.** Its record type is a question, answered to a search by `INQUIRY_FIND_FIELDS`, and its one
- *  relationship kind is a hunch: while a hunch is held, it joins the question to what the hunch leg names, and is walked
- *  only in that question. No other leg is walked.
+ *  relationship kind is a hunch: while a hunch is held, it joins the question to what the hunch leg names, and is
+ *  walked only in that question. No other leg is walked.
  *
  *  **Consumers.** Each takes a bounded batch a firing, keeps its own position, does its work before it marks it done,
- *  and wants no wake with nothing to do.
+ *  and wants no wake with nothing to do. What has waited longer than a whole cadence goes first; the rest in the order
+ *  of what each question serves (`registerWorkOrder`), and of those alike the longest waiting.
  *  - `inquiry-ageing` defers a surfaced question no member has acted on in `SURFACED_WAITS_DAYS`, saying that this is
  *    why. It loses nothing, and a member may still take it up.
  *  - `inquiry-citations` hands each part newly cited to acquisition to be interpreted, until acquisition answers.
  *  - `inquiry-newer` works out, for each capture newer than one a leg cites, whether the passage stands there, and
  *    keeps only that its holder was told; of a passage whose own document was read again it does the same.
  *  - `inquiry-cascades` replays into the meaning scope every cascade set off in the corpus, whichever package's record
- *    it reaches there, and flags the questions resting on a published edition that was superseded, withdrawn or
- *    ordered withheld. */
+ *    it reaches there, and flags the questions resting on a published edition that was superseded, withdrawn or ordered
+ *    withheld. */
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 // canon:75741y — Severing an edge discharges support, never connection
 // canon:hhkkv6 — The basis is a directed acyclic graph, enforced at every write
@@ -282,6 +289,7 @@ export declare const SURFACED_WAITS_DAYS: 30;
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:rmtktn — The consequences of a change are written before the record of the change
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 export declare const startInquiry: (
   start: InquiryStart,
@@ -315,9 +323,13 @@ export type QuestionDivided = "question_divided";
 export type QuestionMoved = "question_moved";
 /** A text is blank, longer than its bound, on more than one line, or not one a document can carry. It is never cut. */
 export type TextMalformed = "text_malformed";
-/** The question is a finding of a published case, and nobody has reopened it since that was last published. */
+/** The question is a finding of a published case, nobody has reopened it since that was last published, and the act
+ *  would reword or divide it, or group its legs otherwise: taking a leg out of its set of reasons does. */
 // canon:ddfese — A finding in a published case cannot be divided, re-grouped or set down; the route is to reopen
 export type InPublishedCase = "in_published_case";
+/** The question is set aside: it is reopened first. */
+// canon:c9dcdt — State and its transitions are legal for the type
+export type QuestionAside = "question_aside";
 
 /** The longest texts, in characters: a question's words; a note on a leg; what makes a set of reasons enough; an
  *  account's description; a claim; a falsifier; a reason. */
@@ -336,8 +348,14 @@ export declare const TEXT_MAX: {
 // canon:343836 — A write over a stale base is never silently applied
 export type Seen = Branded<string, "Seen">;
 
-/** What an act on a question answers: the question, and how it stands now. */
-export type QuestionWritten = { readonly question: QuestionId; readonly seen: Seen };
+/** What an act on a question answers: the question. An act that takes no `seen` answers none, since others may have
+ *  changed the question since the member read it: they read it again before they judge it as a whole. */
+// canon:343836 — A write over a stale base is never silently applied
+export type QuestionWritten = { readonly question: QuestionId };
+/** What an act that takes `seen`, or that writes the question anew, answers: the question, and how it stands now, which
+ *  is as the member saw it with their own act done. */
+// canon:343836 — A write over a stale base is never silently applied
+export type QuestionJudged = QuestionWritten & { readonly seen: Seen };
 
 /** What a refusal of a member's own act on a question begins with. */
 type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing | QuestionUnknown;
@@ -346,7 +364,9 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing | Questio
 
 /** Something a member has tied a question to: a person, body, office, place or anything else in the registry; or a
  *  document, such as the contract it is about. A passage earns its connection to the question through these, and the
- *  assistant gathers about a person only where a member has tied that person to the question. */
+ *  assistant gathers about a person only where a member has tied that person to the question. A document the call may
+ *  not see is left out wherever a question's subjects are answered. */
+// canon:wtjztg — The evidence stays shared, with named exceptions
 // canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
 // canon:2sj13a — A leg is an edge with a connection grade; a document leg also carries its document's capture grade
 // canon:npv4r3 — A member draws the legs for a conclusion
@@ -421,7 +441,7 @@ export declare const openQuestion: Op<
     readonly acknowledged: readonly string[];
     readonly drafted: DraftMark | null;
   },
-  QuestionWritten & { readonly limited: boolean },
+  QuestionJudged & { readonly limited: boolean },
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing
@@ -442,12 +462,18 @@ export type SurfacedFrom = { readonly instances: readonly string[]; readonly why
 export type InstanceUnknown = "instance_unknown";
 
 /** Takes a question in the assistant's words, what it is about and what it rose from, and surfaces it in the run,
- *  marked as the machine's: one question for everything one check found alike, so that the same words raised again from
- *  other instances add those to the question already surfaced. It cites nothing, groups nothing and concludes nothing,
- *  and until a member takes it up it says that nobody has judged it worth asking.
+ *  marked as the machine's: one question for everything one check found alike. It cites nothing, groups nothing and
+ *  concludes nothing, and until a member takes it up it says that nobody has judged it worth asking.
  *
- *  One surfaced in a run over a hidden project, or one limited to a project, is seen only in that project until then.
- *  Admitted to the assistant alone, in a run. */
+ *  One surfaced in a run over a hidden project is seen only in that project until a member's act opens it.
+ *
+ *  The same words raised again join the question already surfaced with them, where the call may see that one and it is
+ *  held as this one would be: to the same project, or to none. Any other is not told of, and this one is surfaced
+ *  beside it. The instances are added, however many there are, and move nothing: a question taken up, deferred,
+ *  dismissed or concluded stays as a member left it, and one that was divided is answered and is given none. Admitted
+ *  to the assistant alone, in a run. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+// canon:m3nb22 — A count is a disclosure
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
 // canon:g2e3qw — A machine authors no division, no grouping and no leg role
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
@@ -461,10 +487,14 @@ export declare const surfaceQuestion: Op<
 
 /** The question is not one the machine surfaced, or a member has already taken it up. */
 export type NotSurfaced = "not_surfaced";
-/** Takes a question the machine surfaced, whether or not it has been deferred for want of an act, the member's own words
- *  for it, or `null` to take it as it stands, and the persons they mean to name; and opens it as a question a member
- *  asks, keeping that the machine raised it, who took it up and whether they reworded it. One held to a hidden project
- *  becomes the team's by this act, unless that project is a member's own private matter. Rung: reversible. */
+/** The question is held to a hidden project, and taking it up would show it to the whole team for good: `takeUpForTeam`
+ *  does that. */
+// canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+export type OpensToTeam = "opens_to_team";
+/** Takes a question the machine surfaced, whether or not it has been deferred for want of an act, the member's own
+ *  words for it, or `null` to take it as it stands, and the persons they mean to name; and opens it as a question a
+ *  member asks, keeping that the machine raised it, who took it up and whether they reworded it. One surfaced while its
+ *  project was a member's own private matter stays limited to it. Rung: reversible. */
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -472,7 +502,33 @@ export type NotSurfaced = "not_surfaced";
 export declare const takeUpQuestion: Op<
   { readonly question: string; readonly words: string | null; readonly acknowledged: readonly string[] },
   QuestionWritten & { readonly limited: boolean },
-  ActRefused | NotSurfaced | TextMalformed | PersonUnacknowledged,
+  ActRefused | NotSurfaced | OpensToTeam | TextMalformed | PersonUnacknowledged,
+  "authored"
+>;
+/** Takes a question the machine surfaced that is limited to a hidden project, how the member saw it, the member's own
+ *  words for it or `null`, why, and the persons they mean to name; and takes it up as `takeUpQuestion` does and opens
+ *  it to the whole team in the one act, with all that `makeTeamQuestion` says of opening. One surfaced in a member's
+ *  own private matter is opened so by that member alone. Rung: reasoned; it can never be undone. */
+// canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
+// canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
+// canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+export declare const takeUpForTeam: Op<
+  {
+    readonly question: string;
+    readonly seen: string;
+    readonly words: string | null;
+    readonly reason: string;
+    readonly acknowledged: readonly string[];
+  },
+  QuestionJudged,
+  | ActRefused
+  | NotSurfaced
+  | NotLimited
+  | NotTheAsker
+  | RestsOnLimited
+  | QuestionMoved
+  | TextMalformed
+  | PersonUnacknowledged,
   "authored"
 >;
 
@@ -492,7 +548,7 @@ export declare const rewordQuestion: Op<
     readonly acknowledged: readonly string[];
     readonly drafted: DraftMark | null;
   },
-  QuestionWritten,
+  QuestionJudged,
   | ActRefused
   | QuestionDivided
   | QuestionMoved
@@ -506,8 +562,10 @@ export declare const rewordQuestion: Op<
 // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
 export type ConclusionStands = "conclusion_stands";
 
-/** Takes a question, subjects to tie to it and to untie from it, and the persons the member means to name, and does
- *  both, keeping who tied each and when. What its legs earn is read by them from then on. Rung: reversible. */
+/** Takes a question, subjects to tie to it and to untie from it, why, or `null`, and the persons the member means to
+ *  name, and does both, keeping who tied each and when. What its legs earn is read by them from then on, in every
+ *  version too, so what stands on the question is told; no published edition changes. Rung: reversible. */
+// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 export declare const tieSubjects: Op<
@@ -515,30 +573,35 @@ export declare const tieSubjects: Op<
     readonly question: string;
     readonly tie: readonly SubjectAsked[];
     readonly untie: readonly SubjectAsked[];
+    readonly reason: string | null;
     readonly acknowledged: readonly string[];
   },
   QuestionWritten,
-  ActRefused | QuestionDivided | SubjectUnknown | PersonUnacknowledged,
+  ActRefused | QuestionDivided | SubjectUnknown | PersonUnacknowledged | TextMalformed,
   "authored"
 >;
 
 /** The question is seen by the whole team already. */
 export type NotLimited = "not_limited";
-/** The member did not ask the question, or, its asker having left, owns none of the projects it is limited to. */
+/** The member is not the question's asker (`QuestionListed`), or, its asker having left, owns none of the projects it
+ *  is limited to. */
 export type NotTheAsker = "not_the_asker";
-/** The question rests on another that is limited to a project, which the team could not read; the items name each. */
+/** The question, or a version of it, rests on another that is limited to a project, which the team could not read; the
+ *  items name each. */
 export type RestsOnLimited = "rests_on_limited";
 /** Takes a question limited to a project and why, and makes it a team question: its words, legs, notes, accounts and
  *  whole history are seen by every member from then on, and nothing undoes it. What it rests on keeps its own sight, so
- *  a document limited to the project stays so, and others are told only that something is withheld. A member who wants to
- *  carry nothing of a private matter asks a new question instead. Admitted to the member who asked it; once they have
- *  left, to an owner of its project. Rung: reasoned; it can never be undone. */
+ *  a document limited to the project stays so, and others are told only that something is withheld; a subject that is
+ *  such a document is left out for them. A bias statement recorded on it under the project's lens comes off, since only
+ *  the team's stand on a shared question. A member who wants to carry nothing of a private matter asks a new question
+ *  instead. Admitted to its asker; once they have left, to an owner of its project. Rung: reasoned; it can never be
+ *  undone. */
 // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
 // canon:79rgdn — A member's own matter is seen by the member alone unless they add others, and a public pattern may start a team question
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 export declare const makeTeamQuestion: Op<
   { readonly question: string; readonly seen: string; readonly reason: string },
-  QuestionWritten,
+  QuestionJudged,
   ActRefused | NotLimited | NotTheAsker | RestsOnLimited | QuestionMoved | TextMalformed,
   "authored"
 >;
@@ -557,8 +620,9 @@ export type RestsAsked =
   { readonly document: string; readonly place: JsonValue | null } | { readonly target: JsonValue };
 
 /** The letters a member states on a leg, each `null` for none. A letter may only be one the record earns there or
- *  weaker, with one exception: on connection a member may state D, on their own word that the passage bears on the
- *  question, and says how in the leg's note. No letter is ever needed. */
+ *  weaker, with one exception: on connection a member may state D on a leg of any kind, on their own word that what it
+ *  names bears on the question, and says how in the leg's note. Where the record earns no connection there, or cannot
+ *  tell, that D is then the leg's one bound on connection, and counts. No letter is ever needed. */
 // canon:x1cjnm — A member's letter, where a rule allows one, is bounded by a ceiling the record computes
 // canon:4r3bz2 — A connection's grade is the one the record earns from how it was established
 // canon:55n1ah — Grade D rests on a person's word alone
@@ -587,7 +651,7 @@ export type CircleFound = "circle_found";
 // canon:fh4g7b — A leg is refused for claiming a letter it has not earned, never for being unmeasured
 // canon:x1cjnm — A member's letter, where a rule allows one, is bounded by a ceiling the record computes
 export type LetterUnearned = "letter_unearned";
-/** D is stated on connection with no note saying how the passage bears on the question. */
+/** D is stated on connection with no note saying how what the leg names bears on the question. */
 // canon:wpkmfe — A resolution at D exists only as a member's testimony with its author, date and stated basis
 export type BearingUnsaid = "bearing_unsaid";
 /** What the leg names is limited to some projects, and the question is not. The items name it. The member decides: said
@@ -617,14 +681,29 @@ export type TargetRefused =
   | NotCitableNow
   | PlaceRefused
   | ObservationWithdrawn;
+/** Why a leg cited before cannot be cited anew as it stands, by a version written or taken up again or a division: what
+ *  it names is gone, retired, withdrawn or no longer accepted, or the question would rest on itself. The items name
+ *  each leg the call may see; for one it may not see the code is answered alone. */
+// canon:1zq178 — A retired object is not citable by any path
+// canon:hhkkv6 — The basis is a directed acyclic graph, enforced at every write
+export type LegUncitable =
+  | TargetUnknown
+  | TargetRetired
+  | ObservationWithdrawn
+  | ConnectionUnderived
+  | AcceptanceAbsent
+  | RestsOnLimited
+  | CircleFound;
 /** Why a letter or a mark cannot stand on a leg. */
 export type LettersRefused = LetterWithoutReferent | HunchGraded | LetterNotOnAxis | LetterUnearned | BearingUnsaid;
 
-/** Takes a question, what the leg rests on, whether it supports the claim or cuts against it, the letters stated, whether
- *  it is a hunch, a note or `null`, and whether something limited is cited knowingly; and adds the leg to the live
- *  basis, answering it with what it earned. The role is always the member's to say. The leg stands in no set of reasons,
- *  so that every reading needs it until a member groups it. An unearned leg is written, named as counting for nothing,
- *  and never refused for it. A leg on another question rests on what that question claims.
+/** Takes a question, what the leg rests on, whether it supports the claim or cuts against it, the letters stated,
+ *  whether it is a hunch, a note or `null`, the mark of a machine's draft of the note, and whether something limited is
+ *  cited knowingly; and adds the leg to the live basis, answering it with what it earned. The role is always the
+ *  member's to say. The leg stands in no set of reasons, so that every reading needs it until a member groups it. An
+ *  unearned leg is written, named as counting for nothing, and never refused for it. A leg on another question rests on
+ *  what that question claims. What the question held as a hunch that was withdrawn and never cleared is cited again as
+ *  a hunch, in either role.
  *
  *  A passage is made content first and the leg written after, so that a call stopped between them leaves a passage
  *  nobody cites. Nothing the assistant marked or read is part of the question until this act names it, and it loses
@@ -647,10 +726,11 @@ export declare const citeLeg: Op<
     readonly stated: LettersStated;
     readonly hunch: boolean;
     readonly note: string | null;
+    readonly drafted: DraftMark | null;
     readonly limited: boolean;
   },
   QuestionWritten & { readonly leg: LegShown },
-  ActRefused | QuestionDivided | TargetRefused | LettersRefused | LegHeld | LegsOver | TextMalformed,
+  ActRefused | QuestionDivided | TargetRefused | LettersRefused | HunchUncleared | LegHeld | LegsOver | TextMalformed,
   "authored"
 >;
 
@@ -668,13 +748,14 @@ export type GroundLeftEmpty = "ground_left_empty";
 export declare const withdrawLeg: Op<
   { readonly question: string; readonly leg: string; readonly reason: string },
   QuestionWritten,
-  ActRefused | QuestionDivided | LegUnknown | GroundLeftEmpty | TextMalformed,
+  ActRefused | QuestionDivided | InPublishedCase | LegUnknown | GroundLeftEmpty | TextMalformed,
   "authored"
 >;
 
 /** Takes a question, a leg withdrawn from it, the role it is to have, whether something limited is cited knowingly, and
- *  why, and puts it back as a leg this member cites now, judged as a new one is, in no set of reasons. Rung:
- *  reasoned. */
+ *  why, and puts it back as a leg this member cites now, judged as a new one is, in no set of reasons. One withdrawn as
+ *  a hunch comes back as one. Rung: reasoned. */
+// canon:nemf46 — A hunch is declared, never tacit, and carries its author and date
 // canon:1zq178 — A retired object is not citable by any path
 export declare const restoreLeg: Op<
   {
@@ -689,9 +770,13 @@ export declare const restoreLeg: Op<
   "authored"
 >;
 
-/** Takes a question, a leg of its live basis, and its role, letters, mark as a hunch and note as they are to be, with
- *  why, and writes it so: how a member moves a leg to the other side, states or takes back a letter, holds an ordinary
- *  leg as a hunch, or rewords a hunch. A mark as a hunch comes off only by `clearHunch`. A leg moved to cut against the
+/** The leg was changed since the member read it. */
+// canon:343836 — A write over a stale base is never silently applied
+export type LegMoved = "leg_moved";
+/** Takes a question, a leg of its live basis, the instant the leg carried when the member read it (`LegShown.at`), its
+ *  role, letters, mark as a hunch and note as they are to be, with the mark of a machine's draft of the note, and why,
+ *  and writes it so: how a member moves a leg to the other side, states or takes back a letter, holds an ordinary leg
+ *  as a hunch, or rewords a hunch. A mark as a hunch comes off only by `clearHunch`. A leg moved to cut against the
  *  claim leaves its set of reasons. The leg is this member's from then on, and what it was stays in the history. Rung:
  *  reasoned. */
 // canon:x1cjnm — A member's letter, where a rule allows one, is bounded by a ceiling the record computes
@@ -701,16 +786,20 @@ export declare const changeLeg: Op<
   {
     readonly question: string;
     readonly leg: string;
+    readonly was: string;
     readonly role: LegRole;
     readonly stated: LettersStated;
     readonly hunch: boolean;
     readonly note: string | null;
+    readonly drafted: DraftMark | null;
     readonly reason: string;
   },
   QuestionWritten & { readonly leg: LegShown },
   | ActRefused
   | QuestionDivided
+  | InPublishedCase
   | LegUnknown
+  | LegMoved
   | LettersRefused
   | LegHeld
   | GroundLeftEmpty
@@ -718,7 +807,8 @@ export declare const changeLeg: Op<
   | TextMalformed,
   "authored"
 >;
-/** The leg is held as a hunch, and is to be one no longer: `clearHunch` says how it is cleared. */
+/** The question holds what the leg names as a hunch, or withdrew it as one never cleared, and it is to be one no
+ *  longer: it is held as a hunch, and `clearHunch` says how it is cleared. */
 // canon:crekvg — Clearing a hunch means the case still holds without it
 export type HunchUncleared = "hunch_uncleared";
 
@@ -726,7 +816,7 @@ export type HunchUncleared = "hunch_uncleared";
 
 /** How a hunch is cleared. `evidenced`: what the leg names now shows the connection, so the mark comes off and the leg
  *  has whatever the record earns it, or no letter. `holds_without`: the claim holds with the hunch taken out of the
- *  basis; it stays on the question, listed as a hunch that was cleared. */
+ *  basis; it stays on the question, listed among the hunches cleared (`QuestionShown`). */
 // canon:crekvg — Clearing a hunch means the case still holds without it
 // canon:z69r1c — Once cleared, a leg that leaned on a hunch has a real grade or none
 // canon:wg4kft — A hunch or bias is graded as true only when the evidence supports it through solid reasoning
@@ -743,7 +833,8 @@ export type HunchUnevidenced = "hunch_unevidenced";
 
 /** Takes a question, how the member saw it, a hunch of its live basis, how it is cleared and why, and clears it there.
  *  A version is frozen and keeps a hunch it was written with, and what stands on that version still owes it: a member
- *  writes a version from the live basis and stands on that. Rung: reasoned. */
+ *  writes a version from the live basis and stands on that. A leg whose mark came off is this member's from then on.
+ *  Rung: reasoned. */
 // canon:crekvg — Clearing a hunch means the case still holds without it
 // canon:z69r1c — Once cleared, a leg that leaned on a hunch has a real grade or none
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
@@ -755,10 +846,11 @@ export declare const clearHunch: Op<
     readonly how: HunchCleared;
     readonly reason: string;
   },
-  QuestionWritten,
+  QuestionJudged,
   | ActRefused
   | QuestionDivided
   | QuestionMoved
+  | InPublishedCase
   | LegUnknown
   | NotAHunch
   | NeedsTheHunch
@@ -780,6 +872,18 @@ export type HunchHeld = {
   readonly note: string | null;
 };
 
+/** A hunch that was cleared: its leg, and what that rested on; how it was cleared, by whom, when and why. */
+// canon:crekvg — Clearing a hunch means the case still holds without it
+// canon:45sfcp — A hunch is visible as a hunch on every surface from the moment it is made
+export type HunchClearedShown = {
+  readonly leg: LegKey;
+  readonly target: AsData<LegTarget>;
+  readonly how: HunchCleared;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string;
+};
+
 /** Takes a question and a version of it, or `null` for its live basis, and answers the hunches to clear: those of that
  *  basis, and of every question it comes to rest on, each at the version read there. `whole` is `false` where a leg was
  *  withheld, could not be read, or lies beyond the depth a reading reaches, so that an empty list is no word that there
@@ -797,14 +901,15 @@ export declare const hunchesToClear: Op<
 
 // ---- sets of reasons ----
 
-/** A set of reasons as a member asserts it: its label, the supporting legs in it, and why it is enough by itself, or
- *  `null`. */
+/** A set of reasons as a member asserts it: its label, the supporting legs in it, why it is enough by itself, or
+ *  `null`, and the mark of a machine's draft of that. */
 // canon:qawp19 — Ground
 // canon:8bc8a0 — That a ground is enough by itself is the member's authored assertion
 export type GroundAsked = {
   readonly label: string;
   readonly legs: readonly string[];
   readonly statement: string | null;
+  readonly drafted: DraftMark | null;
 };
 /** A leg is named in two sets of reasons. */
 export type LegTwiceGrouped = "leg_twice_grouped";
@@ -818,9 +923,10 @@ export type GroupingRefused = LegUnknown | LegTwiceGrouped | CuttingLegInGround 
  *  grouping changes, or `null` where nobody has said yet, and writes the grouping of the live basis whole. A supporting
  *  leg in no set is needed by every one. No set at all says that every leg is needed, and is a member's word on the
  *  structure as much as any other. A set unchanged keeps who asserted it and when; every other is this member's from
- *  now. A leg they may not see stays in its set where that set is kept, and is else needed by every reading. It answers
- *  the strength before and after, for the structure is said before the strength is shown, and may be
- *  changed after, attributed and never blocked. Rung: reasoned. */
+ *  now. A leg they may not see stays in its set where that set is kept, and is else needed by every reading. An act
+ *  that takes a leg out of its set is a grouping too, by whoever did it. It answers the strength before and after, for
+ *  the structure is said before the strength is shown, and may be changed after, attributed and never blocked. Rung:
+ *  reasoned. */
 // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
 // canon:8bc8a0 — That a ground is enough by itself is the member's authored assertion
 // canon:31aev1 — A basis carries the relationship among its legs, not only the legs
@@ -833,7 +939,7 @@ export declare const groupLegs: Op<
     readonly grounds: readonly GroundAsked[];
     readonly reason: string | null;
   },
-  QuestionWritten & { readonly before: StrengthShown; readonly after: StrengthShown },
+  QuestionJudged & { readonly before: StrengthShown; readonly after: StrengthShown },
   | ActRefused
   | QuestionDivided
   | QuestionMoved
@@ -847,7 +953,15 @@ export declare const groupLegs: Op<
 // ---- a leg as it is read ----
 
 /** What a leg has earned on one axis: every bound the record sets there, what each is and its letter; the weakest of
- *  them, `null` where there is none or one cannot be told; and which of the three it is. */
+ *  them, `null` where there is none or one cannot be told; and which of the three it is. The letter stated is a bound
+ *  beside the record's, by kind of leg:
+ *  - a passage: on capture, what `slice/content` answers; on connection, the edge (`ConnectedThrough`);
+ *  - a law, policy or standard: on capture, its held text; on connection, none;
+ *  - a calculation: on capture, its inputs; on connection, none;
+ *  - an occurrence of an obligation: on capture, the held text of its rule and its trigger; on connection, none;
+ *  - a derived connection: on capture, none; on connection, its assertion and its weaker end;
+ *  - another question, or a finding of a published case or of another team: none on either, since it takes that
+ *    finding's strength, which a letter stated on connection can only lower. */
 // canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
 // canon:nvqmnn — Each step of derivation can only weaken a grade
 export type Earning = {
@@ -871,39 +985,42 @@ export type ConnectedThrough = {
   readonly why: "established" | "none_held" | "outside_the_passage" | "undetermined";
 };
 
-/** What has become of what a leg names since it was cited, a closed list; none where nothing has. The leg stays as it
- *  was written, and only a member's act moves it. */
+/** What has become of what a leg names since it was cited, a closed list, with what the leg then counts for; none where
+ *  nothing has. The leg stays as it was written, and only a member's act moves it. A leg that counts for nothing or is
+ *  undetermined says so in every strength, and each condition is said beside each strength that was read through it. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
+// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
 // canon:0ksj1k — When a capture is read again, a reference keeps pointing at the content it pointed at
 export type LegCondition =
-  /** Its document is out of use. */
+  /** Its document is out of use, so its bounds cannot be told: it counts for nothing, but for a D stated. */
   | "out_of_use"
-  /** Its document was read again otherwise. */
+  /** Its document was read again otherwise: it counts as cited. */
   | "read_again"
-  /** Its author took the observation back. */
+  /** Its author took the observation back: it counts for nothing. */
   | "account_withdrawn"
-  /** What it names was retired, removed or expunged, or cannot be read now. */
+  /** What it names was removed or expunged, or cannot be read now: a passage counts for nothing, any other is
+   *  undetermined. */
   | "gone"
-  /** The question it names was set aside, or was reopened since. */
+  /** The question it names was set aside, or was reopened since: it counts as that question's live basis does. */
   | "set_aside"
   | "reopened"
-  /** A newer edition was published, or the edition was withdrawn. */
+  /** A newer edition was published, or the edition was withdrawn: it counts as the edition named froze it. */
   | "superseded"
   | "edition_withdrawn"
-  /** The acceptance of the other team's finding is no longer in force. */
+  /** The acceptance of the other team's finding is no longer in force: it is undetermined. */
   | "acceptance_ended"
-  /** An input of the calculation changed. */
+  /** An input of the calculation changed: it counts as computed. */
   | "stale"
-  /** The connection no longer derives. */
+  /** The connection no longer derives: it is undetermined. */
   | "underived";
 
 /** A leg as it is read: its key; what it rests on; its role; its set of reasons, or `null`; whether it is a hunch; the
- *  letters stated; the author's note; who cited it and when; what it earned on capture and connection, and whether it is
- *  a member's own account, which is testimony at D; what its connection was earned through, for a passage alone; for a
- *  leg on a finding, the strength it takes from it, with the version read; the bias statements recorded with it; and
- *  what has become of what it names. A leg that counts for nothing is here like any other. No leg names who marked a
- *  passage, nor whose source or account is withheld. */
+ *  letters stated; the author's note, with the mark of a machine's draft of it; who cited it, or changed it last, and
+ *  when; what it earned on capture and connection, and whether it is a member's own account, which is testimony at D;
+ *  what its connection was earned through, for a passage alone; for a leg on a finding, the strength it takes from it,
+ *  with the version read; the bias statements recorded with it; and what has become of what it names. A leg that counts
+ *  for nothing is here like any other. No leg names who marked a passage, nor whose source or account is withheld. */
 // canon:cz5tcg — Leg
 // canon:bxd3z6 — Every ungraded leg is named
 // canon:2sj13a — A leg is an edge with a connection grade; a document leg also carries its document's capture grade
@@ -918,6 +1035,7 @@ export type LegShown = {
   readonly hunch: boolean;
   readonly stated: LettersStated;
   readonly note: string | null;
+  readonly drafted: DraftMark | null;
   readonly by: Author;
   readonly at: Instant;
   readonly capture: Earning;
@@ -929,20 +1047,23 @@ export type LegShown = {
   readonly conditions: readonly LegCondition[];
 };
 
-/** A basis as it is read: its legs in order; its sets of reasons; and whether something it rests on is withheld from
- *  the caller, which is all that is said of it. */
+/** A set of reasons as it is read, with the mark of a machine's draft of its statement. */
+// canon:qawp19 — Ground
+export type GroundShown = Ground & { readonly drafted: DraftMark | null };
+/** A basis as it is read: its legs in order; its sets of reasons, one whose every leg is withheld left out; and whether
+ *  something it rests on is withheld from the caller, which is all that is said of it. */
 // canon:hkn67e — Basis
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export type BasisShown = {
   readonly legs: readonly LegShown[];
-  readonly grounds: readonly Ground[];
+  readonly grounds: readonly GroundShown[];
   readonly withheld: boolean;
 };
 
 // ---- reading strength ----
 
 /** What a set of legs, all needed, is worth on an axis, with the leg that sets it and those that leave it undetermined;
- *  `setBy` is `null` where the caller may not see that leg. */
+ *  `setBy` is `null`, and `undeterminedAt` leaves the leg out, where the caller may not see it. */
 // canon:1agfmv — Across legs all needed, strength is the weakest; across independent grounds, the strongest ground
 export type SetShown = {
   readonly state: "graded" | "unrated" | "undetermined";
@@ -951,8 +1072,8 @@ export type SetShown = {
   readonly undeterminedAt: readonly LegKey[];
 };
 
-/** One leg on one axis: counted at a letter, with what lowered it and the questions and legs beneath it that set it; or
- *  counted for nothing, with why; or undetermined, with why. */
+/** One leg on one axis: counted at a letter, with what lowered it and the questions and legs beneath it that set it,
+ *  down to the last the caller may see; or counted for nothing, with why; or undetermined, with why. */
 // canon:bxd3z6 — Every ungraded leg is named
 // canon:e4bb4x — A leg with no earned grade is inert, and where other legs are graded does not suspend the conclusion
 export type LegReadingShown = { readonly leg: LegKey; readonly role: LegRole; readonly ground: string | null } & (
@@ -967,7 +1088,10 @@ export type LegReadingShown = { readonly leg: LegKey; readonly role: LegRole; re
 );
 
 /** One axis: its answer; the legs every reading needs, as one set, or `null` where there are none; each set of reasons;
- *  and every leg on it, those that cut against the claim beside the answer and in no part of it. */
+ *  and every leg on it, those that cut against the claim beside the answer and in no part of it. The answer alone
+ *  counts what is withheld from the caller. Its parts are worked out from the legs they may see, and a part with no
+ *  such leg is left out, so they may read stronger than the answer: `withheld` says why. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
 // canon:vpfkms — A leg that cuts against is in no part of the strength, and its grade is kept beside the answer
 // canon:b9wq02 — A supporting leg in no ground is a necessary leg beside the grounds
@@ -977,9 +1101,9 @@ export type AxisShown = SetShown & {
   readonly legs: readonly LegReadingShown[];
 };
 
-/** Whether the sets of reasons share an origin: the answer, and for each pair that does, the kinds of thing they share.
- *  `not_told` stands for a kind that would tell the caller of something they may not see, or of who a source or an
- *  observation's author is. */
+/** Whether the sets of reasons share an origin: the answer, and for each pair that does, the kinds of thing they share;
+ *  a pair is left out where the caller may see no leg of one of the two. `not_told` stands for a kind that would tell
+ *  the caller of something they may not see, or of who a source or an observation's author is. */
 // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 export type OriginsShown = {
@@ -992,11 +1116,20 @@ export type OriginsShown = {
 };
 
 /** What a claim is worth: the question; the version read, `null` for the live basis; the method; one answer on each
- *  axis, side by side, and no figure that joins them; how many hunches were left out; the legs that count on no axis;
- *  whether the sets of reasons share an origin; whether anyone has said how the legs belong together, since until then
- *  every one is taken as needed; whether it is a "what if", which is exploration and never the record's; and whether
- *  something the caller may not see is among what was read. It is read from everything the question rests on, whoever
- *  asks, so that two members are never given different letters for one question. */
+ *  axis, side by side, and no figure that joins them; how many hunches the caller may see were left out; the legs that
+ *  count on no axis, of those they may see; whether the sets of reasons share an origin; whether anyone has said how
+ *  the legs belong together, as whoever wrote a version did, since until then every one is taken as needed; what has
+ *  become of what was read, at each leg the caller may see, here and beneath; whether it is a "what if", which is
+ *  exploration and never the record's; and whether something the caller may not see is among what was read. The answer
+ *  on each axis is read from everything the question rests on, whoever asks, so that two members are never given
+ *  different letters for one question.
+ *
+ *  Whoever shows this to a member while the structure is `not_stated` first asks, for each supporting leg, whether
+ *  their answer would still hold if it were wrong, and writes what they say with `groupLegs`; then the letters are
+ *  shown. */
+// canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
+// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+// canon:m3nb22 — A count is a disclosure
 // canon:g7jjdn — Strength
 // canon:fp5ec8 — Strength is one answer per axis, over two populations, reported side by side and never composed
 // canon:xndp3h — Strength is derived, never stated
@@ -1012,6 +1145,11 @@ export type StrengthShown = {
   readonly ungraded: readonly LegKey[];
   readonly origins: OriginsShown;
   readonly structure: "stated" | "not_stated";
+  readonly conditions: readonly {
+    readonly question: QuestionId;
+    readonly leg: LegKey;
+    readonly conditions: readonly LegCondition[];
+  }[];
   readonly exploration: boolean;
   readonly withheld: boolean;
 };
@@ -1031,10 +1169,14 @@ export declare const strengthOf: Op<
   "look"
 >;
 
+/** Nobody has said yet how the legs belong together, and other sets of reasons were to be tried: that is said first,
+ *  with `groupLegs`, and changed after as often as a member judges. */
+// canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
+export type StructureUnstated = "structure_unstated";
 /** Takes a question, a version or `null`, legs to leave out, and sets of reasons in place of those it has, or `null` to
- *  keep them, and answers what the strength and the shared origins would be. It is how a member asks whether the answer
- *  would still hold if one leg were wrong, or looks before they group. It is exploration, says so, and is kept
- *  nowhere. */
+ *  keep them, and answers what the strength and the shared origins would be. It is how a member sees what is left of
+ *  the answer if one leg were wrong, or, once the structure is stated, what another would come to. It is exploration,
+ *  says so, and is kept nowhere. */
 // canon:nkb9cw — A "what if" over a basis is exploration, never a record value
 // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
 // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
@@ -1043,10 +1185,10 @@ export declare const whatIf: Op<
     readonly question: string;
     readonly version: string | null;
     readonly without: readonly string[];
-    readonly grounds: readonly GroundAsked[] | null;
+    readonly grounds: readonly Pick<GroundAsked, "label" | "legs">[] | null;
   },
   StrengthShown,
-  ArgumentsMalformed | QuestionUnknown | VersionUnknown | GroupingRefused,
+  ArgumentsMalformed | QuestionUnknown | VersionUnknown | StructureUnstated | GroupingRefused,
   "look"
 >;
 
@@ -1057,18 +1199,28 @@ export declare const whatIf: Op<
 // canon:bce683 — A machine may only add a suggested version
 export type VersionState = "suggested" | "considering" | "accepted" | "rejected";
 
-/** The question has no version of that name, or the call may not see it. */
+/** The question has no version of that name, it was expunged, or the call may not see it. A version is named by its
+ *  name; a suggestion no member has taken up only by its proposal's id, since its name is only proposed: another
+ *  version may come to have it, and is never refused for it. */
+// canon:m3nb22 — A count is a disclosure
 export type VersionUnknown = "version_unknown";
-/** A question has as many versions as it may (`VERSIONS_MAX`). */
+/** A question has as many versions as it may (`VERSIONS_MAX`), or for a suggestion, the call sees as many others not
+ *  decided on. */
 export type VersionsOver = "versions_over";
-/** The most versions a question has, suggested ones included. */
+/** The most versions a question has; suggestions no member has taken up are not among them. */
 export declare const VERSIONS_MAX: 200;
 
-/** A version as it is listed: its name; what this account is; its claim, or `null`; the version it was derived from; who
- *  wrote it and when; its state, with who moved it there, when and why, `null` where nobody has; whether it is hidden,
- *  which is a matter of display alone; that its legs were grouped otherwise than its origin's, by whom, when and why;
- *  the mark of a machine's draft; for one the assistant suggested, its proposal and the run that made it; and the digest
- *  by which a project pins it. */
+/** A version as it is listed: its name; what this account is; its claim, or `null`; the version it was derived from,
+ *  `null` where there is none or that one was expunged; who wrote it and when; its state, with who moved it there, when
+ *  and why, `null` where nobody has; whether it is hidden, which is a matter of display alone; that its legs were
+ *  grouped otherwise than its origin's, by whom, when and why; the mark of a machine's draft; for one the assistant
+ *  suggested, its proposal, the run that made it, `null` where there is none or the caller may not learn of its
+ *  project, and how a member took it up, `null` while none has; whether a leg was left behind, here or in a version it
+ *  comes from, because its author might not see it, which is said to everybody alike, since the account may read
+ *  stronger for it; and the digest by which a project pins it. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
+// canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
 // canon:p99pbn — Basis version
 // canon:0rkcjg — A basis may hold several versions, each a complete alternative account
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
@@ -1085,12 +1237,19 @@ export type VersionListed = {
   readonly hidden: boolean;
   readonly regrouped: { readonly by: Actor; readonly at: Instant; readonly why: string } | null;
   readonly drafted: DraftMark | null;
-  readonly suggested: { readonly proposal: WorkProposalId; readonly run: RunId | null } | null;
+  readonly suggested: {
+    readonly proposal: WorkProposalId;
+    readonly run: RunId | null;
+    readonly uptake: Uptake<JsonValue>["uptake"] | null;
+  } | null;
+  readonly legLeftBehind: boolean;
   readonly digest: Sha256Hex;
 };
 
 /** Takes a question, a position (or `null`) and a limit, and answers its versions, newest first, hidden and rejected
- *  ones among them. */
+ *  ones among them. A suggestion that names something the call may not see is left out, and so, until a member takes it
+ *  up, is one made in a run over a hidden project the call may not see. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:0rkcjg — A basis may hold several versions, each a complete alternative account
 export declare const versionsOf: Op<
   { readonly question: string; readonly after: string | null; readonly limit: number },
@@ -1130,12 +1289,12 @@ export declare const compareVersionsOf: Op<
 export type VersionLegless = "version_legless";
 
 /** Takes a question, how the member saw it, the version it is derived from, or `null` for the live basis, a name, what
- *  this account is and why it differs, its claim or `null`, the legs it takes from there, their sets of reasons,
- *  why they are grouped otherwise than there, or `null` where they are not, and the mark of a machine's draft; and
- *  writes the version, at `considering`. It is frozen from then on, and a member who would change it writes another.
- *  A leg taken from the machine's version becomes this member's, its role with it. A leg they may not see is not taken,
- *  and `withheld` says that one was left behind. Rung: reversible, since it can be
- *  rejected and hidden. */
+ *  this account is and why it differs, its claim or `null`, the legs it takes from there, their sets of reasons, why
+ *  they are grouped otherwise than there, or `null` where they are not, and the mark of a machine's draft; and writes
+ *  the version, at `considering`. It is frozen from then on, and a member who would change it writes another. Each leg
+ *  comes as it stands there, a hunch as a hunch, and is judged again as cited now. One taken from the machine's version
+ *  becomes this member's, its role with it. A leg they may not see is not taken, and `legLeftBehind` says so. Rung:
+ *  reversible, since it can be rejected and hidden. */
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 // canon:jyf156 — A claim is a field of an inquiry, not an object and not a phase
@@ -1154,13 +1313,16 @@ export declare const writeVersion: Op<
     readonly regroupedWhy: string | null;
     readonly drafted: DraftMark | null;
   },
-  QuestionWritten & { readonly version: VersionListed; readonly withheld: boolean },
+  QuestionJudged & { readonly version: VersionListed },
   | ActRefused
   | QuestionDivided
   | QuestionMoved
+  | InPublishedCase
   | VersionUnknown
+  | VersionUndecided
   | VersionNameRefused
   | VersionLegless
+  | LegUncitable
   | VersionsOver
   | GroupingRefused
   | RegroupingUnexplained
@@ -1172,14 +1334,18 @@ export declare const writeVersion: Op<
 export type VersionUnmoved = "version_unmoved";
 /** The question's own conclusion stands on the version, which is reopened first. */
 export type VersionConcludedOn = "version_concluded_on";
-/** The version is a suggestion no member has decided on: `acceptSuggestedVersion` or `setAsideSuggestedVersion`
- *  decides. */
+/** The version is a suggestion no member has decided on, and nothing is made of it until one has:
+ *  `acceptSuggestedVersion` or `setAsideSuggestedVersion` decides. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type VersionUndecided = "version_undecided";
+/** The version is a suggestion a member set aside, which is final. What it proposes may be proposed again. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type SuggestionSetAside = "suggestion_set_aside";
 
 /** Takes a question, a version, the state it is to be in and why, or `null` where it is to be considered or accepted,
- *  and moves it, back and forth as often as members judge. A project that stands on it stays where it stands. A
- *  suggestion may be taken into consideration here, and is accepted or rejected by its own acts. Rung: reversible. */
+ *  and moves it, back and forth as often as members judge. A project that stands on it stays where it stands. One that
+ *  comes back from `rejected`, or is accepted, has its legs judged again as cited now. A suggestion is decided on by
+ *  its own acts first. Rung: reversible. */
 // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
 export declare const moveVersion: Op<
@@ -1195,8 +1361,9 @@ export declare const moveVersion: Op<
   | VersionUnknown
   | VersionUnmoved
   | VersionUndecided
+  | SuggestionSetAside
   | VersionConcludedOn
-  | TargetRetired
+  | LegUncitable
   | TextMalformed,
   "authored"
 >;
@@ -1215,7 +1382,8 @@ export declare const hideVersion: Op<
 
 /** A version as the assistant proposes it: the question; the version it is derived from, or `null`; a name; what this
  *  account is and why it differs; its claim, or `null`; and its legs, each with what it rests on, its role, a note, and
- *  whether something limited is cited knowingly, which only a member says. It groups nothing and states no letter. */
+ *  whether what it names is limited where the question is not. Said by the assistant, `limited` only marks the leg for
+ *  the member, who cites it knowingly by taking the version up. It groups nothing and states no letter. */
 // canon:vdg7nx — A suggested version is among the kinds of proposal the machine may make
 // canon:g2e3qw — A machine authors no division, no grouping and no leg role
 export type VersionProposal = {
@@ -1233,15 +1401,16 @@ export type VersionProposal = {
 };
 
 /** Takes a proposed version and holds it as a suggestion, listed among the question's versions at `suggested` and
- *  labeled the machine's, or refuses it whole. It is apart from the question's document, and nothing rests on it, until
- *  a member acts. Every leg is judged as a member's is. Admitted to a member's session and to the assistant, as every op
- *  that receives work is. */
+ *  labeled the machine's, or refuses it whole. One made in a run over a hidden project is seen in that project alone
+ *  until a member takes it up. It is apart from the question's document, and nothing rests on it, until a member acts.
+ *  Every leg is judged as a member's is. Admitted to a member's session and to the assistant, as every op that receives
+ *  work is. */
 // canon:bce683 — A machine may only add a suggested version
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export declare const suggestVersion: Op<
   Proposed<VersionProposal>,
-  ProposalHeld & { readonly version: string },
+  ProposalHeld,
   | ArgumentsMalformed
   | QuestionUnknown
   | QuestionDivided
@@ -1251,6 +1420,7 @@ export declare const suggestVersion: Op<
   | VersionsOver
   | TargetRefused
   | LegHeld
+  | LegsOver
   | TextMalformed,
   "propose"
 >;
@@ -1285,7 +1455,9 @@ export type SuggestionUnknown = "suggestion_unknown";
 
 /** Takes a suggested version and how it is taken up, and writes it to the question at `accepted`: as proposed, the
  *  version stays the machine's, marked so, accepted by this member; edited or in their own words, it is a version of
- *  this member's. Every leg is judged again as it now stands. The record keeps how it was taken up. Rung: reversible. */
+ *  this member's. Every leg is judged again as it now stands, and one on what the question holds as a hunch, or
+ *  withdrew as one never cleared, is written as a hunch. The record keeps how it was taken up, and the version is the
+ *  team's from then on, without the project its run was over. Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:ak61a3 — A version is suggested, considering, accepted or rejected, and only a member moves it
 // canon:w82k0g — A machine-proposed row is part of a finding only when a member cites it
@@ -1300,8 +1472,10 @@ export declare const acceptSuggestedVersion: Op<
   | VersionUnknown
   | VersionNameRefused
   | VersionLegless
+  | VersionsOver
   | TargetRefused
   | LegHeld
+  | LegsOver
   | TextMalformed,
   "authored"
 >;
@@ -1326,7 +1500,7 @@ export type NotNarrower = "not_narrower";
 
 /** Which basis an act on one leg writes to. In the live basis the leg is replaced, and what it was stays in the
  *  history. A version is frozen, so another is written beside it, derived from it and alike in all but that leg, by the
- *  name and description given here, at `considering`. */
+ *  name and description given here, at `considering`, its other legs judged again as cited now. */
 // canon:rc826r — Narrowing is a member's act that writes a new version of the basis, one leg narrower
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 export type LegIn =
@@ -1338,7 +1512,7 @@ export type LegIn =
       readonly description: string;
     };
 /** Why the version beside cannot be written. */
-type LegInRefused = VersionUnknown | VersionNameRefused | VersionsOver;
+type LegInRefused = VersionUnknown | VersionUndecided | VersionNameRefused | VersionsOver | LegUncitable;
 
 /** A part of a cited passage that may be the one that matters: its place; its words; and what points at it: a mention of
  *  something the question is about, or a passage the assistant or a member marked. It is worked out as it is asked for,
@@ -1363,7 +1537,8 @@ export declare const narrowerParts: Op<
 >;
 
 /** Takes a question, a leg, where it is, and a place strictly inside its passage, and narrows the leg to it. The
- *  narrower leg states no letter and has only what its own words earn. Rung: reversible; no machine narrows. */
+ *  narrower leg states no letter and has only what its own words earn; it stays in its set of reasons, and a hunch
+ *  stays a hunch. Rung: reversible; no machine narrows. */
 // canon:rc826r — Narrowing is a member's act that writes a new version of the basis, one leg narrower
 // canon:k73qpv — Narrow
 // canon:1v4qxp — A citation of a portion refers only to that portion, and earns only from what is in it
@@ -1388,9 +1563,10 @@ export type NotANewerCopy = "not_a_newer_copy";
 /** Nothing newer was offered for that leg, or it was answered already. */
 export type NothingToKeep = "nothing_to_keep";
 
-/** Takes a question, a leg, where it is, a newer copy of its document (or its own document, read again since), the place
- *  there, and whether something limited is cited knowingly, and moves the leg to it: the earlier citation stays readable, and any letter stated comes off. It closes
- *  the notice of that pairing. Rung: reversible; no machine adopts. */
+/** Takes a question, a leg, where it is, a newer copy of its document (or its own document, read again since), the
+ *  place there, and whether something limited is cited knowingly, and moves the leg to it: the earlier citation stays
+ *  readable, any letter stated comes off, the leg stays in its set of reasons, and a hunch stays a hunch. It closes the
+ *  notice of that pairing. Rung: reversible; no machine adopts. */
 // canon:x3v5c1 — The member adopts or keeps; either act closes the notice, and a machine may do neither
 // canon:ge2m5x — The record never moves an authored edge's target without a member's act, even when the passage is byte-identical
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
@@ -1436,16 +1612,18 @@ export declare const keepCited: Op<
 // ---- bias statements ----
 
 /** A bias statement recorded with a leg or a claim: the statement; what it did; the project whose lens it was in force
- *  in, `null` for the team's; that lens' fingerprint; who applied it and when. */
+ *  in, `null` for the team's; that lens' fingerprint; who applied it and when. Only a leg of a question limited to that
+ *  project names one, so whoever reads it sees the project. */
 // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
 export type AppliedHere = {
   readonly statement: StatementRef;
   readonly effect: AppliedStatement["effect"];
+  readonly project: Id<string> | null;
   readonly fingerprint: LensFingerprint;
   readonly by: Actor;
   readonly at: Instant;
 };
-/** The statement is not in force in the lens the question is read under, or that cannot be told. */
+/** The statement is not in force in the lens the leg or the claim is read under, or that cannot be told. */
 // canon:6k525y — Whether one statement is in force can be asked, and asking writes nothing
 export type StatementNotInForce = "statement_not_in_force";
 /** The effect is not one that kind of statement has; or it would raise a letter. */
@@ -1456,9 +1634,11 @@ export type EffectMalformed = "effect_malformed";
 export type NotConcluded = "not_concluded";
 
 /** Takes a question, a leg of its live basis, or `null` for the claim of its own conclusion, a statement and what it
- *  does there, or `null` to take it off again, and records it with the leg or the conclusion. A shared question's legs are every project's, so only a statement in force for the team
- *  is recorded here; a statement of one project's lens is applied by that project to its own reading. A question limited
- *  to a project is read under that project's lens. Rung: reversible. */
+ *  does there, or `null` to take it off again, and records it with the leg or the conclusion. A shared question's legs
+ *  are every project's, so only a statement in force for the team is recorded here; a statement of one project's lens
+ *  is applied by that project to its own reading. The legs of a question limited to a project are read under that
+ *  project's lens, and the claim of its own conclusion, as every question's, under the team's. Rung: reversible. */
+// canon:ys7v6q — A question's own conclusion outside any project is made under the team's adopted statements alone
 // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
 // canon:3ez2qf — Whose bias debt a shared question's legs and versions carry is not addressed
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
@@ -1493,9 +1673,13 @@ export type LensUntold = "lens_untold";
 // ---- concluding outside any project ----
 
 /** A question's own conclusion, made outside any project: the version it stands on, with its digest; the claim adopted;
- *  what would overturn it, or that none was stated, with who accepted that and when; the statements applied to the
- *  claim; the lens it was made under; who concluded it and when; and whether the version still states that claim, `null`
- *  for a conclusion older than versions. It says nothing of any project's. */
+ *  what would overturn it, or that none was stated, with who accepted that and when, and the mark of a machine's draft
+ *  of it; the statements applied to the claim; the lens it was made under, the team's always; who concluded it and
+ *  when; whether the version still states that claim, `null` for a conclusion older than versions; and, worked out at
+ *  each reading, what has become of what its legs name, of those the caller may see. It says nothing of any
+ *  project's. */
+// canon:ys7v6q — A question's own conclusion outside any project is made under the team's adopted statements alone
+// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
 // canon:cg8p4y — A question concluded on its own and by a project that later withdraws keeps its own conclusion
 // canon:gwrwm8 — "No falsifier stated" is a first-class value that names who accepted the absence and when
@@ -1506,11 +1690,13 @@ export type OwnConclusion = {
   readonly digest: Sha256Hex;
   readonly claim: string;
   readonly falsifier: Falsifier;
+  readonly drafted: DraftMark | null;
   readonly applied: readonly AppliedHere[];
   readonly lens: LensStamp;
   readonly by: Actor;
   readonly at: Instant;
   readonly adopted: boolean | null;
+  readonly conditions: readonly { readonly leg: LegKey; readonly conditions: readonly LegCondition[] }[];
 };
 
 /** The version is neither accepted nor the member's own. */
@@ -1523,11 +1709,12 @@ export type ClaimMissing = "claim_missing";
 // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
 export type ConcludedElsewhere = "concluded_elsewhere";
 
-/** Takes a question, how the member saw it, the version concluded on, and what would overturn it, stated or said to be
- *  absent; and concludes the question outside any project, adopting that version's claim word for word. A version the
- *  member wrote themselves is accepted by the same act. No strength, bar, hunch or project stands in the way: what is
- *  enough depends on what is to be done with it. It moves no project's stance, and no project's conclusion moves it. It
- *  never reverts by itself. Rung: reasoned; no machine concludes. */
+/** Takes a question, how the member saw it, the version concluded on, what would overturn it, stated or said to be
+ *  absent, and the mark of a machine's draft of that; and concludes the question outside any project, adopting that
+ *  version's claim word for word. A version the member wrote themselves is accepted by the same act, its legs judged
+ *  again as cited now. No strength, bar, hunch or project stands in the way: what is enough depends on what is to be
+ *  done with it. It moves no project's stance, and no project's conclusion moves it. It never reverts by itself. Rung:
+ *  reasoned; no machine concludes. */
 // canon:pz65rc — Concluding
 // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
@@ -1542,10 +1729,12 @@ export declare const concludeQuestion: Op<
     readonly seen: string;
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
+    readonly drafted: DraftMark | null;
   },
-  QuestionWritten & { readonly conclusion: OwnConclusion },
+  QuestionJudged & { readonly conclusion: OwnConclusion },
   | ActRefused
   | QuestionDivided
+  | QuestionAside
   | QuestionMoved
   | ConclusionStands
   | ConcludedElsewhere
@@ -1553,25 +1742,26 @@ export declare const concludeQuestion: Op<
   | VersionNotAccepted
   | ClaimMissing
   | VersionLegless
+  | LegUncitable
   | FalsifierUnaccounted
   | FalsifierMalformed
   | TextMalformed,
   "authored"
 >;
 
-/** The question is open, and in no published case that nobody has reopened it since. */
+/** The question is open, and is no finding of a published case or was reopened since it was last published. */
 export type NothingToReopen = "nothing_to_reopen";
-/** Takes a question and why, and returns it to work: one concluded, whose own conclusion then no longer stands; one set
- *  aside; or a finding of a published case, whose edition stays as published while the question may again be reworded,
- *  grouped and divided. It says who reopened it, when and why, and flags what rests on it. It changes no project's
- *  stance. Rung: reasoned. */
+/** Takes a question, how the member saw it and why, and returns it to work: one concluded, whose own conclusion then no
+ *  longer stands; one set aside; or a finding of a published case, whose edition stays as published while the question
+ *  may again be reworded, grouped and divided. It says who reopened it, when and why, and flags what rests on it. It
+ *  changes no project's stance. Rung: reasoned. */
 // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
 // canon:ddfese — A finding in a published case cannot be divided, re-grouped or set down; the route is to reopen
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 export declare const reopenQuestion: Op<
-  { readonly question: string; readonly reason: string },
-  QuestionWritten,
-  ActRefused | QuestionDivided | NothingToReopen | TextMalformed,
+  { readonly question: string; readonly seen: string; readonly reason: string },
+  QuestionJudged,
+  ActRefused | QuestionDivided | QuestionMoved | NothingToReopen | TextMalformed,
   "authored"
 >;
 
@@ -1593,18 +1783,24 @@ export type PublishedFinding = "published_finding";
 /** The question is in that state already. */
 export type StateUnchanged = "state_unchanged";
 
-/** Takes a question, whether to defer or dismiss it, and why, and sets it aside for the team as a question no project
- *  draws on. It deletes nothing, and any member may reopen it. A dismissed question is cited by nothing new. Setting it
- *  aside for one project is that project's own act. Rung: reasoned. */
+/** Takes a question, how the member saw it, whether to defer or dismiss it, and why, and sets it aside for the team as
+ *  a question no project draws on. It deletes nothing, and any member may reopen it. A dismissed question is cited by
+ *  nothing new. Setting it aside for one project is that project's own act. Rung: reasoned. */
 // canon:37c2ek — A question can serve several projects, each with its own relationship to it
 // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
 // canon:z7fmf4 — A published finding cannot be set down
 // canon:74htc9 — Starting a run over a question never depends on a project the member cannot see
 export declare const setQuestionAside: Op<
-  { readonly question: string; readonly to: "deferred" | "dismissed"; readonly reason: string },
-  QuestionWritten,
+  {
+    readonly question: string;
+    readonly seen: string;
+    readonly to: "deferred" | "dismissed";
+    readonly reason: string;
+  },
+  QuestionJudged,
   | ActRefused
   | QuestionDivided
+  | QuestionMoved
   | StateUnchanged
   | ConclusionStands
   | DrawnOn
@@ -1614,10 +1810,12 @@ export declare const setQuestionAside: Op<
   "authored"
 >;
 
-/** One question to come of a division: its words, its subjects, and the legs of the divided question it takes. */
+/** One question to come of a division: its words, with the mark of a machine's draft of them, its subjects, and the
+ *  legs of the divided question it takes. */
 // canon:qrbnq1 — Dividing needs an authored reason, and the parent records where every leg went
 export type PartAsked = {
   readonly question: string;
+  readonly drafted: DraftMark | null;
   readonly about: readonly SubjectAsked[];
   readonly legs: readonly string[];
 };
@@ -1635,10 +1833,11 @@ export type LegUnplaced = "leg_unplaced";
 
 /** Takes a question, how the member saw it, why, the persons they mean to name, and the questions it is really made of
  *  with the legs each takes, and divides it: the questions and the divided one land together or not at all. Each is
- *  open, seen by whom the divided one was, and names it and the others; its legs come as they were cited, and as all
- *  needed, for how they belong together is another matter in another question. A leg may go to more than one. The divided
- *  question keeps its versions, records where every leg went, and is closed for good; a conclusion of its own stands no
- *  longer. A machine divides nothing. Rung: terminal. */
+ *  open, seen by whom the divided one was, with its asker, and names it and the others; its legs come as they were
+ *  cited, a hunch as a hunch, judged again as cited now, and as all needed, for how they belong together is another
+ *  matter in another question. A leg may go to more than one. The divided question keeps its versions, records where
+ *  every leg went, and is closed for good; a conclusion of its own stands no longer. A machine divides nothing. Rung:
+ *  terminal. */
 // canon:nk4zry — An inquiry can be divided into two or more
 // canon:qrbnq1 — Dividing needs an authored reason, and the parent records where every leg went
 // canon:y0j0xt — A division needs two children with a leg each, places every leg, and is final
@@ -1652,9 +1851,10 @@ export declare const divideQuestion: Op<
     readonly parts: readonly PartAsked[];
     readonly acknowledged: readonly string[];
   },
-  QuestionWritten & { readonly parts: readonly QuestionId[] },
+  QuestionJudged & { readonly parts: readonly QuestionId[] },
   | ActRefused
   | QuestionDivided
+  | QuestionAside
   | QuestionMoved
   | InPublishedCase
   | RestedOn
@@ -1662,6 +1862,7 @@ export declare const divideQuestion: Op<
   | PartLegless
   | LegUnknown
   | LegUnplaced
+  | LegUncitable
   | SubjectUnknown
   | PersonUnacknowledged
   | TextMalformed,
@@ -1670,12 +1871,34 @@ export declare const divideQuestion: Op<
 
 // ---- removing what may not be held ----
 
-/** Takes a question, how the member saw it, versions of it, the ground and why, and removes for good what the question
- *  holds and shows no longer: every earlier state of its words, notes and reasons, with the versions named, leaving a
- *  tombstone that says which act, on what ground, by whom and when. What it shows now is reworded, changed or withdrawn
- *  first; a version is frozen, and this alone removes one. A project that stood on it stands on nothing it can read,
- *  and is told. Under a litigation hold the confidential ground waits, and the other three go on. No published edition
- *  changes. Rung: terminal; it can never be undone. */
+/** Something a question holds and shows now that no other act takes away, and so is expunged where it stands: a
+ *  version, or a suggested one by its proposal's id, held or set aside; a wait, whole; why the machine surfaced the
+ *  question; and, once the question is divided, its words, with those to stand in their place, a leg's note, or the
+ *  statement of a set of reasons. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type ExpungedPlace =
+  | { readonly at: "version"; readonly version: string }
+  | { readonly at: "wait"; readonly wait: string }
+  | { readonly at: "surfaced_why" }
+  | { readonly at: "words"; readonly instead: string }
+  | { readonly at: "note"; readonly leg: string }
+  | { readonly at: "ground"; readonly label: string };
+/** The question holds nothing at a place named, or the call may not see it; the items name each. */
+export type NothingThere = "nothing_there";
+/** The question is not divided, so its words, notes and sets of reasons can still be changed: they are first, and this
+ *  act then removes what they were. */
+export type ChangedFirst = "changed_first";
+
+/** Takes a question in any state, how the member saw it, what is to go of what it shows now, the ground and why, and
+ *  removes that for good, with all that the question holds and shows no longer: every earlier state of its words, notes
+ *  and reasons, a divided one's among them. It leaves a tombstone that says which act, on what ground, by whom and
+ *  when.
+ *
+ *  A version goes whole: no read answers it, its name is not given again, and those derived from it stand unchanged and
+ *  are answered as derived from none. To that end its name stays held; where the name itself may not be held, the
+ *  versions derived from it are named with it, and it goes too. A project that stood on one stands on nothing it can
+ *  read, and is told. Under a litigation hold the confidential ground waits, and the other three go on. No published
+ *  edition changes. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1686,14 +1909,15 @@ export declare const expungeFromQuestion: Op<
   {
     readonly question: string;
     readonly seen: string;
-    readonly versions: readonly string[];
+    readonly places: readonly ExpungedPlace[];
     readonly ground: AsData<ExpungeGround>;
     readonly reason: string;
   },
-  QuestionWritten,
+  QuestionJudged,
   | ActRefused
   | QuestionMoved
-  | VersionUnknown
+  | NothingThere
+  | ChangedFirst
   | VersionConcludedOn
   | GroundIncomplete
   | HoldInPlace
@@ -1702,8 +1926,9 @@ export declare const expungeFromQuestion: Op<
   "authored"
 >;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the questions something
- *  was expunged from while a litigation hold covered them, or could not be asked, in order, for the package that keeps
- *  the holds. Internal: it applies no sight. */
+ *  was expunged from while a litigation hold covered them, or could not be asked, in order, with the ground, the member
+ *  and which of the two it was, for the package that keeps the holds, which alone can tell the hold's placer and the
+ *  administrators. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const questionsExpungedUnderHold: (
   inquiries: Inquiries,
@@ -1713,7 +1938,10 @@ export declare const questionsExpungedUnderHold: (
   readonly expunged: readonly {
     readonly position: QuestionPosition;
     readonly question: QuestionId;
+    readonly ground: ExpungeGround["ground"];
+    readonly by: Actor;
     readonly at: Instant;
+    readonly hold: "in_place" | "unknown";
   }[];
   readonly next: QuestionPosition | null;
 };
@@ -1727,8 +1955,8 @@ export type WaitId = Branded<string, "WaitId">;
  *  divided. */
 export type WaitState = "waiting" | "due" | "looked" | "ended";
 /** A dated wait as whoever sees the question reads it: what is awaited, from whom, and by which local day; its state;
- *  who set it, and in which project, `null` where there is none or the caller may not learn of it; and the last word on
- *  it. */
+ *  who set it, and in which project, `null` where there is none or the caller may not learn of it; the last word on it;
+ *  and the day on which the caller asked to be reminded of it, their own alone, or `null`. */
 // canon:fa7ast — Dated waits on an inquiry, each saying what, from whom and by when
 // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
 export type WaitShown = {
@@ -1740,11 +1968,14 @@ export type WaitShown = {
   readonly setBy: Actor;
   readonly setIn: Id<string> | null;
   readonly looked: { readonly by: Actor; readonly at: Instant; readonly note: string | null } | null;
+  readonly reminder: string | null;
 };
 /** The day is not a calendar day, `YYYY-MM-DD`, or lies in the past. */
 export type DayMalformed = "day_malformed";
 /** The question has no such wait. */
 export type WaitUnknown = "wait_unknown";
+/** The wait has ended. */
+export type WaitEnded = "wait_ended";
 
 /** Takes a question, what is awaited, from whom or `null`, the local day by which, and the project it is set in or
  *  `null`, and records the wait. The member who set it is told once, when the day comes. Rung: reversible. */
@@ -1762,28 +1993,29 @@ export declare const setWait: Op<
   ActRefused | QuestionDivided | PositionCode | DayMalformed | TextMalformed,
   "authored"
 >;
-/** Takes a question, a wait, what the member found, and either a new day to wait until, or `null`, or that the wait is
- *  over; and records that they looked. Any member who may contribute answers a wait. Rung: reversible. */
+/** Takes a question, a wait, what the member found, and what follows: a new day to wait until, that the wait is over,
+ *  or `null` for neither; and records that they looked. Any member who may contribute answers a wait. Rung:
+ *  reversible. */
 // canon:fa7ast — Dated waits on an inquiry, each saying what, from whom and by when
 export declare const answerWait: Op<
   {
     readonly question: string;
     readonly wait: string;
     readonly note: string | null;
-    readonly until: string | null;
-    readonly over: boolean;
+    readonly then: { readonly until: string } | { readonly over: true } | null;
   },
   { readonly wait: WaitShown },
-  ActRefused | WaitUnknown | DayMalformed | TextMalformed,
+  ActRefused | WaitUnknown | WaitEnded | DayMalformed | TextMalformed,
   "authored"
 >;
 /** Takes a question, a wait and the day on which the caller would be reminded of it, or `null` for no reminder. It is
- *  seen by them alone. It needs no capability. On the ground of the caller's own settings. */
+ *  seen by them alone, changes nothing of the wait, and goes when the wait ends. It needs no capability. On the ground
+ *  of the caller's own settings. */
 // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
 export declare const remindMeOfWait: Op<
   { readonly question: string; readonly wait: string; readonly on: string | null },
   { readonly on: string | null },
-  ArgumentsMalformed | NotASession | QuestionUnknown | WaitUnknown | DayMalformed,
+  ArgumentsMalformed | NotASession | QuestionUnknown | WaitUnknown | WaitEnded | DayMalformed,
   "authored"
 >;
 
@@ -1841,9 +2073,12 @@ export declare const drawingsOf: Op<
 
 // ---- reading questions ----
 
-/** How a question came to be: a member asked it; the machine surfaced it, in a run or `null`, from what, with the member
- *  who took it up and whether they reworded it, or `null`; it was divided from another; or another package opened it,
- *  such as the one that keeps contradictions. An instance or a question the call may not see is left out. */
+/** How a question came to be: a member asked it; the machine surfaced it, in a run or `null`, from what and why, with
+ *  the member who took it up and whether they reworded it, or `null`; it was divided from another; or another package
+ *  opened it, such as the one that keeps contradictions. An instance or a question the call may not see is left out.
+ *  The instances are the newest 200 the call may see, and `more` says that it may see others. `run` and `why` are
+ *  `null` where the caller may not learn of the project the run was over, and `why` where it was expunged. */
+// canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 // canon:7xjzw9 — A published child names its parent and its siblings
 export type QuestionOrigin =
@@ -1852,15 +2087,22 @@ export type QuestionOrigin =
       readonly from: "machine";
       readonly run: RunId | null;
       readonly instances: readonly Id<string>[];
-      readonly why: string;
+      readonly more: boolean;
+      readonly why: string | null;
       readonly takenUp: { readonly by: Actor; readonly at: Instant; readonly reworded: boolean } | null;
     }
   | { readonly from: "division"; readonly parent: QuestionId; readonly siblings: readonly QuestionId[] }
   | { readonly from: "package"; readonly package: PackageName; readonly of: string };
 
-/** A question as it is listed: its id and words; its state; its origin; who asked it, `null` for one the machine
- *  surfaced; when; whether it is limited to a project; what it is about; the claim of its own conclusion, or `null`; and
- *  whether it is a finding of a published case. */
+/** A question as it is listed: its id and words; its state; its origin; its asker; when it was asked or surfaced;
+ *  whether it is limited to a project; what it is about; the claim of its own conclusion, or `null`; and whether it is
+ *  a finding of a published case. It gives no strength, nor whether what the claim rests on changed: a read of the
+ *  question does.
+ *
+ *  **The asker** is the member whose act asked it: who opened it, by this package or through another; for one the
+ *  machine surfaced, who took it up, or, where its project was a member's own private matter, that member whoever takes
+ *  it up, and `null` until then; and for one made by dividing another, the asker of that one. */
+// canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
 // canon:5m4str — Question
 // canon:9vqw6c — Finding
 export type QuestionListed = {
@@ -1876,12 +2118,13 @@ export type QuestionListed = {
   readonly published: boolean;
 };
 
-/** A question as its page reads it: what a list shows; how it stands (`seen`); the project it was asked in, `null` where
- *  there is none or the caller may not learn of it; the requirement it asks about, `null` likewise; the mark of a machine's draft on its
- *  words; its live basis; whether anyone has said how its legs belong together, and who; its own conclusion; why it was
- *  set aside, by whom and when, `by` being `null` where the system deferred it; the questions it was divided into; its
- *  waits; the documents captured for it that somebody set aside, whose asker may restore them; the editions it is
- *  published in; and the hunches it holds. */
+/** A question as its page reads it: what a list shows; how it stands (`seen`); the project it was asked in, `null`
+ *  where there is none or the caller may not learn of it; the requirement it asks about, `null` likewise; the mark of a
+ *  machine's draft on its words; its live basis; whether anyone has said how its legs belong together, and who did
+ *  last; its own conclusion; why it was set aside, by whom and when, `by` being `null` where the system deferred it;
+ *  the questions it was divided into; its waits; the documents captured for it that somebody set aside, whose asker may
+ *  restore them; the editions it is published in; the hunches it holds; and those that were cleared, newest first. A
+ *  hunch on what the caller may not see is in neither list. */
 // canon:vcecev — Question
 // canon:b2jv60 — Inquiry
 // canon:46dfe4 — A capture for one member's question set aside by another is never silent
@@ -1901,6 +2144,7 @@ export type QuestionShown = QuestionListed & {
   readonly documentsAside: readonly AsideAct[];
   readonly publishedIn: readonly { readonly case: Id<"CASE">; readonly edition: number }[];
   readonly hunches: readonly LegKey[];
+  readonly hunchesCleared: readonly HunchClearedShown[];
 };
 
 /** Takes a question, and answers it. */
@@ -1930,7 +2174,9 @@ export declare const questions: Op<
 >;
 
 /** One act in a question's history: what was done; by whom, `null` for the system; when; why, `null` where the act asks
- *  for no reason; and the leg, the version or the earlier words it concerns, each `null` where it concerns none. */
+ *  for no reason; and the leg, the version, the earlier words, the wait or the document it concerns, each `null` where
+ *  it concerns none. */
+// canon:46dfe4 — A capture for one member's question set aside by another is never silent
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
 export type QuestionAct = {
@@ -1952,12 +2198,18 @@ export type QuestionAct = {
     | "hunch_cleared"
     | "legs_grouped"
     | "version_written"
+    | "suggestion_taken_up"
+    | "suggestion_set_aside"
     | "version_moved"
     | "version_hidden"
     | "concluded"
     | "reopened"
     | "set_aside"
     | "divided"
+    | "wait_set"
+    | "wait_answered"
+    | "document_set_aside"
+    | "document_restored"
     | "expunged";
   readonly by: Actor | null;
   readonly at: Instant;
@@ -1965,9 +2217,12 @@ export type QuestionAct = {
   readonly leg: LegKey | null;
   readonly version: string | null;
   readonly words: string | null;
+  readonly wait: WaitId | null;
+  readonly document: Id<string> | null;
 };
-/** Takes a question, a position (or `null`) and a limit, and answers what was done to it, newest first. An act on a leg
- *  the call may not see is left out. No act names the project it was done from. */
+/** Takes a question, a position (or `null`) and a limit, and answers what was done to it, newest first. An act on a
+ *  leg, a suggestion or a document the call may not see is left out. A reminder is no act on the question. No act names
+ *  the project it was done from. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export declare const questionHistory: Op<
@@ -2022,16 +2277,19 @@ export type WaitDueCode = "due" | "reminder";
  *  who may see the question and all it names.
  *
  *  A Noticed item for each question the machine surfaced, one for all its instances, to all who see it, until a member
- *  takes it up or sets it aside, or it is deferred. A project may set it aside. It offers `takeUpQuestion` and
- *  `setQuestionAside`.
+ *  takes it up or sets it aside, or it is deferred. A project may set it aside. It offers `takeUpQuestion`, or where
+ *  that would open it to the team `takeUpForTeam`, and `setQuestionAside`.
  *
  *  A Noticed item for each pairing of a leg and a newer copy of its document, or its own document's new reading, that
- *  leaves the passage changed, not found or undetermined, to the member who cited it alone, once; while the passage
- *  stands, nothing is said. Its doors are `adoptNewerCopy` and `keepCited`. A leg is of the live basis or of a version
- *  neither rejected nor hidden. A published case is not told of here.
+ *  leaves the passage changed, not found or undetermined, to one member, once: who cited it, or, for a leg of a version
+ *  taken up as the machine proposed it, who took that up; where they have left the team, the question's asker; and
+ *  where the asker has too, every member who sees the question. While the passage stands, nothing is said. Its doors
+ *  are `adoptNewerCopy` and `keepCited`. A leg is of the live basis or of a version neither rejected nor hidden. A
+ *  published case is not told of here.
  *
- *  A To-do for each wait whose day has come, to the member who set it alone, and for each reminder, to the member who
- *  asked for it alone, each once; it leaves by `answerWait`. */
+ *  A To-do for each wait whose day has come, to the member who set it alone, once; it leaves by `answerWait`. One for
+ *  each reminder, to the member who asked for it alone, once; it leaves by `remindMeOfWait`, with a new day or none, or
+ *  with the wait. */
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
@@ -2077,8 +2335,10 @@ export declare const questionOf: (
   id: unknown,
 ) => Outcome<Question, QuestionUnknown>;
 
-/** A version as a project that would stand on it is given it: its state; who wrote it; its claim; how many legs it has;
- *  and the digest that pins it, by which a project knows that what it stands on is what it read. */
+/** A version as a project that would stand on it is given it: its state; who wrote it; its claim; how many legs it has
+ *  that the call may see, and whether any is withheld from it; whether a leg was left behind (`VersionListed`); and the
+ *  digest that pins it, by which a project knows that what it stands on is what it read. */
+// canon:m3nb22 — A count is a disclosure
 // canon:tkrc1g — A version is frozen once written, and editing makes a new version
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
 export type VersionStanding = {
@@ -2086,6 +2346,8 @@ export type VersionStanding = {
   readonly by: Author;
   readonly claim: string | null;
   readonly legs: number;
+  readonly withheld: boolean;
+  readonly legLeftBehind: boolean;
   readonly digest: Sha256Hex;
 };
 /** Takes the handle, the call's context, a question and the name of a version, and returns it, or refuses. A suggestion
@@ -2099,8 +2361,8 @@ export declare const versionStanding: (
 
 /** Takes the handle, the open transaction of the package that acts, in the meaning scope, or `null` where the act is in
  *  another, the context of a member's own act, a question and one of its versions the member wrote, and accepts the
- *  version as that member's act, so that one act of theirs both accepts and concludes; or refuses. One already accepted
- *  stays so. */
+ *  version as that member's act, its legs judged again as cited now, so that one act of theirs both accepts and
+ *  concludes; or refuses. One already accepted stays so. */
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
 export declare const acceptOwnVersion: (
   inquiries: Inquiries,
@@ -2108,12 +2370,22 @@ export declare const acceptOwnVersion: (
   ctx: CallContext,
   question: Id<string>,
   version: string,
-) => Outcome<VersionStanding, QuestionUnknown | QuestionDivided | VersionUnknown | VersionNotAccepted | NotASession>;
+) => Outcome<
+  VersionStanding,
+  | QuestionUnknown
+  | QuestionDivided
+  | VersionUnknown
+  | VersionNotAccepted
+  | LegUncitable
+  | NotASession
+  | CapabilityMissing
+>;
 
 /** What a reading of a finding's strength is asked for: the question, and its version, `null` for the live basis; the
- *  version each question beneath is read at, where the asker's own choice differs from the question's own conclusion, as
- *  a project's stances do; for whom, since only for the public does an unnamed source lower a letter; and the level at
- *  which a passage's author or attester is credited, by its address, for a case being prepared. */
+ *  version each question beneath is read at, where the asker's own choice differs from the question's own conclusion,
+ *  as a project's stances do; for whom, since only for the public does an unnamed source lower a letter; and the level
+ *  at which a passage's author or attester is credited, by the passage in its document, for a case being prepared. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 // canon:cg8p4y — A question concluded on its own and by a project that later withdraws keeps its own conclusion
 export type ChainAsked = {
@@ -2121,37 +2393,49 @@ export type ChainAsked = {
   readonly version: string | null;
   readonly stands: ReadonlyMap<Id<string>, string>;
   readonly audience: Audience;
-  readonly credits: ReadonlyMap<ContentAddress, CreditLevel>;
+  readonly credits: readonly { readonly piece: PieceNamed; readonly level: CreditLevel }[];
 };
-/** One finding of a chain, resolved: the question and the version read; its legs in the order of its facts; its sets of
- *  reasons; whether they share an origin; and, for one made by dividing another, that one and the others. */
+/** One finding of a chain, resolved: the question and the version read; its legs in the order of its facts, with what
+ *  has become of what each names; its sets of reasons; whether they share an origin, by kind and never by what is
+ *  shared; and, for one made by dividing another, that one and the others. `seen` says whether the call may see the
+ *  question, or what the leg names; a set of reasons is seen where a leg in it is. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:7xjzw9 — A published child names its parent and its siblings
 export type FindingResolved = {
   readonly question: QuestionId;
   readonly words: string;
   readonly version: string | null;
   readonly claim: string | null;
-  readonly legs: readonly { readonly leg: LegKey; readonly target: LegTarget; readonly by: Author }[];
-  readonly grounds: readonly Ground[];
-  readonly independence: Independence;
+  readonly seen: boolean;
+  readonly legs: readonly {
+    readonly leg: LegKey;
+    readonly target: LegTarget;
+    readonly by: Author;
+    readonly seen: boolean;
+    readonly conditions: readonly LegCondition[];
+  }[];
+  readonly grounds: readonly GroundShown[];
+  readonly origins: OriginsShown;
   readonly dividedFrom: { readonly parent: QuestionId; readonly siblings: readonly QuestionId[] } | null;
 };
 /** A chain: the facts of the finding asked for and of every one it comes to rest on, by the question's id, ready for
- *  `gradeFinding`; each finding resolved, by the same key; the hunches it leans on; and whether everything it rests on
- *  could be read and is seen by the call. */
+ *  `gradeFinding`; each finding resolved, by the same key; the hunches it leans on, each with whether the call may see
+ *  it; whether everything it rests on could be read (`whole`); and whether the call may see all of it (`seen`). */
 // canon:h3n85m — A case cannot be published while a hunch it leans on is uncleared
 // canon:0fa375 — Derivation through nested inquiries has a depth bound, and reaching it is undetermined
 export type Chain = {
   readonly facts: ChainFacts;
   readonly findings: ReadonlyMap<string, FindingResolved>;
-  readonly hunches: readonly HunchHeld[];
+  readonly hunches: readonly (HunchHeld & { readonly seen: boolean })[];
   readonly whole: boolean;
+  readonly seen: boolean;
 };
 /** Takes the handle, the call's context and what is asked, and returns the chain, each fact read from its owner as
  *  things stand. It is the one place a leg's facts are resolved: `strengthOf` grades what this returns, and a project's
  *  reading under its own lens, a case being prepared and a determination do the same. It is given everything the
- *  question rests on, whatever the call may see: `whole` is `false` where that is more, and whoever answers a caller
- *  from it leaves out what they may not see, as `strengthOf` does. No origin it compared is in the answer. */
+ *  question rests on, whatever the call may see, and says of each part whether the call may see it: whoever answers a
+ *  caller from it leaves out every part not `seen`, by the rules `StrengthShown` states, and asks no owner again. No
+ *  origin it compared is in the answer. */
 // canon:xndp3h — Strength is derived, never stated
 // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
 // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
@@ -2194,12 +2478,13 @@ export declare const projectsDrawing: (inquiries: Inquiries, question: Id<string
 /** A position in the feed of what changed on questions. Positions only increase. */
 export type QuestionPosition = Branded<number, "QuestionPosition">;
 /** Something that changed on a question which what stands on it, in another scope, must hear of: its words; its state;
- *  its own conclusion; its live basis; or a version's state. */
+ *  its own conclusion; its live basis; its subjects, by which every passage earns its connection; a version's state; or
+ *  that a version was expunged. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 export type QuestionChanged = {
   readonly position: QuestionPosition;
   readonly question: QuestionId;
-  readonly what: "words" | "state" | "conclusion" | "basis" | "version";
+  readonly what: "words" | "state" | "conclusion" | "basis" | "subjects" | "version" | "version_expunged";
   readonly version: string | null;
   readonly at: Instant;
 };
@@ -2226,22 +2511,27 @@ export declare const bindQuestionOpener: (
   owner: PackageName,
 ) => Outcome<QuestionOpener, OpenerBound>;
 
-/** A question another package opens: its words; the project it is asked in, or `null`; its subjects; the package's own
- *  name for what it is about, by which it is found again; whether the machine raises it, to stand at `surfaced`, from
- *  what; and whether only the package concludes it. */
+/** A question another package opens: its words, with the mark of a machine's draft of them, or `null`; the project it
+ *  is asked in, or `null`; its subjects; the persons in no public role the member means to name; the package's own name
+ *  for what it is about, by which it is found again; whether the machine raises it, to stand at `surfaced`, from what;
+ *  and whether only the package concludes it. */
 // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 export type OpenedFor = {
   readonly words: string;
+  readonly drafted: DraftMark | null;
   readonly project: Id<string> | null;
   readonly about: readonly Subject[];
+  readonly acknowledged: readonly string[];
   readonly of: string;
   readonly surfaced: SurfacedFrom | null;
   readonly concludesItself: boolean;
 };
-/** Takes a package's hold, its open transaction in the meaning scope, its call's context and the question, and opens it,
- *  or returns the one already opened for the same `of` that the call may see, adding its instances; or refuses. A
- *  question a member's act opens is opened as `openQuestion` opens one. */
+/** Takes a package's hold, its open transaction in the meaning scope, its call's context and the question, and opens
+ *  it, or returns the one already opened for the same `of` that the call may see, adding its instances; or refuses. A
+ *  question a member's act opens is opened as `openQuestion` opens one, and warns as it does; one the machine raises is
+ *  surfaced as `surfaceQuestion` does. */
+// canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
 // canon:3k3wbp — A requirement can become a question, one question per requirement
 export declare const openFor: (
@@ -2251,7 +2541,13 @@ export declare const openFor: (
   asked: OpenedFor,
 ) => Outcome<
   { readonly question: QuestionId; readonly already: boolean },
-  PositionCode | TextMalformed | SubjectUnknown | InstanceUnknown | NotASession
+  | PositionCode
+  | TextMalformed
+  | SubjectUnknown
+  | PersonUnacknowledged
+  | InstanceUnknown
+  | NotASession
+  | CapabilityMissing
 >;
 /** Takes a package's hold, its open transaction, the context of a member's own act, a question it opened to conclude
  *  itself, and what `concludeQuestion` is given; and concludes it as that act does, so that what the package records of
@@ -2267,11 +2563,13 @@ export declare const concludeFor: (
     readonly seen: string;
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
+    readonly drafted: DraftMark | null;
   },
 ) => Outcome<
   OwnConclusion,
   | QuestionUnknown
   | QuestionDivided
+  | QuestionAside
   | QuestionMoved
   | ConclusionStands
   | ConcludedElsewhere
@@ -2279,13 +2577,24 @@ export declare const concludeFor: (
   | VersionNotAccepted
   | ClaimMissing
   | VersionLegless
+  | LegUncitable
   | FalsifierUnaccounted
   | FalsifierMalformed
   | TextMalformed
   | NotASession
+  | CapabilityMissing
 >;
 
-// ---- the slot, and the readers others ask for ----
+// ---- the slots, and the readers others ask for ----
+
+/** Answers what work over a question serves now, for the order of work alone: no answer here tells it. */
+export type WorkOrder = (question: QuestionId) => Serves;
+/** A reader of what work serves is already registered. */
+export type WorkOrderRegistered = "work_order_registered";
+/** Takes the handle and the reader the package that keeps objectives and aspirations offers, and registers it; there is
+ *  one. Until it is, no question serves either, and what has waited longest goes first. */
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+export declare const registerWorkOrder: (inquiries: Inquiries, order: WorkOrder) => Outcome<true, WorkOrderRegistered>;
 
 /** Another team's finding as this team accepted it: whether its acceptance is in force; the strength its edition froze;
  *  and its claim. */
