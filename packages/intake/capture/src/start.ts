@@ -420,6 +420,9 @@ function provide(state: CaptureState): Exclude<StartCode, RegistrationRefused> |
       if (ground.ground === "court_order" && ground.order.trim() === "") return refuse("ground_incomplete");
       if (ground.ground === "lawful_demand" && (ground.demand.trim() === "" || ground.demandKind.trim() === ""))
         return refuse("ground_incomplete");
+      // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+      if (ground.ground === "lawful_demand" && !state.given.demandKnown(ground.demandKind))
+        return refuse("demand_kind_unlisted");
       return expungeOne(state, ctx, document, ground, reason);
     },
   );

@@ -908,10 +908,9 @@ async function parted(step: Step, work: PartsWork): Promise<Next | OrderCode> {
     });
     return "stop";
   }
-  const until = going.signIn === null ? going.until : Number.MAX_SAFE_INTEGER;
   const ready = work.plan === null ? await startParts(state, work) : work;
   if (ready === "files_unavailable") return wait(step, work, state.now() + MINUTE);
-  const end = await takeParts(state, ctx, order, ready, until);
+  const end = await takeParts(state, ctx, order, ready, going.until);
   if (typeof end === "string") return refusedOrder(step, ready, end as OrderCode);
   const { work: left, outstanding, wait: later } = end;
   if (outstanding > 0) return wait(step, left, later, { outstanding });

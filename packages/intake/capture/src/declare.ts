@@ -616,5 +616,3 @@ export const expungeDocument: typeof C.expungeDocument = authoredOp({
   on: DOCUMENT,
   args: { document: text, ground, reason: text },
 });
-
-export type { Args };

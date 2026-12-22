@@ -8,16 +8,18 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   askForCapture,
   type CaptureRequest,
-  captureAddress,
   captureRequests,
   captureUnder,
+  type NotCaptured,
   partsOf,
   registerNamedRequests,
+  registerPaidReader,
   requestCapture,
   requestsEnded,
   requestsToPause,
   requestsUnder,
   retryCaptureRequest,
+  reviewForRelease,
   type StandingOrder,
   takeOverCaptureRequest,
   withdrawCaptureRequest,
@@ -139,8 +141,13 @@ export const Cases = casesObject({
         headers: { "content-type": "text/html" },
         body: html('<img src="/a.png"><img src="/b.png">'),
       });
-      signsIn(w, "https://records.example.gov/a.png", { headers: { "content-type": "image/png" }, body: "a" });
-      w.net.on("https://records.example.gov/b.png", { status: 429, headers: { "retry-after": "60" } });
+      // Each part takes longer than a call may run, so each call brings one in.
+      for (const part of ["a", "b"])
+        w.net.on(`https://records.example.gov/${part}.png`, ({ headers }) => {
+          if (!headers.some(({ name }) => name === "authorization")) return LOGIN_WANTED;
+          w.clock.advance(11 * MINUTE);
+          return { headers: { "content-type": "image/png" }, body: part };
+        });
       const refused = await w.capture(fay, PAGE);
       assert.equal(refused.outcome === "not_captured" && refused.reason, "login");
       const { id: given } = await login(w, fay);
@@ -152,14 +159,19 @@ export const Cases = casesObject({
       );
       const went = await w.done(fay, retryCaptureRequest, { request: request?.request ?? "", signIn });
       assert.ok(went.document);
+      assert.deepEqual([went.state, went.outstanding], ["needs_login", 1]);
       const held = await w.heldBy("ann", went.document);
       // canon:eamk94 — A paid-service result is capped one rank below a public capture of the same page
       assert.equal(held.grade.letter, "C");
       assert.equal(held.grade.lowered, true);
+      // canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included
+      value(registerPaidReader(w.capturing, () => false));
+      const free = await w.heldBy("ann", went.document);
+      assert.deepEqual([free.grade.letter, free.grade.lowered], ["B", false]);
       const [receipt] = await w.receipts("ann", held.capture ?? sha256(""));
       assert.equal(receipt?.fetch?.signedInAs, "member");
       const before = w.net.asked().length;
-      w.clock.advance(DAY);
+      w.clock.advance(HOUR);
       await w.settle();
       assert.deepEqual(
         w.net
@@ -167,6 +179,13 @@ export const Cases = casesObject({
           .slice(before)
           .filter((address) => address.startsWith("https://records")),
         [],
+      );
+      const whole = await w.done(fay, retryCaptureRequest, { request: went.request, signIn });
+      assert.deepEqual([whole.state, whole.outstanding], ["captured", 0]);
+      const { items } = await w.done("bo", partsOf, { document: went.document, after: null, limit: 5 });
+      assert.deepEqual(
+        items.map((part) => part.held?.capture),
+        [sha256("a"), sha256("b")],
       );
     },
 
@@ -379,6 +398,29 @@ export const Cases = casesObject({
     refusedWith(await captureUnder(w.capturing, scheduler, ours), "act_not_in_force");
   },
 
+  "a request for later that meets a login ends refused with that step, and one short of a part says so": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.net.on(PAGE, LOGIN_WANTED);
+    await ask(w, "ann", PAGE);
+    await w.settle();
+    const [refused] = await mine(w, "ann", "refused");
+    assert.equal((refused?.refusal as NotCaptured | null)?.next[0]?.step, "sign_in");
+    assert.equal((await w.items("ann"))[0]?.summary.code, "brought_nothing");
+    const page = "https://records.example.gov/page";
+    w.net.on(page, { headers: { "content-type": "text/html" }, body: html('<img src="/gone.png">') });
+    w.net.on("https://records.example.gov/gone.png", { status: 404 });
+    await ask(w, "ann", page);
+    await w.settle();
+    const [short] = await w.items("ann");
+    assert.equal(short?.summary.code, "not_whole");
+    const [held] = await mine(w, "ann");
+    const { cautions } = await w.done("ann", reviewForRelease, { document: held?.document ?? "" });
+    assert.ok(cautions.includes("page_incomplete"));
+  },
+
   "one page of requests is read after another, and a position nobody was given is refused": async (state, env) => {
     const w = await world(state, env);
     for (const path of ["a", "b", "c"]) await ask(w, "ann", `https://records.example.gov/${path}`);
@@ -394,6 +436,5 @@ export const Cases = casesObject({
     );
     assert.equal(second.next, null);
     refusedWith(await w.ask("ann", captureRequests, { which: "all", after: "7", limit: 2 }), "position_malformed");
-    void captureAddress;
   },
 });

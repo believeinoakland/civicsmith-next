@@ -20,6 +20,7 @@ import {
   partsOf,
   passOverCandidates,
   type Redactor,
+  type RedactorCode,
   type Removal,
   rawFiles,
   redactDocument,
@@ -157,6 +158,20 @@ export const Cases = casesObject({
     refusedWith(await redact(w, document), "document_not_in_use");
   },
 
+  "each reason a copy cannot be made for is given as the redactor gives it, and nothing waits": async (state, env) => {
+    const refuses = { code: "place_unknown" as RedactorCode };
+    const w = await world(state, env, {
+      redactor: async () => ({ ok: false, code: refuses.code, detail: null, place: 0, shownAt: [] }) as never,
+    });
+    const document = await brought(w, "lives at 12 Elm");
+    for (const code of ["kind_not_redacted", "place_unknown", "file_unreadable", "removal_unproven"] as const) {
+      refuses.code = code;
+      refusedWith(await redact(w, document), code);
+      const { redactions, refused } = await w.done("ann", redactionsOf, { document });
+      assert.deepEqual([redactions, refused?.why], [[], code]);
+    }
+  },
+
   "a kind no redactor makes a copy of is refused, and so is a citation with no bytes": async (state, env) => {
     const w = await world(state, env);
     refusedWith(await redact(w, await brought(w, "a letter")), "kind_not_redacted");
@@ -236,6 +251,13 @@ export const Cases = casesObject({
     await w.settle();
     refusedWith(await expunge(w, "ann", document, UNLAWFUL, ""), "words_malformed");
     refusedWith(await expunge(w, "ann", document, { ground: "court_order", order: " " }), "ground_incomplete");
+    const demand = (demandKind: string, named: string): ExpungeGround => ({
+      ground: "lawful_demand",
+      demandKind,
+      demand: named,
+    });
+    refusedWith(await expunge(w, "ann", document, demand("records_act_order", "")), "ground_incomplete");
+    refusedWith(await expunge(w, "ann", document, demand("because_i_say_so", "letter 4")), "demand_kind_unlisted");
     refusedWith(await expunge(w, "ann", "INFO-x"), "document_unknown");
     const done = value(await expunge(w, "ann", document, { ground: "court_order", order: "No. 7" }));
     assert.deepEqual(done, {
@@ -316,14 +338,11 @@ export const Cases = casesObject({
       .map(({ document }) => document)
       .find((document) => document !== limited);
     const holders = holdersOf(w.capturing, sha256("the list"));
-    assert.deepEqual(
-      holders.map(({ document, tell }) => [document, tell]),
-      [
-        [limited, { member: "ann" }],
-        [inner, { member: "bo" }],
-        [archive, { member: "bo" }],
-      ],
-    );
+    assert.deepEqual(Object.fromEntries(holders.map(({ document, tell }) => [document, tell])), {
+      [limited]: { member: "ann" },
+      [inner ?? ""]: { member: "bo" },
+      [archive]: { member: "bo" },
+    });
     // Cy sees neither the limited one nor any sign of it.
     const cut = value(await expunge(w, "ann", limited, CONFIDENTIAL));
     assert.deepEqual(cut.stillHeld, [inner, archive]);
@@ -344,7 +363,9 @@ export const Cases = casesObject({
         [archive, "unlawful_to_hold"],
       ],
     );
-    value(await expunge(w, "bo", archive));
+    value(
+      await expunge(w, "bo", archive, { ground: "lawful_demand", demandKind: "records_act_order", demand: "letter 4" }),
+    );
     assert.deepEqual(await told("bo"), []);
     await cleared(w);
     assert.deepEqual(

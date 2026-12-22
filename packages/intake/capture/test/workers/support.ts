@@ -486,6 +486,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     owners,
     systemOf: options.systemOf ?? (() => null),
     systemKnown: options.systemKnown ?? ((system) => system === "legistar"),
+    demandKnown: (kind) => kind === "records_act_order",
     redactor: options.redactor ?? null,
     forgetters: (options.forgetters ?? []).map(pkg),
     clock,

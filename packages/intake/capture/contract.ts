@@ -251,6 +251,12 @@ export type SystemOfAddress = (address: string) => string | null;
 // canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
 export type KnownSystem = (system: string) => boolean;
 
+/** Takes the kind of a lawful demand, and answers whether an active jurisdiction profile lists it, one that others
+ *  describe otherwise included. Given by the composition root, from the team's active jurisdiction profiles. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:sqnf2v — No jurisdiction in the product's code
+export type KnownDemand = (kind: string) => boolean;
+
 /** What capture is given at startup: its store handle; the captured files, which no other package is given, and the
  *  files the system derives from them (`kernel/store`'s `derived`); its holds on ops, the record, the scheduler and the
  *  catalog of what is put before members, bound with `CAPTURE_ITEMS`; the handles of provenance, fetch and the log of
@@ -277,6 +283,7 @@ export type CaptureStart = {
   readonly owners: ProjectReader;
   readonly systemOf: SystemOfAddress;
   readonly systemKnown: KnownSystem;
+  readonly demandKnown: KnownDemand;
   readonly redactor: Redactor | null;
   readonly forgetters: readonly PackageName[];
   readonly clock: Clock;
@@ -2587,6 +2594,10 @@ export type DocumentExpunged = {
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export type HolderTold = { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "administrators";
 
+/** No active profile lists a lawful demand of the kind named. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type DemandKindUnlisted = "demand_kind_unlisted";
+
 /** Takes a document, a ground and a reason, and removes the document: its bytes, its parts, its name, its history, its
  *  receipts, its links and what was derived from it, leaving that it was done, on what ground, by whom and when. Beside
  *  that, and only while a document or a file that waits still holds the bytes, it is kept which projects the document
@@ -2599,7 +2610,8 @@ export type HolderTold = { readonly member: Actor } | { readonly ownersOf: reado
  *
  *  The litigation hold is asked of the document through `kernel/store`'s `askHold`. Under one the confidential ground
  *  is refused, and so it is while the hold cannot be asked. The other three proceed, recording the hold, or that it
- *  could not be asked; on the ground that the material is unlawful to hold, whoever placed the hold and the
+ *  could not be asked, a lawful demand only where its kind is one an active profile lists; on the ground that the
+ *  material is unlawful to hold, whoever placed the hold and the
  *  administrators are told. Admitted to a session of a member who holds contribute and may see the document. Its rung
  *  is irreversible. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -2617,6 +2629,7 @@ export const expungeDocument: Op<
   | CapabilityMissing
   | DocumentUnknown
   | GroundIncomplete
+  | DemandKindUnlisted
   | WordsMalformed
   | HoldInPlace
   | HoldUnknown,
