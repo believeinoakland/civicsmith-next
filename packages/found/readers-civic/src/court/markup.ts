@@ -1,4 +1,7 @@
 // Markup read as text with its offsets kept: what every register page needs to read its fields as written.
+import type { Jurisdiction } from "@civicsmith/found-id-spaces";
+import type { RegisterKind } from "../../contract.ts";
+import { languagePiece, useRegex } from "../shared.ts";
 
 // One tag's attributes, read so that a `>` inside a quoted value does not end it. A tag never holds a `<`, quoted or
 // not, so a tag that does not close is given up at the next `<`: the work of trying one is bounded by the text to the
@@ -171,9 +174,11 @@ export function linksIn(html: string, base = 0): Link[] {
   return out;
 }
 
-/** Whether a link's label says following it costs money: a purchase, or a price above zero. */
-export function feeBearing(label: string | null): boolean {
+/** Whether a link's label says following it costs money: a purchase in the jurisdiction's words, or a price above
+ *  zero after a currency sign of its language. */
+export function feeBearing(label: string | null, j: Jurisdiction, system: RegisterKind): boolean {
   const t = String(label ?? "");
-  if (/\b(?:buy|purchase)\b/i.test(t)) return true;
-  return [...t.matchAll(/\$\s?([0-9][0-9,]*(?:\.[0-9]+)?)/g)].some((m) => Number((m[1] ?? "").replace(/,/g, "")) > 0);
+  if (useRegex(j, "register_words", "purchase", "", system)?.test(t)) return true;
+  const price = new RegExp(`${languagePiece(j, "currency_signs")}\\s?([0-9][0-9,]*(?:\\.[0-9]+)?)`, "g");
+  return [...t.matchAll(price)].some((m) => Number((m[1] ?? "").replace(/,/g, "")) > 0);
 }

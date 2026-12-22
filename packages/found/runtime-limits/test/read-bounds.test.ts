@@ -155,6 +155,7 @@ test("the rows the readers quote hold exactly their three figures, and boundOf a
     ["ocr", "picture_edge", 4096, 4096, 4096],
     ["document", "part_bytes", mb100, 32 * mib, 32 * mib],
     ["image", "rows_pixels", 201_326_592, 201_326_592, 201_326_592],
+    ["image", "areas", 1024, 1024, 1024],
     ["pdf", "object_stream", 32 * mib, 32 * mib, 32 * mib],
     ["pdf", "xmp", 2 * mib, 2 * mib, 2 * mib],
     ["capture", "keep_bytes", 32 * mib, 32 * mib, 32 * mib],

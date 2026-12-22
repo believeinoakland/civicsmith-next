@@ -449,7 +449,7 @@ test("sealing is what a row's text states, sealed, unsealed or neither, never a 
       "SEALED DOCUMENT",
       "Exhibit unsealed",
       null,
-    ].map(sealingOf),
+    ].map((t) => sealingOf(t, FIRST)),
     [null, "sealed", "sealed", "unsealed", null],
   );
 });

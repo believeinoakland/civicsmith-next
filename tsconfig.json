@@ -47,6 +47,9 @@
       "path": "packages/found/html-capture/test"
     },
     {
+      "path": "packages/found/images/test"
+    },
+    {
       "path": "packages/kernel/grammar/test"
     },
     {

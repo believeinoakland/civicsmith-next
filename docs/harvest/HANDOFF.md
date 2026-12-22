@@ -1,7 +1,17 @@
 # Civicsmith re-architecture: handoff
 
-Brought up to date on 22 December 2026, with the substrate's levels 0-4 merged and level 5 under way; the section after it records levels 0 and 1; the section below it records the substrate's contracts; the earlier sections of 21 December record the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+Brought up to date late on 22 December 2026, with the substrate complete and the last two foundations under way; the next section records levels 0-4, the one after it levels 0 and 1; the section below it records the substrate's contracts; the earlier sections of 21 December record the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
 
+
+## Now (22 December 2026, later): the substrate is complete
+
+**Merged since the section below:** level 5, `substrate/analysis` with `found/calc`'s deferred points (#116, §6 item 301; `PORT-LEVELS.md`): all fourteen substrate packages are merged. Also #110 (Bob's "Author alone", item 304, and item 305 in ties), #113 (`found/readers-civic`, `text-chain`, `recognisers`, item 306), #114 (document vocabulary: offices' words in jurisdiction profiles, the language's words in one shared list keyed by language, item 306 (b)), #115 (`found/images`, item 306 (f): a PNG is never turned by its own data, Bob's K4831 (10)). No notice is open anywhere. §6's next free item is 308 (the discussion session took 307); tell it before taking one.
+
+**Running at handoff:** the last two foundations, `claude/found-formats-pdf` (`found/formats-pdf`, LIFT from the old `pdfstructure.mjs`, split into modules) and `claude/found-html-capture` (`found/html-capture`, LIFT from the old `subresources.mjs`), each contract first, then ported, verified blind and fixed with `level.js`. Each branch is pushed as it stood; if one is unfinished, continue it from its port report in `docs/engineering/foundations/port/`. Record both in §6 (a new item, told to the discussion session first) and merge by pull request.
+
+**Owed, each recorded:** a reader of a project's confidentiality from `slice/projects` for analysis' fence (`j5jjrt`, item 301); `kernel/record`'s per-file sight before a slice gives members a bundle's files (item 298); a window on time's event read past 500 (item 300).
+
+**Next:** the next tier's survey (intake and the slices), whose contracts rest on the substrate's and the foundations'; then its contracts, level by level, as the substrate's were.
 
 ## Now (22 December 2026): the substrate's levels 0-4 merged, level 5 and the remaining foundations under way
 

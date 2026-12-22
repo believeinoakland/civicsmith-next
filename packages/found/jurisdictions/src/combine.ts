@@ -11,7 +11,7 @@ import type {
 } from "../contract.ts";
 import { isObj, isTimeZone, listKey, localeKey, memberTypeKey, officesKey, own, type Raw } from "./checks.ts";
 import { copy, deepFreeze, get } from "./held.ts";
-import { idSpaces, vocabularyKeys } from "./lists.ts";
+import { idSpaces, languageWordKinds, vocabularyKeys } from "./lists.ts";
 import { validate } from "./validate.ts";
 
 // A deadline's fields that hold one value under its rule and what it applies to; its citations are joined instead.
@@ -411,6 +411,30 @@ function merge(profiles: Raw[]): { view: View; conflicts: Conflict[] } {
         bases: given.map((g: Raw) => ({ profile: g.profile, basis: g.basis })),
       };
     else conflict("locale", given);
+  }
+
+  // The language, like the locale, holds one value; the words a profile adds to it are unioned by kind.
+  if (has("language")) {
+    const given: Raw[] = profiles
+      .filter((p: Raw) => p.language)
+      .map((p: Raw) => ({ profile: p.id, value: p.language.value, basis: p.language.basis }));
+    if (agree(given))
+      view.language = {
+        value: given[0].value,
+        basis: given[0].basis,
+        profile: given[0].profile,
+        bases: given.map((g: Raw) => ({ profile: g.profile, basis: g.basis })),
+      };
+    else conflict("language", given);
+  }
+  if (has("language_words")) {
+    view.language_words = {};
+    for (const kind of languageWordKinds) {
+      if (!profiles.some((p: Raw) => p.language_words && own(p.language_words, kind))) continue;
+      const v: Raw[] = [];
+      for (const p of profiles) union(v, p.language_words && p.language_words[kind], p.id);
+      view.language_words[kind] = strip(v);
+    }
   }
 
   if (has("time_zone")) {

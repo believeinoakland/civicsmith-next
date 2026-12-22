@@ -13,7 +13,13 @@
       "path": "../../found/civil-time"
     },
     {
+      "path": "../../found/formats"
+    },
+    {
       "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/runtime-limits"
     },
     {
       "path": "../../kernel/dimension"

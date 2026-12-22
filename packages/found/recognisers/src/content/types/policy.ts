@@ -6,8 +6,16 @@ import type { Assessment, Change, ContentType, PolicyHeader, Reading } from "../
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { readPolicy } from "../policy.ts";
 import { HEADER_FIELDS, headerAnchored, headerLabels, policySeries, readHeader } from "../policy-header.ts";
+import { allUses, type WordNeeds, wordsLacking } from "../vocab.ts";
 import { counted, spend } from "../windows.ts";
 import { sectionChanges } from "./regulation.ts";
+
+// What it reads by: its policy words, the law words a definition is read by, and its language. Lacking any of it, it
+// answers its code and reads nothing.
+const NEEDS: WordNeeds = {
+  keys: { policy_words: allUses("policy_words"), law_words: ["defines", "as_used", "defined_part", "term_word"] },
+  language: true,
+};
 
 export const policy: ContentType = counted({
   key: "policy",
@@ -17,6 +25,8 @@ export const policy: ContentType = counted({
     const series = policySeries(ctx.view);
     if (!series.length || !headerLabels(ctx.view).length)
       return { match: false, confidence: "none", why: "no_policy_vocabulary" };
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { match: false, confidence: "none", why: lacking };
     // A header's type is read only from an anchor, so a text with none is refused without being cut into lines.
     const text = String(ctx.text ?? "");
     spend(text.length * series.length);
@@ -33,6 +43,8 @@ export const policy: ContentType = counted({
     };
   },
   parse(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { entities: [], why: lacking };
     return {
       entities: [],
       ...readPolicy(ctx.view, String(ctx.text ?? ""), ctx.locate),

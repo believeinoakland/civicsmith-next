@@ -5,17 +5,23 @@
 // who addressed whom, on what, what was recommended, and which instruments and code sections it points at.
 
 import type { View } from "@civicsmith/found-jurisdictions";
-import type { Assessment, Change, ContentType, Reading, Signal } from "../../../contract.ts";
+import type { Assessment, Change, ContentType, Reading, Signal, TaggedPattern } from "../../../contract.ts";
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
 import { diffEntities, flatten } from "../entities.ts";
 import {
+  allMatches,
+  allUses,
   codePatterns,
   enactmentNumber,
   enactmentPatterns,
   inProse,
+  usePatterns,
+  useRegex,
   vocabPatterns,
   vocabRegex,
   vocabulary,
+  type WordNeeds,
+  wordsLacking,
 } from "../vocab.ts";
 import {
   counted,
@@ -29,48 +35,60 @@ import {
   spend,
 } from "../windows.ts";
 
-const MEMO_LABEL = /\b(TO|FROM|SUBJECT|DATE)\s*:/gi;
+// The jurisdiction's report words: the memorandum header's labels, one use for each field; the recommendation's heading;
+// and the sign-off.
+const W = "report_words";
+// What it reads by: lacking any of it, it answers its code and reads nothing.
+const NEEDS: WordNeeds = { keys: { report_words: allUses(W), law_words: ["code_part"] }, language: false };
+const MEMO_FIELDS = ["to", "from", "subject", "date"] as const;
+type MemoField = (typeof MEMO_FIELDS)[number];
+const memoLabels = (view: View): TaggedPattern<MemoField>[] =>
+  MEMO_FIELDS.flatMap((field) => usePatterns(view, W, `memo_${field}`, null, "g").map((re) => ({ re, tag: field })));
 const MEMO_PREFIX = 4096;
 const MEMO_BEYOND = 3000;
 // The template's sections are the jurisdiction's house template, each tested as a heading on its own line.
 const sectionPatterns = (view: View): RegExp[] => vocabPatterns(view, "report_sections");
-const RECOMMENDATION_HEADING = /^RECOMMENDATIONS?(?![A-Za-z0-9])/i;
 // A heading line is short: 64 characters admits the longest measured heading and excludes prose.
 const HEADING_MAX = 64;
 // What is kept of a recommendation when no heading follows it.
 export const RECOMMENDATION_MAX = 50000;
-const SIGNOFF = /\bRespectfully\s+submitted\b/i;
-const PREPARED = /\bPrepared\s+by\s*:/i;
 const titlePatterns = (view: View): RegExp[] => vocabPatterns(view, "report_titles");
 
-type MemoFields = Partial<Record<"to" | "from" | "subject" | "date", string | null>>;
+type MemoFields = Partial<Record<MemoField, string | null>>;
 
 // The memorandum header as a block: agendas and minutes carry `Subject:` and `From:` once per item the length of the
 // document, so the test is three labels within 250 characters starting in the first 2,500, never their presence.
 // Each field ends where the next label anywhere in the document begins. Only the top of the document is read.
-function memoHeader(text: string): { fields: MemoFields; labels: number; span: number; at: number } | null {
+function memoHeader(view: View, text: string): { fields: MemoFields; labels: number; span: number; at: number } | null {
+  const labels = memoLabels(view);
+  if (!labels.length) return null;
   const flat = flatPrefix(text, MEMO_PREFIX);
   let beyond: boolean | null = null;
   const labelBeyond = (): boolean => {
     if (beyond === null) {
       beyond = false;
-      scanFlatMany(text, [{ re: MEMO_LABEL, on: () => void (beyond = true) }], { fromAbs: MEMO_BEYOND });
+      scanFlatMany(
+        text,
+        labels.map(({ re }) => ({ re, on: () => void (beyond = true) })),
+        { fromAbs: MEMO_BEYOND },
+      );
     }
     return beyond;
   };
-  const hits = [...flat.matchAll(MEMO_LABEL)].map((m) => ({ i: m.index, k: (m[1] ?? "").toUpperCase() }));
+  const hits = allMatches(labels, flat).map(({ m, tag }) => ({ i: m.index, k: tag, n: m[0].length }));
+  const lengthAt = new Map(hits.map((h) => [h.i, h.n]));
   for (let a = 0; a < hits.length; a++) {
-    const ha = hits[a] as { i: number; k: string };
+    const ha = hits[a] as { i: number; k: MemoField };
     if (ha.i > 2500) break;
-    const seen = new Map<string, number>();
+    const seen = new Map<MemoField, number>();
     for (let b = a; b < hits.length; b++) {
-      const hb = hits[b] as { i: number; k: string };
+      const hb = hits[b] as { i: number; k: MemoField };
       if (!seen.has(hb.k)) seen.set(hb.k, hb.i);
       if (seen.size < 3) continue;
       if (hb.i - ha.i > 250) break;
       // Every label of the block, not only the three that reached the threshold.
       for (let c = b + 1; c < hits.length && (hits[c] as { i: number }).i - ha.i <= 250; c++) {
-        const hc = hits[c] as { i: number; k: string };
+        const hc = hits[c] as { i: number; k: MemoField };
         if (!seen.has(hc.k)) seen.set(hc.k, hc.i);
       }
       const all = hits.map((h) => h.i).filter((x) => x < MEMO_BEYOND);
@@ -83,8 +101,12 @@ function memoHeader(text: string): { fields: MemoFields; labels: number; span: n
             : hits.some((h) => h.i >= MEMO_BEYOND) || (flat.length >= MEMO_PREFIX && labelBeyond())
               ? MEMO_BEYOND
               : null;
-        const rest = flat.slice(i, next !== null ? Math.min(next, i + 200) : i + 160).replace(/^\s*\w+\s*:\s*/, "");
-        fields[k.toLowerCase() as keyof MemoFields] = rest.trim() || null;
+        // The value follows its label: what the label matched is dropped, then the space before the value.
+        const rest = flat
+          .slice(i, next !== null ? Math.min(next, i + 200) : i + 160)
+          .slice(lengthAt.get(i) ?? 0)
+          .replace(/^\s*/, "");
+        fields[k] = rest.trim() || null;
       }
       return { fields, labels: seen.size, span: hb.i - ha.i, at: ha.i };
     }
@@ -123,14 +145,16 @@ export const staffReport: ContentType = counted({
   // Certain needs the memorandum header and the template's sections: a report is both addressed as a memorandum and
   // sectioned by the template, where minutes and agendas each give a memo-shaped span somewhere.
   detect(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { match: false, confidence: "none", why: lacking };
     const t = String(ctx.text ?? "");
     const signals: Signal[] = [];
-    const memo = memoHeader(t);
+    const memo = memoHeader(ctx.view, t);
     if (memo) signals.push({ code: "memo_header", count: memo.labels });
     const secs = reportSections(t, sectionPatterns(ctx.view));
     if (secs.length) signals.push({ code: "template_sections", count: secs.length });
     spend(t.length * 2);
-    const signoff = SIGNOFF.test(t) || PREPARED.test(t);
+    const signoff = !!useRegex(ctx.view, W, "signoff")?.test(t);
     if (signoff) signals.push({ code: "staff_signoff" });
     const titles = titlePatterns(ctx.view);
     const titled = eachLine(t, (l) => titles.some((re) => re.test(l.trim())));
@@ -143,9 +167,12 @@ export const staffReport: ContentType = counted({
   // References are cited inline, so each pattern runs over the raw text with `\s+` for a line break and the match's own
   // offset is what the locator is given. A citation split mid-word by the producer is absent, not misplaced.
   parse(ctx) {
+    const lacking = wordsLacking(ctx.view, NEEDS);
+    if (lacking) return { entities: [], why: lacking };
     const raw = String(ctx.text ?? "");
     const locate = ctx.locate;
-    const memo = memoHeader(raw);
+    const memo = memoHeader(ctx.view, raw);
+    const heading = useRegex(ctx.view, W, "recommendation_heading") ?? /(?!)/;
     const f: MemoFields = memo?.fields ?? {};
     const sections = sectionPatterns(ctx.view);
     const secs = reportSections(raw, sections);
@@ -158,14 +185,14 @@ export const staffReport: ContentType = counted({
     const lines = lineTable(raw);
     for (let i = 0; i < lines.length; i++) {
       const h = lines.get(i);
-      if (!RECOMMENDATION_HEADING.test(h) || h.length > HEADING_MAX || !sections.some((re) => re.test(h))) continue;
+      if (!heading.test(h) || h.length > HEADING_MAX || !sections.some((re) => re.test(h))) continue;
       const body: string[] = [];
       let kept = 0;
       let total = 0;
       for (let j = i + 1; j < lines.length; j++) {
         const l = lines.get(j);
         if (!l) continue;
-        if (l.length <= HEADING_MAX && !RECOMMENDATION_HEADING.test(l) && sections.some((re) => re.test(l))) break;
+        if (l.length <= HEADING_MAX && !heading.test(l) && sections.some((re) => re.test(l))) break;
         total += l.length + 1;
         if (kept < RECOMMENDATION_MAX) {
           body.push(l);
@@ -215,7 +242,7 @@ export const staffReport: ContentType = counted({
       recommendation,
       ...(recommendationCut ? { recommendationCut: true, recommendationLength } : {}),
       sections: secs.length,
-      signedOff: SIGNOFF.test(raw) || PREPARED.test(raw),
+      signedOff: !!useRegex(ctx.view, W, "signoff")?.test(raw),
       alsoSatisfies: ctx.alsoSatisfies(),
       at: ctx.at,
     };

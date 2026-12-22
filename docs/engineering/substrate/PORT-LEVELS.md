@@ -25,7 +25,7 @@ Follow-ups 7 and 8 are optional and not made (each package keeps its own slot; `
 | 2 | `money`, `norms` | #100, #101 | merged (money 82, norms 110 cases); §6 items 296, 297 |
 | 3 | `organisations`, `law`, `standards`, `policies` | #103, #104 | merged (organisations 72, law 52, standards 40, policies 55 cases; norms 121); §6 items 298, 299 |
 | 4 | `obligations`, `judgments` | #107 | merged (obligations 76, judgments 49 cases; norms 128, time 100, organisations 79); §6 items 300, 302 |
-| 5 | `analysis` | | |
+| 5 | `analysis` | this | analysis 62 cases, calc 61 tests; §6 item 301 |
 
 ## Level 2 (21 December 2026)
 
@@ -50,3 +50,8 @@ Before it, the level-1 follow-ups item 292 owed were checked by the coordinator 
 - CI: money's node-bound case reset its object at the platform's 30 s storage timeout on CI's runner, because the case's ~12,000 fixture writes ran as one implicit transaction (13 s in the container; the read itself 150 ms). The fixture now yields to a timer every 100 awards.
 - Notices: every notice at or below level 4 is closed.
 - `found/formats` merged alongside (#108), for level 5; the remaining foundations run in parallel (item 303).
+
+## Level 5 (22 December 2026)
+
+- `analysis` (RESHAPE from `calculations`, `workbooks`, `calc-grammar`) with `found/calc`'s three points deferred to it (item 284): each ported, verified blind and fixed (25 and 8 findings), integrated on one branch with two coordinator follow-ups (money and analysis hand calc the values they hold as figures, so no stored amount reads as ambiguous; a skipped roster says why). §6 item 301.
+- With level 5 the substrate's fourteen packages are all merged. Owed later: a reader of a project's confidentiality from `slice/projects` for analysis' fence (`j5jjrt`); `kernel/record`'s per-file sight (item 298); a window on time's event read (item 300).

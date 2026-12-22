@@ -14,7 +14,7 @@ import type {
   UnusableCode,
 } from "../../contract.ts";
 import { at } from "../shared.ts";
-import { CAPTION, type Classified, classify, isProse, isSentence, isYear, scaleIn, TOTAL, wraps } from "./figures.ts";
+import { type Classified, classify, isProse, isSentence, isYear, scaleIn, wraps } from "./figures.ts";
 import { KEYS, Words } from "./words.ts";
 
 // The share of rows of two or more figures at the table's modal cell count for it to be usable, measured.
@@ -87,7 +87,7 @@ function readPage(
   method: "text_layer" | "ocr",
   engine?: string,
 ): PageRead {
-  const cls: Live[] = lines.map((l) => ({ ...l, c: classify(l.text) }));
+  const cls: Live[] = lines.map((l) => ({ ...l, c: classify(w.figures, l.text) }));
   const skipped: PageRead["skipped"] = [];
   // A chart label's own label is on its line or the line before; both are set aside, never read as a row, and its
   // share is not a negative figure.
@@ -122,8 +122,8 @@ function readPage(
     if (
       l.c.dated ||
       w.match(KEYS.HEADINGS, t) ||
-      CAPTION.test(t) ||
-      scaleIn(t) ||
+      w.figures.caption.test(t) ||
+      scaleIn(w.figures, t) ||
       (t.split(/\s+/).length <= 6 && w.match(KEYS.FISCAL_YEARS, t))
     ) {
       l.c = { kind: "text", label: t, cells: [] };
@@ -218,7 +218,7 @@ function buildTable(
         continue;
       }
       if (l.c.kind !== "text") break;
-      if (scaleIn(t) || w.match(KEYS.HEADINGS, t) || CAPTION.test(t) || isProse(t)) break;
+      if (scaleIn(w.figures, t) || w.match(KEYS.HEADINGS, t) || w.figures.caption.test(t) || isProse(t)) break;
       if (years) break;
       header.unshift(l);
     }
@@ -259,7 +259,7 @@ function buildTable(
     if (kind === "text") {
       open = null;
       const p = pending as { label: string; line: Live } | null;
-      if (p && wraps(p.label, label)) {
+      if (p && wraps(w.figures, p.label, label)) {
         p.label += ` ${label}`;
         continue;
       }
@@ -271,7 +271,7 @@ function buildTable(
       let lab = label;
       let line = l;
       const p = pending as { label: string; line: Live } | null;
-      if (p && wraps(p.label, label, true)) {
+      if (p && wraps(w.figures, p.label, label, true)) {
         lab = `${p.label} ${label}`;
         line = p.line;
         pending = null;
@@ -309,7 +309,7 @@ function buildTable(
       modal = n;
       top = f;
     }
-  for (const r of counted) if (r.cells.length !== modal && r.label && TOTAL.test(r.label)) r.span = true;
+  for (const r of counted) if (r.cells.length !== modal && r.label && w.figures.total.test(r.label)) r.span = true;
   const modalShare = counted.length ? Math.round((top / counted.length) * 1000) / 1000 : 0;
   const columns = header.map((l) => l.text.trim());
   // A region with no row of two or more figures is not a table, and is set aside below.
@@ -327,7 +327,7 @@ function buildTable(
     title,
     page,
     periodAsWritten: periodIn(w, aboveLines) ?? periodIn(w, below) ?? periodIn(w, header),
-    scale: scaleOf(aboveLines) ?? scaleOf(below),
+    scale: scaleOf(w, aboveLines) ?? scaleOf(w, below),
     columns,
     rows: out,
     usable: why === null,
@@ -340,7 +340,7 @@ function buildTable(
 
 function describe(w: Words, lines: readonly Live[]): string | null {
   for (const l of lines) if (w.match(KEYS.HEADINGS, l.text.trim())) return l.text.trim();
-  for (const l of lines) if (CAPTION.test(l.text.trim())) return l.text.trim();
+  for (const l of lines) if (w.figures.caption.test(l.text.trim())) return l.text.trim();
   return null;
 }
 
@@ -358,9 +358,9 @@ function periodIn(w: Words, lines: readonly Live[]): string | null {
   return null;
 }
 
-function scaleOf(lines: readonly Live[]): string | null {
+function scaleOf(w: Words, lines: readonly Live[]): string | null {
   for (const l of lines) {
-    const s = scaleIn(l.text);
+    const s = scaleIn(w.figures, l.text);
     if (s) return s;
   }
   return null;
@@ -432,7 +432,7 @@ export function readTables(doc: FinancialDocument, j: Jurisdiction, budget: bool
     const rects = pg.page !== null ? images.get(pg.page) : undefined;
     if (pg.page !== null && rects) {
       const captioned = r.lines.some(
-        (l) => l.c.kind === "text" && (CAPTION.test(l.text.trim()) || w.match(KEYS.HEADINGS, l.text.trim())),
+        (l) => l.c.kind === "text" && (w.figures.caption.test(l.text.trim()) || w.match(KEYS.HEADINGS, l.text.trim())),
       );
       if (captioned && !r.tables.some((t) => t.usable)) {
         const ocr = budget ? ocrOf(supplied, pg.page) : null;
