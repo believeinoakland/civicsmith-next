@@ -47,6 +47,10 @@ How the plan pages bind:
 
 Key lifetime and renewal: not addressed in: Terms of Service, M Plan FAQ, Quickstart, About APIs.
 
+**Pay-as-you-go key and subscription key**
+> “Your API Key is an essential credential for all API calls. Do not share your API Key with others, or expose it in the browser or other client-side code. In order to protect the security of your account, we may also automatically disable any API Key that has leaked publicly.”
+> — MiniMax FAQ: About APIs, https://platform.minimax.io/docs/faq/about-apis; undated page; read 22 December 2026.
+
 ## C. Use through other software
 **Individual subscription**
 Allows:
@@ -93,7 +97,39 @@ Limits:
 > “Access services in a manner that circumvents fees or otherwise evades usage restrictions.”
 > — MiniMax Open Platform Terms of Service, https://platform.minimax.io/protocol/terms-of-service; effective December 20, 2026; read 22 December 2026.
 
+**M Plan**
+> “Whether you use MiniMax Code or other AI tools connected with your M Plan API key, it all counts toward the same M Plan usage limits.”
+> — M Plan: Usage, https://platform.minimax.io/docs/m-plan/usage-rules; undated page; read 22 December 2026.
 
+**individual subscription**
+
+> “Open WebUI is a self-hosted, open-source AI chat platform with offline support, RAG, and multi-model runners.”
+
+— M Plan: Other tools, https://platform.minimax.io/docs/m-plan/other-tools, undated page, read 22 December 2026.
+
+**individual subscription**
+
+> “In the OpenAI row, click ➕ Add Connection, fill: URL: https://api.minimax.io/v1 Auth (Bearer mode): your M Plan API key (prefix sk-cp-…)”
+
+— M Plan: Other tools, https://platform.minimax.io/docs/m-plan/other-tools, undated page, read 22 December 2026.
+
+**individual subscription**
+
+> “nanobot is an ultra-lightweight open-source personal AI agent CLI from HKUDS, with chat channels, memory, and MCP support.”
+
+— M Plan: Other tools, https://platform.minimax.io/docs/m-plan/other-tools, undated page, read 22 December 2026.
+
+**individual subscription; API account**
+
+> “| **TypeScript SDK** | @minimax-ai/code-sdk | Embed `mcode` in Node.js services, CI bots, or orchestrators with zero runtime dependencies. |”
+
+— MiniMax Code README, https://github.com/MiniMax-AI/MiniMax-Code, v0.8.5, undated page, read 22 December 2026.
+
+**individual subscription; API account**
+
+> “| **Python SDK** | minimax-code-sdk | Drive multi-turn async (`MCode`) or blocking (`SyncMCode`) threads from Python 3.10+ workflows. | […] | **ACP Server** | `mcode acp` / @minimax-ai/code-acp | Connect editors and clients supporting Agent Client Protocol (Zed, JetBrains, Neovim, and others). |”
+
+— MiniMax Code README, https://github.com/MiniMax-AI/MiniMax-Code, v0.8.5, undated page, read 22 December 2026.
 ## D. Who may use it
 **Individual subscription**
 > “M Plan is MiniMax’s subscription for individuals.”
@@ -115,6 +151,10 @@ Limits:
 
 Volunteers or members of a group: not addressed in: Terms of Service, M Plan Introduction, M Plan FAQ.
 
+**Age (Privacy Policy)**
+> “No one under age 16 may provide any personal information to the Services.”
+> — MiniMax API Privacy Policy, https://platform.minimax.io/protocol/privacy-policy; effective December 2, 2026; read 22 December 2026.
+
 ## E. Serving others
 **All accounts**
 Allows:
@@ -134,6 +174,14 @@ Limits:
 > “Engaging in business activities such as "DNS resolution," "security services," "domain proxy," "reverse proxy," or other services that lead to frequent attacks on your system (including, but not limited to, DDoS attacks) without timely correction or failure to mitigate impacts as required by us, thereby affecting our platform or others.”
 > — MiniMax Open Platform Terms of Service, https://platform.minimax.io/protocol/terms-of-service; effective December 20, 2026; read 22 December 2026.
 
+**Partners and resellers**
+> “Become a reseller, integrate MiniMax into your platform, or partner with us.”
+> — MiniMax: Contact our sales team, https://platform.minimax.io/activity/contact-us-en; undated page; read 22 December 2026.
+
+> “License our models for self-hosting, hosted services, or redistribution.”
+> — MiniMax: Contact our sales team, https://platform.minimax.io/activity/contact-us-en; undated page; read 22 December 2026.
+
+Kinds of enquiry listed on the sales contact page.
 
 ## F. Automation
 **Individual subscription**
@@ -154,6 +202,11 @@ Limits:
 **API account**
 Unattended or background use: not addressed in: Terms of Service.
 
+**individual subscription; API account**
+
+> “**Spaces & delegated Assignments**: Organizes parallel workstreams into Spaces, dispatches long-running implementation tasks in the background, and verifies deliverables with read-only helper subagents (`explore` and `verifier`).”
+
+— MiniMax Code README, https://github.com/MiniMax-AI/MiniMax-Code, v0.8.5, undated page, read 22 December 2026.
 ## G. Output and subject matter (all accounts)
 **Naming or evaluating real people**
 > “Creating or disseminating false information that may mislead or harm the public or any person.”
@@ -234,7 +287,29 @@ Public officials, public records, journalism, lobbying, campaigns, surveillance 
 > “Share with third-party partners, contractors, service providers, and other third parties to support our business, such as payment services; login authentication services; statistical analysis and advertising; information network security and anti-fraud, etc.”
 > — MiniMax API Privacy Policy, https://platform.minimax.io/protocol/privacy-policy; updated December 2, 2026; read 22 December 2026.
 
-Training opt-out and zero-retention offer: no such words found in: Terms of Service (read in full), Privacy Policy (searched by keyword).
+**Privacy Policy, read in full**
+> “After collecting your Personal Information, we may perform automated data processing on your Personal Information. In this case, we will de-identify and/or anonymize the data in accordance with common national technical standards to form a user database. On the premise of not infringing on your personal privacy and complying with the Personal Information protection policy, we have the right to mine, analyze and utilize the database commercially.”
+> — MiniMax API Privacy Policy, https://platform.minimax.io/protocol/privacy-policy; effective December 2, 2026; read 22 December 2026.
+
+> “(ii) Why and how we use your information: Aggregating, anonymizing, and de-identifying personal information. Analyzing the use and effectiveness of our Services. Improving and adding features to our Services. Developing our business and marketing strategies.”
+> — MiniMax API Privacy Policy, https://platform.minimax.io/protocol/privacy-policy; effective December 2, 2026; read 22 December 2026.
+
+> “We determine the storage duration of Personal Information based on the following criteria: To provide you with our products and/or services and maintain relevant business records in response to any inquiry or complaint you may have; To ensure the safety and quality of the services we provide to you; Your agreement to a longer storage duration; As required by the statute of limitations; and Other agreements or provisions of laws and regulations regarding the storage duration.”
+> — MiniMax API Privacy Policy, https://platform.minimax.io/protocol/privacy-policy; effective December 2, 2026; read 22 December 2026.
+
+> “We will share your personal data with other entities in our group based on our legitimate interests (i) as part of our regular reporting activities on company performance, (ii) in the context of a business reorganisation or group restructuring exercise, (iii) for system maintenance support and hosting of data, and (iv) in order to perform our contract with you. We may share your personal data with a Group company at a regulator's instruction or to otherwise comply with the law.”
+> — MiniMax API Privacy Policy, https://platform.minimax.io/protocol/privacy-policy; effective December 2, 2026; read 22 December 2026.
+
+> “In the past 12 months, we have not sold Personal Information of California residents within the meaning of “sold” in the CCPA.”
+> — MiniMax API Privacy Policy, https://platform.minimax.io/protocol/privacy-policy; effective December 2, 2026; read 22 December 2026.
+
+> “We store your data cross-border in Cloud's US data center in a manner certified under the EU-US Privacy Framework.”
+> — MiniMax API Privacy Policy, https://platform.minimax.io/protocol/privacy-policy; effective December 2, 2026; read 22 December 2026.
+
+> “Services Input & Output: We process your Input (which may include text, voice, or other content) and Output and any other information you provide in connection with your use of the Service, including any Personal Information contained therein.”
+> — MiniMax API Privacy Policy, https://platform.minimax.io/protocol/privacy-policy; effective December 2, 2026; read 22 December 2026.
+
+Training opt-out and zero-retention offer: not addressed in: Terms of Service, Privacy Policy (both read in full). A list of sub-processors by name: not addressed in: Privacy Policy.
 
 ## I. Registration or approval
 Technical registration (client id): not addressed in: Terms of Service, M Plan pages, About APIs.
@@ -246,6 +321,12 @@ Local filings by the user:
 > “You must also fulfill filing, modification, and deregistration requirements according to applicable local laws, if any.”
 > — MiniMax Open Platform Terms of Service, https://platform.minimax.io/protocol/terms-of-service; effective December 20, 2026; read 22 December 2026.
 
+**Higher limits and enterprise terms by request**
+> “Get enterprise pricing, volume discounts, and help with contracts.”
+> — MiniMax: Contact our sales team, https://platform.minimax.io/activity/contact-us-en; undated page; read 22 December 2026.
+
+> “Request higher rate limits, concurrency, or dedicated capacity.”
+> — MiniMax: Contact our sales team, https://platform.minimax.io/activity/contact-us-en; undated page; read 22 December 2026.
 
 ## J. Enforcement
 > “If you do not take these actions within 24 hours after receiving any notice of violation from us, we may suspend or disable the Application and your account until the violation is resolved.”
@@ -267,6 +348,9 @@ Notice of changes:
 > “These adjustments become effective immediately upon publication (unless otherwise specified) and do not require further consent from you.”
 > — MiniMax Open Platform Terms of Service, https://platform.minimax.io/protocol/terms-of-service; effective December 20, 2026; read 22 December 2026.
 
+**Privacy Policy: notice of changes**
+> “For major changes, we will also notify you in more prominent ways, such as notifications on the website, pop-ups, emails, etc., so as to keep you informed of changes to this Privacy Policy.”
+> — MiniMax API Privacy Policy, https://platform.minimax.io/protocol/privacy-policy; effective December 2, 2026; read 22 December 2026.
 
 ## K. Openings
 **Credits**
@@ -285,8 +369,11 @@ Notice of changes:
 The documentation index lists a "Developer Program" link; it opens a contact-sales page that returned no programme text to an automated read.
 Nonprofit, open-source and research programmes and a free tier: not addressed in: the documentation index and the documents listed in A.
 
+The page to which the documentation index gives the name "Developer Program" opens the sales contact page (https://platform.minimax.io/contact-sales), read in full; it does not describe such a programme.
+
 ## L. Documents not read, and why
-- Developer Program / contact-sales page (https://platform.minimax.io/activity/contact-us-en): page body is drawn by scripts on a host blocked by this session's network settings (file.cdn.minimax.io).
-- MiniMax Code terms on agent.minimax.io, and www.minimax.io plan page: not read.
-- mainland China platform terms (platform.minimaxi.com): not read.
-- Read in full: Terms of Service, M Plan Introduction, FAQ, Quickstart, MiniMax Code page, Token Plan updates. Searched by keyword: Privacy Policy, MiniMax CLI, Other tools, Usage, About APIs, Pricing, MiniMax Code README.
+
+- https://agent.minimax.io (MiniMax Code terms) and https://www.minimax.io (plan page): blocked by our network settings.
+- Mainland China platform terms (platform.minimaxi.com): not read.
+- Cookie Policy: not opened.
+- Read in full: Terms of Service, Privacy Policy, M Plan Introduction, FAQ, Quickstart, Usage, MiniMax Code page, Token Plan updates, About APIs, sales contact page. Searched by keyword: MiniMax CLI, Other tools, Pricing, MiniMax Code README.
