@@ -234,7 +234,7 @@ const MONTH_ALONE = new RegExp(
 
 type Dated = { readonly said: string; readonly from: number; readonly to: number; readonly days: readonly string[] };
 
-function datesIn(text: string): readonly Dated[] {
+export function datesIn(text: string): readonly Dated[] {
   const found: Dated[] = [];
   for (const match of text.matchAll(DATE)) {
     const named = match.groups as Named;

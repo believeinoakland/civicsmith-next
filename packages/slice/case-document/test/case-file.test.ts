@@ -467,7 +467,7 @@ test("the original of what travels as a copy, or its text, is found under whatev
       document(original, "INFO-2026-0009-letter", {
         is: "member_document",
         text,
-        travels: { as: "cleaned_copy", copy },
+        travels: { as: "cleaned_copy", copy, nothingToClean: false },
       }),
     ],
     calculations: [calculation({ inputs: [input({ name: "a", sha256: original })] })],
@@ -495,11 +495,25 @@ test("the original of what travels as a copy, or its text, is found under whatev
   const same = {
     ...plain,
     materials: plain.materials.map((one) =>
-      one.sha256 === original ? { ...one, travels: { as: "cleaned_copy", copy: original } } : one,
+      one.sha256 === original
+        ? { ...one, travels: { as: "cleaned_copy", copy: original, nothingToClean: false } }
+        : one,
     ),
   } as CaseDocument;
   const inPlace = at({ is: "copy", material: original }, original);
   assert.deepEqual(faults(same, filesOf(same, inPlace)), [{ code: "original_listed", path: inPlace.path }]);
+  // But one that held nothing to clean is its own copy, at the copy's path alone.
+  const clean = {
+    ...plain,
+    materials: plain.materials.map((one) =>
+      one.sha256 === original ? { ...one, travels: { as: "cleaned_copy", copy: original, nothingToClean: true } } : one,
+    ),
+  } as CaseDocument;
+  assert.deepEqual(faults(clean, filesOf(clean, inPlace)), []);
+  const asOriginal = at({ is: "original", material: original }, original);
+  assert.deepEqual(faults(clean, filesOf(clean, inPlace, asOriginal)), [
+    { code: "original_listed", path: asOriginal.path },
+  ]);
   // Two documents may have one text, and the one carried whole carries it as its own.
   const shared = {
     ...plain,

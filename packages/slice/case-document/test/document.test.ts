@@ -6,6 +6,7 @@ import {
   CASE_FORMAT,
   CASE_LIMITS,
   type CaseDocument,
+  caseEvidence,
   checkCaseDocument,
   fixedWords,
   readCaseDocument,
@@ -16,6 +17,7 @@ import {
 import {
   ANA,
   caseOf,
+  day,
   digest,
   everyForm,
   facts,
@@ -367,7 +369,7 @@ test("a withheld source with an address or the time of anything its document sta
     malformedAt((facts: Doc) => Object.assign(facts.materials[2]?.custody[0] as Facts, { at: null })),
     "materials[2].custody[0].at",
   );
-  for (const place of [0, 1, 2, 3]) {
+  for (const place of [0, 1, 2]) {
     const attested = (day: object) => (facts: Doc) => {
       const { day: _, ...rest } = facts.materials[2]?.attestations[place] as Facts;
       (facts.materials[2] as Doc["materials"][0]).attestations[place] = { ...rest, ...day };
@@ -380,6 +382,15 @@ test("a withheld source with an address or the time of anything its document sta
       "beside its day, the instant is refused",
     );
   }
+  // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+  const change = (over: object) => malformedAt((facts: Doc) => Object.assign(facts.materials[2] as Facts, over));
+  const archive = { by: "archive", locator: "https://archive.example/1", day: "2024-04-12" };
+  assert.equal(change({ attestations: [archive] }), "materials[2].attestations[0].by", "its address tells the time");
+  assert.equal(change({ earlierTimestamp: "held" }), "materials[2].earlierTimestamp");
+  assert.equal(change({ earlierTimestamp: undefined }), "materials[2].earlierTimestamp");
+  assert.equal(change({ is: "document" }), "materials[2].is", "what this team fetched has the site for its source");
+  const onNamed = (facts: Doc) => Object.assign(facts.materials[0] as Facts, { earlierTimestamp: "none" });
+  assert.equal(malformedAt(onNamed), "materials[0].earlierTimestamp");
   const undetermined = { undetermined: true, basis: "No name is on it" };
   for (const [when, at] of [
     [{ asOf: instant() }, "day"],
@@ -452,7 +463,7 @@ test("what a first edition states of a change is on its page, and one that state
   const { statements } = caseOf();
   const changed = caseOf({ statements: { ...statements, what_changed: [said("We added a memo.", { cites: [] })] } });
   const { previous } = everyForm();
-  assert.ok(previous);
+  assert.ok(previous !== null && "findings" in previous);
   for (const [doc, words] of [
     [changed, "- We added a memo."],
     [caseOf({ previous }), `- Claim: ${previous.findings[0]?.claim}`],
@@ -461,6 +472,61 @@ test("what a first edition states of a change is on its page, and one that state
     assert.ok(page.includes(heading) && page.includes(`\n${words}`), words);
     assert.ok(writeCompleteEdition(doc, digest("x"), [], null).includes('<section id="what_changed">'));
   }
+});
+
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+test("an edition whose predecessor was deleted says that it was published and deleted, and where that is said, and is read back", () => {
+  const deletedBy = { case: caseOf().case, entry: 4 };
+  const before = { edition: 1, document: digest("edition one"), deletedBy };
+  const doc = caseOf({ edition: 2, previous: before });
+  const text = writeCaseDocument(doc);
+  assert.deepEqual(readCaseDocument(text), { ok: true, value: doc });
+  const says = fixedWords(CASE_FORMAT)
+    ["label.edition_deleted"].replace("{edition}", "1")
+    .replace("{entry}", "4")
+    .replace("{case}", deletedBy.case)
+    .replace("{document}", before.document);
+  assert.ok(text.includes(says));
+  assert.ok(caseEvidence(doc).of({ to: "previous_edition" })?.texts.includes(says), "a sentence may rest on it");
+  // Nothing it said stands beside, since nobody can compare it with anything now.
+  for (const over of [{ title: "The lease" }, { findings: [] }, { preparedAt: instant() }])
+    assert.equal(
+      malformedAt((facts: Facts) => Object.assign(facts["previous"] as Facts, over), doc),
+      `previous.${Object.keys(over)[0]}`,
+    );
+});
+
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+test("a day stands wherever an instant may, and nothing that is neither", () => {
+  const at = (preparedAt: unknown) => malformedAt((facts: Facts) => Object.assign(facts, { preparedAt }), caseOf());
+  assert.equal(readCaseDocument(writeCaseDocument(caseOf({ preparedAt: day("2026-09-01") }))).ok, true);
+  for (const wrong of ["2026-09-31", "2026-09", "2026-09-01T10:00", { day: "2026-09-01" }, null])
+    assert.equal(at(wrong), "preparedAt");
+});
+
+// canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+test("an account that relays an unnamed source states every when by the day, and one that relays nobody by no such rule", () => {
+  const source = { withheld: true, reason: "They fear for their job" };
+  const [hop, vouched] = [
+    { who: "unrecorded", did: "wrote it" },
+    { by: "member", credit: { level: "team" }, signed: null },
+  ];
+  const change = (over: object) =>
+    refusal(
+      withFacts(everyForm(), (facts) => Object.assign((facts["materials"] as Facts[])[5] as Facts, over)),
+    )[1];
+  const byDay = {
+    source,
+    custody: [{ ...hop, day: "2024-03-09" }],
+    attestations: [{ ...vouched, day: "2024-03-09" }],
+    earlierTimestamp: "none",
+  };
+  assert.equal(change(byDay), null, "only the page is another then");
+  assert.equal(change({ ...byDay, custody: [{ ...hop, at: instant() }] }), "materials[5].custody[0].day");
+  assert.equal(change({ ...byDay, attestations: [{ ...vouched, at: instant() }] }), "materials[5].attestations[0].day");
+  assert.equal(change({ ...byDay, attestations: [{ by: "team" }] }), "materials[5].attestations[0].by");
+  assert.equal(change({ ...byDay, source: { ...source, receipts: [] } }), "materials[5].source.receipts");
+  assert.equal(change({ source }), "materials[5].custody[0].day");
 });
 
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted

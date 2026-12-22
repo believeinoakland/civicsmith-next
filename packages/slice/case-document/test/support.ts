@@ -22,6 +22,7 @@ import {
 import {
   CASE_FORMAT,
   type CalculationInput,
+  type CaseDay,
   type CaseDocument,
   type CaseLeg,
   type CaseLegFacts,
@@ -41,6 +42,7 @@ import {
   type Material,
   type RecipeCalculation,
   type Sentence,
+  type UnnamedSource,
   type WorkbookCalculation,
   writeCalculationInput,
   writeCaseDocument,
@@ -130,6 +132,37 @@ export const said = (text: string, over: Partial<Sentence> = {}): Sentence => ({
   text,
   cites: [{ to: "finding", finding: "lease" }],
   as: "fact",
+  ...over,
+});
+/** A day by itself, as a case may state one. */
+export const day = (written: string): CaseDay => written as CaseDay;
+/** A letter from a source the case does not name, which came in on March 9, 2024. */
+export const unnamed = (
+  sha: Sha256Hex,
+  over: Partial<Extract<Material, { readonly source: UnnamedSource }>> = {},
+): Extract<Material, { readonly source: UnnamedSource }> => ({
+  is: "member_document",
+  sha256: sha,
+  document: "INFO-2026-0008-letter" as Id<string>,
+  title: "A letter about the lease",
+  text: null,
+  custody: [
+    { who: { withheld: true, reason: "They fear for their job" }, did: "handed it over", day: day("2024-03-09") },
+  ],
+  travels: { as: "cleaned_copy", copy: digest("the cleaned letter"), nothingToClean: false },
+  author: { withheld: true, reason: "They fear for their job" },
+  source: {
+    withheld: true,
+    reason: "They fear for their job",
+    receipts: [{ fingerprint: digest("a receipt"), day: day("2024-03-09") }],
+  },
+  origin: null,
+  archivedCopy: null,
+  attestations: [
+    { by: "project", day: day("2024-03-09") },
+    { by: "timestamp", authority: "An authority", day: day("2024-03-10"), token: digest("a token") },
+  ],
+  earlierTimestamp: "left_out",
   ...over,
 });
 export const MINUTES_ID = "INFO-2026-0001-port-minutes";
@@ -371,6 +404,7 @@ export const workbook = (
   workbook: {
     copy: SHEET,
     original: SUPPLIED_SHEET,
+    nothingToClean: false,
     bindings: [
       { sheet: "Paid", range: "B2:B5", input: "rents", inputRange: "C2:C5", agreed: true },
       { sheet: "Paid", range: "D1", input: "rate", inputRange: null, agreed: true },
@@ -415,24 +449,26 @@ const CODE = digest("a code that is sold");
 /** A case that uses every form the format has. It is read back, and need not pass its checks. */
 export function everyForm(): CaseDocument {
   const memo = document(MEMO, "INFO-2026-0003-inside-memo", {
+    is: "member_document",
+    travels: { as: "cleaned_copy", copy: MEMO, nothingToClean: true },
+    earlierTimestamp: "left_out",
     source: {
       withheld: true,
       reason: "They fear for their job",
-      receipts: [{ fingerprint: digest("a receipt"), day: "2024-04-09" }],
+      receipts: [{ fingerprint: digest("a receipt"), day: day("2024-04-09") }],
     },
     author: { withheld: true, reason: "They fear for their job" },
     origin: null,
     archivedCopy: null,
     custody: [
-      { who: { withheld: true, reason: "They fear for their job" }, did: "handed it over", day: "2024-04-09" },
-      { who: { member: { level: "team" } }, did: "took it in", day: "2024-04-10" },
+      { who: { withheld: true, reason: "They fear for their job" }, did: "handed it over", day: day("2024-04-09") },
+      { who: { member: { level: "team" } }, did: "took it in", day: day("2024-04-10") },
       { who: "unrecorded", did: "kept it", day: null },
     ],
     attestations: [
-      { by: "member", day: "2024-04-10", credit: { level: "cover", name: "Heron" }, signed: null },
-      { by: "timestamp", authority: "A timestamp authority", day: "2024-04-11", token: digest("token") },
-      { by: "archive", locator: "https://archive.example/1", day: "2024-04-12" },
-      { by: "project", day: "2024-04-13" },
+      { by: "member", day: day("2024-04-10"), credit: { level: "cover", name: "Heron" }, signed: null },
+      { by: "timestamp", authority: "A timestamp authority", day: day("2024-04-11"), token: digest("token") },
+      { by: "project", day: day("2024-04-13") },
       { by: "team" },
     ],
   });
@@ -441,10 +477,11 @@ export function everyForm(): CaseDocument {
     travels: { as: "photo_copy", copy: digest("photo copy"), pixels: digest("pixels"), covered: true },
     author: { undetermined: true, asOf: instant(), basis: "No name is on it" },
     source: { named: "Bo Chen", basis: "already_public", citation: "https://example.org/bo" },
+    attestations: [{ by: "archive", locator: "https://archive.example/1", at: day("2024-04-12") }],
   });
   const supplied = document(SUPPLIED, "INFO-2026-0005-supplied-letter", {
     is: "member_document",
-    travels: { as: "cleaned_copy", copy: digest("cleaned copy") },
+    travels: { as: "cleaned_copy", copy: digest("cleaned copy"), nothingToClean: false },
     source: { named: "Bo Chen", basis: "consent" },
     archivedCopy: "https://archive.example/2",
   });

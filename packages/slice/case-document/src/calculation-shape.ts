@@ -43,10 +43,10 @@ import {
   digest,
   flag,
   id,
-  instant,
   isRow,
   list,
   matching,
+  moment,
   none,
   object,
   oneOf,
@@ -293,13 +293,13 @@ const engine = object<Extract<WorkbookRecompute, { engine: unknown }>["engine"]>
   agreement: orNull(object({ cells: text, workbooks: text, measuredOn: text })),
 });
 const recomputed = <O extends WorkbookRecompute["outcome"]>(outcome: O) =>
-  object({ at: instant, outcome: word(outcome), engine });
+  object({ at: moment, outcome: word(outcome), engine });
 const recompute: Shape<WorkbookRecompute> = tagged<WorkbookRecompute, "outcome">("outcome", {
   agrees: recomputed("agrees"),
   differs: recomputed("differs"),
   partial: recomputed("partial"),
   not_recomputed_here: object({
-    at: instant,
+    at: moment,
     outcome: word("not_recomputed_here"),
     why: oneOf<Extract<WorkbookRecompute, { why: unknown }>["why"]>({
       no_worker: true,
@@ -323,13 +323,14 @@ const byWorkbook: Shape<WorkbookCalculation> = object<WorkbookCalculation>({
   workbook: object({
     copy: digest,
     original: digest,
+    nothingToClean: flag,
     bindings: list(object<WorkbookBinding>({ sheet, range, input: text, inputRange: orNull(range), agreed: flag })),
     results: list(object({ sheet, cell, value: text })),
     recompute,
     checks: list(
       object<WorkbookCheck>({
         outcome: oneOf<WorkbookCheck["outcome"]>({ agrees: true, disagrees: true, could_not_check: true }),
-        at: instant,
+        at: moment,
       }),
     ),
   }),

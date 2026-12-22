@@ -51,6 +51,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "travels.photo_copy": "Carried as a copy, without the camera's details. The original is not in the case file.",
   "travels.cleaned_copy":
     "Carried as a copy cleaned of its hidden details. The original, its text and anything it came in are not in the case file.",
+  "copy.nothing_to_clean":
+    "Carried as the member supplied it, since it held no hidden details to clean. Its text and anything it came in are not in the case file.",
   "travels.fingerprint": "Not included: only its fingerprint, origin and archived copy are stated.",
   "travels.passages_only":
     "Not included, because its text is not known to be free to publish ({access}). This case states how it is cited, its fingerprint and the passages relied on. It is cited as {cited_as}. To read it: {how_to_read}",
@@ -266,6 +268,11 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "source.withheld": "Withheld: {reason}",
   // canon:yt47r5 — A detail about a source is shown only by consent or if already public
   "source.unnamed": "an unnamed source. Withheld: {reason}",
+  "source.relayed": "This account relays somebody who asked not to be named. Withheld: {reason}",
+  // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+  "timestamp.left_out":
+    "The team holds an earlier timestamp of this material. It is left out, because it would tell the hour the material came in.",
+  "timestamp.none_shown": "This case has no timestamp of this material that it can show.",
   "order.withheld": "Withheld by a court order, named by entry {entry} of the docket of case {case}",
   "source.lowered": "one grade lower, because the source is not named",
   "falsifier.none_stated":
@@ -340,6 +347,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.recipient": "{recipient}, who was given a review copy",
   "label.exclusions": "What this case leaves out, by name",
   "label.excluded": "{what}: {why}",
+  "label.some_time_on": "some time on {day}",
+  "label.edition_deleted":
+    "Edition {edition}, the one before this, was published and has since been deleted from the team's copy for cause. Entry {entry} of the docket of case {case} says why. The SHA-256 of its signed text: {document}",
   "label.edition_before":
     "The edition before: edition {edition}, titled {title}, prepared at {at}, SHA-256 of its signed text {document}",
   "label.finding": "Finding {finding}",
@@ -491,6 +501,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.recipe": "Recipe: {recipe}",
   "label.workbook":
     "Worked out in a workbook, which has no recipe. It is carried as a copy cleaned of its hidden details, SHA-256 {copy}",
+  "workbook.nothing_to_clean":
+    "Worked out in a workbook, which has no recipe. It is carried as it was supplied, since it held no hidden details to clean, SHA-256 {copy}",
   "label.workbook_original": "SHA-256 of the workbook as it was supplied, which is not in the case file: {original}",
   "label.workbook_result": "Cell {cell} of sheet {sheet} holds: {value}",
   "label.input": "Input {name}: SHA-256 {sha256}",

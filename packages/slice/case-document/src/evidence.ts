@@ -17,6 +17,7 @@ import {
   amountsOf,
   cellWords,
   countsWords,
+  deletedWords,
   figureIn,
   figureWords,
   strengthWords,
@@ -305,6 +306,8 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       case "previous_edition": {
         const { previous } = document;
         if (previous === null) return null;
+        if ("deletedBy" in previous)
+          return texts(editionNumber(previous.edition), previous.document, deletedWords(say, previous));
         return texts(
           editionNumber(previous.edition),
           unlessWithheld(document.format, previous.title, (title) => title),
