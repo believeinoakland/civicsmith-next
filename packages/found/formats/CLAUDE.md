@@ -26,7 +26,7 @@ Two halves.
 
 ## The spine
 
-- `src/registry.ts`: every row, media type and signature. `src/detect.ts` asks them.
+- `src/registry.ts`: every row, media type and signature. `src/openings.ts` holds how a page, a PDF or a letter opens, for the registry's rows; `src/detect.ts` asks the rows and names no format.
 - `src/open.ts`: the limit, the format, then the one table of readers. Each reader is one folder's `index.ts`, of a type in `src/reader.ts`: an office file is sections, given in pieces by `src/pager.ts`; a text fills its own pieces (`PieceRoom` in `src/units.ts`, the bytes helpers in `src/windows.ts`).
 - `src/units.ts`: a reader gives elements; `unitsOf` cuts and counts them. Places are made there and in no reader, so a paragraph is named one way in every format. Text outside the body takes its place from one `PartPlaces` a document.
 - `src/cursor.ts`: `FORM` changes with any change to what a cursor keeps or to how a document is cut into units.
@@ -36,4 +36,4 @@ The plan of the port, with which source files each unit of work owns, is `docs/e
 
 ## Notes
 
-PDF and pictures have rows in the registry and no reader here: `found/formats-pdf` and `found/images` read them, and `found/reading` joins their pages to the same `Unit`. A place's `element` for a part outside the body (`footnote 3`, `comment 12`) is part of imported content addresses, so its spelling does not change: `footnote <id>`, `endnote <id>`, `comment <id>`, a header or footer by its part, a text box or deleted text by its paragraph (`¶3`, `¶3 run 2`), and ` #2` on the later of two alike.
+PDF and pictures have rows in the registry and no reader here: `found/formats-pdf` and `found/images` read them, and `found/reading` joins their pages to the same `Unit`. A place's `element` for a part outside the body (`footnote 3`, `comment 12`) is part of imported content addresses, so its spelling does not change: `footnote <id>`, `endnote <id>`, `comment <id>`, a header or footer by its part, a text box or deleted text by its paragraph (`¶3`, `¶3 run 2`), and ` #2` on the later of two alike. A run of a long piece is `, part 2` after its name, never ` run 2`, which is a deletion's own place.

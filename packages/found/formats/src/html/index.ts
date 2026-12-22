@@ -1,4 +1,4 @@
-// Web pages: not read yet.
+// Web pages: refused by code, since there is no reader.
 
 import { readerAbsent, type TextReader } from "../reader.ts";
 

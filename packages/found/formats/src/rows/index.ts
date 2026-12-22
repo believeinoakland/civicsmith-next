@@ -1,4 +1,4 @@
-// The text of sheets and of delimited files: not read yet.
+// The text of sheets and of delimited files: refused by code, since there is no reader.
 
 import { type OfficeReader, readerAbsent, type TextReader } from "../reader.ts";
 

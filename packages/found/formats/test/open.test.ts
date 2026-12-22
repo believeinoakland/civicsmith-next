@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
+import { openerOf } from "../src/open.ts";
+import type { OfficeReader, TextFile, TextReader } from "../src/reader.ts";
+import { paraPlace } from "../src/units.ts";
 import { cat, noise, PACKAGES, served } from "./support/files.ts";
 import { enc } from "./support/zip.ts";
 
@@ -78,7 +81,8 @@ test("bytes that are not the format asked for are refused, with what they are", 
     [enc("%PDF-1.7\n%%EOF\n"), "html", "pdf"],
     [cat([0xff, 0xd8, 0xff, 0xe0], noise(40)), "text", "jpeg"],
     [enc("{\\rtf1 words}"), "text", "rtf"],
-    [cat([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1], noise(600)), "xlsx", "not-a-zip"],
+    [cat([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1], noise(600)), "xlsx", "legacy-office"],
+    [enc("%PDF-1.7\n%%EOF\n"), "docx", "pdf"],
     [cat([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1], noise(600)), "delimited", "legacy-office"],
   ];
   for (const [bytes, format, detail] of cases) {
@@ -91,8 +95,7 @@ test("bytes that are not the format asked for are refused, with what they are", 
   }
 });
 
-// Until its folder is filled, each reader is stated absent. The unit that fills one takes its formats from this list,
-// and the last removes the test with the code.
+// The formats the registry knows and this package has no reader for.
 const ABSENT: readonly C.DocumentFormat[] = [
   "docx",
   "odt",
@@ -115,4 +118,159 @@ test("a format whose reader is not there is refused by code, never answered as a
     assert.deepEqual(await C.openDocument(source, format), refusal("reader-absent", format));
     if (isOffice(format)) assert.ok(source.asked.length > 0);
   }
+});
+
+// ---- the document opened, whatever its reader ----
+
+const structure = async (): Promise<C.DocumentStructure> => assert.fail();
+const line = (seq: number, text: string): C.Unit => ({
+  seq,
+  kind: "body",
+  place: paraPlace(seq),
+  text,
+  lead: "",
+  words: 1,
+  hidden: false,
+  level: null,
+  cell: null,
+  anchor: null,
+  lineRows: null,
+});
+
+/** A text's reader that gives one unit a piece, `last` in number, and keeps what it was given. */
+function textReader(last: number): { readonly read: TextReader; readonly files: TextFile[] } {
+  const files: TextFile[] = [];
+  const read: TextReader = async (file) => {
+    files.push(file);
+    await file.breathe();
+    return {
+      ok: true,
+      head: { title: "A title", dialect: null, encoding: null, head: "words" },
+      units: async (state) => {
+        const at = state === null ? 0 : (state as number);
+        const next = at + 1 < last ? at + 1 : null;
+        return { ok: true, units: [line(at, `u${at}`)], next, through: at, total: last, unread: [], totals: null };
+      },
+      structure,
+    };
+  };
+  return { read, files };
+}
+const officeReader: OfficeReader = async (file) => ({
+  ok: true,
+  title: "A deck",
+  sections: [0, 1].map((k) => ({
+    bytes: 10,
+    read: async () => {
+      await file.breathe();
+      return { ok: true, elements: [{ kind: "body", place: paraPlace(k), text: `s${k}` }], unread: [] } as const;
+    },
+  })),
+  unread: [],
+  structure,
+});
+const opener = (text: TextReader) => {
+  const [t, o] = [{ text }, { office: officeReader }];
+  return openerOf({
+    ...{ docx: o, odt: o, pptx: o, odp: o, xlsx: o, ods: o },
+    ...{ delimited: t, html: t, text: t, json: t, xml: t },
+  });
+};
+
+/** Opens a document that must open. */
+async function opened(answer: Promise<C.OpenedDocument | C.DocumentRefusal>): Promise<C.OpenedDocument> {
+  const doc = await answer;
+  assert.ok(doc.ok);
+  return doc;
+}
+/** The first piece's cursor. */
+async function firstCursor(doc: C.OpenedDocument): Promise<C.UnitsCursor> {
+  const piece = await doc.units(null, { units: 1 });
+  assert.ok(piece.ok && piece.next !== null);
+  return piece.next;
+}
+const texts = (piece: C.UnitsPiece | C.DocumentRefusal): string[] => (piece.ok ? piece.units.map((u) => u.text) : []);
+
+test("a document's cursor goes on in the same file opened again, and in no other file, format or charset", async () => {
+  const differs = refusal("cursor-differs");
+  const open = opener(textReader(3).read);
+  const bytes = enc("Some words, on a line.\nAnd some more.\n");
+  const cursor = await firstCursor(await opened(open(bytes, "text")));
+  assert.deepEqual(texts(await (await opened(open(served(bytes), "text"))).units(cursor)), ["u1"]);
+  const others: [string, Uint8Array, C.DocumentFormat, C.DocumentOptions][] = [
+    ["another charset", bytes, "text", { charset: "windows-1252" }],
+    ["another format", bytes, "json", {}],
+    ["another size", enc("Some words, on a line.\nAnd some more!!\n"), "text", {}],
+    ["another text of its size", enc("Some words, on a line.\nAnd some more!\n"), "text", {}],
+  ];
+  for (const [what, other, format, options] of others)
+    assert.deepEqual(await (await opened(open(other, format, options))).units(cursor), differs, what);
+  // One text that differs from another only at its end, past what is read to tell it.
+  const long = (end: string): Uint8Array => enc(`${"words ".repeat(200_000)}${end}`);
+  const far = await firstCursor(await opened(open(long("a"), "text")));
+  assert.deepEqual(await (await opened(open(long("b"), "text"))).units(far), differs);
+
+  const deck = PACKAGES.docx?.() ?? bytes;
+  const place = await firstCursor(await opened(open(deck, "docx")));
+  assert.deepEqual(texts(await (await opened(open(served(deck), "docx"))).units(place)), ["s1"]);
+  const changed = PACKAGES.docx?.([{ name: "word/more.xml", data: "<x/>" }]) ?? bytes;
+  assert.deepEqual(await (await opened(open(changed, "docx"))).units(place), differs);
+  assert.deepEqual(await (await opened(open(deck, "docx"))).units(cursor), differs);
+});
+
+test("a document's head is what its opening told, and a text's reader is given its first window and charset", async () => {
+  const { read, files } = textReader(1);
+  const open = opener(read);
+  const bytes = enc("words");
+  const doc = await opened(open(bytes, "json", { charset: "utf-8" }));
+  assert.deepEqual(doc.head, {
+    format: "json",
+    variant: null,
+    title: "A title",
+    dialect: null,
+    encoding: null,
+    head: "words",
+  });
+  assert.deepEqual([files[0]?.format, files[0]?.charset, files[0]?.size], ["json", "utf-8", 5]);
+  assert.deepEqual(files[0]?.first, bytes);
+  const last = await doc.units(null);
+  assert.ok(last.ok && last.next === null);
+  const deck = await opened(open(PACKAGES.pptx?.() ?? bytes, "pptx"));
+  assert.deepEqual([deck.head.format, deck.head.title, deck.head.head], ["pptx", "A deck", null]);
+});
+
+test("a text whose end cannot be read when its cursor is made is unreadable, and a host's yield that fails is none", async () => {
+  const bytes = enc("words ".repeat(400_000));
+  const source = {
+    size: bytes.length,
+    read: async (at: number, n: number): Promise<Uint8Array> => {
+      if (at > readBounds.reading.window_bytes.standard) throw new Error("lost");
+      return bytes.slice(at, at + n);
+    },
+  };
+  let yields = 0;
+  const yieldNow = async (): Promise<void> => {
+    yields++;
+    throw new Error("the host's own");
+  };
+  const open = opener(textReader(2).read);
+  const doc = await opened(open(source, "text", { yieldNow }));
+  assert.deepEqual(await doc.units(null), refusal("source-unreadable"));
+  const deck = await opened(open(PACKAGES.docx?.() ?? bytes, "docx", { yieldNow }));
+  assert.deepEqual(texts(await deck.units(null)), ["s0", "s1"]);
+  assert.equal(yields, 3);
+});
+
+test("a container over a limit of its directory is refused with the limit", async () => {
+  const bytes = fileOf("docx").slice();
+  const { standard, key } = readBounds.archive.directory;
+  new DataView(bytes.buffer).setUint32(bytes.length - 10, standard + 1, true);
+  for (const source of [bytes, served(bytes)])
+    assert.deepEqual(await C.openDocument(source, "docx"), {
+      ok: false,
+      code: "over-limit",
+      key,
+      limit: standard,
+      size: null,
+    });
 });

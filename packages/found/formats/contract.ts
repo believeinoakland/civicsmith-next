@@ -450,7 +450,14 @@ export type UnreadFormat =
   | "ico"
   | "gzip"
   | "rar"
-  | "seven-zip";
+  | "seven-zip"
+  | "tar"
+  | "bzip2"
+  | "xz"
+  | "zstd"
+  | "sqlite"
+  /** Excel's binary workbook. */
+  | "xlsb";
 
 /** What a detection rests on. */
 export type DetectedBy =
@@ -549,8 +556,9 @@ export const unitKinds: { readonly [K in UnitKind]: { readonly says: "document" 
  *
  * `seq` is the place of the unit's element in the document, from zero, the same however the document was cut into
  * pieces. An element longer than `limit.reading.unit_chars` is several units with one `seq`, their places' `run`
- * counting from zero, or, outside the body, their `element` naming the run from one (`footnote 3 run 2`); joined, their
- * texts are the element's. Text is never cut and never left out for its length.
+ * counting from zero, or, outside the body, their `element` naming the run from one (`footnote 3, part 2`); joined,
+ * their texts are the element's. A run that shows nothing, all white space, is no unit: the runs after it keep their
+ * numbers, so the gap tells it. Text is never cut and never left out for its length.
  */
 // canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable

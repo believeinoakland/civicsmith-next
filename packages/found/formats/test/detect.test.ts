@@ -104,12 +104,31 @@ test("a page is told by a root that begins its text, in any case and encoding, a
   }
 });
 
+// canon:4paph4 — A format is detected by its leading bytes first and its declared type second
+test("a page or an XML file is told by its root even where its bytes are not text throughout", async () => {
+  const shiftJis = [0x93, 0xfa, 0x96, 0x7b, 0x8c, 0xea, 0x81, 0x40];
+  await is("<!DOCTYPE html><p>a\0b</p>", "text/html", known("html", "signature", "same"));
+  await is(cat('<!DOCTYPE html><meta charset="shift_jis"><p>', shiftJis), null, known("html", "signature"));
+  await is('<?xml version="1.0"?><a>\0</a>', null, known("xml", "signature"));
+  // A NUL in what is neither still leaves it no text.
+  await is("Notes on <html>\0", "text/html", undetermined("no-evidence"));
+});
+
 test("a PDF's header counts anywhere in the first 1,024 bytes, and not one byte later", async () => {
   await is(PDF, "text/html", known("pdf", "signature", "other"));
   await is(cat(" ".repeat(1019), "%PDF-"), null, known("pdf", "signature"));
   await is(cat(" ".repeat(1020), "%PDF-"), null, known("text", "content"));
   await is("%pdf-1.7", null, known("text", "content"));
   for (const b of [cat("PK\x03", PDF), cat(" PK\x03\x04", PDF)]) await is(b, null, known("pdf", "signature"));
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a text that mentions a PDF's header inside a line is a text, and a PDF after a line of other bytes a PDF", async () => {
+  await is("Notes on files: every PDF begins with %PDF- and a version.", null, known("text", "content"));
+  await is("Every PDF begins with %PDF-1.7.", "text/plain", known("text", "declared-type", "same"));
+  await is(`Content-Type: application/pdf\r\n\r\n${PDF}`, null, known("pdf", "signature"));
+  await is(`sent as ${PDF}`, "text/plain", known("pdf", "signature", "other"));
+  await is(cat([0xef, 0xbb, 0xbf], PDF), null, known("pdf", "signature"));
 });
 
 test("a ZIP whose first member is a PDF stored as it is is a ZIP, or the office file its parts make it", async () => {
@@ -177,6 +196,13 @@ test("a recognized type with no reader is named by its signature", async () => {
     ["gzip", cat([0x1f, 0x8b, 8], noise(20))],
     ["rar", cat("Rar!", [0x1a, 7, 0])],
     ["seven-zip", cat([0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c], noise(20))],
+    ["bzip2", cat("BZh9", [0x31, 0x41, 0x59, 0x26, 0x53, 0x59], noise(20))],
+    ["bzip2", cat("BZh9", [0x17, 0x72, 0x45, 0x38, 0x50, 0x90, 0, 0, 0, 0])],
+    ["xz", cat([0xfd, 0x37, 0x7a, 0x58, 0x5a, 0], noise(20))],
+    ["zstd", cat([0x28, 0xb5, 0x2f, 0xfd], noise(20))],
+    ["tar", cat("minutes.txt", new Uint8Array(246), "ustar\u000000", new Uint8Array(247))],
+    ["tar", cat("minutes.txt", new Uint8Array(246), "ustar  \0", new Uint8Array(247))],
+    ["sqlite", cat("SQLite format 3\0", noise(100))],
     ["rtf", enc("{\\rtf1\\ansi\\deff0 Hello world.}")],
     [
       "email",
@@ -186,6 +212,13 @@ test("a recognized type with no reader is named by its signature", async () => {
   for (const [kind, bytes] of signed) await is(bytes, null, unread(kind, "signature"), kind);
   await is(cat("GIF89a", noise(20)), "image/gif", unread("gif", "signature", "same"));
   await is(cat([0, 0, 0, 24], "ftypmp42", noise(60)), null, undetermined("no-evidence"), "a film is no picture");
+});
+
+test("a binary workbook is named by its parts, and a ZIP with no members is a ZIP", async () => {
+  const xlsb = opc("application/vnd.ms-excel.sheet.binary.macroEnabled.main", "xl/workbook.bin");
+  await is(xlsb, "application/vnd.ms-excel.sheet.binary.macroEnabled.12", unread("xlsb", "parts", "same"));
+  assert.deepEqual(await C.openDocument(xlsb, "xlsx"), { ok: false, code: "format-differs", detail: "xlsb" });
+  await is(zip([]), "application/zip", known("zip", "signature", "same"));
 });
 
 test("a legacy office file is told Word, Excel or PowerPoint by its declared type alone", async () => {

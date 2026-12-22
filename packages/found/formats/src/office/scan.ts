@@ -25,11 +25,14 @@ const isNameStart = (c: number): boolean =>
 const localOf = (name: string): string => name.slice(name.lastIndexOf(":") + 1);
 
 const NAMED: Readonly<Record<string, string>> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-const REFERENCE = /&(?:#([^;&<\s]*)|([a-zA-Z]+));/g;
+// A numeric reference may lead with any number of zeros; one longer than a tag may be is text, wherever a piece ends.
+const REFERENCE = new RegExp(`&(?:#([^;&<\\s]{0,${TAG_MAX}})|([a-zA-Z]+));`, "g");
+// A reference a piece's end may have cut: a numeric one, or one of XML's five names.
+const UNFINISHED = new RegExp(`^&(?:#[^;&<\\s]{0,${TAG_MAX}}|[a-zA-Z]{0,4})$`);
 
 /** The character a numeric reference names, or null when it names none XML or Unicode has. */
 function characterOf(digits: string): string | null {
-  const m = /^(?:[xX]([0-9A-Fa-f]{1,8})|([0-9]{1,10}))$/.exec(digits);
+  const m = /^(?:[xX]0*([0-9A-Fa-f]{1,6})|0*([0-9]{1,7}))$/.exec(digits);
   if (m === null) return null;
   const code = m[1] === undefined ? Number(m[2]) : Number.parseInt(m[1], 16);
   if (code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return null;
@@ -153,7 +156,7 @@ export class Scanner {
       if (lt < 0) {
         // A reference cut by the piece's end waits for the rest of it.
         const and = last ? -1 : xml.lastIndexOf("&");
-        const upTo = and >= i && n - and < 32 && xml.indexOf(";", and) < 0 ? and : n;
+        const upTo = and >= i && n - and <= TAG_MAX + 2 && UNFINISHED.test(xml.slice(and)) ? and : n;
         this.say(xml.slice(i, upTo));
         this.carry = xml.slice(upTo);
         break;
@@ -237,9 +240,16 @@ function tagEnd(xml: string, from: number): number {
 }
 
 /** Wraps a reader so that content a file writes twice for older programs (`mc:AlternateContent`) is told once: its
- * first branch, the producer's own, and no other. */
+ * first branch that holds anything, the producer's own before the others, and no other. */
 export function oneBranch(reader: PartReader): PartReader {
   const taken: boolean[] = [];
+  // Whether the scan stands in a branch of the innermost such content that has held nothing yet.
+  let blank = false;
+  const holds = (): void => {
+    if (!blank) return;
+    blank = false;
+    taken[taken.length - 1] = true;
+  };
   let skipping: { readonly name: string; depth: number } | null = null;
   return {
     open(name, attrs, empty) {
@@ -247,14 +257,16 @@ export function oneBranch(reader: PartReader): PartReader {
         if (name === skipping.name && !empty) skipping.depth++;
         return;
       }
-      if (name === "AlternateContent" && !empty) taken.push(false);
-      else if ((name === "Choice" || name === "Fallback") && taken.length > 0) {
+      if (name === "AlternateContent" && !empty) {
+        holds();
+        taken.push(false);
+      } else if ((name === "Choice" || name === "Fallback") && taken.length > 0) {
         if (taken[taken.length - 1]) {
           if (!empty) skipping = { name, depth: 1 };
           return;
         }
-        taken[taken.length - 1] = true;
-      }
+        blank = !empty;
+      } else holds();
       reader.open(name, attrs, empty);
     },
     close(name) {
@@ -263,10 +275,13 @@ export function oneBranch(reader: PartReader): PartReader {
         return;
       }
       if (name === "AlternateContent") taken.pop();
+      if (name === "AlternateContent" || name === "Choice" || name === "Fallback") blank = false;
       reader.close(name);
     },
     text(text) {
-      if (skipping === null) reader.text(text);
+      if (skipping !== null) return;
+      if (blank && /\S/.test(text)) holds();
+      reader.text(text);
     },
   };
 }

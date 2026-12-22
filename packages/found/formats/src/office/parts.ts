@@ -2,11 +2,15 @@
 // and scanned as it comes, so a large one is never held whole, and what a reader may gather from them counted.
 
 import {
+  type ArchiveRow,
   declaredTextBytes,
+  decodeText,
+  listArchive,
   normalizePartName,
   type PartName,
   type Relationship,
   readPartPieces,
+  streamMember,
   walkRels,
 } from "@civicsmith/found-formats-container";
 import { type BoundKey, readBounds } from "@civicsmith/found-runtime-limits";
@@ -14,17 +18,19 @@ import type { DocumentRefusal, OverLimit, PartCode, PartDetail, PartRefused, Unr
 import type { OfficeFile } from "../reader.ts";
 import { sourceUnreadable } from "../source.ts";
 import { refused, unread, unreadOf } from "../units.ts";
+import { marksIn, SpelledMarks } from "../windows.ts";
 import { type PartReader, Scanner } from "./scan.ts";
 
 type Bound = { readonly standard: number; readonly key: BoundKey };
 
-const over = (bound: Bound, size: number | null): OverLimit => ({
+const overLimit = (key: BoundKey, limit: number, size: number | null): OverLimit => ({
   ok: false,
   code: "over-limit",
-  key: bound.key,
-  limit: bound.standard,
+  key,
+  limit,
   size,
 });
+const over = (bound: Bound, size: number | null): OverLimit => overLimit(bound.key, bound.standard, size);
 
 const partRefused = (code: PartCode, part: string, detail: PartDetail | null): PartRefused => ({
   ok: false,
@@ -48,6 +54,21 @@ export function partNames(file: OfficeFile): readonly PartName[] {
     if (name !== "" && !name.endsWith("/")) names.add(name);
   }
   return [...names];
+}
+
+/** Each member an archive's listing finds sure, by its name in its normal form, or null when the source did not give its
+ * bytes. The listing refuses a member two tools could read two ways, one over its limits, and an archive whose members
+ * together declare too much; what is read of any of them would be of nothing sure, so they are not here. */
+export async function memberRows(file: OfficeFile): Promise<ReadonlyMap<string, ArchiveRow> | null> {
+  const listing = await listArchive(file.source);
+  const rows = new Map<string, ArchiveRow>();
+  if (!listing.ok) return listing.code === "source-unreadable" ? null : rows;
+  if (listing.verdict !== "ok") return rows;
+  for (const row of listing.entries) {
+    const name = normalizePartName(row.name);
+    if (name !== "" && !rows.has(name)) rows.set(name, row);
+  }
+  return rows;
 }
 
 /** The refusal of a file whose text parts together declare more than an office document's text may, or null. */
@@ -88,6 +109,36 @@ const PARTLY = 0.005;
 // Only a reader's stop ends a part before its end; the container answers it as a handler that failed.
 class Stopped extends Error {}
 
+// The bytes of a part its encoding is told from.
+const ENCODING_BYTES = 4096;
+
+/** How many U+FFFD a part's own bytes spell, or null when the source did not give them. The pieces a part is read in
+ * are text already, where one it spells and one put for a byte that could not be read look alike; so the bytes are
+ * passed again, held no more than a window at a time. In a member the listing is not sure of none is told, and each
+ * mark then stands for doubt. */
+async function spelledIn(file: OfficeFile, part: string): Promise<number | null> {
+  const rows = await memberRows(file);
+  if (rows === null) return null;
+  const row = rows.get(part);
+  if (row === undefined) return 0;
+  const member = streamMember(file.source, row);
+  let marks: SpelledMarks | null = null;
+  for await (const chunk of member.chunks) {
+    if (marks === null) {
+      const read = decodeText(chunk.subarray(0, ENCODING_BYTES), { kind: "xml" });
+      // XML that declares nothing is UTF-8, whatever its bytes look like, and was read so.
+      marks = new SpelledMarks(
+        read.ok && !(read.assumed && !read.encoding.startsWith("utf-16")) ? read.encoding : "utf-8",
+      );
+    }
+    marks.push(chunk);
+    await file.breathe();
+  }
+  const cut = await member.done;
+  if (!cut.ok && cut.code === "source-unreadable") return null;
+  return marks?.count ?? 0;
+}
+
 /** Scans a part, awaiting the file's `breathe` between pieces. `gathered`, when given, ends the scan with its refusal
  * as soon as it is over. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -109,7 +160,7 @@ export async function scanPart(
     (buffer) => buffer.length,
     async (piece) => {
       characters += piece.length;
-      for (let at = piece.indexOf("\uFFFD"); at >= 0; at = piece.indexOf("\uFFFD", at + 1)) replaced++;
+      replaced += marksIn(piece);
       scanner.push(piece, false);
       if (gathered.refusal !== null) throw new Stopped();
       await file.breathe();
@@ -125,6 +176,8 @@ export async function scanPart(
       case "reader-failed":
       case "piece-unbounded":
         return partRefused("part-malformed", part, null);
+      case "over-limit":
+        return overLimit(read.key, read.limit, read.declared ?? null);
       default:
         return partRefused("part-unreadable", part, read.code);
     }
@@ -132,6 +185,11 @@ export async function scanPart(
   if (gathered.refusal !== null) return gathered.refusal;
   if (scanner.badReference) return partRefused("part-malformed", part, null);
   const notes: Unread[] = [];
+  if (replaced > characters * PARTLY) {
+    const spelled = await spelledIn(file, part);
+    if (spelled === null) return sourceUnreadable;
+    replaced -= spelled;
+  }
   if (replaced > characters * PARTLY) notes.push(unread("part-partly-decoded", { part, count: replaced }));
   if (scanner.tagsOver > 0) notes.push(unread("tag-over-limit", { part, count: scanner.tagsOver }));
   if (scanner.unterminated) notes.push(unread("markup-unterminated", { part }));

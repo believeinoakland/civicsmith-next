@@ -1,4 +1,4 @@
-// PowerPoint decks: not read yet.
+// PowerPoint decks: refused by code, since there is no reader.
 
 import { type OfficeReader, readerAbsent } from "../reader.ts";
 

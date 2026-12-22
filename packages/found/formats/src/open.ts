@@ -15,7 +15,7 @@ import type {
   UnitsPiece,
 } from "../contract.ts";
 import { readCursor, writeCursor } from "./cursor.ts";
-import { readHead, tellContainer } from "./detect.ts";
+import { HEAD_BYTES, readHead, tellContainer } from "./detect.ts";
 import { openDocx } from "./docx/index.ts";
 import { openHtml } from "./html/index.ts";
 import { openOdp } from "./odp/index.ts";
@@ -32,9 +32,11 @@ import { refused } from "./units.ts";
 
 type Entry = { readonly office: OfficeReader } | { readonly text: TextReader };
 
+type Readers = { readonly [F in DocumentFormat]: Entry };
+
 // canon:y8r3mz — A format is known in one place, its registry entry
 // canon:ggpyge — Every format entry answers the same questions
-const READERS: { readonly [F in DocumentFormat]: Entry } = {
+const READERS: Readers = {
   docx: { office: openDocx },
   odt: { office: openOdt },
   pptx: { office: openPptx },
@@ -56,39 +58,44 @@ const overLimit = (key: OverLimit["key"], limit: number, size: number | null): O
   size,
 });
 
+/** What opens a document through these readers, each an answer to its format's row. */
+export const openerOf =
+  (readers: Readers) =>
+  async (
+    source: Source,
+    format: DocumentFormat,
+    options: DocumentOptions = {},
+  ): Promise<OpenedDocument | DocumentRefusal> => {
+    const file = fileOf(source);
+    if (file === null) return sourceUnreadable;
+    if (file.size === 0) return refused("empty");
+    const row = rowOf(format);
+    const reader = Object.hasOwn(readers, format) ? readers[format] : undefined;
+    if (row === null || reader === undefined) return refused("reader-absent", String(format));
+    const [kind, name] = row.limit;
+    const bounds: Readonly<Record<string, { readonly standard: number; readonly key: OverLimit["key"] }>> =
+      readBounds[kind];
+    const limit = bounds[name];
+    if (limit !== undefined && file.size > limit.standard) return overLimit(limit.key, limit.standard, file.size);
+
+    const { yieldNow } = options;
+    const breathe = async (): Promise<void> => {
+      if (typeof yieldNow !== "function") return;
+      try {
+        await yieldNow();
+      } catch {
+        // The host's yield is a courtesy: one that fails is none.
+      }
+    };
+    return "office" in reader
+      ? openOffice(file, format, reader.office, breathe)
+      : openTextFile(file, format, reader.text, breathe, typeof options.charset === "string" ? options.charset : null);
+  };
+
 /** Opens a document as the format it was detected to be, or refuses it. */
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
-export async function openDocument(
-  source: Source,
-  format: DocumentFormat,
-  options: DocumentOptions = {},
-): Promise<OpenedDocument | DocumentRefusal> {
-  const file = fileOf(source);
-  if (file === null) return sourceUnreadable;
-  if (file.size === 0) return refused("empty");
-  const row = rowOf(format);
-  const reader = Object.hasOwn(READERS, format) ? READERS[format] : undefined;
-  if (row === null || reader === undefined) return refused("reader-absent", String(format));
-  const [kind, name] = row.limit;
-  const bounds: Readonly<Record<string, { readonly standard: number; readonly key: OverLimit["key"] }>> =
-    readBounds[kind];
-  const limit = bounds[name];
-  if (limit !== undefined && file.size > limit.standard) return overLimit(limit.key, limit.standard, file.size);
-
-  const { yieldNow } = options;
-  const breathe = async (): Promise<void> => {
-    if (typeof yieldNow !== "function") return;
-    try {
-      await yieldNow();
-    } catch {
-      // The host's yield is a courtesy: one that fails is none.
-    }
-  };
-  return "office" in reader
-    ? openOffice(file, format, reader.office, breathe)
-    : openTextFile(file, format, reader.text, breathe, typeof options.charset === "string" ? options.charset : null);
-}
+export const openDocument = openerOf(READERS);
 
 type Breathe = () => Promise<void>;
 
@@ -102,6 +109,12 @@ async function openOffice(
   const told = await tellContainer(file);
   if (told === null) return sourceUnreadable;
   if (!told.ok) {
+    if (told.code === "not-a-zip") {
+      const head = await file.read(0, HEAD_BYTES);
+      if (head === null) return sourceUnreadable;
+      const { named } = readHead(head, file.size > head.length, null);
+      if (named !== null) return refused("format-differs", "unread" in named ? named.unread : named.format);
+    }
     if (told.code === "over-limit" && told.key !== undefined && told.limit !== undefined)
       return overLimit(told.key, told.limit, null);
     return refused("format-differs", told.code);
@@ -133,7 +146,7 @@ async function openOffice(
 }
 
 // How much of a text's two ends tells it from another of the same size.
-const MARK_HEAD = 65_536;
+const MARK_HEAD = HEAD_BYTES;
 const MARK_TAIL = 4096;
 
 /** A text: refused when its bytes carry the signature of what is no text; which kind of text it is, bytes do not

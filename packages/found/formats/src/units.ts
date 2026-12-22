@@ -26,6 +26,7 @@ const ofEnvelope = Object.freeze({ says: "envelope" } as const);
 
 // canon:pzyr5w — Text from the envelope is never presented as the document's own text
 // canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
+// canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
 export const unitKinds: { readonly [K in UnitKind]: { readonly says: "document" | "envelope" } } = Object.freeze({
   body: ofDocument,
   heading: ofDocument,
@@ -85,9 +86,8 @@ const isLow = (c: number): boolean => c >= 0xdc00 && c <= 0xdfff;
 const LEAD_WORDS = 2;
 const LEAD_CHARS = 256;
 
-function leadBefore(text: string, seam: number): string {
-  let end = seam;
-  while (end > 0 && isSpace(text.charCodeAt(end - 1))) end--;
+/** The last words of `text` before `end`, where a word ends. */
+function leadBefore(text: string, end: number): string {
   const floor = Math.max(0, end - LEAD_CHARS);
   let at = end;
   for (let words = 0; at > floor && words < LEAD_WORDS; words++) {
@@ -103,6 +103,9 @@ export function textRuns(text: string): readonly TextRun[] {
   if (text.length <= room) return [{ text, lead: "", words: countWords(text) }];
   const runs: TextRun[] = [];
   let at = 0;
+  // Where the last word before the seam ends. It is sought in the run before the seam alone and else is where it was,
+  // so a text all of white space is passed over once and not once for each seam.
+  let wordEnd = 0;
   while (at < text.length) {
     let end = Math.min(text.length, at + room);
     if (end < text.length) {
@@ -114,7 +117,10 @@ export function textRuns(text: string): readonly TextRun[] {
     }
     const run = text.slice(at, end);
     const divided = at > 0 && !isSpace(text.charCodeAt(at - 1)) && !isSpace(text.charCodeAt(at));
-    runs.push({ text: run, lead: at > 0 ? leadBefore(text, at) : "", words: countWords(run) - (divided ? 1 : 0) });
+    runs.push({ text: run, lead: leadBefore(text, wordEnd), words: countWords(run) - (divided ? 1 : 0) });
+    let last = end;
+    while (last > at && isSpace(text.charCodeAt(last - 1))) last--;
+    if (last > at) wordEnd = last;
     at = end;
   }
   return runs;
@@ -149,23 +155,37 @@ export const rowsPlace = (sheet: string, range: string): SheetRangeExtent => ({
   range,
 });
 
+// The name of a run of a piece outside the body, and the piece a name in that form is a run of.
+const runName = (name: string, run: number): string => `${name}, part ${run + 1}`;
+const RUN_NAME = /^([\s\S]*), part \d+$/;
+const pieceOfRun = (name: string): string | null => RUN_NAME.exec(name)?.[1] ?? null;
+
 /** Gives the pieces of text outside a document's body their places, one place each: where a part names two pieces
- * alike, the later takes ` #2`, ` #3`, in document order. One is kept for a whole document. */
+ * alike, the later takes ` #2`, ` #3`, in document order. A name that is a run's of another piece is alike too, since
+ * a file may write any name. One is kept for a whole document. */
 export class PartPlaces {
   private readonly taken = new Set<string>();
+  // The pieces a name given is in the form of a run of.
+  private readonly runsOf = new Set<string>();
   private readonly next = new Map<string, number>();
   /** The place of a part's piece; a piece with no name of its own is named by its part. */
   place(part: string, element: string | null): DocPartExtent {
     const name = element === null || element.trim() === "" ? part : element;
     const key = (e: string): string => `${part}\u0000${e}`;
+    const alike = (e: string): boolean => {
+      const piece = pieceOfRun(e);
+      return this.taken.has(key(e)) || this.runsOf.has(key(e)) || (piece !== null && this.taken.has(key(piece)));
+    };
     let given = name;
-    if (this.taken.has(key(name))) {
+    if (alike(name)) {
       let n = this.next.get(key(name)) ?? 2;
-      while (this.taken.has(key(`${name} #${n}`))) n++;
+      while (alike(`${name} #${n}`)) n++;
       this.next.set(key(name), n + 1);
       given = `${name} #${n}`;
     }
     this.taken.add(key(given));
+    const piece = pieceOfRun(given);
+    if (piece !== null) this.runsOf.add(key(piece));
     return { kind: "doc-part", ref: given, part, element: given };
   }
 }
@@ -186,7 +206,7 @@ function runPlace(place: Extent, run: number): Extent {
     case "pdf-page":
       return { ...place, run };
     case "doc-part":
-      return { ...place, ref: `${place.ref} run ${run + 1}`, element: `${place.element} run ${run + 1}` };
+      return { ...place, ref: runName(place.ref, run), element: runName(place.element, run) };
     default:
       return place;
   }

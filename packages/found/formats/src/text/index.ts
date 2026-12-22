@@ -1,4 +1,4 @@
-// Plain text, JSON and XML: not read yet.
+// Plain text, JSON and XML: refused by code, since there is no reader.
 
 import { readerAbsent, type TextReader } from "../reader.ts";
 

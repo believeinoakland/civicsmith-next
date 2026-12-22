@@ -1,4 +1,4 @@
-// What a file is. Its leading bytes are asked first, then a container's own parts, and the declared type only where
+// What a file is, asked of the registry's rows. Its leading bytes are asked first, then a container's own parts, and the declared type only where
 // the bytes carry nothing that identifies them.
 
 import {
@@ -11,135 +11,63 @@ import {
   type Source,
   type Undetermined,
 } from "@civicsmith/found-formats-container";
-import type { DeclaredAgrees, Detection, FormatKey, UnreadFormat } from "../contract.ts";
+import type { DeclaredAgrees, Detection } from "../contract.ts";
+import { carries, type Head } from "./openings.ts";
 import {
-  COMPOUND_FILE,
+  CLAIMED_UNDECODED,
   declaredAs,
   FLAVOURS,
+  legacyOf,
   type Named,
-  PICTURE_BRANDS,
-  rowOf,
+  namedAs,
+  OPENINGS,
+  PLAIN_TEXT,
   SIGNATURES,
   UNSIGNED,
+  UNSIGNED_UNREAD,
 } from "./registry.ts";
 import { type FileSource, fileOf } from "./source.ts";
 
 /** The bytes read from a file's start to tell what it is. */
 export const HEAD_BYTES = 65_536;
 
-// How far into a file a PDF's header may stand: viewers accept it anywhere in the first 1,024 bytes.
-const PDF_HEADER_WITHIN = 1024;
-const RTF = "{\\rtf";
-
-const startsWith = (b: Uint8Array, bytes: readonly number[], at = 0): boolean =>
-  b.length >= at + bytes.length && bytes.every((x, i) => b[at + i] === x);
-
-const latin = (b: Uint8Array, from: number, to: number): string => {
-  let out = "";
-  for (let i = from; i < Math.min(to, b.length); i++) out += String.fromCharCode(b[i] ?? 0);
-  return out;
-};
-
-// A bitmap's `BM` is two letters a text may begin with, so its header's size and planes are asked too.
-const isBitmap = (b: Uint8Array): boolean =>
-  startsWith(b, [0x42, 0x4d]) &&
-  b.length >= 30 &&
-  [12, 40, 52, 56, 64, 108, 124].includes((b[14] ?? 0) | ((b[15] ?? 0) << 8)) &&
-  b[16] === 0 &&
-  b[17] === 0;
-
-// An icon's directory: reserved 0, type 1, at least one picture, and a reserved 0 in the first one's entry.
-const isIcon = (b: Uint8Array): boolean =>
-  startsWith(b, [0, 0, 1, 0]) && b.length >= 22 && (b[4] ?? 0) > 0 && b[5] === 0 && b[9] === 0;
-
-/** What the first bytes name, for a type told at a fixed place in them. */
-function atFixedPlace(b: Uint8Array): Named | null {
-  for (const s of SIGNATURES) if (startsWith(b, s.bytes, s.at)) return s;
-  if (latin(b, 0, 4) === "RIFF" && latin(b, 8, 12) === "WEBP") return { unread: "webp" };
-  if (latin(b, 4, 8) === "ftyp") {
-    const brand = latin(b, 8, 12);
-    const picture = Object.hasOwn(PICTURE_BRANDS, brand) ? PICTURE_BRANDS[brand] : undefined;
-    if (picture !== undefined) return { unread: picture };
-  }
-  if (isBitmap(b)) return { unread: "bmp" };
-  return isIcon(b) ? { unread: "ico" } : null;
-}
-
-const LEGACY: ReadonlySet<UnreadFormat> = new Set<UnreadFormat>(["legacy-word", "legacy-excel", "legacy-powerpoint"]);
-const legacyOf = (declared: Named | null): UnreadFormat | null =>
-  declared !== null && "unread" in declared && LEGACY.has(declared.unread) ? declared.unread : null;
-
-// Whether the root of a text's markup is HTML's: what may stand before a root is passed over, and a comment or a
-// declaration that does not end within the head leaves the root unseen. A text that only mentions `<html>` has none.
-function rootOf(text: string): "html" | "xml" | null {
-  let at = 0;
-  let prolog = false;
-  for (;;) {
-    while (at < text.length && /[\s\uFEFF]/.test(text.charAt(at))) at++;
-    const declaration = text.startsWith("<?", at);
-    if (!declaration && !text.startsWith("<!--", at)) break;
-    if (declaration && /^<\?xml\s/.test(text.slice(at, at + 6))) prolog = true;
-    const end = declaration ? text.indexOf("?>", at + 2) : text.indexOf("-->", at + 4);
-    if (end < 0) return prolog ? "xml" : null;
-    at = end + (declaration ? 2 : 3);
-  }
-  if (/^(?:<!doctype\s+html(?=[\s>]|$)|<html(?=[\s>/]|$))/i.test(text.slice(at, at + 64))) return "html";
-  return prolog ? "xml" : null;
-}
-
-const HEADER = /^(?:Received|Return-Path|Delivered-To|MIME-Version|Message-ID|Date|From|To|Subject|Content-Type):\s/i;
-
-const TRANSPORT = /^(?:Received|Return-Path|Delivered-To|MIME-Version|Message-ID):\s/i;
-
-// A mail message opens with its headers: four of the usual ones, from the first line, one of them a header only mail
-// has. A memorandum's To, From, Date and Subject are its text.
-function isMail(text: string): boolean {
-  const lines = text.slice(0, 4096).split(/\r?\n/, 16);
-  return (
-    /^[\w-]+:\s/.test(lines[0] ?? "") &&
-    lines.filter((l) => HEADER.test(l)).length >= 4 &&
-    lines.some((l) => TRANSPORT.test(l))
-  );
-}
-
 // The share of characters no text holds (a control other than white space and escape, or one put for a byte the
 // encoding cannot read) above which bytes are not text; a NUL is never one.
 const NOT_TEXT_SHARE = 0.005;
 
-/** The head as text, or null when it is not one throughout. A head that is part of a longer file may end inside a
- * character, which is not held against it. */
-function textOf(head: Uint8Array, cut: boolean): string | null {
-  const read = decodeText(head, { kind: "text" });
-  if (!read.ok || read.text.length === 0) return null;
-  const text = cut ? read.text.replace(/\uFFFD{1,3}$/, "") : read.text;
+/** The head as characters, and as text where it is one throughout. A head that is part of a longer file may end inside
+ * a character, which is not held against it. */
+function headOf(bytes: Uint8Array, cut: boolean): Head {
+  const read = decodeText(bytes, { kind: "text" });
+  if (!read.ok) return { bytes, characters: "", text: null };
+  const characters = cut ? read.text.replace(/\uFFFD{1,3}$/, "") : read.text;
   let bad = 0;
-  for (let i = 0; i < text.length; i++) {
-    const c = text.charCodeAt(i);
-    if (c === 0) return null;
+  for (let i = 0; i < characters.length; i++) {
+    const c = characters.charCodeAt(i);
+    if (c === 0) return { bytes, characters, text: null };
     if ((c < 32 && !(c >= 9 && c <= 13) && c !== 27) || (c >= 127 && c < 160 && c !== 133) || c === 0xfffd) bad++;
   }
-  return bad > text.length * NOT_TEXT_SHARE ? null : text;
+  const text = characters !== "" && bad <= characters.length * NOT_TEXT_SHARE ? characters : null;
+  return { bytes, characters, text };
 }
 
-/** What a file's first bytes name and the text they are, `null` for each they do not give. `declared` only tells one
- * legacy office kind from another. */
+const nameOf = (n: Named): Named => ("format" in n ? { format: n.format } : { unread: n.unread });
+
+/** What a file's first bytes name, or null, and then the text they are, or null. `declared` only tells one legacy
+ * office kind from another. */
 export function readHead(
-  head: Uint8Array,
+  bytes: Uint8Array,
   cut: boolean,
   declared: Named | null,
 ): { readonly named: Named | null; readonly text: string | null } {
-  const named = (n: Named) => ({ named: n, text: null });
-  const fixed = atFixedPlace(head);
-  if (fixed !== null) return named("format" in fixed ? { format: fixed.format } : { unread: fixed.unread });
-  if (startsWith(head, COMPOUND_FILE)) return named({ unread: legacyOf(declared) ?? "legacy-office" });
-  const text = textOf(head, cut);
-  const root = text === null ? null : rootOf(text);
-  if (root === "html") return { named: { format: "html" }, text };
-  if (!hasZipMagic(head) && latin(head, 0, PDF_HEADER_WITHIN).includes("%PDF-")) return named({ format: "pdf" });
-  if (latin(head, 0, 64).trimStart().startsWith(RTF)) return { named: { unread: "rtf" }, text };
-  if (root === "xml") return { named: { format: "xml" }, text };
-  if (text !== null && isMail(text)) return { named: { unread: "email" }, text };
-  return { named: null, text };
+  for (const s of SIGNATURES)
+    if (carries(bytes, s.bytes, s.at) && (s.holds?.(bytes) ?? true)) {
+      const legacy = s.kindDeclared ? legacyOf(declared) : null;
+      return { named: legacy === null ? nameOf(s) : { unread: legacy }, text: null };
+    }
+  const head = headOf(bytes, cut);
+  for (const o of OPENINGS) if (o.opens(head)) return { named: nameOf(o), text: null };
+  return { named: null, text: head.text };
 }
 
 /** What a ZIP is told from its own parts. */
@@ -157,8 +85,6 @@ const same = (a: Named, b: Named): boolean =>
 
 const agrees = (found: Named, declared: Named | null): DeclaredAgrees =>
   declared === null ? "none" : same(found, declared) ? "same" : "other";
-
-const isFormat = (name: string): name is FormatKey => rowOf(name) !== null;
 
 /** Tells what a file is. */
 // canon:4paph4 — A format is detected by its leading bytes first and its declared type second
@@ -182,14 +108,15 @@ export async function detectFormat(source: Source, declaredType: string | null):
     const told = await tellContainer(file);
     if (told === null) return { ok: false, code: "source-unreadable" };
     if (!told.ok || "code" in told) return { ok: false, code: "format-undetermined", detail: told.code };
-    if (isFormat(told.format)) return answer({ format: told.format }, "parts", "variant" in told ? told.variant : null);
+    const found = namedAs(told.format);
+    if (found !== null) return answer(found, "parts", "variant" in told ? told.variant : null);
   }
   return byDeclaration(declared, text, answer) ?? { ok: false, code: "format-undetermined", detail: "no-evidence" };
 }
 
 // The bytes carry no signature. A type whose bytes would carry one is not claimed for them, whatever is declared: a
-// text declared as a workbook is a text. A delimited file is claimed even where its bytes are no text, since its
-// reader keeps the grid and states the cells it cannot decode.
+// text declared as a workbook is a text. So is a table of values declared as plain text: its bytes never say that it is
+// one, and prose wears its shape.
 // canon:k7fhyb — A format with no identifying bytes is claimed from its declared type alone, and a CSV with none is undetermined
 // canon:qxcxec — The beta reads the file standard's types and their close relatives, and holds rarer types whole and named
 function byDeclaration<A>(
@@ -198,11 +125,11 @@ function byDeclaration<A>(
   answer: (found: Named, by: "declared-type" | "content", variant: null) => A,
 ): A | null {
   if (declared !== null && "format" in declared && UNSIGNED.has(declared.format))
-    if (text !== null || declared.format === "delimited") return answer(declared, "declared-type", null);
+    if (text !== null || CLAIMED_UNDECODED.has(declared.format)) return answer(declared, "declared-type", null);
   if (text !== null)
-    return declared !== null && "unread" in declared && declared.unread === "email"
+    return declared !== null && "unread" in declared && UNSIGNED_UNREAD.has(declared.unread)
       ? answer(declared, "declared-type", null)
-      : answer({ format: "text" }, "content", null);
+      : answer(PLAIN_TEXT, "content", null);
   // Office files older than the compound file carry no signature of their own; the declared kind is all that names them.
   const legacy = legacyOf(declared);
   return legacy === null ? null : answer({ unread: legacy }, "declared-type", null);

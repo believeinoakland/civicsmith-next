@@ -70,3 +70,16 @@ test("a word longer than the limit is cut at it, inside no character, and is one
   const far = `${"x".repeat(1000)} ${"y".repeat(2 * ROOM)}`;
   assert.equal(C.textRuns(far)[0]?.text.length, ROOM);
 });
+
+test("a text of white space is cut in one pass, and the last words before it still lead", () => {
+  const text = `last words${" ".repeat(24 * 1024 * 1024)}next`;
+  const from = performance.now();
+  const runs = C.textRuns(text);
+  // The time is generous: looked back over from each seam, this text took many times as long.
+  assert.ok(performance.now() - from < 2500);
+  assert.ok(runs.slice(1).every((r) => r.lead === "last words"));
+  assert.equal(
+    runs.reduce((n, r) => n + r.words, 0),
+    3,
+  );
+});

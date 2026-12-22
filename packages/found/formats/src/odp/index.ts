@@ -1,4 +1,4 @@
-// OpenDocument decks: not read yet.
+// OpenDocument decks: refused by code, since there is no reader.
 
 import { type OfficeReader, readerAbsent } from "../reader.ts";
 

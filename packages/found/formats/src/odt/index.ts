@@ -1,4 +1,4 @@
-// OpenDocument texts: not read yet.
+// OpenDocument texts: refused by code, since there is no reader.
 
 import { type OfficeReader, readerAbsent } from "../reader.ts";
 
