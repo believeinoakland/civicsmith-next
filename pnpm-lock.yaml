@@ -1222,6 +1222,9 @@ importers:
 
   packages/slice/public-read:
     dependencies:
+      '@civicsmith/found-images':
+        specifier: workspace:*
+        version: link:../../found/images
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures
@@ -1265,6 +1268,18 @@ importers:
         specifier: workspace:*
         version: link:../../tool/case-checker
     devDependencies:
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../../../tools/workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
       '@types/node':
         specifier: ^22
         version: 22.20.8

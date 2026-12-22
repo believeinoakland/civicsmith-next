@@ -1,0 +1,211 @@
+// What may be shown of an edition: where an order withholds a field, that is said where the field would have stood.
+// Which finding stands where, and the words themselves, are read from the document as it was signed, and nothing of it
+// leaves here but through the order that would withhold its path.
+import { ratifyStatement, sha256Hex } from "@civicsmith/found-signatures";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { againstBar, type Bar } from "@civicsmith/slice-basis";
+import { type CaseDocument, readCaseFilePath } from "@civicsmith/slice-case-document";
+import {
+  editionAsSigned,
+  type OrderRef,
+  type PartSignature,
+  type Publication,
+  type PublishedEdition,
+  type Withholding,
+} from "@civicsmith/slice-publication";
+import type { BarShown, EditionShown, FindingOpening, StrengthShown, Withheld } from "../contract.ts";
+import { must } from "./outcome.ts";
+
+/** Whether a path of a document is another, or stands beneath it. */
+const covers = (above: string, path: string): boolean =>
+  path.startsWith(above) && (path.length === above.length || path[above.length] === "." || path[above.length] === "[");
+
+/** Whether what an order's part withholds here, naming no field, is the whole text: the edition, or the file that is its
+ *  text or its page. Any other such part reaches one of the edition's other files. */
+function holdsText(part: Withholding["part"]): boolean {
+  const is = part.part === "file" ? readCaseFilePath(part.path)?.is : null;
+  return part.part === "edition" || is === "case_document" || is === "complete_edition";
+}
+
+/** The order that withholds the whole of an edition's text, or `null`; of several, the one placed first. */
+export function wholeWithheldBy({ document, standing }: PublishedEdition): OrderRef | null {
+  if (document.shown !== "withheld") return null;
+  const whole = standing.withheld.find(({ at, part }) => at === null && holdsText(part));
+  if (whole === undefined) throw new Error("public-read: an edition is withheld by no order");
+  return whole.by;
+}
+
+export const withheld = (by: OrderRef): Withheld => ({ withheld: by });
+
+/** An edition with what is needed to say what of its document may be shown. */
+export class Shown {
+  readonly edition: PublishedEdition;
+  /** The document as it was signed, which says what stands where; `null` where all of it is withheld. */
+  readonly #signed: CaseDocument | null;
+
+  constructor(publication: Publication, edition: PublishedEdition) {
+    this.edition = edition;
+    const { document } = edition;
+    this.#signed =
+      document.shown === "whole"
+        ? document.document
+        : document.shown === "withheld"
+          ? null
+          : must(editionAsSigned(publication, edition), "an edition as signed").document;
+  }
+
+  get #document(): CaseDocument {
+    if (this.#signed === null) throw new Error("public-read: a document withheld whole was read");
+    return this.#signed;
+  }
+
+  /** The order that withholds what stands at any of these paths, or `null`; of several, the one placed first. */
+  at(...paths: readonly string[]): OrderRef | null {
+    const { withheld: all } = this.edition.standing;
+    return (
+      wholeWithheldBy(this.edition) ??
+      all.find(({ at }) => at !== null && paths.some((path) => covers(at, path)))?.by ??
+      null
+    );
+  }
+
+  /** The order that withholds any part of what stands at a path, or `null`; of several, the one placed first. */
+  within(path: string): OrderRef | null {
+    const { withheld: all } = this.edition.standing;
+    return (
+      wholeWithheldBy(this.edition) ??
+      all.find(({ at }) => at !== null && (covers(at, path) || covers(path, at)))?.by ??
+      null
+    );
+  }
+
+  /** What stands at a path, or that it is withheld. */
+  #value<T>(path: string, given: (document: CaseDocument) => T): T | Withheld {
+    const by = this.at(path);
+    return by === null ? given(this.#document) : withheld(by);
+  }
+
+  get title(): string | Withheld {
+    return this.#value("title", ({ title }) => title);
+  }
+
+  /** The finding at a place among the case's own, with where its chain states it. */
+  #finding(place: number) {
+    const { findings, chain } = this.#document;
+    const finding = findings[place];
+    const inChain = chain.findIndex(({ key }) => key === finding?.key);
+    const chained = chain[inChain];
+    if (finding === undefined || chained === undefined) throw new Error("public-read: a case has no such finding");
+    return { finding, chained, at: `findings[${place}]`, chainAt: `chain[${inChain}]` };
+  }
+
+  /** The place among the case's findings of the one a question is, or `null` where it is none, or a reader may not be
+   *  told that it is. */
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  placeOf(question: Id<"INQ">): number | null {
+    if (this.#signed === null) return null;
+    const { chain, findings } = this.#signed;
+    const key = chain.find(({ inquiry }) => inquiry === question)?.key;
+    const place = findings.findIndex((one) => one.key === key);
+    return place < 0 || this.#questionBy(place) !== null ? null : place;
+  }
+
+  /** The order that keeps a reader from telling which question the finding at a place is of, or `null`. */
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  #questionBy(place: number): OrderRef | null {
+    const { at, chainAt } = this.#finding(place);
+    return this.at(`${at}.key`, `${chainAt}.key`, `${chainAt}.inquiry`);
+  }
+
+  claimAt(place: number): string | Withheld {
+    const { chained, chainAt } = this.#finding(place);
+    return this.#value(`${chainAt}.claim`, () => chained.claim);
+  }
+
+  editionAt(place: number): number | Withheld {
+    const { finding, at } = this.#finding(place);
+    return this.#value(`${at}.edition`, () => finding.edition);
+  }
+
+  /** An axis of a bar or of a strength, withheld whole where an order names any part of it. */
+  #axes<T, A extends keyof T & string>(
+    path: string,
+    of: T,
+    axes: readonly A[],
+  ): { readonly [K in A]: T[K] | Withheld } {
+    const shown = axes.map((axis) => {
+      const by = this.within(`${path}.${axis}`);
+      return [axis, by === null ? of[axis] : withheld(by)] as const;
+    });
+    return Object.fromEntries(shown) as { readonly [K in A]: T[K] | Withheld };
+  }
+
+  /** What the finding at a place opens with. */
+  // canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
+  // canon:qf0mbd — A project's bar is a grade for capture and one for connection, with testimony shown beside them
+  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+  opening(place: number): FindingOpening {
+    const { finding, chained, at } = this.#finding(place);
+    const { bar } = this.#document;
+    const { strength } = finding;
+    const questionBy = this.#questionBy(place);
+    const orderIn = this.within("bar.capture") ?? this.within("bar.connection") ?? this.within(`${at}.strength`);
+    return {
+      key: this.#value(`${at}.key`, () => finding.key),
+      question: questionBy === null ? chained.inquiry : withheld(questionBy),
+      role: this.#value(`${at}.role`, () => finding.role),
+      bar: this.#value("bar", () =>
+        bar === null ? null : (this.#axes<Bar, keyof Bar>("bar", bar, ["capture", "connection"]) satisfies BarShown),
+      ),
+      strength: this.#value(
+        `${at}.strength`,
+        () => this.#axes(`${at}.strength`, strength, ["capture", "connection", "testimony"]) satisfies StrengthShown,
+      ),
+      against: orderIn === null ? againstBar(bar, strength) : null,
+    };
+  }
+
+  /** How each finding opens, in the case's order; or that all of them are withheld. */
+  // canon:m3nb22 — A count is a disclosure
+  openings(): readonly (FindingOpening | Withheld)[] | Withheld {
+    const all = this.at("findings");
+    if (all !== null) return withheld(all);
+    const orders = this.#document.findings.map((_, place) => this.at(`findings[${place}]`));
+    const [first] = orders;
+    if (first !== undefined && first !== null && !orders.includes(null)) return withheld(first);
+    return orders.map((by, place) => (by === null ? this.opening(place) : withheld(by)));
+  }
+
+  /** The order that withholds what a signature of a part of the case would tell, or `null`: a finding's key or its
+   *  question, or a document's digest or id. */
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  signatureBy({ of }: PartSignature): OrderRef | null {
+    const { chain, findings, materials } = this.#document;
+    if ("material" in of) {
+      const at = `materials[${materials.findIndex(({ sha256 }) => sha256 === of.material)}]`;
+      return this.at(`${at}.sha256`, `${at}.document`);
+    }
+    const at = `chain[${chain.findIndex(({ key }) => key === of.finding)}]`;
+    const member = `findings[${findings.findIndex(({ key }) => key === of.finding)}]`;
+    return this.at(`${at}.key`, `${at}.inquiry`, `${member}.key`);
+  }
+}
+
+/** The edition as a page gives it: its text whole, or the facts that may be shown. */
+export function editionShown({ document, ...edition }: PublishedEdition): EditionShown {
+  switch (document.shown) {
+    case "whole":
+      return { ...edition, document: { shown: "whole", text: document.text } };
+    case "in_part":
+      return { ...edition, document: { shown: "in_part", facts: document.facts } };
+    case "withheld":
+      return { ...edition, document: { shown: "withheld" } };
+  }
+}
+
+/** The statement a part's signature is over, as text. */
+export function partStatement({ id, sha256 }: PartSignature): Uint8Array {
+  const digest = sha256Hex(sha256);
+  if (digest === null) throw new Error("public-read: a published digest is not one");
+  return ratifyStatement(id, digest);
+}
