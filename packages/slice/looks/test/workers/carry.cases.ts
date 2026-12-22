@@ -28,7 +28,7 @@ import {
 const STEP = { kind: "step", act: id("STP-1") } as const;
 
 const carry = (w: World, message: string, look: LookGiven, by: LookedBy = byScheduler(w)) =>
-  carryLook(w.looks, w.ctx.scheduler, STEPS, message, by, look);
+  carryLook(w.looks, STEPS, message, by, look);
 
 const underStep = (w: World) => value(looksUnder(w.looks, w.ctx.scheduler, STEP, null, 50)).items;
 
@@ -61,9 +61,7 @@ export const Cases = casesObject({
     refusedWith(carry(w, "m-1", { ...look, state: "looked_indeterminate" }), "message_reused");
     refusedWith(carry(w, "m-1", { ...look, subject: { kind: "described", words: "the lease" } }), "message_reused");
     refusedWith(carry(w, "m-1", look, { by: w.ctx.ann.caller, class: "interface", run: null }), "message_reused");
-    value(
-      carryLook(w.looks, w.ctx.scheduler, { ...STEPS, name: w.ctx.ann.caller as never }, "m-1", byScheduler(w), look),
-    );
+    value(carryLook(w.looks, { ...STEPS, name: w.ctx.ann.caller as never }, "m-1", byScheduler(w), look));
   },
 
   "a described look handed over again after its words were expunged is still answered as at first": async (s) => {
@@ -108,21 +106,13 @@ export const Cases = casesObject({
   },
 
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-  "a capture's home is kept as the call that hands the look over sees it, and read afresh where it sees none": async (
-    s,
-  ) => {
+  "a look handed over is seen by those who see the home of the capture it names": async (s) => {
     const w = await world(s);
-    show(w, "step STP-1", "scheduler", "ann", "bo");
-    const held = capture(w, "a memo", TIPS);
-    const look = present(w, held, { authority: STEP });
-    const [seen, unseen] = [w.ctx.scheduler, w.ctx.bo].map((ctx, at) => {
-      const made = value(carryLook(w.looks, ctx, STEPS, `m-${at}`, byScheduler(w), look));
-      return made.logged === "row" ? made.look : assert.fail("counted");
-    });
-    for (const made of [seen, unseen]) {
-      assert.ok(made !== undefined);
-      assert.equal(readLook(w.looks, w.ctx.ann, made).ok, true);
-      refusedWith(readLook(w.looks, w.ctx.bo, made), "look_unknown");
-    }
+    show(w, "step STP-1", "ann", "bo");
+    const look = present(w, capture(w, "a memo", TIPS), { authority: STEP });
+    const made = value(carry(w, "m-1", look));
+    assert.ok(made.logged === "row");
+    assert.equal(readLook(w.looks, w.ctx.ann, made.look).ok, true);
+    refusedWith(readLook(w.looks, w.ctx.bo, made.look), "look_unknown");
   },
 });

@@ -17,6 +17,7 @@ import {
   type LookId,
   type LookSubject,
   type NotRead,
+  type RepairReader,
   readFrontier,
   recordLead,
   recordLeadLook,
@@ -90,6 +91,24 @@ function source(subjects: readonly (Partial<KnownSubject> & { readonly subject: 
 
 const UNFILLED = "channel_unfilled";
 
+/** Runs the work and counts the statements it runs on the case's storage. */
+async function counting<T>(
+  { storage: { sql } }: DurableObjectState,
+  work: () => Promise<T>,
+): Promise<{ readonly reads: number; readonly answer: T }> {
+  const { exec } = sql;
+  let reads = 0;
+  sql.exec = ((...given: Parameters<typeof exec>) => {
+    reads += 1;
+    return exec.apply(sql, given);
+  }) as typeof exec;
+  try {
+    return { answer: await work(), reads };
+  } finally {
+    sql.exec = exec;
+  }
+}
+
 export const Cases = casesObject({
   // canon:dwgd18 — The frontier at a level is the latest row for each subject, a view of the log
   // canon:9bva5m — Frontier
@@ -130,6 +149,66 @@ export const Cases = casesObject({
       bounded: false,
     });
     assert.deepEqual(rest.tally, whole.tally, "the tally is of the level, not the page");
+  },
+
+  // canon:dwgd18 — The frontier at a level is the latest row for each subject, a view of the log
+  "a subject answered is not answered again on the next page, though it was looked at again in between": async (s) => {
+    const w = await world(s);
+    show(w, "sweep SWP-1", "ann");
+    const held = capture(w, "minutes");
+    const [one, two, three] = [1, 2, 3].map((n) => logged(w, present(w, held, { subject: at(n) })));
+    const first = value(await read(w, "ann", { limit: 2 }));
+    assert.deepEqual(latest(first), [three, two]);
+    value(append(w, present(w, held, { subject: at(2), change: "unchanged" })));
+    assert.deepEqual(latest(value(await read(w, "ann", { limit: 2, after: first.entries.next }))), [one]);
+  },
+
+  // canon:56px7a — No test depends on load, and load on a copy never causes an error
+  "a source that stays out of reach costs a page the walk of its looks once, not once for each": async (s) => {
+    const w = await world(s);
+    show(w, "sweep SWP-1", "ann");
+    const LOOKS = 400;
+    value(
+      inTx(w, (tx) => {
+        for (let n = 0; n < LOOKS; n += 1) {
+          w.clock.advance(MINUTE);
+          value(appendLook(w.looks, tx, w.ctx.scheduler, absent(w, { state: "looked_indeterminate" })));
+        }
+        return { ok: true as const, value: true };
+      }),
+    );
+    const { reads, answer } = await counting(s, () => read(w, "ann", { limit: 1 }));
+    assert.equal(lookedOf(value(answer)).length, 1);
+    assert.ok(reads > 0 && reads < LOOKS / 4, `${reads} statements for ${LOOKS} looks`);
+  },
+
+  // canon:56px7a — No test depends on load, and load on a copy never causes an error
+  "subjects already looked at are passed over a page of their channel at a time": async (s) => {
+    const w = await world(s);
+    show(w, "sweep SWP-1", "ann");
+    const known = Array.from({ length: 1000 }, (_, n) => ({ subject: at(n) }));
+    const { page, known: how } = source(known);
+    let calls = 0;
+    const counted: FrontierSource["page"] = (...asked) => {
+      calls += 1;
+      return page(...asked);
+    };
+    value(registerFrontierSource(w.looks, "documents", "link", { page: counted, known: how }));
+    value(
+      inTx(w, (tx) => {
+        for (let n = 0; n < 999; n += 1)
+          if (n !== 500) value(appendLook(w.looks, tx, w.ctx.scheduler, absent(w, { subject: at(n) })));
+        return { ok: true as const, value: true };
+      }),
+    );
+    const first = value(await read(w, "ann", { part: "not_looked", limit: 1 }));
+    assert.deepEqual(
+      notLookedOf(first).map((one) => one.subject),
+      [at(500)],
+    );
+    const rest = value(await read(w, "ann", { part: "not_looked", limit: 1, after: first.entries.next }));
+    assert.deepEqual([notLookedOf(rest).map((one) => one.subject), rest.entries.next], [[at(999)], null]);
+    assert.ok(calls <= 12, `${calls} calls`);
   },
 
   // canon:wcnrqy — The frontier is the list of the next repairs
@@ -310,12 +389,44 @@ export const Cases = casesObject({
       "a page that stands still": () => ({ ok: true, value: { items: [], next: "0" } }),
     };
     let answering: FrontierSource["page"] = throwing;
-    const changing: FrontierSource = { page: (...given) => answering(...given), known: throwing };
+    let knowing: FrontierSource["known"] = throwing;
+    const changing: FrontierSource = {
+      page: (...given) => answering(...given),
+      known: (...given) => knowing(...given),
+    };
     value(registerFrontierSource(w.looks, "content", "held", changing));
     for (const [label, page] of Object.entries(wrong)) {
       answering = page;
       const { notRead } = value(await read(w, "ann", { level: "content", part: "not_looked" }));
       assert.deepEqual(notRead, [{ what: "held", why: "channel_unreadable" }], label);
+    }
+    // What a channel answers of the subjects looked at, and what could be read better, are held to their shapes too.
+    let repairing: RepairReader = throwing;
+    value(registerRepairReader(w.looks, "content", (...given) => repairing(...given)));
+    logged(w, absent(w, { subject: at(9), level: "content" }));
+    const answers: Readonly<Record<string, unknown>> = {
+      "too few": [],
+      "too many": [null, null],
+      "no list": "none",
+      "one that is none": [{ foundIn: 1 }],
+    };
+    for (const [label, answer] of Object.entries({ thrown: undefined, ...answers })) {
+      knowing = answer === undefined ? throwing : () => ({ ok: true, value: answer as never });
+      repairing = answer === undefined ? throwing : () => answer as never;
+      const page = value(await read(w, "ann", { level: "content" }));
+      assert.deepEqual(
+        page.notRead,
+        [
+          { what: "repair", why: "channel_unreadable" },
+          { what: "held", why: "channel_unreadable" },
+        ],
+        label,
+      );
+      assert.deepEqual(
+        lookedOf(page).map((one) => [one.repair, one.known]),
+        [[null, []]],
+        label,
+      );
     }
   },
 

@@ -25,8 +25,8 @@ import { LOOKS_PAGE_MAX } from "./declare.ts";
 import { openedOf, readMissing } from "./missing.ts";
 import { accept, refuse } from "./outcome.ts";
 import { lookOf, looksAt, rowOf, type SubjectAt, standingAt } from "./rows.ts";
-import { keyOf, pageLimit } from "./shapes.ts";
-import { Viewer } from "./sight.ts";
+import { keyOf, pageLimit, partedOf } from "./shapes.ts";
+import { homeNow, Viewer } from "./sight.ts";
 import { LooksState } from "./state.ts";
 import { LEAD_LOOK, LOOK, LOOK_WORDS, SEEN } from "./tables.ts";
 
@@ -100,8 +100,10 @@ export function looksUnder(
 }
 
 /** How the looks at a subject are found. */
-export const subjectAt = (subject: LookSubject): SubjectAt =>
-  subject.kind === "described" ? { words: subject.words } : { key: keyOf(subject) };
+export function subjectAt(subject: LookSubject): SubjectAt {
+  const { held, words } = partedOf(subject);
+  return words === null ? { key: keyOf(held) } : { subject: keyOf(held), words };
+}
 
 function askedWithin(asked: readonly unknown[]): void {
   if (asked.length > LOOKS_PAGE_MAX) throw new TypeError(`looks: at most ${LOOKS_PAGE_MAX} subjects are asked at once`);
@@ -164,7 +166,7 @@ export function textStates(
   const viewer = new Viewer(state, ctx);
   const opened = openedOf(state);
   return asked.map(({ subject, entered, trace }) => {
-    const document = viewer.homeNow(subject.capture);
+    const document = homeNow(state, subject.capture);
     const held = document === null ? null : heldAndVisible(state.record, ctx, document as Id<string>);
     if (held === null || !held.ok) return null;
     if (held.value.held === "bundle" && !held.value.inUse)

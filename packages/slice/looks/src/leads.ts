@@ -224,7 +224,7 @@ export async function recordLeadLookRun(
   const made = must(
     state.act(ctx.caller, (tx) => {
       const looker = { by: ctx.caller, class: ctx.class, run: null };
-      const { id } = writeRow(viewer, tx, LEAD_LOOK, looker, look, leadKey(lead));
+      const { id } = writeRow(state, tx, LEAD_LOOK, looker, look, leadKey(lead));
       add(tx, LEAD_LOOK_WORDS, { look: id, words: given.words });
       answerOnLead(tx, leadKey(lead), look.state, { id, at: look.at, ms: look.ms });
       return accept(id);

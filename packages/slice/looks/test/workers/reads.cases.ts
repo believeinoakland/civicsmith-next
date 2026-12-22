@@ -12,6 +12,8 @@ import {
   logOpened,
   looksUnder,
   readLook,
+  recordLead,
+  recordLeadLook,
   type SubjectAsked,
   subjectsLooked,
   type TextState,
@@ -20,6 +22,7 @@ import {
 import {
   absent,
   append,
+  ask,
   type CallerName,
   type Captured,
   capture,
@@ -42,6 +45,7 @@ import {
   value,
   type World,
   world,
+  written,
 } from "./support.ts";
 
 const SWEEP = { kind: "sweep", act: id("SWP-1") } as const;
@@ -121,6 +125,17 @@ export const Cases = casesObject({
     logged(w, absent(w));
   },
 
+  // canon:t3e882 — A subject with no recorded look has three possible causes, read in order
+  "a purge of the whole store made before looks first started is no purge of the log": async (s) => {
+    const w = await world(s, { startedAt: OPENED - 5 * DAY, purgedBefore: 5 * DAY });
+    assert.deepEqual(logOpened(w.looks), { first: instant(OPENED), since: instant(OPENED) });
+    const [missing] = subjectsLooked(w.looks, w.ctx.ann, "documents", [asked(ADDRESS, instant(OPENED - 10 * DAY))]);
+    assert.deepEqual(missing, {
+      looked: false,
+      missing: { missing: "nobody_looked", notRuledOut: ["nobody_looked"], atOpening: false },
+    });
+  },
+
   "the looks under an authority are read oldest first, a page at a time, the hidden ones leaving no gap": async (s) => {
     const w = await world(s);
     show(w, "sweep SWP-1", "ann", "bo");
@@ -150,7 +165,12 @@ export const Cases = casesObject({
 
   "a look of an id that is none, or of another's lead, is unknown": async (s) => {
     const w = await world(s);
-    refusedWith(readLook(w.looks, w.ctx.ann, "look-0" as LookId), "look_unknown");
+    const { lead } = written(await ask(w, "ann", recordLead, { words: "a towing contract", locator: null }));
+    const say = { lead, at: null, state: "looked_absent", result: null, words: "asked the clerk" };
+    const told = written(await ask(w, "ann", recordLeadLook, say)).look.id;
+    assert.equal(value(readLook(w.looks, w.ctx.ann, told)).id, told);
+    for (const look of ["look-0" as LookId, told])
+      assert.deepEqual(readLook(w.looks, w.ctx.bo, look), { ok: false, code: "look_unknown" });
   },
 
   // canon:de8atk — "Last verified" and "source unreachable since" are read from the looks

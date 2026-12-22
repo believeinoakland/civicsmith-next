@@ -15,9 +15,9 @@ import type {
   LookState,
   LookSubject,
 } from "../contract.ts";
-import { ACT_AUTHORITY_KINDS, LOOK_STATES, LOOK_WORDS_MAX, oneOf } from "./declare.ts";
+import { ACT_AUTHORITY_KINDS, LOOK_STATES, oneOf } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isCode, isObject, keyOf, msOf, resultOf, said, subjectOf } from "./shapes.ts";
+import { isCode, isObject, type Loose, msOf, partedOf, partFits, resultOf, said, subjectOf } from "./shapes.ts";
 
 /** Who looked, and the run an assistant's look was for. */
 export type Looker = { readonly by: Actor; readonly class: CallerClass; readonly run: string | null };
@@ -54,7 +54,7 @@ function detailOf(value: unknown): LookDetail | null {
   const fits = Object.values(value.values).every(
     (one) => one === null || typeof one === "boolean" || Number.isFinite(one) || isCode(one),
   );
-  return fits && Object.keys(value.values).every((name) => said(name) && isCode(name.toLowerCase()))
+  return fits && partFits(value) && Object.keys(value.values).every((name) => said(name) && isCode(name.toLowerCase()))
     ? ({ code: value.code, values: { ...value.values } } as unknown as LookDetail)
     : null;
 }
@@ -64,9 +64,13 @@ function detailOf(value: unknown): LookDetail | null {
 // canon:7mz2pk — An absence with no authority behind it is not recordable
 export function authorityOf(value: unknown): Outcome<LookAuthority, "authority_unnamed" | "look_malformed"> {
   if (!isObject(value) || typeof value.kind !== "string") return refuse("authority_unnamed");
+  const read = authorityRead(value, value.kind);
+  return read.ok && !partFits(read.value) ? refuse("look_malformed") : read;
+}
+
+function authorityRead(value: Loose, kind: string): Outcome<LookAuthority, "authority_unnamed" | "look_malformed"> {
   const named = (id: unknown, made: LookAuthority): Outcome<LookAuthority, "authority_unnamed"> =>
     said(id) ? accept(made) : refuse("authority_unnamed");
-  const { kind } = value;
   if (oneOf(ACT_AUTHORITY_KINDS, kind)) return named(value.act, { kind, act: value.act as Id<string> });
   const document = value.document as Id<string>;
   switch (kind) {
@@ -119,7 +123,7 @@ export function checkLook(given: unknown, looker: Looker, nowMs: number): Outcom
   if (!isObject(given)) return refuse("look_malformed");
   const at = parseInstant(given.at);
   const level = parseSearchLevel(given.level);
-  const subject = subjectOf(given.subject, LOOK_WORDS_MAX);
+  const subject = subjectOf(given.subject);
   const optional = <T>(value: unknown, read: (value: unknown) => T | null): T | null | undefined =>
     value === null ? null : (read(value) ?? undefined);
   const condition = optional(given.condition, (one) =>
@@ -168,10 +172,7 @@ export function checkLook(given: unknown, looker: Looker, nowMs: number): Outcom
   });
 }
 
-/** What of a checked look tells it from another handed over under the same message: everything but the words of a
- *  described subject, which are compared where they are still held. */
+/** What of a checked look tells it from another handed over under the same message: everything but the words of its
+ *  subject, which are compared where they are still held. */
 export const withoutWords = (look: Checked): JsonValue =>
-  ({
-    ...look,
-    subject: look.subject.kind === "described" ? { kind: "described" } : JSON.parse(keyOf(look.subject)),
-  }) as unknown as JsonValue;
+  ({ ...look, subject: partedOf(look.subject).held }) as unknown as JsonValue;

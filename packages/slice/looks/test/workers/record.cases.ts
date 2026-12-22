@@ -8,6 +8,7 @@ import {
   type AnsweredPosition,
   answeredAfter,
   appendLook,
+  LOOK_PART_MAX,
   LOOK_WORDS_MAX,
   type LookGiven,
   type LookRefused,
@@ -33,6 +34,7 @@ import {
   OPENED,
   present,
   purgeDocument,
+  purged,
   refusedWith,
   SECOND,
   show,
@@ -139,7 +141,31 @@ export const Cases = casesObject({
     };
     for (const [label, given] of Object.entries(wrong))
       refusedWith(append(w, { ...absent(w), ...given } as LookGiven), "look_malformed", label);
+    // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+    const [long, documents] = ["é".repeat(LOOK_PART_MAX / 2), new Array<Id<string>>(20_000).fill(id("DOC-2026-0001"))];
+    const past: Readonly<Record<string, Partial<LookGiven>>> = {
+      address: { subject: { kind: "address", address: long } },
+      reference: { subject: { kind: "reference", reference: long, document: id("DOC-2026-0001") } },
+      extent: { subject: { kind: "passage", passage: { document: id("DOC-2026-0001"), extent: { part: long } } } },
+      result: { state: "partial", result: { kind: "address", address: long } },
+      act: { authority: { kind: "sweep", act: id(long) } },
+      derivation: {
+        authority: { kind: "derivation", from: documents.map((one, at) => id(`${one}-${at}`)) },
+      },
+      detail: {
+        detail: { code: code("read"), values: Object.fromEntries(documents.map((_, at) => [`pages_${at}`, at])) },
+      },
+    };
+    for (const [label, given] of Object.entries(past))
+      refusedWith(append(w, absent(w, given)), "look_malformed", label);
     assert.equal(standing(w), null);
+    const longest = "a".repeat(LOOK_PART_MAX - JSON.stringify({ kind: "address", address: "" }).length);
+    const whole = {
+      state: "partial",
+      subject: { kind: "address", address: longest },
+      result: { kind: "address", address: longest },
+    } as const;
+    assert.equal(value(append(w, absent(w, whole))).logged, "row", "a row holds every part at its limit");
     assert.equal(
       value(append(w, absent(w, { subject: { kind: "described", words: "𝒘".repeat(LOOK_WORDS_MAX) } }))).logged,
       "row",
@@ -272,6 +298,34 @@ export const Cases = casesObject({
     assert.equal(standing(w, "ann")?.latest.id, look);
   },
 
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a routine revisit is counted only on a row naming the same things, so a hidden look moves no row others see": async (
+    s,
+  ) => {
+    const w = await world(s);
+    show(w, "sweep SWP-1", "ann", "bo");
+    const [open, shut] = [capture(w, "open"), capture(w, "shut", TIPS)];
+    const revisit = (held: typeof open) => {
+      w.clock.advance(MINUTE);
+      return present(w, held, { change: "unchanged" });
+    };
+    const first = logged(w, present(w, open));
+    const before = standing(w, "bo");
+    const hidden = logged(w, revisit(shut));
+    assert.deepEqual(standing(w, "bo"), before);
+    assert.equal(standing(w, "ann")?.latest.id, hidden);
+    // The hidden row being the last, one they may see is counted on theirs.
+    assert.equal(value(append(w, revisit(open))).logged, "counted");
+    const now = standing(w, "bo");
+    assert.deepEqual([now?.latest.id, now?.latest.revisits, now?.lastVerified], [first, 1, instant(w.clock.now())]);
+    assert.equal(value(append(w, revisit(shut))).logged, "counted");
+    assert.deepEqual(standing(w, "bo"), now);
+    // A look that found nothing names nothing they may not see, so it still stands between two finds.
+    logged(w, absent(w, { change: "gone" }));
+    logged(w, revisit(open));
+  },
+
   "found by one authority, gone to another, found again by the first: the first row says when it was last seen": async (
     s,
   ) => {
@@ -395,6 +449,13 @@ export const Cases = casesObject({
     ]);
     const last = answeredAfter(w.looks, null, 10).answered.at(-1);
     assert.deepEqual(last?.authority, { kind: "lead", lead });
+    // A purge of the whole store clears the feed, and a position kept by its reader is still behind what comes next.
+    await purged(w, { form: "whole" });
+    assert.deepEqual(answeredAfter(w.looks, null, 10).answered, []);
+    logged(w, absent(w));
+    w.clock.advance(MINUTE);
+    logged(w, present(w, capture(w, "agenda")));
+    assert.equal(answeredAfter(w.looks, last?.position ?? null, 10).answered.length, 1);
   },
 
   "a limit that is no positive whole number is read as one, and a position before the start as the start": async (

@@ -41,6 +41,7 @@ import {
   FRONTIER_CHANNELS as FRONTIER_CHANNELSImpl,
   LEAD_ID as LEAD_IDImpl,
   LEAD_TEXT_MAX as LEAD_TEXT_MAXImpl,
+  LOOK_PART_MAX as LOOK_PART_MAXImpl,
   LOOK_STATES as LOOK_STATESImpl,
   LOOK_WORDS_MAX as LOOK_WORDS_MAXImpl,
   LOOKS_PACKAGE as LOOKS_PACKAGEImpl,
@@ -79,8 +80,9 @@ import { startLooks as startLooksImpl } from "./src/start.ts";
 
 /** What looks declares to the store and to ops: its name, the corpus scope, its tables, the lead's id kind and its
  *  dependencies. The log's own rows are append-only and name no bundle, so only a purge of the whole store clears
- *  them. No look is written into a bundle. Leads, their shares, the looks made on them and the words of those looks
- *  are never exported; everything else is, the feed of answered looks as the rule it is made again by. */
+ *  them. No look is written into a bundle. Leads, their shares, the looks made on them, the words of those looks and
+ *  which of them were answered are never exported; everything else is, the feed of answered looks with its last
+ *  position. */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 // canon:j617gs — The record and the observation log are separate, with different lifetimes
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
@@ -207,17 +209,24 @@ export type DescribedSubject = { readonly kind: "described"; readonly words: str
 export type LookSubject =
   AddressSubject | CaptureSubject | PassageSubject | ReferenceSubject | EntitySubject | DescribedSubject;
 
-/** A subject as it is read: a described one with its words, `null` once they are expunged; a lead, with its author's
- *  own words, likewise; and, for a row that sums up a run, the run. */
+/** A subject as it is read: a described one with its words, `null` once they are expunged; a reference, whose own text
+ *  is its document's words, likewise; a lead, with its author's own words, likewise; and, for a row that sums up a run,
+ *  the run. */
 // canon:arfq6z — What each level's looks record
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type SubjectSeen =
-  | Exclude<LookSubject, DescribedSubject>
+  | Exclude<LookSubject, DescribedSubject | ReferenceSubject>
+  | { readonly kind: "reference"; readonly reference: string | null; readonly document: Id<string> }
   | { readonly kind: "described"; readonly words: string | null }
   | { readonly kind: "lead"; readonly lead: LeadId; readonly words: string | null }
   | { readonly kind: "run"; readonly run: Id<string> };
 
 /** The longest words of a described subject, in characters. */
 export const LOOK_WORDS_MAX: 2000 = LOOK_WORDS_MAXImpl;
+
+/** The most bytes one part of a look (its authority, its subject, its result or its detail) takes, written as JSON in
+ *  UTF-8, so that a look's row stays within what the store holds. */
+export const LOOK_PART_MAX: 300_000 = LOOK_PART_MAXImpl;
 
 /** What a look found: a capture, new bytes at a changed address included; a passage of a held document; anything else
  *  the record holds for the whole team, by its id, a row of a registered kind included; or an address where the thing
@@ -342,14 +351,15 @@ export type AuthorityRegistered = "authority_registered";
  *  A look is seen whole or not at all. It is seen when the call may see its authority (the act, by its reader; the
  *  lead, by `Lead`'s rule; the project of a capture that brought nothing in) and everything the record holds that the
  *  look names: the documents of its authority, its subject and its result, a capture's being the document that is its
- *  home when the look was recorded; where the call that recorded it could not see that home, the home held when the look
- *  is read stands for it. A row that sums up a run is seen when the call may see the run and one of its looks
- *  at that level, and is read from those of them it may see. A document removed by a gated deletion counts as seen by a
- *  call that may see its history. A look naming anything purged since, a document, a capture whose home then was
- *  purged, or any other record, is withheld from every member and from every assistant, whoever could see it before and
- *  whatever their part in it: only a call of the scheduler's or the operator's class sees it, with what was purged
- *  marked (`Look.purged`). The words kept with it can still be expunged, by naming what was purged (`expungeWords`). A
- *  stranger sees no look.
+ *  home when the look was recorded, whether or not the call that recorded it could see it; where the bytes had none
+ *  then, the home held when the look is read stands for it. A row that sums up a run is seen when the call may see the
+ *  run and one of its looks at that level, and is read from those of them it may see. A document removed by a gated
+ *  deletion counts as seen by a call that may see its history. A look naming anything purged since, a document, a
+ *  capture whose home then was purged, the act or project of its authority, or any other record, is withheld from every
+ *  member and from every assistant, whoever could see it before and whatever their part in it: only a call of the
+ *  scheduler's or the operator's class sees it, with what was purged marked (`Look.purged`), and no reader is asked
+ *  about an act that was purged. The words kept with it can still be expunged, by naming what was purged
+ *  (`expungeWords`). A stranger sees no look.
  *
  *  A look a caller may not see is answered everywhere below as though it had not been recorded: every list, latest
  *  look, date, count and cause is computed from the looks the caller may see, and no read says that anything was left
@@ -368,7 +378,8 @@ export const registerAuthority: (
 
 /** Why a look is not recorded. */
 export type LookRefused =
-  /** A field is not of its shape: text that is blank or past its limit, a derivation from no document, a bound that is
+  /** A field is not of its shape: text that is blank or past its limit, a part past `LOOK_PART_MAX`, a derivation from
+   *  no document, a bound that is
    *  not a positive number, an instant later than now; a condition's or a bound's code, or a detail's code, text or
    *  value's name, that is not 1 to 100 characters of `a-z`, `0-9`, `_`, `-`, `.` and `:` (a value's name may hold
    *  capitals); or the condition is `nothing_named`, which only the log
@@ -417,13 +428,15 @@ export type LookCounted = { readonly logged: "counted"; readonly lastSeen: Insta
 /** Takes the handle, the caller's open transaction, which it joins with its own store handle, the call's context and a
  *  look, and records it, by the context's caller; or refuses, writing nothing. This and `carryLook` are the one place
  *  a look is recorded, by the same rules. A look given as present and `unchanged`, where the last look at that subject
- *  and level under the same authority also found it present, is counted and writes no row; every other look writes
- *  one, so a first look, a change, a disappearance, an indeterminate result and a governed hold always do. Where that
- *  last look names anything purged since, the new one writes a row, or it would be counted on a row withheld from
- *  every member. A look never taken is not given. Whether what it names is held is not asked: a look naming a document
- *  the record does not hold is recorded and seen by no one. A look under a run is taken after the run was summed up
- *  too, since what a run asked for may be done after it ends. It works only when the caller's transaction is open in
- *  the corpus scope: passing any other is a defect and throws. */
+ *  and level under the same authority also found it present and names the same things, is counted and writes no row;
+ *  every other look writes one, so a first look, a change, a disappearance, an indeterminate result and a governed hold
+ *  always do. The last look is judged among those that name nothing the new one does not, and a capture is the same
+ *  thing only while its home is the same document: whoever sees either row or revisit then sees the other, so none is
+ *  counted on a row withheld from some who may see it, nor moves a row for those who may not. A look never taken is not
+ *  given. Whether what it names is held is not asked: a look naming a document the record does not hold is recorded and
+ *  seen by no one. A look under a run is taken after the run was summed up too, since what a run asked for may be done
+ *  after it ends. It works only when the caller's transaction is open in the corpus scope: passing any other is a
+ *  defect and throws. */
 // canon:cxrek2 — One log, one shape for every level, and one place where a row is appended
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 // canon:5j76j9 — First looks and transitions are logged; a routine revisit that finds nothing changed writes no row
@@ -445,18 +458,16 @@ export type MessageReused = "message_reused";
 /** The message id is blank or longer than 200 characters. */
 export type MessageMalformed = "message_malformed";
 
-/** Takes the handle, the context of the call that hands the look over (used only to learn which document is the home of
- *  a capture the look names), the declaration of the handing package and the message id it gives the look, who made it,
- *  and the look, and records it in a transaction of its own, by the rules of `appendLook`; or refuses. For work in
- *  another scope, which keeps the look beside its act and hands it over once that act is committed, again until it is
- *  answered: a message already taken records nothing more and is answered as it was the first time, the words of a
- *  described subject no longer compared once they are expunged. Looks are read in the order they were made, whenever
+/** Takes the handle, the declaration of the handing package and the message id it gives the look, who made it, and the
+ *  look, and records it in a transaction of its own, by the rules of `appendLook`; or refuses. For work in another
+ *  scope, which keeps the look beside its act and hands it over once that act is committed, again until it is
+ *  answered: a message already taken records nothing more and is answered as it was the first time, the words of its
+ *  subject no longer compared once they are expunged. Looks are read in the order they were made, whenever
  *  they were handed over. */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 // canon:cxrek2 — One log, one shape for every level, and one place where a row is appended
 export const carryLook: (
   looks: Looks,
-  ctx: CallContext,
   from: PackageDeclaration,
   message: string,
   by: LookedBy,
@@ -495,7 +506,7 @@ export const endRunLooks: (
 
 /** When the log was opened: `first`, the first time looks started on this store, which nothing changes; and `since`,
  *  when the last purge of the whole store cleared the log, as `kernel/store` keeps that instant, or `first` when there
- *  was none. The log is open again from that very instant, with no restart. Neither is moved by a look. */
+ *  was none after it. The log is open again from that very instant, with no restart. Neither is moved by a look. */
 // canon:kj10z9 — A hidden project's run never moves the earliest-look date
 // canon:jxz31e — The date of the first recorded look at a level is the same for every viewer
 export type LogOpened = { readonly first: Instant; readonly since: Instant };
@@ -782,7 +793,7 @@ export type LeadLook = { readonly look: Look; readonly words: string | null; rea
 
 /** The state is not one of `LOOK_STATES`. */
 export type StateUnknown = "state_unknown";
-/** The result is not of its shape, or names nothing the caller may see. */
+/** The result is not of its shape, is past `LOOK_PART_MAX`, or names nothing the caller may see. */
 export type ResultUnknown = "result_unknown";
 /** The look is dated later than now. */
 export type LookAhead = "look_ahead";
@@ -837,9 +848,9 @@ export const listLeads: Op<
 > = listLeadsImpl;
 
 /** What an expunging of words reaches: a lead's words and locator, with its reasons for sharing; what one look keeps in
- *  words, a described subject's or a looker's; or, by the id or the digest of something `purged` since, what is kept in
- *  words with every look withheld from every member because it names that thing. No member can be shown such a look, so
- *  they name the thing instead. */
+ *  words, a described subject's, a reference's or a looker's; or, by the id or the digest of something `purged` since,
+ *  what is kept in words with every look withheld from every member because it names that thing. No member can be shown
+ *  such a look, so they name the thing instead. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type WordsItem = { readonly lead: string } | { readonly look: string } | { readonly purged: string };
 
@@ -850,7 +861,9 @@ export type WordsExpunged = { readonly expunged: true };
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type WordsNotSaid = { readonly expunged: "not_said" };
 
-/** The look keeps no words, or they are expunged already; likewise the lead's, its reasons for sharing included. */
+/** The look keeps no words, or they are expunged already; likewise the lead's, its reasons for sharing included. A
+ *  reason given to a project the caller may not see is not told of: alone, it is answered so and stays. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type NothingToExpunge = "nothing_to_expunge";
 
 /** Takes a lead or a look the caller may read, or the id or digest of something purged, and a ground, and expunges the
@@ -860,11 +873,12 @@ export type NothingToExpunge = "nothing_to_expunge";
  *  calling again. The words belong to no bundle, so the litigation hold is asked of the whole store: while any stands,
  *  or it cannot be told, the confidential ground is refused for a lead or a look.
  *
- *  By something purged, any member may ask, whoever could see the looks before: nobody can read those words any more, so
- *  expunging them takes nothing from anyone. It reaches no look that names only what is still held, and a capture
+ *  By something purged, any member may ask, whoever could see the looks before: nobody can read those words any more,
+ *  so expunging them takes nothing from anyone. It reaches no look that names only what is still held, and a capture
  *  counts as purged when the document that was its home at the look was. It answers `WordsNotSaid` whatever it did, and
  *  neither `look_unknown`, `nothing_to_expunge`, `hold_in_place` nor `hold_unknown`: words a hold keeps stay, and the
- *  answer does not say so. Where it did nothing, no tombstone is left. Admits the interface alone. Rung: irreversible. */
+ *  answer does not say so. Where it did nothing, no tombstone is left. Admits the interface alone. Rung: irreversible.
+ *  */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
@@ -960,8 +974,8 @@ export type FrontierPart = "looked" | "candidates" | "not_looked";
 
 /** A subject that was looked at. It is a `candidate` when its latest look did not find it present, or it could now be
  *  read better (`repair`). How it came to be looked at is its latest look's authority; `known` is each channel of the
- *  level that knows of it, in the channels' order, and how, empty when none does; a described subject whose words are
- *  expunged is not asked about. */
+ *  level that knows of it, in the channels' order, and how, empty when none does; a subject whose words are expunged is
+ *  not asked about. */
 // canon:9bva5m — Frontier
 // canon:wcnrqy — The frontier is the list of the next repairs
 // canon:d8fea6 — A proposed area to explore is never indistinguishable from a member's lead

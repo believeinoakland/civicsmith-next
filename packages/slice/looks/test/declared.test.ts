@@ -8,8 +8,16 @@ const { tables } = LOOKS_PACKAGE;
 // canon:cntv9f — A lead is readable by its author and those it was shared with
 test("leads, their shares, the looks made on them and the words of those looks never leave; everything else does", () => {
   const never = tables.filter((table) => table.exportClass === "never").map((table) => String(table.name));
-  assert.deepEqual(never.sort(), ["lead", "lead_look", "lead_look_words", "lead_share", "lead_words", "share_reason"]);
-  assert.ok(tables.every((table) => table.exportClass !== "administrators_only"));
+  assert.deepEqual(never.sort(), [
+    "lead",
+    "lead_answered",
+    "lead_look",
+    "lead_look_words",
+    "lead_share",
+    "lead_words",
+    "share_reason",
+  ]);
+  assert.ok(tables.every((table) => table.exportClass !== "administrators_only" && table.derivedFrom.length === 0));
 });
 
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log

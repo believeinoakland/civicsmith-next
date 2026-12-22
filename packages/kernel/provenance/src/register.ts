@@ -26,6 +26,8 @@ import type {
   PartsSound,
   PartsUndetermined,
   Provenance,
+  RegisteredHome,
+  RowUnreadable,
   SameHome,
   Unregistered,
 } from "../contract.ts";
@@ -132,18 +134,43 @@ export function homeOf(
   capture: Sha256Hex,
 ): Homed | Unregistered | HomeUndetermined {
   const kernel = Kernel.of(provenance);
+  const held = heldRow(kernel, capture);
+  if (!("row" in held)) return held;
+  const { row, document, project } = held;
+  if (!visible(ctx.sight, project) || !seenBy(kernel, ctx)(row)) return { home: "held", document: null };
+  return documentProject(kernel, ctx, document) === null
+    ? { home: "undetermined", reason: "home_unresolved" }
+    : { home: "held", document };
+}
+
+// canon:jar177 — The register is keyed by the bytes, and a capture has one home
+export function registeredHome(
+  provenance: Provenance,
+  capture: Sha256Hex,
+): RegisteredHome | Unregistered | UnreadableRow {
+  const held = heldRow(Kernel.of(provenance), capture);
+  return "row" in held ? { home: "held", document: held.document } : held;
+}
+
+type UnreadableRow = { readonly home: "undetermined"; readonly reason: RowUnreadable };
+
+// The register's row for the bytes, with the document and the project it names.
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+function heldRow(
+  kernel: Kernel,
+  capture: Sha256Hex,
+):
+  | { readonly row: Row; readonly document: Id<string>; readonly project: string | null }
+  | Unregistered
+  | UnreadableRow {
   const found = read(kernel.store, sql`SELECT * FROM ${REGISTER} WHERE capture = ${capture}`);
   if (!found.ok) return { home: "undetermined", reason: "row_unreadable" };
   const [row] = found.value;
   if (row === undefined) return { home: "unregistered" };
   const { document, project } = row;
-  if (typeof document !== "string" || document === "" || (project !== null && typeof project !== "string")) {
+  if (typeof document !== "string" || document === "" || (project !== null && typeof project !== "string"))
     return { home: "undetermined", reason: "row_unreadable" };
-  }
-  if (!visible(ctx.sight, project) || !seenBy(kernel, ctx)(row)) return { home: "held", document: null };
-  return documentProject(kernel, ctx, document as Id<string>) === null
-    ? { home: "undetermined", reason: "home_unresolved" }
-    : { home: "held", document: document as Id<string> };
+  return { row, document: document as Id<string>, project };
 }
 
 // What one part's read through the reader shows: present when the bytes read are its own, missing when none are held

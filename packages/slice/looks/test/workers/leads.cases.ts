@@ -1,11 +1,13 @@
 // Members' leads: written, shared and looked into by members in their own session, and read by those they reach alone.
 import assert from "node:assert/strict";
+import { serve } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   LEAD_TEXT_MAX,
   type Lead,
   type LeadId,
+  LOOK_PART_MAX,
   type LookId,
   listLeads,
   readLead,
@@ -210,13 +212,19 @@ export const Cases = casesObject({
       "a contract",
       { kind: "folder", id: "x" },
       { kind: "address", address: "" },
+      { kind: "address", address: "a".repeat(3_000_000) },
+      { kind: "passage", passage: { document: open.document, extent: { part: "p".repeat(LOOK_PART_MAX) } } },
       named("DOC-2026-9999"),
       named(lead),
       named(shut.document),
       { kind: "capture", capture: shut.capture },
       { kind: "passage", passage: { document: shut.document, extent: { page: 1 } } },
     ])
-      refusedWith(await look(w, lead, { state: "present", result }), "result_unknown", JSON.stringify(result));
+      refusedWith(
+        await look(w, lead, { state: "present", result }),
+        "result_unknown",
+        JSON.stringify(result).slice(0, 200),
+      );
     for (const words of ["", "w".repeat(LEAD_TEXT_MAX + 1)])
       refusedWith(await look(w, lead, { words }), "text_malformed");
     // canon:m8ym60 — A look recorded as present names what it found, or is refused
@@ -276,6 +284,44 @@ export const Cases = casesObject({
     assert.deepEqual([rest.items.map((one) => one.lead), rest.next], [leads.slice(2), null]);
     refusedWith(await ask(w, "bo", listLeads, { after: lead, limit: 2 }), "position_malformed");
     refusedWith(await ask(w, "ann", listLeads, { after: "", limit: 2 }), "position_malformed");
+  },
+
+  "arguments with a field missing, added or of another type are malformed": async (s) => {
+    const w = await world(s);
+    const page = { after: null, limit: 10 };
+    const ground = { ground: "unlawful_to_hold" };
+    const wrong: readonly (readonly [string, readonly unknown[]])[] = [
+      [
+        "record_lead",
+        [null, { words: WORDS }, { words: 1, locator: null }, { words: WORDS, locator: null, by: "ann" }],
+      ],
+      ["share_lead", [{ lead: "LEAD-1", project: TIPS }]],
+      ["record_lead_look", [{ lead: "LEAD-1", at: 5, state: "present", result: null, words: WORDS }]],
+      ["read_lead", [{ ...page, lead: null }]],
+      ["list_leads", [{ after: null, limit: "ten" }]],
+      [
+        "read_frontier",
+        [
+          { ...page, level: "documents" },
+          { ...page, level: "documents", part: null },
+        ],
+      ],
+      [
+        "expunge_look_words",
+        [
+          { item: { lead: " " }, ground },
+          { item: { lead: "LEAD-1", look: "look-1" }, ground },
+          { item: { lead: "LEAD-1" }, ground: { ground: "tidiness" } },
+          { item: { lead: "LEAD-1" }, ground: { ground: "court_order" } },
+        ],
+      ],
+    ];
+    for (const [op, inputs] of wrong)
+      for (const args of inputs) {
+        const request = { op, args, credential: "ann", dryRun: undefined, target: undefined };
+        const answer = await serve(w.ops, request);
+        assert.equal(answer.ok ? "taken" : answer.code, "arguments_malformed", `${op} ${JSON.stringify(args)}`);
+      }
   },
 
   "no class but the interface writes, shares or looks into a lead": async (s) => {

@@ -81,7 +81,7 @@ export const FRONTIER_CHANNELS: Readonly<Record<SearchLevel, readonly C.Frontier
 export const FRONTIER_PARTS: readonly C.FrontierPart[] = Object.freeze(["looked", "candidates", "not_looked"]);
 export const EARLIER_TRACES: readonly C.EarlierTrace[] = Object.freeze(["held", "none", "positive_only"]);
 
-export const LOOK_WORDS_MAX = 2000;
+export { LOOK_PART_MAX, LOOK_WORDS_MAX } from "./shapes.ts";
 export const LOOKS_PAGE_MAX = 200;
 export const LEAD_TEXT_MAX = 100_000;
 export const SHARE_REASON_MAX = 2000;

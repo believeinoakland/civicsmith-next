@@ -2,7 +2,7 @@
 // each call and remembers what it asked, since a page of the log names the same few things again and again.
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { homeOf } from "@civicsmith/kernel-provenance";
+import { registeredHome } from "@civicsmith/kernel-provenance";
 import { bundleHistory, heldAndVisible, purgedBundle } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { ActAuthorityKind } from "../contract.ts";
@@ -13,10 +13,14 @@ import { LEAD, LEAD_SHARE, LEAD_WORDS } from "./tables.ts";
  *  or hidden, which a thing never held is too. */
 export type Standing = "seen" | "purged" | "hidden";
 
-/** Whether the document that was a capture's home when a row was recorded has been purged; `false` where that home is
- *  not known. */
-export const homePurged = (state: LooksState, home: string | null): boolean =>
-  home !== null && purgedBundle(state.record, home as Id<string>);
+/** Whether what a row names by an id was purged. */
+export const purgedNow = (state: LooksState, id: string): boolean => purgedBundle(state.record, id as Id<string>);
+
+/** The document the register names as a capture's home now, whoever may see it; `null` where it names none. */
+export function homeNow(state: LooksState, capture: string): string | null {
+  const found = registeredHome(state.provenance, capture as Sha256Hex);
+  return found.home === "held" ? found.document : null;
+}
 
 /** The leads a call may read: those it wrote, and those shared with these projects. */
 export type Reach = { readonly author: string | null; readonly projects: readonly string[] };
@@ -26,6 +30,7 @@ export class Viewer {
   readonly ctx: CallContext;
   readonly #things = new Map<string, Standing>();
   readonly #acts = new Map<string, boolean>();
+  readonly #purged = new Map<string, boolean>();
   readonly #leads = new Map<string, Row | null>();
   #reach: Reach | null = null;
 
@@ -51,25 +56,26 @@ export class Viewer {
     const standing =
       heldAndVisible(record, this.ctx, named).ok || bundleHistory(record, this.ctx, named, 0, 1).ok
         ? "seen"
-        : this.unattended && purgedBundle(record, named)
+        : this.unattended && this.purged(id)
           ? "purged"
           : "hidden";
     this.#things.set(id, standing);
     return standing;
   }
 
-  /** How a capture stands to the call: as the document that was its home when the row was recorded. Where the call that
-   *  recorded the row could not see that home, the one held now stands for it. */
-  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-  capture(capture: string, home: string | null): Standing {
-    const document = home ?? this.homeNow(capture);
-    return document === null ? "hidden" : this.thing(document);
+  /** Whether what a row names by an id was purged, whoever may see it. */
+  purged(id: string): boolean {
+    const known = this.#purged.get(id) ?? purgedNow(this.state, id);
+    this.#purged.set(id, known);
+    return known;
   }
 
-  /** The document that is a capture's home now, where the call may see it. */
-  homeNow(capture: string): string | null {
-    const found = homeOf(this.state.provenance, this.ctx, capture as Sha256Hex);
-    return found.home === "held" ? found.document : null;
+  /** How a capture stands to the call: as the document that was its home when the row was recorded. Where the bytes had
+   *  none then, the one held now stands for it. */
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  capture(capture: string, home: string | null): Standing {
+    const document = home ?? homeNow(this.state, capture);
+    return document === null ? "hidden" : this.thing(document);
   }
 
   /** Whether the call may see an act of the kind, as the package that keeps such acts answers. */

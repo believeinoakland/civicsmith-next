@@ -25,10 +25,13 @@ export function openLog(state: LooksState): void {
 }
 
 // canon:jxz31e — The date of the first recorded look at a level is the same for every viewer
+// canon:t3e882 — A subject with no recorded look has three possible causes, read in order
 export function openedOf(state: LooksState): LogOpened {
   const first = openedFirst(state);
   if (first === null) throw new TypeError("looks: the log was not opened");
-  return { first, since: lastWholePurge(state.store) ?? first };
+  // A purge made before the log was opened cleared nothing of it.
+  const purged = lastWholePurge(state.store);
+  return { first, since: purged !== null && msOf(purged) > msOf(first) ? purged : first };
 }
 
 export const logOpened = (looks: Looks): LogOpened => openedOf(LooksState.of(looks));

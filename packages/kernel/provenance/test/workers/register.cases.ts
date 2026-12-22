@@ -4,7 +4,7 @@ import type { ObjectTypeName } from "@civicsmith/kernel-grammar";
 import { deleteBundle, promote } from "@civicsmith/kernel-record";
 import { parseStoreName, purge, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { homeOf, type Part, partsHeld, registerBytes } from "../../contract.ts";
+import { homeOf, type Part, partsHeld, registerBytes, registeredHome } from "../../contract.ts";
 import {
   attribution,
   capture,
@@ -77,6 +77,7 @@ export const Cases = casesObject({
       const held = capture(w, bytes);
       deleted(w, held.document, held.version);
       assert.deepEqual(homeOf(w.provenance, w.ctx.ann, bytes), { home: "undetermined", reason: "home_unresolved" });
+      assert.deepEqual(registeredHome(w.provenance, bytes), { home: "held", document: held.document });
       assert.deepEqual(registerUnder(w, bytes), { ok: false, code: "home_held" });
     },
 
@@ -87,6 +88,7 @@ export const Cases = casesObject({
     const held = capture(w, bytes);
     value(await purge(w.store, value(parseStoreName("oakland-team")), { form: "bundle", bundle: held.document }));
     assert.deepEqual(homeOf(w.provenance, w.ctx.ann, bytes), { home: "unregistered" });
+    assert.deepEqual(registeredHome(w.provenance, bytes), { home: "unregistered" });
     assert.deepEqual(value(registerUnder(w, bytes)), { registered: "home" });
   },
 
@@ -167,6 +169,7 @@ export const Cases = casesObject({
     const bytes = digest("damaged");
     damaged(w, "register", { capture: bytes, document: "", project: null, at: "x" });
     assert.deepEqual(homeOf(w.provenance, w.ctx.ann, bytes), { home: "undetermined", reason: "row_unreadable" });
+    assert.deepEqual(registeredHome(w.provenance, bytes), { home: "undetermined", reason: "row_unreadable" });
   },
 
   // canon:tm1shf — Registering the same document again is not refused, a purged home registers afresh, and only proven moves are repaired

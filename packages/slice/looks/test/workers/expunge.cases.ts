@@ -6,6 +6,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   expungeWords,
   type LookGiven,
+  type LookId,
   readLead,
   readLook,
   recordLead,
@@ -21,6 +22,8 @@ import {
   type Captured,
   capture,
   digest,
+  expungings,
+  id,
   logged,
   OTHER,
   present,
@@ -91,7 +94,13 @@ export const Cases = casesObject({
     w.joined.get("ann")?.add(OTHER);
     value(await ask(w, "ann", shareLead, { lead, project: OTHER, reason: "ours as well" }));
     assert.equal((await reading(w, lead, "cy")).lead.sharedWith.at(-1)?.reason, "ours as well");
-    value(await wipe(w, { lead }));
+    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+    const { lead: seen } = await reading(w, lead, "ann");
+    assert.deepEqual(
+      seen.sharedWith.map((one) => [one.project, one.reason]),
+      [[TIPS, null]],
+    );
+    value(await wipe(w, { lead }, UNLAWFUL, "cy"));
     assert.equal((await reading(w, lead, "cy")).lead.sharedWith.at(-1)?.reason, null);
   },
 
@@ -130,12 +139,14 @@ export const Cases = casesObject({
       const derived = described(w, held, { authority: both });
       const lead = await sharedLead(w);
       const result = { kind: "record", id: byId.document };
-      value(await ask(w, "ann", recordLeadLook, { lead, at: null, state: "present", result, words: "found it" }));
+      const say = { lead, at: null, state: "present", result, words: "found it" };
+      const told = written(await ask(w, "ann", recordLeadLook, say)).look.id;
       const notSaid = { expunged: "not_said" };
       // Nothing named is purged yet, so nothing goes; the answer is the same for a thing held, hidden or never held.
       for (const purged of [byId.document, byDigest.capture, "DOC-2026-9999", digest("never held")])
         assert.deepEqual(written(await wipe(w, { purged })), notSaid);
       assert.equal(wordsOf(w, looks[0]), WORDS);
+      assert.deepEqual(expungings(w), [], "where nothing was done nothing is left");
       await purgeDocument(w, byId);
       await purgeDocument(w, byDigest);
       refusedWith(await wipe(w, { look: looks[0] }), "look_unknown");
@@ -148,7 +159,92 @@ export const Cases = casesObject({
       assert.deepEqual([wordsOf(w, looks[1]), wordsOf(w, looks[2])], [null, WORDS]);
       assert.deepEqual(written(await wipe(w, { purged: byDigest.capture })), notSaid, "again");
       assert.equal((await reading(w, lead)).looks.items.length, 0, "the look on the lead stays withheld");
+      assert.deepEqual(expungings(w), [
+        ["look_words", { look: looks[0] }, false],
+        ["look_words", { look: derived }, false],
+        ["lead_look_words", { look: told }, false],
+        ["look_words", { look: looks[1] }, false],
+      ]);
     },
+
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  "a capture whose home the looker could not see is purged, marked and reached like any other": async (s) => {
+    const w = await sweeping(s);
+    const texts = ["by document", "by digest"] as const;
+    const [byId, byDigest] = texts.map((text) => capture(w, text, TIPS)) as [Captured, Captured];
+    const given = {
+      subject: { kind: "described", words: WORDS },
+      authority: { kind: "sweep", act: id("SWP-1") },
+    } as const;
+    const looks = [byId, byDigest].map((held) => logged(w, present(w, held, given), "bo")) as [LookId, LookId];
+    for (const held of [byId, byDigest]) await purgeDocument(w, held);
+    for (const [at, held] of [byId, byDigest].entries()) {
+      const look = looks[at] as LookId;
+      assert.deepEqual(value(readLook(w.looks, w.ctx.operator, look)).purged, [held.capture]);
+      capture(w, texts[at] as string);
+      refusedWith(readLook(w.looks, w.ctx.bo, look), "look_unknown", "captured again, it has another home");
+    }
+    value(await wipe(w, { purged: byId.document }));
+    value(await wipe(w, { purged: byDigest.capture }));
+    assert.deepEqual([wordsOf(w, looks[0]), wordsOf(w, looks[1])], [null, null]);
+  },
+
+  "the words kept with a look at bytes never held are reached by their digest, since nobody is shown it": async (s) => {
+    const w = await sweeping(s);
+    const never = digest("never held");
+    const given = { subject: { kind: "described", words: WORDS }, state: "partial" } as const;
+    const look = logged(w, absent(w, { ...given, result: { kind: "capture", capture: never } }));
+    value(await wipe(w, { purged: never }));
+    assert.deepEqual(expungings(w), [["look_words", { look }, false]]);
+  },
+
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  "a look under an act purged since is withheld and marked like any other, whatever its reader answers, and its words go":
+    async (s) => {
+      const w = await sweeping(s);
+      const act = capture(w, "an objective");
+      const project = capture(w, "a project");
+      const under = { kind: "objective", act: act.document } as const;
+      const failed = { kind: "capture", document: null, project: project.document } as const;
+      const subject = { kind: "described", words: WORDS } as const;
+      const looks = [under, failed].map((authority) => logged(w, absent(w, { authority, subject })));
+      const [look, other] = looks as [LookId, LookId];
+      show(w, `objective ${act.document}`, "ann");
+      assert.equal(wordsOf(w, look, "ann"), WORDS);
+      for (const held of [act, project]) await purgeDocument(w, held);
+      for (const [one, held] of [
+        [look, act],
+        [other, project],
+      ] as const) {
+        refusedWith(readLook(w.looks, w.ctx.ann, one), "look_unknown");
+        refusedWith(readLook(w.looks, w.ctx.dee, one), "look_unknown");
+        assert.deepEqual(value(readLook(w.looks, w.ctx.operator, one)).purged, [held.document]);
+        value(await wipe(w, { purged: held.document }));
+        assert.equal(wordsOf(w, one), null);
+      }
+    },
+
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
+  "a reference's own text goes, by the look or by its purged document, and the look stays": async (s) => {
+    const w = await sweeping(s);
+    const [held, gone] = [capture(w, "minutes"), capture(w, "agenda")];
+    const reference = "Jane Roe, the complainant";
+    const named = ({ document }: Captured) => ({ kind: "reference", reference, document }) as const;
+    const [look, other] = [held, gone].map((one) => logged(w, absent(w, { subject: named(one) }))) as [LookId, LookId];
+    const asked = [{ subject: named(held), entered: null, trace: "none" }] as const;
+    const latest = () => {
+      const [found] = subjectsLooked(w.looks, w.ctx.ann, "documents", asked);
+      return found?.looked === true ? found.latest : null;
+    };
+    assert.deepEqual([latest()?.id, latest()?.subject], [look, named(held)]);
+    value(await wipe(w, { look }));
+    assert.equal(latest(), null);
+    assert.deepEqual(value(readLook(w.looks, w.ctx.ann, look)).subject, { ...named(held), reference: null });
+    await purgeDocument(w, gone);
+    value(await wipe(w, { purged: gone.document }));
+    assert.deepEqual(value(readLook(w.looks, w.ctx.operator, other)).subject, { ...named(gone), reference: null });
+  },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "while a hold stands, or cannot be told, confidential words stay, and a purged thing's id does not say so": async (
@@ -171,10 +267,18 @@ export const Cases = casesObject({
       assert.deepEqual(written(await wipe(w, { purged: held.document }, CONFIDENTIAL)), { expunged: "not_said" });
     }
     assert.deepEqual([wordsOf(w, look), wordsOf(w, other), (await reading(w, lead)).lead.words], [WORDS, WORDS, WORDS]);
+    assert.deepEqual(expungings(w), [], "what a hold keeps leaves nothing");
+    stands = true;
     value(await wipe(w, { lead }, { ground: "court_order", order: "RG26-1" }));
     value(await wipe(w, { look: other }, { ground: "lawful_demand", demandKind: "erasure", demand: "letter 4" }));
     value(await wipe(w, { purged: held.document }));
     assert.deepEqual([wordsOf(w, look), wordsOf(w, other), (await reading(w, lead)).lead.words], [null, null, null]);
+    assert.deepEqual(expungings(w), [
+      ["lead_words", { lead }, true],
+      ["share_reason", { lead, project: TIPS }, true],
+      ["look_words", { look: other }, true],
+      ["look_words", { look }, true],
+    ]);
   },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

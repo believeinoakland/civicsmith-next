@@ -1,6 +1,6 @@
 // Looks' tables, in the corpus scope. A row of the log is never changed and holds no words: those a described subject
-// was looked for in, and those a looker or a lead's author wrote, stand in tables of their own, so that expunging them
-// removes no row of the log. No table names a bundle, so only a purge of the whole store clears any of them.
+// was looked for in, a reference's own, and those a looker or a lead's author wrote stand in tables of their own, so
+// that expunging them removes no row of the log. No table names a bundle, so only a purge of the whole store clears any of them.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -13,24 +13,23 @@ type Kept = {
   readonly key: readonly string[];
   readonly exportClass?: ExportClass;
   readonly purge?: "clear" | "exempt";
-  readonly derivedFrom?: readonly string[];
 };
 
 const table = (
   name: string,
   mode: "mutable" | "append-only",
-  { key, exportClass = "exported", purge = "clear", derivedFrom = [] }: Kept,
+  { key, exportClass = "exported", purge = "clear" }: Kept,
   migrations: readonly Migration[],
 ): TableDeclaration =>
   must(
-    declareTable({ name, mode, key, purge, exportClass, derivedFrom, bundleColumn: null, migrations }),
+    declareTable({ name, mode, key, purge, exportClass, derivedFrom: [], bundleColumn: null, migrations }),
     `the table ${name}`,
   );
 
 /** The one shape of a row of the log. `ms` is `at` in milliseconds; `authority` and `subject` are JSON, and
- *  `authority_key` and `subject_key` the texts two equal ones share (a described subject, whose words stand apart, has
- *  a key of its own); `homes` holds, for each capture the row names, the document that was its home when the row was
- *  recorded, `null` where the call that recorded it could not see that home; `recorded_at` is the system's instant. */
+ *  `authority_key` and `subject_key` the texts two equal ones share (a subject whose words stand apart has a key of its
+ *  own); `homes` holds, for each capture the row names, the document that was its home when the row was recorded,
+ *  `null` where the bytes had none; `recorded_at` is the system's instant. */
 // canon:cxrek2 — One log, one shape for every level, and one place where a row is appended
 // canon:5hfczm — What a row of the log carries
 const LOG_SHAPE: Migration["statements"] = (t) => [
@@ -49,27 +48,32 @@ export const LOOK = table("look", "append-only", { key: ["id"] }, created(LOG_SH
 export const LEAD_LOOK = table("lead_look", "append-only", { key: ["id"], exportClass: "never" }, created(LOG_SHAPE));
 
 /** Beside each look at a subject: how many routine revisits repeated it and when the latest was made, and where it
- *  stands among its level's looks, by the instant it was last made (`latest_ms`) and the order in which rows and
- *  revisits were recorded (`place`). A row that sums a run up has none. */
+ *  stands among its level's looks: the instant it was last made (`latest_ms`); the order in which rows and revisits were
+ *  recorded (`place`), which a revisit moves; and the row's own place in that order (`written`), which nothing moves,
+ *  so that a position in a page read by it stays where it was. A row that sums a run up has none. */
 // canon:5j76j9 — First looks and transitions are logged; a routine revisit that finds nothing changed writes no row
 export const SEEN = table(
   "seen",
   "mutable",
   { key: ["look"] },
   created((t) => [
-    sql`CREATE TABLE ${t} (look TEXT PRIMARY KEY, level TEXT NOT NULL, revisits INTEGER NOT NULL, last_seen TEXT, latest_ms INTEGER NOT NULL, place INTEGER NOT NULL UNIQUE)`,
+    sql`CREATE TABLE ${t} (look TEXT PRIMARY KEY, level TEXT NOT NULL, revisits INTEGER NOT NULL, last_seen TEXT, latest_ms INTEGER NOT NULL, place INTEGER NOT NULL UNIQUE, written INTEGER NOT NULL UNIQUE)`,
     sql`CREATE INDEX ${t}_by_level ON ${t} (level, latest_ms, place)`,
+    sql`CREATE INDEX ${t}_by_written ON ${t} (level, latest_ms, written)`,
   ]),
 );
 
-/** The words a described subject was looked for in, by the look; none once they are expunged. */
+/** The words of a look's subject, by the look: those a described one was looked for in, or a reference's own; none once
+ *  they are expunged. `subject` is the subject as its row holds it, without them, so two looks are at one subject when
+ *  both columns agree. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const LOOK_WORDS = table(
   "look_words",
   "append-only",
   { key: ["look"] },
   created((t) => [
-    sql`CREATE TABLE ${t} (look TEXT NOT NULL, words TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_words ON ${t} (words)`,
+    sql`CREATE TABLE ${t} (look TEXT NOT NULL, subject TEXT NOT NULL, words TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_words ON ${t} (words, subject)`,
   ]),
 );
 
@@ -110,25 +114,33 @@ export const OPENING = table(
   created((t) => [sql`CREATE TABLE ${t} (first TEXT NOT NULL)`]),
 );
 
-/** Each look a later one answered, by its place in the feed. Made again from the log and its revisits, so its rows,
- *  some of them of looks on leads, never leave. */
+/** The one shape of the feed of answered looks: the earlier look, the find, when it was made, and its place in the
+ *  feed. It can't be made again from the log: a find's instant is its row's last revisit, which the next one moves, and
+ *  the order is that in which the looks were recorded. */
+const ANSWERED_SHAPE: Migration["statements"] = (t) => [
+  sql`CREATE TABLE ${t} (earlier TEXT NOT NULL, found TEXT NOT NULL, found_at TEXT NOT NULL, position INTEGER NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_position ON ${t} (position)`,
+];
+
+/** Each look of the log a later one answered. */
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
-export const ANSWERED = table(
-  "answered",
+export const ANSWERED = table("answered", "append-only", { key: ["earlier"] }, created(ANSWERED_SHAPE));
+
+/** Each look on a lead a later one answered, apart as the looks on leads are. */
+// canon:cntv9f — A lead is readable by its author and those it was shared with
+export const LEAD_ANSWERED = table(
+  "lead_answered",
   "append-only",
-  { key: ["earlier"], derivedFrom: ["look", "lead_look", "seen"] },
-  created((t) => [
-    sql`CREATE TABLE ${t} (earlier TEXT NOT NULL, found TEXT NOT NULL, found_at TEXT NOT NULL, position INTEGER NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_position ON ${t} (position)`,
-  ]),
+  { key: ["earlier"], exportClass: "never" },
+  created(ANSWERED_SHAPE),
 );
 
-/** The last position the feed of answered looks gave, which no purge clears, so that a reader's own never runs ahead of
- *  the feed. */
+/** The last position the feed of answered looks gave, over both tables. No purge clears it and it leaves with an
+ *  export, so that a reader's own position never runs ahead of the feed. */
 export const FEED_PLACE = table(
   "feed_place",
   "mutable",
-  { key: ["feed"], purge: "exempt", derivedFrom: ["answered"] },
+  { key: ["feed"], purge: "exempt" },
   created((t) => [sql`CREATE TABLE ${t} (feed TEXT PRIMARY KEY, position INTEGER NOT NULL)`]),
 );
 
@@ -182,6 +194,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RUN_END,
   OPENING,
   ANSWERED,
+  LEAD_ANSWERED,
   FEED_PLACE,
   LEAD,
   LEAD_WORDS,

@@ -35,6 +35,7 @@ import {
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
+  registerSourceKey,
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
@@ -49,6 +50,7 @@ import {
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  registerRowKind,
   registerTeamReader,
   registerUseReader,
   type UseHeld,
@@ -71,6 +73,7 @@ import {
   registerHoldCheck,
   type Store,
   type Transaction,
+  tombstones,
   transact,
   type WholeStore,
 } from "@civicsmith/kernel-store";
@@ -132,6 +135,13 @@ export const digest = (text: string): Sha256Hex => sha256(text);
 
 const DOC = value(declareIdKind("DOC", "sequential", null, false));
 
+/** A kind of thing intake holds as rows of its own, standing for every registered kind. */
+const EVT = value(declareIdKind("EVT", "sequential", null, false));
+/** An event the whole team may see. */
+export const EVENT = id("EVT-2026-0001");
+/** An event seen by those whose sight holds `TIPS`. */
+export const TIPS_EVENT = id("EVT-2026-0002");
+
 /** The project Ann and Cy have joined and Bo has not. */
 export const TIPS = id("PRJ-2026-0001");
 /** A project Cy alone has joined. */
@@ -141,7 +151,7 @@ const INTAKE: PackageDeclaration<"corpus"> = {
   name: pkg("slice-intake"),
   scope: "corpus",
   tables: [],
-  idKinds: [DOC],
+  idKinds: [DOC, EVT],
   dependsOn: [PROVENANCE_PACKAGE.name, LOOKS_PACKAGE.name],
 };
 
@@ -219,6 +229,8 @@ export type World = {
   readonly intake: RecordHold;
   readonly intakeOps: PackageOps;
   readonly stepsStore: PackageStore;
+  /** Looks' own handle, for the tombstones an expunging leaves. */
+  readonly looksStore: PackageStore;
   readonly provenance: Provenance;
   readonly looks: Looks;
   readonly ctx: Readonly<Record<CallerName, CallContext>>;
@@ -234,7 +246,13 @@ export type World = {
  *  admits the callers. Made again over one storage object, it is a restart. */
 export async function world(
   state: DurableObjectState,
-  options: { readonly holds?: HoldCheck; readonly readers?: boolean; readonly startedAt?: number } = {},
+  options: {
+    readonly holds?: HoldCheck;
+    readonly readers?: boolean;
+    readonly startedAt?: number;
+    /** Purges the whole store this long before looks is started. */
+    readonly purgedBefore?: number;
+  } = {},
 ): Promise<World> {
   const clock = testClock(options.startedAt);
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
@@ -262,12 +280,26 @@ export async function world(
     }),
   );
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
+  value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(
     registerSightProducer(ops, (caller) => ({
       ok: true as const,
       value: caller.actsFor === null ? seeing("all") : (SIGHTS[caller.actsFor] ?? seeing([])),
     })),
   );
+  value(
+    registerRowKind(
+      intake,
+      EVT,
+      (event, ctx) =>
+        event === EVENT ||
+        (event === TIPS_EVENT && (ctx.sight.projects === "all" || ctx.sight.projects.includes(TIPS))),
+    ),
+  );
+  if (options.purgedBefore !== undefined) {
+    value(await purge(store, value(parseStoreName("oakland-team")), { form: "whole" }));
+    clock.advance(options.purgedBefore);
+  }
   const provenanceOps = value(bindOpsPackage(ops, PROVENANCE_PACKAGE));
   const looksOps = value(bindOpsPackage(ops, LOOKS_PACKAGE));
   const intakeOps = value(bindOpsPackage(ops, INTAKE));
@@ -301,6 +333,7 @@ export async function world(
     intake,
     intakeOps,
     stepsStore,
+    looksStore,
     provenance,
     looks,
     ctx: ctx as World["ctx"],
@@ -457,5 +490,9 @@ export const byRun = (w: World, run = "RUN-1"): LookedBy => ({
   class: "assistant",
   run: id(run),
 });
+
+/** Every expunging of looks' words so far: the table, the key, and whether a hold stood. */
+export const expungings = (w: World): readonly (readonly [string, unknown, boolean | null])[] =>
+  tombstones(w.looksStore, 0, 1000).tombstones.map((one) => [one.table, one.key, one.hold.stands]);
 
 export const idsOf = (looks: readonly Look[]): readonly LookId[] => looks.map((look) => look.id);

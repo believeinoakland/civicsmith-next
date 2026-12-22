@@ -25,7 +25,7 @@ import type {
 import { accept, refuse } from "./outcome.ts";
 import { lookOf, namedBy, rowOf } from "./rows.ts";
 import { said } from "./shapes.ts";
-import { homePurged, Viewer } from "./sight.ts";
+import { homeNow, purgedNow, Viewer } from "./sight.ts";
 import type { LooksState } from "./state.ts";
 import { LEAD_LOOK, LEAD_LOOK_WORDS, LEAD_WORDS, LOOK, LOOK_WORDS, SHARE_REASON } from "./tables.ts";
 
@@ -64,9 +64,13 @@ export const expungeWordsRun = (
   });
 
 function leadWords(state: LooksState, ctx: CallContext, lead: string): Outcome<readonly Held[], LeadUnknown> {
-  const row = new Viewer(state, ctx).lead(lead);
+  const viewer = new Viewer(state, ctx);
+  const row = viewer.lead(lead);
   if (row === null) return refuse("lead_unknown");
   const reasons = state.rows(sql`SELECT project FROM ${SHARE_REASON} WHERE lead = ${lead}`);
+  // Nothing the caller may read being left, a share they may not see is not told of, nor its reason removed unsaid.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  if (row.words === null && !reasons.some(({ project }) => viewer.project(String(project)))) return accept([]);
   return accept([
     ...(row.words === null ? [] : [{ table: LEAD_WORDS, key: { lead } }]),
     ...reasons.map(({ project = null }) => ({ table: SHARE_REASON, key: { lead, project } })),
@@ -83,11 +87,16 @@ function lookWords(state: LooksState, ctx: CallContext, look: string): Outcome<r
 }
 
 /** Whether a row names something purged by the id or digest given. A capture is purged when the document that was its
- *  home at the look is, and is named by that document's id as well as by its own digest. */
+ *  home at the look is, and is named by that document's id as well as by its own digest. By its digest, one that had no
+ *  home then and has none now is reached too: nobody is shown such a look, and it may have had one in between. */
 function namesAsPurged(state: LooksState, row: Row, purged: string): boolean {
-  const { ids, captures } = namedBy(row);
-  if (ids.includes(purged) && homePurged(state, purged)) return true;
-  return captures.some(({ capture, home }) => (capture === purged || home === purged) && homePurged(state, home));
+  const { ids, act, captures } = namedBy(row);
+  if ((ids.includes(purged) || act === purged) && purgedNow(state, purged)) return true;
+  return captures.some(({ capture, home }) =>
+    home === null
+      ? capture === purged && homeNow(state, capture) === null
+      : (capture === purged || home === purged) && purgedNow(state, home),
+  );
 }
 
 /** The words kept with every look that names the thing given and that is purged since. */

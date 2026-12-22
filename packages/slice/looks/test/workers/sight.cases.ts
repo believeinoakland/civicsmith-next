@@ -21,6 +21,7 @@ import {
   type Captured,
   capture,
   digest,
+  EVENT,
   id,
   idsOf,
   logged,
@@ -31,6 +32,7 @@ import {
   remove,
   show,
   TIPS,
+  TIPS_EVENT,
   value,
   type World,
   world,
@@ -111,7 +113,6 @@ export const Cases = casesObject({
         { authority: made, subject: { kind: "capture", capture: held.capture } },
         { authority: made, subject: { kind: "passage", passage } },
         { authority: made, subject: { kind: "reference", reference: "the clerk", document: held.document } },
-        { authority: made, subject: { kind: "entity", entity: held.document } },
         { authority: made, state: "present", result: { kind: "capture", capture: held.capture } },
         { authority: made, state: "present", result: { kind: "passage", passage } },
         { authority: made, state: "present", result: { kind: "record", id: held.document } },
@@ -121,6 +122,17 @@ export const Cases = casesObject({
       assert.deepEqual(seenBy(w, logged(w, absent(w, given))), TEAM, JSON.stringify(given));
     for (const given of naming(shut))
       assert.deepEqual(seenBy(w, logged(w, absent(w, given))), IN_TIPS, JSON.stringify(given));
+    // What is held as a row of a registered kind is seen as its own package answers.
+    for (const [event, seen] of [
+      [EVENT, TEAM],
+      [TIPS_EVENT, IN_TIPS],
+      [id("EVT-2026-9999"), []],
+    ] as const)
+      for (const given of [
+        { authority: made, subject: { kind: "entity", entity: event } },
+        { authority: made, state: "present", result: { kind: "record", id: event } },
+      ] satisfies readonly Partial<LookGiven>[])
+        assert.deepEqual(seenBy(w, logged(w, absent(w, given))), seen, JSON.stringify(given));
     for (const given of [
       { authority: { kind: "link", document: id("DOC-2026-9999") } },
       { authority: made, subject: { kind: "capture", capture: digest("never held") } },
