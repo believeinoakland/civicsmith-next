@@ -1,27 +1,30 @@
 // Time's records as a search reads them, under the call's sight: its events, the relations between them, its dated
 // facts, the recurrences of bodies and the team's progressions; and which of them cite a passage.
-import { type DateTime, expandRecurrence } from "@civicsmith/found-civil-time";
-import { canonicalExtent, extentCovers, readExtent } from "@civicsmith/found-passages";
+import { type DateTime, expandRecurrence, type When } from "@civicsmith/found-civil-time";
+import {
+  bearsOn,
+  conditionStands,
+  dateHeld,
+  type Holding,
+  keysHeld,
+  type PagePlace,
+  type Stands,
+} from "@civicsmith/found-query";
 import {
   type CountAsk,
   type FindDeclaration,
   type FindField,
+  type FindItem,
   type FindPart,
+  type FindRecord,
   type CitedPassage as FoundPassage,
   type Grade,
   type RecordedAt,
-  type RecordedAtAnswer,
-  type RecordedAtAsk,
+  recordedWithin,
+  searchOver,
   weakerGrade,
 } from "@civicsmith/kernel-dimension";
-import {
-  canonicalJson,
-  type Id,
-  type JsonValue,
-  type ObjectTypeName,
-  type Outcome,
-  parseObjectTypeName,
-} from "@civicsmith/kernel-grammar";
+import { type Id, type JsonValue, type ObjectTypeName, parseObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import { type CitedPassage, entityOf } from "@civicsmith/substrate-entities";
@@ -30,7 +33,6 @@ import { DATED_FACT_KINDS, EVENT_KINDS, EVENT_STATUSES, RELATION_KINDS, ROLES } 
 import { attestationSeen, eventView, seenStanding } from "./events.ts";
 import { hopGrade } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
-import { countOf, type Fit, type Held, inDays, pageOf, type Records, type Searched } from "./search.ts";
 import { json, text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import {
@@ -67,12 +69,25 @@ const FIELDS: readonly (FindField & { readonly name: TimeField })[] = [
   { name: "recorded", holds: "date", sortable: true },
 ];
 
+/** What a record holds in a field, as it is shown: a date, `null` where it has none the call may see; a grade's letter,
+ *  `null` where undetermined; or the words or ids it holds there. */
+type Held = { readonly date: When | null } | { readonly letter: string | null } | { readonly words: readonly string[] };
+
+const holdingOf = (held: Held | undefined): Holding | null => {
+  if (held === undefined) return null;
+  if ("date" in held) return dateHeld(held.date);
+  return "letter" in held ? { holds: "grade", letter: held.letter } : keysHeld(...held.words);
+};
+
 /** How many rows a look takes from storage at a time. */
 const BATCH = 200;
+/** The most records one look reads. */
+// canon:13fwm1 — The tally is bounded and publishes its bound
+const LOOK_MAX = 2000;
 /** A position in time's own order: a type's place in it, and a record's id. */
 const POSITION = /^[0-4]:.+$/;
 
-const UNDATED: Searched["on"] = () => "undetermined";
+const UNDATED = (): Stands => "undetermined";
 const part = (name: TimePart, value: FindPart["value"]): FindPart => ({ part: name, value });
 const uncheckedPart = (row: Row): readonly FindPart[] =>
   Number(row.unchecked ?? 0) === 1 ? [part("unchecked", true)] : [];
@@ -96,6 +111,24 @@ function shownFields(fields: Readonly<Partial<Record<TimeField, Held>>>): readon
 
 const dateParts = (when: DateTime | null): readonly FindPart[] =>
   when === null ? [] : [part("precision", when.precision), part("zone", when.zone)];
+
+/** A record's citation of a passage, with who recorded it. */
+const recorded = (
+  type: TimeRecordType,
+  record: string,
+  passage: CitedPassage | FoundPassage,
+  by: string,
+): RecordedAt => ({
+  record: record as Id<string>,
+  type: RECORD_TYPES[TYPES.indexOf(type)] as ObjectTypeName,
+  extent: passage.extent as unknown as JsonValue,
+  recordedBy: by as Actor,
+});
+
+/** Whether a date lies in inclusive local days of a zone. */
+// canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
+const inDays = (date: When | null, from: string, to: string, zone: string): Stands =>
+  conditionStands(dateHeld(date), { field: "when", is: "between", from, to }, zone);
 
 /** One call's look over time's records: the call's context, and what it has read once. */
 class Look {
@@ -140,9 +173,13 @@ class Look {
   /** The records of every type asked that may match, in time's order after the position. A type that concerns no
    *  entity, or rests on no document, is passed over where one is asked for. */
   // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
-  readonly records: Records = (ask, after) => this.#records(ask, after);
+  // canon:m3nb22 — A count is a disclosure
+  *records(ask: CountAsk, after: PagePlace | null): Iterable<FindRecord> {
+    // Rows are chosen by links the call may not see, so one that bears on the ask by none it sees is no part of the look.
+    for (const record of this.#records(ask, after?.at ?? null)) if (bearsOn(record, ask)) yield record;
+  }
 
-  *#records(ask: CountAsk, after: string | null): Iterable<Searched> {
+  *#records(ask: CountAsk, after: string | null): Iterable<FindRecord> {
     const start = after === null ? 0 : Number(after[0]);
     const key = after === null ? null : after.slice(2);
     const entities = ask.entities === null ? null : JSON.stringify(ask.entities);
@@ -168,25 +205,33 @@ class Look {
       readonly texts: readonly string[];
       readonly concerns: readonly string[];
       readonly cites: readonly FoundPassage[];
-      readonly grounds: Pick<Searched["item"]["grounds"], "grade" | "ends">;
-      readonly on: Searched["on"];
+      readonly grounds: Pick<FindItem["grounds"], "grade" | "ends">;
+      readonly on: (from: string, to: string) => Stands;
     },
-  ): Searched {
+  ): FindRecord {
     const order = TYPES.indexOf(type);
+    const recordType = RECORD_TYPES[order] as ObjectTypeName;
+    const concerns = [...new Set(made.concerns)] as Id<string>[];
+    const { cites } = made;
+    // The place holds the type and the id, so records equal in another order are put as this one puts them.
+    const at = `${order}:${made.key ?? id}`;
     return {
-      position: `${order}:${made.key ?? id}`,
-      item: {
+      place: { at, id: at },
+      type: recordType,
+      concerns: () => concerns,
+      cites: () => cites,
+      texts: () => made.texts,
+      field: (name) => holdingOf((made.fields as Readonly<Record<string, Held | undefined>>)[name]),
+      during: (on) => made.on(on.from, on.to),
+      item: () => ({
         record: id as Id<string>,
-        type: RECORD_TYPES[order] as ObjectTypeName,
+        type: recordType,
         shown: [...shownFields(made.fields), ...made.shown],
-        concerns: [...new Set(made.concerns)] as Id<string>[],
-        cites: made.cites,
-        grounds: { basis: { cites: documentsOf(made.cites) }, ...made.grounds },
+        concerns,
+        cites,
+        grounds: { basis: { cites: documentsOf(cites) }, ...made.grounds },
         valid: null,
-      },
-      texts: made.texts,
-      fields: made.fields,
-      on: made.on,
+      }),
     };
   }
 
@@ -194,7 +239,7 @@ class Look {
    *  see, and telling of no other, so that who held it and when are the first of those attestations'. */
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  *#events(after: string | null, entities: string | null, documents: string | null): Iterable<Searched> {
+  *#events(after: string | null, entities: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
       sql`SELECT e.id AS key FROM ${EVENT} e WHERE e.absorbed_into IS NULL AND e.id > ${from} AND (${entities} IS NULL OR EXISTS (SELECT 1 FROM ${STATED} s WHERE s.event = e.id AND s.part = 'place' AND json_extract(s.value, '$.entity') IN (SELECT value FROM json_each(${entities}))) OR EXISTS (SELECT 1 FROM ${PARTICIPANT} p WHERE p.event = e.id AND p.entity IN (SELECT value FROM json_each(${entities}))) OR EXISTS (SELECT 1 FROM ${CONCERN} c WHERE c.event = e.id AND c.target IN (SELECT value FROM json_each(${entities})))) AND (${documents} IS NULL OR EXISTS (SELECT 1 FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = e.id AND (f.document IN (SELECT value FROM json_each(${documents})) OR json_extract(a.passage, '$.document') IN (SELECT value FROM json_each(${documents}))))) ORDER BY e.id LIMIT ${BATCH}`;
     for (const { key } of this.#rows(after, statement)) {
@@ -265,7 +310,7 @@ class Look {
 
   /** The standing relations whose attestation and both events the call may see. */
   // canon:9ybv8j — Each relation carries two grades, never combined: its assertion's and its ends'
-  *#relations(after: string | null, events: string | null, documents: string | null): Iterable<Searched> {
+  *#relations(after: string | null, events: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
       sql`SELECT r.id AS key, r.kind, r.from_event, r.to_event, r.author AS held_by, r.made_at AS held_at, a.form, a.grade, a.basis, a.passage, a.unchecked, f.document AS fact_document, f.passage AS fact_passage FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.withdrawn_at IS NULL AND r.id > ${from} AND (${events} IS NULL OR r.from_event IN (SELECT value FROM json_each(${events})) OR r.to_event IN (SELECT value FROM json_each(${events}))) AND (${documents} IS NULL OR f.document IN (SELECT value FROM json_each(${documents})) OR json_extract(a.passage, '$.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY r.id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
@@ -298,7 +343,7 @@ class Look {
   }
 
   /** The dated facts of the documents the call may see. */
-  *#facts(after: string | null, documents: string | null): Iterable<Searched> {
+  *#facts(after: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
       sql`SELECT *, id AS key FROM ${DATED_FACT} WHERE id > ${from} AND (${documents} IS NULL OR document IN (SELECT value FROM json_each(${documents}))) ORDER BY id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
@@ -328,7 +373,7 @@ class Look {
   }
 
   /** The standing recurrences the call may see: from a profile, or observed in a document it sees. */
-  *#recurrences(after: string | null, entities: string | null, documents: string | null): Iterable<Searched> {
+  *#recurrences(after: string | null, entities: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
       sql`SELECT *, id AS key FROM ${RECURRENCE} WHERE withdrawn_at IS NULL AND id > ${from} AND (${entities} IS NULL OR body IN (SELECT value FROM json_each(${entities}))) AND (${documents} IS NULL OR json_extract(origin, '$.observed.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
@@ -354,7 +399,7 @@ class Look {
   }
 
   /** The progressions in their current version, save one whose basis cites a document the call may not see. */
-  *#progressions(after: string | null, documents: string | null): Iterable<Searched> {
+  *#progressions(after: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
       sql`SELECT d.*, d.progression AS key FROM ${DEFINITION} d WHERE d.version = (SELECT max(o.version) FROM ${DEFINITION} o WHERE o.progression = d.progression) AND d.progression > ${from} AND (${documents} IS NULL OR json_extract(d.basis, '$.cites.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY d.progression LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
@@ -380,13 +425,13 @@ class Look {
 
   /** Every citation of a document that a record of time makes and the call may see: the record, its type, the passage
    *  and who recorded it. */
-  *citations(document: string): Iterable<Citation> {
+  *citations(document: string): Iterable<RecordedAt> {
     const seen = this.#state.sees(this.#ctx, document);
     if (!seen) return;
     for (const row of this.#state.rows(
       sql`SELECT id, passage, author FROM ${DATED_FACT} WHERE document = ${document} ORDER BY id`,
     ))
-      yield { type: "dated_fact", record: text(row.id), passage: json(row.passage), by: text(row.author) };
+      yield recorded("dated_fact", text(row.id), json(row.passage), text(row.author));
     for (const row of this.#state.rows(
       sql`SELECT a.form, a.passage, a.author, a.event, r.id AS relation, r.from_event, r.to_event, f.document AS fact_document, f.passage AS fact_passage FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${RELATION} r ON r.attestation = a.id AND r.withdrawn_at IS NULL WHERE f.document = ${document} OR json_extract(a.passage, '$.document') = ${document} ORDER BY a.seq`,
     )) {
@@ -396,38 +441,25 @@ class Look {
         row.relation !== null && [row.from_event, row.to_event].every((end) => this.#endGrade(text(end)) !== null);
       for (const passage of passages) {
         const by = text(row.author);
-        if (row.event !== null) yield { type: "event", record: text(row.event), passage, by };
-        else if (relates) yield { type: "event_relation", record: text(row.relation), passage, by };
+        if (row.event !== null) yield recorded("event", text(row.event), passage, by);
+        else if (relates) yield recorded("event_relation", text(row.relation), passage, by);
       }
     }
     for (const row of this.#state.rows(
       sql`SELECT id, origin, author FROM ${RECURRENCE} WHERE withdrawn_at IS NULL AND json_extract(origin, '$.observed.document') = ${document} ORDER BY seq`,
     )) {
       const origin = json<Recurrence["from"]>(row.origin);
-      if ("observed" in origin)
-        yield { type: "recurrence", record: text(row.id), passage: cited(origin.observed), by: text(row.author) };
+      if ("observed" in origin) yield recorded("recurrence", text(row.id), cited(origin.observed), text(row.author));
     }
     for (const row of this.#state.rows(
       sql`SELECT d.progression, d.basis, d.author FROM ${DEFINITION} d WHERE d.version = (SELECT max(o.version) FROM ${DEFINITION} o WHERE o.progression = d.progression) AND json_extract(d.basis, '$.cites.document') = ${document} ORDER BY d.progression`,
     )) {
       const { passage } = basisPassage(row);
       if (passage !== null)
-        yield {
-          type: "progression",
-          record: progressionRecord({ key: row.progression }),
-          passage: cited(passage),
-          by: text(row.author),
-        };
+        yield recorded("progression", progressionRecord({ key: row.progression }), cited(passage), text(row.author));
     }
   }
 }
-
-type Citation = {
-  readonly type: TimeRecordType;
-  readonly record: string;
-  readonly passage: FoundPassage;
-  readonly by: string;
-};
 
 /** A progression's id as a record: its key, set apart from the ids time makes, which a member's key could equal. */
 const progressionRecord = (row: { readonly key?: unknown }): string => `progression:${text(row.key)}`;
@@ -441,7 +473,7 @@ function basisPassage(row: Row): { readonly passage: CitedPassage | null; readon
 
 /** Whether a recurrence's rule gives an instance in the days, read in its own zone: none before it starts, and
  *  undetermined where the expansion stopped at its bound with none found. */
-function recursIn(row: Row, from: string, to: string): Fit {
+function recursIn(row: Row, from: string, to: string): Stands {
   const zone = text(row.zone);
   const start = text(row.start);
   const expansion = expandRecurrence({
@@ -452,30 +484,7 @@ function recursIn(row: Row, from: string, to: string): Fit {
     to: { value: to, precision: "day", zone },
   });
   if ("refused" in expansion || "undetermined" in expansion) return "undetermined";
-  if (expansion.instances.length > 0) return "yes";
-  return expansion.truncated ? "undetermined" : "no";
-}
-
-/** The records that cite one of the passages asked, or a part of one, each once at a passage. */
-// canon:azfgsa — There is one extent grammar, with one checker and one test of coverage
-function recordedAt(state: TimeState, ctx: CallContext, ask: RecordedAtAsk): Outcome<RecordedAtAnswer, never> {
-  const items: RecordedAt[] = [];
-  const held = new Set<string>();
-  for (const { type, record, passage, by } of new Look(state, ctx).citations(ask.document)) {
-    const read = readExtent(passage.extent);
-    if (!read.ok || !ask.extents.some((extent) => extentCovers(extent, read.extent))) continue;
-    const at = canonicalJson([record, canonicalExtent(read.extent)]);
-    if (held.has(at)) continue;
-    if (items.length === ask.limit) return accept({ items, bounded: true });
-    held.add(at);
-    items.push({
-      record: record as Id<string>,
-      type: RECORD_TYPES[TYPES.indexOf(type)] as ObjectTypeName,
-      extent: passage.extent,
-      recordedBy: by as Actor,
-    });
-  }
-  return accept({ items, bounded: false });
+  return expansion.instances.length > 0 ? true : expansion.truncated && "undetermined";
 }
 
 /** What time declares of itself to a search. Each read marks time as serving, which closes its slots. */
@@ -483,9 +492,12 @@ function recordedAt(state: TimeState, ctx: CallContext, ask: RecordedAtAsk): Out
 export function searchOf(state: TimeState): FindDeclaration {
   const zone = () => state.serve().zone() ?? "UTC";
   return {
-    fields: FIELDS,
-    find: (ctx, ask) => pageOf(new Look(state, ctx).records, POSITION, zone(), ask),
-    count: (ctx, ask) => countOf(new Look(state, ctx).records, zone(), ask),
-    recordedAt: (ctx, ask) => recordedAt(state.serve(), ctx, ask),
+    ...searchOver(
+      FIELDS,
+      () => ({ zone: zone(), most: LOOK_MAX, places: POSITION }),
+      (ctx, ask) => (after) => new Look(state, ctx).records(ask, after),
+    ),
+    recordedAt: (ctx, ask) =>
+      accept(recordedWithin(new Look(state.serve(), ctx).citations(ask.document), ask, Number.POSITIVE_INFINITY)),
   };
 }

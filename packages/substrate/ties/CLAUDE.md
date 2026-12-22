@@ -26,7 +26,7 @@ The ties dimension. Connections (`Connection`, with its nature, author, earned g
 
 Every act that cites asks `kernel/record` first (`src/citing.ts`): a document not released for use and a passage outside its document are refused by name, and a passage the record cannot tell of is admitted, marked `unchecked` where the fact is read. A derivation makes no new pair with a document not in use, and leaves one already held as it was. Reads and withdrawals rest on what is held, and ask nothing. The scheduler is admitted to `recordFileMemberships`.
 
-Ties answers a search (`src/searched.ts`; `TiesRecordType`, `TiesField` and `TiesPart` in the contract): connections held, themes, placements, and proposals apart, each left out whole where the call may not see all it rests on, and what of them cites a passage. `src/search.ts` judges conditions, pages and counts over any package's records; `substrate/time` keeps the same file.
+Ties answers a search (`src/searched.ts`; `TiesRecordType`, `TiesField` and `TiesPart` in the contract): connections held, themes, placements, and proposals apart, each left out whole where the call may not see all it rests on, and what of them cites a passage. `found/query`'s one judge judges conditions, pages and counts over them, through `kernel/dimension`'s `searchOver`.
 
 Every derivation through an entity is kept as it was made, one that found no pair included (`derivation_made`), and `derivationsMade` offers them in order, with no sight applied, to the package that hands each to the log of looks.
 

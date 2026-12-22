@@ -22,7 +22,7 @@ The time and events dimension. Dated facts (`recordDatedFacts`, drawn only for a
 
 Every act that cites, by a passage, a dated fact or the id of an attestation held, asks `kernel/record` first (`src/citing.ts`): a document not released for use and a passage outside its document are refused by name, and a passage the record cannot tell of is admitted, marked `unchecked` where the fact is read. It is asked before the act reads what it decides on, so an act waits on nothing between that and its transaction; a new act that cites keeps that order. Reads rest on what is held, and ask nothing. The scheduler is admitted to `recordDatedFacts` and `importSourceRows`.
 
-Time answers a search (`src/searched.ts`; `TimeRecordType`, `TimeField` and `TimePart` in the contract): events as `readEvent` shows them, their relations, dated facts, recurrences and progressions, under the call's sight, and what of them cites a passage. `src/search.ts` judges conditions, pages and counts over any package's records; `substrate/ties` keeps the same file.
+Time answers a search (`src/searched.ts`; `TimeRecordType`, `TimeField` and `TimePart` in the contract): events as `readEvent` shows them, their relations, dated facts, recurrences and progressions, under the call's sight, and what of them cites a passage. `found/query`'s one judge judges conditions, pages and counts over them, through `kernel/dimension`'s `searchOver`.
 
 An event's status and where are statements (`event_stated`), each kept with the attestation that states it: a call reads the latest one it may see.
 

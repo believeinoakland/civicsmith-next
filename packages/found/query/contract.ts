@@ -1,9 +1,11 @@
 // The contract of `found/query`: the query language, from what a member typed to a parsed query. One grammar reads the
 // text into a tree of words, fields and arms, each name resolved against the vocabulary the caller gives, with a
 // warning for each part it could not read as typed. `slice/find` compiles the tree into the searches it runs; a
-// dimension is asked in the parsed words and conditions, through `kernel/dimension`. Pure: it holds no record, no
-// clock and no words a person reads, and searches nothing.
+// dimension is asked in the parsed words and conditions, through `kernel/dimension`, and judges its own records by the one
+// judge here: conditions, order, pages and counts. Pure: it holds no record, no clock and no words a person reads, and
+// searches nothing of its own accord.
 
+import type { Validity, When } from "@civicsmith/found-civil-time";
 import {
   conditionFits as conditionFitsImpl,
   NEAR_DEFAULT as NEAR_DEFAULTImpl,
@@ -13,6 +15,17 @@ import {
 } from "./src/grammar.ts";
 import { wordsMatch as wordsMatchImpl } from "./src/match.ts";
 import { parseQuery as parseQueryImpl } from "./src/parse.ts";
+import {
+  bearsOn as bearsOnImpl,
+  conditionStands as conditionStandsImpl,
+  dateHeld as dateHeldImpl,
+  instantHeld as instantHeldImpl,
+  keysHeld as keysHeldImpl,
+  numberHeld as numberHeldImpl,
+  searchCount as searchCountImpl,
+  searchPage as searchPageImpl,
+  validDuring as validDuringImpl,
+} from "./src/search.ts";
 import { createVocabulary as createVocabularyImpl } from "./src/vocabulary.ts";
 
 // ---- what a query may name ----
@@ -258,3 +271,154 @@ export const parseQuery: (typed: string, vocabulary: Vocabulary, join?: "all" | 
  *  each. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export const wordsMatch: (words: Words, texts: readonly string[]) => boolean = wordsMatchImpl;
+
+// ---- judging records by what is asked ----
+
+/** Whether something asked holds of a record. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type Stands = boolean | "undetermined";
+
+/** What a record holds in a field, for judging a condition on it and for ordering by it. `text`: texts, matched by
+ *  words, ordered by the first unless `order` gives another. `keys`: words of a list or ids, ordered by the first.
+ *  `grade`: a letter, `null` where undetermined. `number`: how it stands to a number asked, so that an exact figure is
+ *  never compared as a rounded one, and a number for ordering alone. `date`: the instants it covers in milliseconds,
+ *  its end excluded, an open end `null`; ordered by its start unless `order` gives another instant, minus infinity
+ *  putting an open start first. `days`: whole days, both included, in no zone, one not known `null`; ordered by the
+ *  first known. `undetermined`: a value the record does not settle, `present` saying whether one is there where that
+ *  much is told. What a record holds nothing of is `null`, no holding. */
+export type Holding =
+  | { readonly holds: "text"; readonly texts: readonly string[]; readonly order?: string }
+  | { readonly holds: "keys"; readonly keys: readonly string[] }
+  | { readonly holds: "grade"; readonly letter: string | null }
+  | {
+      readonly holds: "number";
+      readonly stands: (asked: number) => "lower" | "equal" | "higher" | "undetermined";
+      readonly order: number;
+    }
+  | { readonly holds: "date"; readonly from: number | null; readonly to: number | null; readonly order?: number }
+  | { readonly holds: "days"; readonly first: string | null; readonly last: string | null }
+  | { readonly holds: "undetermined"; readonly present?: boolean };
+
+/** Takes a date or an instant, or `null` for one undetermined, and returns the instants it covers, an open start
+ *  ordered first. An instant covers its second, or its millisecond where it is written with one. */
+export const dateHeld: (when: When | null) => Holding = dateHeldImpl;
+/** Takes the instant something was recorded at, and returns the one millisecond it names. */
+export const instantHeld: (instant: string) => Holding = instantHeldImpl;
+/** Takes words or ids, and returns those that are there, or `null` where none is. */
+export const keysHeld: (...values: readonly (string | null | undefined)[]) => Holding | null = keysHeldImpl;
+/** Takes a number held exactly, and returns it. */
+export const numberHeld: (held: number) => Holding = numberHeldImpl;
+
+/** Takes what a record holds in a field, a condition on that field, and the zone in which the days asked are read
+ *  (`null` where none is held), and returns whether the condition holds. A field holding nothing meets none; one
+ *  undetermined meets the asking for it by name alone, and any other condition is undetermined of it. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+// canon:25jh66 — Comparison is three-valued: before, after or undetermined
+export const conditionStands: (held: Holding | null, condition: FieldCondition, zone: string | null) => Stands =
+  conditionStandsImpl;
+
+/** Takes a validity (`null` for none, which holds on no day), inclusive local days and their zone, and returns whether
+ *  it holds on some day of them, each judged by the one "valid at" read; undetermined with no zone. */
+// canon:zxbwkb — Validity is read only through the engine's one "valid at" read
+// canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
+export const validDuring: (
+  valid: Validity | null,
+  on: { readonly from: string; readonly to: string },
+  zone: string | null,
+) => Stands = validDuringImpl;
+
+/** What is asked of an owner's records, as `kernel/dimension`'s `CountAsk` states it. */
+export type SearchAsk = {
+  readonly types: readonly string[] | null;
+  readonly terms: Words | null;
+  readonly entities: readonly string[] | null;
+  readonly documents: readonly string[] | null;
+  readonly fields: readonly FieldCondition[];
+  readonly on: { readonly from: string; readonly to: string } | null;
+};
+
+/** What is asked for a page: beside `SearchAsk`, the order (`null` for the source's own), the position to read after
+ *  (`null` for the start), and the most records to answer. */
+export type PageAsk<Cursor extends string> = SearchAsk & {
+  readonly order: { readonly field: string; readonly descending: boolean } | null;
+  readonly after: Cursor | null;
+  readonly limit: number;
+};
+
+/** A record's place in its source's own order; and `id`, the record's id, or a text of the source's holding it, by
+ *  which records equal in another order are put. */
+export type PagePlace = { readonly at: string; readonly id: string };
+
+/** A record the caller may see, as a search looks at it: its place, its type, the entities it concerns and the
+ *  passages it rests on as far as the caller sees them, the texts it shows, what it holds in a field of its owner's
+ *  (`null` for nothing), whether it holds or happened on some of the inclusive local days asked, and what it is
+ *  answered as. What is costly is read only when it is asked for. */
+export type Searched<Item> = {
+  readonly place: PagePlace;
+  readonly type: string;
+  readonly concerns: () => readonly string[];
+  readonly cites: () => readonly { readonly document: string }[];
+  readonly texts: () => readonly string[];
+  readonly field: (name: string) => Holding | null;
+  readonly during: (on: { readonly from: string; readonly to: string }, zone: string | null) => Stands;
+  readonly item: () => Item;
+};
+
+/** Records in their source's own order after a place, or from the start: each one the caller may see, and none twice.
+ *  The source applies the caller's sight, which nothing here can. */
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+export type SearchSource<Item> = (after: PagePlace | null) => Iterable<Searched<Item>>;
+
+/** How a look is made: the zone its days are read in, or `null`; the most records it goes through; the form of `at` in
+ *  the source's places, by which a position it did not make is refused; and the fields that may be asked. */
+// canon:13fwm1 — The tally is bounded and publishes its bound
+export type Look = {
+  readonly zone: string | null;
+  readonly most: number;
+  readonly places: RegExp;
+  readonly fields: readonly QueryField[];
+};
+
+/** Takes a record and what is asked, and returns whether it is of a type asked, concerns an entity asked and rests on a
+ *  document asked. A source that chooses rows by a link the caller may not see leaves out those that fail this: gone
+ *  through in a look, they would tell of the link by its bound. */
+// canon:m3nb22 — A count is a disclosure
+export const bearsOn: <Item>(record: Searched<Item>, ask: SearchAsk) => boolean = bearsOnImpl;
+
+/** What of the ask is undetermined for a record answered: the days asked, and which of the fields. */
+export type Marked = { readonly undeterminedAt: boolean; readonly undetermined: readonly string[] };
+
+/** One page: its records; the position to read the next after, or `null`; and whether the bound cut the look. */
+export type SearchPage<Item, Cursor extends string> = {
+  readonly items: readonly (Item & Marked)[];
+  readonly next: Cursor | null;
+  readonly scanned: "whole" | "bounded";
+};
+
+/** Takes a source, what is asked and how to look, and returns a page of the records of which nothing asked fails, each
+ *  marked with what is undetermined. In the source's own order a look takes up where the last ended, so a bounded page
+ *  is followed by the rest. In a field's, one look's records are ordered, those with no value there last whichever way
+ *  it runs, and what lies past the bound is on no page, which each page says. Refuses a position not made by this read
+ *  in the order asked. */
+// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+// canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
+export const searchPage: <Item, Cursor extends string>(
+  source: SearchSource<Item>,
+  ask: PageAsk<Cursor>,
+  look: Look,
+) =>
+  | { readonly ok: true; readonly value: SearchPage<Item, Cursor> }
+  | { readonly ok: false; readonly code: "position_malformed" } = searchPageImpl;
+
+/** How many records match; apart from them, those undetermined in what was asked; and whether the bound cut it. */
+export type SearchCount = { readonly n: number; readonly undetermined: number; readonly bounded: boolean };
+
+/** Takes a source, what is asked and how to look, and returns how many of the records one look goes through match. */
+// canon:13fwm1 — The tally is bounded and publishes its bound
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+export const searchCount: <Item>(
+  source: SearchSource<Item>,
+  ask: SearchAsk,
+  look: Pick<Look, "zone" | "most">,
+) => SearchCount = searchCountImpl;
