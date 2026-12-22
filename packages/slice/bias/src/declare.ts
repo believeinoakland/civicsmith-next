@@ -32,7 +32,7 @@ import { BIAS_SET_ID, SET_STATES } from "./limits.ts";
 import { modelUse } from "./model-uses.ts";
 import { MOVES } from "./moves.ts";
 import { must } from "./outcome.ts";
-import { isObject } from "./shapes.ts";
+import { isObject, isText } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
 
 export * from "./limits.ts";
@@ -89,16 +89,16 @@ export const BIAS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
 
 // ---- parsers ----
 
-/** How one argument is typed: text, text or `null`, a number, a number or `null`, a truth value, or anything. An absent
- *  argument that may be `null` reads `null`. */
+/** How one argument is typed: text whole in Unicode, such text or `null`, a number, a number or `null`, a truth value,
+ *  or anything. An absent argument that may be `null` reads `null`. */
 type FieldType = "text" | "text?" | "number" | "number?" | "boolean" | "any";
 
 function fieldOk(value: unknown, type: FieldType): boolean {
   switch (type) {
     case "text":
-      return typeof value === "string";
+      return isText(value);
     case "text?":
-      return value === null || typeof value === "string";
+      return value === null || isText(value);
     case "number":
       return typeof value === "number" && Number.isFinite(value);
     case "number?":
@@ -244,7 +244,7 @@ export const PARSE = {
   askForPolicyReading: parser<ArgsOf<typeof C.askForPolicyReading>>({ text: "text", source: "any", project: "text?" }),
   proposeStatements: parseProposed<C.StatementsProposed>,
   openStatementProposals: parseOpenProposalsAsked,
-  acceptStatements: parseAcceptance<C.StatementsProposed>,
+  acceptStatements: parseAcceptance<C.StatementsTaken>,
   setAsideStatements: parseSettingAside,
 };
 

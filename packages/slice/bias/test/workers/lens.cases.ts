@@ -2,12 +2,10 @@
 // fingerprint, what it says of itself aloud, and what a caller who may not see something is told.
 import assert from "node:assert/strict";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
-import { askHold, expunge, transact } from "@civicsmith/kernel-store";
 import type { EntityId, Page } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   adoptBiasSet,
-  BIAS_PACKAGE,
   bearingOn,
   biasSetHistory,
   createBiasSet,
@@ -27,12 +25,12 @@ import {
 } from "../../contract.ts";
 import {
   act,
-  actor,
   adopt,
   adoptedSet,
   BUDGET,
   content,
   entity,
+  expungeWords,
   inForce,
   nth,
   OVERSIGHT,
@@ -63,21 +61,6 @@ const adoption = (w: World, args: Record<string, unknown>, ctx = w.ctx.ada) =>
   act(w, adoptBiasSet, { revision: 1, project: null, reason: "It is how we work.", ...args }, ctx);
 const inference = (effect: string, more: Record<string, unknown> = {}) =>
   statement({ kind: "inference", effect, text: "Silence does not mean consent.", ...more });
-
-/** Expunges a revision's words, as the package that owns them could. */
-async function expungeWords(w: World, set: string): Promise<void> {
-  const { store } = w.start;
-  const table = BIAS_PACKAGE.tables.find((one) => String(one.name) === "revision");
-  if (table === undefined) assert.fail("the words are held in a table of their own");
-  const attribution = { producedBy: { component: BIAS_PACKAGE.name, version: "0.1.0" }, actor: actor("ada") };
-  await askHold(store, { form: "bundle", bundle: set as never }, (hold) =>
-    value(
-      transact(store, attribution, (tx) =>
-        expunge(tx, table, { set_id: set, revision: 1 }, { ground: "confidential" }, actor("ada"), hold),
-      ),
-    ),
-  );
-}
 
 export const Cases = casesObject({
   // canon:q84dy1 — With nothing adopted, "no manifest was in force", never an empty lens
@@ -142,6 +125,9 @@ export const Cases = casesObject({
     refusedWith(await adoption(w, { set: team.set, revision: 2 }), "revision_unknown");
     refusedWith(await adoption(w, { set: draft.set }), "revision_not_offered");
     refusedWith(await adoption(w, { set: team.set, reason: " \n" }), "reason_missing");
+    refusedWith(await adoption(w, { set: team.set, reason: "\u200b" }), "reason_missing");
+    // Held as other text than was sent, half of a surrogate pair would not be the adopter's words.
+    refusedWith(await adoption(w, { set: team.set, reason: "a\ud800b" }), "arguments_malformed");
     refusedWith(await adoption(w, { set: team.set, reason: "x".repeat(2001) }), "reason_over");
     refusedWith(await adoption(w, { set: team.set, revision: 1.5 }), "arguments_malformed");
     assert.deepEqual(lensFor(w.bias, w.ctx.ann, null), NONE);
@@ -226,6 +212,7 @@ export const Cases = casesObject({
       act(w, withdrawBiasAdoption, { set: made.set, project: null, reason: "It no longer fits.", ...args }, ctx);
     refusedWith(await withdraw({}, w.ctx.ann), "not_an_administrator");
     refusedWith(await withdraw({}, w.ctx.sessionless), "not_a_member");
+    refusedWith(await withdraw({ project: BUDGET }), "project_absent");
     refusedWith(await withdraw({ project: OVERSIGHT }), "adoption_absent");
     refusedWith(await withdraw({ project: OVERSIGHT }, w.ctx.ann), "not_an_owner");
     refusedWith(await withdraw({ set: "BIAS-2026-abcdefgh12345678" }), "set_unknown");

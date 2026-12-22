@@ -42,11 +42,12 @@ const propose = (w: World, proposal: unknown = proposed(), ctx = w.ctx.assistant
   act(w, proposeStatements, { request: null, proposal }, ctx);
 const held = async (w: World, over: Record<string, unknown> = {}, ctx = w.ctx.assistant) =>
   value(await propose(w, proposed(over), ctx)).proposal;
-/** The proposal as a member takes it up: each statement given a subject and a reason. */
+/** The proposal as a member takes it up: each statement said to be the one proposed, given a subject and a reason. */
 const written = (over: Record<string, unknown> = {}, change: Record<string, unknown> = {}) =>
   proposed({
-    statements: proposed().statements.map((one) => ({
+    statements: proposed().statements.map((one, from) => ({
       ...one,
+      from,
       subject: "ENT-2026-0900",
       justification: "It has served others.",
       ...change,
@@ -136,6 +137,7 @@ export const Cases = casesObject({
     refusedWith(await ask({ project: OVERSIGHT }, w.ctx.eve), "not_a_participant");
     refusedWith(await ask({ text: "x".repeat(POLICY_TEXT_MAX + 1) }), "policy_over");
     refusedWith(await ask({ text: " " }), "arguments_malformed");
+    refusedWith(await ask({ text: "\u200b" }), "arguments_malformed");
     refusedWith(await ask({ source: { ...SOURCE, retrieved: "last week" } }), "arguments_malformed");
   },
 
@@ -152,6 +154,11 @@ export const Cases = casesObject({
       one({ subject: "ENT-2026-0900" }),
       one({ justification: "It seems wise." }),
       one({ text: "x".repeat(1001) }),
+      one({ text: "\u200b" }),
+      one({ text: "a\ud800b" }),
+      { title: "a\ud800b" },
+      { bars: ["\u200b"] },
+      { bars: new Array(51).fill("x".repeat(10_000)) },
       { title: "" },
       { source: null },
       { bars: "none" },
@@ -230,6 +237,50 @@ export const Cases = casesObject({
     assert.deepEqual(revised.statements[0]?.drafted.text, mark(true));
   },
 
+  // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+  "a statement a member adds to the machine's is not marked as its draft, unless its words are the machine's": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const id = await held(w);
+    const [one] = written().statements;
+    const statements = [
+      { ...one, text: "Weigh each source's motive." },
+      { ...one, from: null, text: "Something the member alone wrote." },
+      { ...one, from: null, text: "Silence does not mean consent." },
+    ];
+    const made = value(await take(w, id, { uptake: "edited", content: written({ statements }) })).written;
+    assert.deepEqual(
+      value(await act(w, readBiasSet, { set: made.set, revision: null })).content.statements.map(
+        ({ drafted }) => drafted.text,
+      ),
+      [{ proposal: id, edited: true }, null, { proposal: id, edited: false }],
+    );
+  },
+
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "a proposal as large as its limits allow is held, listed as it came and taken up": async (state) => {
+    const w = await world(state);
+    const [one] = written().statements;
+    const full = {
+      ...one,
+      kind: "inference",
+      effect: "blocks",
+      from: 0,
+      text: "\u{20000}".repeat(1000),
+      justification: "\u{20000}".repeat(2000),
+    };
+    const { from: _, ...bare } = { ...full, subject: null, justification: null };
+    const bars = Array.from({ length: 50 }, (_, n) => `${n} `.padEnd(10_000, "語"));
+    const whole = proposed({ bars, statements: new Array(200).fill(bare) });
+    const id = value(await propose(w, whole)).proposal;
+    assert.deepEqual((await open(w)).items[0]?.proposal, whole);
+    const statements = new Array(200).fill(full);
+    const made = value(await take(w, id, { uptake: "edited", content: { ...whole, statements } })).written;
+    const read = value(await act(w, readBiasSet, { set: made.set, revision: null })).content;
+    assert.deepEqual([read.statements.length, read.statements[199]?.text], [200, full.text]);
+  },
+
   "taken up in a member's own words, or from a member's own reading, nothing is marked as the machine's": async (
     state,
   ) => {
@@ -251,7 +302,17 @@ export const Cases = casesObject({
     const w = await world(state);
     const id = await held(w);
     refusedWith(await take(w, id, { uptake: "as_proposed" }), "statements_unwritten");
-    refusedWith(await take(w, id, { uptake: "edited", content: proposed() }), "statements_unwritten");
+    refusedWith(await take(w, id, { uptake: "edited", content: proposed() }), "arguments_malformed");
+    for (const from of [2, -1, 0.5, "0"])
+      refusedWith(
+        await take(w, id, { uptake: "edited", content: written({}, { from }) }),
+        "arguments_malformed",
+        `from ${from}`,
+      );
+    refusedWith(
+      await take(w, id, { uptake: "edited", content: written({}, { subject: null }) }),
+      "statements_unwritten",
+    );
     refusedWith(
       await take(w, id, { uptake: "edited", content: written({}, { justification: " " }) }),
       "statements_unwritten",

@@ -20,7 +20,7 @@ import type {
   SetUnknown,
 } from "../contract.ts";
 import { ADOPTION_REASON_MAX } from "./declare.ts";
-import { tellFallen } from "./evidence.ts";
+import { movingLens } from "./evidence.ts";
 import { seenSet, standsAt, wordsOf } from "./held.ts";
 import { accept, refuse } from "./outcome.ts";
 import { mayAdopt, reasonOf } from "./powers.ts";
@@ -56,7 +56,7 @@ export async function adoptRun(
   const { project, revision } = args;
   if (!Number.isInteger(revision)) return refuse("arguments_malformed");
   if (!isMember(ctx)) return refuse("not_a_member");
-  const adopted = state.transact(ctx, (tx) => {
+  const adopted = movingLens(state, ctx, (tx) => {
     // canon:m97ce0 — An adoption's reason is at most 2,000 characters
     if (project !== null && positionRefused(state, ctx, project, "joined") === "project_absent")
       return refuse("project_absent");
@@ -80,7 +80,6 @@ export async function adoptRun(
       sql`INSERT INTO ${ADOPTION} (project, set_id, revision, author, made_at, reason, source) VALUES (${level}, ${held.set}, ${revision}, ${ctx.caller}, ${at}, ${reason.value}, ${source === null ? null : canonicalJson(plain(source))}) ON CONFLICT (project, set_id) DO UPDATE SET revision = excluded.revision, author = excluded.author, made_at = excluded.made_at, reason = excluded.reason, source = excluded.source`,
     );
     addEntry(state, tx, ctx, held.set, { entry: "adopted", project: level, revision, reason: reason.value }, at);
-    if (stands === "adopted") tellFallen(state, tx, held.set, level);
     return accept<Adoption>({
       set: held.set,
       project: project as Id<string> | null,
@@ -114,7 +113,7 @@ export async function withdrawRun(
 > {
   const { project } = args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const withdrawn = state.transact(ctx, (tx) => {
+  const withdrawn = movingLens(state, ctx, (tx) => {
     const held = seenSet(state, ctx, args.set);
     if (held === null) return refuse("set_unknown");
     const may = mayAdopt(state, ctx, project);

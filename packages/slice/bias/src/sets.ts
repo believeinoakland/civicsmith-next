@@ -32,7 +32,7 @@ import type {
 import { writeBundle } from "./bundle.ts";
 import { type ContentGiven, readContent } from "./content.ts";
 import { ADOPTION_REASON_MAX, SET_STATES } from "./declare.ts";
-import { activateMeasures } from "./evidence.ts";
+import { activateMeasures, movingLens } from "./evidence.ts";
 import { type HeldSet, revisionOf, seenSet, setOf, wordsOf } from "./held.ts";
 import { askPassages, inOrder, type Judgment, judge, noticesOf } from "./judge.ts";
 import { MOVES } from "./moves.ts";
@@ -276,7 +276,7 @@ export async function reviseRun(
   if (!first.ok) return first;
   const base = wordsOf(state, first.value.set, args.from);
   const { read, passages } = await askedOf(state, ctx, args.content, base);
-  const written = state.transact(ctx, (tx) => {
+  const written = movingLens(state, ctx, (tx) => {
     const now = allowed();
     if (!now.ok) return now;
     const held = now.value;
@@ -345,7 +345,7 @@ export async function moveRun(
   const { to, revision } = args;
   if (!isState(to) || !Number.isInteger(revision)) return refuse("arguments_malformed");
   if (!isMember(ctx)) return refuse("not_a_member");
-  const moved = state.transact(ctx, (tx) => {
+  const moved = movingLens(state, ctx, (tx) => {
     const held = seenSet(state, ctx, args.set);
     if (held === null) return refuse("set_unknown");
     const offered = revision === held.offered;

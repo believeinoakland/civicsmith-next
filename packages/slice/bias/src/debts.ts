@@ -37,7 +37,7 @@ import type {
 } from "../contract.ts";
 import { RESOLUTION_REASON_MAX } from "./declare.ts";
 import { type Core, coreOf, inputsOf, markOf, stampOf, statementsUnder } from "./lens.ts";
-import { inWorkOrder } from "./order.ts";
+import { ranks } from "./order.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { numberAt, positionAt } from "./positions.ts";
 import { reasonOf } from "./powers.ts";
@@ -205,18 +205,30 @@ export async function settlementsRun(
   });
 }
 
+/** The rows of a read given a page at a time, each page's read from the row before it (`null` for the first), so that
+ *  no more are read than are asked for. */
+function* paged(pageAfter: (last: Row | null, limit: number) => readonly Row[], limit: number): Generator<Row> {
+  let last: Row | null = null;
+  for (;;) {
+    const page: readonly Row[] = pageAfter(last, limit);
+    yield* page;
+    last = page.at(-1) ?? null;
+    if (last === null || page.length < limit) return;
+  }
+}
+
 /** The debts of the rows given that the call sees, at most one more than the limit, each with its row. */
-function seenDebts(state: BiasState, ctx: CallContext, rows: readonly Row[], most: number) {
+function seenDebts(state: BiasState, ctx: CallContext, rows: Iterable<Row>, most: number) {
   const out: { readonly row: Row; readonly debt: BiasDebt }[] = [];
   const lenses = new Map<string | null, Core>();
   for (const row of rows) {
-    if (out.length > most) break;
     const found = seenProduct(state, ctx, { kind: text(row.kind), id: text(row.id) });
     if (found === null) continue;
     const { product } = found;
     const core = lenses.get(product.project) ?? nowFor(state, product);
     lenses.set(product.project, core);
     out.push({ row, debt: debtFrom(state, ctx, product, row, core) });
+    if (out.length > most) break;
   }
   return out;
 }
@@ -235,11 +247,18 @@ export async function debtsRun(
   if (!isLimit(args.limit, PAGE_MAX)) return refuse("arguments_malformed");
   const before = args.after === null ? Number.MAX_SAFE_INTEGER : numberAt(state, RAISED_LIST, args.after);
   if (before === null) return refuse("position_malformed");
-  const rows = state.rows(
-    sql`SELECT * FROM ${DEBT} WHERE open = ${args.open ? 1 : 0} AND raised_n < ${before} AND (${args.project} IS NULL OR project = ${args.project}) ORDER BY raised_n DESC`,
-  );
-  const seen = seenDebts(state, ctx, rows, args.limit);
-  const page = seen.slice(0, args.limit);
+  const { project, limit } = args;
+  const open = args.open ? 1 : 0;
+  const rows = paged((last, most) => {
+    const n = last === null ? before : Number(last.raised_n);
+    return state.rows(
+      project === null
+        ? sql`SELECT * FROM ${DEBT} WHERE open = ${open} AND raised_n < ${n} ORDER BY raised_n DESC LIMIT ${most}`
+        : sql`SELECT * FROM ${DEBT} WHERE project = ${project} AND open = ${open} AND raised_n < ${n} ORDER BY raised_n DESC LIMIT ${most}`,
+    );
+  }, limit + 1);
+  const seen = seenDebts(state, ctx, rows, limit);
+  const page = seen.slice(0, limit);
   const end = page.at(-1);
   return accept({
     items: page.map((one) => one.debt),
@@ -258,7 +277,13 @@ export function debtsRaised(
   // A position no longer known, as after a purge, is read as the start: no open debt is passed over.
   const from = after === null ? 0 : (numberAt(state, RAISED_FEED, after) ?? 0);
   const most = Math.max(0, Math.floor(limit));
-  const rows = state.rows(sql`SELECT * FROM ${DEBT} WHERE open = 1 AND feed_n > ${from} ORDER BY feed_n`);
+  const rows = paged(
+    (last, limit) =>
+      state.rows(
+        sql`SELECT * FROM ${DEBT} WHERE open = 1 AND feed_n > ${last === null ? from : Number(last.feed_n)} ORDER BY feed_n LIMIT ${limit}`,
+      ),
+    Math.min(most, PAGE_MAX) + 1,
+  );
   const page = seenDebts(state, ctx, rows, most).slice(0, most);
   const end = page.at(-1);
   return {
@@ -317,9 +342,10 @@ function raise(
   then: LensStamp,
   now: LensStamp,
 ): void {
+  // Each highest number is looked up at the end of an index, open debts and settled apart, whatever the debts held.
   runIn(
     tx,
-    sql`INSERT INTO ${DEBT} (kind, id, project, made_under, then_mark, now_mark, raised_at, raised_n, feed_n, open) SELECT ${ref.kind}, ${ref.id}, ${project}, ${canonicalJson(plain(then))}, ${markOf(then)}, ${markOf(now)}, ${state.now()}, coalesce(max(raised_n), 0) + 1, coalesce(max(feed_n), 0) + 1, 1 FROM ${DEBT} WHERE true ON CONFLICT (kind, id) DO UPDATE SET now_mark = excluded.now_mark, feed_n = excluded.feed_n, open = 1, raised_at = CASE WHEN open = 1 THEN raised_at ELSE excluded.raised_at END, raised_n = CASE WHEN open = 1 THEN raised_n ELSE excluded.raised_n END`,
+    sql`INSERT INTO ${DEBT} (kind, id, project, made_under, then_mark, now_mark, raised_at, raised_n, feed_n, open) VALUES (${ref.kind}, ${ref.id}, ${project}, ${canonicalJson(plain(then))}, ${markOf(then)}, ${markOf(now)}, ${state.now()}, 1 + max(coalesce((SELECT max(raised_n) FROM ${DEBT} WHERE open = 0), 0), coalesce((SELECT max(raised_n) FROM ${DEBT} WHERE open = 1), 0)), 1 + max(coalesce((SELECT max(feed_n) FROM ${DEBT} WHERE open = 0), 0), coalesce((SELECT max(feed_n) FROM ${DEBT} WHERE open = 1), 0)), 1) ON CONFLICT (kind, id) DO UPDATE SET now_mark = excluded.now_mark, feed_n = excluded.feed_n, open = 1, raised_at = CASE WHEN open = 1 THEN raised_at ELSE excluded.raised_at END, raised_n = CASE WHEN open = 1 THEN raised_n ELSE excluded.raised_n END`,
   );
 }
 
@@ -426,8 +452,12 @@ export async function resolveRun(
     const core = nowFor(state, product);
     const now = stampOf(product.project, core);
     const mark = markOf(now);
-    if (mark === null || markOf(product.lens) === null) return refuse("lens_unreadable");
+    const before = markOf(product.lens);
+    if (mark === null || before === null) return refuse("lens_unreadable");
     if ((args.now ?? "") !== mark) return refuse("debt_restated");
+    // The lens came back, to the one the work was made under or to one resolved already: nobody settles that, and the
+    // next pass records it.
+    if (mark === before || resolvedBefore(state, args.kind, args.id, before, mark)) return refuse("debt_settled");
     const reason = reasonOf(args.reason, RESOLUTION_REASON_MAX);
     if (!reason.ok) return reason;
     const then = json<LensStamp>(row.made_under);
@@ -487,6 +517,9 @@ export async function workFinished(bias: Bias): Promise<void> {
 const cursorOf = (state: BiasState, kind: string): string | null =>
   textOrNull(state.row(sql`SELECT read_to FROM ${CURSOR} WHERE kind = ${kind}`)?.read_to);
 
+/** Whether work read from the sources waits to be compared. */
+const waits = (state: BiasState): boolean => state.row(sql`SELECT 1 AS one FROM ${WAITING} LIMIT 1`) !== null;
+
 /** Whether a source holds finished work the pass has not read. */
 const unread = (state: BiasState): boolean =>
   [...state.products].some(([kind, source]) => source.page(cursorOf(state, kind), 1).products.length > 0);
@@ -498,7 +531,24 @@ function owed(state: BiasState): boolean {
   const moved =
     pass === null ? state.row(sql`SELECT 1 AS one FROM ${ADOPTION} LIMIT 1`) !== null : pass.done !== inputsOf(state);
   if (moved) return true;
-  return state.row(sql`SELECT 1 AS one FROM ${WAITING} LIMIT 1`) !== null || unread(state);
+  return waits(state) || unread(state);
+}
+
+/** The next work to compare, at most a batch: first what has waited longer than a whole cadence, then by what it
+ *  serves, as it did when it was read, the longest waiting first within each. Only what is taken is read, so that a
+ *  pass costs what its work does, however much waits. */
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+// canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+function nextWaiting(state: BiasState, now: number): readonly Row[] {
+  const overdue = now - CADENCE_MS;
+  const first = state.rows(
+    sql`SELECT kind, id FROM ${WAITING} WHERE since_ms < ${overdue} ORDER BY since_ms, n LIMIT ${COMPARE_BATCH}`,
+  );
+  if (first.length === COMPARE_BATCH) return first;
+  const rest = state.rows(
+    sql`SELECT kind, id FROM ${WAITING} WHERE since_ms >= ${overdue} ORDER BY serves, since_ms, n LIMIT ${COMPARE_BATCH - first.length}`,
+  );
+  return [...first, ...rest];
 }
 
 /** One firing: it reads finished work from the sources into what waits, then compares a batch of it in the order of
@@ -522,6 +572,7 @@ function pass(state: BiasState, ctx: CallContext, began: Instant): { readonly en
     });
 
   let room = READ_BATCH;
+  const rank = ranks(state);
   for (const [kind, source] of state.products) {
     if (room === 0) break;
     const { products, next } = source.page(cursorOf(state, kind), room);
@@ -532,7 +583,7 @@ function pass(state: BiasState, ctx: CallContext, began: Instant): { readonly en
       for (const { id, over, project } of products)
         runIn(
           tx,
-          sql`INSERT INTO ${WAITING} (kind, id, over_id, project, since_ms) VALUES (${kind}, ${id}, ${over}, ${project}, ${now}) ON CONFLICT (kind, id) DO NOTHING`,
+          sql`INSERT INTO ${WAITING} (kind, id, serves, since_ms) VALUES (${kind}, ${id}, ${rank(over, project)}, ${now}) ON CONFLICT (kind, id) DO UPDATE SET serves = excluded.serves`,
         );
       runIn(
         tx,
@@ -541,16 +592,9 @@ function pass(state: BiasState, ctx: CallContext, began: Instant): { readonly en
     });
   }
 
-  const waiting = state.rows(sql`SELECT * FROM ${WAITING} ORDER BY since_ms, n`).map((row) => ({
-    kind: text(row.kind),
-    id: text(row.id),
-    since: Number(row.since_ms),
-    over: text(row.over_id),
-    project: projectOf(row.project),
-  }));
   const lenses = new Map<string | null, LensStamp>();
-  const batch = inWorkOrder(state, waiting, now, CADENCE_MS).slice(0, COMPARE_BATCH);
-  for (const { kind, id } of batch) {
+  for (const row of nextWaiting(state, now)) {
+    const [kind, id] = [text(row.kind), text(row.id)];
     const product = state.products.get(kind)?.read(id) ?? null;
     state.write(ctx, (tx) => {
       if (product?.finished === true) {
@@ -561,7 +605,7 @@ function pass(state: BiasState, ctx: CallContext, began: Instant): { readonly en
       runIn(tx, sql`DELETE FROM ${WAITING} WHERE kind = ${kind} AND id = ${id}`);
     });
   }
-  if (batch.length === waiting.length && !unread(state))
+  if (!waits(state) && !unread(state))
     state.write(ctx, (tx) => runIn(tx, sql`UPDATE ${PASS} SET done = target WHERE one = 1`));
   return { endedRows: true };
 }

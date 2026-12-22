@@ -9,6 +9,7 @@ import {
   FELL,
   KEPT,
   PROPOSAL,
+  PROPOSAL_WORDS,
   REMAKE,
   REVISION,
   SET,
@@ -37,6 +38,7 @@ export const BIAS_READINGS: OwnerReadings = Object.freeze({
     [KEPT.name]: SAYS_NOTHING,
     [FELL.name]: SAYS_NOTHING,
     [PROPOSAL.name]: SAYS_NOTHING,
+    [PROPOSAL_WORDS.name]: SAYS_NOTHING,
   }),
   // A revision expunged leaves a gap in its set's history.
   accounts: ({ table, key }) => ({

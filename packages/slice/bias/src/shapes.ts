@@ -16,6 +16,12 @@ export function keysAre(value: Loose, required: readonly string[], optional: rea
   return required.every((key) => key in value) && keys.every((key) => required.includes(key) || optional.includes(key));
 }
 
+/** Whether a value is text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
+export const isText = (value: unknown): value is string => typeof value === "string" && !/\p{Cs}/u.test(value);
+
+/** Whether a text shows anything: more than white space, controls and invisible marks. */
+export const shows = (value: string): boolean => /[^\s\p{Cc}\p{Cf}]/u.test(value);
+
 /** How many characters a text holds, as a person counts them. */
 export const characters = (value: string): number => [...value].length;
 
@@ -70,8 +76,8 @@ export function isDate(value: string): boolean {
 export function policySource(value: unknown): PolicySource | "over" | null {
   if (!isObject(value) || !keysAre(value, ["name", "address", "retrieved", "sha256"])) return null;
   const { name, address, retrieved, sha256 } = value;
-  if (typeof name !== "string" || name.trim() === "") return null;
-  if (address !== null && (typeof address !== "string" || address.trim() === "")) return null;
+  if (!isText(name) || !shows(name)) return null;
+  if (address !== null && (!isText(address) || !shows(address))) return null;
   if (retrieved !== null && (typeof retrieved !== "string" || !isDate(retrieved))) return null;
   const digest = sha256 === null ? null : parseSha256(sha256);
   if (digest !== null && !digest.ok) return null;

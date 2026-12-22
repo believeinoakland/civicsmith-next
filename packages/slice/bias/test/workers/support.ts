@@ -58,9 +58,11 @@ import {
 } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  expunge,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -192,7 +194,13 @@ const documentType = value(
 export type TestClock = Clock & { advance(milliseconds: number): void };
 
 /** The work products the one source holds, in the order they finished, and which a caller may not see. */
-export type Works = { readonly held: WorkProduct[]; readonly unseen: Set<string>; pages: number };
+export type Works = {
+  readonly held: WorkProduct[];
+  readonly unseen: Set<string>;
+  pages: number;
+  /** Told of each page and each piece asked for, before it is answered; it may throw. */
+  asked: (what: "page" | "piece") => void;
+};
 /** What the one measure answers: its figures, or `null` where it cannot; what it refuses to measure; and its cases. */
 export type Measures = {
   figures: Omit<Standing, "at"> | null | "throws";
@@ -348,16 +356,20 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const bias = value(startBias(start));
   options.before?.(bias, start);
 
-  const works: Works = { held: [], unseen: new Set(), pages: 0 };
+  const works: Works = { held: [], unseen: new Set(), pages: 0, asked: () => {} };
   value(
     registerWorkProducts(bias, RUN, {
       page: (after, limit) => {
         works.pages += 1;
+        works.asked("page");
         const from = after === null ? 0 : Number(after);
         const products = works.held.filter((one) => one.finished).slice(from, from + limit);
         return { products, next: products.length === 0 ? null : String(from + products.length) };
       },
-      read: (id) => works.held.find((one) => one.id === id) ?? null,
+      read: (id) => {
+        works.asked("piece");
+        return works.held.find((one) => one.id === id) ?? null;
+      },
       sees: (ctx, id) => {
         const one = works.held.find((held) => held.id === id);
         if (one === undefined || works.unseen.has(`${ctx.caller}:${id}`)) return false;
@@ -417,6 +429,31 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     setJurisdiction(j) {
       current = j;
     },
+  };
+}
+
+/** The object's state with every statement run over its storage counted: how many rows they read. */
+export function metered(state: DurableObjectState): { readonly state: DurableObjectState; rowsRead(): number } {
+  const cursors: { readonly rowsRead: number }[] = [];
+  const over = <T extends object>(target: T, own: Record<PropertyKey, unknown>): T =>
+    new Proxy(target, {
+      get(held, key) {
+        if (Object.hasOwn(own, key)) return own[key];
+        const found: unknown = Reflect.get(held, key, held);
+        return typeof found === "function" ? found.bind(held) : found;
+      },
+    });
+  const { storage } = state;
+  const sql = over(storage.sql, {
+    exec: (query: string, ...bindings: unknown[]) => {
+      const cursor = storage.sql.exec(query, ...bindings);
+      cursors.push(cursor);
+      return cursor;
+    },
+  });
+  return {
+    state: over(state, { storage: over(storage, { sql }) }),
+    rowsRead: () => cursors.reduce((sum, one) => sum + one.rowsRead, 0),
   };
 }
 
@@ -511,6 +548,21 @@ export const passage = (document: string, page = 0) => ({
 });
 
 // ---- sets ----
+
+/** Expunges a revision's words, as the package that owns them could. */
+export async function expungeWords(w: World, set: string): Promise<void> {
+  const { store } = w.start;
+  const table = BIAS_PACKAGE.tables.find((one) => String(one.name) === "revision");
+  if (table === undefined) assert.fail("the words are held in a table of their own");
+  const attribution = { producedBy: { component: BIAS_PACKAGE.name, version: "0.1.0" }, actor: actor("ada") };
+  await askHold(store, { form: "bundle", bundle: set as never }, (hold) =>
+    value(
+      transact(store, attribution, (tx) =>
+        expunge(tx, table, { set_id: set, revision: 1 }, { ground: "confidential" }, actor("ada"), hold),
+      ),
+    ),
+  );
+}
 
 const UNMARKED = { text: null, justification: null };
 

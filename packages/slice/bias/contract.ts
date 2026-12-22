@@ -212,7 +212,8 @@ export type SlotClosed = "slot_closed";
 
 // ---- codes shared by the ops ----
 
-/** An argument is missing or not of its type. */
+/** An argument is missing or not of its type, or is text that holds half of a surrogate pair, which could not be read
+ *  back as it was sent. */
 export type ArgumentsMalformed = "arguments_malformed";
 /** The caller is not a member acting in their own session: a machine writes, moves, adopts, keeps and resolves
  *  nothing. */
@@ -228,7 +229,7 @@ export type SetUnknown = "set_unknown";
 export type RevisionUnknown = "revision_unknown";
 /** The revision named is not the one the act must start from: the set moved on since the member read it. */
 export type RevisionStale = "revision_stale";
-/** A reason is absent or blank. */
+/** A reason is absent, or shows nothing: only white space, controls and invisible marks. */
 export type ReasonMissing = "reason_missing";
 /** A reason is longer than its limit: `ADOPTION_REASON_MAX` for an adoption, its withdrawal, a revision, a move or a
  *  keeping;  `RESOLUTION_REASON_MAX` for a debt's resolution. */
@@ -272,7 +273,8 @@ export type StatementRef = { readonly set: BiasSetId; readonly statement: Statem
 /** That a text of a set began as a machine's draft: a draft placed in a field a member saved (`kernel/work`'s mark), or
  *  a held proposal of machine work that a member took up, by its id; with whether its words now differ from the
  *  machine's. Once a text carries one, a revision keeps it, `edited` turning `true` when its words change, until the
- *  text is emptied or a newer draft takes its place. */
+ *  text is emptied or a newer draft takes its place; a statement dropped and brought back under its id has the one it
+ *  had when it was last held. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type MachineDraft = DraftMark | { readonly proposal: WorkProposalId; readonly edited: boolean };
@@ -366,7 +368,7 @@ export const SOURCE_MAX: 2000 = SOURCE_MAXImpl;
 /** What a set's structure is refused for, whoever wrote it. Those that hold only from a state on say so; every other
  *  holds in every state, `draft` included. */
 export type SetFindingCode =
-  /** The content, or a statement in it, is not of its shape. */
+  /** The content, or a statement in it, is not of its shape, or a text in it holds half of a surrogate pair. */
   | "content_malformed"
   /** A title, a text, a justification, an opening, a section or a list is longer than its limit. */
   | "content_over"
@@ -414,15 +416,23 @@ export type SetFindingCode =
   | "limits_unstated";
 
 /** One thing wrong with a set: its code, and the position of the statement it concerns, from 0, or `null` for the set
- *  itself; and of a passage, why its document is held out of use (`heldFor`) or what it lies outside (`outside`). */
-export type SetFinding = { readonly code: SetFindingCode; readonly at: number | null } & RefusedWhy;
+ *  itself; and of a passage, its position among the statement's citations, from 0 (`cited`), and why its document is
+ *  held out of use (`heldFor`) or what it lies outside (`outside`). */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+export type SetFinding = {
+  readonly code: SetFindingCode;
+  readonly at: number | null;
+  readonly cited?: number;
+} & RefusedWhy;
 
 /** What a set would disclose once in force, told to its writer beforehand and refusing nothing:
  *  - `subject_shared`: a statement of a project's set stands on the subject of a team statement in force that it does
  *    not name, as `InteractionListed` says; its justification must address that statement.
  *  - `loosens`: the same, and by its effect it loosens that statement.
  *  - `override_idle`, `override_locked`: the statement it names to override is not in force, or is locked.
- *  - `subject_new`: the registry does not hold its subject. */
+ *  - `subject_new`: the registry does not hold its subject.
+ *  A nullification, and a statement whose override of a locked one is a violation, are never in force: of them only the
+ *  override is told. */
 // canon:b8x4gp — A project statement on a team statement's subject is listed as an interaction
 // canon:8cnb7e — Introducing a new subject is a loud, disclosed act
 // canon:98n310 — A project override of a locked team statement is a conformance error
@@ -438,11 +448,11 @@ export type SetRefused = "set_refused";
 
 /** Takes a set to be revised (or `null` for a new one), the project a new one is for (or `null` for the team), the
  *  content and the state it would stand at, and answers, having written nothing, every finding for which a write of it
- *  would be refused `set_refused`, in the statements' order; what it would disclose beside the team's lens as it
- *  stands, or `null` while that lens cannot be computed; and whether the wording was judged. A text's wording is
- *  judged for verdicts and thresholds by the phrases of the team's language; where none are held for it, no text is
- *  refused for its wording and `wordingJudged` is `false`. The same judgment is used on what a policy reading proposes.
- */
+ *  would be refused `set_refused`, in the statements' order, each passage refused told apart; what it would disclose
+ *  beside the team's lens as it stands, or `null` while that lens cannot be computed; and whether the wording was
+ *  judged. A text's wording is judged for verdicts and thresholds by the phrases of the team's language; where none
+ *  are held for it, no text is refused for its wording and `wordingJudged` is `false`. The same judgment is used on
+ *  what a policy reading proposes. */
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:6pjqx3 — Strong scrutiny language without a verdict passes
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
@@ -1220,7 +1230,8 @@ export const biasDebts: Op<
 /** The work product has no debt, or the caller may not see it. The two answer alike. */
 // canon:bws1me — A debt a viewer may not see answers as absent
 export type DebtUnknown = "debt_unknown";
-/** The debt is settled already. */
+/** The debt is settled already; or the lens is back at the one the work was made under, or at one a member resolved for
+ *  this work, which nobody settles: the next pass records it (`lens_returned`). */
 export type DebtSettled = "debt_settled";
 /** The lens moved again since the member read the debt; they read it again. */
 export type DebtRestated = "debt_restated";
@@ -1541,8 +1552,9 @@ export type StatementsProposed = {
   readonly doesNotEnforce: string | null;
 };
 
-/** The proposal is not of its shape, holds a pattern statement, a verdict or a threshold among its statements, or comes
- *  with a subject or a justification. */
+/** The proposal is not of its shape, has a text or a list longer than a set's may be, or bars that together are longer
+ *  than a policy may be (`POLICY_TEXT_MAX`), holds a pattern statement, a verdict or a threshold among its statements,
+ *  or comes with a subject or a justification. */
 export type StatementsRefused = "statements_refused";
 
 /** Receives a proposal of statements from a policy, and holds it apart under its own new id, labeled, until a member
@@ -1583,6 +1595,14 @@ export const openStatementProposals: Op<
 /** No proposal of that id is held, it is already taken up or set aside, or it is for a project the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
+/** A proposal's content as a member takes it up: as proposed, and of each statement which of those proposed it came
+ *  from, by its position there, from 0 (`from`), or `null` for one the member added. One left out is refused, never read
+ *  as `null`. */
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+export type StatementsTaken = Omit<StatementsProposed, "statements"> & {
+  readonly statements: readonly (StatementsProposed["statements"][number] & { readonly from: number | null })[];
+};
+
 /** The proposal is taken up as it came, or a statement kept has no subject or no justification: the member writes
  *  both. */
 export type StatementsUnwritten = "statements_unwritten";
@@ -1590,13 +1610,14 @@ export type StatementsUnwritten = "statements_unwritten";
 /** Takes the acceptance of a proposal, its content with each statement kept given a subject and a justification, and
  *  creates a set at `draft` holding its title, statements, source and what it does not enforce, as `createBiasSet`
  *  does; the bars open no statement. The set's history keeps the proposal and its uptake (`SetEntry`). Where the
- *  proposal was machine work and is taken up edited, each text that came from it carries its mark (`MachineDraft`); in
- *  a member's own words, none does. It offers and adopts nothing. */
+ *  proposal was machine work and is taken up edited, each text that came from it carries its mark (`MachineDraft`): a
+ *  statement that says so (`StatementsTaken`), or that is word for word one proposed. In a member's own words, none
+ *  does. It offers and adopts nothing. */
 // canon:r3byxf — Reading an outside organization's policy produces a proposal only
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export const acceptStatements: Op<
-  Acceptance<StatementsProposed>,
+  Acceptance<StatementsTaken>,
   SetWritten,
   | ArgumentsMalformed
   | NotAMember

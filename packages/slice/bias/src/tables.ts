@@ -110,15 +110,17 @@ export const CURSOR = table(
   "never",
 );
 
-/** The work read from a source and waiting to be compared, in the order read, and since when. */
+/** The work read from a source and waiting to be compared, in the order read: what it served when it was read (`ranks`),
+ *  and since when it waits. */
 export const WAITING = table(
   "waiting",
   "mutable",
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, kind TEXT NOT NULL, id TEXT NOT NULL, over_id TEXT NOT NULL, project TEXT, since_ms INTEGER NOT NULL, UNIQUE (kind, id))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, kind TEXT NOT NULL, id TEXT NOT NULL, serves INTEGER NOT NULL, since_ms INTEGER NOT NULL, UNIQUE (kind, id))`,
     sql`CREATE INDEX ${t}_by_wait ON ${t} (since_ms, n)`,
+    sql`CREATE INDEX ${t}_by_order ON ${t} (serves, since_ms, n)`,
   ]),
   "never",
 );
@@ -136,6 +138,7 @@ export const DEBT = table(
     sql`CREATE TABLE ${t} (kind TEXT NOT NULL, id TEXT NOT NULL, project TEXT, made_under TEXT NOT NULL, then_mark TEXT NOT NULL, now_mark TEXT NOT NULL, raised_at TEXT NOT NULL, raised_n INTEGER NOT NULL, feed_n INTEGER NOT NULL, open INTEGER NOT NULL, PRIMARY KEY (kind, id))`,
     sql`CREATE INDEX ${t}_by_raised ON ${t} (open, raised_n)`,
     sql`CREATE INDEX ${t}_by_feed ON ${t} (open, feed_n)`,
+    sql`CREATE INDEX ${t}_by_project ON ${t} (project, open, raised_n)`,
   ]),
 );
 
@@ -192,8 +195,8 @@ export const KEPT = table(
 );
 
 /** What the feed of fallen measures is read from: that a measure fell (`level` is `*`, whoever adopted the set), or
- *  that a level put a statement already fallen in force (the project, or empty for the team), so that only those who
- *  see that level read of it again. */
+ *  that a statement already fallen came into force at a level (the project, or empty for the team), so that only those
+ *  who see that level read of it again. */
 // canon:67za9c — A project the viewer may not see answers as a project with no lens
 export const FELL = table(
   "fell",
@@ -207,7 +210,7 @@ export const FELL = table(
 
 // ---- proposals and positions ----
 
-/** What a reading of a policy proposed, held apart from every set until a member decides it. */
+/** What a reading of a policy proposed, held apart from every set until a member decides it; its words are apart. */
 // canon:3c03sk — Proposal
 export const PROPOSAL = table(
   "proposal",
@@ -215,7 +218,19 @@ export const PROPOSAL = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, project TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, project TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
+  ]),
+);
+
+/** The words of a proposal, `proposed` and as `taken` up, as JSON in parts, since a proposal could pass what one row
+ *  holds. */
+export const PROPOSAL_WORDS = table(
+  "proposal_words",
+  "append-only",
+  ["id", "side", "part"],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, side TEXT NOT NULL, part INTEGER NOT NULL, words TEXT NOT NULL)`,
   ]),
 );
 
@@ -246,5 +261,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   KEPT,
   FELL,
   PROPOSAL,
+  PROPOSAL_WORDS,
   POSITION_KEY,
 ]);

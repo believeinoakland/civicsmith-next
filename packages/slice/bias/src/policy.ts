@@ -2,7 +2,7 @@
 // or as work a member does or hands to the assistant, whose proposal is held apart until a member decides it.
 import { canonicalJson, type Id, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   type Acceptance,
   askForWork,
@@ -29,6 +29,7 @@ import type {
   SetWritten,
   StatementsProposed,
   StatementsRefused,
+  StatementsTaken,
   StatementsUnwritten,
 } from "../contract.ts";
 import type { ContentGiven } from "./content.ts";
@@ -42,7 +43,7 @@ import {
   TITLE_MAX,
 } from "./declare.ts";
 import { judge } from "./judge.ts";
-import { accept, refuse } from "./outcome.ts";
+import { accept, must, refuse } from "./outcome.ts";
 import { mayWrite } from "./powers.ts";
 import { createSet } from "./sets.ts";
 import {
@@ -50,22 +51,27 @@ import {
   idText,
   isLimit,
   isObject,
+  isText,
   json,
   keysAre,
   plain,
   policySource,
   projectOf,
+  shows,
   text,
   textOrNull,
 } from "./shapes.ts";
 import { type BiasState, isMember, type PositionRefused, positionRefused, runIn, sees } from "./state.ts";
-import { PROPOSAL } from "./tables.ts";
+import { PROPOSAL, PROPOSAL_WORDS } from "./tables.ts";
 import { judgeWording, phrasesOf, readSentence, sentencesOf } from "./wording.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** The most sentences one page answers, and the most bars one proposal holds. */
 const SENTENCES_MAX = 500;
+/** How much of a proposal's words one row holds, in units of its text: well within what the store takes, whatever the
+ *  characters. */
+const WORDS_PART = 500_000;
 
 // ---- the machine's own reading ----
 
@@ -110,7 +116,7 @@ export async function askRun(
   ArgumentsMalformed | NotAMember | PolicyOver | PositionRefused | "capability_missing" | ForeignCode
 > {
   const source = policySource(args.source);
-  if (source === null || source === "over" || args.text.trim() === "") return refuse("arguments_malformed");
+  if (source === null || source === "over" || !shows(args.text)) return refuse("arguments_malformed");
   if (!isMember(ctx)) return refuse("not_a_member");
   if (characters(args.text) > POLICY_TEXT_MAX) return refuse("policy_over");
   const may = mayWrite(state, ctx, args.project);
@@ -133,14 +139,16 @@ function proposedOf(value: unknown): StatementsProposed | null {
   if (!isObject(value)) return null;
   if (!keysAre(value, ["title", "project", "source", "statements", "bars", "doesNotEnforce"])) return null;
   const { title, project, statements, bars, doesNotEnforce } = value;
-  const isText = (one: unknown, most: number): one is string =>
-    typeof one === "string" && one.trim() !== "" && characters(one.trim()) <= most;
+  const isWords = (one: unknown, most: number): one is string =>
+    isText(one) && shows(one) && characters(one.trim()) <= most;
   const source = policySource(value.source);
-  if (source === null || source === "over" || !isText(title, TITLE_MAX)) return null;
+  if (source === null || source === "over" || !isWords(title, TITLE_MAX)) return null;
   if (project !== null && idText(project) === null) return null;
-  if (doesNotEnforce !== null && !isText(doesNotEnforce, SECTION_MAX)) return null;
-  if (!Array.isArray(bars) || bars.length > SENTENCES_MAX || !bars.every((bar) => isText(bar, SECTION_MAX)))
+  if (doesNotEnforce !== null && !isWords(doesNotEnforce, SECTION_MAX)) return null;
+  if (!Array.isArray(bars) || bars.length > SENTENCES_MAX || !bars.every((bar) => isWords(bar, SECTION_MAX)))
     return null;
+  // The bars are sentences of one policy, and together no longer than one may be.
+  if (bars.reduce((sum: number, bar) => sum + characters(bar), 0) > POLICY_TEXT_MAX) return null;
   if (!Array.isArray(statements) || statements.length > STATEMENTS_MAX) return null;
   const read: StatementsProposed["statements"][number][] = [];
   for (const one of statements) {
@@ -148,16 +156,16 @@ function proposedOf(value: unknown): StatementsProposed | null {
     const { kind, effect, subject, justification } = one;
     if (kind !== "scrutiny" && kind !== "inference") return null;
     if (kind === "inference" ? effect !== "licenses" && effect !== "blocks" : effect !== null) return null;
-    if (!isText(one.text, STATEMENT_TEXT_MAX)) return null;
-    if (subject !== null && typeof subject !== "string") return null;
-    if (justification !== null && (typeof justification !== "string" || characters(justification) > JUSTIFICATION_MAX))
+    if (!isWords(one.text, STATEMENT_TEXT_MAX)) return null;
+    if (subject !== null && !isText(subject)) return null;
+    if (justification !== null && (!isText(justification) || characters(justification) > JUSTIFICATION_MAX))
       return null;
     read.push({
       kind,
       effect: effect as StatementsProposed["statements"][number]["effect"],
       text: one.text.trim(),
       subject: subject === null || subject.trim() === "" ? null : (subject.trim() as never),
-      justification: justification === null || justification.trim() === "" ? null : justification.trim(),
+      justification: justification === null || !shows(justification) ? null : justification.trim(),
     });
   }
   return {
@@ -168,6 +176,25 @@ function proposedOf(value: unknown): StatementsProposed | null {
     bars: (bars as readonly string[]).map((bar) => bar.trim()),
     doesNotEnforce: doesNotEnforce === null ? null : doesNotEnforce.trim(),
   };
+}
+
+/** What a member took up, held to its shape as a proposal is, each statement with which of so many proposed it came
+ *  from; or `null`. */
+function takenOf(value: unknown, proposed: number): StatementsTaken | null {
+  if (!isObject(value) || !Array.isArray(value.statements)) return null;
+  const from: (number | null)[] = [];
+  const bare: unknown[] = [];
+  for (const one of value.statements as readonly unknown[]) {
+    if (!isObject(one)) return null;
+    const { from: place, ...rest } = one;
+    if (place !== null && !(typeof place === "number" && Number.isInteger(place) && place >= 0 && place < proposed))
+      return null;
+    from.push(place);
+    bare.push(rest);
+  }
+  const taken = proposedOf({ ...value, statements: bare });
+  if (taken === null) return null;
+  return { ...taken, statements: taken.statements.map((one, i) => ({ ...one, from: from[i] ?? null })) };
 }
 
 /** Whether what is proposed as a statement is one a member could be offered: no verdict, no threshold, and nothing that
@@ -197,14 +224,39 @@ export async function proposeRun(
   const id = newProposalId(state.work);
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
   const machine = ctx.class === "interface" ? 0 : 1;
-  state.write(ctx, (tx) =>
+  state.write(ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, project, proposal, proposer, machine, made_at) VALUES (${id}, ${args.request}, ${proposal.project}, ${canonicalJson(plain(proposal))}, ${ctx.caller}, ${machine}, ${state.now()})`,
-    ),
-  );
+      sql`INSERT INTO ${PROPOSAL} (id, request, project, proposer, machine, made_at) VALUES (${id}, ${args.request}, ${proposal.project}, ${ctx.caller}, ${machine}, ${state.now()})`,
+    );
+    holdWords(tx, id, "proposed", proposal);
+  });
   return accept({ proposal: id });
 }
+
+/** Holds the words of a proposal, or of what a member took up of it, in parts that break no character. */
+function holdWords(
+  tx: Transaction,
+  id: string,
+  side: "proposed" | "taken",
+  words: StatementsProposed | StatementsTaken,
+): void {
+  const whole = canonicalJson(plain(words));
+  for (let part = 0, from = 0; from < whole.length; part++) {
+    const cut = from + WORDS_PART;
+    const end = /[\uD800-\uDBFF]/.test(whole.charAt(cut - 1)) ? cut - 1 : cut;
+    must(append(tx, PROPOSAL_WORDS, { id, side, part, words: whole.slice(from, end) }), "a proposal's words");
+    from = end;
+  }
+}
+
+const proposedIn = (state: BiasState, id: string): StatementsProposed =>
+  json(
+    state
+      .rows(sql`SELECT words FROM ${PROPOSAL_WORDS} WHERE id = ${id} AND side = 'proposed' ORDER BY part`)
+      .map((row) => text(row.words))
+      .join(""),
+  );
 
 /** A proposal still to be decided that the call sees, or `null`: one not held, one decided and one for a project out
  *  of sight are not told apart. */
@@ -232,7 +284,7 @@ export async function openProposalsRun(
     (row): OpenProposal<StatementsProposed> => ({
       id: text(row.id) as WorkProposalId,
       request: textOrNull(row.request) as WorkRequestId | null,
-      proposal: json<StatementsProposed>(row.proposal),
+      proposal: proposedIn(state, text(row.id)),
       by: text(row.proposer) as OpenProposal<StatementsProposed>["by"],
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
@@ -243,11 +295,11 @@ export async function openProposalsRun(
 
 // ---- deciding ----
 
-/** What a member took up, as the content of a set. Where the machine's proposal was taken up edited, each text that may
- *  have come from it says so and whether its words are still the machine's; a statement carries no trace of which one
- *  it was, so one that is none of the proposal's word for word is told as edited. */
+/** What a member took up, as the content of a set. Where the machine's proposal was taken up edited, each text that came
+ *  from it says so and whether its words are still the machine's. A statement word for word one proposed came from it,
+ *  whatever the member says of it. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
-function contentOf(taken: StatementsProposed, from: StatementsProposed, marked: WorkProposalId | null): ContentGiven {
+function contentOf(taken: StatementsTaken, from: StatementsProposed, marked: WorkProposalId | null): ContentGiven {
   const mark = (edited: boolean): MachineDraft | null => (marked === null ? null : { proposal: marked, edited });
   const proposed = new Set(from.statements.map((one) => one.text));
   const limits = taken.doesNotEnforce;
@@ -267,7 +319,10 @@ function contentOf(taken: StatementsProposed, from: StatementsProposed, marked: 
       locked: false,
       measure: null,
       // A proposal comes without a justification, so one is always the member's.
-      drafted: { text: mark(!proposed.has(one.text)), justification: null },
+      drafted: {
+        text: one.from !== null || proposed.has(one.text) ? mark(!proposed.has(one.text)) : null,
+        justification: null,
+      },
     })),
     doesNotEnforce: limits,
     source: taken.source,
@@ -285,7 +340,7 @@ type Decided = ArgumentsMalformed | NotAMember | ProposalUnknown | PositionRefus
 export async function acceptRun(
   state: BiasState,
   ctx: CallContext,
-  args: Acceptance<StatementsProposed>,
+  args: Acceptance<StatementsTaken>,
 ): Answer<SetWritten, Decided | StatementsUnwritten | SetRefused | ForeignCode> {
   if (!isMember(ctx)) return refuse("not_a_member");
   const { proposal: id } = args;
@@ -297,14 +352,14 @@ export async function acceptRun(
     const uptake = judgeUptake(POLICY_STATEMENTS_WORK, args.taken);
     // The kind does not vouch, so any uptake passes; as proposed, no statement has what a member must write.
     if (!uptake.ok || uptake.value.uptake === "as_proposed") return refuse("statements_unwritten");
-    const taken = proposedOf(uptake.value.content);
+    const from = proposedIn(state, id);
+    const taken = takenOf(uptake.value.content, from.statements.length);
     if (taken === null) return refuse("arguments_malformed");
     if (taken.statements.some((one) => one.subject === null || one.justification === null))
       return refuse("statements_unwritten");
     const { project } = taken;
     const there = project === projectOf(row.project) ? null : mayWrite(state, ctx, project);
     if (there !== null) return refuse(there);
-    const from = json<StatementsProposed>(row.proposal);
     const { uptake: how } = uptake.value;
     const content = contentOf(taken, from, how === "edited" && Number(row.machine) === 1 ? id : null);
     const { held } = judge(state, ctx, {
@@ -321,8 +376,9 @@ export async function acceptRun(
     if (!made.ok) return made;
     runIn(
       tx,
-      sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(plain(uptake.value))}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made.value.set} WHERE id = ${id}`,
+      sql`UPDATE ${PROPOSAL} SET uptake = ${how}, taken_by = ${ctx.caller}, taken_at = ${state.now()}, made = ${made.value.set} WHERE id = ${id}`,
     );
+    holdWords(tx, id, "taken", taken);
     return made;
   });
 }

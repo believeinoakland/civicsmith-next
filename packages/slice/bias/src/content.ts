@@ -22,7 +22,17 @@ import {
   STATEMENTS_MAX,
   TITLE_MAX,
 } from "./declare.ts";
-import { characters, isObject, keysAre, type Loose, passage, policySource, statementRef } from "./shapes.ts";
+import {
+  characters,
+  isObject,
+  isText,
+  keysAre,
+  type Loose,
+  passage,
+  policySource,
+  shows,
+  statementRef,
+} from "./shapes.ts";
 
 /** A mark as given: a draft's, one naming the proposal a text came from (which only an earlier revision or an
  *  acceptance may have put there), or none. */
@@ -76,11 +86,11 @@ const STATEMENT_KEYS = [
 // canon:mj223e — A statement carrying a required-strength or bar field is refused
 const BAR_KEYS = ["bar", "required_strength", "requiredStrength"];
 
-const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === "string";
-/** A text as kept: without the space around it, `null` where nothing is left. */
+const isTextOrNull = (value: unknown): value is string | null => value === null || isText(value);
+/** A text as kept: without the space around it, `null` where it shows nothing. */
 const kept = (value: string | null): string | null => {
   const trimmed = value === null ? "" : value.trim();
-  return trimmed === "" ? null : trimmed;
+  return shows(trimmed) ? trimmed : null;
 };
 
 /** A mark from outside, or `undefined` where it is none. */
@@ -160,8 +170,7 @@ export function readContent(given: unknown): {
   if (!isObject(given)) return malformed;
   if (!keysAre(given, ["title", "opening", "statements", "doesNotEnforce", "source", "drafted"])) return malformed;
   const { title, opening, statements, doesNotEnforce } = given;
-  if (typeof title !== "string" || title.trim() === "" || !isTextOrNull(opening) || !isTextOrNull(doesNotEnforce))
-    return malformed;
+  if (!isText(title) || !shows(title) || !isTextOrNull(opening) || !isTextOrNull(doesNotEnforce)) return malformed;
   const drafted = marks(given.drafted, ["title", "opening", "doesNotEnforce"]);
   const source = given.source === null ? null : policySource(given.source);
   if (!Array.isArray(statements) || drafted === null || (given.source !== null && source === null)) return malformed;

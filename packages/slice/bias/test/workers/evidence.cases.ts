@@ -239,6 +239,78 @@ export const Cases = casesObject({
     assert.deepEqual(told(w), []);
   },
 
+  // canon:ews8td — Decay is loud and never blocking
+  // canon:67za9c — A project the viewer may not see answers as a project with no lens
+  "a statement already fallen is told of anew when the words a level pinned are adopted, and there alone": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const [pinned, other] = [await adoptedSet(w, [measured()]), await adoptedSet(w, [measured()])];
+    const offer = async (from: number) => {
+      const next = content([measured({ id: nth(1) })], { title: `Offered after ${from}` });
+      await wrote(w, reviseBiasSet, { set: pinned.set, from, content: next, standsAt: "proposed", reason: "Better." });
+    };
+    const promote = (revision: number) =>
+      wrote(w, moveBiasSet, { set: pinned.set, revision, to: "adopted", reason: "Agreed." }, w.ctx.ada);
+    await offer(1);
+    await adopt(w, pinned.set, BUDGET, 2);
+    await fireOnce(w);
+    await computed(w, 30, 41);
+    await adopt(w, other.set);
+    const [anns, bos] = [fallen(w), fallen(w, w.ctx.bo)];
+    assert.deepEqual([told(w), told(w, w.ctx.bo)], [[other.set], [other.set]]);
+    await promote(2);
+    assert.deepEqual(
+      fallen(w, w.ctx.bo, bos.next).fallen.map((one) => one.statement.set),
+      [pinned.set],
+    );
+    assert.deepEqual(fallen(w, w.ctx.ann, anns.next), { fallen: [], next: anns.next });
+    // Words in force all along are not told of again for being written anew.
+    const { next } = fallen(w, w.ctx.bo);
+    await offer(2);
+    await promote(3);
+    assert.deepEqual(fallen(w, w.ctx.bo, next), { fallen: [], next });
+  },
+
+  // canon:ews8td — Decay is loud and never blocking
+  "a statement already fallen is told of anew whichever way what overrode it goes": async (state) => {
+    const w = await world(state);
+    const [team, other] = [await adoptedSet(w, [measured()]), await adoptedSet(w, [measured()])];
+    await adopt(w, team.set, OVERSIGHT);
+    const named = { overrides: { set: team.set, statement: nth(1) }, text: null };
+    const over = await inForce(w, [statement(named)], OVERSIGHT);
+    await fireOnce(w);
+    await computed(w, 30, 41);
+    await adopt(w, other.set);
+    let { next } = fallen(w);
+    const toldAfter = async (act: Promise<unknown>) => {
+      await act;
+      const read = fallen(w, w.ctx.ann, next);
+      next = read.next;
+      return read.fallen.map((one) => one.statement.set);
+    };
+    const revise = (from: number, statements: readonly unknown[]) =>
+      wrote(
+        w,
+        reviseBiasSet,
+        { set: over.set, from, content: content(statements), standsAt: "adopted", reason: "Clearer." },
+        w.ctx.ada,
+      );
+    const reason = "Not for us.";
+    assert.deepEqual(await toldAfter(Promise.resolve()), []);
+    assert.deepEqual(
+      await toldAfter(wrote(w, withdrawBiasAdoption, { set: over.set, project: OVERSIGHT, reason }, w.ctx.ada)),
+      [team.set],
+    );
+    assert.deepEqual(await toldAfter(adopt(w, over.set, OVERSIGHT)), []);
+    assert.deepEqual(await toldAfter(revise(1, [statement()])), [team.set]);
+    assert.deepEqual(await toldAfter(revise(2, [statement({ id: nth(1), ...named })])), []);
+    assert.deepEqual(
+      await toldAfter(wrote(w, moveBiasSet, { set: over.set, revision: 3, to: "retired", reason }, w.ctx.ada)),
+      [team.set],
+    );
+  },
+
   // canon:wvx380 — Revising a project's work needs a joined participant; adopting a bias set, an owner
   "a project's statement is kept by who joined it, and unseen it is one that is none": async (state) => {
     const w = await world(state);

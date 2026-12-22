@@ -3,13 +3,13 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { NotAnAdministrator, ReasonMissing, ReasonOver } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
-import { characters } from "./shapes.ts";
+import { characters, shows } from "./shapes.ts";
 import { type BiasState, type PositionRefused, positionRefused } from "./state.ts";
 
 /** A reason as kept, or why it is refused. */
 export function reasonOf(value: string | null, most: number): Outcome<string, ReasonMissing | ReasonOver> {
   const reason = value === null ? "" : value.trim();
-  if (reason === "") return refuse("reason_missing");
+  if (!shows(reason)) return refuse("reason_missing");
   return characters(reason) > most ? refuse("reason_over") : accept(reason);
 }
 

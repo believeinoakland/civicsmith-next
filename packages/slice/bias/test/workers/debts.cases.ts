@@ -30,9 +30,11 @@ import {
   adoptedSet,
   BUDGET,
   content,
+  expungeWords,
   finished,
   fireOnce,
   inForce,
+  metered,
   nth,
   OVERSIGHT,
   RUN,
@@ -223,6 +225,55 @@ export const Cases = casesObject({
     refusedWith(await resolve(w, "r1", now), "debt_settled");
     // What goes to nobody, any member who sees it may settle; and an administrator may settle what they see.
     assert.equal(value(await resolve(w, "nobody", now, {}, w.ctx.bo)).written.open, false);
+  },
+
+  // canon:d3m8t0 — Where a work's lens was not recorded or cannot be read, nothing is raised or settled
+  "while the lens now in force cannot be read, a debt is undetermined and nobody settles it": async (state) => {
+    const w = await world(state);
+    finished(w, "r1", stamp(w));
+    const set = await inForce(w, [statement()]);
+    const now = stamp(w);
+    await settleAll(w);
+    assert.equal(stands(w, "r1"), "open");
+    await expungeWords(w, set.set);
+    await settleAll(w);
+    assert.equal(stands(w, "r1"), "undetermined");
+    assert.deepEqual([debt(w, "r1").open, debt(w, "r1").settlements, debt(w, "r1").difference], [true, [], null]);
+    refusedWith(await resolve(w, "r1", now), "lens_unreadable");
+  },
+
+  // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
+  "an administrator settles a debt they may see that goes to somebody else": async (state) => {
+    const w = await world(state);
+    const set = await inForce(w, [statement()]);
+    finished(w, "r1", stamp(w));
+    const now = await reword(w, set, 1, "Other words.");
+    await settleAll(w);
+    assert.deepEqual(debt(w, "r1").to, ["ann"]);
+    refusedWith(await resolve(w, "r1", now, {}, w.ctx.bo), "debt_not_yours");
+    const [one] = value(await resolve(w, "r1", now, {}, w.ctx.ada)).written.settlements;
+    assert.equal(one?.settled === "resolved" && one.by, "ada");
+  },
+
+  // canon:tqsw90 — Three recorded acts settle a bias debt, and none clears it silently
+  "a lens that came back is nobody's to resolve, before the pass has recorded it too": async (state) => {
+    const w = await world(state);
+    const set = await inForce(w, [statement()]);
+    finished(w, "r1", stamp(w));
+    const second = await reword(w, set, 1, "Second words.");
+    await settleAll(w);
+    refusedWith(await resolve(w, "r1", await reword(w, set, 2, ONE)), "debt_settled");
+    await settleAll(w);
+    assert.deepEqual(settlements(w, "r1"), ["lens_returned"]);
+    // Nor is one that came back to a difference resolved already.
+    await reword(w, set, 3, "Second words.");
+    await settleAll(w);
+    value(await resolve(w, "r1", second));
+    await reword(w, set, 4, "Third words.");
+    await settleAll(w);
+    refusedWith(await resolve(w, "r1", await reword(w, set, 5, "Second words.")), "debt_settled");
+    await settleAll(w);
+    assert.deepEqual(settlements(w, "r1"), ["lens_returned", "resolved", "lens_returned"]);
   },
 
   // canon:fq134w — A member is not asked the same question twice
@@ -417,6 +468,67 @@ export const Cases = casesObject({
       [...raised()].sort((a, b) => a - b),
       Array.from({ length: 250 }, (_, n) => n),
     );
+  },
+
+  // canon:18rb1g — The marker that says a piece of work is complete is written last
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a pass stopped between two writes, or before its mark, is taken up again and raises nothing twice": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const set = await inForce(w, [statement()]);
+    const old = stamp(w);
+    for (let n = 0; n < 5; n++) finished(w, `r${n}`, old);
+    await reword(w, set, 1, "Other words.");
+    const stopAt = async (what: "page" | "piece", n: number) => {
+      let left = n;
+      w.works.asked = (asked) => {
+        if (asked === what && --left < 0) throw new Error("stopped");
+      };
+      w.clock.advance(1000);
+      assert.deepEqual((await fireOnce(w)).threw, ["bias-debt"]);
+      w.works.asked = () => {};
+    };
+    const raised = () => debtsRaised(w.bias, w.ctx.ann, null, 10).debts.map((one) => one.product.id);
+    await stopAt("piece", 2);
+    assert.deepEqual(raised(), ["r0", "r1"]);
+    const first = debtsRaised(w.bias, w.ctx.ann, null, 2);
+    // The page asked for second is the one that says nothing is unread, just before the pass is marked complete.
+    await stopAt("page", 1);
+    assert.deepEqual(raised(), ["r0", "r1", "r2", "r3", "r4"]);
+    w.clock.advance(1000);
+    assert.equal((await fireOnce(w)).ran.map(String).includes("bias-debt"), true);
+    assert.deepEqual(raised(), ["r0", "r1", "r2", "r3", "r4"]);
+    assert.deepEqual(debtsRaised(w.bias, w.ctx.ann, null, 2), first);
+    assert.equal(await settleAll(w), 0);
+  },
+
+  // canon:aqe6nw — What a consumer costs a team
+  "what a firing and a page read does not grow with the work that waits or the debts held": async (given) => {
+    const { state, rowsRead } = metered(given);
+    const w = await world(state);
+    const set = await inForce(w, [statement()]);
+    const old = stamp(w);
+    for (let n = 0; n < 1200; n++) finished(w, `r${n}`, old);
+    await reword(w, set, 1, "Other words.");
+    const reading = async (work: () => unknown) => {
+      const before = rowsRead();
+      await work();
+      return rowsRead() - before;
+    };
+    const firings: number[] = [];
+    for (let n = 0; n < 12; n++) firings.push(await reading(() => fireOnce(w)));
+    assert.equal(await settleAll(w), 0);
+    const list = (project: string | null) =>
+      reading(() => act(w, biasDebts, { project, open: true, after: null, limit: 1 }, w.ctx.ada));
+    // A firing compares a hundred at some seven rows each, among the last as among the first.
+    assert.ok(Math.max(...firings) < 1000, `rows read by each firing: ${firings.join(" ")}`);
+    const pages = [
+      await list(null),
+      await list(OVERSIGHT),
+      await reading(() => debtsRaised(w.bias, w.ctx.ann, null, 1)),
+    ];
+    assert.ok(Math.max(...pages) < 100, `rows read by a page of one: ${pages.join(" ")}`);
   },
 
   "a lens that moves while a pass is under way is compared from the start again": async (state) => {

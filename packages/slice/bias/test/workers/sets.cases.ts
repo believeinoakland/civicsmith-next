@@ -26,6 +26,7 @@ import {
   captured,
   content,
   entity,
+  expungeWords,
   given,
   inForce,
   nth,
@@ -108,6 +109,23 @@ export const Cases = casesObject({
     ];
     for (const [code, set] of faults)
       assert.deepEqual(await codes(w, set), [code], `${code}: ${JSON.stringify(set).slice(0, 90)}`);
+    // Text that shows nothing is none, and half of a surrogate pair is no text that could be read back.
+    const [nothing, half] = ["\u200b", "a\ud800b"];
+    const source = { name: "The Press Council", address: null, retrieved: null, sha256: null };
+    for (const [code, set] of [
+      ["content_malformed@set", content([statement()], { title: nothing })],
+      ["justification_missing@0", content([statement({ justification: nothing })])],
+      ["statement_empty@0", content([statement({ text: nothing })])],
+      ["limits_unstated@set", content([statement()], { doesNotEnforce: nothing })],
+      ["content_malformed@set", content([statement()], { source: { ...source, name: nothing } })],
+      ["content_malformed@set", content([statement()], { title: half })],
+      ["content_malformed@set", content([statement()], { opening: half })],
+      ["content_malformed@set", content([statement()], { doesNotEnforce: half })],
+      ["content_malformed@set", content([statement()], { source: { ...source, name: half } })],
+      ["content_malformed@0", content([statement({ text: half })])],
+      ["content_malformed@0", content([statement({ justification: half })])],
+    ] as const)
+      assert.deepEqual(await codes(w, set), [code], JSON.stringify(set).slice(0, 90));
     for (const subject of ["the city attorney", "", "ENT-26-7", "ent-2026-0007", "ENT-2026-999", "REL-2026-0007"])
       assert.deepEqual(await codes(w, content([statement({ subject })])), ["subject_malformed@0"], subject);
     const wrote = await act(w, createBiasSet, {
@@ -187,7 +205,12 @@ export const Cases = casesObject({
     const cites = (id: string) => content([statement({ citations: [passage(id)] })]);
     w.passages.answer = "outside";
     assert.deepEqual((await checked(w, cites(document.id))).findings, [
-      { code: "citation_outside", at: 0, outside: { code: "extent_outside", field: "page", value: 12, figure: 9 } },
+      {
+        code: "citation_outside",
+        at: 0,
+        cited: 0,
+        outside: { code: "extent_outside", field: "page", value: 12, figure: 9 },
+      },
     ]);
     w.passages.answer = "undetermined";
     const { set } = await make(w, cites(document.id));
@@ -202,7 +225,22 @@ export const Cases = casesObject({
     assert.equal((await wrote(w, reviseBiasSet, again)).revision, 2);
     assert.deepEqual((await read(w, set)).content.statements[0]?.citations, [{ ...passage(document.id), unchecked }]);
     assert.deepEqual((await checked(w, cites(document.id))).findings, [
-      { code: "citation_not_in_use", at: 0, heldFor: "threat_found" },
+      { code: "citation_not_in_use", at: 0, cited: 0, heldFor: "threat_found" },
+    ]);
+  },
+
+  // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+  "every passage refused is told, each by its place among those its statement cites": async (state) => {
+    const w = await world(state);
+    const { id } = captured(w);
+    w.passages.answer = "outside";
+    const cited = [passage("DOC-2026-0998"), passage(id, 11), passage("DOC-2026-0999"), passage(id, 12)];
+    const outside = { code: "extent_outside", field: "page", value: 12, figure: 9 };
+    assert.deepEqual((await checked(w, content([statement({ citations: cited })]))).findings, [
+      { code: "citation_unknown", at: 0, cited: 0 },
+      { code: "citation_outside", at: 0, cited: 1, outside },
+      { code: "citation_unknown", at: 0, cited: 2 },
+      { code: "citation_outside", at: 0, cited: 3, outside },
     ]);
   },
 
@@ -220,7 +258,7 @@ export const Cases = casesObject({
     assert.deepEqual(await codes(w, set, { project: OVERSIGHT }), []);
     // To who does not see the document, it is one not held.
     const bo = await act(w, checkBiasSet, { set: null, project: null, content: set, standsAt: "draft" }, w.ctx.bo);
-    assert.deepEqual(value(bo).findings, [{ code: "citation_unknown", at: 0 }]);
+    assert.deepEqual(value(bo).findings, [{ code: "citation_unknown", at: 0, cited: 0 }]);
   },
 
   // canon:b6h764 — Lock
@@ -315,6 +353,7 @@ export const Cases = casesObject({
       act(w, moveBiasSet, { set, revision, to, reason: "Agreed." }, ctx);
     const team = value(await create(null)).written.set;
     const own = value(await create(OVERSIGHT)).written.set;
+    refusedWith(await move(team, "adopted", w.ctx.sessionless), "not_a_member");
     refusedWith(await move(team, "adopted"), "not_an_administrator");
     refusedWith(await move(own, "adopted"), "not_an_owner");
     refusedWith(await move(own, "adopted", w.ctx.bo), "set_unknown");
@@ -326,6 +365,7 @@ export const Cases = casesObject({
 
     const revise = (set: string, standsAt: string, ctx = w.ctx.ann) =>
       act(w, reviseBiasSet, { set, from: 1, content: content(), standsAt, reason: "Clearer." }, ctx);
+    refusedWith(await revise(team, "proposed", w.ctx.sessionless), "not_a_member");
     refusedWith(await revise(team, "adopted"), "not_an_administrator");
     refusedWith(await revise(own, "adopted"), "not_an_owner");
     refusedWith(await revise(team, "proposed", w.ctx.cy), "capability_missing");
@@ -342,6 +382,9 @@ export const Cases = casesObject({
     refusedWith(await revise("proposed", null), "reason_missing");
     refusedWith(await revise("draft", "x".repeat(2001)), "reason_over");
     refusedWith(await act(w, moveBiasSet, { set, revision: 1, to: "proposed", reason: " " }), "reason_missing");
+    refusedWith(await act(w, moveBiasSet, { set, revision: 1, to: "proposed", reason: "\u200b" }), "reason_missing");
+    const broken = await act(w, moveBiasSet, { set, revision: 1, to: "proposed", reason: "a\ud800b" });
+    refusedWith(broken, "arguments_malformed");
     refusedWith(
       await act(w, moveBiasSet, { set, revision: 1, to: "proposed", reason: "x".repeat(2001) }),
       "reason_over",
@@ -463,6 +506,37 @@ export const Cases = casesObject({
     assert.deepEqual(await codes(w, content([statement(marked(claimed))])), ["content_malformed@0"]);
   },
 
+  // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+  "a statement dropped and brought back has the mark it had when it was last held": async (state) => {
+    const w = await world(state);
+    const draft = newDraftId({ fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) });
+    const drafted = { text: { draft, edited: false }, justification: null };
+    const { set } = await make(w, content([statement({ drafted }), statement({ text: "Ask who signed." })]));
+    const [first, second] = (await read(w, set)).content.statements;
+    const revise = async (from: number, statements: readonly unknown[]) => {
+      await wrote(w, reviseBiasSet, { set, from, content: content(statements), standsAt: "draft", reason: null });
+      return (await read(w, set)).content.statements[0]?.drafted.text;
+    };
+    const unmarked = { text: null, justification: null };
+    await revise(1, [second]);
+    assert.deepEqual(await revise(2, [first, second]), { draft, edited: false });
+    await revise(3, [second]);
+    const reworded = { ...first, text: "Read them twice.", drafted: unmarked };
+    assert.deepEqual(await revise(4, [reworded, second]), { draft, edited: true });
+    await revise(5, [second]);
+    assert.deepEqual(await revise(6, [{ ...first, drafted: unmarked }]), { draft, edited: true });
+  },
+
+  "a set whose words are no longer held is retired, and enters no other state": async (state) => {
+    const w = await world(state);
+    const { set } = await make(w, content(), "proposed");
+    await expungeWords(w, set);
+    const move = (to: string) =>
+      act(w, moveBiasSet, { set, revision: 1, to, reason: "Its words are gone." }, w.ctx.ada);
+    refusedWith(await move("adopted"), "set_refused");
+    assert.equal(value(await move("retired")).written.standsAt, "retired");
+  },
+
   // canon:67za9c — A project the viewer may not see answers as a project with no lens
   "a project's set is one not held to who does not see the project, in every read and in the record": async (state) => {
     const w = await world(state);
@@ -535,10 +609,19 @@ export const Cases = casesObject({
       `override_locked:${nth(2)}`,
     ]);
     assert.deepEqual(await notices([statement()]), ["subject_new:"]);
+    // What will never be in force is told of as an override alone.
+    assert.deepEqual(await notices([statement({ text: null, ...over(1) })]), []);
+    assert.deepEqual(await notices([statement(over(2))]), [`override_locked:${nth(2)}`]);
+    assert.deepEqual(await notices([inference("licenses", { subject: clerk, ...over(2) })]), [
+      `override_locked:${nth(2)}`,
+    ]);
     assert.deepEqual(await notices([statement({ subject: clerk })], null), []);
     const idle = await make(w);
     const named = { overrides: { set: idle.set, statement: nth(1) }, text: null, subject: clerk };
     assert.deepEqual(await notices([statement(named)]), [`override_idle:${nth(1)}`]);
+    // While the team's lens cannot be computed, what a set would disclose beside it is not told.
+    await expungeWords(w, team.set);
+    assert.equal((await checked(w, content(), { project: OVERSIGHT })).notices, null);
   },
 
   "checking is a member's own, writes nothing, and takes a set or a project, never both": async (state) => {

@@ -35,7 +35,7 @@ import { numberAt, positionAt } from "./positions.ts";
 import { mayWrite, reasonOf } from "./powers.ts";
 import { isLimit, json, jsonOrNull, plain, projectOf, text } from "./shapes.ts";
 import { BiasState, isMember, runIn, sees } from "./state.ts";
-import { EVIDENCE, FELL, KEPT, SET } from "./tables.ts";
+import { ADOPTION, EVIDENCE, FELL, KEPT, SET } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 type PositionCode = "project_absent" | "not_a_participant" | "not_joined" | "not_an_owner";
@@ -46,6 +46,8 @@ const MEASURE_BATCH = 50;
 const FEED = "fallen";
 /** A fall told of whoever adopted the set, as against one told of because a level put the statement in force. */
 const EVERY_LEVEL = "*";
+/** The team's level, as an adoption names it. */
+const TEAM = "";
 
 /** The words and the measure a standing is of: what it says, of whom and how it is counted. A new justification or a
  *  new passage leaves the standing as it is. */
@@ -138,26 +140,65 @@ function fell(tx: Transaction, set: string, statement: string, words: string, le
 /** Sets a set's measures going for the words that stand at `adopted` now, or all of them at rest (`null`). Words that
  *  come back keep the standings they had. */
 export function activateMeasures(state: BiasState, tx: Transaction, set: string, content: SetContent | null): void {
-  const before = new Set(
-    runIn(tx, sql`UPDATE ${EVIDENCE} SET active = 0 WHERE set_id = ${set} AND active = 1 RETURNING words`).map((row) =>
-      text(row.words),
-    ),
-  );
+  runIn(tx, sql`UPDATE ${EVIDENCE} SET active = 0 WHERE set_id = ${set} AND active = 1`);
   for (const one of content?.statements ?? []) {
     if (one.measure === null) continue;
-    const words = wordsKey(one);
-    const [row] = runIn(
+    runIn(
       tx,
-      sql`INSERT INTO ${EVIDENCE} (set_id, statement, words, asked, active, next_ms, first, latest, readable, raised) VALUES (${set}, ${one.id}, ${words}, ${canonicalJson(plain(one.measure))}, 1, ${Date.parse(state.now())}, NULL, NULL, 1, 0) ON CONFLICT (set_id, statement, words) DO UPDATE SET active = 1 RETURNING raised`,
+      sql`INSERT INTO ${EVIDENCE} (set_id, statement, words, asked, active, next_ms, first, latest, readable, raised) VALUES (${set}, ${one.id}, ${wordsKey(one)}, ${canonicalJson(plain(one.measure))}, 1, ${Date.parse(state.now())}, NULL, NULL, 1, 0) ON CONFLICT (set_id, statement, words) DO UPDATE SET active = 1`,
     );
-    if (Number(row?.raised) === 1 && !before.has(words)) fell(tx, set, one.id, words, EVERY_LEVEL);
   }
 }
 
-/** Tells those who see a level that it has put statements in force whose measures had fallen. */
-export function tellFallen(state: BiasState, tx: Transaction, set: string, level: string): void {
-  for (const row of state.rows(sql`SELECT * FROM ${EVIDENCE} WHERE set_id = ${set} AND active = 1 AND raised = 1`))
-    fell(tx, set, text(row.statement), text(row.words), level);
+type Fallen = { readonly set: string; readonly statement: string; readonly words: string };
+const fallenKey = (one: Fallen): string => canonicalJson([one.set, one.statement, one.words]);
+
+/** The statements in force at each level whose fall stands to be raised, by their words. Only the levels that adopted
+ *  the set of one are looked at: every other has it by the team's. */
+function fallenAt(state: BiasState): ReadonlyMap<string, ReadonlyMap<string, Fallen>> {
+  const at = new Map<string, ReadonlyMap<string, Fallen>>();
+  const raised = new Set(
+    state
+      .rows(sql`SELECT set_id, statement, words FROM ${EVIDENCE} WHERE raised = 1`)
+      .map((row) => fallenKey({ set: text(row.set_id), statement: text(row.statement), words: text(row.words) })),
+  );
+  if (raised.size === 0) return at;
+  for (const { project } of state.rows(
+    sql`SELECT DISTINCT project FROM ${ADOPTION} WHERE set_id IN (SELECT set_id FROM ${EVIDENCE} WHERE raised = 1)`,
+  )) {
+    const core = coreOf(state, projectOf(project));
+    const inForce = core.inForce === true ? core.statements.filter((one) => one.measure !== null) : [];
+    const fallen = inForce.map((one) => ({ set: one.set, statement: one.id, words: wordsKey(one) }));
+    at.set(
+      text(project),
+      new Map(fallen.map((one) => [fallenKey(one), one] as const).filter(([key]) => raised.has(key))),
+    );
+  }
+  return at;
+}
+
+/** Runs an act that may move a lens, as one transaction, and tells of each statement already fallen that it brings into
+ *  force, whichever way it does. Each is told of at the level it came into force at and no other, so that nobody learns
+ *  of an adoption they do not see. One in force by the team's adoption is told of there alone, once for everybody. */
+// canon:ews8td — Decay is loud and never blocking
+// canon:67za9c — A project the viewer may not see answers as a project with no lens
+export function movingLens<R extends Outcome<unknown, string, object>>(
+  state: BiasState,
+  ctx: CallContext,
+  act: (tx: Transaction) => R,
+): R {
+  return state.transact(ctx, (tx) => {
+    const before = fallenAt(state);
+    const done = act(tx);
+    if (!done.ok) return done;
+    const after = fallenAt(state);
+    for (const [level, fallen] of after)
+      for (const [key, one] of fallen) {
+        const byTeam = level !== TEAM && after.get(TEAM)?.has(key) === true;
+        if (!byTeam && before.get(level)?.has(key) !== true) fell(tx, one.set, one.statement, one.words, level);
+      }
+    return done;
+  });
 }
 
 // ---- the consumer ----

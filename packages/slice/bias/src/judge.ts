@@ -17,7 +17,7 @@ import type {
   StatementRef,
 } from "../contract.ts";
 import { type ContentGiven, type MarkGiven, type StatementGiven, structureOf } from "./content.ts";
-import { anySet, type HeldSet } from "./held.ts";
+import { anySet, type HeldSet, lastHeld } from "./held.ts";
 import { coreOf, isRegistered, loosens, reachOf } from "./lens.ts";
 import { plain, refKey, statementId, statementNumber } from "./shapes.ts";
 import type { BiasState } from "./state.ts";
@@ -130,7 +130,7 @@ function citationWrong(
   project: string | null,
   one: CitedPassage,
   asked: PassageJudged | undefined,
-): Omit<SetFinding, "at"> | null {
+): Omit<SetFinding, "at" | "cited"> | null {
   const document = one.document as Id<string>;
   const view = readBundle(state.record, ctx, document);
   if (!view.ok) return { code: "citation_unknown" };
@@ -166,6 +166,9 @@ export function judge(state: BiasState, ctx: CallContext, asked: Asked): Judgmen
   ];
   const phrases = phrasesOf(state);
   const baseById = new Map((base?.statements ?? []).map((one) => [one.id as string, one]));
+  // One the revision started from no longer holds is brought back as it was last held, its machine's marks with it.
+  if (set !== null && given.statements.some((one) => one !== null && one.id !== null && !baseById.has(one.id)))
+    for (const one of lastHeld(state, set.set)) if (!baseById.has(one.id)) baseById.set(one.id, one);
   const uncheckedBefore = new Map(passagesIn(base?.statements ?? []).map((one) => [passageKey(one), one.unchecked]));
   const ids = new Set<string>();
   let count = set?.given ?? 0;
@@ -201,10 +204,10 @@ export function judge(state: BiasState, ctx: CallContext, asked: Asked): Judgmen
       if (wording.verdict) wrong("verdict_stated");
       if (wording.threshold) wrong("threshold_stated");
     }
-    for (const cited of one.citations) {
+    one.citations.forEach((cited, place) => {
       const found = citationWrong(state, ctx, project, cited, passages.get(passageKey(cited)));
-      if (found !== null) findings.push({ ...found, at });
-    }
+      if (found !== null) findings.push({ ...found, at, cited: place });
+    });
     if (one.measure !== null) {
       const { scope } = one.measure;
       const source = state.measures.get(one.measure.kind);
@@ -265,11 +268,12 @@ export function judge(state: BiasState, ctx: CallContext, asked: Asked): Judgmen
   };
 }
 
-/** The findings, each fault of one statement once, the set's own first and then in the statements' order. */
+/** The findings, each fault of one statement, or of one passage it cites, once: the set's own first and then in the
+ *  statements' order. */
 export function inOrder(findings: readonly SetFinding[]): readonly SetFinding[] {
   const once = new Map<string, SetFinding>();
   for (const one of findings) {
-    const key = `${one.at ?? ""}:${one.code}`;
+    const key = `${one.at ?? ""}:${one.cited ?? ""}:${one.code}`;
     if (!once.has(key)) once.set(key, one);
   }
   return [...once.values()].sort((a, b) => (a.at ?? -1) - (b.at ?? -1));
@@ -299,12 +303,16 @@ export function noticesOf(
   statements.forEach((one, at) => {
     if (one === null) return;
     const named = one.overrides === null ? null : refKey(one.overrides);
+    let locked = false;
     if (project !== null && one.overrides !== null) {
       const target = byRef.get(named ?? "");
+      locked = target?.one.locked === true;
       if (target === undefined) notices.push({ code: "override_idle", at, team: one.overrides });
-      else if (target.one.locked) notices.push({ code: "override_locked", at, team: one.overrides });
+      else if (locked) notices.push({ code: "override_locked", at, team: one.overrides });
     }
-    if (project !== null && one.text !== null) {
+    // Neither a nullification nor an override of a locked statement is ever in force, so no lens lists its subject.
+    if (one.text === null || locked) return;
+    if (project !== null) {
       const reach = reachOf(state, ctx, one.subject);
       for (const { one: other, ref } of team) {
         const key = refKey(ref);

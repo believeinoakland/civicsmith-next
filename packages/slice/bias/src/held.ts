@@ -71,6 +71,12 @@ export function wordsOf(state: BiasState, set: string, revision: number): SetCon
   };
 }
 
+/** Every statement a set ever held, each as the last revision that holds it has it. */
+export const lastHeld = (state: BiasState, set: string): readonly Statement[] =>
+  state
+    .rows(sql`SELECT words, max(revision) FROM ${STATEMENT} WHERE set_id = ${set} GROUP BY json_extract(words, '$.id')`)
+    .map((row) => json<Statement>(row.words));
+
 export function standsAt(state: BiasState, set: string, revision: number): RevisionState | null {
   const row = state.row(sql`SELECT stands_at FROM ${STANDS} WHERE set_id = ${set} AND revision = ${revision}`);
   return row === null ? null : (text(row.stands_at) as RevisionState);
