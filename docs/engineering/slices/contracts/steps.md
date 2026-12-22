@@ -54,7 +54,7 @@ Written 22 December 2026 (harvest map §6 items 200-202, 208, 243, 309, 311, 313
 40. **A project's page lists its own steps and, while it is discoverable, those on questions that were taken in it.** *Against:* a hidden project's members don't find the second kind there, but on the question.
 
 ### Truly Bob's
-None found. One thing he should know rather than decide: by his own rule (D29, kept at K2418 (2)), an owner who can see that two projects share a costed step, and is told nothing, may guess that a hidden one shares it too (`26b6nt` against `m3nb22`). The contract gives no answer that says so, but the silence is there.
+One: whether a step that waits for something may be started (15). The contract lets it, provisionally, against a detail of the document he approved; the question is in `FOR-BOB-steps.md`. One thing he should know rather than decide: by his own rule (D29, kept at K2418 (2)), an owner who can see that two projects share a costed step, and is told nothing, may guess that a hidden one shares it too (`26b6nt` against `m3nb22`). The contract gives no answer that says so, but the silence is there.
 
 `e686gm` (what members call a step) stays open; the code says `step`.
 
@@ -78,10 +78,10 @@ None found. One thing he should know rather than decide: by his own rule (D29, k
 
 **Must change first, for part of the code**
 - **`slice/network`**: a slot, or a read of `stepsChangedAfter`, to count weeks worked on steps. Its notes ask that such work be a write of the record; structure 1 says why it can't be. Until then a week of steps alone is not counted (`mdtadz`), and `network.md`'s row on this package is out of date.
-- **`slice/inquiry`** needs its code: `questionOf`, `projectsDrawing`. Nothing in its contract changes. Its comment on the opening of a private question should say that steps show too (14).
+- **`slice/inquiry`** needs its code: `questionOf`, `projectsDrawing`. Its comment on the opening of a private question now says that steps show too (14).
 
 **Smaller**
-- `slice/looks`: `registerAuthority("step", …)` fits. The comment on `ActAuthorityKind` says "a step of an inquiry"; a step may be a project's or the team's.
+- `slice/looks`: `registerAuthority("step", …)` fits. The comment on `ActAuthorityKind` now says that a step may be a project's or the team's.
 - `find.md` expects `registerTeamText` from here: none (31).
 - `intake/capture`: `heldAt` serves a wait for an address. A capture made for a step is tied by the screen with `tieProduct`, or, in a run, by the assistant.
 
