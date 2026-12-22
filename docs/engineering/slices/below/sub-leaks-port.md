@@ -1,0 +1,73 @@
+# No position, id or count tells of a hidden row; a norm dated by an event put off: report
+
+22 December 2026, branch `claude/s-sub-leaks`. Code changed in `substrate/norms`, `money`, `obligations`, `organisations`, `ties` and `time`. `entities` and `contracts` changed in doc comments only. No new dependency.
+
+## 1. Row numbers and counters (`m3nb22`, `8vc2p7`, `dcw5xt`)
+
+Seen to fail by test on the code before the fix, with two exceptions. `overdueRaised` now answers an outcome, so its new test can't run there; an existing test asserted that leak ("read past"). The one test of time's ids and placements stopped at its first assertion, the attestation's.
+
+| where | what told | now |
+|---|---|---|
+| money `detectorResults` | position was the row number | the result's own key, a digest of what it says |
+| obligations `overdueNoticed`, `transitionsOf` | position was the write order | what the last change says of itself: obligation, occurrence, state, instant |
+| organisations `tieMatches` | position was the row number | the match's own key |
+| organisations `TieNoticed.denominator` | counted a project's money facts the member may not see | counted at the read, as the caller sees them |
+| organisations `CheckNoticed.counted` | counted people by posts the reader may not see | counts the people the reader may see so counted |
+| time `overdueRaised` | position was the row number, moved past hidden rows | an id drawn at random; what is left out moves nothing |
+| time attestation, relation and recurrence ids; ties connection ids | `att-7`, `rel-7`, `rec-7`, `tie-7` | opaque (`ATT`, `EVR`, `RCR`, `CNX`); the earlier forms still read, since each is looked up as text |
+| time placement in the walk | `pl-7`, a row number | named by the item, entity, progression and stage |
+| time `instancesFor` | listed an instance in which only hidden items are placed | left out |
+
+A position naming a row the caller may not see is refused as one never made. Read and found sound: `analysis`, `contracts`, `entities`, `judgments`, `law`, `norms`, `policies`, `standards`, `traverse`.
+
+**Not fixed, for the coordinator:**
+- `kernel/provenance` `receiptsAt` and `awaitingDetermination`: both take a caller's context and answer the row number as `next` (`src/receipts.ts`). `kernel/record`'s `hidePosition` is a pattern to follow.
+- `time` `placeInStage` refuses `stage_full` where a hidden item holds the stage. It tells that one exists; the other choice is two items in a one-item stage.
+- Feeds that take no caller and apply no sight answer row numbers: `ties` `derivationsMade`, `entities` `resolutionsChangedAfter`, `kernel/provenance` `undeterminedRaised`, `kernel/record` `cascadesSetOff` (refused to a narrower sight), `slice/looks` `answeredAfter`, `slice/network` `openingsAfter` (public), and in contracts only, `slice/content`, `inquiry` and `operations`. Sound while no reader passes a position on.
+
+## 2. Notice `n50npqtb2` (`0sqc31`)
+
+Norms reads an event's day in one place, `NormsState.whenOf`, which answers none while the event is put off. The in-force read, a relation's effective date, an override's end, an adoption's start and the search all go through it, and the answer is undetermined (`eventUndated`, `date_undetermined`). An event put off is also refused as an adopting act. The three tests fail on the old code. The notice can be closed.
+
+**Same reading in other packages, not changed:** `judgments/src/standing.ts` (`eventDay`), `organisations/src/validity.ts`, `money/src/checks.ts` and `handle.ts`, `analysis/src/sets.ts`, `obligations/src/powers.ts` and `occurrences.ts` (`factDate`, a match's event). Judgments and organisations matter most: a stay's end and a post's bounds.
+
+## 3. Ids still counted
+
+*Rule:* an id must be opaque where any caller may be refused the thing it names. Where only parts of it are withheld, the counter tells nothing.
+
+| id | hidden from anyone? | decision |
+|---|---|---|
+| `ENT`, `REL` | no; only a relation's citation is withheld | stays counted |
+| `CTR` | no; only what a hidden passage states. The id is never offered | stays counted |
+| `MSR` | no; `7gkfw3`: a record of the team. Focus and hidden facts are withheld | stays counted |
+| `THEME` | no; only memberships in hidden documents | stays counted |
+| `CHK` | no | stays counted, as its contract said |
+| `GUD` | yes, from the assistant's class | needs an opaque id; `slice/guides`, not changed here |
+
+*Tradeoff:* a counted id is short and readable, but if one of these kinds is ever limited to a project, its id must change first. Each contract but `slice/guides`' now says why its kind is counted. For `GUD`, the contract accepts today that the assistant may gather that other guides exist; `dcw5xt` allows no such exception.
+
+## Contract changes
+
+No package's code uses any of these.
+- **time `OverduePosition`, `overdueRaised`:** text, not a number; answers an outcome, refusing `position_malformed`, since a purge or a lost sight leaves a position naming nothing.
+- **obligations `OverduePosition`:** text, not a number.
+- **Doc comments only:** money `SetUnknown` ("or may not see it" removed, as no set is hidden) and `detectorResults`; obligations `transitionsOf`; organisations `TieNoticed`, `CheckNoticed`, `tieMatches`; norms `InForceReason`, `AdoptionHeld`, `AdoptingActRefused`; the id kinds of part 3.
+
+**Migrations,** each tested against the earlier shape: `time` `overdue_raised` step 3 gives each row an id. `organisations` `tie_noticed` step 2 drops the held denominator; `check_count` step 2 is remade by person, so counts read `null` until the next pass, within the hour.
+
+## Decisions (technical)
+
+1. **A result's own content or key as its position, where it has one.** *For:* no table changes. *Tradeoff:* a result no longer raised can't be gone on from; the reader starts again.
+2. **A random id for what the scan raised.** Its content would let a caller test a guess at a day only a hidden document states. *Tradeoff:* one more column, and old rows' ids are drawn by the database, since a migration is given no randomness.
+3. **`overdueRaised` accepts a position whose item no longer stands,** while its event is seen, so a meeting put off doesn't send the reader back to the start.
+4. **Denominators are counted at each read.** *Tradeoff:* a page reads each person counted by its checks, or each money fact of its projects.
+
+## Tests
+
+None ported from the old code. Added 12: norms 3, money 1, organisations 3, ties 1, time 4. Extended: two in obligations, one in time. Changed because the contract changed: `time/scan` ("read past" is now "nothing says that it was passed over"), `time/proposals` (`EVR-`). Fixtures: `norms`, `money` and `organisations` support files.
+Results: norms 180, money 125, obligations 115, organisations 118, ties 99, time 182, all passing; the dependents of time, ties and organisations type-check (65 of 65). In the first run, with load at 20 on four cores, money's node-bound case hit the platform's storage timeout. It passed alone in 19 s. New ids add writes to that fixture, so it now yields every 20 awards, not every 100; money then passed whole.
+
+## Questions (technical)
+
+1. **`0sqc31`: a norm dated by an event that was *canceled*** still reads that day. The entry speaks of minutes owed, not of norms. Recommended: read it as no date, one word in `NormsState.whenOf`. Not done, since the notice covers only events put off.
+2. **`8vc2p7`: obligations `arisingIn` answers `partial: true`** where an obligation the caller may not see arises in a matter, which tells that one exists. Without it, `slice/action` could take a matter as all met. Recommended: let only the system's own sight ask whether all are met. Not changed.
