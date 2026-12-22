@@ -31,7 +31,7 @@ Written 22 December 2026 (harvest map §6 items 309-313; survey C §1, §2.4, §
 20. **The figures**, all from the old code: 10 addresses for a request; 20 scope prefixes, 10 listing pages, 20 terms, 100 fetches a run and a ceiling of up to 1,000 waiting for a sweep; anomaly (over 3 times the median of 8 runs and over 5, or none where 2 are usual) and silence (4 empty runs). None is a default budget: whoever drafts a sweep states the figures, and the owner ratifies them.
 21. **A sweep is daily, weekly or monthly,** never hourly, as in the old code. *Tradeoff:* a fast-moving listing page needs a watch of its own.
 22. **What a sweep fetched and did not want** (another format) still counts against its budget.
-23. **A link another project's limited document came from** is not skipped as "already held": skipping would tell. The bytes are fetched again.
+23. **A link is skipped as "already held" only where the whole team may see the document held.** Where only a document limited to projects has that address, the link is fetched: skipping it would tell that the document exists.
 24. **A project's own proposal to watch a source, once declined by an owner, is not made again** for that document. Anyone may still watch it.
 25. **When fetching resumes, each act is due once,** however many turns it missed.
 26. **The due list holds watched addresses beside requests and sweeps.** `t39epn` names only the last two; a member running it by hand needs all three (T2).

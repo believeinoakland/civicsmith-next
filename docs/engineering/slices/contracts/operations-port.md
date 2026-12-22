@@ -6,7 +6,7 @@
 
 **The brief and what was found.** The task speaks of the package's `CLAUDE.md` and `contract.ts` as existing, and its steps 3 and 4 of an implementation and tests; "contract only" and "run no test" govern.
 
-**Tests.** None kept, dropped, added or run (`RULES.md` 6). The old test files were read by their names alone (21 of `monitoring`, 8 of `link-sweep`, fixtures left out), not their bodies. For the build:
+**Tests.** None kept, dropped, added or run (`RULES.md` 6). Of the old test files, only the names of `monitoring`'s tests were read (the first nine of each of its 19 files), not their bodies; `link-sweep`'s seven files were not opened, and what is said of them comes from its requirements. For the build:
 - carry over: the removal window and what clears it; a move compared at its target; which frequency governs, and the quiet steps; settings appended and never edited; an ended address neither due nor listed as owed; request fallbacks in order; the matcher over pathological terms; scope at a `/`; one hop; the budget with listing pages counted; an address filed before; anomaly and silence at 3 and 4 runs; ratifying as owner and as member; a claim across a cut run; a held-back look never a failure;
 - drop: refusal numbers and sentences, declared ops, relays, the gathering file and its one writer, epochs, the docket, action clocks, Drive shell lists, counters;
 - new: every answer with another project's watch, request or sweep of the same address present and absent, equal field by field; new bytes held, cleared, refused and withdrawn between the two steps; a pause in the middle of a run; a member leaving in the middle of one; an expunging with watches in three projects; each slot unfilled and unreadable.
