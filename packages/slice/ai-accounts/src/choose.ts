@@ -6,12 +6,13 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Account, healthOf, lineOf, ownersList, servedBy } from "./account.ts";
+import { wake } from "./access.ts";
+import { type Account, healthOf, lineOf, liveAccount, ownersList, servedBy } from "./account.ts";
 import { type AiView, Catalog, judgeShipped } from "./catalog.ts";
 import { type Days, daysFor, instantOf } from "./days.ts";
-import { estimateFor, together } from "./estimates.ts";
+import { estimateFor, together, typicalCost } from "./estimates.ts";
 import { against, covers, isMeasurable, unitOf } from "./limits.ts";
-import { boundBy, type Decimal, decimal, isAbove, least, moneyOf, plain, ZERO } from "./money.ts";
+import { boundBy, decimal, isAbove, least, moneyOf, plain, ZERO } from "./money.ts";
 import { reasonsOn, type Terms, termsFor } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, keyOf, memberOf, ownerOf, ownersNow, placeIn, placeOf, sameOwner, TEAM } from "./owners.ts";
@@ -151,20 +152,6 @@ function roomFor(
   return taken !== null ? { code: "room_taken", detail: taken } : { tokens, calls, money };
 }
 
-/** The most such work has typically cost in a currency, where no price says what it could. */
-function typicalCost(
-  state: AiState,
-  catalog: Catalog,
-  view: AiView,
-  plan: C.AiPlanId,
-  part: C.AiPart,
-  currency: string,
-): C.Money | null {
-  const estimate = estimateFor(state, catalog, view, plan, part);
-  const span = estimate.known ? estimate.money.find((money) => money.high.currency === currency) : undefined;
-  return span !== undefined && isAbove(decimal(span.high.amount), ZERO as Decimal) ? span.high : null;
-}
-
 // ---- whose account ----
 
 const counting = (accounts: readonly Account[]): readonly Account[] => accounts.filter((held) => held.wasEverOn);
@@ -194,11 +181,11 @@ const levels = (work: Work): readonly C.AccountOwner[] =>
       ];
 
 /** Who was given the act's latest step, where it had one. */
-function stepBefore(state: AiState, act: string): { readonly account: string; readonly owner: C.AccountOwner } | null {
+function stepBefore(state: AiState, act: string): Pick<Account, "account" | "owner"> | null {
   const row = state.row(
     sql`SELECT account, owner FROM ${USE_HOLD} WHERE act = ${act} ORDER BY made_ms DESC, rowid DESC LIMIT 1`,
   );
-  return row === null ? null : { account: String(row.account), owner: ownerOf(String(row.owner)) };
+  return row === null ? null : { account: row.account as C.AiAccountId, owner: ownerOf(String(row.owner)) };
 }
 
 /** Whether a recipient may be sent the work: the member it is for was told of it, or, for work of no one member's, one
@@ -260,8 +247,7 @@ export function decide(bench: Bench, work: Work, { agreed, instead }: Asked): De
     if (!end.ok) return withoutPasses(end);
     serves = end;
   } else {
-    const isDown = !end.ok && end.code === "provider_down";
-    const down = isDown ? end.account : undefined;
+    const down = !end.ok && end.code === "provider_down" ? end.account : undefined;
     const picked =
       down === undefined ? undefined : pickable(state, work, list, down).find((held) => held.account === instead);
     if (picked === undefined) return { ok: false, code: "pick_not_open" };
@@ -272,13 +258,15 @@ export function decide(bench: Bench, work: Work, { agreed, instead }: Asked): De
 
   const { held, view } = serves;
   const before = stepBefore(state, work.act);
+  // Who paid for the act so far, or who pays first where nothing of it was done yet.
+  const from = before ?? first;
   // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
-  if (!sameOwner(held.owner, before?.owner ?? first.owner) && !agreed.some((owner) => sameOwner(owner, held.owner)))
+  if (!sameOwner(held.owner, from.owner) && !agreed.some((owner) => sameOwner(owner, held.owner)))
     return {
       ok: false,
       code: "payer_not_agreed",
-      account: first.account,
-      payer: first.owner,
+      account: from.account,
+      payer: from.owner,
       next: {
         account: held.account,
         payer: held.owner,
@@ -293,17 +281,21 @@ export function decide(bench: Bench, work: Work, { agreed, instead }: Asked): De
       payer: held.owner,
       recipient: view.recipient,
     };
-  const from = before?.account ?? first.account;
   return {
     ...serves,
     movedFrom:
-      from === held.account
+      from.account === held.account
         ? null
         : {
-            account: from as C.AiAccountId,
-            why: instead !== null ? "down" : (passed.get(from) ?? "changed"),
+            account: from.account,
+            why: passed.get(from.account) ?? (isDown(state, from.account) ? "down" : "changed"),
           },
   };
+}
+
+function isDown(state: AiState, account: C.AiAccountId): boolean {
+  const held = liveAccount(state, account);
+  return held !== null && healthOf(held, state.nowMs()).state === "down";
 }
 
 function withoutPasses({ passes: _, ...refusal }: Cannot): Refusal {
@@ -397,7 +389,10 @@ export function hold(
   const now = state.nowMs();
   const prices = catalog.plan(held.plan)?.money === "none" ? null : view.prices(held.plan);
   // Kept whether or not a limit in money stands now, for one set later counts what this step's calls leave unstated.
-  const money = room.money ?? boundBy(prices, "most", room.tokens, room.calls);
+  const money =
+    room.money ??
+    boundBy(prices, "most", room.tokens, room.calls) ??
+    typicalCost(state, catalog, view, held.plan, work.part, null);
   state.write(ctx.caller, (put) => {
     put(
       sql`INSERT INTO ${USE_HOLD} (hold, account, generation, owner, member, made_by, act, part, use, project, ai, plan, names, prices, made_ms, lapses_ms, tokens, calls, money, currency)
@@ -423,6 +418,12 @@ export function hold(
   };
 }
 
+/** Has the alarm set where a step was held in a project, whose name the upkeep takes out once the project is purged. */
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export async function wakeFor(state: AiState, project: ProjectId | null): Promise<void> {
+  if (project !== null) await wake(state);
+}
+
 // ---- what the seam asks ----
 
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
@@ -438,7 +439,10 @@ export async function choose(
   if (refused !== null) return refused;
   const bench = benchOf(state, waited.days, work);
   const decided = decide(bench, work, asked);
-  return decided.ok ? accept(hold(bench, ctx, work, decided, decided.movedFrom)) : decided;
+  if (!decided.ok) return decided;
+  const chosen = hold(bench, ctx, work, decided, decided.movedFrom);
+  await wakeFor(state, work.project);
+  return accept(chosen);
 }
 
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices

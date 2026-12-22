@@ -21,7 +21,7 @@ import { addressOf } from "./platform.ts";
 import { putChange } from "./settings.ts";
 import { byName } from "./shapes.ts";
 import { type AiState, json, jsonOrNull, MACHINE, type Put } from "./state.ts";
-import { OWN_AI, OWN_AI_TEST } from "./tables.ts";
+import { GONE_MODEL, OWN_AI, OWN_AI_TEST } from "./tables.ts";
 import { NO_USE } from "./totals.ts";
 import { ADDRESS_MAX, PARTS } from "./words.ts";
 
@@ -87,6 +87,8 @@ export async function saveOwnAi(
       sql`INSERT INTO ${OWN_AI} (ai, plan, own, recipient, result, saved_at) VALUES (${id}, ${state.draw("own-plan")}, ${JSON.stringify(stated)}, ${recipient}, NULL, ${state.now()})
         ON CONFLICT (ai) DO UPDATE SET own = excluded.own, recipient = excluded.recipient, result = ${result}`,
     );
+    // No list says when its host serves the model again: an administrator does, by saving it.
+    put(sql`DELETE FROM ${GONE_MODEL} WHERE ai = ${id}`);
     putChange(state, put, TEAM, ctx.caller, "own_ai_saved", null, { ai: id, name });
   });
   return accept(ownNow(state, id));

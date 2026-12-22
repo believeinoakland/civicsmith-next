@@ -3,6 +3,7 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { wake } from "./access.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type AiState, MACHINE } from "./state.ts";
 import { ACCOUNT, KEY_PLACE } from "./tables.ts";
@@ -10,11 +11,14 @@ import { ACCOUNT, KEY_PLACE } from "./tables.ts";
 /** How long a place no account has yet is left alone: longer than a hand-over to the gateway takes. */
 export const PLACE_GRACE = 10 * 60_000;
 
-/** Records a new place, drawn at random and used once. */
+/** Records a new place, drawn at random and used once, and has the alarm set for emptying it, so that however the
+ *  connecting it is for ends, a key left in it goes. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export function newPlace(state: AiState, by: Actor): C.KeyPlace {
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export async function newPlace(state: AiState, by: Actor): Promise<C.KeyPlace> {
   const place = state.draw("key") as C.KeyPlace;
   state.write(by, (put) => put(sql`INSERT INTO ${KEY_PLACE} (place, made_ms) VALUES (${place}, ${state.nowMs()})`));
+  await wake(state);
   return place;
 }
 
@@ -27,7 +31,7 @@ export async function putKey(
 ): Promise<Outcome<C.KeyPlace, C.KeyStoreUnavailable | C.KeyRefused>> {
   const { keys } = state.given.reach;
   if (keys === null) return refuse("key_store_unavailable");
-  const place = newPlace(state, by);
+  const place = await newPlace(state, by);
   const put = await keys.put(place, key);
   return put.ok ? accept(place) : put;
 }

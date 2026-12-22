@@ -569,14 +569,14 @@ export type AiAccountsStart = {
  *  all. Otherwise the last list goes on serving. Once the founder has chosen that the team's account serves members
  *  (`chooseAssistant`: `team` or `team_and_members`) and a list taken has a built-in plan, whichever comes last, the
  *  team is given an account on it, on, connected by nobody, so a team with no outside account has an AI; one removed is
- *  not made again. Where the founder chose members' own accounts alone or no assistant, and while nobody has chosen,
- *  none is given.
+ *  not made again, and one an administrator had connected on that plan and turned on stands in its place. Where the
+ *  founder chose members' own accounts alone or no assistant, and while nobody has chosen, none is given.
  *
- *  `ai-accounts-upkeep` finishes what an act began and could not end: it empties the key places of accounts removed, of
- *  those whose member was deactivated or whose project was purged, of a connecting that was cut short, and of what an
- *  account presented before it was connected again; it drops sign-ins that lapsed; it gives back the room of holds that
- *  lapsed, and keeps the holds, so a late call still finds its account; and it reads tests that are running. Each is
- *  found from the rows as they stand, and repeated or cut short leaves the same state. Called once, at startup. */
+ *  `ai-accounts-upkeep` finishes what an act began and could not end: it empties the key places of accounts removed,
+ *  of those whose member was deactivated or whose project was purged, of a connecting that was cut short, and of what
+ *  an account presented before it was connected again; it drops sign-ins that lapsed; it gives back the room of holds
+ *  that lapsed, and keeps the holds, so a late call still finds its account; and it reads tests that are running. Each
+ *  is found from the rows as they stand, and repeated or cut short leaves the same state. Called once, at startup. */
 // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
 // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
 // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
@@ -888,9 +888,9 @@ export type SignInAbsent = "sign_in_absent";
 export type SignInLapsed = "sign_in_lapsed";
 
 /** Takes the caller's own sign-in and the code the provider gave (`null` where the provider's page took one), and
- *  connects the account as `connectAccount` or `reconnectAccount` does. A token is kept sealed: a member's own opens
- *  only for their own work. A key the provider gives goes to the gateway's store. The code is used once and kept
- *  nowhere. A session's act. */
+ *  connects the account as `connectAccount` or `reconnectAccount` does, so a plan that lapsed or was retired since the
+ *  sign-in began takes no new account. A token is kept sealed: a member's own opens only for their own work. A key the
+ *  provider gives goes to the gateway's store. The code is used once and kept nowhere. A session's act. */
 // canon:dzdc69 — Copy the code the provider's page shows you, paste it, and connect with it
 // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
 export const finishSignIn: Op<
@@ -898,6 +898,7 @@ export const finishSignIn: Op<
   AiAccount,
   | AccountCode
   | OwnerCode
+  | PlanNotOffered
   | SignInAbsent
   | SignInLapsed
   | SignInWaiting
@@ -1189,13 +1190,14 @@ export type LimitStanding = AccountLimit & {
 export type LimitMalformed = "limit_malformed";
 /** Two of the limits given cover, count, run and do the same in the same unit. */
 export type LimitsAlike = "limits_alike";
-/** The limit is in money, and the account's plan reports none and has no prices, or has them in another currency, or
- *  another of its limits is in another currency; or, to `choose`, a list taken since left a limit that stops in that state. A limit in tokens or calls can be set. */
+/** The limit is in money, and the account's plan reports none and has no prices, or has them, for any AI the account
+ *  serves, in another currency, or another of its limits is in another currency; or, to `choose`, a list taken since
+ *  left a limit that stops in that state. A limit in tokens or calls can be set. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export type MoneyNotMeasurable = "money_not_measurable";
 
-/** Takes an account and all the limits it is to have, replacing those it had. What was used already counts. A session's
- *  act. */
+/** Takes an account and all the limits it is to have, replacing those it had. What was used already counts, and a step
+ *  begun before counts for the room `choose` would have held for it. A session's act. */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
 export const setLimits: Op<
   { readonly account: AiAccountId; readonly limits: readonly AccountLimit[] },
@@ -1429,12 +1431,14 @@ export const aiChanges: Op<
 
 // ---- what was used, and what it cost ----
 
-/** Use added up: calls; tokens; the money known, by currency; and how many calls stated no money. A sum with any of
- *  those is not the whole cost, and one with nothing else is not measurable in money, never zero. */
+/** Use added up: calls; the tokens known, and how many calls stated none; the money known, by currency, and how many
+ *  calls stated none. A sum with any such call is not the whole, and one with nothing else is not known in tokens, or
+ *  not measurable in money, never zero. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export type UseTotals = {
   readonly calls: number;
   readonly tokens: number;
+  readonly callsWithoutTokens: number;
   readonly money: readonly Money[];
   readonly callsWithoutMoney: number;
 };
@@ -1476,13 +1480,13 @@ export type AttentionItem = Branded<string, "AttentionItem">;
 
 /** Something that waits for the caller, or that they are told once. What waits has no `item` and is answered at every
  *  look until it is dealt with or passes: exploring to answer today, with what it would cost; a limit reached; a limit
- *  in money that can no longer be measured; an account to connect again; an account stopped; a warning that changed;
- *  the list grown old, or no usable list at all; or re-testing switched off. What is told once has an `item` and is
- *  answered until the caller marks it seen: an alert reached; an AI or a plan that lapsed or ends on a day, among those
- *  an account of theirs serves; another model that answered than the one listed; a term that takes effect soon; an
- *  opened account that left a list of theirs; an account removed with the team's own AI it served; or a team test
- *  finished. Of an account that left a list neither which it was nor why or when is said, so a project that was hidden
- *  is not given away. */
+ *  in money that can no longer be measured; an account to connect again; an account stopped; a warning that changed, or
+ *  that a plan gained after the account was turned on, `since` the list that says so was taken; the list grown old, or
+ *  no usable list at all; or re-testing switched off. What is told once has an `item` and is answered until the caller
+ *  marks it seen: an alert reached; an AI or a plan that lapsed or ends on a day, among those an account of theirs
+ *  serves; another model that answered than the one listed; a term that takes effect soon; an opened account that left
+ *  a list of theirs; an account removed with the team's own AI it served; or a team test finished. Of an account that
+ *  left a list neither which it was nor why or when is said, so a project that was hidden is not given away. */
 // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
@@ -1601,8 +1605,9 @@ export type AdapterUnknown = "adapter_unknown";
 /** Takes an AI the team brings, a new one or one it brought before, and saves it with a plan of its own, by which an
  *  account is connected as any other's is. The plan is paid by use; has the AI's name; is connected in every way but a
  *  provider's sign-in, `built_in` standing for an address that asks for no key; and knows money by the prices stated,
- *  or not at all where none are. What its result rested on having changed, its result is gone; its host or address
- *  having changed, its recipient is a new one, so members are told again. An administrator's act. */
+ *  or not at all where none are. One a provider said it no longer serves is offered again. What its result rested on
+ *  having changed, its result is gone; its host or address having changed, its recipient is a new one, so members are
+ *  told again. An administrator's act. */
 // canon:jg6v82 — Test an AI that isn't listed
 export const saveOwnAi: Op<
   { readonly ai: AiId | null; readonly own: Omit<OwnAi, "ai" | "plan" | "recipient" | "result"> },
@@ -1744,10 +1749,9 @@ export type Room = { readonly tokens: number; readonly calls: number; readonly m
  *  team; in a member's own session it is that member. `act` is one id for every step of one act, chosen by the caller,
  *  under which the act's cost is added up and by which `choose` knows who paid for it so far. `project` is the project
  *  the work is done directly in, or `null`. `use` is the part itself, or `standing` or `suggestion` where nobody asked
- *  at that moment, and then both that use and the part must be one the account pays for. `present` says whether the
- *  member is there to answer. `agreed` names the owners the member has agreed may pay in place of the first, or of who
- *  paid for the act so far. `instead` is an account the member picked while the first was down. `room` is the most
- *  tokens and calls the step may take. */
+ *  at that moment, and then both that use and the part must be one the account pays for. `agreed` names the owners the
+ *  member has agreed may pay in place of the first, or of who paid for the act so far. `instead` is an account the
+ *  member picked while the first was down. `room` is the most tokens and calls the step may take. */
 // canon:fhxaxx — The paying account is the project's if it has one, else the member's own, else the team's
 // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
@@ -1757,7 +1761,6 @@ export type UseAsked = {
   readonly part: Exclude<AiPart, "explore">;
   readonly use: Exclude<AiPart, "explore"> | "standing" | "suggestion";
   readonly project: ProjectId | null;
-  readonly present: boolean;
   readonly agreed: readonly AccountOwner[];
   readonly instead: AiAccountId | null;
   readonly room: Omit<Room, "money">;
@@ -1856,9 +1859,10 @@ export type ChooseCode =
   | RecipientNotTold
   | PickNotOpen;
 
-/** What a refusal to choose carries where it applies: the account and its owner; the limit reached, or when the
- *  provider's own ends; who would pay next, and what the move would add; the recipient to be told of; and, by AI, why
- *  each is not offered. It says neither how much a limit is nor how much of it is used. */
+/** What a refusal to choose carries where it applies: the account and its owner, which for `payer_not_agreed` are who
+ *  paid for the act so far, or the first; the limit reached, or when the provider's own ends; who would pay next, and
+ *  what the move would add; the recipient to be told of; and, by AI, why each is not offered. It says neither how much
+ *  a limit is nor how much of it is used. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export type ChooseDetail = {
   readonly account?: AiAccountId;
@@ -1871,16 +1875,16 @@ export type ChooseDetail = {
 };
 
 /** What AI work would take: from this copy's own acts where there are enough, else from the list's measurements, `list`
- *  where any of it is; its calls and tokens; the money that can be told, one range for each currency; and how many of
- *  the calls that leaves out, being on a plan not measurable in money, so none is taken for the whole; or that there is
- *  no estimate yet. */
+ *  where any of it is; its calls; its tokens, `null` where no step stated them whole; the money that can be told, one
+ *  range for each currency; and how many of the calls that leaves out, being on a plan not measurable in money, so none
+ *  is taken for the whole; or that there is no estimate yet. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export type Estimate =
   | {
       readonly known: true;
       readonly from: "own_acts" | "list";
       readonly calls: Span;
-      readonly tokens: Span;
+      readonly tokens: Span | null;
       readonly money: readonly MoneySpan[];
       readonly callsWithoutMoney: Span;
     }
@@ -2077,7 +2081,8 @@ export type AccountsForWork = {
   /** Takes an open hold and what went wrong, and marks the account, so the next choice goes by it. A refused credential
    *  is told to the owners, and serves nothing until connected again; a limit ends at its instant, or after an hour
    *  where none was stated; a provider down is tried again after a minute; a model gone is not offered by any account
-   *  on the same plan, whoever's, until a newer list is taken. A call answered since clears a limit or a fall. */
+   *  on the same plan, whoever's, until a newer list is taken or, for a team's own AI, an administrator saves it again.
+   *  A call answered since clears a limit or a fall. */
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
   // canon:avjdqm — An account at its limit refuses, unless its owner declared an ordered list of accounts
   readonly trouble: (hold: UseHoldId, trouble: ProviderTrouble) => Outcome<true, HoldAbsent>;

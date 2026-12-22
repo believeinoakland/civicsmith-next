@@ -174,6 +174,44 @@ export const Cases = casesObject({
     assert.equal((await w.look(w.fay, ownersAi, { of: TEAM })).accounts.length, 1);
   },
 
+  // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
+  // canon:er5np5 — The founder chooses how members reach the assistant
+  "the built-in AI connected by hand and removed before the choice is given still; one turned on stands in its place":
+    async (state) => {
+      const w = await world(state);
+      const byHand = (on: boolean) =>
+        w.account(w.fay, TEAM, { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD], on });
+      const removed = await byHand(true);
+      await w.done(w.fay, removeAccount, { account: removed.account });
+      const waiting = await byHand(false);
+      await w.done(w.fay, chooseAssistant, { reach: "team" });
+      const { accounts } = await w.look(w.fay, ownersAi, { of: TEAM });
+      assert.deepEqual(
+        accounts.map((one) => [one.account === waiting.account, one.on]),
+        [
+          [true, false],
+          [false, true],
+        ],
+      );
+    },
+
+  // canon:er5np5 — The founder chooses how members reach the assistant
+  "one an administrator had connected and turned on serves in place of the one given, and removed is not made again":
+    async (state) => {
+      const w = await world(state);
+      const { account } = await w.account(w.fay, TEAM, {
+        plan: BUILT_IN,
+        given: { way: "built_in" },
+        told: [CLOUD],
+      });
+      await w.done(w.fay, chooseAssistant, { reach: "team" });
+      const accounts = async () => (await w.look(w.fay, ownersAi, { of: TEAM })).order.accounts;
+      assert.deepEqual(await accounts(), [account]);
+      await w.done(w.fay, removeAccount, { account });
+      await published(w, { ...listOf(), number: 2 });
+      assert.deepEqual(await accounts(), []);
+    },
+
   // canon:zt33tv — A model is offered for a piece of work only where it meets every privacy check in force there and passes Civicsmith's tests
   "the catalog says of every AI why it is not offered, and that a provider no longer serves it only where no plan does":
     async (state) => {

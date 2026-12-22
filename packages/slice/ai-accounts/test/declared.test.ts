@@ -37,3 +37,10 @@ test("every op is a member's own session's to call, and no assistant's", () => {
   assert.equal(ops.length, 42);
   for (const op of ops) assert.deepEqual(describeOp(op).classes, ["interface"]);
 });
+
+// canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
+test("each act by which something leaves the team for good says so, and one that sends nothing does not", () => {
+  const outside = (op: object) => describeOp(op as Op<unknown, JsonValue, string, "authored">).weight?.effectOutside;
+  assert.deepEqual([outside(contract.sendTestResults), outside(contract.shareCounts)], [true, true]);
+  assert.equal(outside(contract.switchRetests), false);
+});

@@ -255,7 +255,7 @@ export const OPS = {
     record({ test: account as unknown as Read<C.AiTestId>, send: flag }),
     SENT_OUTSIDE,
   ),
-  shareCounts: act<typeof C.shareCounts>("share_ai_counts", onOff),
+  shareCounts: act<typeof C.shareCounts>("share_ai_counts", onOff, SENT_OUTSIDE),
   switchRetests: act<typeof C.switchRetests>("switch_ai_retests", onOff),
   keptFromAi: look<typeof C.keptFromAi>("kept_from_ai", ofProject),
   aiCatalog: look<typeof C.aiCatalog>("ai_catalog", ofProject),

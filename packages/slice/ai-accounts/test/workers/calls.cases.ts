@@ -54,10 +54,16 @@ export const Cases = casesObject({
     const first = w.made(hold, { metered: silent, cost: null, charged: "not_said" });
     value(w.seam.count(first));
     const totals = () => w.seam.costOf(act)[0]?.totals;
-    assert.deepEqual(totals(), { calls: 1, tokens: 7, money: [], callsWithoutMoney: 1 });
+    assert.deepEqual(totals(), { calls: 1, tokens: 7, callsWithoutTokens: 0, money: [], callsWithoutMoney: 1 });
     const later = { ...first, metered: { ...silent, input: 100, output: 999 }, cost: dollars("0.2") };
     value(w.seam.count(later));
-    assert.deepEqual(totals(), { calls: 1, tokens: 107, money: [dollars("0.2")], callsWithoutMoney: 0 });
+    assert.deepEqual(totals(), {
+      calls: 1,
+      tokens: 107,
+      callsWithoutTokens: 0,
+      money: [dollars("0.2")],
+      callsWithoutMoney: 0,
+    });
     value(w.seam.count({ ...later, cost: dollars("9") }));
     assert.deepEqual(totals()?.money, [dollars("0.2")]);
   },
@@ -109,6 +115,20 @@ export const Cases = casesObject({
       refusedWith(await w.act(w.fay, clearStop, { account: from("AIACCT-2026-none") }), "account_absent");
       const team = await w.account(w.fay, TEAM);
       refusedWith(await w.act(w.fay, clearStop, { account: team.account }), "not_stopped");
+    },
+
+  // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
+  "a call first said to be charged to the account stops it once found charged to the gateway's credits, whatever is said after":
+    async (state) => {
+      const w = await world(state);
+      await w.account(w.fay, OWN);
+      const { hold } = value(await choose(w));
+      const call = w.made(hold, { charged: "account" });
+      assert.equal(value(w.seam.count(call)).stopped, false);
+      assert.equal(value(w.seam.count({ ...call, charged: "gateway_credits" })).stopped, true);
+      assert.equal(value(w.seam.count({ ...call, charged: "account" })).stopped, false);
+      assert.equal(value(w.seam.count({ ...call, charged: "gateway_credits" })).stopped, false);
+      refusedWith(await choose(w), "account_stopped");
     },
 
   // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
@@ -226,6 +246,41 @@ export const Cases = casesObject({
     const presents = value(await credential(w, hold));
     assert.equal(presents.by === "gateway" && w.keys.get(presents.place), "sold-by-key");
     assert.deepEqual(w.sealed(), []);
+    // The step that presents the key now is believed of it.
+    value(w.seam.trouble(hold, { what: "credential_refused" }));
+    refusedWith(await choose(w), "not_connected");
+  },
+
+  "a step told of the token before is not believed of the key it was traded for": async (state) => {
+    const w = await world(state);
+    await seat(w, w.fay);
+    const old = value(await choose(w)).hold;
+    value(await credential(w, old));
+    w.pass(29 * MINUTE);
+    await w.later(8 * HOUR - 40 * MINUTE);
+    const before = value(await choose(w)).hold;
+    const { hold } = value(await choose(w));
+    w.pass(9 * MINUTE);
+    w.provider.gives = { gives: "key", key: "sold-by-key" };
+    assert.equal(value(await credential(w, hold)).by, "gateway");
+    value(w.seam.trouble(before, { what: "credential_refused" }));
+    value(await choose(w));
+  },
+
+  "with the seal key gone from the copy, a step on a sealed token and a sign-in under way are both told so": async (
+    state,
+  ) => {
+    const w = await world(state);
+    await seat(w, w.fay);
+    const { hold } = value(await choose(w));
+    const { signIn } = await w.done(w.fay, beginSignIn, {
+      for: { owner: OWN, plan: SEAT, name: "Another" },
+      password: PASSWORD,
+      told: [],
+    });
+    const again = await world(state, { sealKey: undefined, session: w.fay });
+    refusedWith(await credential(again, hold), "seal_key_missing");
+    refusedWith(await again.act(again.fay, finishSignIn, { signIn, code: "c" }), "seal_key_missing");
   },
 
   "a sealed token that will not open says so, and does not have its owner connect again": async (state) => {
@@ -257,6 +312,7 @@ export const Cases = casesObject({
       const test = async (who: string) => w.seam.chooseToTest(await w.admit(who), account);
       refusedWith(await test(ann), "not_an_administrator");
       refusedWith(await w.seam.chooseToTest(await w.admit(ann), from("AIACCT-2026-none")), "account_absent");
+      refusedWith(await w.seam.chooseToTest(await w.admit(w.scheduler), account), "not_a_session");
       await w.done(w.fay, keepFromAi, { what: { kind: "team" }, on: true, reason: "Not yet" });
       const chosen = value(await test(w.fay));
       assert.deepEqual([chosen.room.calls, chosen.ai], [1, LARGE]);

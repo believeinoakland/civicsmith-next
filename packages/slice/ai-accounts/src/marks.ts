@@ -9,7 +9,7 @@ export type MarkName =
   | "upkeep_ran"
   /** The digest of the shipped list already judged, with the keys it was judged by. */
   | "shipped_judged"
-  /** The team was given the built-in AI's account, or an administrator connected one. */
+  /** The team was given the built-in AI's account, or had one of its own when it would have been. */
   | "built_in_given"
   /** The last UTC day whose counts the service received. */
   | "counts_through";

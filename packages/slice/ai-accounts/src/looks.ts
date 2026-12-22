@@ -202,11 +202,11 @@ function linesOf(
   const rows =
     account !== null
       ? state.rows(
-          sql`SELECT ms / ${QUARTER} AS quarter, account, member, use, ai, cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens FROM ${AI_CALL}
+          sql`SELECT ms / ${QUARTER} AS quarter, account, member, use, ai, cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens, SUM(tokens IS NULL) AS untold FROM ${AI_CALL}
             WHERE account = ${account} AND ms >= ${begins} AND ms < ${ends} GROUP BY quarter, account, member, use, ai, cost, currency ORDER BY quarter, account, member, use, ai`,
         )
       : state.rows(
-          sql`SELECT ms / ${QUARTER} AS quarter, account, member, use, ai, cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens FROM ${AI_CALL}
+          sql`SELECT ms / ${QUARTER} AS quarter, account, member, use, ai, cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens, SUM(tokens IS NULL) AS untold FROM ${AI_CALL}
             WHERE member = ${member} AND ms >= ${begins} AND ms < ${ends} GROUP BY quarter, account, member, use, ai, cost, currency ORDER BY quarter, account, member, use, ai`,
         );
   const placed = new Map<number, C.Day>();

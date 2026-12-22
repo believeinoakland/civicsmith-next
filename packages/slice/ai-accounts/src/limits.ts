@@ -7,7 +7,19 @@ import { type Account, servedBy } from "./account.ts";
 import type { Catalog } from "./catalog.ts";
 import type { Days, Stretch } from "./days.ts";
 import { instantOf } from "./days.ts";
-import { atLeast, type Decimal, decimal, isAbove, lessOrZero, moneyOf, plain, plus, product, ZERO } from "./money.ts";
+import {
+  atLeast,
+  type Decimal,
+  decimal,
+  isAbove,
+  lessOrZero,
+  moneyOf,
+  most,
+  plain,
+  plus,
+  product,
+  ZERO,
+} from "./money.ts";
 import type { AiState } from "./state.ts";
 import { AI_CALL, USE_HOLD } from "./tables.ts";
 
@@ -33,19 +45,22 @@ function currencies(catalog: Catalog, held: Account): ReadonlySet<string> {
   return found;
 }
 
-/** Whether what an account spends can be told in a currency: its plan reports it, or its AIs' prices give it. */
+/** Whether what an account spends can be told in a currency: its AIs' prices are all in it, or none has a price and its
+ *  plan reports what each call cost. One AI priced in another would have its amounts held and shown as this one's. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
 export function isMeasurable(catalog: Catalog, held: Account, unit: Unit): boolean {
   if (typeof unit === "string") return true;
   const plan = catalog.plan(held.plan);
   if (plan === null || plan.money === "none") return false;
   const priced = currencies(catalog, held);
-  return priced.has(unit.currency) || (plan.money === "reported" && priced.size === 0);
+  return priced.size === 0 ? plan.money === "reported" : priced.size === 1 && priced.has(unit.currency);
 }
 
-const roomIn = (row: Row, unit: Unit): Decimal => {
+/** The room a step's hold took, in a unit; `null` in a currency it could not be told in, which no limit in that
+ *  currency stood against when the step began. */
+const roomIn = (row: Row, unit: Unit): Decimal | null => {
   if (unit === "tokens" || unit === "calls") return decimal(Number(row[unit]));
-  return row.currency === unit.currency ? decimal(String(row.money)) : ZERO;
+  return row.currency === unit.currency ? decimal(String(row.money)) : null;
 };
 
 /** What was stated of a hold's calls, in a unit. */
@@ -107,7 +122,10 @@ function usedOf(
         );
 
   let unstated = 0;
+  // What nobody can tell the room of takes all that is left, as it would have had the limit stood when it began.
+  const left = (): Decimal => lessOrZero(mostOf(limit.amount), plus(known, unstatedRoom));
   let unstatedRoom = ZERO;
+  let isUntold = false;
   const silent = new Set<string>();
   if (unit !== "calls")
     for (const row of state.rows(
@@ -118,21 +136,29 @@ function usedOf(
       silent.add(String(row.hold));
       unstated += Number(row.n);
       const held = state.row(sql`SELECT * FROM ${USE_HOLD} WHERE hold = ${row.hold ?? null}`);
-      if (held !== null) unstatedRoom = plus(unstatedRoom, roomLeft(state, held, unit));
+      const room = held === null ? ZERO : roomLeft(state, held, unit);
+      if (room === null) isUntold = true;
+      else unstatedRoom = plus(unstatedRoom, room);
     }
+  if (isUntold) unstatedRoom = plus(unstatedRoom, left());
   const heldRoom = state
     .rows(
       sql`SELECT * FROM ${USE_HOLD} WHERE account = ${account} AND ended_at IS NULL AND lapses_ms > ${state.nowMs()}
         AND (${use} IS NULL OR use = ${use}) AND (${member} IS NULL OR member = ${member})`,
     )
     .filter((row) => !silent.has(String(row.hold)))
-    .reduce<Decimal>((sum, row) => plus(sum, roomLeft(state, row, unit)), ZERO);
+    .reduce<Decimal>((sum, row) => {
+      const room = roomLeft(state, row, unit);
+      return room === null ? most(sum, left()) : plus(sum, room);
+    }, ZERO);
   return { known, unstated, unstatedRoom, heldRoom };
 }
 
-/** What of a step's room its calls have not stated they used. */
-const roomLeft = (state: AiState, hold: Row, unit: Unit): Decimal =>
-  lessOrZero(roomIn(hold, unit), statedUnder(state, String(hold.hold), unit));
+/** What of a step's room its calls have not stated they used, or `null` where its room cannot be told. */
+function roomLeft(state: AiState, hold: Row, unit: Unit): Decimal | null {
+  const room = roomIn(hold, unit);
+  return room === null ? null : lessOrZero(room, statedUnder(state, String(hold.hold), unit));
+}
 
 /** How a limit stands for some work now: whether it is reached, and what of it no step holds. */
 export type Against = { readonly isReached: boolean; readonly free: Decimal };

@@ -94,6 +94,7 @@ export const USE_HOLD = table("use_hold", {}, (t) => [
   sql`CREATE INDEX ${t}_by_act ON ${t} (act, made_ms)`,
   sql`CREATE INDEX ${t}_by_account ON ${t} (account, lapses_ms)`,
   sql`CREATE INDEX ${t}_by_work ON ${t} (part, ai, plan, made_ms)`,
+  sql`CREATE INDEX ${t}_by_project ON ${t} (project) WHERE project IS NOT NULL`,
 ]);
 
 /** Each call made. `tokens` and `cost` are `NULL` where nobody has said; `cost_by` says whether the cost was stated or
@@ -126,14 +127,15 @@ export const CHANGE = table("change", { key: ["change"] }, CHANGE_SHAPE);
 // canon:6h78md — Any one owner of a project sets the project’s AI settings, and every owner sees each change
 export const PROJECT_CHANGE = table("project_change", { key: ["change"], project: "owner" }, CHANGE_SHAPE);
 
-/** The one list held: its text; when it was taken; when it was last fetched, `NULL` for the shipped one; and whether a
- *  newer one is out that this release cannot read. */
+/** The one list held: its text; when it was taken; when it was last fetched, `NULL` for the shipped one; whether a
+ *  newer one is out that this release cannot read; and, by plan, each warning's version and since when it has stood. */
 // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
 export const LIST_HELD = table("list_held", {}, (t) => [
-  sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), number INTEGER NOT NULL, text TEXT NOT NULL, taken_at TEXT NOT NULL, fetched_at TEXT, newer_unread INTEGER NOT NULL)`,
+  sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), number INTEGER NOT NULL, text TEXT NOT NULL, taken_at TEXT NOT NULL, fetched_at TEXT, newer_unread INTEGER NOT NULL, warned TEXT NOT NULL)`,
 ]);
 
-/** The AIs a provider said it no longer serves on a plan, until a newer list is taken. */
+/** The AIs a provider said it no longer serves on a plan, until a newer list is taken or, for the team's own, it is
+ *  saved again. */
 export const GONE_MODEL = table("gone_model", {}, (t) => [
   sql`CREATE TABLE ${t} (plan TEXT NOT NULL, ai TEXT NOT NULL, PRIMARY KEY (plan, ai))`,
 ]);

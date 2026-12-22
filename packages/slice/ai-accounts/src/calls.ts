@@ -121,8 +121,10 @@ export async function credential(
   const first = stillServes(state, ctx, id);
   if (!first.ok) return first;
   const account = first.value;
-  if (account.place !== null) return accept({ by: "gateway", place: account.place });
-  if (account.connection === "not_needed") return accept({ by: "built_in" });
+  if (account.place !== null || account.connection === "not_needed") {
+    putPresented(state, id, account);
+    return accept(account.place !== null ? { by: "gateway", place: account.place } : { by: "built_in" });
+  }
   const opened =
     account.reference !== null
       ? await referred(state, account.reference)
@@ -133,7 +135,20 @@ export async function credential(
   // What was waited for may have taken long enough for the account to be stopped, kept from or removed.
   const now = stillServes(state, ctx, id);
   if (!now.ok) return now;
-  return opened.value === "moved" ? credential(state, ctx, id) : accept({ by: "secret", secret: opened.value });
+  if (opened.value === "moved") return credential(state, ctx, id);
+  putPresented(state, id, account);
+  return accept({ by: "secret", secret: opened.value });
+}
+
+/** Records which connecting of its account a step presents from now on, so that the trouble it reports is taken of what
+ *  the provider was shown: a token may have been traded for a key, or the account connected again, since the step
+ *  began. */
+function putPresented(state: AiState, id: C.UseHoldId, { generation }: Account): void {
+  const held = openHold(state, id);
+  if (held !== null && held.generation !== generation)
+    state.write(held.member ?? held.madeBy, (put) =>
+      put(sql`UPDATE ${USE_HOLD} SET generation = ${generation} WHERE hold = ${id}`),
+    );
 }
 
 export async function referred(
@@ -287,7 +302,8 @@ export function count(
   // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
   const otherModel = answeredBy !== null && !json<readonly string[]>(held.row.names).includes(answeredBy);
   const wasCharged = before === null ? "not_said" : String(before.charged);
-  const charged = wasCharged === "not_said" ? made.charged : wasCharged;
+  // Found by either report, the gateway's credits stand: the other was mistaken.
+  const charged = made.charged === "gateway_credits" || wasCharged === "not_said" ? made.charged : wasCharged;
   // Once for each call: a later report of one already found charged so changes nothing.
   const stopped = charged === "gateway_credits" && wasCharged !== "gateway_credits";
   const at = before === null ? made.at : instantOf(Number(before.ms));
@@ -325,11 +341,12 @@ function stop(state: AiState, put: Put, account: Account, held: Hold, charged: C
 
 // ---- a provider's trouble ----
 
-/** Marks an account whose provider refused what it presents, unless it was connected again since. */
+/** Marks an account whose provider refused what it presents, or that it presents nothing, unless it was connected again
+ *  since. */
 function refusedBy(state: AiState, account: Pick<Account, "account" | "generation" | "owner">, by: Actor): void {
   const now = heldAccount(state, account.account);
-  if (now === null || now.removed !== null || now.connection !== "held" || now.generation !== account.generation)
-    return;
+  if (now === null || now.removed !== null || now.generation !== account.generation) return;
+  if (now.connection !== "held" && now.connection !== "not_needed") return;
   state.write(by, (put) => {
     put(
       sql`UPDATE ${ACCOUNT} SET connection = ${"refused"}, refused_at = ${state.now()} WHERE account = ${account.account}`,
@@ -353,13 +370,16 @@ export function trouble(state: AiState, hold: C.UseHoldId, given: C.ProviderTrou
   const told = troubled(given);
   if (told === undefined) throw new TypeError("ai-accounts: a provider's trouble is not one the contract names");
   const by = held.member ?? held.madeBy;
-  if (told.what === "model_gone")
-    state.write(by, (put) =>
-      put(
-        sql`INSERT INTO ${GONE_MODEL} (plan, ai) VALUES (${held.plan}, ${held.ai}) ON CONFLICT (plan, ai) DO NOTHING`,
-      ),
-    );
-  else if (told.what === "credential_refused")
+  if (told.what === "model_gone") {
+    // The model a step asked for may have been corrected since; what is asked for now is not the one that went.
+    const now = new Catalog(state).ai(held.ai);
+    if (now === null || json<readonly string[]>(held.row.names).includes(now.model))
+      state.write(by, (put) =>
+        put(
+          sql`INSERT INTO ${GONE_MODEL} (plan, ai) VALUES (${held.plan}, ${held.ai}) ON CONFLICT (plan, ai) DO NOTHING`,
+        ),
+      );
+  } else if (told.what === "credential_refused")
     refusedBy(state, { ...held, owner: ownerOf(String(held.row.owner)) }, by);
   else {
     const account = heldAccount(state, held.account);
@@ -391,7 +411,7 @@ export function end(state: AiState, hold: C.UseHoldId): void {
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
 export function costOf(state: AiState, act: string): ReturnType<C.AccountsForWork["costOf"]> {
   const rows = state.rows(
-    sql`SELECT c.account AS account, c.ai AS ai, h.owner AS owner, COUNT(*) AS calls, SUM(c.tokens) AS tokens, c.cost AS cost, c.currency AS currency, MIN(c.ms) AS first
+    sql`SELECT c.account AS account, c.ai AS ai, h.owner AS owner, COUNT(*) AS calls, SUM(c.tokens) AS tokens, SUM(c.tokens IS NULL) AS untold, c.cost AS cost, c.currency AS currency, MIN(c.ms) AS first
       FROM ${AI_CALL} c JOIN ${USE_HOLD} h ON h.hold = c.hold WHERE c.act = ${String(act)} GROUP BY c.account, c.ai, h.owner, c.cost, c.currency ORDER BY first, c.account, c.ai`,
   );
   return totalsOf(rows, (row) => `${row.account} ${row.ai}`).map(({ row, totals }) => ({

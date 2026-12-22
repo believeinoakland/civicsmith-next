@@ -6,6 +6,7 @@ import {
   type AccountLimit,
   type AiAccountId,
   type AiAttention,
+  agreeToRecipient,
   aiAttention,
   aiUse,
   answerExploring,
@@ -18,7 +19,7 @@ import {
   setLimits,
   switchRetests,
 } from "../../contract.ts";
-import { from, KEYS, LARGE, withAi, withPlan } from "./lists.ts";
+import { from, KEYS, LARGE, NORTH, withAi, withPlan } from "./lists.ts";
 import {
   actor,
   at,
@@ -291,6 +292,30 @@ export const Cases = casesObject({
     const day = from<never>("2026-12-22");
     const mine = await w.look(back, aiUse, { of: { kind: "mine" }, from: day, to: day });
     assert.equal(mine[0]?.totals.calls, 1);
+  },
+
+  // canon:0c6kn6 — Purge
+  "a project purged is named no more in what the team's and a member's accounts paid for or were asked": async (
+    state,
+  ) => {
+    const w = await world(state, { reach: { fetchList: null } });
+    const ann = await w.member("ann");
+    const project = await w.project(ann, "The Harbor");
+    const { account } = await w.account(w.fay, TEAM);
+    await w.done(ann, agreeToRecipient, NORTH);
+    await setting(w, w.fay, account, "ask_every_day");
+    // The wake set as the key was handed over passes with nothing to do.
+    await w.fire(15 * MINUTE);
+    assert.equal(w.alarm(), null);
+    await w.used(ann, "ann", {}, { project });
+    refusedWith(await explore(w, account, { project }), "not_answered");
+    assert.ok(w.alarm() !== null);
+    await w.purge(project);
+    assert.ok(w.everything().includes(project));
+    await w.fire(DAY);
+    assert.ok(!w.everything().includes(project));
+    // Its question does not come before administrators without the project it stood in.
+    assert.deepEqual(await seen(w, await w.signedIn("fay")), []);
   },
 
   "with no account and nothing to fetch, neither consumer keeps the alarm set": async (state) => {

@@ -52,3 +52,41 @@ No other package's contract or code uses this one today.
 ## Questions
 One, technical; the recommendation is followed.
 - `59mdhw`: should a limit counted for each member also hold exploring and the team's own runs, as if they were one member's? *Recommend* no: a limit for everyone says it plainly. The limit's screen should say so.
+
+## Fixes
+From the blind verification (`ai-accounts-verify.md`), 22 December 2026. 19 findings: 19 fixed, 0 rejected. Each was checked in the code and the canon first, and each has a test that shows it, but V16, which removes a field.
+
+| Finding | Fix |
+|---|---|
+| V1 | A call found charged to the gateway's credits by either report stops the account; a later `account` does not undo it. |
+| V2 | Only the built-in plan's own account counts as given. One an administrator connected and turned on stands in its place; one removed, or never turned on, does not. |
+| V3 | A refused credential marks an account that presents nothing too. |
+| V4 | A limit in money is measurable only where every price of the AIs an account serves is in its currency. The owner narrows the AIs to set one. |
+| V5 | `payer_not_agreed` names who paid for the act's step before, or the first account where there was none. |
+| V6 | A plan that gains a warning is told to the owners of each account that was ever on. `since` is when the first list with that version was taken, kept with the list. |
+| V7 | An estimate's tokens come only from steps that stated them whole, and are `null` where none did; `UseTotals` says how many calls stated none. The expected low of 0 in `limits.cases.ts` is now 3000. |
+| V8 | `movedFrom.why` is why that account was passed, `down` only where it is down. |
+| V9 | Saving a team's own AI again has it offered again; a late report on a model since corrected is not taken. |
+| V10 | The upkeep finds a project by every row that names it, and looks once a day while one does. A question of a purged project is deleted, since without its project administrators would be shown it. |
+| V11 | The alarm is set when a place is recorded, before a key is put in it, so a refusal and a stop are both covered. |
+| V12 | A step held with no limit in money keeps its typical cost as its room. Where nothing tells one, it counts for all that a later limit leaves. |
+| V13 | Typical cost falls back to the list's where this copy's own steps stated none. |
+| V14 | `finishSignIn` refuses a new account on a plan that ended; connecting an account again goes on. |
+| V15 | A step's hold follows what `credential` last gave it, so its trouble is taken of that. |
+| V16 | `UseAsked.present` is dropped: work waits by the same codes whether or not the member is there, and the caller knows which it is. |
+| V17 | `shareCounts` is declared with its effect outside. |
+| V18 | Cases for each part named. `not_a_session` is met by `chooseToTest`, so the line under Tests above no longer holds. |
+| V19 | The test now has the plan lapse first. |
+
+**Tradeoffs.** V12: an account with no prices and no typical cost, one of whose calls never states its cost, is at its limit in money until that cost is reported or the period ends; `choose` already holds such work so. V11: each key connected sets one wake ten minutes later that may find nothing to do. V10: `choose` sets the alarm for a step in a project.
+
+### Contract changes
+No package's contract or code uses this one yet (`grep` of `packages/*/*/contract.ts`).
+
+| Item | Change | Finding | Tell |
+|---|---|---|---|
+| `UseTotals` | gains `callsWithoutTokens` | V7 | `fleet/ai-tester` (`TestFound.spent`), screens |
+| `Estimate.tokens` | may be `null` | V7 | `slice/assistant`, screens |
+| `UseAsked` | loses `present` | V16 | `slice/assistant` |
+| `finishSignIn` | may refuse `plan_not_offered` | V14 | screens |
+| `startAiAccounts`, `MoneyNotMeasurable`, `setLimits`, `AiAttention`, `saveOwnAi`, `AccountsForWork.trouble`, `ChooseDetail` (words) | say what V2, V4, V12, V6, V9 and V5 now do | those | screens |

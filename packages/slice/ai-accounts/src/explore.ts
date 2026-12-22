@@ -9,7 +9,7 @@ import { accountToSet } from "./access.ts";
 import { type Account, liveAccount, servedBy } from "./account.ts";
 import { askedToday } from "./acts.ts";
 import { hasEnded } from "./catalog.ts";
-import { barred, benchOf, hold, isRoom, isTold, judge, ready, type Work } from "./choose.ts";
+import { barred, benchOf, hold, isRoom, isTold, judge, ready, type Work, wakeFor } from "./choose.ts";
 import { estimateFor } from "./estimates.ts";
 import { planReasons, reasonsOn } from "./offers.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -66,7 +66,11 @@ export async function chooseToExplore(
   const { recipient } = judged.view;
   if (!isTold(state, work, held.owner, recipient))
     return refuse("recipient_not_told", { account, payer: held.owner, recipient });
-  if (held.exploring === "yes") return accept(hold(bench, ctx, work, judged, null));
+  if (held.exploring === "yes") {
+    const chosen = hold(bench, ctx, work, judged, null);
+    await wakeFor(state, project);
+    return accept(chosen);
+  }
 
   const day = waited.days.of(state.nowMs());
   const today = askedToday(state, held, day);
@@ -77,6 +81,7 @@ export async function chooseToExplore(
         sql`INSERT INTO ${EXPLORE_ASK} (account, day, question, project, estimate) VALUES (${account}, ${day}, ${question}, ${project}, ${JSON.stringify(estimate)})`,
       ),
     );
+    await wakeFor(state, project);
     return refuse("not_answered", {});
   }
   // One yes is for one exploring: the act that took it goes on, and another does not.

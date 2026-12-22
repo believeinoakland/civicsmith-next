@@ -15,6 +15,7 @@ import {
   ownersAi,
   reconnectAccount,
   removeAccount,
+  setAccountUses,
   switchAccount,
 } from "../../contract.ts";
 import { BUILT_IN, CLOUD, FREE, from, KEYS, NORTH, SEAT, SOUTHERN, withPlan } from "./lists.ts";
@@ -199,6 +200,10 @@ export const Cases = casesObject({
       const w = await world(state);
       const made = await w.account(w.fay, OWN);
       const { account } = made;
+      const lapsed = { standing: "lapsed", from: from<never>("2026-12-22T00:00:00Z"), because: "other" } as const;
+      w.published.list = await w.key.sign({ ...withPlan(KEYS, { standing: lapsed }), number: 2 });
+      await w.fire();
+      refusedWith(await w.act(w.fay, connectAccount, args()), "plan_not_offered");
       const given = { way: "key", key: "another" } as const;
       refusedWith(await w.act(w.fay, reconnectAccount, { account, password: "wrong", given }), "password_wrong");
       const now = await w.done(w.fay, reconnectAccount, { account, password: PASSWORD, given });
@@ -271,6 +276,71 @@ export const Cases = casesObject({
     refusedWith(await w.act(w.fay, finishSignIn, { signIn, code: "c" }), "sign_in_absent");
     await w.fire(HOUR);
     assert.deepEqual(w.sealed(), []);
+  },
+
+  // canon:723ygz — To connect your own subscription, open the provider's sign-in page, sign in and approve
+  "a sign-in ends as its plan says: by a code typed on the provider's page, with none to bring, or by the code of a return":
+    async (state) => {
+      const w = await world(state, { list: withPlan(SEAT, { signInEnds: "code_shown" }) });
+      w.provider.codeToType = "WXYZ-1234";
+      const typed = await begun(w, w.fay);
+      assert.deepEqual([typed.ends, typed.codeToType], ["code_shown", "WXYZ-1234"]);
+      refusedWith(await w.act(w.fay, finishSignIn, { signIn: typed.signIn, code: "c" }), "arguments_malformed");
+      assert.equal((await w.done(w.fay, finishSignIn, { signIn: typed.signIn, code: null })).connection, "held");
+      assert.deepEqual(w.provider.heard, [`finish ${PLANTED}-keep null`]);
+      w.published.list = await w.key.sign({ ...withPlan(SEAT, { signInEnds: "returned" }), number: 2 });
+      await w.fire();
+      const back = await begun(w, w.fay);
+      assert.equal(back.ends, "returned");
+      refusedWith(await w.act(w.fay, finishSignIn, { signIn: back.signIn, code: null }), "arguments_malformed");
+      assert.equal((await w.done(w.fay, finishSignIn, { signIn: back.signIn, code: "c" })).connection, "held");
+    },
+
+  // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
+  "a member's sealed sign-in opens for their standing question with no session of theirs, once they switched it on":
+    async (state) => {
+      const w = await world(state);
+      const ann = await w.member("ann");
+      const { account } = await w.done(ann, finishSignIn, { signIn: (await begun(w, ann)).signIn, code: "c" });
+      await w.done(ann, switchAccount, { account, on: true });
+      const standing = () => w.choose(w.scheduler, w.asked("ann", { use: "standing" }));
+      refusedWith(await standing(), "use_switched_off");
+      const uses = { ...(await w.look(ann, myAi, { project: null })).accounts[0]?.uses, standing: true };
+      await w.done(ann, setAccountUses, { account, uses } as never);
+      const { hold } = value(await standing());
+      const presents = value(await w.seam.credential(await w.admit(w.scheduler), hold));
+      assert.equal(presents.by === "secret" && presents.secret.reveal(), `${PLANTED}-token-1`);
+    },
+
+  "a sign-in whose key the gateway's store will not take is refused, and may be finished once it does": async (
+    state,
+  ) => {
+    const w = await world(state);
+    w.provider.gives = { gives: "key", key: PLANTED };
+    const { signIn } = await begun(w, w.fay);
+    const finish = () => w.act(w.fay, finishSignIn, { signIn, code: "c" });
+    w.gateway.takes = false;
+    refusedWith(await finish(), "key_refused");
+    w.gateway.answers = false;
+    refusedWith(await finish(), "key_store_unavailable");
+    w.gateway.answers = true;
+    w.gateway.takes = true;
+    assert.equal((value(await finish()).written as { readonly connection: string }).connection, "held");
+  },
+
+  // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
+  "a sign-in begun before its plan was retired makes no new account on it, and still connects one again": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const { account } = await w.done(w.fay, finishSignIn, { signIn: (await begun(w, w.fay)).signIn, code: "c" });
+    const anew = await begun(w, w.fay);
+    const again = await w.done(w.fay, beginSignIn, { for: { account }, password: PASSWORD, told: [] });
+    const retired = { standing: "retired", from: from<never>("2026-12-22T00:00:00Z"), because: "other" } as const;
+    w.published.list = await w.key.sign({ ...withPlan(SEAT, { standing: retired }), number: 2 });
+    await w.fire();
+    refusedWith(await w.act(w.fay, finishSignIn, { signIn: anew.signIn, code: "c" }), "plan_not_offered");
+    assert.equal((await w.done(w.fay, finishSignIn, { signIn: again.signIn, code: "c" })).account, account);
   },
 
   "beginning a sign-in refuses what connecting does, and a plan that has none": async (state) => {
@@ -367,9 +437,11 @@ export const Cases = casesObject({
     const kept = new Map<string, string>();
     const w = await world(state, {
       reach: {
+        fetchList: null,
         keys: {
           put: async (place, key) => {
             kept.set(place, key);
+            if (cut.has("refuse")) return { ok: false, code: "key_store_unavailable" };
             if (cut.has("put")) throw new Error("the instance stopped");
             return { ok: true, value: true };
           },
@@ -381,9 +453,20 @@ export const Cases = casesObject({
         },
       },
     });
+    // Nothing but the key left behind sets the alarm in a copy that fetches no list.
+    assert.equal(w.alarm(), null);
+    cut.add("refuse");
+    refusedWith(await w.act(w.fay, connectAccount, args()), "key_store_unavailable");
+    const due = w.alarm();
+    assert.ok(due !== null);
+    await w.fire(due - w.now());
+    assert.equal(kept.size, 0);
+    assert.equal(w.alarm(), null);
+    cut.delete("refuse");
     cut.add("put");
     await assert.rejects(w.act(w.fay, connectAccount, args()));
     assert.equal(kept.size, 1);
+    assert.ok(w.alarm() !== null);
     await w.fire(DAY);
     assert.equal(kept.size, 0);
   },

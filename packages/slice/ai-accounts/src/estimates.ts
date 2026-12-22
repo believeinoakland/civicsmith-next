@@ -3,7 +3,7 @@
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { AiView, Catalog } from "./catalog.ts";
-import { type Decimal, decimal, isAbove, moneyOf, plus, product } from "./money.ts";
+import { type Decimal, decimal, isAbove, moneyOf, plus, product, ZERO } from "./money.ts";
 import type { AiState } from "./state.ts";
 import { AI_CALL, USE_HOLD } from "./tables.ts";
 
@@ -19,12 +19,14 @@ const spanOf = (counts: readonly number[]): C.Span => ({ low: Math.min(...counts
 /** An estimate from this copy's latest steps of a part by an AI on a plan, or `null` with too few. */
 function fromSteps(state: AiState, ai: C.AiId, plan: C.AiPlanId, part: C.AiPart): Known | null {
   const steps = state.rows(
-    sql`SELECT h.hold AS hold, COUNT(*) AS calls, COALESCE(SUM(c.tokens), 0) AS tokens, SUM(c.cost IS NULL) AS silent
+    sql`SELECT h.hold AS hold, COUNT(*) AS calls, SUM(c.tokens) AS tokens, SUM(c.tokens IS NULL) AS untold, SUM(c.cost IS NULL) AS silent
       FROM ${USE_HOLD} h JOIN ${AI_CALL} c ON c.hold = h.hold
       WHERE h.part = ${part} AND h.ai = ${ai} AND h.plan = ${plan} AND h.use <> ${"connection_test"} AND h.ended_at IS NOT NULL
       GROUP BY h.hold ORDER BY h.made_ms DESC, h.hold LIMIT ${LATEST}`,
   );
   if (steps.length < ENOUGH) return null;
+  // A step any of whose calls stated no tokens says nothing of how many one takes.
+  const tokens = steps.filter((step) => Number(step.untold) === 0).map((step) => Number(step.tokens));
   const costs = new Map<string, Decimal[]>();
   for (const step of steps) {
     const sums = new Map<string, Decimal>();
@@ -39,7 +41,7 @@ function fromSteps(state: AiState, ai: C.AiId, plan: C.AiPlanId, part: C.AiPart)
     known: true,
     from: "own_acts",
     calls: spanOf(steps.map((step) => Number(step.calls))),
-    tokens: spanOf(steps.map((step) => Number(step.tokens))),
+    tokens: tokens.length === 0 ? null : spanOf(tokens),
     money: [...costs]
       .sort(([a], [b]) => (a < b ? -1 : 1))
       .map(([currency, sums]) => ({
@@ -83,6 +85,25 @@ export function estimateFor(
   };
 }
 
+/** The most one step of a part has typically cost, in one currency or, given `null`, in whichever is known: by this
+ *  copy's own steps, else by the list; `null` where neither tells of any. */
+export function typicalCost(
+  state: AiState,
+  catalog: Catalog,
+  view: AiView,
+  plan: C.AiPlanId,
+  part: C.AiPart,
+  currency: string | null,
+): C.Money | null {
+  if (catalog.plan(plan)?.money === "none") return null;
+  const listed = view.typical(part)?.money ?? null;
+  const own = fromSteps(state, view.ai, plan, part)?.money ?? [];
+  const span = [...own, ...(listed === null ? [] : [listed])].find(
+    ({ high }) => (currency === null || high.currency === currency) && isAbove(decimal(high.amount), ZERO),
+  );
+  return span?.high ?? null;
+}
+
 const sumSpans = (a: C.Span, b: C.Span, times: number): C.Span => ({
   low: a.low + b.low * times,
   high: a.high + b.high * times,
@@ -106,7 +127,12 @@ export function together(steps: readonly { readonly estimate: Known; readonly ti
     known: true,
     from: steps.some(({ estimate }) => estimate.from === "list") ? "list" : "own_acts",
     calls: steps.reduce((sum, { estimate, times }) => sumSpans(sum, estimate.calls, times), none),
-    tokens: steps.reduce((sum, { estimate, times }) => sumSpans(sum, estimate.tokens, times), none),
+    // One step whose tokens nobody can tell leaves the sum untold.
+    tokens: steps.reduce<C.Span | null>(
+      (sum, { estimate, times }) =>
+        sum === null || estimate.tokens === null ? null : sumSpans(sum, estimate.tokens, times),
+      none,
+    ),
     money: [...money]
       .sort(([a], [b]) => (a < b ? -1 : 1))
       .map(([currency, { low, high }]) => ({ low: moneyOf(low, currency), high: moneyOf(high, currency) })),

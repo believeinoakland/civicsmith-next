@@ -136,6 +136,8 @@ type Provider = {
   /** What the next finish or renewal gives, or refuses with. */
   gives: SignInGiven | "provider_unavailable" | "sign_in_refused_by_provider" | "sign_in_waiting";
   opens: boolean;
+  /** The code the member types on the provider's page, where it asks for one. */
+  codeToType: string | null;
   readonly heard: string[];
 };
 
@@ -148,6 +150,8 @@ export async function world(
     readonly signedBy?: ListKey;
     readonly reach?: Partial<AiAccountsReach>;
     readonly sealKey?: unknown;
+    /** The founder's session, where the copy was set up already and starts again over the same store. */
+    readonly session?: string;
   } = {},
 ) {
   let now = Date.UTC(2026, 11, 22, 18, 0);
@@ -211,6 +215,7 @@ export async function world(
   const provider: Provider = {
     gives: { gives: "token", token: `${PLANTED}-token-1`, ends: at(now + 8 * HOUR) },
     opens: true,
+    codeToType: null,
     heard: [],
   };
   const given = () =>
@@ -249,7 +254,7 @@ export async function world(
               ok: true,
               value: {
                 page: "https://north.example.com/sign-in",
-                codeToType: null,
+                codeToType: provider.codeToType,
                 lapses: at(now + 10 * MINUTE),
                 keep: `${PLANTED}-keep`,
               },
@@ -377,10 +382,12 @@ export async function world(
   }
 
   const signedIn = async (handle: string) => (await done(undefined, signIn, { handle, password: PASSWORD })).session;
-  value(installClaim(authority.root, ONE_TIME));
-  await done(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });
+  if (options.session === undefined) {
+    value(installClaim(authority.root, ONE_TIME));
+    await done(undefined, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });
+  }
   /** The founder, an administrator. */
-  let fay = await signedIn("fay");
+  let fay = options.session ?? (await signedIn("fay"));
 
   async function member(handle: string): Promise<string> {
     const made = await done(fay, inviteMember, {
@@ -440,7 +447,6 @@ export async function world(
       part: "ask",
       use: change.part ?? "ask",
       project: null,
-      present: true,
       agreed: [],
       instead: null,
       room: { tokens: 1000, calls: 2 },

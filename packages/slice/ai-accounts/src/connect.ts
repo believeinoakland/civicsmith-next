@@ -19,7 +19,6 @@ import { type Account, type Presents, putAccount, putPresents } from "./account.
 import { referred } from "./calls.ts";
 import { ACCOUNT_NAME_MAX, type Catalog, catalogNow, hasEnded } from "./catalog.ts";
 import { AI_SIGN_IN_OPEN_PURPOSE, AI_SIGN_IN_PURPOSE } from "./declare.ts";
-import { putMark } from "./marks.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { maySet } from "./owners.ts";
 import { emptyPlace, keepPlace, newPlace, putKey } from "./places.ts";
@@ -77,7 +76,7 @@ async function placed(state: AiState, by: Actor, given: C.ConnectionGiven): Prom
     case "key_at_gateway":
       return state.given.reach.keys === null
         ? refuse("key_store_unavailable")
-        : accept({ way: "key_at_gateway", due: newPlace(state, by) });
+        : accept({ way: "key_at_gateway", due: await newPlace(state, by) });
     case "reference": {
       // Opened once, so that a reference that names nothing is said now and not at the first piece of work.
       const read = await referred(state, given.reference);
@@ -155,8 +154,6 @@ function connectNew(
       way: one.presents.way,
       name: one.name,
     });
-    // An administrator who connects the built-in AI has settled whether the team has it.
-    if (one.owner.kind === "team" && one.presents.way === "built_in") putMark(put, "built_in_given", account);
     also(put);
     return account;
   });
@@ -324,6 +321,7 @@ export async function finishSignIn(
     C.AiAccount,
     | C.AccountCode
     | C.OwnerCode
+    | C.PlanNotOffered
     | C.SignInAbsent
     | C.SignInLapsed
     | C.SignInWaiting
@@ -345,6 +343,8 @@ export async function finishSignIn(
   if (code === undefined || (code === null) !== (plan.signInEnds === "code_shown"))
     return refuse("arguments_malformed");
   const made = json<For>(row.made_for);
+  // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
+  if (!("account" in made) && hasEnded(plan.standing.standing)) return refuse("plan_not_offered");
   const before = await target(state, ctx, made);
   if (!before.ok) return before;
   const { signIns } = state.given.reach;

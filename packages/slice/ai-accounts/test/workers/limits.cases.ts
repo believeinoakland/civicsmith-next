@@ -15,10 +15,27 @@ import {
   type OwnerGiven,
   openAccount,
   orderAccounts,
+  setAccountAis,
   setLimits,
   switchAccount,
 } from "../../contract.ts";
-import { dollars, FREE, from, KEYS, LARGE, listOf, NORTH, SEAT, SOUTHERN, stated, withAi, withPlan } from "./lists.ts";
+import {
+  dollars,
+  FREE,
+  from,
+  KEYS,
+  LARGE,
+  listOf,
+  NORTH,
+  PRICES,
+  SEAT,
+  SMALL,
+  SOUTH,
+  SOUTHERN,
+  stated,
+  withAi,
+  withPlan,
+} from "./lists.ts";
 import { DAY, HOUR, MINUTE, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
@@ -186,6 +203,72 @@ export const Cases = casesObject({
     assert.equal(value(await choose(w)).room.tokens, 500);
   },
 
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  "a limit in money binds no account one of whose AIs is priced in another currency, at setting it or after": async (
+    state,
+  ) => {
+    const euros = PRICES.map((line) => ({ ...line, price: { amount: line.price.amount, currency: "EUR" } }));
+    const list = withAi(LARGE, { plans: [{ plan: KEYS, prices: stated(euros as never) }] });
+    const w = await world(state, { list });
+    const { account } = await w.account(w.fay, OWN);
+    for (const currency of ["USD", "EUR"])
+      refusedWith(
+        await w.act(w.fay, setLimits, {
+          account,
+          limits: [limit("5", { amount: { in: "money", most: { amount: "5", currency } } })],
+        }),
+        "money_not_measurable",
+        currency,
+      );
+    await w.done(w.fay, setAccountAis, { account, ais: [SMALL] });
+    await set(w, account, limit("5"));
+    assert.deepEqual(value(await choose(w)).room.money, dollars("0.01"));
+    await w.done(w.fay, setAccountAis, { account, ais: [LARGE, SMALL] });
+    refusedWith(await choose(w), "money_not_measurable");
+    assert.equal((await standing(w))?.measurable, false);
+  },
+
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  "a step begun before a limit in money, whose cost nothing tells, holds all the limit leaves until it is stated":
+    async (state) => {
+      const w = await world(state, { list: withPlan(FREE, { trainsOnContent: null }) });
+      const { account } = await w.account(w.fay, OWN, { plan: FREE, told: [SOUTHERN] });
+      const { hold } = value(await choose(w));
+      await set(w, account, limit("1"));
+      refusedWith(await choose(w), "room_taken");
+      const silent = w.made(hold);
+      value(w.seam.count(silent));
+      w.seam.end(hold);
+      assert.deepEqual((await standing(w))?.unstated, { calls: 1, counted: { in: "money", most: dollars("1") } });
+      refusedWith(await choose(w), "limit_reached");
+      value(w.seam.count({ ...silent, cost: dollars("0.25") }));
+      assert.deepEqual(value(await choose(w)).room.money, dollars("0.75"));
+    },
+
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  "without prices, room is held by what the list says such work costs, before this copy's own steps stated any and after":
+    async (state) => {
+      const typical = {
+        ...listOf().ais[0]?.typical,
+        ask: {
+          calls: { low: 1, high: 1 },
+          tokens: { low: 100, high: 200 },
+          money: { low: dollars("0.01"), high: dollars("0.02") },
+          over: 9,
+        },
+      };
+      const w = await world(state, {
+        list: withAi(SOUTH, { typical: typical as never }, withPlan(FREE, { trainsOnContent: null })),
+      });
+      const { account } = await w.account(w.fay, OWN, { plan: FREE, told: [SOUTHERN] });
+      // Begun before the limit, it counts for what such work costs.
+      await w.used(w.fay, "fay");
+      await set(w, account, limit("1"));
+      assert.deepEqual((await standing(w))?.unstated, { calls: 1, counted: { in: "money", most: dollars("0.02") } });
+      for (let step = 0; step < 5; step += 1) await w.used(w.fay, "fay");
+      assert.deepEqual(value(await choose(w)).room.money, dollars("0.02"));
+    },
+
   "with neither prices nor past use, a limit in money lets one step go at a time": async (state) => {
     const w = await world(state);
     const { account } = await w.account(w.fay, OWN, { plan: FREE, on: false, told: [SOUTHERN] });
@@ -279,12 +362,25 @@ export const Cases = casesObject({
       totals,
     });
     const anns = [
-      line("2026-12-22", "ann", "ask", { calls: 2, tokens: 2200, money: [dollars("0.006")], callsWithoutMoney: 0 }),
-      line("2026-12-22", "ann", "draft", { calls: 1, tokens: 5, money: [], callsWithoutMoney: 1 }),
+      line("2026-12-22", "ann", "ask", {
+        calls: 2,
+        tokens: 2200,
+        callsWithoutTokens: 0,
+        money: [dollars("0.006")],
+        callsWithoutMoney: 0,
+      }),
+      line("2026-12-22", "ann", "draft", {
+        calls: 1,
+        tokens: 5,
+        callsWithoutTokens: 0,
+        money: [],
+        callsWithoutMoney: 1,
+      }),
     ];
     const fays = line("2026-12-23", "fay", "ask", {
       calls: 1,
       tokens: 20,
+      callsWithoutTokens: 0,
       money: [{ amount: "0.5", currency: "EUR" }],
       callsWithoutMoney: 0,
     });
@@ -311,7 +407,7 @@ export const Cases = casesObject({
         account,
         payer: { kind: "member", member: "fay" },
         ai: LARGE,
-        totals: { calls: 2, tokens: 2200, money: [dollars("0.006")], callsWithoutMoney: 0 },
+        totals: { calls: 2, tokens: 2200, callsWithoutTokens: 0, money: [dollars("0.006")], callsWithoutMoney: 0 },
       },
     ]);
   },
@@ -383,10 +479,28 @@ export const Cases = casesObject({
         known: true,
         from: "own_acts",
         calls: { low: 3, high: 3 },
-        tokens: { low: 0, high: 12000 },
+        tokens: { low: 3000, high: 12000 },
         money: [{ low: dollars("0"), high: dollars("0.024") }],
         callsWithoutMoney: { low: 0, high: 3 },
       });
       assert.deepEqual((await w.seam.estimate(admitted, [])).estimate, { known: false });
     },
+
+  // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+  "tokens nobody stated are told as not stated, in an estimate and in what was used, and never as none": async (
+    state,
+  ) => {
+    const w = await world(state);
+    await w.account(w.fay, OWN);
+    const act = "one act";
+    for (let step = 0; step < 5; step += 1) await w.used(w.fay, "fay", metered(null, null), { act });
+    const { estimate } = await w.seam.estimate(await w.admit(w.fay), [{ asked: w.asked("fay"), times: 2 }]);
+    assert.ok(estimate.known);
+    assert.equal(estimate.tokens, null);
+    const totals = { calls: 5, tokens: 0, callsWithoutTokens: 5, money: [], callsWithoutMoney: 5 };
+    assert.deepEqual(w.seam.costOf(act)[0]?.totals, totals);
+    const day = from<never>("2026-12-22");
+    const [line] = await w.look(w.fay, aiUse, { of: { kind: "mine" }, from: day, to: day });
+    assert.deepEqual(line?.totals, totals);
+  },
 });

@@ -9,9 +9,12 @@ import {
   aiCatalog,
   aiTests,
   allowAis,
+  chooseAssistant,
   connectAccount,
   estimateTest,
   type OwnAi,
+  ownersAi,
+  reconnectAccount,
   removeOwnAi,
   type SharedResult,
   saveOwnAi,
@@ -19,8 +22,8 @@ import {
   startTest,
   stopTest,
 } from "../../contract.ts";
-import { dollars, from, LARGE, listOf, PARTS, PRICES, withAi } from "./lists.ts";
-import { MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
+import { BUILT_IN, dollars, from, LARGE, listOf, PARTS, PRICES, withAi } from "./lists.ts";
+import { at, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
 
 const fact = <T>(value: T) => ({
   known: true as const,
@@ -50,7 +53,7 @@ const STATED = {
   ) as unknown as OwnAi["checks"],
   prices: fact(PRICES),
 };
-const spent = { calls: 4, tokens: 900, money: [dollars("0.4")], callsWithoutMoney: 0 };
+const spent = { calls: 4, tokens: 900, callsWithoutTokens: 0, money: [dollars("0.4")], callsWithoutMoney: 0 };
 const partsOf = (passed: readonly string[]): SharedResult["parts"] =>
   Object.fromEntries(
     PARTS.map((part) => [part, { verdict: passed.includes(part) ? "passes" : "not_tested", limits: [], tested: null }]),
@@ -174,6 +177,46 @@ export const Cases = casesObject({
     const held = entries.find((entry) => entry.ai.ai === own.ai)?.ai;
     assert.ok(held !== undefined && "result" in held && held.result === null);
   },
+
+  // canon:jg6v82 — Test an AI that isn't listed
+  // canon:er5np5 — The founder chooses how members reach the assistant
+  "one that asks for no key leaves the team its built-in AI, and waits to be connected again once its host asks for one":
+    async (state) => {
+      const w = await world(state);
+      const own = await saved(w);
+      const none = { way: "built_in" } as const;
+      const { account } = await w.account(w.fay, { kind: "team" }, { plan: own.plan, given: none, told: [] });
+      await w.done(w.fay, chooseAssistant, { reach: "team" });
+      const { accounts } = await w.look(w.fay, ownersAi, { of: { kind: "team" } });
+      assert.deepEqual(
+        accounts.map((one) => one.plan),
+        [own.plan, BUILT_IN],
+      );
+      const test = async () => w.seam.chooseToTest(await w.admit(w.fay), account);
+      const { hold } = value(await test());
+      value(w.seam.trouble(hold, { what: "credential_refused" }));
+      refusedWith(await test(), "not_connected");
+      const told = await w.look(w.fay, aiAttention, {});
+      assert.deepEqual(told, [{ about: "reconnect", account, since: at(w.now()) }]);
+      await w.done(w.fay, reconnectAccount, { account, password: PASSWORD, given: { way: "key", key: "k" } });
+      value(await test());
+    },
+
+  // canon:jg6v82 — Test an AI that isn't listed
+  "one whose host no longer serves its model is offered again once saved, and a late report on the old model is not taken":
+    async (state) => {
+      const w = await world(state, { reach: { fetchList: null } });
+      const own = await saved(w);
+      const { account } = await w.account(w.fay, { kind: "team" }, { plan: own.plan, told: [own.recipient] });
+      const test = async () => w.seam.chooseToTest(await w.admit(w.fay), account);
+      const { hold } = value(await test());
+      value(w.seam.trouble(hold, { what: "model_gone" }));
+      refusedWith(await test(), "no_ai_offered");
+      await saved(w, { model: "local-8" }, own.ai);
+      assert.equal(value(await test()).model, "local-8");
+      value(w.seam.trouble(hold, { what: "model_gone" }));
+      value(await test());
+    },
 
   "a test that cannot start leaves none running, and each other fault has its code": async (state) => {
     const w = await world(state);

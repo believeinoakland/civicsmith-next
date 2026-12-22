@@ -56,8 +56,10 @@ function* ofAccount(state: AiState, catalog: Catalog, days: Days, held: Account)
   }
   if (held.connection === "refused") yield { about: "reconnect", account, since: held.refusedAt ?? held.connected };
   const warning = catalog.plan(held.plan)?.trainsOnContent ?? null;
-  if (warning !== null && held.warning !== null && held.warning.version !== warning.version)
-    yield { about: "warning_changed", account, since: catalog.taken ?? held.warning.at };
+  // One never turned on asks for its warning when it is; one that was serves nothing until the warning is accepted.
+  // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
+  if (warning !== null && held.warning?.version !== warning.version && (held.warning !== null || held.wasEverOn))
+    yield { about: "warning_changed", account, since: catalog.warnedSince(held.plan) ?? held.connected };
   // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
   if (held.stop !== null)
     yield { about: "stopped", account, whose: held.owner.kind === "team" ? "team" : "another_owner", stop: held.stop };

@@ -8,6 +8,7 @@ import {
   acceptWarning,
   addTeamAccount,
   agreeToRecipient,
+  aiAttention,
   allowAis,
   keepFromAi,
   type OwnerGiven,
@@ -23,8 +24,8 @@ import {
   switchSuggestions,
   type UseAsked,
 } from "../../contract.ts";
-import { FREE, from, LARGE, listOf, NORTH, PARTS, SMALL, SOUTH, SOUTHERN, withAi, withPlan } from "./lists.ts";
-import { actor, HOUR, MINUTE, refusedWith, value, type World, world } from "./support.ts";
+import { FREE, from, KEYS, LARGE, listOf, NORTH, PARTS, SMALL, SOUTH, SOUTHERN, withAi, withPlan } from "./lists.ts";
+import { actor, at, DAY, HOUR, MINUTE, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
@@ -125,7 +126,7 @@ export const Cases = casesObject({
     const { w, ann, project, projects } = await levels(state);
     const bob = await w.member("bob");
     const standing = (who: string, where: typeof project | null) =>
-      w.choose(w.scheduler, w.asked(who, { use: "standing", project: where, present: false }));
+      w.choose(w.scheduler, w.asked(who, { use: "standing", project: where }));
     refusedWith(await standing("ann", project), "use_switched_off");
     await w.done(ann, setAccountUses, { account: projects.account, uses: { ...USES, standing: true } });
     assert.equal(value(await standing("ann", project)).account, projects.account);
@@ -244,7 +245,8 @@ export const Cases = casesObject({
     const act = "one act";
     value(await w.choose(ann, w.asked("ann", { act, project })));
     await w.done(ann, removeAccount, { account: projects.account });
-    refusedWith(await w.choose(ann, w.asked("ann", { act, project })), "payer_not_agreed");
+    const asks = refusedWith(await w.choose(ann, w.asked("ann", { act, project })), "payer_not_agreed");
+    assert.deepEqual([asks.account, asks.payer], [projects.account, { kind: "project", project }]);
     const chosen = value(await w.choose(ann, w.asked("ann", { act, project, agreed: [members("ann")] })));
     assert.deepEqual([chosen.account, chosen.movedFrom], [own.account, { account: projects.account, why: "changed" }]);
     value(await w.choose(ann, w.asked("ann", { project })));
@@ -273,9 +275,38 @@ export const Cases = casesObject({
       const picked = value(await w.choose(ann, { ...ask(), instead: own.account, agreed: [members("ann")] }));
       assert.deepEqual([picked.account, picked.movedFrom?.why], [own.account, "down"]);
       w.pass(MINUTE);
+      // The member paid for the step before, so the project paying again is the change they are asked of.
+      const asks = refusedWith(await w.choose(ann, ask()), "payer_not_agreed");
+      assert.deepEqual([asks.account, asks.payer], [own.account, members("ann")]);
+      assert.deepEqual((asks.next as { readonly payer: AccountOwner }).payer, { kind: "project", project });
       const back = value(await w.choose(ann, { ...ask(), agreed: [{ kind: "project", project }] }));
       assert.equal(back.account, projects.account);
     },
+
+  // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
+  "a step the member moves past an account at its limit and one that is down says why it left the first": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const { first, second } = await two(w, w.fay, OWN, true);
+    const third = await w.account(w.fay, OWN, { name: "Third" });
+    await atLimit(w, w.fay, first.account, "fay");
+    const { hold, account } = value(await w.choose(w.fay, w.asked("fay")));
+    assert.equal(account, second.account);
+    value(w.seam.trouble(hold, { what: "down" }));
+    const chosen = value(await w.choose(w.fay, w.asked("fay", { instead: third.account })));
+    assert.deepEqual([chosen.account, chosen.movedFrom], [third.account, { account: first.account, why: "limit" }]);
+  },
+
+  // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
+  "work in an assistant's own call is served as in its member's session": async (state) => {
+    const w = await world(state);
+    const ann = await w.member("ann");
+    const { account } = await w.account(ann, OWN);
+    const bearer = await w.assistant(ann);
+    const chosen = value(await w.choose(bearer, w.asked("ann")));
+    assert.deepEqual([chosen.account, chosen.payer], [account, members("ann")]);
+  },
 
   "a provider's own limit refuses until its end, an hour where none is stated, and an answer since clears it": async (
     state,
@@ -399,6 +430,31 @@ export const Cases = casesObject({
     await w.fire();
     refusedWith(await w.choose(w.fay, w.asked("fay")), "warning_unaccepted");
   },
+
+  // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
+  "a plan that gains a warning stops the accounts on it and tells their owners, since the list that first said so":
+    async (state) => {
+      const w = await world(state);
+      const { account } = await w.account(w.fay, OWN);
+      const waiting = await w.account(w.fay, OWN, { name: "Never on", on: false });
+      const told = async () => (await w.look(w.fay, aiAttention, {})).filter((one) => one.about === "warning_changed");
+      const gained = withPlan(KEYS, { trainsOnContent: { version: "warning-1", warning: { en: "It may train." } } });
+      w.published.list = await w.key.sign({ ...gained, number: 2 });
+      await w.later(DAY);
+      await w.fire();
+      const since = at(w.now());
+      refusedWith(await w.choose(w.fay, w.asked("fay")), "warning_unaccepted");
+      // One never turned on is told when it is turned on.
+      refusedWith(await w.act(w.fay, switchAccount, { account: waiting.account, on: true }), "warning_unaccepted");
+      assert.deepEqual(await told(), [{ about: "warning_changed", account, since }]);
+      w.published.list = await w.key.sign({ ...gained, number: 3 });
+      await w.later(DAY);
+      await w.fire();
+      assert.deepEqual(await told(), [{ about: "warning_changed", account, since }]);
+      await w.done(w.fay, acceptWarning, { account, version: "warning-1" });
+      assert.deepEqual(await told(), []);
+      value(await w.choose(w.fay, w.asked("fay")));
+    },
 
   // canon:62q7rj — Your AI
   "the AI a member prefers serves wherever the paying account serves it, and never changes who pays": async (state) => {

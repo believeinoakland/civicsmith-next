@@ -4,7 +4,7 @@ import { NS_AI_LIST, verifySshsig } from "@civicsmith/found-signatures";
 import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { putAccount } from "./account.ts";
+import { accountsOnPlan, putAccount } from "./account.ts";
 import { DAY_MS } from "./days.ts";
 import { readAiList } from "./list.ts";
 import { mark, putMark, setMark } from "./marks.ts";
@@ -111,23 +111,25 @@ const ownPlan = (own: C.OwnAi, saved: Instant): C.ListedPlan => ({
 
 // ---- the catalog ----
 
+/** Each listed plan's warning, by its version and when the first list that held it so was taken. */
+type Warned = { readonly [plan: string]: { readonly version: string; readonly since: Instant } };
+
 export class Catalog {
   readonly list: C.AiList | null;
-  /** When the list held was taken. */
-  readonly taken: Instant | null;
   readonly fetched: Instant | null;
   readonly newerUnread: boolean;
   readonly own: readonly { readonly ai: C.OwnAi; readonly plan: C.ListedPlan }[];
   readonly views: readonly AiView[];
   readonly #now: number;
+  readonly #warned: Warned;
   readonly #gone: ReadonlySet<string>;
 
   constructor(state: AiState) {
-    const held = state.row(sql`SELECT text, taken_at, fetched_at, newer_unread FROM ${LIST_HELD}`);
+    const held = state.row(sql`SELECT text, fetched_at, newer_unread, warned FROM ${LIST_HELD}`);
     // A list was read whole before it was taken; one an older release took and this one cannot read serves nothing.
     const read = held === null ? null : readAiList(String(held.text));
     this.list = read?.ok === true ? read.value : null;
-    this.taken = held === null ? null : (held.taken_at as Instant);
+    this.#warned = held === null ? {} : json(held.warned);
     this.fetched = held === null ? null : textOrNull<Instant>(held.fetched_at);
     this.newerUnread = held !== null && Number(held.newer_unread) === 1;
     this.own = state.rows(sql`SELECT * FROM ${OWN_AI} WHERE removed_at IS NULL ORDER BY saved_at, ai`).map((row) => {
@@ -164,9 +166,25 @@ export class Catalog {
   isGone(plan: C.AiPlanId, ai: C.AiId): boolean {
     return this.#gone.has(`${plan} ${ai}`);
   }
+  /** Since when a plan's warning has stood as it does, by the lists this copy took; `null` where it has none. */
+  warnedSince(plan: C.AiPlanId): Instant | null {
+    return this.#warned[plan]?.since ?? null;
+  }
   /** Whether a member can be told of the recipient: some AI there is has it. */
   knows(recipient: C.Recipient): boolean {
     return this.views.some(({ recipient: one }) => one.provider === recipient.provider && one.host === recipient.host);
+  }
+
+  /** The warnings of a list taken now: one that stands as it did keeps the instant it had. */
+  warnedIn(next: C.AiList, now: Instant): Warned {
+    return Object.fromEntries(
+      next.plans.flatMap(({ plan, trainsOnContent }) => {
+        if (trainsOnContent === null) return [];
+        const { version } = trainsOnContent;
+        const held = this.#warned[plan];
+        return [[plan, held?.version === version ? held : { version, since: now }]];
+      }),
+    );
   }
 
   // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
@@ -202,7 +220,8 @@ export async function takeList(state: AiState, given: C.SignedList, source: "fet
   if (!signed.ok) return;
   // Nothing is awaited from here on, so what is judged of the list held is judged of the one replaced.
   const list = readAiList(text);
-  const held = new Catalog(state).list;
+  const before = new Catalog(state);
+  const held = before.list;
   const now = state.now();
   if (!list.ok) {
     // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
@@ -219,10 +238,11 @@ export async function takeList(state: AiState, given: C.SignedList, source: "fet
   }
   if (held !== null && !namesAll(next, held)) return;
   const fetched = source === "fetched" ? now : null;
+  const warned = JSON.stringify(before.warnedIn(next, now));
   state.write(MACHINE, (put) => {
     put(
-      sql`INSERT INTO ${LIST_HELD} (one, number, text, taken_at, fetched_at, newer_unread) VALUES (1, ${next.number}, ${text}, ${now}, ${fetched}, 0)
-        ON CONFLICT (one) DO UPDATE SET number = excluded.number, text = excluded.text, taken_at = excluded.taken_at, fetched_at = excluded.fetched_at, newer_unread = 0`,
+      sql`INSERT INTO ${LIST_HELD} (one, number, text, taken_at, fetched_at, newer_unread, warned) VALUES (1, ${next.number}, ${text}, ${now}, ${fetched}, 0, ${warned})
+        ON CONFLICT (one) DO UPDATE SET number = excluded.number, text = excluded.text, taken_at = excluded.taken_at, fetched_at = excluded.fetched_at, newer_unread = 0, warned = excluded.warned`,
     );
     put(sql`DELETE FROM ${GONE_MODEL}`);
   });
@@ -259,7 +279,7 @@ export async function catalogNow(state: AiState): Promise<Catalog> {
 // ---- the built-in AI's account ----
 
 /** Gives the team an account on the built-in AI, on, once, where the founder chose that the team's account serves
- *  members and the list has such a plan. */
+ *  members and the list has such a plan. One an administrator connected to it and turned on stands in its place. */
 // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
 // canon:er5np5 — The founder chooses how members reach the assistant
 export function giveBuiltIn(state: AiState): void {
@@ -269,6 +289,8 @@ export function giveBuiltIn(state: AiState): void {
     (held) => held.kind === "built_in" && held.ways.includes("built_in") && !hasEnded(held.standing.standing),
   );
   if (plan === undefined) return;
+  const own = accountsOnPlan(state, plan.plan).find((held) => held.owner.kind === "team" && held.wasEverOn);
+  if (own !== undefined) return setMark(state, "built_in_given", own.account);
   const name = plan.name.en ?? Object.values(plan.name)[0] ?? plan.plan;
   state.write(MACHINE, (put) => {
     const account = putAccount(state, put, {

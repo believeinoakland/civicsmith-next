@@ -120,8 +120,8 @@ async function sendCounts(state: AiState): Promise<void> {
 
 // ---- the upkeep ----
 
-/** When there is next something to finish, or `null`. An account that is not the team's has it look once a day, since
- *  nothing tells this package that a member left or a project was purged. */
+/** When there is next something to finish, or `null`. An account that is not the team's, or a project named, has it look
+ *  once a day, since nothing tells this package that a member left or a project was purged. */
 function nextUpkeep(state: AiState, ran: number | null): number | null {
   const again = (after: number): number => (ran === null ? 0 : ran + after);
   const wants: number[] = [];
@@ -135,8 +135,9 @@ function nextUpkeep(state: AiState, ran: number | null): number | null {
     state.row(sql`SELECT 1 AS held FROM ${OWN_AI_TEST} WHERE state = ${"running"} LIMIT 1`) !== null
   )
     wants.push(again(READ_TESTS));
-  if (state.row(sql`SELECT 1 AS held FROM ${ACCOUNT} WHERE owner <> ${"team"} AND removed_at IS NULL LIMIT 1`) !== null)
-    wants.push(again(DAY_MS));
+  const isBeyondTeam =
+    state.row(sql`SELECT 1 AS held FROM ${ACCOUNT} WHERE owner <> ${"team"} AND removed_at IS NULL LIMIT 1`) !== null;
+  if (isBeyondTeam || projectsNamed(state).length > 0) wants.push(again(DAY_MS));
   return wants.length === 0 ? null : Math.min(...wants);
 }
 
@@ -171,10 +172,14 @@ function endLeft(state: AiState): void {
         );
     }
   }
-  for (const project of purged(state)) {
+  for (const project of projectsNamed(state)) {
+    if (state.given.projects(project) !== null) continue;
     const key = keyOf({ kind: "project", project });
     state.write(MACHINE, (put) => {
-      put(sql`DELETE FROM ${EXPLORE_ASK} WHERE account IN (SELECT account FROM ${ACCOUNT} WHERE owner = ${key})`);
+      // Its question was put to whoever's account; without its project it would read as one administrators may see.
+      put(
+        sql`DELETE FROM ${EXPLORE_ASK} WHERE project = ${project} OR account IN (SELECT account FROM ${ACCOUNT} WHERE owner = ${key})`,
+      );
       put(sql`DELETE FROM ${LISTED} WHERE owner = ${key}`);
       put(sql`DELETE FROM ${ORDER_RULE} WHERE owner = ${key}`);
       // The calls its account paid for stay, as each member's own use; what names the project goes.
@@ -185,14 +190,20 @@ function endLeft(state: AiState): void {
   }
 }
 
-/** The projects named here that are no more. */
-const purged = (state: AiState): readonly ProjectId[] =>
-  state
+/** Every project named in a table that no purge of the project clears: as an owner, or as where work was done or a
+ *  question stood, whoever's account paid. */
+function projectsNamed(state: AiState): readonly ProjectId[] {
+  const owner = "project:%";
+  return state
     .rows(
-      sql`SELECT owner FROM ${ACCOUNT} WHERE owner LIKE ${"project:%"} UNION SELECT owner FROM ${LISTED} WHERE owner LIKE ${"project:%"}`,
+      sql`SELECT substr(owner, 9) AS project FROM ${ACCOUNT} WHERE owner LIKE ${owner}
+        UNION SELECT substr(owner, 9) FROM ${LISTED} WHERE owner LIKE ${owner}
+        UNION SELECT substr(owner, 9) FROM ${ORDER_RULE} WHERE owner LIKE ${owner}
+        UNION SELECT project FROM ${USE_HOLD} WHERE project IS NOT NULL
+        UNION SELECT project FROM ${EXPLORE_ASK} WHERE project IS NOT NULL`,
     )
-    .map((row) => String(row.owner).slice("project:".length) as ProjectId)
-    .filter((project) => state.given.projects(project) === null);
+    .map((row) => row.project as ProjectId);
+}
 
 /** Drops sign-ins that lapsed; what was sealed for them is then named by nothing. */
 function dropLapsed(state: AiState): void {
