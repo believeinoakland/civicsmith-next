@@ -1,0 +1,572 @@
+// The contract of `slice/case-signing`: the one act that can't be undone. An owner signs the case they prepared, once,
+// with their own key in their own session, and the edition is published now, or at a time they set. The whole case is
+// checked again right before it becomes public.
+//
+// What is signed, and every check of it, is `slice/case-preparation`'s; whether a signature stands, and all that is
+// public, is `slice/publication`'s. This package joins the two: it says what the key will sign, takes the signatures,
+// carries the files, asks last whether a source has withdrawn, publishes, and does what follows. It also keeps three
+// things that no reader outside is ever told: who signed, in which session; which question a published finding was
+// divided from or beside, until that question is published too; and what of a project's thinking would tell of a source
+// its cases withhold.
+//
+// It lives in a project's scope, so every act and read names the project. Until an edition is public nothing here says
+// that there is one to anybody who has not joined its project: a signing, a prepared case and a project answer them as
+// ones that do not exist. It keeps no words of a case and no words of a member's, so nothing here can need expunging.
+
+import type {
+  ArgumentsMalformed,
+  CapabilityMissing,
+  ContributeReader,
+  EveryProjectReader,
+  NotAnOwner,
+  NotASession,
+  PositionReader,
+} from "@civicsmith/kernel-authority";
+import type {
+  AwayCredentials,
+  PasswordConfirmer,
+  PasswordWrong,
+  SignInPaused,
+  SigningKey,
+} from "@civicsmith/kernel-credentials";
+import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
+import type {
+  CallContext,
+  DryRunMismatch,
+  ForeignCode,
+  Op,
+  OpNameTaken,
+  OpNotOwned,
+  PackageOps,
+  StandingCheckMismatch,
+} from "@civicsmith/kernel-ops";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
+import type {
+  Actor,
+  Clock,
+  FileAbsent,
+  HoldInPlace,
+  HoldUnknown,
+  OwnerReadings,
+  PackageDeclaration,
+  ProjectScope,
+  ProjectScopes,
+  Randomness,
+} from "@civicsmith/kernel-store";
+import type { CaseFormatUnknown, CaseMethodUnknown } from "@civicsmith/slice-case-document";
+import type { CaseDraftId, CaseDrafts, DraftAside, DraftPublished, DraftUnknown } from "@civicsmith/slice-case-drafts";
+import type {
+  CaseFault,
+  CaseNotReady,
+  CaseWant,
+  NotHeld,
+  PreparationId,
+  PreparationUnknown,
+  PreparedByAnother,
+  Preparing,
+  ProjectUnknown,
+  VoidCause,
+} from "@civicsmith/slice-case-preparation";
+import type { Inquiries } from "@civicsmith/slice-inquiry";
+import type { Projects } from "@civicsmith/slice-projects";
+import type {
+  CaseChecksFailed,
+  EditionRef,
+  EditionRefusal,
+  EvidenceUnsigned,
+  FindingUnsigned,
+  KeyNotAccepted,
+  Publication,
+  SignatureRefused,
+  TeamDiffers,
+} from "@civicsmith/slice-publication";
+
+// ---- binding ----
+
+/** What this package declares to the store and to ops: its name, a project's scope, its tables, no id kind and its
+ *  dependencies. Who signed what, when, in which session, what came of it, what is held to be linked, and what was
+ *  judged of a project's thinking are exported, the session for administrators only. A signature over an edition that
+ *  is not public never travels, and is cleared once its signing was stopped or canceled, or its edition is published.
+ *  */
+// canon:vkf4bz — A project scope, one per project, holds the project's own thinking
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+// canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
+export declare const CASE_SIGNING_PACKAGE: PackageDeclaration<ProjectScope>;
+/** What the rows of this package name, for an export: no file. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export declare const CASE_SIGNING_READINGS: OwnerReadings;
+
+/** The handle of this package, given by the composition root to the packages that fill its slots. */
+export type CaseSigning = Branded<object, "CaseSigning">;
+
+/** Answers the name of the time zone that governs where the team is, a local correction first, or `null` where none is
+ *  held. */
+export type ZoneReader = () => string | null;
+
+/** What this package is given at startup: its store handle, which names no project yet; its holds on ops, the scheduler
+ *  and items, bound with `CASE_SIGNING_ITEMS`; the handles of the packages it joins; authority's readers; what confirms
+ *  a member's password; what makes the credential of a member away, used only to go on with what that member signed;
+ *  the team's zone; the clock and the randomness. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export type CaseSigningStart = {
+  readonly store: ProjectScopes;
+  readonly ops: PackageOps;
+  readonly scheduler: SchedulerHold;
+  readonly items: ItemHold;
+  readonly preparing: Preparing;
+  readonly publication: Publication;
+  readonly caseDrafts: CaseDrafts;
+  readonly projects: Projects;
+  readonly inquiries: Inquiries;
+  readonly contribute: ContributeReader;
+  readonly position: PositionReader;
+  readonly everyProject: EveryProjectReader;
+  readonly confirmPassword: PasswordConfirmer;
+  readonly away: AwayCredentials;
+  readonly zone: ZoneReader;
+  readonly clock: Clock;
+  readonly randomness: Randomness;
+};
+
+/** A registration with another package was refused; the detail names the package and carries its code. */
+export type RegistrationRefused = "registration_refused";
+
+/** Takes what this package is given; tells `slice/projects` how far each project's thinking was opened, and what of it
+ *  would tell of a source (`registerOpened`, by `opens` of the case as prepared and by `judgeThinking`); registers its
+ *  producer of items and its consumers; provides every op below; and returns the handle, or refuses. Called once by the
+ *  composition root, at startup.
+ *
+ *  **How far a project was opened** is the widest its publishers chose in any edition published: a later edition that
+ *  keeps the rest closed takes nothing back from whoever was let in. Something of its thinking tells of a source unless
+ *  an owner judged that it doesn't, for every material whose source any published edition of the project withholds;
+ *  where none withholds any, nothing does. Of a project with nothing published everything not so judged tells of one.
+ *
+ *  **Consumers.** Each takes a bounded batch a firing, may be stopped at any instant or run beside another, claims a
+ *  signing for a time before it carries it on, and wants no wake with nothing to do.
+ *  - `case-publishing` takes each edition whose set time has come, the earliest first, never before it, and however
+ *    late; and goes on with each signing whose files the call that made it did not all carry. It acts for the member
+ *    who signed, only while they may still publish it, and does nothing they did not sign. It runs every check again,
+ *    before the first file and at the end. Once an edition is in the published record it does what follows: the
+ *    prepared case and its draft are closed, the project's stake is shown and the case file is written. The published
+ *    record alone says that an edition is out, so whatever a stop left undone is found there and done.
+ *  - `held-references` reads what was published, and links each published finding to the question it was divided from,
+ *    or beside, once that question is a finding of a published edition; one published already by then is linked at
+ *    once. What it holds until then is told to nobody, in no read, count or item. */
+// canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+// canon:f354y7 — An edition whose publishing time passed while no alarm fired is taken at the next firing, never early
+// canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
+// canon:zmshqf — A finding signed before its evidence is linked to it once that evidence is published
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+// canon:amzw46 — A claim carries its time and expires by itself
+// canon:18rb1g — The marker that says a piece of work is complete is written last
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+// canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
+export declare const startCaseSigning: (
+  start: CaseSigningStart,
+) => Outcome<
+  CaseSigning,
+  RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
+  { readonly package?: string; readonly code?: string }
+>;
+
+/** Which prepared case, in which project, as an op is given it. */
+export type PreparationNamed = { readonly project: string; readonly preparation: string };
+
+// ---- before signing ----
+
+/** One request for comment still open on the case: whom the team asked, and when; when the window closes, `null` for
+ *  none set; and what a reply received answers, in the words the record has, `null` where none came. It is one line of
+ *  fact, and holds nothing back. */
+// canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
+export type OpenRequest = {
+  readonly asked: string;
+  readonly at: Instant;
+  readonly closes: Instant | null;
+  readonly answered: string | null;
+};
+
+/** What the owner's key will sign, exactly, each a text in the namespace `NS_RATIFY` of `found/signatures`: the case
+ *  document's; each finding's of its chain, by its key in the document, one carried over from an earlier edition
+ *  included; and each document's and observation's, by its digest. One confirmation signs all of them and nothing else,
+ *  all by one key. */
+// canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
+// canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
+// canon:zy2tx8 — The case document is signed first; a finding is signed only at the version a signed case names
+// canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
+export type Statements = {
+  readonly case: string;
+  readonly findings: readonly { readonly finding: string; readonly statement: string }[];
+  readonly evidence: readonly { readonly material: string; readonly statement: string }[];
+};
+
+/** One signing of a prepared case, opaque: given back with the signatures, and good once. So an act sent twice
+ *  publishes once, and one that arrives after its signing was canceled brings nothing back. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+export type SigningRef = Branded<string, "SigningRef">;
+
+/** No time zone is held for the team, so no local time can be read. */
+export type NoZone = "no_zone";
+
+/** What an owner is told before they sign:
+ *  - `as`: the edition this creates;
+ *  - `keys`: those of their keys under which a signature would be accepted now. Empty says that they can't sign yet: a
+ *    key is registered first, and an administrator approves it;
+ *  - `setTime`: the zone a set time is read in, or why none can be set now. Publishing at once stays open;
+ *  - `requests`: the requests for comment still open, `null` where they can't be read, which holds nothing back;
+ *  - and either that the case stands, with what the key signs, or what fails and is wanted, and then nothing to sign.
+ *    */
+// canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
+// canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
+// canon:e4yyk8 — The ceremony's last step offers publishing now or at a set local date and time
+// canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
+// canon:cg6zej — Publication ceremony
+export type ToSign = {
+  readonly as: EditionRef;
+  readonly keys: readonly SigningKey[];
+  readonly setTime: { readonly zone: string } | { readonly not: NoZone | HoldInPlace | HoldUnknown };
+  readonly requests: readonly OpenRequest[] | null;
+} & (
+  | { readonly ready: true; readonly signing: SigningRef; readonly statements: Statements }
+  | { readonly ready: false; readonly faults: readonly CaseFault[]; readonly wants: readonly CaseWant[] }
+);
+
+/** The prepared case is signed already, and waits for its time or is being published (`signings`). */
+export type AlreadySigned = "already_signed";
+
+/** Takes a prepared case, runs every check a publication makes over it as the record stands now, and answers what its
+ *  owner's key would sign, or what stands in the way, writing nothing. The text itself, and all its owner should know
+ *  of it, are read beside it (`readPrepared`), since a signature is over that text. Admitted to a session of the owner
+ *  who prepared it: another prepares it again. */
+// canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
+// canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
+// canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
+export declare const whatToSign: Op<
+  PreparationNamed,
+  ToSign,
+  ArgumentsMalformed | NotASession | PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld | AlreadySigned,
+  "look"
+>;
+
+// ---- signing, and publishing ----
+
+/** What an owner signed: each statement of `Statements`, with its armored signature in the statement's place. */
+// canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
+// canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
+export type Signatures = {
+  readonly case: string;
+  readonly findings: readonly { readonly finding: string; readonly signature: string }[];
+  readonly evidence: readonly { readonly material: string; readonly signature: string }[];
+};
+
+/** A day, `YYYY-MM-DD`, and a time on a 24-hour clock, `HH:MM`, where the team is. */
+// canon:e4yyk8 — The ceremony's last step offers publishing now or at a set local date and time
+export type LocalTime = { readonly date: string; readonly time: string };
+/** It is no day, or no time, of the calendar and the clock. */
+export type TimeMalformed = "time_malformed";
+/** The clocks change over that minute, so that it never comes, or comes twice. Another is chosen. */
+export type TimeNotOne = "time_not_one";
+/** The time has come already: the case is published at once, or at a later one. */
+export type TimePassed = "time_passed";
+/** Why a time can't be set. A litigation hold on the case or its project stops what is published by schedule, and so
+ *  does one nobody could be asked about. */
+// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+// canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
+export type TimeRefused = TimeMalformed | TimeNotOne | TimePassed | NoZone | HoldInPlace | HoldUnknown;
+
+/** The signing given is not the case's next: another has been made since, or that one was made with other signatures or
+ *  for another time. `whatToSign` is read again. */
+export type SigningMoved = "signing_moved";
+
+/** Why a signed case is not published. */
+export type PublishRefused =
+  | NotHeld
+  | CaseNotReady
+  | CaseFormatUnknown
+  | CaseMethodUnknown
+  | CaseChecksFailed
+  | FindingUnsigned
+  | EvidenceUnsigned
+  | SignatureRefused
+  | KeyNotAccepted
+  | TeamDiffers
+  | EditionRefusal;
+
+/** Where a signing stands:
+ *  - `publishing`: its files are being carried, and nothing of it is public. It goes on alone. What voids the prepared
+ *    case stops it, so an owner who would stop it ends the hold (`endHold`);
+ *  - `waiting`: for the time set, as it was set and as the instant that is, with who set it last and when;
+ *  - `published`: since when;
+ *  - `stopped`: it was not published, and won't be: publishing it takes a new signing. With why; what had changed,
+ *    where the check no longer held; and, for an owner alone, which checks failed or what was wanted, `null` to anyone
+ *    else;
+ *  - `canceled`: by an owner, who and when. The prepared case is held as before, and may be signed again. */
+// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+// canon:e4yyk8 — The ceremony's last step offers publishing now or at a set local date and time
+// canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
+// canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
+export type SigningStands =
+  | { readonly is: "publishing" }
+  | {
+      readonly is: "waiting";
+      readonly at: Instant;
+      readonly local: LocalTime;
+      readonly zone: string;
+      readonly setBy: Actor;
+      readonly setAt: Instant;
+    }
+  | { readonly is: "published"; readonly at: Instant }
+  | {
+      readonly is: "stopped";
+      readonly at: Instant;
+      readonly why: StoppedBy;
+      readonly changed: readonly VoidCause[];
+      readonly failed: readonly (CaseFault["check"] | CaseWant["want"])[] | null;
+    }
+  | { readonly is: "canceled"; readonly by: Actor; readonly at: Instant };
+
+/** One signing: the prepared case and the edition it is; who signed it, whose own session always delivered it; the key;
+ *  when; and where it stands. */
+// canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+// canon:xx89t3 — Every authored act is attributed
+export type SigningShown = {
+  readonly preparation: PreparationId;
+  readonly as: EditionRef;
+  readonly by: Actor;
+  readonly key: SigningKey;
+  readonly signedAt: Instant;
+  readonly stands: SigningStands;
+};
+
+/** Takes a prepared case, the signing `whatToSign` gave, its signatures, the member's password, and the time to publish
+ *  at, or `null` for now; and publishes the case, answering where it stands. The password is asked at every call and is
+ *  neither kept nor logged. Every signature is verified, and every check of the case made again, before anything is
+ *  recorded or carried: a call refused has published nothing and left nothing. One stopped after that is answered as
+ *  `stopped`.
+ *
+ *  **Now:** the files are carried, as many as the call can, and the rest after it. Then, in one turn, whether a source
+ *  withdrew is asked last and the edition is published whole, or not at all. From then it is public for good: a
+ *  correction is a new edition. What the publisher chose of the project's thinking opens with it.
+ *
+ *  **At a time:** the signatures are held, nothing of the case is public, and no file is carried, until that time. Then
+ *  every check is made again, and the edition is published only if nothing changed since it was signed, a change since
+ *  undone included; otherwise it is stopped, once, and its owners are told. A litigation hold that stands then stops
+ *  it. A case with many files appears some minutes after the time.
+ *
+ *  The time it was signed is public with the edition, and is told by its day alone where the hour would show that an
+ *  unnamed source's material was in by then. The same call sent again is answered as the signing stands. Admitted to a
+ *  session of the owner who prepared the case, and to no administrator in their place. Rung: irreversible; it can never
+ *  be undone, and its effect is outside the team. */
+// canon:17htym — Publication is one-way
+// canon:ybm701 — The publisher is the owner whose signature commits the case
+// canon:ben2x2 — A case is committed only under an owner's signature
+// canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
+// canon:syxd9g — A case is delivered only by a joined participant, or by the founder
+// canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
+// canon:0m1gtg — For publishing, the capability governs the surface and the key the authority
+// canon:5fms5n — Choose when it becomes public, enter your password again, and sign
+// canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
+// canon:zy2tx8 — The case document is signed first; a finding is signed only at the version a signed case names
+// canon:36t8tj — The checks before signing
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
+// canon:f5684r — A consent covers one entry for one audience
+// canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
+// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+// canon:f354y7 — An edition whose publishing time passed while no alarm fired is taken at the next firing, never early
+// canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+// canon:wbh9js — The public page of an edition shows when it was signed and when it was published
+export declare const signCase: Op<
+  PreparationNamed & {
+    readonly signing: string;
+    readonly signatures: Signatures;
+    readonly password: string;
+    readonly at: LocalTime | null;
+  },
+  SigningShown,
+  | ArgumentsMalformed
+  | NotASession
+  | PreparationUnknown
+  | NotAnOwner
+  | PreparedByAnother
+  | SigningMoved
+  | PasswordWrong
+  | SignInPaused
+  | TimeRefused
+  | PublishRefused
+  | ForeignCode,
+  "authored"
+>;
+
+/** How long an edition is tried for, from when its publishing began, while something it needs can't be asked or read: a
+ *  file store, whether a hold stands, a part of the record. What is found to have changed stops it at once. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export declare const PUBLISHING_TRIED_HOURS: 24;
+/** Something needed could not be asked or read for as long as `PUBLISHING_TRIED_HOURS`. */
+export type GaveUp = "gave_up";
+/** Why an edition already signed was not published: what would have refused its signing; its signer is no owner any
+ *  more, or no active member; a litigation hold stood at its set time; a file it carries is gone from the team's store;
+ *  or it was given up. */
+// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+// canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
+export type StoppedBy = PublishRefused | NotAnOwner | HoldInPlace | FileAbsent | GaveUp;
+
+/** The prepared case waits for no time: it is not signed, or is stopped, canceled or published, or its time has come.
+ *  */
+// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+export type NotWaiting = "not_waiting";
+
+/** Takes a signed case that waits and another time, and has it publish then, under the same signatures: no signature
+ *  says when. Every earlier time is kept, with who set it. Admitted to a session of any owner of the project. Rung:
+ *  reversible, until the time comes. */
+// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+// canon:e4yyk8 — The ceremony's last step offers publishing now or at a set local date and time
+export declare const movePublishing: Op<
+  PreparationNamed & { readonly at: LocalTime },
+  SigningShown,
+  ArgumentsMalformed | NotASession | PreparationUnknown | NotAnOwner | NotWaiting | TimeRefused,
+  "authored"
+>;
+/** Takes a signed case that waits, and has it not publish: its signatures are cleared, and publishing it takes a new
+ *  signing. Admitted to a session of any owner of the project. Rung: reversible. */
+// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+// canon:e4yyk8 — The ceremony's last step offers publishing now or at a set local date and time
+export declare const cancelPublishing: Op<
+  PreparationNamed,
+  SigningShown,
+  ArgumentsMalformed | NotASession | PreparationUnknown | NotAnOwner | NotWaiting,
+  "authored"
+>;
+
+/** The most items one page holds. A larger limit is read as this one, and one that is no positive whole number as 1. */
+export declare const CASE_SIGNING_PAGE_MAX: 200;
+/** The position given is not one the read gave. */
+export type PositionMalformed = "position_malformed";
+/** Takes a project, a position (or `null`) and a limit, and answers its signings, newest first, those stopped and
+ *  canceled included, with the position to read on after, `null` at the end. Admitted to a session of a member who has
+ *  joined it; the public record gives the key and never the member. */
+// canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+// canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export declare const signings: Op<
+  { readonly project: string; readonly after: string | null; readonly limit: number },
+  { readonly items: readonly SigningShown[]; readonly next: string | null },
+  ArgumentsMalformed | NotASession | ProjectUnknown | PositionMalformed,
+  "look"
+>;
+
+// ---- asking an owner ----
+
+/** Takes a draft and whether to ask, and asks the project's owners to prepare its case and sign it, or takes the asking
+ *  back, answering whether it now stands and who asked first. It changes nothing of the draft, and one asked for
+ *  already is not asked again; any member who may ask may take it back. Admitted to a session of a member who has
+ *  joined the project and holds contribute. Rung: reversible. */
+// canon:cg6zej — Publication ceremony
+// canon:ben2x2 — A case is committed only under an owner's signature
+export declare const askToSign: Op<
+  { readonly project: string; readonly draft: string; readonly ask: boolean },
+  { readonly draft: CaseDraftId; readonly asked: { readonly by: Actor; readonly at: Instant } | null },
+  ArgumentsMalformed | NotASession | DraftUnknown | CapabilityMissing | DraftPublished | DraftAside,
+  "authored"
+>;
+
+// ---- what of a project's thinking would tell of a source ----
+
+/** The most things one act judges, or one read answers for. */
+export declare const THINKING_AT_ONCE: 200;
+/** Whether something of a project's thinking may be shown where that is opened: an owner judged that it tells of no
+ *  source withheld; that it does tell; or it is `not_judged`, for want of a judgment or because an edition since
+ *  withholds another source, and is kept back as one that tells. With who judged it last and when. */
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+// canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
+export type ThinkingJudged = {
+  readonly thing: string;
+  readonly stands: "tells_of_none" | "tells" | "not_judged";
+  readonly last: { readonly by: Actor; readonly at: Instant } | null;
+};
+/** Takes a prepared case, held or published, and things of its project's thinking, each an act or a record by its id,
+ *  with whether it would tell a reader of a source that this case withholds; and records it, all or none, answering how
+ *  each stands. Only a reader can judge it, so nothing is suggested, and what nobody judged stays back. It bears on
+ *  what `slice/projects` shows of a project opened, and on what a case opened to the public carries, which is prepared
+ *  after. It takes nothing out of an edition published. A later judgment takes the place of an earlier one. An id that
+ *  names nothing the project has is taken like any other, so an answer never says what is there. Admitted to a session
+ *  of an owner who may read all of the case. Rung: reversible. */
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+// canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
+// canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+export declare const judgeThinking: Op<
+  PreparationNamed & { readonly things: readonly { readonly thing: string; readonly tells: boolean }[] },
+  readonly ThinkingJudged[],
+  ArgumentsMalformed | NotASession | PreparationUnknown | NotAnOwner | NotHeld,
+  "authored"
+>;
+/** Takes a project and things of its thinking, and answers how each stands. Admitted to a session of a member who has
+ *  joined it. */
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+export declare const thinkingJudged: Op<
+  { readonly project: string; readonly things: readonly string[] },
+  readonly ThinkingJudged[],
+  ArgumentsMalformed | NotASession | ProjectUnknown,
+  "look"
+>;
+
+// ---- the slots higher packages fill ----
+
+/** A reader is already registered in that slot. */
+export type SlotFilled = "slot_filled";
+
+/** Answers at once, waiting for nothing, whether a litigation hold stands on a project or on a case of it; `null` where
+ *  that can't be told. */
+// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+// canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+export type HoldsReader = (of: { readonly project: Id<string>; readonly case: Id<"CASE"> }) => boolean | null;
+/** Takes the handle and the reader of the package that keeps litigation holds, and registers it; there is one. Until it
+ *  is, no time can be set, since nobody can say that no hold stands. Publishing at once asks for none. */
+// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+// canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
+export declare const registerHolds: (signing: CaseSigning, reader: HoldsReader) => Outcome<true, SlotFilled>;
+
+/** Answers the requests for comment still open on a case being signed, that the call may see, oldest first, or `null`
+ *  where they can't be read. */
+// canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
+export type OpenRequestsReader = (
+  ctx: CallContext,
+  project: Id<string>,
+  of: { readonly draft: CaseDraftId; readonly case: Id<"CASE"> },
+) => readonly OpenRequest[] | null;
+/** Takes the handle and the reader `slice/action` offers, and registers it; there is one. Until it is, `ToSign` says
+ *  that they can't be read. */
+// canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
+export declare const registerOpenRequests: (
+  signing: CaseSigning,
+  reader: OpenRequestsReader,
+) => Outcome<true, SlotFilled>;
+
+// ---- what members are told ----
+
+/** What an item about a signed case that was not published says: that its set time came, or that it was being
+ *  published; and why. */
+export type NotPublishedCode = "set_time_stopped" | "publishing_stopped" | StoppedBy;
+/** What an item says to a project's owners of a draft somebody asked them to sign. */
+export type AskedToSignCode = "asked_to_sign";
+
+/** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each goes to
+ *  the project's owners, and is seen by who has joined it.
+ *
+ *  A To-do for each signing that was stopped, once: the case is to be prepared or signed again. It says why by the code
+ *  alone, never which source, person or check. It leaves by `signCase` or `prepareCase`, by itself once the edition is
+ *  published, or by the general "resolve".
+ *
+ *  A To-do for a draft an owner was asked to sign (`askToSign`), saying who asked. It leaves by `signCase`, by itself
+ *  once the asking is taken back or the draft is published or set aside, or by the general "resolve". */
+// canon:e4yyk8 — The ceremony's last step offers publishing now or at a set local date and time
+// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+// canon:cg6zej — Publication ceremony
+// canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
+// canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+export declare const CASE_SIGNING_ITEMS: readonly [ItemKind<NotPublishedCode>, ItemKind<AskedToSignCode>];
