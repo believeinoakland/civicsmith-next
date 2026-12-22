@@ -243,6 +243,9 @@ export type ReasonCode =
   | "unmeasured"
   /** The anchor has an open or unknown end (`value`). */
   | "anchor_open_end"
+  /** The anchor is an event put off, so it did not happen on the day held for it. Answered by who holds the event;
+   *  this package counts from dates and knows no event's status. */
+  | "anchor_postponed"
   /** An hours rule's anchor holds no time (`value`, `precision`). */
   | "anchor_hours_precision"
   /** The rule applies only to events on other weekdays (`days`, `weekday`). */

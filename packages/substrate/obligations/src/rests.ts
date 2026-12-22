@@ -19,14 +19,15 @@ import type { ObligationsState } from "./state.ts";
 
 /** What a derived state rests on beyond its obligation: the name of the trigger source that answered its trigger
  *  (`null` for a trigger of another kind); for an event trigger, the entity its event was read as concerning and the
- *  attestation that governed its when as read (`null` where none governed); the
- *  governing match's event or money facts (`null` where no match governs, or it names an exception); and the measured
+ *  attestation that governed its when as read (`null` where none governed), and the attestation its status
+ *  was read from (`null` where none stated one); the governing match's event or money facts (`null` where no match governs, or it names an exception); and the measured
  *  evidence that counted, with what its source was asked (`null` where none counted). Recorded with each change of
  *  state. */
 export type Rests = {
   readonly triggerSource: string | null;
   readonly concerning?: EntityId | null;
   readonly governing?: AttestationId | null;
+  readonly status?: AttestationId | null;
   readonly match: { readonly event: EventId | null; readonly payment: readonly MoneyFactId[] | null } | null;
   readonly evidence: { readonly source: string; readonly calculation: string; readonly ask: EvidenceAsk } | null;
 };
@@ -43,6 +44,10 @@ export function entityIds(state: ObligationsState, ctx: CallContext, entity: str
 // canon:vehp3e — Each participant cites the attestation that states it
 export const namesEntity = (event: Event, ids: ReadonlySet<string>): boolean =>
   event.participants.some((one) => ids.has(one.entity)) || event.concerns.some((one) => ids.has(one));
+
+/** Whether the call sees the attestation among the event's. */
+const attested = (event: Event, attestation: AttestationId): boolean =>
+  event.attestations.some((one) => one.id === attestation);
 
 /** What a governing match rests on. */
 export const matchRests = (match: Match | null): Rests["match"] =>
@@ -81,7 +86,12 @@ function triggerSeen(
     // The recorded trigger date and the due date counted from it come from the governing attestation as read, so the
     // call sees them only where it sees that attestation.
     const governing = rests.governing ?? null;
-    if (governing !== null && !event.value.attestations.some((one) => one.id === governing)) return false;
+    if (governing !== null && !attested(event.value, governing)) return false;
+    // So with its status, which a canceled or postponed event's state comes from: seen where the call sees the
+    // attestation stating it, or reads the status from it still, a split having left it with the other event.
+    // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+    const status = rests.status ?? null;
+    if (status !== null && event.value.statusBy !== status && !attested(event.value, status)) return false;
     const entity = rests.concerning ?? null;
     return entity === null || namesEntity(event.value, entityIds(state, ctx, entity));
   }

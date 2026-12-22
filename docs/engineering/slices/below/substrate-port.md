@@ -62,3 +62,34 @@ None for Bob.
 ## For others
 - The composition root gives obligations `position`, and binds the new ops' words.
 - `slice/case-preparation` writes the canonical bytes of an input and the result key over them (sorted page, items 2 and 3); analysis gives the data, never those bytes.
+
+## Fixes
+
+Of the blind verifier's eleven findings (`substrate-verify.md`), ten fixed and one (V9) fixed in three packages of four and rejected in the fourth.
+
+- **V1, fixed.** Time answers an event whose start is open or unknown before the dated ones, so a cut never lies between it and the later windows; the consumer reaches it.
+- **V2, fixed.** Under a bound that cuts, a derivation lets go only the waiting documents it considered; where nothing was cut it lets go of any no longer resolving.
+- **V3, fixed.** `dueDate` goes by the event's status as the call sees it: nothing is owed for one canceled, and one put off is undetermined (`anchor_postponed`). Obligations judges the trigger's status on every basis: canceled reads `discharged` (`tkkqcg`'s list is closed, and it is the state in which nothing is owed), put off reads undetermined (`trigger_postponed`) unless the date is stated by itself. A recorded change also rests on the attestation stating the status, so a cancellation only a hidden document states is not told.
+- **V4, fixed.** A revision is judged as over an obligation with no focus where one is withheld, then the withheld one is kept.
+- **V5, fixed.** Each `Arising` states what was unread, and `allMet` is not said where an occurrence may be left out. Evidence unread leaves none out, so it is stated and changes nothing else.
+- **V6, fixed.** An event kept that lies in no larger one takes the absorbed one's, with its attestation, unless it would lie within itself. One held within a larger event keeps its own.
+- **V7, fixed.** An index on the attestations' dated fact.
+- **V8, fixed.** The contract states the limit, and a case shows it: a position is a join's own id, as `m3nb22` wants, so a walk begins again once that join is withdrawn.
+- **V9, fixed in ties, time and analysis; rejected in entities.** A case in each names two documents and is told neither's reason. Every op of entities cites one document alone (`resolve` and `testify` take only passages of the document named), so no call there can name two, and a case would prove the package's inside, not its contract (`2nzkzj`).
+- **V10, fixed.** The list is back.
+- **V11, fixed.** Obligations, analysis and norms use `recordedWithin`. The first two keep their look's bound, on records gone through, and say so.
+
+Contract changes and the packages whose contracts use the changed item:
+
+| Item | Change and reason | Users |
+|---|---|---|
+| civil-time `ReasonCode` | gains `anchor_postponed` (V3) | time and obligations, through `DueAnswer` |
+| time `dueDate`, `proposeDeadline` | answer `DueDate`: `DueAnswer`, or `NothingOwed` for an event canceled (V3) | obligations |
+| time `Event.statusBy` | the attestation the status is read from, so a state derived from it follows its sight (V3) | none names it; obligations reads it |
+| time `eventsConcerning`, `mergeEvents`; contracts `PositionMalformed` | the promise only (V1, V6, V8) | none changes |
+| obligations `DueRead`, `UndeterminedReason` | nothing owed; `trigger_postponed` (V3) | none |
+| obligations `Arising.unread` | what could not be read (V5) | none yet; `slice/action` will |
+
+Tests: 11 cases added and three widened; time, obligations, ties, contracts, norms and civil-time passed whole. In analysis one new case first named an act that stops at the first document; it now freezes a set, and its file passed run again alone. Every dependent of time and civil-time type-checks.
+
+A change to `overdue` recorded before a meeting was canceled stays in the feed of "Noticed", as one recorded before a duty was met does: what was recorded is never rewritten (`ar2gpe`), and the next change follows it.

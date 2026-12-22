@@ -11,7 +11,7 @@
 // proceedings `substrate/judgments` registers and the team's own triggers reach it only through the slots below.
 // Team-wide, in the meaning scope.
 
-import type { DateTime, DueAnswer, Lead } from "@civicsmith/found-civil-time";
+import type { DateTime, Lead } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { PositionReader } from "@civicsmith/kernel-authority";
 import type { DimensionHold, Grade, RelationshipKindName, SearchLevel } from "@civicsmith/kernel-dimension";
@@ -68,7 +68,7 @@ import type {
   ProposalId,
 } from "@civicsmith/substrate-norms";
 import type { BindingReader, Organisations } from "@civicsmith/substrate-organisations";
-import type { EventId, EventKind, LiveDeadlineSource, Time } from "@civicsmith/substrate-time";
+import type { DueDate, EventId, EventKind, LiveDeadlineSource, Time } from "@civicsmith/substrate-time";
 import {
   acceptObligationsProposal as acceptObligationsProposalImpl,
   arisingIn as arisingInImpl,
@@ -795,20 +795,24 @@ export const obligationKinds: (obligations: Obligations) => {
 
 // ---- occurrences ----
 
-/** Where an occurrence stands, a closed list. */
+/** Where an occurrence stands, a closed list. `discharged`: nothing is owed, a member having matched it to a held
+ *  exception, or the event that set it running having been canceled, as its due date then says (`nothingOwed`). */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:tkkqcg — State, of an occurrence
 export type OccurrenceState = "met" | "met_late" | "overdue" | "pending" | "discharged" | "undetermined";
 
 /** The states, in the order above. */
 export const OCCURRENCE_STATES: readonly OccurrenceState[] = OCCURRENCE_STATESImpl;
 
-/** Why an occurrence is undetermined, a closed list a member reads in words: its trigger has no date; the rule is not
+/** Why an occurrence is undetermined, a closed list a member reads in words: its trigger has no date; the event it is
+ *  timed from was put off, and did not happen on the day it still holds; the rule is not
  *  in the jurisdiction's deadlines; the due date could not be counted; the date asked falls between the due date's
  *  candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; the order of the
  *  match and the due date is not settled; or a trigger or evidence source could not be read. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 export type UndeterminedReason =
   | "trigger_undated"
+  | "trigger_postponed"
   | "deadline_not_held"
   | "due_not_computed"
   | "due_between_days"
@@ -817,9 +821,9 @@ export type UndeterminedReason =
   | "source_unread";
 
 /** An occurrence's due date as derived on the read, by `substrate/time`'s `dueDate`: the due date with its basis kind,
- *  its trace and whether law sets it (only a rule does), or undetermined with why. Never stored. */
+ *  its trace and whether law sets it (only a rule does), or undetermined with why, or nothing owed. Never stored. */
 // canon:7934m1 — A computed date is derived on read and never stored, except an obligation's state changes
-export type DueRead = AsJson<DueAnswer>;
+export type DueRead = AsJson<DueDate>;
 
 /** A member's match of an occurrence, one of three: to the event that discharges or misses it; to a held exception,
  *  by its index among the exceptions of the version named, which a later revision never re-points; or, for a pay
@@ -1041,7 +1045,8 @@ export const overdueNoticed: (
   ArgumentsMalformed | PositionMalformed
 > = overdueNoticedImpl;
 
-/** One obligation arising in a matter, with each occurrence's key, trigger, due date and state as of the instant. */
+/** One obligation arising in a matter, with each occurrence's key, trigger, due date and state as of the instant, and
+ *  what could not be read while they were derived, as `Occurrences` states it. */
 export type Arising = {
   readonly obligation: ObligationId;
   readonly matter: Matter;
@@ -1053,6 +1058,7 @@ export type Arising = {
     readonly due: DueRead;
     readonly state: OccurrenceState;
   }[];
+  readonly unread: readonly SourceUnread[];
 };
 
 /** More matters than one call takes (200). */
@@ -1060,7 +1066,7 @@ export type MattersOver = "matters_over";
 
 /** Takes up to 200 matters (documents or proceedings) and an instant, and answers the standing obligations arising in
  *  them with their occurrences as of the instant, and whether every one has at least one occurrence and all are met or
- *  met late. An obligation the call may not see is neither answered nor counted, and the answer says some were not.
+ *  met late, which is not said where an occurrence of one may have been left out unread. An obligation the call may not see is neither answered nor counted, and the answer says some were not.
  *  Read by `slice/action`. */
 export const arisingIn: Op<
   { readonly matters: readonly unknown[]; readonly asOf: string },

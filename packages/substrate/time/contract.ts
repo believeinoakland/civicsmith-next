@@ -8,6 +8,7 @@
 // and slices know only through the slots below. Everything it holds is team-wide, in the meaning scope.
 
 import type {
+  BasisKind,
   DateTime,
   DueAnswer,
   FactStatus,
@@ -627,7 +628,9 @@ export type EventRelation = {
  *  call may see it (held with the event, where it sees that event and the attestation stating it, else by a `within`
  *  relation through an attestation it may see); its attestations; and the old identifiers of acts that are its aliases.
  *  Its status and where are the latest an attestation the call may see states: a status only hidden attestations state
- *  is `null`, undetermined, and such a where reads as not known. */
+ *  is `null`, undetermined, and such a where reads as not known. `statusBy` is the attestation its status is read from,
+ *  `null` with it, so what is derived from a status is shown only to who may see it stated; after a split it may be one
+ *  the other event holds. */
 // canon:gg86z4 — Event
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
@@ -637,6 +640,7 @@ export type Event = {
   readonly id: EventId;
   readonly kind: EventKind;
   readonly status: EventStatus | null;
+  readonly statusBy: AttestationId | null;
   readonly when: AsJson<DateTime> | null;
   readonly where: Where;
   readonly participants: readonly Participant[];
@@ -811,7 +815,9 @@ export const correctParticipant: Op<
 > = correctParticipantImpl;
 
 /** Takes the event kept, the event absorbed and a reason, and merges them, rebuilding the when in the same
- *  transaction; the absorbed id becomes an alias. Where the kept event's date moves, the cascade is set off as for
+ *  transaction; the absorbed id becomes an alias. The kept event stays within the larger event it was held within, and
+ *  where it was held within none it takes the absorbed one's, stated by the same attestation, unless it would then lie
+ *  within itself. Where the kept event's date moves, the cascade is set off as for
  *  `chooseGoverning`. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export const mergeEvents: Op<
@@ -1048,8 +1054,8 @@ export const eventsListed: (
   limit: number,
 ) => Outcome<Page<Event>, ArgumentsMalformed | PositionMalformed> = eventsListedImpl;
 
-/** The events concerning an entity, the limit's first in the order of their whens (undated last), and whether more
- *  were held than the limit let through. */
+/** The events concerning an entity, the limit's first in the order of their whens (one whose start is open or unknown
+ *  first, an undated one last), and whether more were held than the limit let through. */
 export type EventsConcerning = { readonly events: readonly Event[]; readonly truncated: boolean };
 
 /** Inclusive local days, in the jurisdiction's zone, each `null` at an open end; or, asked apart since they lie in no
@@ -1067,7 +1073,8 @@ export const EVENTS_CONCERNING_MAX: number = EVENTS_CONCERNING_MAXImpl;
  *  attestation the call may see says concern it, each as the call may see it; an event the call may not see, or sees
  *  only through attestations that do not name the entity, is not answered. In a window, an event is answered where its
  *  when may lie in the days, and one with no when only where neither end is given, or where those with none are asked:
- *  the cut then falls within the window, so a caller reads past it by a later one. Read by `substrate/organisations`'
+ *  the cut then falls within the window, and one whose start is open or unknown is answered before it, so a caller
+ *  reads past it by a later window, from the day the last one answered begins. Read by `substrate/organisations`'
  *  party reader, which looks for a contract's signatories in its signing events. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:vehp3e — Each participant cites the attestation that states it
@@ -1403,14 +1410,15 @@ export type LateStageCount = { readonly holds: number; readonly of: number; read
 export type LateStageCase = { readonly item: Id<string>; readonly bears: "out" | "against" | "undetermined" };
 
 /** The measure of how often a stage was met late, such as a body's meetings whose minutes appeared more than 21 days
- *  after, read within the act that asks. - `judge` says whether what is asked can be counted: the progression's current
- *  version holds the stage, which presupposes exactly one other, and the entity, if named, is registered and of a kind
- *  the progression follows. - `measure` counts it as of an instant over what is held now, or answers `null` where it
- *  cannot: what `judge` answers false for, or more than 2,000 cases. It counts only what the whole team may see,
- *  whoever calls and whatever they see besides, so every caller is told one number and none tells of a restricted
- *  document: an event is dated by the attestation that governs among those open to the team, as though it held no
- *  other. - `observations` answers a page of the cases it counts now that the call may see, in the order of their ids;
- *  none where it could not be counted. The limit is 1 to 500, and any other is read as the nearer of the two.
+ *  after, read within the act that asks.
+ *  - `judge` says whether what is asked can be counted: the progression's current version holds the stage, which
+ *    presupposes exactly one other, and the entity, if named, is registered and of a kind the progression follows.
+ *  - `measure` counts it as of an instant over what is held now, or answers `null` where it cannot: what `judge` answers
+ *    false for, or more than 2,000 cases. It counts only what the whole team may see, whoever calls and whatever they
+ *    see besides, so every caller is told one number and none tells of a restricted document: an event is dated by the
+ *    attestation that governs among those open to the team, as though it held no other.
+ *  - `observations` answers a page of the cases it counts now that the call may see, in the order of their ids; none
+ *    where it could not be counted. The limit is 1 to 500, and any other is read as the nearer of the two.
  *
  *  A case is each event or document placed in the stage presupposed, once however many instances hold it, but for an
  *  event canceled, or what is dated wholly after the instant or before the day counted from. What is placed in the late
@@ -1473,12 +1481,26 @@ export type RuleUnknown = "rule_unknown";
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 export type VenueUnknown = "venue_unknown";
 
+/** Nothing is owed: the event the due date is counted from, or the one a lead comes before, was canceled. With the
+ *  basis kind asked, and whether a rule would have set the date. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+export type NothingOwed = {
+  readonly nothingOwed: "event_canceled";
+  readonly basisKind: BasisKind;
+  readonly lawSet: boolean;
+};
+
+/** A due date as time answers it: as `found/civil-time` counts it, or nothing owed. */
+export type DueDate = DueAnswer | NothingOwed;
+
 /** Takes the handle, the call's context and what a due date is counted from, and counts it with `found/civil-time`
  *  on the governing calendar (the office's, found through the governing lines, or the venue's, with its hours), with
- *  each local fact's confirmation
- *  read from time's own record, and answers the due date with its basis kind, its trace and whether law sets it
- *  (only a rule does), or undetermined with why. Derived on every read and never stored: the owner of the duty or the
+ *  each local fact's confirmation read from time's own record, and answers the due date with its basis kind, its trace
+ *  and whether law sets it (only a rule does), or undetermined with why. Counted from an event, or before one, it goes
+ *  by that event's status as the call may see it: nothing is owed for one canceled, and for one put off the date is
+ *  undetermined (`anchor_postponed`), whatever day it still holds. Derived on every read and never stored: the owner of the duty or the
  *  clock adopts the basis, not the date. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
 // canon:7m3k4f — Dates are computed in the office's local day
 // canon:7934m1 — A computed date is derived on read and never stored, except an obligation's state changes
@@ -1489,14 +1511,14 @@ export const dueDate: (
   time: Time,
   ctx: CallContext,
   ask: DueAsk,
-) => Outcome<DueAnswer, RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | WhenStale> = dueDateImpl;
+) => Outcome<DueDate, RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | WhenStale> = dueDateImpl;
 
 /** The due date as an op for members and the assistant: proposed from a rule and the anchor named, for a member to
  *  adopt in the owning package's one act; no deadline is invented. It writes nothing. */
 // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
 export const proposeDeadline: Op<
   { readonly ask: unknown },
-  AsJson<DueAnswer>,
+  AsJson<DueDate>,
   ArgumentsMalformed | RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | DateMalformed | WhenStale,
   "look"
 > = proposeDeadlineImpl;

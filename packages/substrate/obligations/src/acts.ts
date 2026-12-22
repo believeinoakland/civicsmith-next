@@ -139,7 +139,9 @@ export async function declareRun(
 }
 
 /** Takes an obligation, the fields that change and a reason, and holds its next version, every earlier kept. A focus
- *  the reviser may not see was withheld from them, so it is kept as it is, whatever the revision says of it. */
+ *  the reviser may not see was withheld from them, so what they send is judged as over an obligation with none, and
+ *  answered alike; the focus withheld is then kept as it is. */
+// canon:m3nb22 — A count is a disclosure
 // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
 export async function reviseRun(
   state: ObligationsState,
@@ -162,11 +164,12 @@ export async function reviseRun(
   if (withdrawalOf(held.row) !== null) return refuse("obligation_withdrawn");
   const stored = fieldsOf(held);
   const unseen = stored.focus !== null && !seesProject(ctx, stored.focus) ? stored.focus : null;
-  const merged = { ...stored, ...changes, ...(unseen === null ? {} : { focus: unseen }) };
+  const read = unseen === null ? stored : { ...stored, focus: null };
   const version = held.versions.at(-1) as ObligationVersion;
-  const judged = await judgeForWrite(state, ctx, merged, [reason], version);
+  const judged = await judgeForWrite(state, ctx, { ...read, ...changes }, [reason], { ...version, fields: read });
   if (!judged.ok) return judged;
-  const { fields, passagesUndetermined } = judged.value;
+  const { passagesUndetermined } = judged.value;
+  const fields = unseen === null ? judged.value.fields : { ...judged.value.fields, focus: unseen };
   const id = text(held.row.id) as ObligationId;
   const next = Number(held.row.version) + 1;
   const written = inTransaction(state, ctx, (tx) => {

@@ -237,4 +237,16 @@ export const Cases = casesObject({
         "document_not_in_use",
       );
     },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a set naming two documents not released for use names both, and says of neither why it is held": async (s) => {
+    const w = await world(s);
+    const ids = [captured(w), captured(w)];
+    for (const one of ids) w.fakes.notInUse.add(one);
+    assert.deepEqual(await act(w, freezeSet, { query: "q", ids, focus: null }), {
+      ok: false,
+      code: "document_not_in_use",
+      items: ids,
+    });
+  },
 });

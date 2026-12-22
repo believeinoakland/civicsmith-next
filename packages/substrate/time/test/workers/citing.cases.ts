@@ -353,4 +353,18 @@ export const Cases = casesObject({
       [undefined, UNCHECKED],
     );
   },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "an act naming two documents held out of use names both, and says of neither why it is held": async (s) => {
+    const w = await world(s);
+    const [dates, states] = [document(w), document(w)];
+    const held = await event(w);
+    const attestation = { datedFact: (await datedFact(w, dates, "2026-12-01")).id, passage: onPage(states, 1) };
+    for (const one of [dates, states]) w.outOfUse.add(one);
+    assert.deepEqual(await act(w, attest, { event: held.id, attestation }), {
+      ok: false,
+      code: "document_not_in_use",
+      items: [dates, states],
+    });
+  },
 });

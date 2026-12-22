@@ -1,7 +1,6 @@
 // What obligations answer to a search: each obligation the call may see, by its current version, with the words it shows,
 // the entities it names, the passages it rests on, its adopting member's testimony and the days it stands; and which
 // obligations cite a passage in their own right.
-import { canonicalExtent, type Extent, extentCovers, readExtent } from "@civicsmith/found-passages";
 import { type Holding, instantHeld, keysHeld, type Stands } from "@civicsmith/found-query";
 import {
   type FindDeclaration,
@@ -14,6 +13,7 @@ import {
   type RecordedAt,
   type RecordedAtAnswer,
   type RecordedAtAsk,
+  recordedWithin,
   searchOver,
 } from "@civicsmith/kernel-dimension";
 import type { Id, JsonValue, ObjectTypeName, Outcome } from "@civicsmith/kernel-grammar";
@@ -159,40 +159,44 @@ const records = (state: ObligationsState, ctx: CallContext): FindSource =>
   };
 
 /** The obligations whose current version cites one of the passages or a part of one in its own right, each with the
- *  member whose version first cited it, in the order of their ids. */
+ *  member whose version first cited it, in the order of their ids. The look's bound is on the obligations gone through,
+ *  not on their citations, so it is kept here and none is given to `recordedWithin`. */
+// canon:13fwm1 — The tally is bounded and publishes its bound
 function recordedAt(
   state: ObligationsState,
   ctx: CallContext,
   ask: RecordedAtAsk,
 ): Outcome<RecordedAtAnswer, ForeignCode> {
-  const items: RecordedAt[] = [];
-  let looked = 0;
-  // Only the versions whose fields name the document are read, so what is asked of one document costs no sight of others.
-  for (const row of state.rows(
-    sql`SELECT o.id AS id FROM ${OBLIGATION} o JOIN ${VERSION} v ON v.obligation = o.id AND v.version = o.version WHERE instr(v.fields, ${JSON.stringify(ask.document)}) > 0 ORDER BY o.id`,
-  )) {
-    const held = seenHeld(state, ctx, row.id);
-    if (held === null) continue;
-    if (looked === LOOK_MAX) return accept({ items, bounded: true });
-    looked++;
-    const at = new Map<string, { readonly extent: Extent; readonly key: string }>();
-    for (const cited of passagesCited(fieldsOf(held))) {
-      const read = (cited.document as string) === ask.document ? readExtent(cited.extent) : null;
-      if (read?.ok && ask.extents.some((extent) => extentCovers(extent, read.extent)))
-        at.set(canonicalExtent(read.extent), { extent: read.extent, key: passageKey(cited) });
-    }
-    for (const { extent, key } of at.values()) {
-      if (items.length === ask.limit) return accept({ items, bounded: true });
-      const first = held.versions.find((one) => passagesCited(one.fields).some((cited) => passageKey(cited) === key));
-      items.push({
-        record: text(held.row.id) as Id<string>,
-        type: OBLIGATION_TYPE,
-        extent: extent as unknown as JsonValue,
-        recordedBy: (first ?? held.versions[0])?.by as RecordedAt["recordedBy"],
-      });
+  let cut = false;
+  function* cited(): Iterable<RecordedAt> {
+    let looked = 0;
+    // Only the versions whose fields name the document are read, so what is asked of one document costs no sight of
+    // others.
+    for (const row of state.rows(
+      sql`SELECT o.id AS id FROM ${OBLIGATION} o JOIN ${VERSION} v ON v.obligation = o.id AND v.version = o.version WHERE instr(v.fields, ${JSON.stringify(ask.document)}) > 0 ORDER BY o.id`,
+    )) {
+      const held = seenHeld(state, ctx, row.id);
+      if (held === null) continue;
+      if (looked === LOOK_MAX) {
+        cut = true;
+        return;
+      }
+      looked++;
+      for (const passage of passagesCited(fieldsOf(held))) {
+        if ((passage.document as string) !== ask.document) continue;
+        const key = passageKey(passage);
+        const first = held.versions.find((one) => passagesCited(one.fields).some((other) => passageKey(other) === key));
+        yield {
+          record: text(held.row.id) as Id<string>,
+          type: OBLIGATION_TYPE,
+          extent: passage.extent as unknown as JsonValue,
+          recordedBy: (first ?? held.versions[0])?.by as RecordedAt["recordedBy"],
+        };
+      }
     }
   }
-  return accept({ items, bounded: false });
+  const { items, bounded } = recordedWithin(cited(), ask, Number.POSITIVE_INFINITY);
+  return accept({ items, bounded: bounded || cut });
 }
 
 /** What obligations declare of themselves to a search. */

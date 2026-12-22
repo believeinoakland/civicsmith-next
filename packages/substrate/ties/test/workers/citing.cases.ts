@@ -286,4 +286,16 @@ export const Cases = casesObject({
     assert.deepEqual((value(recorded) as { readonly written: unknown }).written, []);
     assert.deepEqual(value(await act(w, asserted, { document: item, limit: 10 })).containment, []);
   },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "an act naming two documents held out of use names both, and says of neither why it is held": async (state) => {
+    const w = await world(state);
+    const [from, to] = [capture(w, { original: true }), capture(w, { original: true })];
+    for (const one of [from, to]) w.outOfUse.add(one);
+    assert.deepEqual(await act(w, assertConnection, { from, to, nature: "referential", basis: "I was told." }), {
+      ok: false,
+      code: "document_not_in_use",
+      items: [from, to],
+    });
+  },
 });

@@ -138,8 +138,10 @@ function viewsOf(state: TimeState, ctx: CallContext, ids: readonly EventId[]): r
   });
 }
 
-/** The key events are ordered by: those placed first, by the earliest instant their when covers, then by id. */
-const sortKey = (when: DateTime | null, id: string): string => `${when === null ? "~" : (startOf(when) ?? "~")}|${id}`;
+/** The key events are ordered by: those whose when has an open or unknown start, which may lie before any other; then
+ *  those placed, by the earliest instant their when covers; then the undated; each by id. A read cut at its limit so
+ *  answers first what a later window of days may not reach. */
+const sortKey = (when: DateTime | null, id: string): string => `${when === null ? "~" : (startOf(when) ?? "-")}|${id}`;
 
 const byKey = <T extends { readonly id: string; readonly when: DateTime | null }>(a: T, b: T): number => {
   const ka = sortKey(a.when, a.id);
@@ -185,7 +187,7 @@ export async function eventsForRun(
   const range = days(args.value.from, args.value.to);
   if (range === undefined) return refuse("date_malformed");
   const after = args.value.after;
-  if (after !== null && !/^(~|\d{4}-\d{2}-\d{2}T[\d:.]+Z)\|EVT-/.test(after)) return refuse("position_malformed");
+  if (after !== null && !/^(-|~|\d{4}-\d{2}-\d{2}T[\d:.]+Z)\|EVT-/.test(after)) return refuse("position_malformed");
   const zone = state.zone() ?? "UTC";
   const items = placedInOrder(state, ctx, linkedEvents(state, ctx, entity, kinds, null))
     .filter((event) => within(event.when, range, zone))

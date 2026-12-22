@@ -669,4 +669,14 @@ export const Cases = casesObject({
       );
       assert.deepEqual(hidden.paths, [], "a hop resting on a document the call may not see is withheld");
     },
+
+  // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+  "whether an attestation rests on a dated fact is looked up, never sought through every attestation": async (s) => {
+    await world(s);
+    const plan = s.storage.sql.exec(
+      "EXPLAIN QUERY PLAN SELECT form, passage FROM meaning__substrate_time__attestation WHERE dated_fact = 'x'",
+    );
+    const steps = [...plan].map((step) => String(step.detail));
+    assert.ok(steps.length > 0 && steps.every((step) => step.startsWith("SEARCH ")), steps.join("; "));
+  },
 });

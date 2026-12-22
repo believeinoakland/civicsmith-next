@@ -534,6 +534,18 @@ export const Cases = casesObject({
     assert.equal(await focus(), PROJECT_A);
     value(await act(w, reviseObligation, { obligation: id, changes: { focus: null }, reason: "no focus" }, w.ctx.bo));
     assert.equal(await focus(), PROJECT_A, "a focus withheld from the reviser is not erased");
+    // canon:m3nb22 — A count is a disclosure
+    const plain = await declared(w, fields(clerk, n));
+    for (const [named, code] of [
+      ["PRJ-2026-0777", "focus_refused"],
+      [7, "arguments_malformed"],
+    ] as const)
+      for (const one of [id, plain])
+        refusedWith(
+          await act(w, reviseObligation, { obligation: one, changes: { focus: named }, reason: "r" }, w.ctx.bo),
+          code,
+          "a focus named is judged alike whether one is withheld or none is held",
+        );
     value(await act(w, reviseObligation, { obligation: id, changes: { focus: null }, reason: "no focus" }));
     assert.equal(await focus(), null, "one who may see it may change it");
     refusedWith(

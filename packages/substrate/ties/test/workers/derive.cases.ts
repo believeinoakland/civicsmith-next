@@ -318,6 +318,29 @@ export const Cases = casesObject({
       assert.equal(derivationsMade(w.ties, null, 10).derivations.length, 2);
     },
 
+  // canon:zzsjev — Two captured documents that resolve to the same entity are connected
+  "a derivation under a smaller bound still waits for a document past it": async (state) => {
+    const w = await world(state);
+    const person = await pat(w);
+    // Two documents name Pat by his number, so the one held out of use is past a bound of one pair.
+    await naming(w, ["C12345"]);
+    await naming(w, ["C12345"]);
+    const held = capture(w, { original: true });
+    value(await act(w, resolve, { document: held, references: [ref(held, "Pat Lee")] }));
+    w.outOfUse.add(held);
+    const ran = async () => (await fire(w.scheduler)).ran.includes("connection-derive" as never);
+    const pairs = async () => value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items.length;
+    assert.equal(await ran(), true);
+    const small = value(await act(w, deriveThrough, { entity: person, bound: 1 })).written;
+    assert.deepEqual([small.documents, small.pairs, await pairs()], [2, 1, 1]);
+    w.outOfUse.clear();
+    w.clock.advance(3_600_000);
+    assert.equal(await ran(), true);
+    assert.equal(await pairs(), 3);
+    w.clock.advance(3_600_000);
+    assert.equal(await ran(), false, "nothing is waited for once the pairs are made");
+  },
+
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
   // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
   "the consumer derives through at most a batch of entities a firing, and the rest at the next": async (state) => {

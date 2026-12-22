@@ -96,6 +96,7 @@ export const ATTESTATION = table(
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, event TEXT, form TEXT NOT NULL, dated_fact TEXT, passage TEXT, system TEXT, source_key TEXT, testifier TEXT, basis TEXT, value TEXT, precision TEXT, zone TEXT, directness TEXT NOT NULL, grade TEXT NOT NULL, unchecked TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_event ON ${t} (event, seq)`,
     sql`CREATE INDEX ${t}_by_source ON ${t} (system, source_key)`,
+    sql`CREATE INDEX ${t}_by_dated_fact ON ${t} (dated_fact)`,
   ]),
 );
 

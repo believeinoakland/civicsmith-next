@@ -184,7 +184,8 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
         at,
       });
     }
-    awaitUse(state, tx, ctx, entity, waiting, memo);
+    const considered = strongest.value.more ? new Set(documents.map((one) => one.document as string)) : null;
+    awaitUse(state, tx, ctx, entity, waiting, considered, memo);
     const truncated = strongest.value.more || waiting.size > 0;
     const found: DerivationMade["strongest"] =
       best === null
@@ -217,18 +218,20 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
   return must(written, "a derivation");
 }
 
-/** Keeps the documents the derivation left pairs out for, in place of those kept for the entity before that the call
- *  sees; one it does not see it did not consider. */
+/** Keeps the documents the derivation left pairs out for, in place of those kept for the entity before that it
+ *  considered: of those the call sees, the ones its bound let in (`considered`), or every one where the bound cut none,
+ *  so that one no longer resolving to the entity is let go. One it did not consider is still waited for. */
 function awaitUse(
   state: TiesState,
   tx: Transaction,
   ctx: CallContext,
   entity: EntityId,
   waiting: ReadonlySet<string>,
+  considered: ReadonlySet<string> | null,
   memo: Map<string, boolean>,
 ): void {
   for (const row of runIn(tx, sql`SELECT document FROM ${AWAITING_USE} WHERE entity = ${entity}`))
-    if (state.sees(ctx, text(row.document), memo))
+    if ((considered === null || considered.has(text(row.document))) && state.sees(ctx, text(row.document), memo))
       runIn(tx, sql`DELETE FROM ${AWAITING_USE} WHERE entity = ${entity} AND document = ${text(row.document)}`);
   for (const document of waiting)
     runIn(

@@ -3,7 +3,7 @@
 // call's sight: a norm resting on anything the call may not see is passed over whole, before it is counted, matched or
 // reckoned against the bound of one look.
 import { compare, type DateTime, type Validity } from "@civicsmith/found-civil-time";
-import { canonicalExtent, type Extent, extentCovers, readExtent } from "@civicsmith/found-passages";
+import { canonicalExtent, readExtent } from "@civicsmith/found-passages";
 import { type Holding, instantHeld, keysHeld } from "@civicsmith/found-query";
 import {
   type CountAsk,
@@ -15,6 +15,7 @@ import {
   type RecordedAt,
   type RecordedAtAnswer,
   type RecordedAtAsk,
+  recordedWithin,
   searchOver,
 } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -324,10 +325,10 @@ function factsAt(state: NormsState, ctx: CallContext, document: string): readonl
     }));
 }
 
-/** The norms that cite one of the passages asked or a part of one, in id order, each once at one passage with who
- *  recorded it there first: the norm itself, or a portion or a standing fact beside it. */
+/** The norms that cite one of the passages asked or a part of one, in id order and within a norm by passage, each once at
+ *  one passage with who recorded it there first: the norm itself, or a portion or a standing fact beside it. */
 function recordedAt(state: NormsState, ctx: CallContext, ask: RecordedAtAsk): RecordedAtAnswer {
-  const { document, extents, limit } = ask;
+  const { document } = ask;
   if (!state.sees(ctx, document)) return { items: [], bounded: false };
   const seen = new Map<string, Row | null>();
   const normSeen = (id: string): Row | null => {
@@ -345,21 +346,25 @@ function recordedAt(state: NormsState, ctx: CallContext, ask: RecordedAtAsk): Re
     return norm === null ? [] : [{ norm: text(norm.id), by: text(norm.declared_by), passages: restsOn(state, norm) }];
   });
   const beside = factsAt(state, ctx, document).filter((one) => normSeen(one.norm) !== null);
-  const found = new Map<string, RecordedAt>();
-  // A norm is declared before any fact beside it is recorded, so in this order the first at a passage is the earliest.
-  for (const { norm, by, passages } of [...own, ...beside])
-    for (const one of passages) {
+  const cited = [...own, ...beside].flatMap(({ norm, by, passages }) =>
+    passages.flatMap((one) => {
       const read = one.document === document ? readExtent(one.extent) : null;
-      if (read === null || !read.ok || !extents.some((extent: Extent) => extentCovers(extent, read.extent))) continue;
-      const at = `${norm}\u0000${canonicalExtent(read.extent)}`;
-      if (found.has(at)) continue;
-      found.set(at, {
+      if (read === null || !read.ok) return [];
+      const recorded: RecordedAt = {
         record: norm as Id<string>,
         type: NORM_TYPE,
         extent: one.extent as never,
         recordedBy: by as RecordedAt["recordedBy"],
-      });
-    }
-  const items = [...found.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, one]) => one);
-  return { items: items.slice(0, limit), bounded: items.length > limit };
+      };
+      return [{ at: `${norm}\u0000${canonicalExtent(read.extent)}`, recorded }];
+    }),
+  );
+  // A norm is declared before any fact beside it is recorded, and the sort keeps that order at one passage, so the
+  // first there is the earliest.
+  cited.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  return recordedWithin(
+    cited.map((one) => one.recorded),
+    ask,
+    Number.POSITIVE_INFINITY,
+  );
 }

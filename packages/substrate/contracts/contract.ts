@@ -406,8 +406,10 @@ export const withdrawSubcontract: Op<
   "authored"
 > = withdrawSubcontractImpl;
 
-/** The position the walk was given is not one contracts' read of `subcontract_of` made; answered to
- *  `kernel/dimension` as the owner's code. */
+/** The position the walk was given is not one contracts' read of `subcontract_of` made, or names a join since
+ *  withdrawn, or one the call no longer sees: a position is the last join's own id, so that it tells of none passed
+ *  over, and the walk is then begun again. Answered to `kernel/dimension` as the owner's code. */
+// canon:m3nb22 — A count is a disclosure
 export type PositionMalformed = "position_malformed";
 
 /** Takes the handle, and answers the name `kernel/dimension` gave `subcontract_of`. */

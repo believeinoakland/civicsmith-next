@@ -454,16 +454,19 @@ export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): r
     .map((row) => text(row.target));
 }
 
-/** The latest statement of an event's status or where that the call may see, as JSON, or `null` where it may see none:
- *  one stated only by a document it may not see, or by a purged one, tells it nothing. */
+/** A statement of an event's status or where: its value, as JSON, and the attestation stating it. */
+type Stated = { readonly value: string; readonly by: AttestationId };
+
+/** The latest statement of an event's status or where that the call may see, its value as JSON with the attestation
+ *  stating it, or `null` where it may see none: one stated only by a document it may not see, or by a purged one, tells it nothing. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function statedSeen(state: TimeState, ctx: CallContext, id: EventId, part: "status" | "place"): string | null {
+function statedSeen(state: TimeState, ctx: CallContext, id: EventId, part: "status" | "place"): Stated | null {
   const latest = state
     .rows(
-      sql`SELECT s.value, a.form, a.passage, f.document AS fact_document FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.part = ${part} ORDER BY s.seq DESC`,
+      sql`SELECT s.value, a.id AS attestation, a.form, a.passage, f.document AS fact_document FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.part = ${part} ORDER BY s.seq DESC`,
     )
     .find((row) => attestationSeen(state, ctx, row));
-  return latest === undefined ? null : text(latest.value);
+  return latest === undefined ? null : { value: text(latest.value), by: text(latest.attestation) as AttestationId };
 }
 
 /** The standing events of the kinds asked (all where `null`) linked to a target through an attestation the call may
@@ -599,9 +602,10 @@ export function eventView(
   return {
     id,
     kind: text(row.kind) as EventKind,
-    status: status === null ? null : json<EventStatus>(status),
+    status: status === null ? null : json<EventStatus>(status.value),
+    statusBy: status === null ? null : status.by,
     when: place.when,
-    where: where === null ? null : json<Where>(where),
+    where: where === null ? null : json<Where>(where.value),
     participants,
     concerns,
     within,

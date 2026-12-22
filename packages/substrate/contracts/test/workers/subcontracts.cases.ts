@@ -175,6 +175,22 @@ export const Cases = casesObject({
       }),
       "position_malformed",
     );
+    // A position is a join's own id, so once that join is withdrawn the walk begins again.
+    value(await act(w, withdrawSubcontract, { subcontract: subs[1], contract: main, reason: "Read wrongly." }));
+    refusedWith(
+      neighbours(w.reader, w.ctx.ann, CONTRACTS_PACKAGE.name, {
+        node: main as never,
+        kinds: null,
+        at: null,
+        after: first.next as never,
+        limit: 2,
+      }),
+      "position_malformed",
+    );
+    assert.deepEqual(
+      ask(null).items.map((r) => r.from),
+      [subs[0], subs[2]],
+    );
   },
 
   // canon:n3kccs — A hub is named "too common to walk" by its measured size

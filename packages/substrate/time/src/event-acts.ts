@@ -545,7 +545,8 @@ function heldWhenIn(tx: Transaction, event: EventId): string | null {
 
 /** Merges the absorbed event into the kept one: its attestations, participants, choices, concerns, relations and
  *  aliases move, and its id becomes an alias of the kept event. The kept event's governing attestation stays
- *  governing. Where a date moves, for the kept event or for what rested on the absorbed one's, the cascade is set
+ *  governing, and so does the larger event it is held within; where it has none, the absorbed one's is held for it,
+ *  with the attestation stating it, unless the kept event would then lie within itself. Where a date moves, for the kept event or for what rested on the absorbed one's, the cascade is set
  *  off. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
@@ -598,6 +599,13 @@ export async function mergeEventsRun(
     runIn(tx, sql`UPDATE ${ALIAS} SET event = ${keep} WHERE event = ${absorb}`);
     runIn(tx, sql`UPDATE ${EVENT} SET within = NULL, within_by = NULL WHERE id = ${keep} AND within = ${absorb}`);
     runIn(tx, sql`UPDATE ${EVENT} SET within = ${keep} WHERE within = ${absorb}`);
+    // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+    const [own] = runIn(tx, sql`SELECT within FROM ${EVENT} WHERE id = ${keep}`);
+    const [moving] = runIn(tx, sql`SELECT within, within_by FROM ${EVENT} WHERE id = ${absorb}`);
+    if (own?.within === null && moving !== undefined && moving.within !== null && moving.within_by !== null) {
+      const larger = text(moving.within) as EventId;
+      if (!withinLoops(state, tx, keep, larger)) holdWithin(tx, keep, larger, text(moving.within_by));
+    }
     runIn(tx, sql`UPDATE ${EVENT} SET absorbed_into = ${keep} WHERE id = ${absorb}`);
     runIn(tx, sql`DELETE FROM ${WHEN} WHERE event = ${absorb}`);
     logChange(state, tx, ctx, keep, "merged_in", absorb, reason);

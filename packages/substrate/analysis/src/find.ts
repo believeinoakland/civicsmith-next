@@ -3,7 +3,6 @@
 // passage in their own right.
 import type { Figure } from "@civicsmith/found-calc";
 import { bounds, type DateTime, localDay, type Validity } from "@civicsmith/found-civil-time";
-import { canonicalExtent, type Extent, extentCovers, readExtent } from "@civicsmith/found-passages";
 import { type Holding, instantHeld, keysHeld, type Stands } from "@civicsmith/found-query";
 import {
   type FindDeclaration,
@@ -16,6 +15,7 @@ import {
   type RecordedAt,
   type RecordedAtAnswer,
   type RecordedAtAsk,
+  recordedWithin,
   searchOver,
 } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type JsonValue, type ObjectTypeName, type Outcome } from "@civicsmith/kernel-grammar";
@@ -259,40 +259,40 @@ const records = (state: AnalysisState, ctx: CallContext): FindSource =>
   };
 
 /** The calculations citing one of the passages or a part of one in their own right, each with who cited it, in the
- *  order of their ids. */
+ *  order of their ids. The look's bound is on the calculations gone through, not on their citations, so it is kept here
+ *  and none is given to `recordedWithin`. */
+// canon:13fwm1 — The tally is bounded and publishes its bound
 function recordedAt(
   state: AnalysisState,
   ctx: CallContext,
   ask: RecordedAtAsk,
 ): Outcome<RecordedAtAnswer, ForeignCode> {
-  const items: RecordedAt[] = [];
-  let looked = 0;
-  // Only what names the document is read: an input's or a binding's is indexed, a threshold's stands in its row.
-  for (const { id } of state.rows(
-    sql`SELECT id FROM ${CALCULATION} WHERE id IN (SELECT calculation FROM ${CALC_INPUT} WHERE ref = ${ask.document}) OR instr(COALESCE(threshold, ''), ${JSON.stringify(ask.document)}) > 0 ORDER BY id`,
-  )) {
-    const row = calculationRow(state, ctx, text(id));
-    if (row === null) continue;
-    if (looked === LOOK_MAX) return accept({ items, bounded: true });
-    looked++;
-    const at = new Map<string, { readonly extent: Extent; readonly by: string }>();
-    for (const { passage, by } of ownPassages(state, row)) {
-      const read = (passage.document as string) === ask.document ? readExtent(passage.extent) : null;
-      if (!read?.ok || !ask.extents.some((extent) => extentCovers(extent, read.extent))) continue;
-      const key = canonicalExtent(read.extent);
-      if (!at.has(key)) at.set(key, { extent: read.extent, by });
-    }
-    for (const { extent, by } of at.values()) {
-      if (items.length === ask.limit) return accept({ items, bounded: true });
-      items.push({
-        record: text(id) as Id<string>,
-        type: CALCULATION_TYPE,
-        extent: extent as unknown as JsonValue,
-        recordedBy: by as RecordedAt["recordedBy"],
-      });
+  let cut = false;
+  function* cited(): Iterable<RecordedAt> {
+    let looked = 0;
+    // Only what names the document is read: an input's or a binding's is indexed, a threshold's stands in its row.
+    for (const { id } of state.rows(
+      sql`SELECT id FROM ${CALCULATION} WHERE id IN (SELECT calculation FROM ${CALC_INPUT} WHERE ref = ${ask.document}) OR instr(COALESCE(threshold, ''), ${JSON.stringify(ask.document)}) > 0 ORDER BY id`,
+    )) {
+      const row = calculationRow(state, ctx, text(id));
+      if (row === null) continue;
+      if (looked === LOOK_MAX) {
+        cut = true;
+        return;
+      }
+      looked++;
+      for (const { passage, by } of ownPassages(state, row))
+        if ((passage.document as string) === ask.document)
+          yield {
+            record: text(id) as Id<string>,
+            type: CALCULATION_TYPE,
+            extent: passage.extent as unknown as JsonValue,
+            recordedBy: by as RecordedAt["recordedBy"],
+          };
     }
   }
-  return accept({ items, bounded: false });
+  const { items, bounded } = recordedWithin(cited(), ask, Number.POSITIVE_INFINITY);
+  return accept({ items, bounded: bounded || cut });
 }
 
 /** What analysis declares of itself to a search. */
