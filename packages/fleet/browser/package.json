@@ -7,7 +7,7 @@
   },
   "scripts": {
     "typecheck": "tsc -b test test/workers",
-    "test": "node --test --no-warnings \"test/**/*.test.ts\""
+    "test": "node --test --test-concurrency=1 --no-warnings \"test/**/*.test.ts\""
   },
   "devDependencies": {
     "@civicsmith/workers-test": "workspace:*",

@@ -10,6 +10,7 @@ import type {
   Header,
   Leaving,
   Load,
+  NoAnswer,
   NotVisited,
   Place,
   PlainAnswer,
@@ -21,6 +22,9 @@ import type {
   Ruling,
   SignInEnd,
   SignInResult,
+  StillOpen,
+  TicketOver,
+  Unanswered,
   Unreachable,
   Visit,
   Way,
@@ -72,25 +76,11 @@ export type VisitPlain = Omit<Visit, "as"> &
 
 export type VisitAsked = { readonly t: "visit"; readonly visit: VisitPlain; readonly opening: string | null };
 
-/** What the browser says while a visit or a sign-in is under way. */
-export type Overseen =
-  | { readonly t: "rule"; readonly n: number; readonly leaving: Leaving }
-  | { readonly t: "answered"; readonly host: string; readonly status: number; readonly retryAfter: string | null };
-
-/** What the main program answers. */
-export type Oversees =
-  | { readonly t: "ruling"; readonly n: number; readonly ruling: Ruling }
-  | { readonly t: "ack"; readonly bytes: number }
-  | { readonly t: "taken" };
-
 /** An answer to a visit: whether bytes follow, in frames of kind `part` and then one of kind `end`. */
 export type VisitAnswered =
   | (Omit<Fetched, "body"> & { readonly body: boolean })
   | (Omit<RenderedPage, "document"> & { readonly document: boolean })
   | NotVisited;
-
-/** A load, behind the frames of its bytes. */
-export type LoadSaid = { readonly t: "load"; readonly load: Omit<Load, "bytes">; readonly bytes: boolean };
 
 // ---- what the Worker asks of the container ----
 
@@ -116,36 +106,56 @@ export type Job =
   /** Takes a sign-in up again, where the Worker lost its line to it. */
   | { readonly t: "resume"; readonly id: string };
 
-/** What the container says that goes no further than the Worker. `kept` has the place sealed as its bytes. */
-export type Within =
-  | { readonly t: "healthy" }
+// ---- every frame there is ----
+
+/** The bytes of a body, in as many frames as it takes; that it is whole; that it broke off; and, back to its sender,
+ *  how many of them were taken. */
+type OfBodies = { readonly t: "part" | "end" | "broken" } | { readonly t: "ack"; readonly bytes: number };
+
+/** What a line is answered with. */
+export type Answer =
+  | SendAnswered
+  | SendRefused
+  | VisitAnswered
+  | Unanswered
+  | Refused<TicketOver>
+  | { readonly ok: true; readonly joining: string };
+
+/** Between the main program and whichever is ruled: what is about to leave, and the ruling; what a host answered; the
+ *  answer to what was asked, or to a line itself; a load, behind the frames of its bytes, and that it was taken; how a
+ *  joining ended; and, from the Worker to the container alone, that the caller has left. */
+type OfOversight =
+  | { readonly t: "oversee"; readonly ticket: string }
+  | { readonly t: "rule"; readonly n: number; readonly leaving: Leaving }
+  | { readonly t: "ruling"; readonly n: unknown; readonly ruling: Ruling }
+  | { readonly t: "answered"; readonly host: string; readonly status: number; readonly retryAfter: string | null }
+  | { readonly t: "answer"; readonly answer: Answer }
+  | { readonly t: "load"; readonly load: Omit<Load, "bytes">; readonly bytes: boolean }
+  | { readonly t: "taken" | "stop" }
+  | { readonly t: "ended"; readonly result: SignInResult | Refused<StillOpen> };
+
+/** What the container says that goes no further than the Worker: that it is up; a place sealed anew, as the frame's
+ *  bytes, with the number of that sealing; that the site asked for a sign-in at the place of this visit; and how a
+ *  sign-in ended. Where the member signed in, the place sealed is the frame's bytes, and a name and password they saved
+ *  come before it in a frame of their own, sealed by themselves so that they can be destroyed alone. */
+type OfPlaces =
+  | { readonly t: "healthy" | "asked-again" | "saved" }
   | { readonly t: "kept"; readonly turn: number }
-  /** The site asked for a sign-in at the place of this visit. */
-  | { readonly t: "asked-again" }
-  /** The member signed in: the place sealed anew is the frame's bytes. A name and password they saved come before it,
-   *  sealed by themselves in a frame of kind `saved`, so that they can be destroyed alone. */
   | { readonly t: "signed-in"; readonly way: Way }
   | { readonly t: "not-signed-in"; readonly why: SignInEnd };
 
-/** What the Worker says of a sign-in to the container, beside a ruling: that a page joined, by its number; what it sent;
- *  that it is gone; that a program that rules is there, or is not; and that the sign-in is over. */
-export type SignInSteered =
-  | { readonly t: "page-joined" | "page" | "page-left"; readonly n: number }
-  | { readonly t: "ruled" | "unruled" }
-  /** The name and password saved at the place, sealed, as the frame's bytes; or that they were destroyed. */
-  | { readonly t: "saved" | "forget-saved" }
+/** Between the Worker and the container of a sign-in, each page by its joining's number: that it joined; what it sent
+ *  or is to be sent, as the frame's bytes; that it is gone, or is to be let go; that someone is there to rule, or is
+ *  not; that what was saved at the place was destroyed; that the sign-in is over; and that its page was shown so. */
+type OfSignIns =
+  | { readonly t: "page-joined" | "page" | "page-left" | "page-close"; readonly n: number }
+  | { readonly t: "ruled" | "unruled" | "forget-saved" | "finished" }
   | { readonly t: "over"; readonly result: SignInResult };
 
-/** What the container says of a sign-in beside its end: what to send a page, that a page is to be let go, and that the
- *  page was shown the end. */
-export type SignInShows = { readonly t: "page" | "page-close"; readonly n: number } | { readonly t: "finished" };
+/** The fields of any frame. */
+export type Said = Job | VisitAsked | OfBodies | OfOversight | OfPlaces | OfSignIns;
 
-/** What the Worker says to a caller who joins, on the line it is overseen by. */
-export type JoinSaid =
-  | { readonly t: "joined"; readonly joining: string }
-  | { readonly t: "ended"; readonly result: SignInResult | Refused<"still-open"> };
-
-export type SendRefused = Refused<PrivateAddress | Unreachable | "no-answer">;
+export type SendRefused = Refused<PrivateAddress | Unreachable | NoAnswer>;
 
 /** The headers a request of the caller's may not carry beside the browser's own: what tells of a browser, a cookie or a
  *  sign-in, and what the connection itself sets. */

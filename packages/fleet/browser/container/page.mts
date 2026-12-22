@@ -4,7 +4,7 @@
 import type { Header, Leaving, Load, Presenting, RenderEnded, Ruling } from "../contract.ts";
 import { type EngineEvent, EngineFault, type Fields, fieldsOf, listIn, textIn } from "./cdp.mts";
 import type { Context, Engine } from "./engine.mts";
-import type { Passing } from "./forwarder.mts";
+import type { Forwarder, Passing } from "./forwarder.mts";
 import { HOLD_BACK, HOLD_BACK_WORKER, socketAddress, TOLD } from "./held-back.mts";
 
 export type Asked = Omit<Leaving, "given">;
@@ -88,7 +88,8 @@ export const COMMAND_MS = 5000;
 export const WINDOW = { width: 1280, height: 800 } as const;
 export const TIME_ZONE = "UTC";
 
-export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+/** Waits so long. It keeps no program alive that has nothing else to do. */
+export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms).unref());
 
 /** Time that stands still while a request waits for its ruling, so that a host's pace costs a page none of its own. */
 export class Clock {
@@ -165,6 +166,7 @@ function hinted(hints: readonly Header[]): Fields | null {
 export class Page {
   readonly engine: Engine;
   readonly rules: PageRules;
+  readonly #forwarder: Forwarder;
   readonly clock = new Clock();
   readonly loads = new Map<string, Loading>();
   readonly scripts = new Set<string>();
@@ -204,8 +206,9 @@ export class Page {
   /** Told of each load as it ends. */
   ended: (load: Loading) => void = () => {};
 
-  constructor(engine: Engine, rules: PageRules) {
+  constructor(engine: Engine, context: Context, rules: PageRules) {
     this.engine = engine;
+    this.#forwarder = context.forwarder;
     this.rules = rules;
     this.outcome = this.#fresh();
   }
@@ -310,11 +313,15 @@ export class Page {
   async standIn(code: string): Promise<void> {
     this.#next = "asked";
     await this.send("Page.navigate", { url: this.rules.part?.of ?? "" });
+    // The answer to going there comes before the page is all there.
+    await this.evaluate(
+      `new Promise((there) => document.readyState === "complete" ? there() : addEventListener("load", there))`,
+    );
     await this.evaluate(code);
   }
 
   #failure(address: string): Failed {
-    return this.engine.forwarder.why(address) ?? "unreachable";
+    return this.#forwarder.why(address) ?? "unreachable";
   }
 
   /** Waits for the document's answer, no longer than given from when its request left. */
@@ -609,6 +616,7 @@ export class Page {
       this.left ??= new Date().toISOString();
       this.#leftAt = this.clock.now();
     }
+    this.#forwarder.admit(ruled.to ?? address);
     this.engine.letGo(network, ruled.to ?? address);
     const load = network === null ? undefined : this.loads.get(network);
     if (load !== undefined) load.since = this.clock.now();
@@ -713,7 +721,7 @@ export class Page {
           session,
           led: this.#moves > 1,
           newer: names.every((name) => name === name.toLowerCase()),
-          over: this.engine.forwarder.passing(address),
+          over: this.#forwarder.passing(address),
         };
         const takes = this.rules.takesBytes(answered);
         this.#settle(answered);
@@ -773,7 +781,7 @@ export class Page {
 
 /** Opens a page in a context, held before it runs. */
 export async function openPage(engine: Engine, context: Context, rules: PageRules): Promise<Page> {
-  const page = new Page(engine, rules);
+  const page = new Page(engine, context, rules);
   await page.take(await context.page());
   return page;
 }

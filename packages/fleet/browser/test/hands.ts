@@ -25,7 +25,7 @@ import {
   type ViewSocket,
   type Visit,
 } from "../contract.ts";
-import { sleep, socketPair } from "./rig.ts";
+import { idly, sleep, socketPair } from "./rig.ts";
 
 export const OWNER = "member-1" as OwnerName;
 export const SITE = "city.records.test" as SiteName;
@@ -143,7 +143,7 @@ export class MemberPage {
     };
     const view = signInView({
       connect,
-      wait: sleep,
+      wait: idly,
       randomness: { fill: (bytes) => void crypto.getRandomValues(bytes as Uint8Array<ArrayBuffer>) },
     });
     this.act = view.act;

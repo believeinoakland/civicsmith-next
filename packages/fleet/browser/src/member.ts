@@ -29,7 +29,7 @@ import { AGAIN_AFTER_MS, passing } from "./pool.ts";
 import { laterVersionImpl } from "./presenting.ts";
 import { keyFrom, seal, unseal } from "./sealing.ts";
 import { ViewHost } from "./view-host.ts";
-import type { PlaceGiven, VisitAsked } from "./wire.ts";
+import type { Answer, PlaceGiven, VisitAsked } from "./wire.ts";
 
 /** A page's own connection: bytes both ways, which nothing here reads. */
 export type PageSocket = {
@@ -299,7 +299,7 @@ export class Member {
   // ---- visits ----
 
   async visit(caller: Line): Promise<void> {
-    const say = (answer: object): Promise<void> => caller.send({ t: "answer", answer });
+    const say = (answer: Answer): Promise<void> => caller.send({ t: "answer", answer });
     const first = await caller.next();
     if (first === null) return;
     const { visit, opening } = first.head as VisitAsked;
@@ -449,7 +449,7 @@ export class Member {
         else if (head.t === "saved") saved = bytes;
         else if (head.t === "signed-in") await this.#signedIn(live, head.way as Way, saved, bytes ?? new Uint8Array());
         else if (head.t === "not-signed-in") void this.#finish(live, no(head.why as SignInEnd));
-        else await joining?.overseer.send(head, bytes);
+        else await joining?.overseer.pass(frame);
       }
       live.finished();
       if (!live.over) await this.#finish(live, no("browser-stopped"));
@@ -532,7 +532,7 @@ export class Member {
 
   /** Oversees a sign-in for a caller, for one joining of a page. */
   async oversee(caller: Line): Promise<void> {
-    const say = (answer: object): Promise<void> => caller.send({ t: "answer", answer });
+    const say = (answer: Answer): Promise<void> => caller.send({ t: "answer", answer });
     const first = await caller.next();
     if (first === null) return;
     const [owner, id] = String(first.head.ticket).split(".");
@@ -560,7 +560,7 @@ export class Member {
     await live.line.send({ t: "ruled" });
     await this.#plan();
     for (let frame = await caller.next(); frame !== null; frame = await caller.next())
-      if (live.joining === joining && frame.head.t === "ruling") await live.line.send(frame.head);
+      if (live.joining === joining && frame.head.t === "ruling") await live.line.pass(frame);
     if (live.joining === joining) await this.#part(live);
   }
 

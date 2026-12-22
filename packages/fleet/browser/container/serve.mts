@@ -110,9 +110,9 @@ export function serve({ engine: settings, network, trust }: ServeSettings): Serv
         stop: stop.signal,
       });
     } catch {
-      // The engine ended under the visit, or would not do what it was told: either way it brought nothing.
-      const code = engine.ended ? "browser-stopped" : "unreachable";
-      await line.send({ t: "answer", answer: { ok: false, code } });
+      // The engine ended under the visit, or would not do what it was told: neither says anything of the source.
+      // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+      await line.send({ t: "answer", answer: { ok: false, code: "browser-stopped" } });
     } finally {
       flushing.delete(flush);
     }

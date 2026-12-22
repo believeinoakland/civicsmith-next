@@ -2,15 +2,17 @@
 // Worker carry them in the messages of a WebSocket, the Worker and the container over a plain TCP connection.
 
 import { type Bytes, type Fields, isFields, joined, parsed, textOf, utf8 } from "./codec.ts";
+import type { Said } from "./wire.ts";
 
 /** One frame: its fields, of which `t` names what it is, and its bytes. */
 export type Frame = { readonly head: Fields; readonly bytes: Bytes | null };
 
 /** A connection that carries frames both ways. `next` gives the next frame, `null` once the other side has ended, and
  *  is called by one reader at a time; `send` settles when there is room for more, and fails for no one: what is sent
- *  on a connection that has ended is lost. */
+ *  on a connection that has ended is lost. `pass` sends a frame on as it came. */
 export type Line = {
-  readonly send: (head: object, bytes?: Uint8Array | null) => Promise<void>;
+  readonly send: (head: Said, bytes?: Uint8Array | null) => Promise<void>;
+  readonly pass: (frame: Frame) => Promise<void>;
   readonly next: () => Promise<Frame | null>;
   readonly close: () => void;
 };
@@ -83,14 +85,16 @@ export function socketLine(socket: SocketLike): Line {
   });
   socket.addEventListener("close", () => inbox.end());
   socket.addEventListener("error", () => inbox.end());
+  const send = async (head: object, bytes: Uint8Array | null = null): Promise<void> => {
+    try {
+      socket.send(encoded(head, bytes));
+    } catch {
+      // The other side has closed. What it sent before is still to be read, and its closing ends the line.
+    }
+  };
   return {
-    async send(head, bytes) {
-      try {
-        socket.send(encoded(head, bytes ?? null));
-      } catch {
-        // The other side has closed. What it sent before is still to be read, and its closing ends the line.
-      }
-    },
+    send,
+    pass: ({ head, bytes }) => send(head, bytes),
     next: () => inbox.next(),
     close() {
       inbox.end();
@@ -129,14 +133,16 @@ export function streamLine(streams: {
     }
     return true;
   };
+  const send = async (head: object, bytes: Uint8Array | null = null): Promise<void> => {
+    if (closed) return;
+    const frame = encoded(head, bytes);
+    const length = new Uint8Array(4);
+    new DataView(length.buffer).setUint32(0, frame.length);
+    await writer.write(joined([length, frame])).catch(() => {});
+  };
   return {
-    async send(head, bytes) {
-      if (closed) return;
-      const frame = encoded(head, bytes ?? null);
-      const length = new Uint8Array(4);
-      new DataView(length.buffer).setUint32(0, frame.length);
-      await writer.write(joined([length, frame])).catch(() => {});
-    },
+    send,
+    pass: ({ head, bytes }) => send(head, bytes),
     async next() {
       try {
         if (!(await fill(4))) return null;

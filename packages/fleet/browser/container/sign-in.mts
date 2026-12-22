@@ -73,9 +73,9 @@ export class SignIn {
   }
 
   readonly #popup = (_: Target, session: string): void => {
-    const engine = this.#engine;
-    if (engine === null || this.over) return;
-    const page = new Page(engine, this.#rules());
+    const [engine, place] = [this.#engine, this.#place];
+    if (engine === null || place === null || this.over) return;
+    const page = new Page(engine, place.context, this.#rules());
     void page.take(session).then(
       () => this.#add(page),
       () => {},

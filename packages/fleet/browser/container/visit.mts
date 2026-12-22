@@ -270,7 +270,7 @@ export async function visitIn(visiting: Visiting): Promise<void> {
     if (visit.what === "part") await page.standIn(loading(visit.address, visit.page));
     else page.go(visit.address, "asked");
     let answered = await page.answer(visit.answerWithinMs);
-    if (visit.what === "part" && answered === "unreachable" && engine.forwarder.why(visit.address) === null) {
+    if (visit.what === "part" && answered === "unreachable" && context.forwarder.why(visit.address) === null) {
       // The engine kept the answer from the page, since it is not of the kind its name tells: a frame is given it.
       const again = await openPage(engine, context, rules);
       page.close();

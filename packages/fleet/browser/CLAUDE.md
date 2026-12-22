@@ -34,17 +34,17 @@ The team's own browser, in containers, as the main program and a member's page u
 
 ## The only ways out
 
-`container/reach.mts` resolves every name, judges every address and dials the one it judged. The engine reaches it through `forwarder.mts` alone, which opens a connection only to a host some request was let go to: the engine asks for things of its own accord (a dictionary, reports) that no switch covers. Each request is held twice, by the page's session and by the engine itself, which stops what no page is named as asking. `held-back.mts` takes from a page what is no request at all: sockets, peer calls, shared and service workers, passkeys, calls to another program.
+`container/reach.mts` resolves every name, judges every address and dials the one it judged. The engine reaches it through `forwarder.mts` alone: each context has one of its own, which opens a connection only to a host some request of that context was let go to. The engine itself has none, since it asks for things of its own accord (a dictionary, reports) that no switch covers. Each request is held twice, by the page's session and by the engine itself, which stops what no page is named as asking. `held-back.mts` takes from a page what is no request at all: sockets, peer calls, shared and service workers, passkeys, calls to another program.
 
 ## Where a sign-in is
 
-|                             | Has                                                                                         | Lacks                     |
-| --------------------------- | ------------------------------------------------------------------------------------------- | ------------------------- |
-| The storage, at rest        | each place sealed; the member's key, sealed; site names and dates in the open                | the secret, `SEALING_KEY` |
-| The Worker                  | `SEALING_KEY`; for the length of one call, the secret and the keys made with it              | either, once it is done   |
-| An opening                  | half of what opens one place's key; the other half is in the storage until it ends           | the other half            |
-| The container, while in use | one place open, in memory, and its key                                                      | every other place's       |
-| The main program            | the secret as it passes; an opening                                                         | what is sealed            |
+|                             | Has                                                                                | Lacks                     |
+| --------------------------- | ---------------------------------------------------------------------------------- | ------------------------- |
+| The storage, at rest        | each place sealed; the member's key, sealed; site names and dates in the open      | the secret, `SEALING_KEY` |
+| The Worker                  | `SEALING_KEY`; for the length of one call, the secret and the keys made with it    | either, once it is done   |
+| An opening                  | half of what opens one place's key; the other half is in the storage until it ends | the other half            |
+| The container, while in use | one place open, in memory, and its key                                             | every other place's       |
+| The main program            | the secret as it passes; an opening                                                | what is sealed            |
 
 A place gets a new name each time the member signs in there, and each sealing a number, so that a visit begun before never writes over what came after. A saved name and password are sealed by themselves, so that they can be destroyed alone. What is kept is cookies, `localStorage` and `indexedDB` of the origins whose documents were shown; what a site stored in a frame under another site is not, nor a key the engine will not give out.
 

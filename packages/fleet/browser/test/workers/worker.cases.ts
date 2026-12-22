@@ -147,7 +147,7 @@ const signsIn =
     for (let frame = await line.next(); frame !== null; frame = await line.next()) {
       const { head, bytes } = frame;
       if (head.t === "page-joined") {
-        const { n } = head;
+        const n = Number(head.n);
         host = new ViewHost(random(32), {
           out: (bytes) => void line.send({ t: "page", n }, bytes),
           did: (act) => {
@@ -306,7 +306,11 @@ export const Cases = casesObject({
       const { browser: at } = deployed(state, async (job, line, bytes) => {
         if (job.t !== "visit") return signs(job, line, bytes);
         came = bytes;
-        await line.send({ t: "rule", n: 1, leaving: { address: ADDRESS } });
+        await line.send({
+          t: "rule",
+          n: 1,
+          leaving: { address: ADDRESS, given: "whole", for: "document", by: "asked", kind: "document" },
+        });
         const ruling = await line.next();
         assert.deepEqual(ruling?.head.ruling, { go: true, to: null });
         await line.send({ t: "kept", turn: Number(job.place?.turn) + 1 }, renewed);

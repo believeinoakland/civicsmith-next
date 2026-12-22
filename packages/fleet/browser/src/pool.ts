@@ -30,15 +30,14 @@ export async function passing(
   meets: (frame: Frame) => Promise<boolean> = async () => true,
 ): Promise<Passed> {
   void (async () => {
-    for (let frame = await caller.next(); frame !== null; frame = await caller.next())
-      await container.send(frame.head, frame.bytes);
+    for (let frame = await caller.next(); frame !== null; frame = await caller.next()) await container.pass(frame);
     await container.send({ t: "stop" });
   })();
   let answered = false;
   for (let frame = await container.next(); frame !== null; frame = await container.next()) {
     if (!(await meets(frame))) continue;
     answered ||= frame.head.t === "answer";
-    await caller.send(frame.head, frame.bytes);
+    await caller.pass(frame);
   }
   return { answered };
 }

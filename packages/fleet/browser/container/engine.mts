@@ -1,5 +1,6 @@
-// The engine: Chromium with no window, its profile in memory alone, and one way out, the forwarder. Its pages are opened
-// in contexts, each a browser of its own that knows nothing of the others and leaves nothing when it is closed.
+// The engine: Chromium with no window, its profile in memory alone, and no way out of its own. Its pages
+// are opened in contexts, each a browser of its own that knows nothing of the others, reaches the internet through a
+// forwarder of its own and leaves nothing when it is closed.
 
 import { type ChildProcess, spawn } from "node:child_process";
 import { chown, mkdtemp, rm } from "node:fs/promises";
@@ -18,8 +19,8 @@ export type EngineSettings = {
   readonly network: Network;
 };
 
-/** What the engine asks for of its own accord is switched off where there is a switch for it; the forwarder stops the
- *  rest. */
+/** What the engine asks for of its own accord is switched off where there is a switch for it; the rest finds
+ *  no way out. */
 const SWITCHES = [
   "--headless=new",
   "--remote-debugging-pipe",
@@ -47,6 +48,8 @@ const SWITCHES = [
   "--mute-audio",
   "--password-store=basic",
   "--proxy-bypass-list=<-loopback>",
+  // Each context has a way out of its own. For the engine itself there is none: nothing listens here.
+  "--proxy-server=socks5://127.0.0.1:1",
   "--use-mock-keychain",
 ];
 
@@ -55,6 +58,8 @@ export type Target = { readonly id: string; readonly kind: string; readonly open
 /** A browser of its own within the engine. `opened` is told of each page in it, held before it runs. */
 export type Context = {
   readonly id: string;
+  /** Its own way out, which knows what it alone was let reach. */
+  readonly forwarder: Forwarder;
   readonly page: () => Promise<string>;
   readonly close: () => Promise<void>;
 };
@@ -68,7 +73,8 @@ const removed = (folder: string): Promise<void> =>
 
 export class Engine {
   readonly cdp: Cdp;
-  readonly forwarder: Forwarder;
+  readonly #network: Network;
+  readonly #forwarders = new Set<Forwarder>();
   /** Its name and version. */
   readonly name: string;
   readonly #child: ChildProcess;
@@ -81,35 +87,30 @@ export class Engine {
   readonly closed = new Map<string, () => void>();
   ended = false;
 
-  private constructor(cdp: Cdp, forwarder: Forwarder, child: ChildProcess, folder: string, name: string) {
+  private constructor(cdp: Cdp, network: Network, child: ChildProcess, folder: string, name: string) {
     this.cdp = cdp;
-    this.forwarder = forwarder;
+    this.#network = network;
     this.#child = child;
     this.#folder = folder;
     this.name = name;
   }
 
   static async start({ program, user, more, network }: EngineSettings): Promise<Engine> {
-    const forwarder = await startForwarder(network);
     const folder = await mkdtemp(join(tmpdir(), "engine-"));
     if (user !== null) await chown(folder, user.uid, user.gid);
-    const child = spawn(
-      program,
-      [...SWITCHES, `--proxy-server=socks5://127.0.0.1:${forwarder.port}`, `--user-data-dir=${folder}`, ...more],
-      {
-        // What the engine and its pages write out goes nowhere: it may hold addresses and what pages say.
-        // canon:p762cz — Logs carry codes, keys, ids and measured numbers only
-        stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"],
-        env: { PATH: process.env.PATH ?? "", HOME: folder, TZ: "UTC", LANG: "C.UTF-8" },
-        ...(user ?? {}),
-      },
-    );
+    const child = spawn(program, [...SWITCHES, `--user-data-dir=${folder}`, ...more], {
+      // What the engine and its pages write out goes nowhere: it may hold addresses and what pages say.
+      // canon:p762cz — Logs carry codes, keys, ids and measured numbers only
+      stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"],
+      env: { PATH: process.env.PATH ?? "", HOME: folder, TZ: "UTC", LANG: "C.UTF-8" },
+      ...(user ?? {}),
+    });
     child.on("error", () => {});
     const cdp = new Cdp(child.stdio[3] as Writable, child.stdio[4] as Readable);
     try {
       const version = await cdp.send("Browser.getVersion", {}, null, 25_000);
       const name = `Chromium/${(textIn(version, "product") ?? "").split("/")[1] ?? ""}`;
-      const engine = new Engine(cdp, forwarder, child, folder, name);
+      const engine = new Engine(cdp, network, child, folder, name);
       child.once("exit", () => engine.#over());
       cdp.listen(null, (event) => engine.#heard(event));
       // What no page is named as asking for is held at the engine itself.
@@ -118,14 +119,18 @@ export class Engine {
       return engine;
     } catch (why) {
       child.kill("SIGKILL");
-      forwarder.close();
       void removed(folder);
       throw why;
     }
   }
 
   async context(opened: (target: Target, session: string) => void): Promise<Context> {
-    const made = await this.cdp.send("Target.createBrowserContext");
+    const forwarder = await startForwarder(this.#network);
+    this.#forwarders.add(forwarder);
+    const made = await this.cdp.send("Target.createBrowserContext", {
+      proxyServer: `socks5://127.0.0.1:${forwarder.port}`,
+      proxyBypassList: "<-loopback>",
+    });
     const id = textIn(made, "browserContextId");
     if (id === null) throw new EngineFault("made no context");
     this.#opened.set(id, opened);
@@ -133,6 +138,7 @@ export class Engine {
     await this.cdp.send("Browser.setDownloadBehavior", { behavior: "deny", browserContextId: id });
     return {
       id,
+      forwarder,
       page: async () => {
         let settle: (session: string) => void = () => {};
         const session = new Promise<string>((resolve) => {
@@ -149,15 +155,16 @@ export class Engine {
       close: async () => {
         this.#opened.delete(id);
         await this.cdp.send("Target.disposeBrowserContext", { browserContextId: id }).catch(() => {});
+        this.#forwarders.delete(forwarder);
+        forwarder.close();
       },
     };
   }
   /** Pages of our own making that the engine told of before it answered that they were made. */
   readonly #early = new Map<string, string>();
 
-  /** Lets one request go: to be passed at the engine itself, and to find its host. */
+  /** Lets one request go, to be passed at the engine itself. */
   letGo(network: string | null, address: string): void {
-    this.forwarder.admit(address);
     this.#let.add(network ?? address);
   }
 
@@ -203,7 +210,7 @@ export class Engine {
   #over(): void {
     this.ended = true;
     this.cdp.end();
-    this.forwarder.close();
+    for (const forwarder of this.#forwarders) forwarder.close();
     void removed(this.#folder);
   }
 

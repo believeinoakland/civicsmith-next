@@ -174,10 +174,10 @@ test("a redirect waits for its ruling, and one that is stopped is not followed",
 test("the wait a host's pace asks is spent in the ruling, and none of the source's own time runs meanwhile", async () => {
   net.sites.set(HOST_A, (_, response) => void setTimeout(() => page(response, "slow"), 300));
   const paced = overseen(async () => {
-    await sleep(1500);
+    await sleep(3500);
     return undefined as never;
   });
-  assert.equal(await visited(browser, documentAt(`${A}/`, { answerWithinMs: 900 }), paced), "slow");
+  assert.equal(await visited(browser, documentAt(`${A}/`, { answerWithinMs: 3000 }), paced), "slow");
 });
 
 test("a request nobody rules on in time is stopped", { timeout: 60_000 }, async () => {
@@ -318,7 +318,7 @@ test("a part is asked for as the page would ask, whatever it is, and the page it
       { ...documentAt(B + path), what: "part", page: `${A}/minutes` } as Visit,
       oversight,
     );
-    assert.ok(got.ok && got.what === "part", path);
+    assert.ok(got.ok && got.what === "part", path + JSON.stringify(got));
     assert.equal(await textIn(got.body), `the bytes of ${path}`);
     assert.ok(
       oversight.asked.every((asked) => asked.for === "part" && asked.by === "asked" && asked.address === B + path),

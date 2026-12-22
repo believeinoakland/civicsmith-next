@@ -26,7 +26,7 @@ import type {
 } from "../contract.ts";
 import { type Bytes, type Fields, isFields, joined } from "./codec.ts";
 import { type Frame, Inbox, type Line, PIECE, type SocketLike, socketLine } from "./line.ts";
-import { JOINING, OWNER, PATHS, type Path } from "./wire.ts";
+import { JOINING, OWNER, PATHS, type Path, type VisitPlain } from "./wire.ts";
 
 /** Codes a method answers. Each table names every member of its type, so a code added to the contract fails to compile
  *  here until the client knows it. */
@@ -189,6 +189,12 @@ function loadOf({ load, bytes }: Fields, held: Bytes): Load | null {
   return { address, addressSha256, kind, outcome, status, bytes: bytes === true ? held : null };
 }
 
+/** What is asked, without the caller's own code. */
+function plainOf(asked: Omit<Visit, "as">): VisitPlain {
+  const { take: _take, ...rest } = asked as Omit<Extract<Visit, { readonly what: "rendered" }>, "as">;
+  return rest;
+}
+
 const isObserved = (value: unknown): boolean =>
   isFields(value) &&
   isText(value.servedFrom) &&
@@ -208,7 +214,7 @@ async function visit(
   if (!isLine(line)) return line;
   const next = overseeing(line, oversight);
   const { as, ...rest } = asked;
-  await line.send({ t: "visit", opening: as, visit: "take" in rest ? { ...rest, take: undefined } : rest });
+  await line.send({ t: "visit", opening: as, visit: plainOf(rest) });
   let held: Bytes[] = [];
   try {
     for (;;) {

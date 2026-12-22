@@ -27,6 +27,9 @@ const CHROMIUM = [
 
 export const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** The same, for a wait that may outlast the test: it keeps no process from ending. */
+export const idly = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms).unref());
+
 /** Waits for what has no other sign, for as long as the test runner allows a test. */
 export async function until(is: () => unknown): Promise<void> {
   while (!(await is())) await sleep(20);
@@ -231,7 +234,7 @@ export function rig(internet: Internet, more: { readonly sealingKey?: string | n
     platform: machineOf(name).platform,
     size,
     now,
-    wait: sleep,
+    wait: idly,
     later: (work: Promise<unknown>) => void work.catch(() => {}),
   });
   const memberOf = (owner: string): Member => {
@@ -243,7 +246,7 @@ export function rig(internet: Internet, more: { readonly sealingKey?: string | n
         sealingKey,
         build: "build-1",
         now,
-        wait: sleep,
+        wait: idly,
         random: (length) => crypto.getRandomValues(new Uint8Array(length)),
         awake: (name) => awake.take(name),
         asleep: (name) => awake.leave(name),

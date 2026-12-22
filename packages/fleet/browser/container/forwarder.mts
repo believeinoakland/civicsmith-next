@@ -1,5 +1,5 @@
-// What the engine reaches every host through: a proxy inside the container, which opens a connection to a host only
-// once a request to it has been let go. The engine asks for things of its own accord that no page asked for, and those
+// What the pages of one context reach every host through: a proxy inside the container, which opens a connection to a
+// host only once a request of theirs to it has been let go. The engine asks for things of its own accord that no page asked for, and those
 // find no way out here. It speaks SOCKS, version 5, by which the engine gives a host's name and then has the plain
 // connection to itself, whether what goes over it is https or http: nothing of a request is seen or changed here.
 
@@ -90,7 +90,8 @@ export async function startForwarder(network: Network): Promise<Forwarder> {
     if (client.destroyed) return void socket.destroy();
     let ended = false;
     const passing: Passing = { ended: () => ended };
-    for (const kind of ["end", "close"]) socket.once(kind, () => (ended = true));
+    // The host's own ending of it alone: the engine closes one it has no more use for.
+    for (const kind of ["end", "error"]) socket.once(kind, () => (ended = true));
     socket.on("data", (bytes) => {
       if (bytes.length > FAREWELL) latest.set(target, passing);
     });
