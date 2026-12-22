@@ -391,6 +391,66 @@ export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): r
     .map((row) => text(row.target));
 }
 
+/** The standing events of the kinds asked (all where `null`) linked to a target through an attestation the call may
+ *  see stating the link: a participant naming it, in one of the roles asked (any where `null`), and, where no roles
+ *  are asked, a concern naming it; each once, in id order. A link stated only by a document the call may not see, or
+ *  only by a purged one, links nothing for it, though the event is otherwise seen. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:vehp3e — Each participant cites the attestation that states it
+export function linkedEvents(
+  state: TimeState,
+  ctx: CallContext,
+  target: string,
+  kinds: readonly string[] | null,
+  roles: readonly string[] | null,
+): readonly EventId[] {
+  // A participant's attestation is one of its own event's, as the event's view requires; a concern's may be another
+  // event's after a split, as `concernsSeen` reads it.
+  const parts = state
+    .rows(
+      sql`SELECT p.event, p.role, e.kind, a.form, a.passage, f.document AS fact_document FROM ${PARTICIPANT} p JOIN ${EVENT} e ON e.id = p.event JOIN ${ATTESTATION} a ON a.id = p.attestation AND a.event = p.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.entity = ${target} AND p.replaced_by IS NULL AND e.absorbed_into IS NULL`,
+    )
+    .filter((row) => roles === null || roles.includes(text(row.role)));
+  const concerns =
+    roles === null
+      ? state.rows(
+          sql`SELECT c.event, e.kind, a.form, a.passage, f.document AS fact_document FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.target = ${target} AND e.absorbed_into IS NULL`,
+        )
+      : [];
+  const linked = [...parts, ...concerns]
+    .filter((row) => kinds === null || kinds.includes(text(row.kind)))
+    .filter((row) => attestationSeen(state, ctx, row))
+    .map((row) => text(row.event) as EventId);
+  return [...new Set(linked)].sort();
+}
+
+/** The larger event an event is within, as the call may see it: the event's own `within` (held with the event) where
+ *  the call may see that event, else the latest standing `within` relation whose attestation the call may see;
+ *  `null` where neither is. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function withinSeen(state: TimeState, ctx: CallContext, id: EventId, held: string | null): EventId | null {
+  if (held !== null && seenStanding(state, ctx, held) !== null) return held as EventId;
+  const [inside] = state
+    .rows(
+      sql`SELECT r.to_event, a.form, a.passage, f.document AS fact_document FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.from_event = ${id} AND r.kind = 'within' AND r.withdrawn_at IS NULL ORDER BY r.seq DESC`,
+    )
+    .filter((rel) => attestationSeen(state, ctx, rel));
+  return inside === undefined ? null : (text(inside.to_event) as EventId);
+}
+
+/** The standing events said to be within an event: those held within it, and those a standing `within` relation
+ *  places in it through an attestation the call may see; each once, in id order. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function eventsWithin(state: TimeState, ctx: CallContext, event: EventId): readonly EventId[] {
+  const held = state.rows(sql`SELECT id AS event FROM ${EVENT} WHERE within = ${event} AND absorbed_into IS NULL`);
+  const related = state
+    .rows(
+      sql`SELECT r.from_event AS event, a.form, a.passage, f.document AS fact_document FROM ${RELATION} r JOIN ${ATTESTATION} a ON a.id = r.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE r.to_event = ${event} AND r.kind = 'within' AND r.withdrawn_at IS NULL`,
+    )
+    .filter((rel) => attestationSeen(state, ctx, rel));
+  return [...new Set([...held, ...related].map((row) => text(row.event) as EventId))].sort();
+}
+
 /** An attestation row as the contract's `Attestation`. */
 function attestationOf(row: Readonly<Record<string, unknown>>, governing: AttestationId | null): Attestation {
   const by: AttestedBy =
@@ -443,10 +503,7 @@ export function eventView(
     .filter((part) => seen.has(text(part.attestation)))
     .map(participantOf);
   const concerns = concernsSeen(state, ctx, id) as Id<string>[];
-  const [inside] = state.rows(
-    sql`SELECT to_event FROM ${RELATION} WHERE from_event = ${id} AND kind = 'within' AND withdrawn_at IS NULL ORDER BY seq DESC LIMIT 1`,
-  );
-  const within = textOrNull(row.within) ?? (inside === undefined ? null : text(inside.to_event));
+  const within = withinSeen(state, ctx, id, textOrNull(row.within));
   const aliases = [
     ...state.rows(sql`SELECT act FROM ${ALIAS} WHERE event = ${id} ORDER BY act`).map((a) => text(a.act)),
     ...state.rows(sql`SELECT id FROM ${EVENT} WHERE absorbed_into = ${id} ORDER BY id`).map((a) => text(a.id)),
