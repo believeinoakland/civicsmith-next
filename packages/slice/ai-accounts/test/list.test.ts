@@ -1,0 +1,130 @@
+// What the one reader of the list takes, refuses, passes over and leaves out.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readAiList } from "../contract.ts";
+import { ai, FREE, KEYS, LARGE, listOf, plan, SMALL, withAi, withPlan } from "./workers/lists.ts";
+
+type Json = { [key: string]: unknown };
+/** A list as text, once `change` has done what it will to it. */
+function text(change: (list: Json) => void = () => undefined): string {
+  const list = structuredClone(listOf()) as unknown as Json;
+  change(list);
+  return JSON.stringify(list);
+}
+const first = (list: Json, of: "plans" | "ais"): Json => (list[of] as Json[])[0] as Json;
+const faultAt = (given: string) => {
+  const read = readAiList(given);
+  return read.ok ? "read" : [read.code, read.at];
+};
+
+test("a whole list reads as it was written, with nothing unread", () => {
+  const read = readAiList(text());
+  assert.ok(read.ok);
+  assert.deepEqual(read.value, { ...listOf(), unread: [] });
+});
+
+// canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
+test("a list that is missing something, or says what cannot be, is refused at the place it is", () => {
+  const cases: [(list: Json) => void, string][] = [
+    [(list) => delete list.issued, "issued"],
+    [(list) => delete first(list, "plans").money, "plans[0].money"],
+    [(list) => delete (first(list, "ais").checks as Json).no_training, "ais[0].checks.no_training"],
+    [(list) => delete ((first(list, "ais").checks as Json).no_training as Json).read, "ais[0].checks.no_training.read"],
+    [
+      (list) => (((first(list, "ais").checks as Json).no_training as Json).page = null),
+      "ais[0].checks.no_training.page",
+    ],
+    [(list) => (first(list, "ais").model = "north-large-latest"), "ais[0].model"],
+    [(list) => (((first(list, "ais").plans as Json[])[0] as Json).plan = "nobody's"), `ais.${LARGE}.plans`],
+    [(list) => (first(list, "plans").provider = "nobody"), `plans.${KEYS}.provider`],
+    [(list) => (first(list, "ais").host = "nobody"), `ais.${LARGE}.host`],
+    [(list) => (((list.ais as Json[])[1] as Json).ai = LARGE), "ais"],
+    [(list) => (list.number = 1.5), "number"],
+    [(list) => (first(list, "plans").signInEnds = "returned"), "plans[0].signInEnds"],
+  ];
+  for (const [change, at] of cases) assert.deepEqual(faultAt(text(change)), ["list_malformed", at], at);
+});
+
+test("text that is no JSON, another format's list and something else entirely are told apart", () => {
+  assert.deepEqual(faultAt("{"), ["list_malformed", undefined]);
+  assert.deepEqual(faultAt("[1]"), ["list_malformed", "format"]);
+  assert.deepEqual(faultAt(text((list) => (list.format = "civicsmith-ai-list/2"))), ["list_format_unknown", undefined]);
+  assert.deepEqual(faultAt(text((list) => (list.format = "another/1"))), ["list_malformed", "format"]);
+});
+
+test("prices in two currencies for one AI on one plan are refused, for no sum could be made of them", () => {
+  const line = (currency: string) => ({
+    metered: "input",
+    units: 1,
+    price: { amount: "1", currency },
+    aboveInput: null,
+  });
+  const given = text((list) => {
+    ((((first(list, "ais").plans as Json[])[0] as Json).prices as Json).value as unknown) = [line("USD"), line("EUR")];
+  });
+  assert.deepEqual(faultAt(given), ["list_malformed", "ais[0].plans[0].prices.value"]);
+});
+
+// canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+test("what a later list adds is passed over, and a trigger not known reads as another", () => {
+  const read = readAiList(
+    text((list) => {
+      list.motto = "new";
+      const one = first(list, "ais");
+      one.colour = "blue";
+      (one.checks as Json).a_new_check = { known: false };
+      (one.parts as Json).a_new_part = "anything";
+      one.standing = { standing: "watch", from: "2026-12-01T00:00:00Z", because: "a_new_trigger" };
+    }),
+  );
+  assert.ok(read.ok);
+  assert.deepEqual(read.value.unread, []);
+  assert.deepEqual(
+    read.value.ais[0],
+    ai({ ai: LARGE, standing: { standing: "watch", from: "2026-12-01T00:00:00Z" as never, because: "other" } }),
+  );
+});
+
+// canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+test("a plan or an AI holding another word this release does not know is left out alone, and named", () => {
+  const read = readAiList(
+    text((list) => {
+      (list.plans as Json[]).push({ ...plan({ plan: "telepathy" as never }), ways: ["telepathy"] });
+      ((list.ais as Json[])[1] as Json).standing = { standing: "paused", from: "2026-12-01T00:00:00Z", because: null };
+    }),
+  );
+  assert.ok(read.ok);
+  assert.deepEqual(
+    read.value.ais.map((held) => held.ai),
+    listOf()
+      .ais.map((held) => held.ai)
+      .filter((id) => id !== SMALL),
+  );
+  assert.deepEqual(read.value.unread, [
+    { of: "plan", id: "telepathy", name: "The plan telepathy", at: "plans[4].ways[0]" },
+    { of: "ai", id: SMALL, name: `The AI ${SMALL}`, at: "ais[1].standing.standing" },
+  ]);
+});
+
+test("an AI may name a plan this release could not read, as its other plans still serve it", () => {
+  const list = withAi(LARGE, {}, withPlan(FREE, {}));
+  const read = readAiList(
+    JSON.stringify({
+      ...list,
+      plans: list.plans.map((held) => (held.plan === KEYS ? { ...held, kind: "barter" } : held)),
+    }),
+  );
+  assert.ok(read.ok);
+  assert.deepEqual(
+    read.value.unread.map((entry) => entry.id),
+    [KEYS],
+  );
+  assert.ok(read.value.ais.some((held) => held.ai === LARGE));
+});
+
+test("no text makes the reader throw", () => {
+  const deep = `${"[".repeat(100_000)}${"]".repeat(100_000)}`;
+  for (const given of ["", "null", "3", '"list"', "{}", deep, '{"format":"civicsmith-ai-list/1","providers":3}'])
+    assert.equal(readAiList(given).ok, false);
+  assert.equal(readAiList(text((list) => (((list.ais as Json[])[0] as Json).adapter = 7))).ok, false);
+});
