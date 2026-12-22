@@ -1,0 +1,83 @@
+// Starting export: its ops provided, its handle made, and what ended exports were worked from cleared.
+import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import {
+  type AuthoredNature,
+  type CallContext,
+  type DryRunMismatch,
+  type LookNature,
+  type Op,
+  type OpNameTaken,
+  type OpNotOwned,
+  provideOp,
+} from "@civicsmith/kernel-ops";
+import type { Scope } from "@civicsmith/kernel-store";
+import type { Exporting, ExportStart } from "../contract.ts";
+import {
+  beginExport,
+  completeExport,
+  exportFiles,
+  exportLog,
+  exportNotices,
+  exportProgress,
+  makeManifest,
+  manifestPart,
+  parserOf,
+  takeFile,
+  takeMarkers,
+  takePage,
+  takeRendering,
+} from "./declare.ts";
+import { exportFilesRun, takeFileRun } from "./files.ts";
+import { beginExportRun, exportLogRun, exportNoticesRun } from "./log.ts";
+import { completeExportRun, exportProgressRun, makeManifestRun, manifestPartRun } from "./manifest.ts";
+import { accept } from "./outcome.ts";
+import { takeRenderingRun } from "./render.ts";
+import { sweep } from "./run.ts";
+import { ExportState } from "./state.ts";
+import { takeMarkersRun, takePageRun } from "./take.ts";
+
+type Provided = Outcome<true, OpNotOwned | OpNameTaken | DryRunMismatch | "standing_check_mismatch">;
+
+export function startExport(start: ExportStart): Outcome<Exporting, OpNotOwned | OpNameTaken | DryRunMismatch> {
+  const state = new ExportState(start);
+  // Serving any call closes registration, so that every page of an export is read by the same readings.
+  const provide = <A, T extends JsonValue, C extends string, N extends AuthoredNature | LookNature>(
+    op: Op<A, T, C, N>,
+    run: (ctx: CallContext, args: A) => Outcome<T, C> | Promise<Outcome<T, C>>,
+  ): Provided =>
+    provideOp(
+      start.ops,
+      op,
+      async (ctx, given) => {
+        state.isClosed = true;
+        const args = parserOf(op)(given);
+        return args.ok ? run(ctx, args.value) : args;
+      },
+      null,
+      null,
+    );
+  const provisions: readonly Provided[] = [
+    provide(beginExport, (ctx, args) => beginExportRun(state, ctx, args)),
+    provide(takePage, (ctx, args) => takePageRun(state, ctx, args)),
+    provide(takeMarkers, (ctx, args) => takeMarkersRun(state, ctx, { ...args, scope: args.scope as Scope })),
+    provide(takeFile, (ctx, args) => takeFileRun(state, ctx, args)),
+    provide(exportFiles, (_ctx, args) => exportFilesRun(state, args)),
+    provide(exportProgress, (_ctx, args) => exportProgressRun(state, args)),
+    provide(makeManifest, (ctx, args) => makeManifestRun(state, ctx, args)),
+    provide(completeExport, (ctx, args) => completeExportRun(state, ctx, args)),
+    provide(manifestPart, (_ctx, args) => manifestPartRun(state, args)),
+    provide(exportLog, (ctx, args) => exportLogRun(state, ctx, args)),
+    provide(exportNotices, (ctx) => exportNoticesRun(state, ctx)),
+    provide(takeRendering, (ctx, args) => takeRenderingRun(state, ctx, args)),
+  ];
+  for (const provided of provisions) {
+    if (provided.ok) continue;
+    if (provided.code === "standing_check_mismatch") throw new TypeError("export: an op was given a standing check");
+    return { ok: false, code: provided.code };
+  }
+  state.write(null, (_tx, query) => {
+    sweep(state, query);
+    return accept(true);
+  });
+  return accept(state as unknown as Exporting);
+}

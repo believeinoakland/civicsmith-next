@@ -1,0 +1,145 @@
+// The shapes read from outside: a scope, a table as an export states it, a manifest and its entries, and a marker.
+// Each is judged whole: a value with a field more or less, or one of another type, is none.
+import {
+  canonicalJson,
+  type JsonValue,
+  parseId,
+  parseInstant,
+  parseSha256,
+  parseTeamSlug,
+} from "@civicsmith/kernel-grammar";
+import { type ExpungeGround, parsePackageName, type Scope } from "@civicsmith/kernel-store";
+import type { ExportManifest, ManifestEntry, TableStated } from "../contract.ts";
+import { EXPORT_FORM, EXPORT_ID } from "./constants.ts";
+import { isObject } from "./values.ts";
+
+/** Every scope, in the order an export states them. */
+export const SCOPES: readonly Scope[] = Object.freeze(["head", "corpus", "meaning", "project", "published"]);
+
+export const isScope = (value: unknown): value is Scope => SCOPES.includes(value as Scope);
+
+type Judge = (value: unknown) => boolean;
+
+const text: Judge = (value) => typeof value === "string";
+const count: Judge = (value) => Number.isSafeInteger(value) && (value as number) >= 0;
+const digest: Judge = (value) => parseSha256(value).ok;
+const instant: Judge = (value) => parseInstant(value).ok;
+const owner: Judge = (value) => parsePackageName(value).ok;
+const table: Judge = (value) => typeof value === "string" && /^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(value);
+const travels: Judge = (value) => value === "exported" || value === "administrators_only";
+const only =
+  (...values: readonly unknown[]): Judge =>
+  (value) =>
+    values.includes(value);
+const list =
+  (of: Judge): Judge =>
+  (value) =>
+    Array.isArray(value) && value.every(of);
+
+const record =
+  (fields: Readonly<Record<string, Judge>>): Judge =>
+  (value) =>
+    isObject(value) &&
+    Object.keys(value).length === Object.keys(fields).length &&
+    Object.entries(fields).every(([name, judge]) => Object.hasOwn(value, name) && judge(value[name]));
+
+const PLACE = { scope: isScope, owner, table };
+
+const STATED: readonly Judge[] = [
+  record({ ...PLACE, carried: only("rows"), class: travels, key: list(text) }),
+  record({ ...PLACE, carried: only("rule"), class: travels, derivedFrom: list(text) }),
+  record({ ...PLACE, carried: only("none"), class: only("never") }),
+];
+
+const isStated = (value: unknown): value is TableStated => STATED.some((judge) => judge(value));
+
+const PAGE = record({
+  ...PLACE,
+  entry: only("page"),
+  class: travels,
+  index: count,
+  rows: count,
+  unread: count,
+  size: count,
+  fingerprint: digest,
+});
+const MARKERS = record({
+  entry: only("markers"),
+  scope: isScope,
+  index: count,
+  markers: count,
+  size: count,
+  fingerprint: digest,
+});
+const FILE = record({
+  entry: only("file"),
+  files: only("captured", "published"),
+  sha256: digest,
+  holding: only("whole", "in_parts", "absent"),
+  size: (value) => value === null || count(value),
+});
+
+function isEntry(value: unknown): value is ManifestEntry {
+  if (PAGE(value) || MARKERS(value)) return true;
+  // A file's size is stated exactly where it was held whole.
+  return FILE(value) && isObject(value) && (value.holding === "whole") === (value.size !== null);
+}
+
+const COUNTS = record({
+  tables: count,
+  pages: count,
+  rows: count,
+  rowsUnread: count,
+  markers: count,
+  files: count,
+  filesAbsent: count,
+});
+
+const MANIFEST = record({
+  form: only(EXPORT_FORM),
+  export: (value) => parseId(EXPORT_ID, value).ok,
+  team: (value) => value === null || parseTeamSlug(value).ok,
+  producedBy: record({ component: owner, version: text }),
+  began: instant,
+  made: instant,
+  tables: list(isStated),
+  counts: COUNTS,
+  parts: list(record({ entries: count, fingerprint: digest })),
+});
+
+export const isManifest = (value: unknown): value is ExportManifest => MANIFEST(value);
+
+/** The value a canonical JSON text holds, or `undefined` where the text is not canonical JSON. */
+export function readCanonical(body: string): JsonValue | undefined {
+  try {
+    const value = JSON.parse(body) as JsonValue;
+    return canonicalJson(value) === body ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The entries a manifest part's body holds, or `null` where it holds none. */
+export function readEntries(body: string): readonly ManifestEntry[] | null {
+  const value = readCanonical(body);
+  return Array.isArray(value) && value.every(isEntry) ? value : null;
+}
+
+const GROUND: readonly Judge[] = [
+  record({ ground: only("unlawful_to_hold", "confidential") }),
+  record({ ground: only("court_order"), order: text }),
+  record({ ground: only("lawful_demand"), demandKind: text, demand: text }),
+];
+
+export const isGround = (value: unknown): value is ExpungeGround => GROUND.some((judge) => judge(value));
+
+/** Whether a value is a marker as a page's body holds it, its key read apart. */
+export const isMarker = record({
+  owner,
+  table,
+  key: isObject,
+  ground: isGround,
+  by: (value) => typeof value === "string" && value !== "",
+  at: instant,
+  exportClass: travels,
+});
