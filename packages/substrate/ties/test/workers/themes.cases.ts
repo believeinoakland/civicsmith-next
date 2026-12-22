@@ -36,16 +36,18 @@ export const Cases = casesObject({
   // canon:gq7zq1 — A theme carries its test, and cannot be declared without one
   // canon:8989en — Every reading of a theme shows the declarer's handle; member id and cover reach administrators alone
   // canon:qqtdmh — A theme is not an entity; the entity kinds stay named things
-  "a theme is declared by a member with its test, and shows the declarer to an administrator alone": async (state) => {
+  "a theme is declared by a member with its test, and shows its declarer's handle, never a member id": async (
+    state,
+  ) => {
     const w = await world(state);
     const theme = await declared(w);
     assert.match(theme.id, /^THEME-2026-\d{4,}$/);
     assert.deepEqual(
-      [theme.name, theme.test, theme.declarerHandle, theme.declarer],
-      ["Water deals", "The passage concerns a water contract", "ann", null],
+      [theme.name, theme.test, theme.declarerHandle, "declarer" in theme],
+      ["Water deals", "The passage concerns a water contract", "ann", false],
     );
     const read = value(await act(w, readTheme, { theme: theme.id, limit: 10 }, w.ctx.ada));
-    assert.deepEqual([read.theme.declarerHandle, read.theme.declarer], ["ann", actor("ann")]);
+    assert.deepEqual([read.theme.declarerHandle, "declarer" in read.theme], ["ann", false]);
     refusedWith(await act(w, declareTheme, { name: "Ideas", test: "   " }), "text_malformed");
     refusedWith(await act(w, declareTheme, { name: "", test: "a test" }), "text_malformed");
     refusedWith(await act(w, declareTheme, { name: "x".repeat(201), test: "a test" }), "text_malformed");
@@ -225,7 +227,7 @@ export const Cases = casesObject({
 
   // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
   // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
-  "its placer or an administrator withdraws a membership, any member rejects a hunch, and a later placement is afresh":
+  "its placer alone withdraws a membership, not an administrator; any member rejects a hunch; a later placement is afresh":
     async (state) => {
       const w = await world(state);
       const theme = await declared(w);
@@ -241,9 +243,12 @@ export const Cases = casesObject({
         await act(w, withdrawFromTheme, { theme: theme.id, target, reason: "x" }, w.ctx.operator),
         "not_a_member",
       );
+      refusedWith(
+        await act(w, withdrawFromTheme, { theme: theme.id, target, reason: "fails the test" }, w.ctx.ada),
+        "not_the_placer",
+      );
       assert.deepEqual(
-        value(await act(w, withdrawFromTheme, { theme: theme.id, target, reason: "fails the test" }, w.ctx.ada))
-          .written,
+        value(await act(w, withdrawFromTheme, { theme: theme.id, target, reason: "fails the test" })).written,
         { theme: theme.id },
       );
       refusedWith(await act(w, withdrawFromTheme, { theme: theme.id, target, reason: "again" }), "placement_absent");

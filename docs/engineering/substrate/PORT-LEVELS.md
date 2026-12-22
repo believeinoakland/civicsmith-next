@@ -24,7 +24,7 @@ Follow-ups 7 and 8 are optional and not made (each package keeps its own slot; `
 | 1 | `ties`, `time`, `contracts` | #91; follow-ups #95, #96, #97, #98 | merged (ties 55, time 82, contracts 52 cases); §6 items 292-295 |
 | 2 | `money`, `norms` | #100, #101 | merged (money 82, norms 110 cases); §6 items 296, 297 |
 | 3 | `organisations`, `law`, `standards`, `policies` | #103, #104 | merged (organisations 72, law 52, standards 40, policies 55 cases; norms 121); §6 items 298, 299 |
-| 4 | `obligations`, `judgments` | | |
+| 4 | `obligations`, `judgments` | #107 | merged (obligations 76, judgments 49 cases; norms 128, time 100, organisations 79); §6 items 300, 302 |
 | 5 | `analysis` | | |
 
 ## Level 2 (21 December 2026)
@@ -43,3 +43,10 @@ Before it, the level-1 follow-ups item 292 owed were checked by the coordinator 
 - Sight, per Bob's words relayed by the discussion session: only confidential source material and a project's own thinking are withheld; a public document is never private because a hidden project captured or cites it.
 - Notices: every notice at or below level 3 is closed, including the contract notices CI raised on the layers for the core's change (met in #103).
 - Limit recorded: `kernel/record`'s `readFile` answers a norm bundle's passage references to anyone who may see the bundle, until the record has a per-file sight rule (owed before a slice gives members a bundle's files).
+
+## Level 4 (22 December 2026)
+
+- `obligations` (RESHAPE from `duties`) and `judgments` (REDESIGN): each ported, verified blind and fixed (15 and 7 findings), with the owed signatories read (`substrate/time`'s `eventsConcerning`, organisations' `partyReader`), then a follow-up batch verified blind again (norms 6, obligations 6, time 3 findings): named detail on relations so a stay's event or date is never shown to a caller who may not see it (item 302, the discussion session's ruling); every list of an entity's events shows a link only through an attestation the caller sees; event-triggered obligations; commitments under unpublished contract instruments; an obligor under a law whose binding is undetermined held with it stated (8ghvb1). #107, §6 item 300.
+- CI: money's node-bound case reset its object at the platform's 30 s storage timeout on CI's runner, because the case's ~12,000 fixture writes ran as one implicit transaction (13 s in the container; the read itself 150 ms). The fixture now yields to a timer every 100 awards.
+- Notices: every notice at or below level 4 is closed.
+- `found/formats` merged alongside (#108), for level 5; the remaining foundations run in parallel (item 303).

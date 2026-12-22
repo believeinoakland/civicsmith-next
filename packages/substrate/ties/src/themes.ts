@@ -41,17 +41,16 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 /** The most themes, or placements in each list, one read answers. */
 const READ_MAX = 2000;
 
-/** A theme as every reading shows it: the declarer's handle always, and the declarer to an administrator's call
- *  alone. */
+/** A theme as every reading shows it: the declarer's handle. The member id and cover behind a handle are
+ *  `kernel/authority`'s to give an administrator's session; ties holds neither. */
 // canon:8989en — Every reading of a theme shows the declarer's handle; member id and cover reach administrators alone
-function themeOf(ctx: CallContext, row: Row): Theme {
+function themeOf(row: Row): Theme {
   const declarer = text(row.declarer) as Actor;
   return {
     id: text(row.id) as ThemeId,
     name: text(row.name),
     test: text(row.test),
     declarerHandle: declarer,
-    declarer: ctx.sight.administers ? declarer : null,
     at: text(row.made_at) as Instant,
   };
 }
@@ -105,7 +104,7 @@ export async function declareThemeRun(
     const id = must(allocateId(tx, THEME_ID, state.year(), null), "a theme's id");
     const row = { id, name, test, fold: fold(`${name} ${test}`), declarer: ctx.caller, made_at: state.now() };
     must(append(tx, THEME, row), "a theme");
-    return accept(themeOf(ctx, row));
+    return accept(themeOf(row));
   });
 }
 
@@ -230,6 +229,7 @@ export async function acceptRun(
  *  when and why. */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+// canon:e59nnh — Only the member who made a connection, attached a source or placed material in a theme withdraws it
 export async function withdrawPlacementRun(
   state: TiesState,
   ctx: CallContext,
@@ -247,7 +247,7 @@ export async function withdrawPlacementRun(
     const standing = standingAt(tx, args.theme, keyOf(target));
     if (standing === null || !state.sees(ctx, target.document)) return refuse("placement_absent");
     const member = standing.standing === "member";
-    if (member && standing.placed_by !== ctx.caller && !ctx.sight.administers) return refuse("not_the_placer");
+    if (member && standing.placed_by !== ctx.caller) return refuse("not_the_placer");
     if (reason === null) return refuse("text_malformed");
     runIn(
       tx,
@@ -275,7 +275,7 @@ export async function themesRun(
   const rows = state.rows(
     sql`SELECT * FROM ${THEME} WHERE write_order < ${before} AND instr(fold, ${words}) > 0 ORDER BY write_order DESC LIMIT ${args.limit + 1}`,
   );
-  const items = rows.slice(0, args.limit).map((row) => themeOf(ctx, row));
+  const items = rows.slice(0, args.limit).map((row) => themeOf(row));
   const last = items[items.length - 1];
   return accept({ items, next: rows.length > args.limit && last !== undefined ? last.id : null });
 }
@@ -310,7 +310,7 @@ export async function readThemeRun(
   const members = list("member");
   const hunches = list("hunch");
   return accept({
-    theme: themeOf(ctx, row),
+    theme: themeOf(row),
     members: members.slice(0, args.limit),
     hunches: hunches.slice(0, args.limit),
     truncated: members.length > args.limit || hunches.length > args.limit,
