@@ -27,6 +27,7 @@ import {
   inTx,
   receive,
   refusedWith,
+  uploaded,
   value,
   world,
 } from "./support.ts";
@@ -186,39 +187,212 @@ export const Cases = casesObject({
   "an address that carries a user name or a password is refused, wherever it is given": async (s) => {
     const w = await world(s);
     const held = capture(w, digest("minutes"));
-    for (const address of [
+    const login = [
       "https://ann:hunter2@clerk.example.gov/x",
       "http://ann@clerk.example.gov/x",
       "https:/\\ann:hunter2@clerk.example.gov/x",
       "ftp://ann:hunter2@clerk.example.gov/x",
-    ]) {
-      for (const observed of [direct(address), direct(PAGE, HOST, { retrievedFrom: address })]) {
-        refusedWith(receive(w, digest("minutes"), held.document, observed), "observation_malformed", address);
+      "ftp:/ann:hunter2@clerk.example.gov/x",
+      "https:ann:hunter2@clerk.example.gov/x",
+      "//ann:hunter2@clerk.example.gov/x",
+      "ann:hunter2@clerk.example.gov/x",
+      " ann:hunter2@clerk.example.gov/x",
+      "ht\ttps://ann:hunter2@clerk.example.gov/x",
+      "https://archive.example/web/https://ann:hunter2@clerk.example.gov/x",
+      "https://archive.example/web/https:/ann@clerk.example.gov/x",
+      "https://archive.example/get?url=https%3A%2F%2Fann%3Ahunter2%40clerk.example.gov%2Fx",
+      "https://archive.example/get?url=https%253a%252f%252fann%253ahunter2%2540clerk.example.gov",
+      "https://archive.example/get?url=https%3A%2F%2Fann%3Ahunt%252Fer2%40clerk.example.gov%2Fx",
+    ];
+    const refused = (observed: Observation) =>
+      refusedWith(
+        receive(w, digest("minutes"), held.document, observed),
+        "observation_malformed",
+        JSON.stringify(observed),
+      );
+    for (const address of login) {
+      const other = { ...direct(PAGE), otherOrigins: ["cdn.example", address] } as Observation;
+      const archived: Observation = {
+        route: "archive",
+        locator: { locator: "address", address: PAGE },
+        fetch: fetchOf(PAGE),
+        archive: address,
+        archivedAt: "2024-03-01T12:00:00Z" as never,
+      };
+      const handed: Observation = {
+        route: "upload",
+        locator: { locator: "address", address },
+        source: { source: "stated", giver: "the clerk" },
+      };
+      for (const observed of [
+        direct(address, HOST, { retrievedFrom: PAGE }),
+        direct(PAGE, HOST, { retrievedFrom: address }),
+        direct(PAGE, address),
+        other,
+        archived,
+        handed,
+      ]) {
+        refused(observed);
       }
     }
     assert.equal(receiptsOf(w.provenance, w.ctx.ann, digest("minutes")).length, 1);
-    const replay = "https://archive.example/web/https://ann@clerk.example.gov/x";
-    const kept = receive(w, digest("minutes"), held.document, direct(PAGE, HOST, { retrievedFrom: replay }));
-    assert.equal(kept.ok, true, "an at sign in a path is no login of the address");
+    for (const address of [
+      "https://news.example/@clerk/minutes",
+      "https://news.example/find?by=clerk@example.gov",
+      "https://news.example/go?to=https://clerk.example.gov/x&mail=clerk@example.gov",
+      "https://news.example/go?to=https%3A%2F%2Fnews.example%2F%40clerk",
+      "https://archive.example/web/https://news.example/@clerk",
+    ]) {
+      const kept = value(receive(w, digest("minutes"), held.document, direct(PAGE, HOST, { retrievedFrom: address })));
+      assert.equal(kept.fetch?.retrievedFrom, address, "an at sign after the host is no login");
+    }
+  },
+
+  // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
+  // canon:svqks2 — Content authority is determined or undetermined, with a dated basis
+  "a backslash ends an address's host, so the name after it is never taken for the issuer": async (s) => {
+    const w = await world(s);
+    const { receipt } = capture(w, digest("minutes"), direct("https://evil.example\\@clerk.example.gov/x", HOST));
+    assert.ok(receipt.authority.status === "undetermined");
+    assert.deepEqual(receipt.authority.otherOrigins, [HOST], "another server than the address's host");
+  },
+
+  // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+  // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+  "a fetch is made for a member always: none, a package or a caller that is no member is refused": async (s) => {
+    const w = await world(s);
+    const held = capture(w, digest("minutes"));
+    const { ann, scheduler, operator } = w.ctx;
+    for (const kind of KINDS) {
+      const directedBy = actOf(kind);
+      for (const [ctx, onBehalfOf] of [
+        [ann, null],
+        [scheduler, null],
+        [ann, "@civicsmith/kernel-provenance"],
+        [scheduler, "scheduler"],
+        [operator, "operator"],
+      ] as const) {
+        refusedWith(
+          receive(
+            w,
+            digest("minutes"),
+            held.document,
+            direct(PAGE, HOST, { onBehalfOf: onBehalfOf as never, directedBy }),
+            ctx,
+          ),
+          "observation_malformed",
+          `${kind}: ${ctx.caller} for ${onBehalfOf}`,
+        );
+      }
+      const watched = receive(w, digest("minutes"), held.document, direct(PAGE, HOST, { directedBy }), scheduler);
+      assert.equal(value(watched).fetch?.onBehalfOf, "ann");
+    }
   },
 
   // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
-  // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
-  "a fetch with neither a member nor an act behind it, or signed in as a member it does not name, is refused": async (
+  "a fetch no act directed is the calling member's own, and is refused for anyone else": async (s) => {
+    const w = await world(s);
+    const held = capture(w, digest("minutes"));
+    const { ann, bo, scheduler, operator } = w.ctx;
+    for (const [ctx, onBehalfOf] of [
+      [ann, "bo"],
+      [bo, "ann"],
+      [scheduler, "ann"],
+      [operator, "ann"],
+      [ann, null],
+    ] as const) {
+      refusedWith(
+        receive(w, digest("minutes"), held.document, direct(PAGE, HOST, { onBehalfOf: onBehalfOf as never }), ctx),
+        "observation_malformed",
+        `${ctx.caller} for ${onBehalfOf}`,
+      );
+    }
+    assert.equal(receiptsOf(w.provenance, ann, digest("minutes")).length, 1);
+  },
+
+  // canon:drdgpk — Supply your own source login so a refused capture can succeed
+  // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
+  "a fetch signed in is the member's own act: never the scheduler's, another member's, a sweep's or a follow's": async (
     s,
   ) => {
     const w = await world(s);
     const held = capture(w, digest("minutes"));
-    const nobody = { onBehalfOf: null };
-    const followed = { ...nobody, directedBy: actOf("follow") };
-    for (const facts of [nobody, { ...followed, signedInAs: "member" as const }]) {
+    const { ann, bo, scheduler } = w.ctx;
+    for (const signedInAs of ["member", "team"] as const) {
+      const record = (ctx: CallContext, directedBy: DirectingAct) =>
+        receive(w, digest("minutes"), held.document, direct(PAGE, HOST, { signedInAs, directedBy }), ctx);
+      for (const kind of KINDS) {
+        for (const ctx of [scheduler, bo]) refusedWith(record(ctx, actOf(kind)), "observation_malformed", kind);
+      }
+      for (const kind of ["sweep", "follow"] as const) {
+        refusedWith(record(ann, actOf(kind)), "observation_malformed", kind);
+      }
+      for (const kind of ["request", "run"] as const) {
+        assert.equal(value(record(ann, actOf(kind))).fetch?.signedInAs, signedInAs, "retried by the member");
+      }
+    }
+  },
+
+  // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "the assistant's class records no receipt, by any route, so no receipt names a run's credential": async (s) => {
+    const w = await world(s);
+    const held = capture(w, digest("minutes"));
+    const byRun = direct(PAGE, HOST, { directedBy: actOf("run") });
+    const cutFile: Observation = { route: "unpacked", container: digest("minutes"), innerPath: "a.pdf" };
+    for (const observed of [byRun, direct(), uploaded("ann"), uploaded(), cutFile]) {
       refusedWith(
-        receive(w, digest("minutes"), held.document, direct(PAGE, HOST, facts)),
-        "observation_malformed",
-        JSON.stringify(facts),
+        receive(w, digest("minutes"), held.document, observed, w.ctx.assistant),
+        "assistant_capture",
+        observed.route,
       );
     }
-    const watched = value(receive(w, digest("minutes"), held.document, direct(PAGE, HOST, followed)));
-    assert.equal(watched.fetch?.onBehalfOf, null, "an act with no member behind it states none");
+    const performed = value(receive(w, digest("minutes"), held.document, byRun, w.ctx.scheduler));
+    assert.deepEqual(
+      [performed.by, performed.class, performed.fetch?.directedBy],
+      ["scheduler", "scheduler", WITHHELD],
+    );
+  },
+
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "a reader is asked about each act by its own id, and each act on a page is shown or withheld alone": async (s) => {
+    const w = await world(s);
+    const sweep = (act: string): DirectingAct => ({ directed: "act", kind: "sweep", act: id(act) });
+    const asked: string[] = [];
+    value(
+      registerActReader(w.provenance, "sweep", (_ctx, act) => {
+        asked.push(act);
+        return act === "sweep-open";
+      }),
+    );
+    for (const act of ["sweep-hidden", "sweep-open", "sweep-hidden"]) {
+      capture(w, digest(`${act} ${asked.length}`), direct(PAGE, HOST, { directedBy: sweep(act) }));
+    }
+    assert.deepEqual(asked.splice(0), ["sweep-hidden", "sweep-open", "sweep-hidden"]);
+    assert.deepEqual(directions(receiptsAt(w.provenance, w.ctx.bo, PAGE, 0, 10).receipts), [
+      WITHHELD,
+      sweep("sweep-open"),
+      WITHHELD,
+    ]);
+    assert.deepEqual([...new Set(asked)].sort(), ["sweep-hidden", "sweep-open"]);
+  },
+
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "a reader that throws withholds its act and nothing else: the receipt is recorded, and every receipt is read": async (
+    s,
+  ) => {
+    const w = await world(s);
+    value(
+      registerActReader(w.provenance, "sweep", (_ctx, act) => {
+        throw new Error(`${act} of PRJ-hidden unreadable`);
+      }),
+    );
+    value(registerActReader(w.provenance, "request", () => true));
+    const held = capture(w, digest("minutes"), direct(PAGE, HOST, { directedBy: actOf("sweep") }));
+    assert.deepEqual(held.receipt.fetch, { ...fetchOf(PAGE), directedBy: WITHHELD });
+    value(receive(w, digest("minutes"), held.document, direct(PAGE, HOST, { directedBy: actOf("request") })));
+    const shown = [WITHHELD, actOf("request")];
+    assert.deepEqual(directions(receiptsOf(w.provenance, w.ctx.bo, digest("minutes"))), shown);
+    assert.deepEqual(directions(receiptsAt(w.provenance, w.ctx.bo, PAGE, 0, 10).receipts), shown);
   },
 });

@@ -29,6 +29,17 @@ export function registerActReader(
 
 const WITHHELD: UnderStandingIntent = Object.freeze({ directed: "standing_intent" });
 
+// Whether a kind's reader says that the call may see the act. A reader that fails has not said so: its error would
+// carry what it read to the caller and take every other receipt of the answer with it, so it stops here.
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+function readerShows(kernel: Kernel, ctx: CallContext, kind: DirectingActKind, act: Id<string>): boolean {
+  try {
+    return kernel.actReaders.get(kind)?.(ctx, act) === true;
+  } catch {
+    return false;
+  }
+}
+
 /** Answers held fetches as the caller may see them: the directing act only when the reader of its kind says that the
  *  call may see it, and with no reader never. Made per call; each act is asked about once. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
@@ -38,7 +49,7 @@ export function fetchSeenBy(kernel: Kernel, ctx: CallContext): (fetch: Fetch) =>
     const key = `${kind} ${act}`;
     let answer = answers.get(key);
     if (answer === undefined) {
-      answer = kernel.actReaders.get(kind)?.(ctx, act) === true;
+      answer = readerShows(kernel, ctx, kind, act);
       answers.set(key, answer);
     }
     return answer;

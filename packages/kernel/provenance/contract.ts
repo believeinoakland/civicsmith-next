@@ -94,8 +94,11 @@ export type StatedAssertion = "stated";
 
 /** One step in a capture's chain from the team back to the origin: who, what they assert (the bytes, the address and
  *  the time served), the evidence, and whether the assertion is bound or only stated. The hop's confidence is its
- *  evidence and its binding, recorded here; it has no scale of its own. Built by the system, never accepted from a
- *  caller. */
+ *  evidence and its binding, recorded here; it has no scale of its own. `who` is the host or archive that served the
+ *  bytes, the publishing team, the member for a record made in person, or the system for a file cut from a container;
+ *  for received material it is where that came from: the giver in the member's own words, or, for an unnamed sender,
+ *  the id of the knock's receipt, which names no one. The receipt's `source` says which. Built by the system, never
+ *  accepted from a caller. */
 // canon:8tkvq7 — Hop
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
 // canon:fc2wc8 — Trust through an intermediary is accepted when disclosed, with the grade adjusted
@@ -124,7 +127,7 @@ export type DirectingActKind = DirectedByRequest | DirectedBySweep | DirectedByF
 /** The act that directed a fetch: its kind and its id. */
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
 export type DirectingAct = { readonly directed: "act"; readonly kind: DirectingActKind; readonly act: Id<string> };
-/** No such act directed the fetch: the member it was made for asked for it there and then. */
+/** No such act directed the fetch: the member it was made for asked for it there and then, in this very call. */
 export type DirectedByNone = { readonly directed: "none" };
 /** An act directed the fetch, and the caller may not see which, nor of what kind: the fetch was made under standing
  *  intent. */
@@ -141,7 +144,8 @@ export type ActReaderRegistered = "act_reader_registered";
 /** Takes provenance's handle, a kind of directing act and the reader the package that keeps such acts offers, and
  *  registers it; there is one for each kind. Called by the composition root, at startup, so provenance reads who may
  *  see an act without importing the package that keeps it. While none is registered for a kind, every act of that kind
- *  is withheld from every caller, whatever its sight; anything a reader answers but `true` withholds it too. */
+ *  is withheld from every caller, whatever its sight; anything a reader answers but `true` withholds it too, and so
+ *  does a reader that throws, whose error goes no further: the receipt is recorded and read all the same. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export const registerActReader: (
   provenance: Provenance,
@@ -149,23 +153,26 @@ export const registerActReader: (
   reader: ActReader,
 ) => Outcome<true, ActReaderRegistered> = registerActReaderImpl;
 
-/** The fetch was made signed in under the member's own account at the source. */
+/** The fetch was made signed in under the member's own account at the source, by that member's own act. */
 export type SignedInAsMember = "member";
-/** The fetch was made signed in under the team's account at the source. */
+/** The fetch was made signed in under the team's account at the source, by a member's own act. */
 export type SignedInAsTeam = "team";
 
-/** How one fetch was made. `retrievedFrom` is the address actually fetched, beside the document's own address, which
- *  is the observation's locator: an archive's replay, an export address, where a redirect ended, or the same address.
- *  `onBehalfOf` is the member the fetch presented as, or `null` when no member stood behind it. `directedBy` is the act
+/** How one fetch was made. `retrievedFrom` is the address actually fetched, beside the document's own address, which is
+ *  the observation's locator: an archive's replay, an export address, where a redirect ended, or the same address.
+ *  `onBehalfOf` is the member the fetch presented as: every fetch has one, an unattended one too. Provenance holds no
+ *  list of members, so it refuses only a name it can tell is none (a package's, or a caller's of another class than the
+ *  interface's); that it names a member of the team is the capturing component's to see to. `directedBy` is the act
  *  that directed it. `signedInAs` says whose account it was signed in under, or `null` when it was not signed in; the
- *  public cannot repeat a fetch that was. Which kind of sign-in it was is all that is kept: neither the account nor its
- *  secret is stated, and the capturing component takes any out of the address it gives. */
+ *  public cannot repeat a fetch that was, and none is made unattended. Which kind of sign-in it was is all that is
+ *  kept: neither the account nor its secret is stated, and the capturing component takes any out of the address it
+ *  gives. */
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export type Fetch = {
   readonly retrievedFrom: string;
-  readonly onBehalfOf: Actor | null;
+  readonly onBehalfOf: Actor;
   readonly directedBy: DirectingAct | DirectedByNone;
   readonly signedInAs: SignedInAsMember | SignedInAsTeam | null;
 };
@@ -224,7 +231,11 @@ export type PulledKnock = { readonly route: "doorbell"; readonly locator: Locato
 /** The capture was received, not fetched. */
 export type Received = Uploaded | PulledKnock;
 /** The capture was unpacked from a container already captured: the container's digest and the inner path. How the
- *  container was fetched, or where it came from, is how its files were and where they did. */
+ *  container was fetched, or where it came from, is how its files were and where they did, so a file's receipt tells
+ *  whoever may see the file its container's hops, custody notes and giver. A file is therefore homed at a document seen
+ *  by no more callers than its container is (`ContainerRestricted`). Opening the file's document to the team later
+ *  opens those facts too, which its owner weighs before the release. */
+// canon:wtjztg — The evidence stays shared, with named exceptions
 export type Unpacked = { readonly route: "unpacked"; readonly container: Sha256Hex; readonly innerPath: string };
 /** A record a member made or obtained in person: when, with what device or in what setting, and the member's
  *  attestation. The member is the call's caller. */
@@ -287,12 +298,13 @@ export type ContentAuthority = Determined | Undetermined;
 
 // ---- receipts ----
 
-/** One arrival of a capture, as provenance recorded it: the capture's digest, the document it belongs to, the route,
- *  whether it was fetched or received, how the fetch was made (`null` when it was not fetched), where received material
- *  came from (`null` when it was not received; a file cut from a container has its container's of both), the chain of hops the system built, the instant of receipt (which
- *  proves the bytes existed then), the actor that captured it and its class, the kind of evidence, and the content
- *  authority assigned at capture. Every item that answers a receipt answers it as the call may see it: what directed
- *  its fetch is withheld as `registerActReader` says. */
+/** One arrival of a capture, as provenance recorded it: the capture's digest, the document it belongs to and the route;
+ *  whether it was fetched; how the fetch was made (`null` when it was not fetched); where received material came from
+ *  (`null` when it was not received); the chain of hops the system built; the instant of receipt, which proves the
+ *  bytes existed then; the actor that captured it and its class; the kind of evidence; and the content authority
+ *  assigned at capture. A file cut from a container has its container's `fetched`, `fetch` and `source`. A record made
+ *  in person has neither `fetch` nor `source`. Every item that answers a receipt answers it as the call may see it:
+ *  what directed its fetch is withheld as `registerActReader` says. */
 // canon:pspvfz — Provenance
 // canon:hpw9ba — The capturing member is never recorded as the source
 // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
@@ -313,6 +325,10 @@ export type Receipt = {
 
 /** The unpacked capture's container is not registered, or has no receipt the caller may see to build the chain from. */
 export type ContainerUnregistered = "container_unregistered";
+/** The document given for the unpacked capture is seen by callers who may not see its container: the container's sight
+ *  is limited to projects, and the document's is not limited to those or fewer of them. */
+// canon:wtjztg — The evidence stays shared, with named exceptions
+export type ContainerRestricted = "container_restricted";
 /** The unpacked capture lies deeper in nested containers than the read depth allows. */
 export type ContainerTooDeep = "container_too_deep";
 /** The document is not one the caller may see, or not held. */
@@ -321,10 +337,19 @@ export type DocumentUnknown = "document_unknown";
 export type CaptureUnhomed = "capture_unhomed";
 /** The observation cannot be what happened: an address or a name it gives (who served or archived the bytes, another
  *  origin, the publishing team, an inner path, the giver, a knock's receipt, the member a fetch was made for, the act
- *  that directed it) is empty or only spaces; an address carries a user name or a password; a fetch names neither a
- *  member it was made for nor an act that directed it; or a fetch signed in as the member names no member. */
+ *  that directed it) is empty or only spaces; an address, a server, an archive or an origin holds a control character,
+ *  or carries a user name or a password, its own or that of an address within it; a fetch names no member it was made
+ *  for, or a name that is none; a fetch no act directed was not made for the member whose own call this is; or a fetch
+ *  signed in anywhere was directed by a sweep or something followed, or is not that member's own call. A member's own
+ *  call is one of the interface's class whose caller is the member. */
 export type ObservationMalformed = "observation_malformed";
-/** The giver stated is the caller, who brought the material in. */
+/** The caller is of the assistant's class, which performs no capture. What the assistant asked for is captured by the
+ *  system in a call of its own, with the run or the request as the act that directed it. */
+// canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export type AssistantCapture = "assistant_capture";
+/** The giver stated, or the receipt given for an unnamed sender, is the handle of the caller, who brought the material
+ *  in; an at sign before it, letter case and spaces around it are set aside. */
 // canon:hpw9ba — The capturing member is never recorded as the source
 export type CapturerAsSource = "capturer_as_source";
 
@@ -333,12 +358,11 @@ export type CapturerAsSource = "capturer_as_source";
  *  it), its evidence class and what the capturing component observed; builds the chain of hops from the observation;
  *  assigns the content authority where it can be determined mechanically (the host the document's address names, when
  *  that host alone served and supplied a direct capture, from an address of its own) and otherwise records it
- *  undetermined with its dated basis, naming every other origin that served or supplied it, marked for a member to determine, writing in the same transaction
- *  the row that raises its task (see
- *  `undeterminedRaised`); and records the receipt with the real instant, returning it; or refuses. An unpacked
- *  capture's depth is bounded by `found/runtime-limits`' archive depth. It works only when the caller's transaction
- *  is open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a defect and
- *  throws. */
+ *  undetermined with its dated basis, naming every other origin that served or supplied it, marked for a member to
+ *  determine, writing in the same transaction the row that raises its task (see `undeterminedRaised`); and records the
+ *  receipt with the real instant, returning it; or refuses. An unpacked capture's depth is bounded by
+ *  `found/runtime-limits`' archive depth. It works only when the caller's transaction is open in provenance's scope: a
+ *  transaction in any other scope cannot be joined, and passing one is a defect and throws. */
 // canon:p832q6 — No transaction spans two scopes
 // canon:y0cd3w — An undetermined authority raises a task
 // canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller
@@ -356,7 +380,14 @@ export const recordReceipt: (
   observed: Observation,
 ) => Outcome<
   Receipt,
-  ObservationMalformed | CapturerAsSource | DocumentUnknown | CaptureUnhomed | ContainerUnregistered | ContainerTooDeep
+  | AssistantCapture
+  | ObservationMalformed
+  | CapturerAsSource
+  | DocumentUnknown
+  | CaptureUnhomed
+  | ContainerUnregistered
+  | ContainerRestricted
+  | ContainerTooDeep
 > = recordReceiptImpl;
 
 /** Takes provenance's handle, the call's context and a capture's digest, and returns every receipt of it the context
@@ -538,12 +569,15 @@ export const undeterminedRaised: (
 
 // ---- weight ----
 
-/** One receipt's chain, as its integrity is read: the route, whether it was fetched, its hops, how many hops it has and
- *  how many of them are only stated. Facts of the chain, on no scale of their own. */
+/** One receipt's chain, as its integrity is read: the route, whether it was fetched, whose account the fetch was signed
+ *  in under (`null` when it was not signed in, or not fetched), its hops, how many hops it has and how many of them are
+ *  only stated. The public cannot repeat a fetch that was signed in. Facts of the chain, on no scale of their own. */
 // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
 export type ChainIntegrity = {
   readonly route: Observation["route"];
   readonly fetched: boolean;
+  readonly signedInAs: Fetch["signedInAs"];
   readonly hops: readonly Hop[];
   readonly length: number;
   readonly stated: number;
@@ -583,9 +617,9 @@ export type Weight = {
 /** The caller may see no receipt of that capture. */
 export type CaptureUnseen = "capture_unseen";
 
-/** Takes provenance's handle, the call's context, a capture's digest and the edges the caller reads as corroborating its
- *  document, and returns the capture's weight from the receipts the context may see and those edges; or refuses. It is
- *  the one function that reads weight: computed when read, never stored. */
+/** Takes provenance's handle, the call's context, a capture's digest and the edges the caller reads as corroborating
+ *  its document, and returns the capture's weight from the receipts the context may see and those edges; or refuses. It
+ *  is the one function that reads weight: computed when read, never stored. */
 // canon:2mfdr7 — Weight is source authority, chain integrity and corroboration, side by side and never combined
 export const weightOf: (
   provenance: Provenance,

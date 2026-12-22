@@ -1,7 +1,8 @@
 // Building a receipt's chain of hops and its content authority from what the capturing component observed. Pure: the
 // caller passes the instant, the actor and, for an unpacked capture, the chain of its container.
 import { canonicalJson, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { Actor } from "@civicsmith/kernel-store";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Actor, parsePackageName } from "@civicsmith/kernel-store";
 import type { ContentAuthority, Fetch, Hop, Locator, Observation, ReceivedSource } from "../contract.ts";
 
 /** The chain of the container an unpacked capture was cut from: its hops, whether and how it was fetched, where it
@@ -43,9 +44,9 @@ const hop = (
 const servedBinding = (address: string): Hop["binding"] => (/^https:\/\//i.test(address) ? "bound" : "stated");
 
 // The host an address names, lower-cased, as the origin a second hop reaches; an address that names none is named
-// whole.
+// whole. A backslash ends the host, as it does where a web address is parsed to be fetched.
 function hostOf(address: string): string {
-  const host = /^[a-z][a-z0-9+.-]*:\/\/(?:[^/?#@]*@)?(\[[^\]]*\]|[^/?#:]+)/i.exec(address)?.[1];
+  const host = /^[a-z][a-z0-9+.-]*:\/\/(\[[^\]]*\]|[^\\/?#:]+)/i.exec(address)?.[1];
   return host === undefined ? address : host.toLowerCase();
 }
 
@@ -253,37 +254,77 @@ export function buildChain(
   }
 }
 
-const named = (value: string): boolean => value.trim() !== "";
+const named = (value: unknown): boolean => typeof value === "string" && value.trim() !== "";
 
-// An address that names something and carries no user name or password, which a receipt would show to every reader. An
-// address parser takes a web address's slashes in any number and either way round, so they are read so here.
-const soundAddress = (address: string): boolean =>
-  named(address) && !/^\s*(?:https?:[\\/]*|[a-z][a-z0-9+.-]*:[\\/]{2})[^\\/?#]*@/i.test(address);
+// A user name before a host: at the start of an address, with or without its scheme and slashes, or after the scheme of
+// an address held within it, as an archive's replay holds one. Slashes count in any number and either way round, as an
+// address parser takes them; within an address `&` also ends the inner one, being the next of the outer's parameters.
+const LOGIN = /^[\\/]*[^\\/?#]*@|:[\\/]+[^\\/?#&]*@/;
+const ESCAPED = /%(23|25|2f|3a|3f|40|5c)/gi;
+/** How many times over an inner address may be escaped and still be read. */
+const ESCAPES_READ = 4;
 
-// A fetch is some member's, or some recorded act's; one signed in as the member has a member to be.
+function carriesLogin(address: string): boolean {
+  let shown = address.trim();
+  for (let read = 0; read <= ESCAPES_READ; read++) {
+    if (LOGIN.test(shown)) return true;
+    const opened = shown.replace(ESCAPED, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
+    if (opened === shown) return false;
+    shown = opened;
+  }
+  return false;
+}
+
+// An address, or the name of a server or an origin, that names something and carries no user name or password, which a
+// receipt would show to every reader. One holding a control character is refused: an address parser drops some of them,
+// so it would not be the address fetched, and could hide a login.
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+const soundAddress = (address: string): boolean => named(address) && !/\p{Cc}/u.test(address) && !carriesLogin(address);
+
+// Whether the call is the member's own act: theirs, through their own signed-in session.
+const ownAct = (ctx: CallContext, member: Actor): boolean => ctx.class === "interface" && ctx.caller === member;
+
+// Whether a name could be a member's: not a package's, nor that of a caller that is no member.
+const couldBeMember = (ctx: CallContext, name: Actor): boolean =>
+  named(name) && !parsePackageName(name).ok && (name !== ctx.caller || ctx.class === "interface");
+
+// A fetch is some member's always; with no act behind it, or signed in anywhere, it is that member's own act now, and a
+// sweep or something followed never signs in.
 // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
-const soundFetch = ({ retrievedFrom, onBehalfOf, directedBy, signedInAs }: Fetch): boolean =>
-  soundAddress(retrievedFrom) &&
-  (onBehalfOf === null ? directedBy.directed === "act" && signedInAs !== "member" : named(onBehalfOf)) &&
-  (directedBy.directed === "none" || named(directedBy.act));
+// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+function soundFetch({ retrievedFrom, onBehalfOf, directedBy, signedInAs }: Fetch, ctx: CallContext): boolean {
+  if (!soundAddress(retrievedFrom) || !couldBeMember(ctx, onBehalfOf)) return false;
+  if (directedBy.directed === "act" && !named(directedBy.act)) return false;
+  if (directedBy.directed === "none" || signedInAs !== null) {
+    if (!ownAct(ctx, onBehalfOf)) return false;
+  }
+  const standing = directedBy.directed === "act" && (directedBy.kind === "sweep" || directedBy.kind === "follow");
+  return signedInAs === null || !standing;
+}
 
-/** Whether the giver stated is the member who brought the material in, written as that member's handle. */
+/** Whether the giver stated, or the receipt given for an unnamed sender, is the handle of the member who brought the
+ *  material in. */
 // canon:hpw9ba — The capturing member is never recorded as the source
-export const capturerStatedAsSource = (observed: Observation, caller: Actor): boolean =>
-  observed.route === "upload" && observed.source.giver.trim().toLowerCase() === caller.toLowerCase();
+export function capturerStatedAsSource(observed: Observation, caller: Actor): boolean {
+  if (observed.route !== "upload" && observed.route !== "doorbell") return false;
+  const { source } = observed;
+  const stated = source.source === "stated" ? source.giver : source.receipt;
+  return stated.trim().replace(/^@\s*/, "").toLowerCase() === caller.toLowerCase();
+}
 
 /** Whether the observation could be what happened: every name and address it gives is named in at least one character
- *  besides spaces, no address carries a login, and its fetch is sound. */
+ *  besides spaces, no address, server or origin carries a login, and its fetch is sound for the call recording it. */
 // canon:z4kz1j — Product packages are written in strict TypeScript
-export function observationSound(observed: Observation): boolean {
+export function observationSound(observed: Observation, ctx: CallContext): boolean {
   const locator = "locator" in observed ? observed.locator : null;
   if (locator !== null && locator.locator === "address" && !soundAddress(locator.address)) return false;
-  if ("fetch" in observed && !soundFetch(observed.fetch)) return false;
+  if ("fetch" in observed && !soundFetch(observed.fetch, ctx)) return false;
   switch (observed.route) {
     case "direct":
-      return named(observed.servedBy) && observed.otherOrigins.every(named);
+      return soundAddress(observed.servedBy) && observed.otherOrigins.every(soundAddress);
     case "archive":
-      return named(observed.archive);
+      return soundAddress(observed.archive);
     case "imported":
       return named(observed.publisher);
     case "unpacked":

@@ -50,4 +50,38 @@ Notices taken: none were open.
 
 ## Questions
 
-1. `7fvqxm` with `dn5xhj` (**for Bob**, already raised as B1 in survey c): whose act is a fetch when no active member stands behind it? Recommendation: hold `null` honestly, as built, until he answers; if every fetch must name a member, `onBehalfOf` loses its `null`.
+None open. The one asked here (whose act a fetch is with no active member behind it) is answered by `zk9t2b` and `7fvqxm` as edited on 22 December (harvest map §6 item 310): every fetch presents as a member.
+
+## Fixes
+
+After the blind verification (`below-provenance-verify.md`). All 14 findings were checked against the canon and the code: 14 fixed, one with a part of its reasoning rejected (V7 b). Where this section differs from those above (decisions 5 and 9, the `null` in `onBehalfOf`), it stands.
+
+| Finding | Result | Why |
+|---|---|---|
+| V1 | fixed | `onBehalfOf` lost its `null`, and a fetch naming no member is refused (`zk9t2b`, `7fvqxm`). The case that asserted the `null` now asserts the refusal. |
+| V2 | fixed | A reader that throws withholds its act only; the receipt is recorded and the page read. |
+| V3 | fixed | The assistant's class is refused every receipt (`assistant_capture`; `9hp1m2`), so no receipt names a run's credential. |
+| V4 | fixed | A fetch signed in is refused unless it is the calling member's own, and always for a sweep or a follow (`drdgpk`). |
+| V5 | fixed | Logins are found with or without scheme and slashes, inside another address, and escaped up to four times over; servers, archives and origins are checked too; a control character is refused. |
+| V6 | fixed | A backslash ends the host, as in an address parser. |
+| V7 | fixed | (a) A knock's receipt is compared too. (c) A leading at sign is set aside. (b) The case is real, the remedy is not: a call's context has no `actsFor`. V3 refuses the assistant's class outright. |
+| V8 | fixed | A file homed where callers who may not see its container could see it is refused (`container_restricted`). The contract states what opening the file's document later opens. |
+| V9 | fixed | A fetch with no act is only the calling member's own; a package's name, or a caller's of another class than the interface's, is no member. |
+| V10 | fixed | `ChainIntegrity` gained `signedInAs`. |
+| V11 | fixed | A case with a shown and a withheld sweep on one page, asserting the ids the reader is asked about. |
+| V12 | fixed | Cases for a replay over plain HTTP, the archive's address fetched, the imported edition's `fetch`, and both `null` in person. |
+| V13 | fixed | `Hop` says what `who` names for each route. |
+| V14 | fixed | The three comments rewrapped. |
+
+**Contract changes.** `Fetch.onBehalfOf: Actor` (was `Actor | null`); `ChainIntegrity.signedInAs`, new; `recordReceipt` refuses also with `assistant_capture` (`AssistantCapture`) and `container_restricted` (`ContainerRestricted`), and `observation_malformed` covers more; comments on `Hop`, `Unpacked`, `Receipt`, `registerActReader`. No other package's contract uses a changed item: `substrate/norms` names only the `Provenance` handle. The four substrate test helpers that call `recordReceipt` already record a member's own fetch.
+
+**An assertion reversed.** A replay address holding `https://ann@...` in its path was asserted as accepted. It carries a user name to every reader, so it is now refused, and other addresses with an at sign after the host are asserted as kept.
+
+**Limits left.** An inner address with a login but no scheme (`/web/ann:pw@host`), or with a bare `&` in its password, is not recognized: the capturing component takes logins out, and this check only backs it. Provenance has no list of members, so a made-up handle passes with an act. If the writer may not see every project the file's document is limited to, those it cannot see are not compared with the container's.
+
+**What other packages must do, added.**
+
+- `intake/capture`: perform what a run asked for in the scheduler's call, naming the run or request as the act; home a file cut from a limited container at a document limited to the same projects or fewer; record a member's fetch made there and then in that member's own call, and a queued one under its request's id; and, before a file is opened to the team, say that its container's giver and custody notes open with it.
+- `slice/operations`: give every watch and sweep's fetch the member it presents as, and pause it when that member leaves.
+
+**Tests.** 78 cases, all passing: 70 before, 8 added net (the case on a fetch with no member became two).

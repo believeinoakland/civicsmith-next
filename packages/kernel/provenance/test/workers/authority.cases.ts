@@ -198,6 +198,27 @@ export const Cases = casesObject({
       assert.deepEqual(Object.keys(weight).sort(), ["chainIntegrity", "corroboration", "sourceAuthority"]);
     },
 
+  // canon:drdgpk — Supply your own source login so a refused capture can succeed
+  // canon:2mfdr7 — Weight is source authority, chain integrity and corroboration, side by side and never combined
+  "weight tells a fetch signed in under an account from one the public could repeat": async (s) => {
+    const w = await world(s);
+    const bytes = digest("minutes");
+    const held = capture(w, bytes, direct(undefined, undefined, { signedInAs: "team" }));
+    value(receive(w, bytes, held.document, direct()));
+    value(receive(w, bytes, held.document, uploaded()));
+    assert.deepEqual(
+      value(weightOf(w.provenance, w.ctx.ann, bytes, [])).chainIntegrity.map((chain) => [
+        chain.route,
+        chain.signedInAs,
+      ]),
+      [
+        ["direct", "team"],
+        ["direct", null],
+        ["upload", null],
+      ],
+    );
+  },
+
   // canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
   // canon:djefh7 — A count of corroboration is over distinct content and distinct authorities
   // canon:v4jmhb — No single confidence score, no ranking by density of connections, and a proposed connection is never presented as a connection

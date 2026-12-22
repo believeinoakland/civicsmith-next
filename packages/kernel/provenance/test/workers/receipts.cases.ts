@@ -290,6 +290,17 @@ export const Cases = casesObject({
         by: SYSTEM,
         at: AT,
       });
+      assert.deepEqual(
+        receipt.fetch,
+        fetchOf("https://web.archive.org/web/20240301/https://clerk.example.gov/minutes.pdf"),
+        "the replay fetched, beside the document's own address",
+      );
+      const plain = { ...archived(), fetch: fetchOf("http://web.archive.org/web/20240301/x") } as Observation;
+      assert.deepEqual(
+        capture(w, digest("replayed over plain HTTP"), plain).receipt.hops.map((hop) => hop.binding),
+        ["stated", "stated"],
+        "a replay over plain HTTP is only stated",
+      );
     },
 
   // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
@@ -327,11 +338,14 @@ export const Cases = casesObject({
   },
 
   // canon:hpw9ba — The capturing member is never recorded as the source
-  "a member who states their own handle as the giver is refused, and nothing is written": async (s) => {
+  "a member's own handle, as the giver or as a knock's receipt, is refused, and nothing is written": async (s) => {
     const w = await world(s);
     const held = capture(w, digest("letter"));
-    for (const giver of ["ann", " Ann "]) {
-      refusedWith(receive(w, digest("letter"), held.document, uploaded(giver)), "capturer_as_source");
+    for (const handle of ["ann", " Ann ", "@ann", " @ ANN"]) {
+      const knock = { ...knocked, source: { source: "unnamed_sender", receipt: handle } } as Observation;
+      for (const observed of [uploaded(handle), knock]) {
+        refusedWith(receive(w, digest("letter"), held.document, observed), "capturer_as_source", handle);
+      }
     }
     assert.equal(receive(w, digest("letter"), held.document, uploaded("Ann Li, resident")).ok, true);
     assert.equal(receiptsOf(w.provenance, w.ctx.ann, digest("letter")).length, 2);
@@ -356,6 +370,7 @@ export const Cases = casesObject({
     );
     assert.equal(receipt.evidence, "recording");
     assert.equal(receipt.fetched, false);
+    assert.deepEqual([receipt.fetch, receipt.source], [null, null], "neither fetched nor received from anyone");
     assert.deepEqual(
       receipt.hops.map((hop) => [hop.who, hop.asserts.at, hop.evidence, hop.binding]),
       [
@@ -386,6 +401,7 @@ export const Cases = casesObject({
       publisher: "Partner Team",
       edition,
     });
+    assert.deepEqual([receipt.fetch, receipt.source], [fetchOf("https://partner.example.org/cases/1"), null]);
     assert.deepEqual(
       receipt.hops.map((hop) => [hop.who, hop.binding, hop.evidence]),
       [["Partner Team", "stated", evidence("published_edition", { edition })]],

@@ -67,9 +67,9 @@ export const PARTS = table(
 );
 
 /** Every arrival of a capture, numbered in the order recorded: its route, whether it was fetched, the hops the system
- *  built (as JSON), how it was fetched and where received material came from (each as JSON, or `null`), the instant, the actor and its class, the kind of evidence, the content authority assigned at
- *  capture (as JSON, its status apart for reading), the address of the document it captures (or `null`), and how many
- *  containers it lies inside. */
+ *  built (as JSON), how it was fetched and where received material came from (each as JSON, or `null`), the instant,
+ *  the actor and its class, the kind of evidence, the content authority assigned at capture (as JSON, its status apart
+ *  for reading), the address of the document it captures (or `null`), and how many containers it lies inside. */
 // canon:pspvfz — Provenance
 export const RECEIPTS = table(
   "receipts",
