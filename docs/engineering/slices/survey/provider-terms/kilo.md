@@ -1,6 +1,6 @@
 # Kilo
 
-Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed.
+Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verbatim from the text of each page; line breaks and page markup are removed. The mark […] stands for text left out between the opening words of a list and the item quoted.
 
 **Kinds of account in the documents read:** free individual; Kilo Pass (individual subscription, also sold to organizations); Teams (per seat); Enterprise (separate agreement); Kilo Gateway API key or OAuth token.
 
@@ -120,7 +120,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > (vi) use any spider, crawler, scraper or other automatic device, process or software that intercepts, mines, scrapes, extracts or otherwise accesses the Services to monitor, extract, copy or collect information or data from or through the Services;
+  > Except and solely to the extent such a restriction is impermissible under applicable law, you may not, and may not cause or permit any third party (including any end user) to: […] (vi) use any spider, crawler, scraper or other automatic device, process or software that intercepts, mines, scrapes, extracts or otherwise accesses the Services to monitor, extract, copy or collect information or data from or through the Services;
 
   Terms of Service, https://kilo.ai/terms, last updated November 2, 2026; read 22 December 2026. Covers: automatic access that extracts data from the Services.
 
@@ -162,7 +162,7 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > (i) reproduce, distribute, publicly display, publicly perform, or create derivative works of the Services (except as expressly permitted by Section 5(E), and except that you may use our Software, including our API, to make the Services available to your end users subject to these Terms);
+  > Except and solely to the extent such a restriction is impermissible under applicable law, you may not, and may not cause or permit any third party (including any end user) to: […] (i) reproduce, distribute, publicly display, publicly perform, or create derivative works of the Services (except as expressly permitted by Section 5(E), and except that you may use our Software, including our API, to make the Services available to your end users subject to these Terms);
 
   Terms of Service, https://kilo.ai/terms, last updated November 2, 2026; read 22 December 2026. Covers: copying and distribution, with the exception for end users through the API.
 
@@ -202,13 +202,13 @@ Form: `FORM.md`, evidence only. Day read: 22 December 2026. Quotations are verba
 
 - **Applies to:** every account
 
-  > (x) use or attempt to use the Services to generate any content that (a) is obscene, pornographic, indecent, or offensive; (b) violates the intellectual property or other proprietary rights of any third party; or (c) otherwise violates applicable law;
+  > Except and solely to the extent such a restriction is impermissible under applicable law, you may not, and may not cause or permit any third party (including any end user) to: […] (x) use or attempt to use the Services to generate any content that (a) is obscene, pornographic, indecent, or offensive; (b) violates the intellectual property or other proprietary rights of any third party; or (c) otherwise violates applicable law;
 
   Terms of Service, https://kilo.ai/terms, last updated November 2, 2026; read 22 December 2026. Covers: content that may not be generated.
 
 - **Applies to:** every account
 
-  > (iv) send or otherwise provide to Kilo data or information considered to be sensitive or otherwise subject to specific protections under applicable laws beyond any requirements that apply to “personal information” or “personal data” generally, such as for illustrative purposes, information that is regulated by the Health Information Portability and Accountability Act (“HIPAA”), the Payment Card Industry Data Security Standard (“PCI-DSS”), the Gramm-Leach-Bliley Act (“GLBA”), and other U.S. federal, state or foreign laws applying specific security standards;
+  > Except and solely to the extent such a restriction is impermissible under applicable law, you may not, and may not cause or permit any third party (including any end user) to: […] (iv) send or otherwise provide to Kilo data or information considered to be sensitive or otherwise subject to specific protections under applicable laws beyond any requirements that apply to “personal information” or “personal data” generally, such as for illustrative purposes, information that is regulated by the Health Information Portability and Accountability Act (“HIPAA”), the Payment Card Industry Data Security Standard (“PCI-DSS”), the Gramm-Leach-Bliley Act (“GLBA”), and other U.S. federal, state or foreign laws applying specific security standards;
 
   Terms of Service, https://kilo.ai/terms, last updated November 2, 2026; read 22 December 2026. Covers: kinds of data that may not be sent.
 

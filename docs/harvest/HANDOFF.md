@@ -28,6 +28,13 @@ Brought up to date on the evening of 22 December 2026. The newest "Now" section 
 | How AI accounts connect | `claude/ai-routes`, `claude/s-keyholder`, `s-provider-programs`, `s-ai-routes` | Two fleet programs, then `slice/ai-accounts` changed | `airoutes.json` |
 | Testing AIs | `claude/ai-tests`, `claude/s-ai-gate`, `s-ai-list`, `s-ai-tester` | `found/ai-gate`, `dist/ai-list`, `fleet/ai-tester` | `aitests.json` |
 
+**Running in Port #5** (session_018Bhcef5ZvxVbUjENzuxKV5), which took over on 22 December at 18:10 UTC. Both start from `claude/below6`:
+
+| Batch | Branch, and its units' | What it brings | Arguments |
+|---|---|---|---|
+| Intake's capture | `claude/capture`, `claude/s-b7-homes`, `s-capture` | Rows 2 and 3 of `integration-below6.md`'s "In no unit yet", then the code of `intake/capture` | `capture.json` |
+| Guides and norms | `claude/below7`, `claude/s-guides-owed`, `s-norms-ids` | Seven procedure guides, a guide's expunging, opaque ids for norms (rows 1 and 5 there) | `below7.json` |
+
 **Next, yours to start,** in this order (Bob may change it):
 1. After `claude/below6`: the code of `intake/capture`; then `intake/file-safety` and `intake/sources`; then `intake/acquisition`. First do what its report (`../engineering/slices/below/integration-below6.md`, "In no unit yet") leaves without an owner: capture waits on two rows of `kernel/provenance` and `slice/looks` there.
 2. After `claude/contracts-l45`: the code of `slice/content`, `operations`, `find`, `following`, `inquiry`. Its `integration-contracts-l45.md` lists canon folds owed before it reaches `main` (agree with the runner who makes them) and what blocks the code of content and operations.

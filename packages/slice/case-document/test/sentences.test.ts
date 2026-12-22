@@ -10,7 +10,7 @@ import {
   orderedWords,
   type Sentence,
 } from "../contract.ts";
-import { calculation, caseOf, everyForm, finding, input, said, workbook } from "./support.ts";
+import { calculation, caseOf, everyForm, finding, input, processorTime, said, workbook } from "./support.ts";
 
 const PASSAGE = "The lease was approved without a vote on March 3, 2024, for $4,200, by Jane Doe of the Parks Board.";
 const at = (finding: string): Cite => ({ to: "finding", finding });
@@ -436,7 +436,7 @@ test("many sentences that cite one long text are read as fast as the text and th
     said(`They told Harbor${place} and “lease${place}” of it.`, { cites: [{ to: "leg", finding: "lease", leg: 0 }] }),
   );
   const cites: Cite[] = [{ to: "finding", finding: "lease" }];
-  const from = performance.now();
+  const spent = processorTime();
   const faults = checkSentences(
     sentences.map((one) => ({ ...one, cites })),
     caseEvidence(doc),
@@ -446,5 +446,5 @@ test("many sentences that cite one long text are read as fast as the text and th
   const repeated = held(["x"], { claim: { text: `${"harbor ".repeat(50_000)}lease`, adopted: true } });
   checkSentences([said(`Not ${"harbor ".repeat(200_000)}.`, { cites })], { of: () => repeated, names: [] });
   // Read again for each sentence, either would take minutes.
-  assert.ok(performance.now() - from < 20_000);
+  assert.ok(spent() < 20_000);
 });
