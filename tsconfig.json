@@ -243,6 +243,9 @@
     },
     {
       "path": "packages/slice/inquiry/test"
+    },
+    {
+      "path": "packages/slice/steps/test"
     }
   ]
 }
