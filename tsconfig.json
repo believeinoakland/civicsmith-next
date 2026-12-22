@@ -261,6 +261,9 @@
     },
     {
       "path": "packages/slice/docket/test"
+    },
+    {
+      "path": "packages/slice/projects/test"
     }
   ]
 }
