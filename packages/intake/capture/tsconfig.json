@@ -16,6 +16,9 @@
       "path": "../../found/recognisers"
     },
     {
+      "path": "../../found/redaction"
+    },
+    {
       "path": "../../found/runtime-limits"
     },
     {

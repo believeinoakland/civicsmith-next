@@ -347,7 +347,7 @@ const ENTRIES: Readonly<Record<OfferedToolId, Omit<Given, "tool">>> = {
     engines: ["joe-sandbox"],
     credentials: ["api_key"],
     test: "eicar",
-    handling: files(own("Joe Security LLC"), "not-stated", "joe-files", "joe-results", JOE_SHARING),
+    handling: files(own("Joe Security LLC"), "joe-region", "joe-files", "joe-results", JOE_SHARING),
     privateMode: "joe-paid-edition",
     license: "joe-subscription",
     sources: [JOE_PAGE, "https://joesecurity.org/joe-sandbox-cloud", "https://www.joesandbox.com/pdpp"],

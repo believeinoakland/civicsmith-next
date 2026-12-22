@@ -110,8 +110,8 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 - **`intake/fetch`**: an additive `judgeOrder`, which judges an order as `fetchAddress` does and sends nothing, so that a request is refused when it is made and not a minute later. And `takeHandOver`'s comment: its transaction is that of the commit that begins the upload, not the one that captures the bytes, so nobody sends 500 MB to be refused.
 
 **Blocks a part**
-- **`found/formats-container`** or a sibling: listing and cutting TAR, GZ and 7z. It reads ZIP only, and `w55c14` names all four.
-- **A foundation that redacts** (`Redactor`): PDF, office and text files, each proved by reading the copy back. `found/images`' `coverAreas` does photos today. Nobody owns it in the map (Q2).
+- **`found/formats-container`**: listing and cutting TAR, GZ and 7z. **Done** (`claude/below5`: `listPacked`, `cutPacked`), and this contract fitted to it. Still without a home: the archive that needs a window over 32 MiB, which waits (`../below/integration-below5.md`).
+- **A foundation that redacts** (`Redactor`): PDF, office and text files, each proved by reading the copy back. **Done** (`found/redaction`), and this contract fitted to it: a passage within a paragraph, what the copy leaves out, what a person must look at, and whether a passage may still show elsewhere. Left for this package's code: where a member reads what a refusal rests on and where the passage still shows, since an op's refusal carries a code and items alone.
 - **`found/runtime-limits`**: a row for the upload part and for a file of no known kind.
 - **`kernel/notice`** (on `claude/below3`): kinds for a capture completed while its member was away, with its grade note (`j59hcx`), a request paused because its member left (from `requestsPaused`), an expunging made under a hold (`expungedUnderHold`), and one whose bytes stay elsewhere (`expungedStillHeld`).
 - **The package that removes a member**: shows `requestsToPause` first.

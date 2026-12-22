@@ -37,4 +37,4 @@ Export classes: what captures were made for, requests, uploads in progress and s
 
 ## Dependencies
 
-`kernel/grammar`, `store`, `ops`, `record`, `provenance`, `scheduler`, `credentials` (`keyStanding`), `notice` (the kinds of item it raises), `authority` (the contribute reader), `dimension` (the capture letters); `intake/fetch`; `slice/looks`; `found/html-capture`, `formats-container`, `recognisers` (a page's stack and digests), `signatures` (the account's statement), `runtime-limits`. No third-party dependency. `substrate/ties`' edge kind and `intake/sources`' marks come as values and slots, not imports.
+`kernel/grammar`, `store`, `ops`, `record`, `provenance`, `scheduler`, `credentials` (`keyStanding`), `notice` (the kinds of item it raises), `authority` (the contribute reader), `dimension` (the capture letters); `intake/fetch`; `slice/looks`; `found/html-capture`, `formats-container`, `recognisers` (a page's stack and digests), `signatures` (the account's statement), `redaction` (what is told of a copy), `runtime-limits`. No third-party dependency. `substrate/ties`' edge kind and `intake/sources`' marks come as values and slots, not imports.

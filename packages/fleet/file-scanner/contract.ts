@@ -548,13 +548,15 @@ export type StatementCode =
   | "halo-files"
   /** The analysis report, as the deployment keeps it. */
   | "halo-results"
-  /** Kept until the customer deletes it, then securely deleted. */
+  /** In the maker's data centers in Europe. */
+  | "joe-region"
+  /** For as long as the customer sets, 1 to 30 days; securely deleted sooner where the customer asks. */
   | "joe-files"
-  /** Kept until the customer deletes it. */
+  /** For as long as the customer sets, 1 to 30 days, or until the customer deletes it. */
   | "joe-results"
   /** In the United States or Germany, as the account is hosted. */
   | "vmray-region"
-  /** Not stated beyond the account. */
+  /** As the customer sets: deleted as soon as it is processed, or kept for as long as the customer needs it. */
   | "vmray-files"
   /** Kept in the account. */
   | "vmray-results"

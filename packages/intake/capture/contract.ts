@@ -11,10 +11,14 @@
 import type {
   ArchiveRefusal,
   MemberCorrupt,
+  OverInlineCode,
+  PackedRefusal,
+  PackedVerdict,
   RowVerdict,
   SourceUnreadableCode,
 } from "@civicsmith/found-formats-container";
 import type { LinkRecord, PartKind, PartReason } from "@civicsmith/found-html-capture";
+import type { Redacted, RedactRefusal } from "@civicsmith/found-redaction";
 import type {
   ActiveMemberReader,
   AddressCode,
@@ -1220,9 +1224,9 @@ export type SetAside = { readonly by: Actor; readonly at: Instant; readonly reas
  *  entered; its state, and whether it is set aside; its weighing; its grade note; for a page how whole it is; how
  *  its source stands; why it is out of use, `null` where it is not; the projects it is limited to that the call
  *  sees, `null` where it is open; the archive it was cut from, the page it was served with or the original it is a
- *  redacted copy of, where the call may see that; for a redacted copy, what was withheld and who made it, told to
- *  whoever may see the copy, `null` for any other; the earlier document it repeats, as `digestsOf` says, `null` for
- *  none; and how many documents that the call may see repeat it (`repeatsOf`). */
+ *  redacted copy of, where the call may see that; for a redacted copy, what was withheld, what else it leaves out and
+ *  who made it, told to whoever may see the copy, `null` for any other; the earlier document it repeats, as
+ *  `digestsOf` says, `null` for none; and how many documents that the call may see repeat it (`repeatsOf`). */
 // canon:7q4pf8 — A file name the member gives is the member's statement; the stored file is named from its digest
 // canon:8399w9 — Capture grade
 // canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
@@ -1255,6 +1259,7 @@ export type HeldDocument = {
   readonly redacted: {
     readonly withheld: readonly Pick<Removal, "class" | "reason">[];
     readonly made: Redaction["made"];
+    readonly leftOut: CopyTold["leftOut"];
   } | null;
   readonly repeats: InformationId | null;
   readonly repeatedBy: number;
@@ -1475,19 +1480,26 @@ export type EntryState =
   // canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
   | {
       readonly entry: "not_filed";
-      readonly why: Exclude<RowVerdict, "ok" | "directory" | "symlink"> | MemberCorrupt["code"];
+      readonly why:
+        | Exclude<RowVerdict | PackedVerdict, "ok" | "directory" | "symlink" | "hard-link" | "special">
+        | MemberCorrupt["code"];
       readonly limit: number | null;
     }
-  /** It is a folder, or a link to another file, which is stated and never followed. */
-  | { readonly entry: "no_file"; readonly what: "folder" | "link" }
+  /** It is a folder; a link to another file, or a second name for one, which is stated and never followed; or a device,
+   *  a pipe or another thing a TAR or a 7z file can state that holds no file. */
+  | { readonly entry: "no_file"; readonly what: "folder" | "link" | "special" }
   /** It is still to be cut. */
   | { readonly entry: "waiting" };
 
-/** Why an archive was refused whole: as `found/formats-container` says, or it lies too deep inside others. */
+/** Why an archive was refused whole: as `found/formats-container` says, or it lies too deep inside others. An archive
+ *  within the limits that needs more memory to open than there is here is not refused: it waits. */
 // canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named
-export type ArchiveRefused = Exclude<ArchiveRefusal["code"], SourceUnreadableCode> | ContainerTooDeep;
+export type ArchiveRefused =
+  | Exclude<ArchiveRefusal["code"] | PackedRefusal["code"], SourceUnreadableCode | OverInlineCode | "not-the-format">
+  | ContainerTooDeep;
 
-/** One entry of an archive: its place, its name as the archive states it, its stated size, and where it stands. */
+/** One entry of an archive: its place; its name as the archive states it or, for a single compressed file that states
+ *  none, the archive's own name without its ending; its stated size; and where it stands. */
 export type ArchiveEntry = {
   readonly index: number;
   readonly name: string;
@@ -1495,7 +1507,9 @@ export type ArchiveEntry = {
   readonly state: EntryState;
 };
 
-/** The document is no archive that is opened: a ZIP, TAR, GZ or 7z file. */
+/** The document is no archive that is opened: a ZIP, TAR or 7z file, or one file or a TAR compressed as gzip, bzip2, XZ
+ *  or Zstandard. */
+// canon:qxcxec — The beta reads the file standard's types and their close relatives, and holds rarer types whole and named
 // canon:w55c14 — Archives are opened automatically on capture, within published limits: 500 MB uploaded, 2 GB unpacked; ZIP, TAR, GZ and 7z, not RAR
 export type NotAnArchive = "not_an_archive";
 
@@ -2115,11 +2129,16 @@ export type RemovalClass =
   | "confidential_source"
   | "other";
 
-/** Where a removal is: a passage of the text by its extent; an area of a page or a picture, in its own pixels from
- *  the top left; a whole page; or one of the file's own hidden fields. */
+/** Where a removal is: a passage of the text by its extent, or the characters `[from, to)` of it; an area from the top
+ *  left of a page or a picture as it is shown, in a picture's pixels or in points of a page, 72 to the inch; a whole
+ *  page, from zero; or one of the file's own hidden fields. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 export type RemovalPlace =
-  | { readonly at: "extent"; readonly extent: JsonValue }
+  | {
+      readonly at: "extent";
+      readonly extent: JsonValue;
+      readonly chars?: readonly [from: number, to: number];
+    }
   | {
       readonly at: "area";
       readonly page: number;
@@ -2145,15 +2164,38 @@ export type RedactorCode =
   // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
   | "removal_unproven";
 
-/** Makes a redacted copy: takes the original's digest and media type, its bytes by range, and the removals, and
- *  returns a new file from which that data is gone, from its text, its hidden parts and its earlier saved states,
- *  and not merely covered; or refuses. It reads its own copy back before it answers. Given by the composition root. */
+/** What the redactor says of a copy it made, for the member who looks at it, as `found/redaction` states each: what
+ *  the copy leaves out that nobody marked; which removals had words that were not looked for in the rest of it; where a
+ *  removed passage still shows, which the member allowed; and where it may show words that could not be read, so that a
+ *  person must look; the last two each by its extent. */
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+export type CopyTold = Pick<Redacted, "leftOut" | "unsought"> & {
+  readonly stillShown: readonly JsonValue[];
+  readonly unread: readonly JsonValue[];
+};
+
+/** What becomes of a removed passage that also stands elsewhere where a reader sees it: the copy is refused, and the
+ *  member marks those places too; or it is made, and says where they are (`CopyTold.stillShown`). */
+export type ShownElsewhere = "refuse" | "allow";
+
+/** Makes a redacted copy: takes the original's digest and media type, its bytes by range, the removals, and what
+ *  becomes of a passage shown elsewhere, and returns a new file from which that data is gone, from its text, its hidden
+ *  parts and its earlier saved states, and not merely covered, with what is to be told of it; or refuses, saying what
+ *  the refusal rests on, which removal it concerns, and where a removed passage still shows. It reads its own copy back
+ *  before it answers. Given by the composition root, from `found/redaction`. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 export type Redactor = (
   original: { readonly sha256: Sha256Hex; readonly mediaType: string | null; readonly bytes: number },
   read: (offset: number, length: number) => Promise<Uint8Array | null>,
   removals: readonly Removal[],
-) => Promise<Outcome<{ readonly bytes: Uint8Array; readonly mediaType: string }, RedactorCode>>;
+  shownElsewhere: ShownElsewhere,
+) => Promise<
+  Outcome<
+    { readonly bytes: Uint8Array; readonly mediaType: string } & CopyTold,
+    RedactorCode,
+    Pick<RedactRefusal, "detail" | "place"> & { readonly shownAt: readonly JsonValue[] }
+  >
+>;
 
 /** Takes a document, places that may need redacting, each with its class and why, and flags them as candidates, for
  *  a member to look at: nothing is removed. Admitted to a member's session and to the assistant. */
@@ -2168,7 +2210,8 @@ export declare const flagForRedaction: Op<
 /** A redaction's id. */
 export type RedactionId = Branded<string, "RedactionId">;
 /** A redaction as it stands: its document, seen by whoever sees that; its removals; whether the copy was made here or
- *  by the member; the copy's digest and size, and why it is out of use, `null` where it is not; who made it and when;
+ *  by the member; what the redactor says of it, `null` for a member's own; the copy's digest and size, and why it is
+ *  out of use, `null` where it is not; who made it and when;
  *  and, once approved, by whom, the copy's own document, what became of the original, and the documents the call may
  *  see that still hold an original that was to leave (`DocumentExpunged`). */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
@@ -2178,6 +2221,7 @@ export type Redaction = {
   readonly document: InformationId;
   readonly removals: readonly Removal[];
   readonly made: "here" | "by_member";
+  readonly told: CopyTold | null;
   readonly copy: Sha256Hex;
   readonly bytes: number;
   readonly heldFrom: HeldFrom | null;
@@ -2221,7 +2265,8 @@ export type NothingCaptured = "nothing_captured";
 export type CopyUnchanged = "copy_unchanged";
 
 /** Takes a document, its removals and how the copy is made, and carries the redaction out, answering it for the
- *  member to look at: here, by the redactor; or by the member, who brings under an upload of theirs a copy they made
+ *  member to look at: here, by the redactor, with what becomes of a passage that stands elsewhere too; or by the
+ *  member, who brings under an upload of theirs a copy they made
  *  with a tool of their own, and says what it removes. The copy waits, is no document yet, is judged for safety as
  *  any file is, and is then seen by whoever sees the original; an upload taken so is spent. Nothing happens to the
  *  original. Admitted to a session of a member who holds contribute. */
@@ -2232,7 +2277,9 @@ export declare const redactDocument: Op<
   {
     readonly document: string;
     readonly removals: readonly Removal[];
-    readonly copy: { readonly made: "here" } | { readonly made: "by_member"; readonly upload: string };
+    readonly copy:
+      | { readonly made: "here"; readonly shownElsewhere: ShownElsewhere }
+      | { readonly made: "by_member"; readonly upload: string };
   },
   Redaction,
   | ArgumentsMalformed
@@ -2284,7 +2331,8 @@ export type CustodyUnproven = "custody_unproven";
  *  original is, and a reason, and approves it. It is refused until the copy is in use, so that the member has seen
  *  what they approve and an original is never given up for a copy that cannot be used. The copy becomes a document of
  *  its own at `collected`, released like any other, with the original's letter and weighing. Its provenance states
- *  the original's digest, who made it and what was removed, by class and reason (`HeldDocument.redacted`), and tells
+ *  the original's digest, who made it and what was removed, by class and reason, with what else the copy leaves out
+ *  (`HeldDocument.redacted`), and tells
  *  nothing else of an original its reader may not see: not the giver, the custody, the note or the name.
  *
  *  An original kept off the store or destroyed is removed as `expungeDocument` removes one, on the ground that it is
