@@ -76,6 +76,16 @@ function heldIn(state: DurableObjectState, tables: readonly Table[]): Held {
   return Object.fromEntries(held);
 }
 
+/** Takes the case's object, and returns what every table a package declared holds, the rows that never leave included. */
+export function holding(state: DurableObjectState): Held {
+  const names = state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").toArray();
+  const held = names
+    .map(({ name }) => String(name))
+    .filter((name) => SCOPES.some((scope) => name.startsWith(`${scope}__`)))
+    .map((name) => [name, state.storage.sql.exec(`SELECT * FROM ${name}`).toArray().map(textOf).sort()] as const);
+  return Object.fromEntries(held);
+}
+
 /** Takes `kernel/store`, the case's object, its open store and the package to name as the exporter, and returns the
  *  copy an export of that store would carry, with what every table held. A store takes one exporter, so it is asked
  *  once of each. */

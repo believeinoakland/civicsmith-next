@@ -74,7 +74,7 @@ const textOf = <K extends string>(key: K) =>
   });
 
 export const setDisplayName: typeof Contract.setDisplayName = set("set_display_name", false, textOf("name"));
-export const declareStake: typeof Contract.declareStake = set("declare_stake", true, textOf("says"));
+export const declareStake: typeof Contract.declareStake = set("declare_team_stake", true, textOf("says"));
 export const setLogo: typeof Contract.setLogo = set("set_logo", false, textOf("picture"));
 export const claimDomain: typeof Contract.claimDomain = set("claim_domain", false, textOf("host"));
 

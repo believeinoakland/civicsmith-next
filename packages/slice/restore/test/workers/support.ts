@@ -100,7 +100,7 @@ import {
 } from "../../contract.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
-  if (!outcome.ok) assert.fail(`refused with ${outcome.code}`);
+  if (!outcome.ok) assert.fail(`refused with ${JSON.stringify(outcome)}`);
   return outcome.value;
 }
 
