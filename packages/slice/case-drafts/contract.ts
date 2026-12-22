@@ -13,12 +13,13 @@
 // A draft is seen by members who have joined its project, its owners among them, and by a reader through a live grant.
 // To everyone else, an administrator who has not joined included, a draft, a grant and a project answer as ones that do
 // not exist. A reader outside the team is told the copy and their own words, and never who else reads or comments, nor
-// any id of the record but those a case document states.
+// any id of the record but those a case document states. The copy's date moves with every change of any kind, and nothing
+// tells them what the change was.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
-import type { ArrivalBounds, BoundReached, InboxId, Sources } from "@civicsmith/intake-sources";
+import type { ArrivalBounds, InboxId, Removed, Sources } from "@civicsmith/intake-sources";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -154,17 +155,20 @@ export type RegistrationRefused = "registration_refused";
  *  The kind of inbox item is what a reader outside the team sends: words alone and no file, seen by whoever has joined
  *  the project it is about, which a member may record here or discard there.
  *
- *  The consumer, `review-copies`, removes evidence drawn into a copy once it may no longer be shown. When a document
- *  was removed from the record, or what may be told of who gave one changed, it asks `DraftComposer.stands` of each
- *  copy held and clears what no longer stands. It keeps its position in both feeds, moves it only after the copies are
- *  cleared, takes a bounded batch a firing, and wants no wake while neither feed has moved. A copy is judged when it is
- *  read too, so none waits for it. */
+ *  The consumer, `review-copies`, removes evidence drawn into a copy once it may no longer be shown, and marks it once
+ *  a finding it states has moved. When a document was removed from the record, or what may be told of who gave one
+ *  changed, it asks `DraftComposer.stands` of each copy held and clears what no longer stands. When a question changed
+ *  (`slice/inquiry`'s `questionsChangedAfter`) after the evidence stating its finding began to be composed, it notes
+ *  that finding on the copy (`Drawn.moved`) and changes nothing else. It keeps its position in the three feeds, moves
+ *  it only after the copies are dealt with, takes a bounded batch a firing, and wants no wake while no feed has moved.
+ *  Whether a copy may still be shown is judged when it is read too, so that never waits for it. */
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 // canon:aqe6nw — What a consumer costs a team
+// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 export declare const startCaseDrafts: (
   start: CaseDraftsStart,
 ) => Outcome<
@@ -290,15 +294,22 @@ export type DraftSentence = {
   readonly as: DraftStatedAs;
   readonly framedBy: StatementRef | null;
 };
-/** A sentence as an op is given it. A cite answered as `Unseen` is given back as it was, and stays what it was. */
+/** A cite answered as `Unseen`, given back to stay what it was: `in` is the place, from zero, of the sentence or the
+ *  person that held it, and `cite` its place among that one's cites, both in the part as it stood at the stamp the
+ *  write is over. The writer says so for each, so a sentence may be added, moved, reworded or taken out and no hidden
+ *  cite goes with another by its place alone. One not given back is dropped. */
+// canon:343836 — A write over a stale base is never silently applied
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type CiteKept = { readonly keep: { readonly in: number; readonly cite: number } };
+/** A sentence as an op is given it. */
 export type DraftSentenceAsked = {
   readonly text: string;
-  readonly cites: readonly (DraftCiteAsked | { readonly keep: number })[];
+  readonly cites: readonly (DraftCiteAsked | CiteKept)[];
   readonly as: DraftStatedAs;
   readonly framedBy: AsData<StatementRef> | null;
 };
-/** A `keep` names no place whose cite the caller was answered as unseen, in that same sentence of the part as it
- *  stands. */
+/** A `keep` names no place, in the part as it stood at the stamp given, whose cite the caller was answered as
+ *  unseen. */
 export type KeepUnknown = "keep_unknown";
 
 // ---- the parts of a draft ----
@@ -350,8 +361,9 @@ export type DraftPerson = {
   readonly cites: readonly (DraftCite | Unseen)[];
 };
 
-/** The words and choices of a draft, part by part; `null` for a part nobody has written, which is never read as an
- *  empty one. The six statements are the case's about itself, `left_out` with what it names.
+/** The words and choices of a draft, part by part; `null` for a part that holds none, which is never read as an empty
+ *  one, and of which `PartShown` says whether nobody wrote it or it was expunged. The six statements are the case's
+ *  about itself, `left_out` with what it names.
  *  - `comments` are the reviewers' comments the case is to carry, by id. A comment not here does not travel. */
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:586dnd — A case is addressed to someone, for something; a finding to no one
@@ -406,17 +418,25 @@ export type DraftWordsAsked = {
 } & { readonly [Kind in Exclude<StatementKind, "left_out">]: readonly DraftSentenceAsked[] | null };
 
 /** A part as it stood when it was read, opaque: given back with a write of that part, so that two members may write two
- *  parts at once and nobody writes over words they have not seen. */
+ *  parts at once and nobody writes over words they have not seen. It changes with every change of what the part holds,
+ *  its words, what a sentence cites, how one is stated or framed, and never comes back to one it had; a write that
+ *  changes nothing leaves it. That of what was left out changes too when the draft moves to another case
+ *  (`setDraftCase`), since a reading of it is of that case alone. */
 // canon:343836 — A write over a stale base is never silently applied
+// canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
 export type PartStamp = Branded<string, "PartStamp">;
 
-/** That a part's words began as a machine's draft: one placed in a field a member then saved, or a held proposal a
- *  member took up; and whether the words now differ from the machine's. A part keeps it through every later edit,
- *  `edited` turning `true` with the first change of words, until the part is emptied, a member writes their own in
- *  place of a proposal, or a newer draft takes its place. */
+/** That a part's words began as a machine's draft: one placed in a field a member then saved; a held proposal of
+ *  machine work that a member took up; or the words of the edition the draft was begun from, where that edition says so
+ *  of the part; and whether the words now differ from the machine's. A proposal a member wrote leaves no mark. A part
+ *  keeps it through every later edit, `edited` turning `true` with the first change of words, until the part is
+ *  emptied, a member writes their own in place of a proposal, or a newer draft takes its place. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export type Began = DraftMark | { readonly proposal: WorkProposalId; readonly edited: boolean };
+export type Began =
+  | DraftMark
+  | { readonly proposal: WorkProposalId; readonly edited: boolean }
+  | { readonly edition: EditionRef; readonly edited: boolean };
 
 /** The parts in which a machine's draft may stand. The rest are a member's own from the first word: what was left out,
  *  the acknowledgment of bias, why this subject, words on what is disclosed, and why a person is named, each a
@@ -436,15 +456,18 @@ export type DraftableByMachine = Extract<
 // canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
 export type NeverDrafted = "never_drafted";
 
-/** A part as it stands: its words; its stamp; who wrote its current words and when, both `null` where nobody has; and
- *  the mark of a machine's draft, or `null`. Who wrote the words changes only when the words do: a change of what a
- *  sentence cites, or of how it is stated, or a write of the same words, leaves it. For a part taken up from a proposal
- *  it is the member who took it up. */
+/** A part as it stands: its words, `null` where nobody has written it or it was expunged, and `removed` then says
+ *  which: on what ground, by whom and when, `null` where nothing was; its stamp; who wrote its current words and when,
+ *  both `null` where nobody has; and the mark of a machine's draft, or `null`. Who wrote the words changes only when
+ *  the words do: a change of what a sentence cites, or of how it is stated, or a write of the same words, leaves it.
+ *  For a part taken up from a proposal it is the member who took it up. */
 // canon:xx89t3 — Every authored act is attributed
 // canon:ypdwnb — The writer's and the publisher's own readings are left out of the list, counted, and the reason stated
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type PartShown<Part extends DraftPart> = {
   readonly words: DraftWords[Part];
+  readonly removed: Removed | null;
   readonly stamp: PartStamp;
   readonly by: Actor | null;
   readonly at: Instant | null;
@@ -469,7 +492,8 @@ export type PartWrite = {
 }[DraftPart];
 
 /** What an act that writes a draft answers: the draft; the stamp each part it wrote now has; and whether the evidence
- *  was drawn into the copy again (`Drawn`). The words are kept whether or not it was. */
+ *  this act drew into the copy stands there (`Drawn`), `false` too where another act on the draft overtook it. The
+ *  words are kept whether or not it does. */
 export type DraftWritten = {
   readonly draft: CaseDraftId;
   readonly stamps: readonly { readonly part: DraftPart; readonly stamp: PartStamp }[];
@@ -490,15 +514,20 @@ type WordsRefused =
 
 /** Takes a project, a published case of its own whose next edition this would be, or `null` for a new case, and a title
  *  or `null`; starts a draft and answers it, or refuses. One that names a case begins from its newest edition: its
- *  findings with their roles, its title, whom it is addressed to and for what, its area and its related work, save what
- *  a court order withholds. Its account and its statements are written afresh and never begun for the member. A case of
- *  another project is refused as one not held. Several drafts of one case may stand at once. Nothing of the case
- *  changes. The evidence is drawn as `writeDraft` draws it. Rung: reversible. */
+ *  findings with their roles, its title unless one is given, whom it is addressed to and for what, its area, its
+ *  related work and its scope, save what a court order withholds. The scope comes with what it cites from the draft
+ *  that edition was published from; where none was named, or its scope was expunged, it is not begun for the member. A
+ *  part begun so is by the member who starts the draft, and keeps the mark of a machine's draft where the edition says
+ *  that it had one (`Began`). The account and the other statements are written afresh and never begun for the member. A
+ *  case of another project is refused as one not held. Several drafts of one case may stand at once. Nothing of the
+ *  case changes. The evidence is drawn as `writeDraft` draws it. Rung: reversible. */
 // canon:mhq2kj — Draft a review copy
 // canon:w2wh7f — Anyone with edit permission writes a draft; only the project's owner issues or revokes a grant
 // canon:krb8v7 — A published case is revised only as a new edition
 // canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, fresh for each edition
 // canon:r61a2m — The acknowledgment is fresh for each edition
+// canon:qpfzb5 — Why the acknowledgment is checked for freshness and the manifest is not
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export declare const startDraft: Op<
   { readonly project: string; readonly case: string | null; readonly title: string | null },
@@ -512,8 +541,8 @@ export type ProjectUnknown = "project_unknown";
 
 /** Takes a draft and the parts to write, each once, writes them all or none, and answers. A part not named stays as it
  *  is. The acknowledgment of bias is written by an owner of the project alone, since only an owner publishes and it is
- *  the publisher's own account. New words for what was left out begin with no acknowledgment (`StatementReadings`). It
- *  then draws the evidence into the copy again, as this member sees it. Rung: reversible. */
+ *  the publisher's own account. A changed statement of what was left out begins with no acknowledgment
+ *  (`StatementReadings`). It then draws the evidence into the copy again, as this member sees it. Rung: reversible. */
 // canon:w2wh7f — Anyone with edit permission writes a draft; only the project's owner issues or revokes a grant
 // canon:efe179 — A review copy never leaves the team's copy of Civicsmith, and is mutable
 // canon:343836 — A write over a stale base is never silently applied
@@ -529,10 +558,15 @@ export declare const writeDraft: Op<
 >;
 
 /** Takes a draft, the case whose next edition it is to be, or `null` for a new case, and how the member saw it stand;
- *  makes it stand there, and answers how many readers lost their link: every grant ends for good, though the draft be
- *  moved back. Rung: reversible; the links are not. */
+ *  makes it stand there, draws the evidence again, and answers how many readers lost their link. Every grant ends for
+ *  good, and every acknowledgment of what was left out with it, though the draft be moved back; a naming for an edition
+ *  not yet published (`nameDraft`) ends too. One that stands there already is answered as it stands, and nothing ends.
+ *  While a grant is live only an owner may, since ending a reader's access is the owner's alone. Rung: reversible; the
+ *  links and the acknowledgments are not. */
 // canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
 // canon:nehpw2 — A grant is scoped to one case and edition, revocable, read-and-comment only, and attributed
+// canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
+// canon:w2wh7f — Anyone with edit permission writes a draft; only the project's owner issues or revokes a grant
 export declare const setDraftCase: Op<
   {
     readonly project: string;
@@ -540,14 +574,19 @@ export declare const setDraftCase: Op<
     readonly case: string | null;
     readonly from: AsData<DraftStands>;
   },
-  { readonly draft: CaseDraftId; readonly stands: DraftStands; readonly grantsEnded: number },
-  EditRefused | DraftPublished | DraftAside | DraftMoved | CaseUnknown,
+  {
+    readonly draft: CaseDraftId;
+    readonly stands: DraftStands;
+    readonly grantsEnded: number;
+    readonly drawn: boolean;
+  },
+  EditRefused | NotAnOwner | DraftPublished | DraftAside | DraftMoved | CaseUnknown,
   "authored"
 >;
 
-/** Takes a draft, draws the evidence into its copy again as this member now sees it, and answers what came of it. No
- *  word of the draft changes. Whoever does it is from then on the member whose sight the copy is held to. Rung:
- *  reversible. */
+/** Takes a draft, draws the evidence into its copy again as this member now sees it (`Drawn`), and answers whether what
+ *  it drew stands there. No word of the draft changes. Whoever does it is from then on the member whose sight the copy
+ *  is held to. Rung: reversible. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:fef1ad — The outside reviewer
@@ -559,13 +598,15 @@ export declare const drawCopy: Op<
 >;
 
 /** Takes a draft and sets it aside, ending every grant for good, and answers how many; it is kept, listed as set aside,
- *  and may be taken up. A draft is never deleted. Rung: reversible; the links are not. */
+ *  and may be taken up. While a grant is live only an owner may, as with `setDraftCase`. A draft is never deleted.
+ *  Rung: reversible; the links are not. */
 // canon:9p0qcr — A recipient gets in by the grant's own secret, read-only, stored only as a hash
 // canon:fef1ad — The outside reviewer
+// canon:w2wh7f — Anyone with edit permission writes a draft; only the project's owner issues or revokes a grant
 export declare const setDraftAside: Op<
   { readonly project: string; readonly draft: string },
   { readonly draft: CaseDraftId; readonly grantsEnded: number },
-  EditRefused | DraftPublished | DraftAside,
+  EditRefused | NotAnOwner | DraftPublished | DraftAside,
   "authored"
 >;
 /** The draft is not set aside. */
@@ -580,13 +621,15 @@ export declare const takeUpDraft: Op<
 
 // ---- reading drafts ----
 
-/** What changed last in a draft's copy, and when: its words, the evidence drawn into it, a comment that joined it, an
- *  acknowledgment, or its case. A grant, its end and a reading still waiting in the inbox change nothing of it. */
+/** What changed last in a draft's copy, when and by whom, for members: its words, the evidence drawn into it, a comment
+ *  that joined it, an acknowledgment, or its case. A grant, its end and a reading still waiting in the inbox change
+ *  nothing of it. */
 // canon:vsvryq — A review copy's date is the date of its last change of any kind
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 export type LastChange = {
   readonly what: "words" | "evidence" | "comment" | "acknowledgment" | "case";
   readonly at: Instant;
+  readonly by: ChangedBy;
 };
 /** The name of a reader outside the team, as the owner who made their grant wrote it; `null` once it was expunged. */
 // canon:dy7gwq — Grant
@@ -598,8 +641,8 @@ export type ReaderName = string | null;
 export type ChangedBy = { readonly member: Actor } | { readonly recipient: ReaderName; readonly recordedBy: Actor };
 
 /** A draft as it is listed: which edition it would be, its title or `null`, who started it and when, its author, who is
- *  the member who last changed its words, its last change and by whom, whether it is set aside, and how many readers
- *  have a live link. */
+ *  the member who last changed its words, its last change, whether it is set aside, and how many readers have a live
+ *  link. */
 // canon:k291yh — Joined participants can list a project's drafts, under the same fence as reading one
 // canon:8rgn3f — A review copy's author does not move with its date
 export type DraftListed = {
@@ -609,7 +652,7 @@ export type DraftListed = {
   readonly startedBy: Actor;
   readonly startedAt: Instant;
   readonly author: Actor;
-  readonly lastChange: LastChange & { readonly by: ChangedBy };
+  readonly lastChange: LastChange;
   readonly aside: boolean;
   readonly readers: number;
 };
@@ -664,8 +707,9 @@ export type MissingShown = {
 };
 
 /** The parts of a case document that come from the record and not from the draft's words. Left out is what exists only
- *  once a case is prepared or signed: its id, its publisher, the acknowledgments as printed, the ties attested, and
- *  what the publisher opens of the project's thinking. */
+ *  once a case is prepared or signed: its id, its publisher, the acknowledgments as printed with who wrote the
+ *  statement, the ties attested, and what the publisher opens of the project's thinking; and the reviewers' comments it
+ *  is to carry, which each door to a copy answers for itself (`readReviewCopy`, `CopyForReader`, `ReviewCopyFile`). */
 export type EvidencePart =
   | "method"
   | "team"
@@ -692,17 +736,31 @@ export type CopyEvidence = {
 };
 
 /** Whether the evidence stands in the copy: drawn, and when; or why there is none. What the record gained since then is
- *  not in it until it is drawn again. Every write of a draft's words draws it again, and one that fails to leaves none,
- *  since what stood there was held to another member's sight. `not_drawn`: it could not be composed when last tried, or
- *  no composer is registered. `no_longer_shown`: something it rested on was removed, or its source may no longer be
- *  shown so, or whether it still may cannot be told; nothing drawn is then shown to anyone, and an editor draws it
- *  again. `too_large`: it is larger than a case document may be. */
+ *  not in it until it is drawn again.
+ *
+ *  Every write of a draft's words, every move to another case and every `drawCopy` draws it again, and is one evidence
+ *  with what the draft then holds. The commit that writes, moves or begins to draw takes away what stood there, held as
+ *  it was to other words or another member's sight; what is composed after is kept only if no other of these acts was
+ *  committed on the draft meanwhile. So an act that fails, is stopped or is overtaken leaves none of its own, and no
+ *  copy ever holds one member's evidence beside another's words. Evidence drawn for another edition than the draft now
+ *  stands for is not shown either.
+ *
+ *  `moved` names the findings of the evidence, by the keys it gives them, whose questions changed since it began to be
+ *  composed, as the consumer last found; whoever reads the copy is told, and an editor draws it again.
+ *
+ *  `not_drawn`: it could not be composed when last tried, is being composed, was drawn for another edition, or no
+ *  composer is registered. `no_longer_shown`: something it rested on was removed, or its source may no longer be shown
+ *  so, or whether it still may cannot be told; nothing drawn is then shown to anyone, and an editor draws it again.
+ *  `too_large`: it is larger than a case document may be. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:fef1ad — The outside reviewer
+// canon:18rb1g — The marker that says a piece of work is complete is written last
+// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 export type Drawn =
-  | { readonly drawn: true; readonly at: Instant }
+  | { readonly drawn: true; readonly at: Instant; readonly moved: readonly string[] }
   | { readonly drawn: false; readonly why: "not_drawn" | "no_longer_shown" | "too_large" };
 
 // ---- the review copy ----
@@ -718,8 +776,8 @@ export type CopySentence = {
   readonly cites: readonly (Cite | null)[];
 };
 
-/** The statement of what was left out as a copy shows it, or `null` where nobody has written it; with the stamp an
- *  acknowledgment names, so that nobody acknowledges other words than they read. */
+/** The statement of what was left out as a copy shows it, or `null` where nobody has written it or it was expunged;
+ *  with the stamp an acknowledgment names, so that nobody acknowledges other words than they read. */
 // canon:zds795 — The statement of what was left out leads the review copy
 // canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
 export type StatementShown = {
@@ -728,7 +786,7 @@ export type StatementShown = {
   readonly exclusions: readonly { readonly what: string; readonly why: string }[];
 } | null;
 
-/** The draft's other words as a copy shows them, `null` for a part nobody has written. */
+/** The draft's other words as a copy shows them, `null` for a part nobody has written or that was expunged. */
 export type CopyWords = {
   readonly title: string | null;
   readonly addressed: CaseDocument["addressed"] | null;
@@ -744,7 +802,10 @@ export type CopyWords = {
  *  what the case leaves out and what a publication would still refuse, and then holds the draft's words and the
  *  evidence as a published case would state it. `absent` are the findings chosen whose evidence is not there, by role
  *  alone, because the member who drew the copy could not see them. `began` says which parts began as a machine's draft.
- *  `changed` is the date of the copy.
+ *  `removed` are the parts of a published draft that were expunged, whose words are `null` here; `readDraft` says how.
+ *  `unshown` are the parts somebody wrote whose words stand only within the evidence, the words on what is disclosed
+ *  and why a person is named, while that part of it is not drawn. `changed` is the date of the copy: when it last
+ *  changed in any way, and never in which.
  *
  *  Every reader of the copy is shown one evidence: what the member who last changed or drew the draft could see, and of
  *  that only what a published case might show. A source who may not be named in public is not named here, to a member
@@ -769,12 +830,14 @@ export type ReviewCopy = {
   readonly drawn: Drawn;
   readonly absent: readonly FindingRole[];
   readonly began: readonly MachineDraft[];
-  readonly changed: LastChange;
+  readonly removed: readonly DraftPart[];
+  readonly unshown: readonly ("disclosures" | "people")[];
+  readonly changed: Instant;
 };
 
-/** Takes a draft, and answers its review copy as a member who has joined the project reads it: the copy, its author, by
- *  whom the last change was made, and who read the statement. Comments and grants are read apart. Admitted to a
- *  member's session. A draft published or set aside still answers. */
+/** Takes a draft, and answers its review copy as a member who has joined the project reads it: the copy, its author,
+ *  what changed last and by whom, who read the statement, and the comments the case is to carry. All its comments, and
+ *  its grants, are read apart. Admitted to a member's session. A draft published or set aside still answers. */
 // canon:bf2v5e — Read and comment on a review copy
 // canon:mxpb5m — Review copy
 // canon:8rgn3f — A review copy's author does not move with its date
@@ -784,15 +847,16 @@ export declare const readReviewCopy: Op<
     readonly draft: CaseDraftId;
     readonly copy: ReviewCopy;
     readonly author: Actor;
-    readonly changedBy: ChangedBy;
+    readonly lastChange: LastChange;
     readonly readings: StatementReadings;
+    readonly carried: readonly CommentShown[];
   },
   ArgumentsMalformed | NotASession | DraftUnknown,
   "look"
 >;
 
-/** That what leaves the team's copy of Civicsmith can't be called back, and that a grant can be ended: said with every
- *  answer that lets something be read outside the team. */
+/** That what leaves the team's copy of Civicsmith can't be called back, and that a grant can be ended: said to the
+ *  member before anything can be read outside the team by their act. */
 // canon:v97yv2 — At the export and the grant, the member is told what leaves cannot be revoked, and the grant can
 export type Leaves = "what_leaves_cannot_be_revoked";
 
@@ -800,28 +864,41 @@ export type Leaves = "what_leaves_cannot_be_revoked";
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 export type CreditNotYours = "credit_not_yours";
 
-/** Takes a draft and how the caller is credited as its author, or `null`, and answers the file of its review copy:
- *  `text`, canonical JSON of what the file holds, and the stamp over exactly its bytes, which every page made from it
- *  carries. Whoever makes the pages puts `text` in the file too, so that the stamp can be checked. The file is the copy
- *  without its readers, their comments and their acknowledgments, and says so (`leftOut`). Its date is the copy's. Its
- *  author is credited to the team unless the caller is that author and chooses otherwise.
+/** The format of a review copy's file. A change of what the file holds is a new one. */
+export type ReviewCopyFormat = "civicsmith-review-copy/1";
+/** What a review copy's file holds: its format; the copy, whose list of what is missing is as a reader outside the team
+ *  is told it, whoever saves the file; and that it leaves out who its readers are, every comment and every
+ *  acknowledgment, said whether or not there are any. */
+// canon:5fbtte — Only a member may export a review copy to a file, stamped on every page, without the recipients or their comments
+// canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+export type ReviewCopyFile = {
+  readonly format: ReviewCopyFormat;
+  readonly copy: ReviewCopy;
+  readonly leftOut: "readers_and_what_was_said";
+};
+
+/** Takes a draft, how the caller is credited as its author, or `null`, and that the member was told what leaves can't
+ *  be called back; and answers the file of its review copy: what it holds; `text`, the canonical JSON of exactly that;
+ *  and the stamp over the bytes of `text`, which every page made from it carries. Whoever makes the pages puts `text`
+ *  in the file too, so that the stamp can be checked. Its date is the copy's. Its author is credited to the team unless
+ *  the caller is that author and chooses otherwise.
+ *
+ *  An op that writes nothing has no weight by which the interface would open the full dialog, so this one asks for
+ *  `told`: whoever shows the act opens that dialog, says it there, and only then calls. A call without it is malformed.
  *
  *  Nothing is kept of it: that a file left can't be observed, so nothing here says that one did. A draft of a counsel
  *  matter is refused, since only its members see it. Admitted to a session of a member who has joined the project. */
 // canon:5fbtte — Only a member may export a review copy to a file, stamped on every page, without the recipients or their comments
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:v97yv2 — At the export and the grant, the member is told what leaves cannot be revoked, and the grant can
+// canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
 // canon:y3k3tk — The record says who was granted a read and when each grant was withdrawn, not that a file left
 // canon:vsvryq — A review copy's date is the date of its last change of any kind
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 export declare const exportReviewCopy: Op<
-  { readonly project: string; readonly draft: string; readonly credit: Credit | null },
-  {
-    readonly text: string;
-    readonly stamp: InBandStamp;
-    readonly leftOut: "readers_and_what_they_wrote";
-    readonly told: Leaves;
-  },
+  { readonly project: string; readonly draft: string; readonly credit: Credit | null; readonly told: Leaves },
+  { readonly file: ReviewCopyFile; readonly text: string; readonly stamp: InBandStamp },
   ArgumentsMalformed | NotASession | DraftUnknown | CounselMatter | CopyNotDrawn | CreditNotYours | TextMalformed,
   "look"
 >;
@@ -846,11 +923,13 @@ export type ReviewSecret = Branded<string, "ReviewSecret">;
 // canon:fef1ad — The outside reviewer
 export type GrantEnded =
   | { readonly how: "revoked"; readonly by: Actor; readonly at: Instant }
-  | { readonly how: "last_day_passed" | "draft_moved" | "draft_aside" | "edition_published"; readonly at: Instant };
+  | { readonly how: "draft_moved" | "draft_aside"; readonly by: Actor; readonly at: Instant }
+  | { readonly how: "last_day_passed" | "edition_published"; readonly at: Instant };
 
 /** A grant as members of the project see it: to whom, in the owner's words, by whom and when it was made, its last day
- *  in the team's zone, or `null` for none, and how it ended, or `null` while it is live. It never says whether the link
- *  was used: nothing here records that. */
+ *  in the team's zone, or `null` for none, and how it ended, or `null` while it is live. `removed` says how a reader's
+ *  name was expunged, here and wherever it stood, or is `null`. It never says whether the link was used: nothing here
+ *  records that. */
 // canon:dy7gwq — Grant
 // canon:nehpw2 — A grant is scoped to one case and edition, revocable, read-and-comment only, and attributed
 // canon:y3k3tk — The record says who was granted a read and when each grant was withdrawn, not that a file left
@@ -858,6 +937,7 @@ export type GrantEnded =
 export type GrantShown = {
   readonly grant: GrantId;
   readonly recipient: ReaderName;
+  readonly removed: Removed | null;
   readonly by: Actor;
   readonly at: Instant;
   readonly lastDay: string | null;
@@ -871,8 +951,8 @@ export type DayMalformed = "day_malformed";
  *  and comment on the draft as it now stands, for that case and edition alone; and answers it with its secret, this
  *  once. A link is the project's id, the grant's and the secret, and the caller hands it over: nothing is sent from
  *  here. The name is a label: it makes nobody a member and opens no account. Admitted to an owner's session, and to no
- *  administrator in an owner's place. What the reader reads can't be taken back outside. Rung: reasoned; who it is for
- *  is all it asks. */
+ *  administrator in an owner's place. Its weight states that its effect outside can't be taken back (`effectOutside`),
+ *  so the full dialog opens and says so first (`Leaves`). Rung: reasoned; who it is for is all it asks. */
 // canon:w2wh7f — Anyone with edit permission writes a draft; only the project's owner issues or revokes a grant
 // canon:nehpw2 — A grant is scoped to one case and edition, revocable, read-and-comment only, and attributed
 // canon:qeb31g — A grant is not an account, not membership, and not a weaker class of member
@@ -938,9 +1018,11 @@ export type LinkPresented = { readonly project: string; readonly grant: string; 
 export type LinkUnknown = "link_unknown";
 
 /** A review copy as its reader outside the team is shown it: to whom the link was given and until what day; the copy,
- *  with what is missing as a reader is told it; the comments of theirs that a member recorded; whether their
- *  acknowledgment of the statement as it now stands was recorded; and how many of the things they sent still wait. It
- *  says nothing of other readers, of members, of their comments or of who acknowledged the statement. */
+ *  with what is missing as a reader is told it; the comments of theirs that a member recorded; and whether their
+ *  acknowledgment of the statement as it now stands was recorded. It says nothing of other readers, of members or of
+ *  who acknowledged the statement, and that the comments of others are left out it says to every reader alike, whether
+ *  or not there are any. Nor does it say what became of something they sent that is not recorded: their receipt says
+ *  that it came, and only a member's act shows it here. */
 // canon:krxpqp — A review copy, from outside
 // canon:bf2v5e — Read and comment on a review copy
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
@@ -950,7 +1032,7 @@ export type CopyForReader = {
   readonly copy: ReviewCopy;
   readonly comments: readonly { readonly text: string; readonly on: DraftPart | null; readonly at: Instant }[];
   readonly acknowledged: boolean;
-  readonly waiting: number;
+  readonly leftOut: "comments_by_others";
   readonly told: MayBePublished;
 };
 /** That what a reader sends may be carried in the published case under the name on their grant, if an owner chooses to:
@@ -978,20 +1060,40 @@ export type ReadingSent =
   | { readonly is: "acknowledgment"; readonly statement: string; readonly words: string };
 
 /** The most a reader's words may come, from one sender and in all: 20 and 100 in any 60 minutes, by the inbox's own
- *  counting. */
+ *  counting: a sender is a network source, and `inAll` is one count for the whole team. */
 // canon:wphg6m — A limit the team publishes is a bound it holds, counted in the same transaction as the write
 export declare const READING_BOUNDS: ArrivalBounds;
+/** A bound of `READING_BOUNDS` is reached, so nothing was received; it may be sent again later. Which bound is not
+ *  said, since that would tell a reader that others are sending. */
+// canon:3w96wr — A would-be knocker is told whenever a limit is in effect
+export type ReadingsFull = "readings_full";
+/** The caller's session is of a member who has joined the project: they comment and acknowledge as themselves, by
+ *  `commentOnDraft` and `acknowledgeStatement`, and never as somebody outside. */
+// canon:n55d14 — Who may acknowledge the statement
+// canon:ypdwnb — The writer's and the publisher's own readings are left out of the list, counted, and the reason stated
+export type ReaderHasJoined = "reader_has_joined";
 
 /** Takes a link and what its reader sends, puts it in the team's inbox, and answers its receipt. It is material and no
- *  act: it joins no copy, counts nowhere and moves no date until a member records it. Admitted as `openReviewCopy` is.
- *  Rung: reversible. */
+ *  act: it joins no copy, counts nowhere and moves no date until a member records it. Admitted as `openReviewCopy` is,
+ *  but that a member who has joined the project is refused, and so is an acknowledgment by the member who wrote the
+ *  statement, since a recipient's reading is counted as somebody else's. Both are judged by the session the call comes
+ *  with; one that comes with none is a reader's, and nothing can tell otherwise. Rung: reversible. */
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 // canon:y34vs4 — Only an authenticated member's act writes record state
 // canon:wphg6m — A limit the team publishes is a bound it holds, counted in the same transaction as the write
+// canon:n55d14 — Who may acknowledge the statement
+// canon:q976zz — A recipient's reading is never withheld as the writer's; with the writer undetermined, every participant's is withheld and counted
 export declare const sendReading: Op<
   LinkPresented & { readonly sent: ReadingSent },
   { readonly receipt: InboxId; readonly at: Instant },
-  ArgumentsMalformed | LinkUnknown | DraftMoved | StatementMissing | TextMalformed | BoundReached,
+  | ArgumentsMalformed
+  | LinkUnknown
+  | ReaderHasJoined
+  | OwnStatement
+  | DraftMoved
+  | StatementMissing
+  | TextMalformed
+  | ReadingsFull,
   "authored"
 >;
 /** Nobody has written what the draft leaves out, so there is nothing to acknowledge. */
@@ -1007,13 +1109,14 @@ export type CommentUnknown = "comment_unknown";
 /** A comment on a draft: its words; the part it is on, or `null` for the whole; its author, a member or a reader by the
  *  name on their grant, with the grant and the member who recorded it; when it was made, which for a reader is when it
  *  came in, and when it joined the copy; and whether the case is to carry it. Its words are `null` once they were
- *  expunged. */
+ *  expunged, and `removed` then says on what ground, by whom and when. */
 // canon:nehpw2 — A grant is scoped to one case and edition, revocable, read-and-comment only, and attributed
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 // canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
 export type CommentShown = {
   readonly comment: CommentId;
   readonly text: string | null;
+  readonly removed: Removed | null;
   readonly on: DraftPart | null;
   readonly by:
     | { readonly member: Actor }
@@ -1046,9 +1149,10 @@ export declare const commentsOnDraft: Op<
 >;
 
 /** Who has read the statement of what was left out as it now stands: who wrote it, `null` where nobody has; and each
- *  acknowledgment of it, by whom, in what words, `null` once expunged, and when. It is empty after every change of its
- *  words, though they be changed back. The publisher's own reading is among them until a case names its publisher
- *  (`statementFacts`). It is disclosed and required by nothing. */
+ *  acknowledgment of it, by whom, in what words, `null` once expunged, as `removed` then says, and when. An
+ *  acknowledgment is of the statement at one stamp (`PartStamp`), so it is empty after every change of the statement,
+ *  though it be changed back, and after every move of the draft to another case. The publisher's own reading is among
+ *  them until a case names its publisher (`statementFacts`). It is disclosed and required by nothing. */
 // canon:mgt8j7 — A second person's check of the statement is disclosed, never enforced
 // canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
 // canon:mxpb5m — Review copy
@@ -1057,6 +1161,7 @@ export type StatementReadings = {
   readonly read: readonly {
     readonly by: CommentShown["by"];
     readonly words: string | null;
+    readonly removed: Removed | null;
     readonly at: Instant;
   }[];
 };
@@ -1092,10 +1197,11 @@ export type ReadingUnknown = "reading_unknown";
 /** The item was discarded, or what it held was expunged. */
 export type ReadingGone = "reading_gone";
 /** Takes an inbox item a reader sent, and records it as theirs, naming the grant it came through: a comment joins the
- *  copy, and an acknowledgment joins its readings. It answers whether an acknowledgment counts: one of words since
- *  changed is kept and does not. What came while the grant was live is recorded though it has ended since, and on a
- *  draft published or set aside too, where it changes nothing of a case. An item already recorded is answered as it
- *  was. The member vouches for nothing in it. Rung: reversible. */
+ *  copy, and an acknowledgment joins its readings. It answers whether an acknowledgment counts: one of the statement at
+ *  another stamp than it now has, changed or moved to another case since, is kept and does not. What came while the
+ *  grant was live is recorded though it has ended since, and on a draft published or set aside too, where it changes
+ *  nothing of a case. An item already recorded is answered as it was. The member vouches for nothing in it. Rung:
+ *  reversible. */
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 // canon:n55d14 — Who may acknowledge the statement
 // canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
@@ -1113,6 +1219,10 @@ export declare const recordReading: Op<
 // canon:m115rj — The system may draft a case's account in more than one framing; the member writes the account, and it is published as theirs
 export type AccountFraming = "in_time" | "by_question" | "by_rule";
 
+/** A sentence as a proposal holds it. It keeps no cite of the part as it stands (`CiteKept`), since it was made over no
+ *  stamp of that part: whoever takes it up puts its sentences in place of all that were there. */
+export type ProposedSentence = Omit<DraftSentenceAsked, "cites"> & { readonly cites: readonly DraftCiteAsked[] };
+
 /** What may be proposed for a draft:
  *  - `account`: the case's account, in one framing;
  *  - `what_changed`: what changed in this edition and, as far as can be told, why; a description and no list of
@@ -1126,8 +1236,8 @@ export type AccountFraming = "in_time" | "by_question" | "by_rule";
 // canon:581nzs — The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type Drafting = { readonly project: string; readonly draft: string } & (
-  | { readonly is: "account"; readonly framing: AccountFraming; readonly sentences: readonly DraftSentenceAsked[] }
-  | { readonly is: "what_changed"; readonly sentences: readonly DraftSentenceAsked[] }
+  | { readonly is: "account"; readonly framing: AccountFraming; readonly sentences: readonly ProposedSentence[] }
+  | { readonly is: "what_changed"; readonly sentences: readonly ProposedSentence[] }
   | {
       readonly is: "flags";
       readonly over: string;
@@ -1201,10 +1311,11 @@ export declare const openDraftings: Op<
  *  member answers by changing the sentence. */
 export type DraftingUnknown = "drafting_unknown";
 /** Takes a proposal of words, how it is taken up and the stamp of the part it is for, and writes that part: as
- *  proposed, edited, or in the member's own words in its place. The part is this member's from then on, and keeps that
- *  it began as a machine's draft and whether it was edited, save where they wrote their own. Words given in the
- *  proposal's place are of the same draft and the same part, or malformed, and are judged as `writeDraft` judges them;
- *  then the evidence is drawn again. Rung: reversible. */
+ *  proposed, edited, or in the member's own words in its place. The part is this member's from then on. Where the
+ *  proposal was machine work, the part keeps that it began as a machine's draft and whether it was edited, save where
+ *  they wrote their own; where a member wrote it, it has no mark. Words given in the proposal's place are of the same
+ *  draft and the same part, or malformed, and are judged as `writeDraft` judges them; then the evidence is drawn again.
+ *  Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:m115rj — The system may draft a case's account in more than one framing; the member writes the account, and it is published as theirs
 // canon:pkszen — The assistant may draft the statement of what changed, labeled as machine work
@@ -1212,7 +1323,13 @@ export type DraftingUnknown = "drafting_unknown";
 export declare const takeUpDrafting: Op<
   Acceptance<Drafting> & { readonly project: string; readonly over: string },
   DraftWritten,
-  EditRefused | DraftingUnknown | DraftPublished | DraftAside | DraftMoved | StatedAsRefused | WordsRefused,
+  | EditRefused
+  | DraftingUnknown
+  | DraftPublished
+  | DraftAside
+  | DraftMoved
+  | StatedAsRefused
+  | Exclude<WordsRefused, KeepUnknown>,
   "authored"
 >;
 /** Takes a proposal, flags included, and why or `null`, and sets it aside for good. Rung: terminal. */
@@ -1245,10 +1362,12 @@ export type NothingThere = "nothing_there";
 /** A part of a draft that can still be written is changed first: nothing of its earlier words is kept. */
 export type ChangedFirst = "changed_first";
 /** Takes a draft, what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground,
- *  by whom and when. The evidence drawn into the copy goes too, and is drawn again. It answers the inbox items that
- *  still hold the same words, which `intake/sources` expunges. A grant whose reader's name goes stays as it is, and
- *  says that the name was removed. A published edition does not change. Under a litigation hold the confidential ground
- *  waits, and the other three go on. Rung: terminal; it can never be undone. */
+ *  by whom and when. Every read then says so where it stood (`PartShown`, `CommentShown`, `StatementReadings`,
+ *  `GrantShown`); a proposal is simply gone from `openDraftings`. The evidence drawn into the copy goes too, and is
+ *  drawn again. It answers the inbox items that still hold the same words, which `intake/sources` expunges. A grant
+ *  whose reader's name goes stays as it is, and says that the name was removed. A published edition does not change.
+ *  Under a litigation hold the confidential ground waits, and the other three go on. Rung: terminal; it can never be
+ *  undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1295,8 +1414,10 @@ export declare const draftsExpungedUnderHold: (
 
 /** What an item about something a reader sent says it is. */
 export type ReadingWaitsCode = "comment_waits" | "acknowledgment_waits";
-/** What an item about a shared copy says: that its evidence is no longer shown to its readers. */
-export type CopyBareCode = "evidence_no_longer_shown";
+/** What an item about a shared copy says: that its evidence is no longer shown to its readers; or that a finding it
+ *  states has changed since it was drawn. */
+// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+export type CopyEvidenceCode = "evidence_no_longer_shown" | "findings_changed";
 
 /** The kinds of item case-drafts puts before members, for the composition root to bind to the catalog. Each is seen
  *  only by who has joined the project.
@@ -1304,12 +1425,13 @@ export type CopyBareCode = "evidence_no_longer_shown";
  *  A To-do for each thing a reader sent that waits in the inbox, to the project's owners; any member who has joined and
  *  holds contribute may resolve it. It leaves by `recordReading`, or by sources' `discardItems`.
  *
- *  A To-do for each draft with a live grant whose evidence is `no_longer_shown`, to the member whose sight it was drawn
- *  with and the owners. It leaves by `drawCopy`, and by itself once no grant is live. */
+ *  A To-do for each draft with a live grant whose evidence is `no_longer_shown`, or names a finding in `Drawn.moved`,
+ *  to the member whose sight it was drawn with and the owners. It leaves by `drawCopy`, and by itself once no grant is
+ *  live. */
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
-export declare const CASE_DRAFTS_ITEMS: readonly [ItemKind<ReadingWaitsCode>, ItemKind<CopyBareCode>];
+export declare const CASE_DRAFTS_ITEMS: readonly [ItemKind<ReadingWaitsCode>, ItemKind<CopyEvidenceCode>];
 
 // ---- the slot: composing a case from a draft ----
 
@@ -1393,15 +1515,26 @@ export declare const draftFor: (
   draft: unknown,
 ) => Outcome<{ readonly draft: DraftWhole; readonly seen: DraftSeen }, DraftUnknown>;
 
-/** The draft is named for another case already, which was published from it. */
+/** The case and edition given are not what the draft stands for. */
+// canon:cs1yvh — A draft is bound to its case only by the publisher's named act
+// canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
+export type DraftStandsElsewhere = "draft_stands_elsewhere";
+/** The draft is not the one named for that edition. */
 // canon:cs1yvh — A draft is bound to its case only by the publisher's named act
 export type DraftNamedElsewhere = "draft_named_elsewhere";
 /** Takes the handle, an owner's context, a project, a draft as it was read, and the case and edition being prepared
  *  from it, and records that this member named the draft as that case's, and when; or refuses. It is the publisher's
- *  own act, made within the act that prepares the case, whose document states the link. Until that edition is published
- *  the draft may be named again, for this case or another, and only the last naming stands. One draft produces one
- *  case. */
+ *  own act, made within the act that prepares the case, whose document states the link.
+ *
+ *  The edition is the one the draft stands for (`DraftStands`): the next of the case it names; or, for a draft of a new
+ *  case, the first of a case with none published, whose id the preparing package has just given. A draft meant for
+ *  another case is moved there first (`setDraftCase`), which ends its grants and its readings. Until the edition is
+ *  published the draft may be named again, and only the last naming stands, of the draft and of the edition both: of
+ *  two drafts named for one edition, the later is the one it is published from. One draft produces one case and one
+ *  edition of it, so one already published is refused, for its own case too. */
 // canon:cs1yvh — A draft is bound to its case only by the publisher's named act
+// canon:f70rm2 — An acknowledgment binds to one case, and an edited statement starts with none
+// canon:nehpw2 — A grant is scoped to one case and edition, revocable, read-and-comment only, and attributed
 export declare const nameDraft: (
   drafts: CaseDrafts,
   ctx: CallContext,
@@ -1411,7 +1544,7 @@ export declare const nameDraft: (
   as: EditionRef,
 ) => Outcome<
   { readonly by: Actor; readonly at: Instant },
-  DraftUnknown | NotAnOwner | DraftMoved | DraftAside | DraftNamedElsewhere
+  DraftUnknown | NotAnOwner | DraftPublished | DraftMoved | DraftAside | DraftStandsElsewhere
 >;
 
 /** Takes the handle, a project, a draft and the edition published from it, and closes the draft: it stands as
@@ -1444,11 +1577,12 @@ export type StatementAsked = {
  *  - `writer`: whoever wrote them in the named draft, where its current words are the statement's; else whoever wrote
  *    the same words in another draft of the project, undetermined where two that hold them have different writers; and
  *    else the publisher, from the act of publishing.
- *  - `read`: every acknowledgment of these words made through the named draft, by members and by readers whose words a
- *    member recorded.
+ *  - `read`: every acknowledgment, by members and by readers whose words a member recorded, that stands in the named
+ *    draft (`StatementReadings`), where that draft's current words are the statement's; else none. One of the statement
+ *    at an earlier stamp, or before the draft was moved, has ended, and is neither listed nor counted anywhere here.
  *  - `leftOut`: how many were not listed, by why: the writer's own, the publisher's own, and those that cannot be
- *    bound, with any by a reader whose name was expunged. With no draft named, every acknowledgment of the same words
- *    in the project's drafts is one of these, since words do not bind a reading to a case. With the writer
+ *    bound, with any by a reader whose name was expunged. With no draft named, every acknowledgment that stands in the
+ *    project's drafts of the same words is one of these, since words do not bind a reading to a case. With the writer
  *    undetermined, every member's is, and no reader's.
  *  - `draft`: who named the draft and when. */
 // canon:8rjp59 — Where no draft holds the published sentence, the publisher is named as its writer

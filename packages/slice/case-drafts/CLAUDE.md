@@ -24,7 +24,7 @@ A case as its project writes it, before it is prepared, in a project's scope: ro
 
 **Writing:** `startDraft`, `writeDraft` (part by part, each over the stamp it was read at), `setDraftCase`, `drawCopy`, `setDraftAside`, `takeUpDraft`. **Reading:** `drafts`, `readDraft`. **The review copy:** `readReviewCopy` for members, `openReviewCopy` for a reader outside, `exportReviewCopy` for the file. **Grants:** `grantReview`, `revokeReview`, `grants`. **What readers say:** `commentOnDraft`, `commentsOnDraft`, `acknowledgeStatement`; from outside `sendReading`, into the inbox of `intake/sources`, and `recordReading`, by which a member records it. **The assistant:** `DRAFTING_WORK`, `askForDrafting`, `proposeDrafting`, `openDraftings`, `takeUpDrafting`, `setDraftingAside`. **Removing:** `expungeFromDraft`, `draftsExpungedUnderHold`. **For preparation and signing:** `draftFor`, `nameDraft`, `draftWasPublished`, `statementFacts`. Items: `CASE_DRAFTS_ITEMS`. Slot: `registerDraftComposer`, filled by `slice/case-preparation`. Consumer: `review-copies`.
 
-Seven rules a change must keep.
+Nine rules a change must keep.
 
 1. No act is refused because the case could not be published. What a publication would refuse is listed as missing.
 2. The evidence in a copy is drawn by a member's act, as that member sees it and as the public might be shown it, and kept until it is drawn again. A reader outside the team causes nothing to be composed; `stands` is asked at every read, and `false` hides all of it.
@@ -32,10 +32,12 @@ Seven rules a change must keep.
 4. Nothing a reader sends is written in this package's rows but by a member's act.
 5. A grant that has ended never lives again.
 6. A machine's draft stands only in the parts of `DraftableByMachine`, and its mark stays with the part.
-7. An acknowledgment is of the statement at one stamp. New words begin with none, even the old words written again.
+7. An acknowledgment is of the statement at one stamp, and that stamp is new after every change of the statement and every move to another case. So a changed or moved statement begins with none, even one changed or moved back; `statementFacts` lists no other.
+8. Evidence is taken away in the commit that writes, moves or draws, and what is composed after is kept only if nothing else did so meanwhile.
+9. What a reader outside is told is the same whether or not others read, comment or acknowledge: the date of the copy moves, and nothing says why.
 
 Export classes: drafts, grants, comments and readings are exported; digests of secrets, undecided proposals and drawn evidence never.
 
 ## Dependencies
 
-`slice/case-document` (the forms and the checks' codes), `slice/publication` (which edition a draft would be), `slice/inquiry` (the questions chosen), `slice/bias` (whether a statement framing a sentence is in force), `slice/public-read` (the stamp); `intake/sources` (the inbox), `intake/capture` (documents removed), `intake/file-safety` (a type); `found/civil-time`; `kernel/grammar`, `store`, `ops`, `authority`, `scheduler`, `work`, `notice`. No third-party dependency.
+`slice/case-document` (the forms and the checks' codes), `slice/publication` (which edition a draft would be), `slice/inquiry` (the questions chosen, and what changed on them), `slice/bias` (whether a statement framing a sentence is in force), `slice/public-read` (the stamp); `intake/sources` (the inbox), `intake/capture` (documents removed), `intake/file-safety` (a type); `found/civil-time`; `kernel/grammar`, `store`, `ops`, `authority`, `scheduler`, `work`, `notice`. No third-party dependency.

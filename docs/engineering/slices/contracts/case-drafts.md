@@ -26,23 +26,25 @@ Written 22 December 2026 (harvest map §6 items 36, 69, 141, 231, 243, 309-348; 
 ### Decided by the session, with the tradeoff
 14. **The evidence in a copy is as of the last time a member saved or drew it, and shows its date.** *Against:* a reader outside may see a finding as it stood last week. The alternative composes it under no one's sight, or under a member's who is not there.
 15. **Members see the evidence as the public would:** an unnamed source is unnamed in the copy to members too. *Against:* a member who knows the source must look at the document itself. One copy for all can't leak by being forwarded.
-16. **If something under the evidence is removed, or a source withdraws, all the evidence goes from the copy at once,** until an editor draws it again; the owner is told. *Against:* one withdrawn document empties a whole copy for a while.
-17. **A reader outside is told that what they send may be published under the name on their grant,** and that they aren't told who else reads. *Against:* some may write less.
+16. **If something under the evidence is removed, or a source withdraws, all the evidence goes from the copy at once,** until an editor draws it again; the owner is told. *Against:* one withdrawn document empties a whole copy for a while. **Where a finding only changed,** the evidence stays, the copy names the finding to whoever reads it, and the owner has a To-do while a link is live (`z5zsfd`). *Against:* an outside reader learns that a finding is being worked on.
+17. **A reader outside is told that what they send may be published under the name on their grant,** and that others' comments aren't shown to them. *Against:* some may write less. They see only what of theirs a member recorded, and no count of what waits: a count that fell would say that their words were discarded. *Against:* until then, only their receipt says that it came.
 18. **Members aren't told whether a link was opened.** Nothing records it. *Against:* an owner can't tell whether the reader has looked.
 19. **What is missing is told by who may know why:** something that would point to a person, a source or a tie is told to owners alone, and others see that there is something more, with no number. *Against:* the word tells them there is something.
-20. **A draft that became a case is closed;** the next edition starts from a new draft, which begins with the last edition's findings and title, and none of its statements or its account. *Against:* a member correcting one sentence copies the account over by hand.
-21. **Moving a draft to another case, or setting it aside, ends every link for good,** and the act says how many. Any editor may, though only an owner makes links. *Against:* an editor can cut off an owner's reader; the owner makes a new link.
+20. **A draft that became a case is closed;** the next edition starts from a new draft, which begins with the last edition's findings, title, addressee, area, related work and scope (`qpfzb5`), keeps the mark of any that a machine drafted, and has none of its other statements or its account. *Against:* a member correcting one sentence copies the account over by hand.
+21. **Moving a draft to another case, or setting it aside, ends every link for good,** and the act says how many. While a link is live only an owner may do either (`w2wh7f`: only the owner ends a grant). Moving it ends the acknowledgments too, though it be moved back (`f70rm2`). *Against:* an editor must ask an owner before setting aside a draft somebody outside is reading.
 22. **A draft is never deleted,** only set aside. *Against:* a list grows.
 23. **Two members may write two parts at once;** a part somebody changed meanwhile is refused, whole. *Against:* two can't write in one account together.
 24. **A draft keeps no history of its words** (`8rjp59` counts on it, `efe179`). *Against:* words overwritten are gone, under a litigation hold too.
-25. **Whoever corrects one word of what was left out becomes its writer** (`ypdwnb`: "whoever wrote its current words") and can no longer acknowledge it. *Against:* a typo mended takes the credit. A change of what a sentence cites does not.
+25. **Whoever corrects one word of what was left out becomes its writer** (`ypdwnb`: "whoever wrote its current words") and can no longer acknowledge it. *Against:* a typo mended takes the credit. A change of what a sentence cites does not change the writer, but it ends the acknowledgments, as any change of the statement does (`f70rm2`: "an edited statement starts with none"). *Against:* a cite put right costs the readings taken.
 26. **An account the assistant drafted may be taken up as it stands,** and the case then says it was adopted (`711200`, item 310, the later word). The old code refused that. *Against:* a member may publish words they only read; every sentence is still checked, and they sign.
 27. **The file's author is credited to the team unless that member saves the file and chooses otherwise.** *Against:* a member's name is missing where a colleague saves it.
 28. **A copy whose evidence isn't drawn can't be saved as a file,** since the stamp states the project's bar. *Against:* draw it first.
 29. **A member may discard what a reader sent,** by name and with a reason, as with a knock. *Against:* a critical comment can be put away; whoever did it is shown.
 30. **A comment, once made, isn't changed or taken back.** What may not be held is expunged. *Against:* a slip stays.
-31. **Limits:** 500 sentences a part, 2,000 characters a sentence or a comment, 50 cites a sentence, 200 findings, 50 live links a draft, 100 open proposals a draft; from readers, 20 an hour from one sender and 100 in all. *Against:* arbitrary until measured. The last is a protective limit under K1881, to be reported to Bob as done.
+31. **Limits:** 500 sentences a part, 2,000 characters a sentence or a comment, 50 cites a sentence, 200 findings, 50 live links a draft, 100 open proposals a draft; from readers, 20 an hour from one sender and 100 in all. *Against:* arbitrary until measured. The last is a protective limit under K1881, to be reported to Bob as done. A reader over either bound is told only to try later, not which.
 32. **A reviewer whose comment was left out isn't told so.** The old code told them once; the canon says only that they may add it on the docket (`nw5e3w`). *Against:* they must look.
+33. **A member who has joined can't comment or acknowledge through a reader's link while signed in,** nor can whoever wrote the statement acknowledge it there. *Against:* one who opens the link signed out can't be told from the reader it was made for.
+34. **The file lists what is missing as an outside reader is told it,** even when an owner saves it (`t404bk`). *Against:* the owner's file says less than their screen.
 
 ### Truly Bob's
 None found. 17 and 26 are the nearest: both follow later words of his, and either can be tightened without touching what is kept.
@@ -57,15 +59,19 @@ None found. 17 and 26 are the nearest: both follow later words of his, and eithe
 6. **A grant ends by what the published record says,** not only by `draftWasPublished`, so a signing stopped half way leaves no link open.
 7. **`statementFacts` gives members, not credits.** The level is preparation's.
 8. **Every op names the project,** the accepting act too, since a project's scope can't be found from an id. *Against:* `kernel/work`'s common shapes get one more field here.
-9. **The stamp is over canonical text that travels in the file.** *Against:* it checks the content, not the look of a page.
+9. **The stamp is over canonical text that travels in the file.** *Against:* it checks the content, not the look of a page. The file's form is named and typed (`ReviewCopyFile`).
 10. **No `checkDraft`.** `drawCopy` says what is missing, and an owner has preparation's own dry run.
+11. **One stamp for a part serves both the write over it and the reading of it.** Two would let a cite be changed under a standing acknowledgment. *Against:* 25.
+12. **A hidden cite is given back by its old sentence and place** (`CiteKept`), and sentences have no key. *Against:* the editor on the screen must carry the pair with the sentence as it moves.
 
 ## What other packages must offer or change
 
 **Blocks part of the implementation**
 - **`slice/case-preparation`** (not written): fills `registerDraftComposer`. Until then a copy holds words alone. It says for each check who may be told, runs every check and not the first alone, and calls `draftFor`, `nameDraft` in the owner's act, and `statementFacts`. It keeps no exclusions of its own.
 
-Nothing below has to change before the code can start: the reader's door, writing, grants, comments and proposals rest on what is merged. `intake/sources` and `slice/inquiry` have contracts and no code on this branch, so tests need stand-ins for `bindInboxKind`, `receiveItem`, `itemRecorded` and `questionOf`.
+- **`intake/sources`**, for one promise only: an `InboxKindSpec` counts by network source and once for the whole team. So one holder of a link who changes address can fill the bound and keep every other project's readers out for up to an hour. It should let the owner of a kind name what an item is counted by (`receiveItem` given the grant as the sender and the draft as the whole), after which the bounds here are 20 for each link and 100 for each draft. Until then `READING_BOUNDS` says what is true today, and an owner's remedy is to end the link.
+
+Nothing has to change before the code can start: the reader's door, writing, grants, comments and proposals rest on what is merged. `intake/sources` and `slice/inquiry` have contracts and no code on this branch, so tests need stand-ins for `bindInboxKind`, `receiveItem`, `itemRecorded` and `questionOf`.
 
 **Smaller**
 - **`slice/network`** (or `kernel/record`): a way for a package that keeps rows to say in which weeks a member worked on a project, so that drafting counts (`mdtadz`).
@@ -74,6 +80,8 @@ Nothing below has to change before the code can start: the reader's door, writin
 - **`slice/find`**: its notes expect a `registerTeamText` from here; there is none.
 
 **What the packages above do**
+- The screens: before `exportReviewCopy` they open the full dialog and say that what leaves can't be called back, then pass `told`; `grantReview`'s weight has `effectOutside` true. An editor of sentences carries each hidden cite's `CiteKept` with its sentence.
+- `slice/case-preparation`: gives a new case its id before `nameDraft`, and names a draft only for the edition it stands for.
 - `slice/case-signing`: `draftWasPublished` among the consequences of the commit, again until done.
 - `slice/projects`: may read `drafts` for a project's page. `slice/assistant`: `readDraft`, `proposeDrafting`; "Help me write this" gives a `DraftMark`. The holds' package: `draftsExpungedUnderHold`.
 - The root: binds work with `DRAFTING_WORK` and items with `CASE_DRAFTS_ITEMS`; gives the secret of a link in the address's fragment, which no server is sent.
