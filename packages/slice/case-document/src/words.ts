@@ -1,0 +1,405 @@
+// The format's fixed words. They stand inside signed bytes and inside pages a stranger makes again and compares, so
+// once a case is published in a format no word of that format changes: another wording is another format, with a table
+// of its own beside this one.
+
+import type { CaseFormat, FixedWordKey } from "../contract.ts";
+
+const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
+  "section.what_changed": "What changed in this edition, and why",
+  "section.claims": "The claims",
+  "section.account": "The account",
+  "section.about": "What this case is about",
+  "section.left_out": "What was left out",
+  "section.findings": "The findings",
+  "section.accepted_work": "Other teams' findings this case accepts",
+  "section.materials": "The documents and observations",
+  "section.calculations": "The calculations",
+  "section.timeline": "The timeline",
+  "section.searched": "What was searched",
+  // canon:4vszy2 — The published page shows "The lens this case was produced under"
+  "section.lens": "The lens this case was produced under",
+  "section.contradictions": "Contradictions disclosed",
+  "section.people": "The people named",
+  "section.ties": "The ties of those who signed or worked on this case",
+  "section.strength": "Strength",
+  "section.thinking": "The project's own thinking",
+  "section.comments": "Reviewers' comments",
+  "section.related_work": "Related work",
+  "section.method": "How grades are worked out",
+  "section.how_to_check": "How to check this case yourself",
+  "section.empty": "This case states nothing here.",
+
+  "statement.says": "What the case says",
+  "statement.why_this_subject": "Why this subject",
+  "statement.scope": "Its scope",
+  "statement.left_out": "What was left out, and why",
+  "statement.acknowledgment": "The publisher's acknowledgment",
+  "statement.what_changed": "What changed in this edition, and why",
+
+  "role.relied_on": "Relied on: the case rests on this finding",
+  "role.supporting": "Supporting: the case does not rest on this finding",
+  "leg.supports": "supports the claim",
+  "leg.cuts_against": "cuts against the claim",
+  "leg.needed": "needed, in no set of reasons",
+  "axis.capture": "capture",
+  "axis.connection": "connection",
+  "axis.testimony": "testimony",
+
+  "travels.whole": "Carried whole in the case file.",
+  "travels.photo_copy": "Carried as a copy, without the camera's details. The original is not in the case file.",
+  "travels.cleaned_copy":
+    "Carried as a copy cleaned of its hidden details. The original, its text and anything it came in are not in the case file.",
+  "travels.fingerprint": "Not included: only its fingerprint, origin and archived copy are stated.",
+
+  "lens.scrutiny": "A source this team checks more closely before relying on it",
+  "lens.inference": "An inference this team allows or refuses to draw",
+  "lens.pattern": "A pattern this team has evidence an institution or source follows",
+
+  "credit.team": "a member, credited to the team",
+  "credit.project": "a member, credited to the project",
+  "credit.cover": "{name}, the name a member chose to appear under",
+  "credit.name": "{name}",
+
+  "recomputed.agrees": "Recomputed when this case was prepared, and the result agreed.",
+  "recomputed.differs": "Recomputed when this case was prepared, and the result differed from the one stated.",
+  "recomputed.unbound": "Not recomputed when this case was prepared: an input it names could not be bound.",
+
+  "inert.no_grade": "counts for nothing here: it has no grade on this axis",
+  "inert.not_established": "counts for nothing here: the record cannot tell how it was established",
+  "inert.hunch": "counts for nothing: it is a hunch",
+  "inert.beneath_unrated": "counts for nothing here: the finding it rests on is unrated on this axis",
+  "inert.uncorroborated":
+    "counts for nothing here: it is anonymous, or at the lowest grade from a source who is not named, and nothing independent bears it out",
+  "inert.set_aside": "counts for nothing: a declared bias statement set it aside",
+  "undetermined.depth_reached":
+    "undetermined: the findings beneath it go too deep to follow, or rest on each other in a circle",
+  "undetermined.unread": "undetermined: what it rests on could not be read",
+  "undetermined.inherited": "undetermined: what it rests on is itself undetermined on this axis",
+  "undetermined.bound_unknown": "undetermined: the record cannot tell something its grade is bounded by",
+
+  "grounds.not_asked": "There are fewer than two sets of reasons, so whether they share an origin was not asked.",
+  "grounds.independent": "The sets of reasons share no origin.",
+  "grounds.shared": "Some of the sets of reasons share an origin.",
+  "grounds.undetermined": "Whether the sets of reasons share an origin is undetermined.",
+  "grounds.asserted_enough": "Set of reasons {ground}: enough by itself, as asserted by {credit} at {at}.",
+  "origin.document": "a document",
+  "origin.capture": "a capture",
+  "origin.address": "a web address",
+  "origin.event": "an event",
+  "origin.person": "a person",
+  "origin.issuer": "the office or body that issued the document",
+  "origin.table": "a table",
+  "origin.calculation": "a calculation",
+  "origin.standard": "a standard",
+  "origin.obligation": "an obligation",
+  "origin.not_stated": "something this case may not state",
+
+  "sentence.opinion": "stated as opinion",
+  "sentence.question": "asked as a question",
+  "sentence.own_reason": "the team's own reason",
+
+  "level.meaning": "Meaning",
+  "level.content": "Content",
+  "level.documents": "Documents",
+  "level.internet": "The open internet",
+  "searched.searched": "searched",
+  "searched.partial": "searched in part",
+  "searched.never_looked": "never looked",
+  "searched.undetermined": "undetermined",
+  "searched.no_subjects": "no subjects, which is not coverage",
+  "searched.counts":
+    "Subjects: {subjects}. Looked at: {looked}. Never looked at: {never_looked}. Undetermined: {undetermined}. Unidentified: {unidentified}. Last looked at: {last_looked}.",
+
+  // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
+  "accepted.recreated": "Recreated",
+  "accepted.recreated_in_part": "Recreated in part",
+  "accepted.missing": "What was missing: {missing}",
+  "accepted.open_issues": "Flagged on it and still open: {issue}",
+
+  "person.act": "named for a documented act that bears on a finding",
+  "person.position": "named for a position that bears on a finding",
+  "person.tie": "named for a tie that bears on a finding",
+  "person.interest": "named for an interest that bears on a finding",
+  "person.consent": "named with their consent",
+  "person.already_public": "named because this is already public",
+  "person.private_party": "a private party",
+  "source.published_it": "they published it",
+  "source.consent": "named with their consent",
+  "source.already_public": "already public: {citation}",
+
+  "ties.none_undeclared":
+    "{credit} attested at {at} that they have no undeclared tie, one to a vendor in this case's money facts included.",
+  "ties.disclosed": "Tie disclosed by {credit}: {tie}",
+
+  "page.notice": "{team} · Case {case} · Edition {edition} · Case document SHA-256 {document}",
+  point_of_contact: "Point of contact: {address}",
+
+  "effect.lowered": "Bias statement {statement} lowered its {axis} grade to {letter}.",
+  "effect.excluded": "Bias statement {statement} set this leg aside.",
+  "effect.inference_refused": "Bias statement {statement} refused the inference this leg makes.",
+
+  // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+  "timeline.they_did": "What they did",
+  "timeline.we_did": "What we did",
+
+  // canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
+  "strength.two_never_one": "A case has two strengths, never one.",
+  "strength.unrated": "unrated",
+  "strength.undetermined": "undetermined",
+  "bar.none_on_axis": "No bar is set on {axis}.",
+  "bar.none": "This project declares no bar.",
+
+  // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+  "source.withheld": "Withheld: {reason}",
+  "source.lowered": "one grade lower, because the source is not named",
+  "falsifier.none_stated":
+    "No falsifier stated: nothing was said of what would overturn this finding. {credit} accepted that at {at}.",
+
+  "acknowledgments.only_the_writer": "Nobody but its writer acknowledged this statement.",
+  "acknowledgments.left_out_writer":
+    "Readings left out of the list because they are the writer's own, which is no second reading: {count}.",
+  "acknowledgments.left_out_publisher":
+    "Readings left out of the list because they are the publisher's own, which is no second reading: {count}.",
+  "acknowledgments.left_out_undetermined":
+    "Readings left out of the list because the record cannot say whose they are or which case they belong to: {count}.",
+  "acknowledgments.draft_tied": "The draft these readings were made in was tied to this case by {credit} at {at}.",
+  "writer.from_draft": "Written by {credit}, as the draft that holds the statement says.",
+  "writer.from_publishing":
+    "Written by {credit}: no draft holds the statement, so the name is taken from the act of publishing.",
+  "writer.undetermined": "Who wrote this statement is undetermined.",
+  "version.undetermined": "The version of the document this was made against is undetermined.",
+  "author.undetermined": "Who wrote it is undetermined as of {as_of}: {basis}",
+
+  // canon:5mnk11 — The two sentences on why teams declare bias, verbatim
+  "lens.why_teams_declare":
+    "Everyone who investigates looks through a lens: what they care about and expect to find. An undeclared lens is the most dangerous kind.",
+  // canon:5mnk11 — The two sentences on why teams declare bias, verbatim
+  "lens.this_team_declares":
+    "This team declares its lens, with its reasons and its evidence, so that you can weigh its findings knowing how it looked at the material.",
+  // canon:wha162 — A case published with nothing adopted says "no manifest was in force"
+  "lens.none_in_force": "No bias set was adopted: no manifest was in force.",
+  "lens.no_statement": "A manifest was in force, and it holds no statement in force.",
+  "lens.pins_not_adopted":
+    "The {scope} names revision {revision} of bias set {set}, which is not adopted and puts nothing in force. The set is {state}.",
+  "lens.citations_withheld": "Citations withheld: {count}.",
+
+  machine_drafts:
+    "These parts of this case began as a draft by the assistant, and a member revised or adopted each and signed the case: {parts}.",
+  "part.title": "the title",
+  "part.addressed": "whom it is addressed to, and for what",
+  "part.area": "the area of government",
+  "part.exclusions": "the exclusions",
+  "part.finding": "finding {finding}",
+
+  "divided.from": "This question was divided from {parent}. The others made with it: {siblings}.",
+  "divided.not_published": "one or more not published",
+  "input.not_carried":
+    "Not carried, because it is taken from {document}, which does not travel as it came: this calculation cannot be recomputed from the case file.",
+  "photo.file_bytes_only":
+    "The copy's file has SHA-256 {copy}, which is of that file's bytes and only informs. The picture is verified by its pixels: {pixels}.",
+  "thinking.never_relied_on":
+    "The publisher opened these. They are the project's thinking and not evidence, and no finding of this case rests on them.",
+  "contradiction.not_carried": "The other side is in a document this case does not carry. Nothing more is said of it.",
+  // canon:renb8p — Recreating is not endorsing
+  "check.what_it_shows": "Recreating is not endorsing: it shows the case intact and consistent, not true.",
+  // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
+  made_with: "Made with Civicsmith",
+
+  "label.published_by": "Published and signed by {team}",
+  "label.identity": "Case {case}, edition {edition}, of project {project}",
+  "label.prepared": "Prepared and published by {credit}, at {at}",
+  "label.versions": "Graded by {grading} and checked by {checks}",
+  "label.document_digest": "SHA-256 of the signed case document: {document}",
+  "label.facts": "The same facts, as data",
+  "label.addressed_to": "Addressed to: {to}",
+  "label.addressed_for": "For: {for}",
+  "label.area": "Area of government: {area}",
+  "label.writer": "Who wrote this statement",
+  "label.readers": "Who else read this statement before the case was signed",
+  "label.read_by": "{credit}, at {at}",
+  "label.recipient": "{recipient}, who was given a review copy",
+  "label.exclusions": "What this case leaves out, by name",
+  "label.excluded": "{what}: {why}",
+  "label.edition_before":
+    "The edition before: edition {edition}, titled {title}, prepared at {at}, SHA-256 of its signed text {document}",
+  "label.finding": "Finding {finding}",
+  "label.further_findings": "Findings that these rest on",
+  "label.claim": "Claim: {claim}",
+  "label.question": "Question {inquiry}: {question}",
+  "label.version_name": "Version of its basis: {version}",
+  "label.finding_text": "Edition {edition} of this finding. SHA-256 of its signed text: {sha256}",
+  "label.falsifier": "What would overturn it: {falsifier}",
+  "label.bar": "This project's bar, declared at {at}: {bar}.",
+  "label.bar_reason": "Why the bar is set there: {reason}",
+  "label.grade": "{axis}: {grade}",
+  "label.grade_against_bar": "{axis}: {grade}. The bar asks {bar} or better.",
+  "label.meaning_capture":
+    "Capture says how faithfully what this rests on was taken in, so that someone else can check it is what it says. A is the strongest and C the weakest a capture can earn. It does not say whether the finding is true.",
+  "label.meaning_connection":
+    "Connection says how firmly what this rests on is tied to the claim, so that someone else can follow the link. A is the strongest and D the weakest. It does not say whether the finding is true.",
+  "label.meaning_testimony":
+    "Testimony is a member's own firsthand account. Its grade is D, stands beside the other two and is never combined with them.",
+  "label.not_combined":
+    "Each finding is graded on each axis by itself. Nothing combines them, and the case has no strength of its own.",
+  "label.set_by": "set by leg {leg}",
+  "label.applied_to_claim": "Bias statement applied to the claim: {statement}",
+  "label.shared_origin": "{first} and {second} share: {through}",
+  "label.ground_statement": "In their words: {statement}",
+  "label.leg": "Leg {leg}, {role}. It rests on {target}",
+  "label.in_ground": "in the set of reasons {ground}",
+  "label.no_legs": "It rests on nothing.",
+  "label.on_question": "question {inquiry}, which is finding {finding}",
+  "label.on_question_unlisted": "question {inquiry}, which this case does not hold",
+  "label.on_published": "finding {finding} of published case {case}, edition {edition}",
+  "label.on_imported":
+    "finding {finding} of case {case}, edition {edition}, by another team, {team}, as this team imported it: {imported}",
+  "label.on_standard": "standard {norm}, {title}, made by {made_by}, cited as {cited_as}",
+  "label.on_calculation": "calculation {calculation}",
+  "label.on_occurrence": "occurrence {occurrence} of obligation {obligation}: {duty}",
+  "label.on_connection": "the connection {id}: {from}, {relationship}, {to}",
+  "label.connection_ids": "Its ends are {from} and {to}, as of {as_of}, by method {method}.",
+  "label.asserted": "Asserted by {by}: {says}",
+  "label.owed": "Owed by {by} to {to}",
+  "label.due": "Fell due: {due}",
+  "label.held_in": "Held in: {documents}",
+  "label.standard_text": "The words relied on",
+  "label.read_at": "Read it at {address}. SHA-256 of its case file's manifest: {manifest}",
+  "label.its_strength": "Its strength, as that edition published it: {strength}",
+  "label.passage": "In {document}, at {place} (content address {address}, read by {chain})",
+  "label.passage_no_chain": "In {document}, at {place} (content address {address})",
+  "label.hunch": "This leg is a hunch.",
+  "label.bounds": "Its {axis} grade is no better than any of: {bounds}",
+  "label.bound": "{bound} {letter}",
+  "label.independent_of": "Independent evidence beside it: {legs}",
+  "label.leg_number": "leg {leg}",
+  "label.counted": "{axis}: counts at {letter}",
+  "label.not_counted": "{axis}: {why}",
+  "label.lowered_by_statement": "lowered by a declared bias statement",
+  "label.sets_beneath": "set beneath it by {path}",
+  "label.leg_of": "leg {leg} of finding {finding}",
+  "label.bound_document_capture": "how its document was captured",
+  "label.bound_text_derivation": "how its text was read from the document",
+  "label.bound_attested_text": "a member's attestation of its text",
+  "label.bound_edge": "how it was tied to the claim",
+  "label.bound_stated": "the grade its author stated",
+  "label.bound_input": "an input of the calculation",
+  "label.bound_held_text": "the held text of the rule",
+  "label.bound_trigger": "the record of the date that started it",
+  "label.bound_assertion": "who asserts the connection",
+  "label.bound_weaker_end": "the weaker end of the connection",
+  "label.undetermined": "undetermined",
+  "label.none": "none",
+  "label.accepted_by": "Accepted by {credit} at {at}, because: {reason}",
+  "label.document": "Document {number}",
+  "label.document_ref": "document {number}",
+  "label.document_titled": "{document}, titled {title}",
+  "label.document_unlisted": "a document this case does not list, SHA-256 {sha256}",
+  "label.title": "Title: {title}",
+  "label.record_id": "Id in the team's record: {document}",
+  "label.is_document": "A document",
+  "label.is_photo": "A photo",
+  "label.is_member_document": "A document a member supplied",
+  "label.is_observation": "A member's own account",
+  "label.fingerprint": "Fingerprint (SHA-256): {sha256}",
+  "label.text_fingerprint": "Fingerprint of its extracted text (SHA-256): {sha256}",
+  "label.author": "Written by: {author}",
+  "label.source": "Source: {source}",
+  "label.named_source": "{name} ({basis})",
+  "label.origin": "Origin: {origin}",
+  "label.archived_copy": "Archived copy: {archived}",
+  "label.not_stated": "not stated",
+  "label.custody": "Custody",
+  "label.hop": "{who}: {did}, at {at}",
+  "label.unrecorded": "who is not recorded",
+  "label.attested_member": "Attested by {credit}, at {at}",
+  "label.attested_signed": "Their signed statement: {statement}",
+  "label.signature": "Signature: {signature}",
+  "label.attested_timestamp": "Timestamped by {authority}, at {at}; token SHA-256 {token}",
+  "label.attested_archive": "Held by a public archive at {locator}, since {at}",
+  "label.attested_project": "Held in the project's record since {at}",
+  "label.attested_team": "Vouched for by the team, by its signature on this case",
+  "label.covered": "Areas of the picture are covered in the copy.",
+  "label.not_covered": "Nothing in the picture is covered in the copy.",
+  "label.copy_digest": "The copy's SHA-256: {copy}",
+  "label.container": "It was taken from a container carried with it, SHA-256 {container}",
+  "label.calculation": "Calculation {calculation}",
+  "label.calculation_question": "What it works out: {question}",
+  "label.recipe": "Recipe: {recipe}",
+  "label.workbook": "Worked out in a workbook, which has no recipe",
+  "label.input": "Input {name}: SHA-256 {sha256}",
+  "label.results": "Results: {results}",
+  "label.result_key": "Result key: {key}, by method {method}",
+  "label.disclosed": "The publisher discloses: {disclosure}",
+  "label.when": "{when}: {what}",
+  "label.when_in_zone": "{when} ({zone})",
+  "label.item_source": "Source: {source}",
+  "label.team_record": "the team's own record",
+  "label.searched_at": "Worked out at {at}, before the case was signed",
+  "label.level": "{level}: {outcome}. {counts}",
+  "label.looks": "The searches this case names",
+  "label.look": "{level}, at {at}: {asked}. What came of it: {outcome}",
+  "label.sets": "The bias sets in force",
+  "label.set": "Bias set {set}, revision {revision}, adopted by the {scope}",
+  "label.scope_team": "team",
+  "label.scope_project": "project",
+  "label.state_draft": "a draft",
+  "label.state_proposed": "proposed",
+  "label.state_retired": "retired",
+  "label.statement": "Statement {statement}: {kind}",
+  "label.statement_subject": "About: {subject}",
+  "label.statement_text": "It says: {text}",
+  "label.justification": "Why: {justification}",
+  "label.citation": "Evidence: {citation}",
+  "label.lens_fingerprint": "Fingerprint of the statements in force (SHA-256): {sha256}",
+  "label.contradiction": "Contradiction {number}, bearing on {findings}",
+  "label.side": "One side, at {at}: {says}",
+  "label.other_side": "The other side, at {at}: {says}",
+  "label.publisher_says": "The publisher says: {words}",
+  "label.person": "{name}: {basis}",
+  "label.rests_on": "rests on {cites}",
+  "label.ruled_out": "A line ruled out: {text}",
+  "label.hunch_cleared": "A hunch cleared: {text}",
+  "label.note": "A note: {text}",
+  "label.comment": "{credit}, at {at}: {text}",
+  "label.related": "{team}: {title}, at {address}",
+  "label.cite_timeline": "item {item} of the timeline, {lane}",
+  "label.cite_level": "what was searched: {level}",
+  "label.cite_look": "search {item}",
+  "label.cite_exclusion": "exclusion {item}",
+  "label.cite_lens": "bias statement {statement}",
+  "label.cite_contradiction": "contradiction {item}",
+  "label.cite_previous_edition": "the edition before",
+  "label.check_fingerprints":
+    "The case file is this page with everything it rests on. Work out the SHA-256 of each file and compare it with the one its manifest.json lists. The SHA-256 of case.md is stated at the head of this page.",
+  "label.check_signatures":
+    "Check the signature on case.md, and the one on each finding, against the public keys below, and check with the team that the keys are its own.",
+  "label.check_passages":
+    "Find each passage quoted here in its document, at the place stated. A passage of a document that travels as a copy or a fingerprint cannot be checked from the case file: ask the team, or fetch the document from its origin.",
+  "label.check_grades":
+    "Work each grade out again from the facts stated with each leg, by the method above, and compare each relied-on finding with the bar.",
+  "label.check_program":
+    "Or run the open checker on the case file, on your own machine and with no connection: it does all of this. The team's public page is {address}.",
+  "label.key": "Public key: ssh-ed25519 {key}",
+};
+
+// canon:pmnrez — An older case document is read in the form it was signed in
+const FORMATS: Readonly<Record<CaseFormat, Readonly<Record<FixedWordKey, string>>>> = {
+  "civicsmith-case/1": Object.freeze(WORDS_1),
+};
+
+export const fixedWords = (format: CaseFormat): Readonly<Record<FixedWordKey, string>> => FORMATS[format];
+
+export type Fills = Readonly<Record<string, string | number>>;
+
+/** Says a fixed word, its places filled. What fills a place is never itself read for places. */
+export type Say = (key: FixedWordKey, fills?: Fills) => string;
+
+export const sayIn = (format: CaseFormat): Say => {
+  const words = FORMATS[format];
+  return (key, fills = {}) =>
+    words[key].replace(/\{([a-z_0-9]+)\}/g, (_, name: string) => {
+      const fill = fills[name];
+      if (fill === undefined) throw new Error(`the word ${key} is given nothing for ${name}`);
+      return String(fill);
+    });
+};

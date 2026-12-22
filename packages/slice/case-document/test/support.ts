@@ -1,0 +1,563 @@
+// Makers of a sound case, of one that uses every form the format has, and of what the tests change in them.
+import assert from "node:assert/strict";
+import { contentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
+import { normalizeKey, type SshPublicKey } from "@civicsmith/found-signatures";
+import {
+  type Id,
+  type Instant,
+  parseInstant,
+  parseSha256,
+  parseTeamSlug,
+  type Sha256Hex,
+  sha256,
+} from "@civicsmith/kernel-grammar";
+import {
+  type FrozenStrength,
+  freezeStrength,
+  gradeFinding,
+  type LegTarget,
+  readLegTarget,
+} from "@civicsmith/slice-basis";
+import {
+  CASE_FORMAT,
+  type CaseCalculation,
+  type CaseDocument,
+  type CaseLeg,
+  type CaseLegFacts,
+  CHECKS_VERSION,
+  type ChainFinding,
+  type CheckFault,
+  type CitedPassage,
+  chainFacts,
+  checkCaseDocument,
+  type DocumentCheck,
+  type LensStatement,
+  type LevelSearched,
+  lensFingerprint,
+  type Material,
+  type Sentence,
+  writeCaseDocument,
+  writeFinding,
+} from "../contract.ts";
+
+export function digest(text: string): Sha256Hex {
+  const read = parseSha256(sha256(text));
+  assert.ok(read.ok);
+  return read.value;
+}
+export function instant(text = "2026-09-01T10:00:00Z"): Instant {
+  const read = parseInstant(text);
+  assert.ok(read.ok);
+  return read.value;
+}
+export function extent(value: unknown): Extent {
+  const read = readExtent(value);
+  assert.ok(read.ok);
+  return read.extent;
+}
+export function target<K extends LegTarget["kind"]>(value: { kind: K } & Record<string, unknown>) {
+  const read = readLegTarget(value);
+  if (!read.ok) assert.fail(`refused with ${read.code} at ${read.field}`);
+  return read.value as Extract<LegTarget, { kind: K }>;
+}
+
+export const KEY = normalizeKey("AAAAC3NzaC1lZDI1NTE5AAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f") as SshPublicKey;
+
+export const MINUTES = digest("the minutes");
+export const LEASE = digest("the lease");
+export const MINUTES_TEXT = digest("the minutes, as text");
+export const PAGE_3 = extent({ kind: "pdf-page", ref: "page 4", page: 3 });
+
+export const passage = (capture: Sha256Hex, quoted: string, over: Partial<CitedPassage> = {}): CitedPassage => {
+  const made = { capture, extent: PAGE_3, chain: null, quoted, ...over };
+  return { ...made, address: over.address ?? contentAddress(made.capture, made.extent, made.chain, sha256) };
+};
+export const facts = (over: Partial<CaseLegFacts> = {}): CaseLegFacts => ({
+  own: { capture: [{ kind: "document_capture", letter: "B" }], connection: [{ kind: "edge", letter: "B" }] },
+  hunch: false,
+  independentOf: [],
+  applied: [],
+  ...over,
+});
+type ContentLeg = Extract<CaseLeg, { passages: unknown }>;
+export const contentLeg = (
+  capture: Sha256Hex,
+  document: string,
+  quoted: string,
+  over: Partial<Pick<CaseLeg, "role" | "ground" | "facts">> & Partial<Pick<ContentLeg, "version" | "passages">> = {},
+): ContentLeg => {
+  const passages = over.passages ?? [passage(capture, quoted)];
+  return {
+    role: "supports",
+    ground: null,
+    facts: facts(),
+    version: { capture },
+    ...over,
+    passages,
+    target: target({ kind: "content", document, address: (passages[0] ?? passage(capture, quoted)).address }),
+  };
+};
+export const document = (
+  sha: Sha256Hex,
+  id: string,
+  over: Partial<Extract<Material, { origin: string | null }>> = {},
+): Material =>
+  ({
+    is: "document",
+    sha256: sha,
+    document: id as Id<string>,
+    title: "Minutes of the Port Board",
+    text: null,
+    custody: [{ who: { named: "City Clerk" }, did: "published it", at: instant("2024-03-04T09:00:00Z") }],
+    travels: { as: "whole", container: null },
+    author: { named: "City Clerk" },
+    source: { named: "Port of Oakland", basis: "published_it" },
+    origin: `https://example.org/${id}`,
+    archivedCopy: null,
+    attestations: [{ by: "project", at: instant() }],
+    ...over,
+  }) as Material;
+
+export const said = (text: string, over: Partial<Sentence> = {}): Sentence => ({
+  text,
+  cites: [{ to: "finding", finding: "lease" }],
+  as: "fact",
+  ...over,
+});
+export const MINUTES_ID = "INFO-2026-0001-port-minutes";
+export const LEASE_ID = "INFO-2026-0002-port-lease";
+export const QUESTION = "INQ-2026-0001-harbor-lease" as Id<"INQ">;
+export const DREDGING = "INQ-2026-0002-dredging-cost" as Id<"INQ">;
+export const CLAIM = "The lease was approved without a vote";
+export const ANA = { level: "name", name: "Ana Ruiz" } as const;
+
+export const finding = (over: Partial<ChainFinding> = {}): ChainFinding => ({
+  key: "lease",
+  inquiry: QUESTION,
+  question: "Was the harbor lease put to a vote?",
+  version: "first",
+  claim: CLAIM,
+  falsifier: { stated: "Minutes that record a vote" },
+  legs: [
+    contentLeg(MINUTES, MINUTES_ID, "The Board approved the lease on March 3, 2024, for $4,200."),
+    contentLeg(LEASE, LEASE_ID, "Signed for the Port of Oakland."),
+  ],
+  grounds: [],
+  independence: { state: "not_asked", shared: [] },
+  appliedToClaim: [],
+  dividedFrom: null,
+  ...over,
+});
+export const level = (over: Partial<LevelSearched> = {}): LevelSearched => ({
+  outcome: "searched",
+  subjects: 2,
+  looked: 2,
+  neverLooked: 0,
+  undetermined: 0,
+  unidentified: 0,
+  lastLooked: instant(),
+  ...over,
+});
+const never = level({ outcome: "never_looked", subjects: 1, looked: 0, neverLooked: 1, lastLooked: null });
+
+/** A case with the digests and strengths its own facts give, where it does not state others. */
+export function caseOf(over: Partial<CaseDocument> = {}): CaseDocument {
+  const slug = parseTeamSlug("harbor-watch");
+  assert.ok(slug.ok);
+  const made: CaseDocument = {
+    format: CASE_FORMAT,
+    language: "en",
+    method: { grading: "civicsmith-grading/1", checks: CHECKS_VERSION },
+    team: { slug: slug.value, name: "Harbor Watch", address: "https://example.org/harbor-watch" },
+    case: "CASE-2026-0001-harbor-lease" as Id<"CASE">,
+    edition: 1,
+    project: "PROJ-2026-0001-the-harbor" as Id<string>,
+    title: "The harbor lease",
+    addressed: { to: "the Port Board", for: "a public vote" },
+    area: "Port and harbor",
+    relatedWork: [],
+    previous: null,
+    publisher: ANA,
+    preparedAt: instant(),
+    statementWriter: { by: ANA, from: "draft" },
+    acknowledgments: { read: [], leftOut: { writer: 1, publisher: 0, undetermined: 0 }, draft: null },
+    statements: {
+      says: [said("The lease was approved without a vote.")],
+      why_this_subject: [said("Nobody else was looking at it.", { cites: [], as: "own_reason" })],
+      scope: [said("It covers one lease.", { cites: [], as: "own_reason" })],
+      left_out: [said("We left out what others told us and we could not check.", { cites: [], as: "own_reason" })],
+      acknowledgment: [said("We went in expecting carelessness.", { cites: [], as: "own_reason" })],
+      what_changed: [],
+    },
+    account: [
+      said("The Board approved the lease on March 3, 2024.", { cites: [{ to: "leg", finding: "lease", leg: 0 }] }),
+    ],
+    machineDrafts: [],
+    exclusions: [],
+    bar: { capture: "B", connection: "C", declaredAt: instant(), reason: "Others must be able to check it" },
+    findings: [],
+    chain: [finding()],
+    materials: [
+      document(MINUTES, MINUTES_ID, { text: MINUTES_TEXT }),
+      document(LEASE, LEASE_ID, { title: "Lease 12", author: { named: "Port Counsel" } }),
+    ],
+    calculations: [],
+    searched: {
+      at: instant(),
+      levels: { meaning: never, content: level(), documents: level(), internet: never },
+      looks: [],
+    },
+    timeline: { theyDid: [], weDid: [] },
+    lens: { sets: [], statements: [], fingerprint: lensFingerprint([]), pinsNotAdopted: [] },
+    contradictions: [],
+    people: [],
+    ties: [{ by: ANA, at: instant(), signs: true, ties: [] }],
+    comments: [],
+    thinking: [],
+    ...over,
+  };
+  if (over.findings !== undefined) return made;
+  return { ...made, findings: [member(made, "lease")] };
+}
+
+/** A finding of a case as its own facts give it. */
+export function member(doc: CaseDocument, key: string, role: "relied_on" | "supporting" = "relied_on") {
+  const found = doc.chain.find((one) => one.key === key);
+  assert.ok(found);
+  const read = gradeFinding(doc.method.grading, chainFacts(doc), key);
+  assert.ok(read.ok);
+  return { key, role, edition: 1, sha256: sha256(writeFinding(found)), strength: freezeStrength(read.value) };
+}
+
+/** Whether a check found a fault, and each fault's place without what it leaves `null`. */
+export const faultsOf = (doc: CaseDocument, check: DocumentCheck): Partial<CheckFault>[] =>
+  checkCaseDocument(doc)
+    .filter((one) => one.check === check)
+    .map(({ check: _, ...at }) => Object.fromEntries(Object.entries(at).filter(([, value]) => value !== null)));
+
+/** The facts beneath a case's page, to be changed and put back under it. */
+export function withFacts(doc: CaseDocument, change: (facts: Record<string, unknown>) => void): string {
+  const text = writeCaseDocument(doc);
+  const at = text.lastIndexOf("\n", text.length - 2) + 1;
+  const parsed = JSON.parse(text.slice(at)) as Record<string, unknown>;
+  change(parsed);
+  return `${text.slice(0, at)}${JSON.stringify(parsed)}\n`;
+}
+
+export const statement = (over: Partial<LensStatement> = {}): LensStatement => ({
+  id: "s1",
+  kind: "scrutiny",
+  subject: "the Port",
+  text: "Read the Port's own summaries closely.",
+  justification: "Two were corrected last year.",
+  citations: ["https://example.org/corrections"],
+  withheld: 1,
+  ...over,
+});
+export const calculation = (over: Partial<CaseCalculation> = {}): CaseCalculation => ({
+  calculation: "CALC-2026-0001-lease-share" as Id<"CALC">,
+  question: "What share of the rent was waived?",
+  recipe: null,
+  inputs: [{ name: "rents", sha256: digest("rents"), carried: true }],
+  results: { share: "0.25", total: { value: "4200000", currency: "USD" } },
+  resultKey: digest("result"),
+  method: "bio-calc/1",
+  recomputed: "agrees",
+  disclosed: null,
+  ...over,
+});
+export const graded = (capture: "A" | "B" | "C", connection: "A" | "B" | "C" | "D"): FrozenStrength => ({
+  capture: { state: "graded", letter: capture },
+  connection: { state: "graded", letter: connection },
+  testimony: { state: "unrated", letter: null },
+});
+
+const MEMO = digest("the memo");
+const PHOTO = digest("the photo");
+const OWN = digest("an account");
+const SUPPLIED = digest("a supplied file");
+
+/** A case that uses every form the format has. It is read back, and need not pass its checks. */
+export function everyForm(): CaseDocument {
+  const memo = document(MEMO, "INFO-2026-0003-inside-memo", {
+    source: { withheld: true, reason: "They fear for their job" },
+    author: { withheld: true, reason: "They fear for their job" },
+    origin: null,
+    archivedCopy: null,
+    custody: [
+      { who: { withheld: true, reason: "They fear for their job" }, did: "handed it over", at: null },
+      { who: { member: { level: "team" } }, did: "took it in", at: instant() },
+      { who: "unrecorded", did: "kept it", at: null },
+    ],
+    attestations: [
+      { by: "member", at: instant(), credit: { level: "cover", name: "Heron" }, signed: null },
+      { by: "timestamp", authority: "A timestamp authority", at: instant(), token: digest("token") },
+      { by: "archive", locator: "https://archive.example/1", at: instant() },
+      { by: "team" },
+    ],
+  });
+  const photo = document(PHOTO, "INFO-2026-0004-gate-photo", {
+    is: "photo",
+    travels: { as: "photo_copy", copy: digest("photo copy"), pixels: digest("pixels"), covered: true },
+    author: { undetermined: true, asOf: instant(), basis: "No name is on it" },
+    source: { named: "Bo Chen", basis: "already_public", citation: "https://example.org/bo" },
+  });
+  const supplied = document(SUPPLIED, "INFO-2026-0005-supplied-letter", {
+    is: "member_document",
+    travels: { as: "cleaned_copy", copy: digest("cleaned copy") },
+    source: { named: "Bo Chen", basis: "consent" },
+    archivedCopy: "https://archive.example/2",
+  });
+  const account: Material = {
+    is: "observation",
+    sha256: OWN,
+    document: "OBS-2026-0001-at-the-gate" as Id<string>,
+    title: null,
+    text: null,
+    custody: [{ who: { member: ANA }, did: "wrote it", at: instant() }],
+    travels: { as: "fingerprint" },
+    author: null,
+    source: null,
+    origin: null,
+    archivedCopy: null,
+    attestations: [{ by: "member", at: instant(), credit: ANA, signed: { statement: "I saw this", signature: "sig" } }],
+  };
+  const leg = { role: "supports", ground: null, facts: facts() } as const;
+  const due = { value: "2024-03", precision: "edtf", zone: "America/Los_Angeles" } as const;
+  const edition = { manifest: digest("manifest"), address: "https://example.org/case", strength: graded("B", "C") };
+  const lease = finding({
+    legs: [
+      ...finding().legs,
+      contentLeg(MEMO, memo.document, "Skip the vote.", { ground: "the memo", facts: facts({ independentOf: [0] }) }),
+      contentLeg(PHOTO, photo.document, "", {
+        ground: "the photo",
+        version: "undetermined",
+        passages: [
+          passage(PHOTO, "", {
+            extent: extent({ kind: "image", ref: "the photo", part: "photo.jpg" }),
+          }),
+        ],
+        facts: facts({
+          own: { capture: [{ kind: "document_capture", letter: null }], connection: [] },
+          applied: [
+            { statement: "s1", effect: { did: "lowered", axis: "capture", to: "C" } },
+            { statement: "s1", effect: { did: "excluded" } },
+            { statement: "s1", effect: { did: "inference_refused" } },
+          ],
+        }),
+      }),
+      contentLeg(OWN, account.document, "The gate was locked.", { role: "cuts_against" }),
+      { ...leg, facts: facts({ hunch: true }), target: target({ kind: "inquiry", inquiry: DREDGING }) },
+      { ...leg, target: target({ kind: "calculation", calculation: "CALC-2026-0001-lease-share" }) },
+      {
+        ...leg,
+        target: target({
+          kind: "published_case",
+          case: "CASE-2025-0001-old-lease",
+          edition: 2,
+          finding: "INQ-2025-0001-old-lease",
+        }),
+        published: edition,
+      },
+      {
+        ...leg,
+        target: target({ kind: "imported_finding", imported: "IMP-2026-0001-pier-watch", edition: 1, finding: "f1" }),
+        accepted: {
+          ...edition,
+          team: "Pier Watch",
+          case: "CASE-9",
+          edition: 1,
+          recreated: "recreated_in_part",
+          missing: ["one letter"],
+          accepted: { by: { level: "project" }, at: instant(), reason: "It recreated but for one letter" },
+          openIssues: ["A date is in doubt"],
+        },
+      },
+      {
+        ...leg,
+        target: target({ kind: "standard", norm: "STD-2026-0001-port-rules", portion: "s. 4" }),
+        standard: {
+          title: "Port rules",
+          madeBy: "The city",
+          citedAs: "Port rules, section 4",
+          text: "Leases go to a vote.",
+          heldIn: [MINUTES],
+        },
+      },
+      {
+        ...leg,
+        target: target({ kind: "occurrence", obligation: "DUT-2026-0001-post-agenda", occurrence: "2024-03-01" }),
+        occurrence: { duty: "Post the agenda", owedBy: "The clerk", owedTo: null, due, heldIn: [] },
+      },
+      {
+        ...leg,
+        target: target({
+          kind: "derived_connection",
+          id: "a".repeat(64),
+          relationship: "owns",
+          from: "ENT-2026-0001-bo-chen",
+          to: "ENT-2026-0002-pier-one",
+          method: "m1",
+          asOf: "2024-03-01",
+        }),
+        connection: {
+          from: "Bo Chen",
+          to: "Pier One",
+          relationship: "owns",
+          asserted: { by: "the registry", says: "sole owner" },
+          heldIn: [LEASE],
+        },
+      },
+    ],
+    falsifier: { none: true, acceptedBy: { level: "cover", name: "Heron" }, acceptedAt: instant() },
+    grounds: [
+      { label: "the memo", assertedBy: ANA, at: instant(), statement: "It says so outright" },
+      { label: "the photo", assertedBy: ANA, at: instant(), statement: null },
+    ],
+    independence: {
+      state: "shared",
+      shared: [{ first: "the memo", second: "the photo", through: ["person", "not_stated"] }],
+    },
+    appliedToClaim: ["s1"],
+    dividedFrom: { parent: "not_published", siblings: [DREDGING], othersNotPublished: true },
+  });
+  const dredging = finding({
+    key: "dredging",
+    inquiry: DREDGING,
+    question: "What did the dredging cost?",
+    claim: "The dredging cost nine million dollars",
+    legs: [],
+  });
+  const all = [
+    said("One.", { cites: [{ to: "material", material: MINUTES }] }),
+    said("Two.", { cites: [{ to: "calculation", calculation: "CALC-2026-0001-lease-share" as Id<"CALC"> }] }),
+    said("Three.", { cites: [{ to: "timeline", lane: "they_did", item: 0 }] }),
+    said("Four.", {
+      cites: [
+        { to: "level", level: "internet" },
+        { to: "look", item: 0 },
+      ],
+    }),
+    said("Five.", {
+      cites: [
+        { to: "exclusion", item: 0 },
+        { to: "lens", statement: "s1" },
+      ],
+    }),
+    said("Six?", { cites: [{ to: "contradiction", item: 0 }, { to: "previous_edition" }], as: "question" }),
+    said("Seven.", { as: "opinion" }),
+  ];
+  const statements = [
+    statement(),
+    statement({ id: "s2", kind: "inference", citations: [], withheld: 0 }),
+    statement({ id: "s3", kind: "pattern" }),
+  ];
+  const doc = caseOf({
+    edition: 2,
+    previous: {
+      edition: 1,
+      document: digest("edition one"),
+      preparedAt: instant("2026-08-01T10:00:00Z"),
+      title: "The lease",
+      findings: [{ inquiry: QUESTION, claim: "The lease was rushed", role: "supporting", strength: graded("C", "D") }],
+    },
+    account: all,
+    statementWriter: { undetermined: true },
+    acknowledgments: {
+      read: [
+        { by: { recipient: "Dee Park" }, at: instant() },
+        { by: { level: "project" }, at: instant() },
+      ],
+      leftOut: { writer: 1, publisher: 2, undetermined: 3 },
+      draft: { tiedBy: ANA, at: instant() },
+    },
+    machineDrafts: [
+      { part: "title", then: "revised" },
+      { part: "says", then: "adopted" },
+      { part: "account", then: "adopted" },
+      { part: { finding: "lease" }, then: "revised" },
+    ],
+    exclusions: [{ what: "A letter", why: "Its writer asked us to" }],
+    bar: { capture: null, connection: "D", declaredAt: instant(), reason: "It is a small matter" },
+    chain: [lease, dredging],
+    materials: [...caseOf().materials, memo, photo, supplied, account],
+    calculations: [
+      calculation(),
+      calculation({
+        calculation: "CALC-2026-0002-from-photo" as Id<"CALC">,
+        recipe: {
+          method: "bio-calc/1",
+          inputs: [{ name: "rents", kind: "table" }],
+          steps: [{ as: "n", op: "count", from: "rents" }],
+          output: "n",
+        },
+        inputs: [{ name: "rents", sha256: PHOTO, carried: { notCarried: PHOTO } }],
+        recomputed: "unbound",
+        disclosed: "The workbook is gone",
+      }),
+    ],
+    searched: {
+      at: instant(),
+      levels: {
+        meaning: level({ outcome: "partial", unidentified: 1 }),
+        content: level({ outcome: "undetermined", looked: 0, undetermined: 2 }),
+        documents: level(),
+        internet: level({ outcome: "no_subjects", subjects: 0, looked: 0, lastLooked: null }),
+      },
+      looks: [{ level: "internet", asked: "harbor lease vote", outcome: "nothing found", at: instant() }],
+    },
+    timeline: {
+      theyDid: [
+        {
+          when: { ...due, value: "2024-03-03", precision: "day" },
+          what: "The Board met",
+          source: { material: MINUTES },
+        },
+      ],
+      weDid: [
+        { when: { ...due, value: "2024-04-01T09:30", precision: "minute" }, what: "We asked", source: "team_record" },
+        {
+          when: { ...due, value: "2024-04-02T09:30:05", precision: "second" },
+          what: "They replied",
+          source: "team_record",
+        },
+        { when: null, what: "We waited", source: "team_record" },
+      ],
+    },
+    lens: {
+      sets: [{ set: "port", revision: 2, scope: "team" }],
+      statements,
+      fingerprint: lensFingerprint(statements),
+      pinsNotAdopted: [{ set: "clerks", revision: 1, scope: "project", state: "proposed" }],
+    },
+    contradictions: [
+      {
+        findings: ["lease"],
+        sides: [{ at: { to: "leg", finding: "lease", leg: 0 }, says: "Approved" }, { notCarried: true }],
+        publisherSays: "We think the minutes are right",
+      },
+      {
+        findings: ["dredging"],
+        sides: [
+          { at: { to: "leg", finding: "lease", leg: 0 }, says: "In March" },
+          { at: { to: "material", material: LEASE }, says: "In April" },
+        ],
+        publisherSays: null,
+      },
+    ],
+    people: [{ name: "Bo Chen", basis: "tie", cites: [{ to: "finding", finding: "lease" }] }],
+    ties: [
+      { by: ANA, at: instant(), signs: true, ties: ["Her brother rents a berth"] },
+      { by: { level: "team" }, at: instant(), signs: false, ties: ["Once worked there"] },
+    ],
+    comments: [{ by: { recipient: "Dee Park" }, at: instant(), text: "Check the date" }],
+    thinking: [
+      { is: "ruled_out", text: "A clerical slip" },
+      { is: "hunch_cleared", text: "A second lease" },
+      { is: "note", text: "Ask the clerk" },
+    ],
+    relatedWork: [{ team: "Pier Watch", title: "The pier", address: "https://example.org/pier" }],
+    findings: [],
+  });
+  return { ...doc, findings: [member(doc, "lease"), member(doc, "dredging", "supporting")] };
+}

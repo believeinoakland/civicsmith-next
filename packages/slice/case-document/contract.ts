@@ -15,6 +15,7 @@ import type {
   AppliedStatement,
   Axis,
   Bar,
+  BoundKind,
   ChainFacts,
   CreditLevel,
   FrozenStrength,
@@ -27,6 +28,35 @@ import type {
   OriginKind,
   UndeterminedWhy,
 } from "@civicsmith/slice-basis";
+import {
+  caseFilePath as caseFilePathImpl,
+  checkManifest as checkManifestImpl,
+  MANIFEST_PATH as MANIFEST_PATHImpl,
+  partDigest as partDigestImpl,
+  readCaseFilePath as readCaseFilePathImpl,
+  readManifest as readManifestImpl,
+  writeManifest as writeManifestImpl,
+} from "./src/case-file.ts";
+import { CHECKS as CHECKSImpl, checkCaseDocument as checkCaseDocumentImpl } from "./src/checks.ts";
+import { EDITION_SECTIONS as EDITION_SECTIONSImpl } from "./src/content.ts";
+import { lensFingerprint as lensFingerprintImpl, pixelsDigest as pixelsDigestImpl } from "./src/digests.ts";
+import { writeCompleteEdition as writeCompleteEditionImpl } from "./src/edition.ts";
+import { caseEvidence as caseEvidenceImpl } from "./src/evidence.ts";
+import {
+  checkPassage as checkPassageImpl,
+  writeExtractedText as writeExtractedTextImpl,
+} from "./src/extracted-text.ts";
+import { chainFacts as chainFactsImpl } from "./src/facts.ts";
+import { writeFinding as writeFindingImpl } from "./src/finding.ts";
+import {
+  CASE_FORMAT as CASE_FORMATImpl,
+  CASE_LIMITS as CASE_LIMITSImpl,
+  CHECKS_VERSION as CHECKS_VERSIONImpl,
+} from "./src/format.ts";
+import { gradingMethodText as gradingMethodTextImpl } from "./src/method-text.ts";
+import { readCaseDocument as readCaseDocumentImpl, writeCaseDocument as writeCaseDocumentImpl } from "./src/page.ts";
+import { checkSentences as checkSentencesImpl } from "./src/sentences.ts";
+import { fixedWords as fixedWordsImpl } from "./src/words.ts";
 
 // ---- the format ----
 
@@ -38,7 +68,7 @@ export type CaseFormat = "civicsmith-case/1";
 
 /** The format a new case is written in. */
 // canon:ndm7nh — The case file's format is published and versioned, under an open specification
-export declare const CASE_FORMAT: CaseFormat;
+export const CASE_FORMAT: CaseFormat = CASE_FORMATImpl;
 
 /** The version of the publication checks. It names exactly one set, `DocumentCheck` and `RecordCheck` together: a check
  *  added, removed or changed is a new version. */
@@ -47,16 +77,16 @@ export type ChecksVersion = "civicsmith-checks/1";
 
 /** The version a new case is judged against. */
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
-export declare const CHECKS_VERSION: ChecksVersion;
+export const CHECKS_VERSION: ChecksVersion = CHECKS_VERSIONImpl;
 
 /** The most a reader takes in before it refuses, so another team's file cannot exhaust it: a case document's bytes, a
  *  manifest's files, and the depth its data nests. A case is never cut to fit: one past a bound is not published. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
-export declare const CASE_LIMITS: {
+export const CASE_LIMITS: {
   readonly documentBytes: number;
   readonly manifestFiles: number;
   readonly nesting: number;
-};
+} = CASE_LIMITSImpl;
 
 // ---- who, and what is withheld ----
 
@@ -140,12 +170,14 @@ export type SentenceEvidence = {
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 export type SentenceUnsupported = "sentence_unsupported";
-/** A figure, a date, a name or a quotation the sentence states is in nothing it cites, nor, for a name, among the names
- *  any sentence may use; `said` is the first. */
+/** A quotation, a date, a figure or a name the sentence states is in nothing it cites, nor, for a name, among the names
+ *  any sentence may use; `said` is the first, looked for in that order. Three things are not told and so never named: a
+ *  name of one ordinary capitalized word that opens a sentence; a small count written in words; and a day of the week. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type SentenceFactNotCited = "sentence_fact_not_cited";
 /** The sentence says other than the record holds: a finding's claim denied or stated as established where it is not
- *  adopted, or a leg that cuts against a finding read as supporting it. The refusal is final. */
+ *  adopted, or a leg that cuts against a finding read as supporting it. It is told where the sentence uses the claim's
+ *  own words, in any tense; a denial in other words is not. The refusal is final. */
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
 export type SentenceContradicted = "sentence_contradicted";
 
@@ -165,10 +197,8 @@ export type SentenceFault = {
 // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
-export declare function checkSentences(
-  sentences: readonly Sentence[],
-  evidence: SentenceEvidence,
-): readonly SentenceFault[];
+export const checkSentences: (sentences: readonly Sentence[], evidence: SentenceEvidence) => readonly SentenceFault[] =
+  checkSentencesImpl;
 
 // ---- the findings and what they rest on ----
 
@@ -316,7 +346,8 @@ export type DividedFrom = {
 export type CaseFalsifier =
   { readonly stated: string } | { readonly none: true; readonly acceptedBy: Credit; readonly acceptedAt: Instant };
 
-/** One finding the case's chain reaches, a member of the case or one that a member rests on: its key in this document;
+/** One finding the case's chain reaches, a member of the case or one that a member rests on: its key in this document,
+ *  lower-case words of `[a-z0-9]` joined by hyphens, at most 64 characters, since it names a folder of the case file;
  *  its question's id and words, one finding for each question; the version of its basis, by name; its claim; its
  *  falsifier; its legs in order, which sets of them are asserted to be enough, by whom, and whether those share an
  *  origin; the bias statements applied to its claim, by id; and, for one made by dividing another, its parent and its
@@ -418,7 +449,7 @@ export type Travels =
  *  returns the digest a photo's copy is verified by: the same picture gives the same digest whatever file holds it.
  *  Samples that are not of the size stated are a defect and throw. */
 // canon:fdjans — A published rendering that is an image is verified by its pixels
-export declare function pixelsDigest(width: number, height: number, samples: Uint8Array): Sha256Hex;
+export const pixelsDigest: (width: number, height: number, samples: Uint8Array) => Sha256Hex = pixelsDigestImpl;
 
 /** Who wrote a document's content, or that this is undetermined, as of a date and on a stated basis; or that it was the
  *  source, whose identity is withheld. */
@@ -629,9 +660,9 @@ export type BiasManifest = {
  *  id. It leaves out the justification and the citations, so that a stranger makes it again from what is printed and it
  *  confirms nothing of a citation withheld. */
 // canon:py1hj7 — A published case carries its manifest, stamped in before it is signed
-export declare function lensFingerprint(
+export const lensFingerprint: (
   statements: readonly Pick<LensStatement, "id" | "kind" | "subject" | "text">[],
-): Sha256Hex;
+) => Sha256Hex = lensFingerprintImpl;
 
 /** One contradiction in the record that bears on a finding and stands unresolved, disclosed: which findings; its two
  *  sides, the first always one the case carries, the second perhaps a document's that it does not, said to be so and no
@@ -784,21 +815,23 @@ export type CaseDocument = {
 };
 
 /** Takes a case document's facts and returns its text, the bytes an owner signs as UTF-8: a page a person reads from
- *  top to bottom, in the format's fixed words, and beneath it the same facts as canonical JSON. The same facts
- *  always give the same bytes. Where `machineDrafts` lists any part, the page carries the one line written from it,
+ *  top to bottom, in the format's fixed words, and beneath it the same facts as canonical JSON. Its first
+ *  line names the format alone and its last line holds the facts alone. The same facts always give the same bytes. Where `machineDrafts` lists any part, the page carries the one line written from it,
  *  and where it lists none, no such line. It writes a case that would fail a check, so an owner can see what is not
  *  ready. */
 // canon:4qwpn4 — Case document
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:n6erg1 — The formats: SHA-256, RFC 3161 timestamps, WARC or WACZ, public archives and documented plain JSON
-export declare function writeCaseDocument(document: CaseDocument): string;
+export const writeCaseDocument: (document: CaseDocument) => string = writeCaseDocumentImpl;
 
 /** The text names no format this package reads; the detail is what it names, or `null` for none. */
 // canon:pmnrez — An older case document is read in the form it was signed in
 export type CaseFormatUnknown = "case_format_unknown";
-/** The text is past a bound of `CASE_LIMITS`. */
+/** The text is past a bound of `CASE_LIMITS`; the detail is that bound's name. */
 export type CaseTooLarge = "case_too_large";
-/** The facts beneath the page are not a case document; the detail is the path of the first field that is not. */
+/** The facts beneath the page are not a case document; the detail is the path of the first field that is not, or `null`
+ *  where they are no facts at all. A field no such document has is one, and so is a key given to a second finding,
+ *  material, calculation or bias statement of one list. */
 export type CaseMalformed = "case_malformed";
 /** The page a person reads is not the one these facts write, so what is read and what is checked could differ. */
 export type CasePageDiffers = "case_page_differs";
@@ -808,13 +841,13 @@ export type CasePageDiffers = "case_page_differs";
  *  a checker judges are one statement. It judges the form alone: `checkCaseDocument` judges the case. Never throws. */
 // canon:pmnrez — An older case document is read in the form it was signed in
 // canon:wft8ra — Verification is mechanical
-export declare function readCaseDocument(
+export const readCaseDocument: (
   text: string,
-): Outcome<
+) => Outcome<
   CaseDocument,
   CaseFormatUnknown | CaseTooLarge | CaseMalformed | CasePageDiffers,
   { readonly at: string | null }
->;
+> = readCaseDocumentImpl;
 
 /** Takes a finding of the chain and returns the text its own signature is over: its question's id and words, its
  *  version's name, its claim, its falsifier, each leg's target, role, ground, cited version and passages, and its
@@ -825,7 +858,7 @@ export declare function readCaseDocument(
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
 // canon:wk1jx6 — Publishing writes nothing on a finding; what a case says of it is stated once, in the case document
 // canon:md8pv8 — Nothing crosses to the public outside a signed case
-export declare function writeFinding(finding: ChainFinding): string;
+export const writeFinding: (finding: ChainFinding) => string = writeFindingImpl;
 
 /** Takes a case document and returns the facts of its chain as the grading method reads them, by each finding's key.
  *  What a leg's own facts do not hold is taken from where the document states it, and from nowhere else:
@@ -835,6 +868,8 @@ export declare function writeFinding(finding: ChainFinding): string;
  *    undetermined):
  *  `testimony` where that is an observation; `sourceWithheld` where its source is; and `credit`, the level of the
  *  member who vouches for it, the one that says most of who they are where several do, or `null` where none does;
+ *  - for a standard, an occurrence, a derived connection or a calculation, `sourceWithheld` and `credit` likewise, from
+ *    the documents of the case it is held in or its inputs were read from;
  *  - what it inherits: from the chain's finding of the question it rests on, or the strength of the edition it
  *    states.
  *
@@ -845,7 +880,7 @@ export declare function writeFinding(finding: ChainFinding): string;
 // canon:w6wxhr — The standalone checker takes a lens and reports which statements made the difference
 // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
-export declare function chainFacts(document: CaseDocument): ChainFacts;
+export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl;
 
 /** Takes a case document and returns what its sentences are checked against, read from the document alone, so that
  *  whoever prepares a case and whoever checks it get one answer. Each cite holds:
@@ -863,7 +898,7 @@ export declare function chainFacts(document: CaseDocument): ChainFacts;
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
-export declare function caseEvidence(document: CaseDocument): SentenceEvidence;
+export const caseEvidence: (document: CaseDocument) => SentenceEvidence = caseEvidenceImpl;
 
 // ---- the publication checks ----
 
@@ -903,8 +938,8 @@ export type DocumentCheck =
    *  on the same document, capture, address or calculation, or on the word of the same named person. */
   // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
   | "independence_overstated"
-  /** A leg rests on a document or observation the case does not list, one that holds a standard, an occurrence or a
-   *  connection included. */
+  /** A leg rests on a document or observation the case does not list, or lists as another document's, one that holds a
+   *  standard, an occurrence or a connection included. */
   // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
   | "material_unlisted"
   /** A leg on content quotes no passage under a relied-on finding; none it quotes is the one its target addresses;
@@ -932,13 +967,20 @@ export type DocumentCheck =
   // canon:aj2v3q — A leg whose referent cannot be resolved is counted as unidentified, and caps the level at partial
   // canon:mfcbfe — At the document level, possession is the look
   | "searched_inconsistent"
-  /** A bias statement applied to a leg or a claim is not among those printed, or the fingerprint is not theirs. */
+  /** A bias statement applied to a leg or a claim is not among those printed, the fingerprint is not theirs, or some are
+   *  printed though no set is adopted. */
   // canon:sa8jnn — Every statement in force is printed in the signed case with its reasons
   // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
   | "lens_inconsistent"
   /** A part is listed twice among those a machine draft began, or a finding listed there is not in the chain. */
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
   | "machine_drafts_inconsistent"
+  /** Outside its sentences and its findings, the document names something it does not hold: a contradiction's finding,
+   *  or what one of its sides cites; what is cited for naming a person; or the source of an item of the timeline. */
+  // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
+  // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+  | "reference_unlisted"
   /** The title, whom the case is addressed to and for what, or the area of government is empty. */
   // canon:2cw2bn — Every published work product carries the standard metadata
   | "metadata_missing"
@@ -1036,10 +1078,10 @@ export type RecordCheck =
 
 /** Every check of `CHECKS_VERSION`. */
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
-export declare const CHECKS: {
+export const CHECKS: {
   readonly document: readonly DocumentCheck[];
   readonly record: readonly RecordCheck[];
-};
+} = CHECKSImpl;
 
 /** One fault a check found, and where: the finding by its key, the leg by its place, the document or observation, the
  *  axis, the statement or account, and the sentence, each `null` where it is not that. */
@@ -1059,7 +1101,7 @@ export type CheckFault = {
  *  `caseEvidence`; one of the account given as the team's own reason is judged as a fact. Never throws. */
 // canon:36t8tj — The checks before signing
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
-export declare function checkCaseDocument(document: CaseDocument): readonly CheckFault[];
+export const checkCaseDocument: (document: CaseDocument) => readonly CheckFault[] = checkCaseDocumentImpl;
 
 // ---- the evidence's text ----
 
@@ -1069,7 +1111,7 @@ export type ExtractedUnit = { readonly extent: Extent; readonly text: string };
 /** Takes a document's extracted units, in reading order, and returns the one text they are carried and fingerprinted
  *  as, `Material.text` being its digest. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
-export declare function writeExtractedText(units: readonly ExtractedUnit[]): string;
+export const writeExtractedText: (units: readonly ExtractedUnit[]) => string = writeExtractedTextImpl;
 
 /** The passage's address is not the one its capture, extent and chain make. */
 export type PassageAddressDiffers = "passage_address_differs";
@@ -1089,10 +1131,11 @@ export type PassageTextNotCarried = "passage_text_not_carried";
  *  A text the case should carry and does not is `checkManifest`'s to report, never `null` here. Never throws. */
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
-export declare function checkPassage(
+export const checkPassage: (
   passage: CitedPassage,
   extractedText: string | null,
-): Outcome<true, PassageAddressDiffers | ExtractedTextMalformed | PassageNotFound | PassageTextNotCarried>;
+) => Outcome<true, PassageAddressDiffers | ExtractedTextMalformed | PassageNotFound | PassageTextNotCarried> =
+  checkPassageImpl;
 
 // ---- the case file ----
 
@@ -1110,14 +1153,14 @@ export type CaseFileEntry =
 
 /** Takes an entry and returns the one path it is carried at, the same in every part. */
 // canon:ndm7nh — The case file's format is published and versioned, under an open specification
-export declare function caseFilePath(entry: CaseFileEntry): string;
+export const caseFilePath: (entry: CaseFileEntry) => string = caseFilePathImpl;
 
 /** Takes a path from a case file and returns the entry it is, or `null` for a path the format does not have. */
 // canon:ndm7nh — The case file's format is published and versioned, under an open specification
-export declare function readCaseFilePath(path: string): CaseFileEntry | null;
+export const readCaseFilePath: (path: string) => CaseFileEntry | null = readCaseFilePathImpl;
 
 /** The path the manifest is carried at in every part. No entry has it. */
-export declare const MANIFEST_PATH: string;
+export const MANIFEST_PATH: string = MANIFEST_PATHImpl;
 
 /** One file as the manifest lists it: its path, its digest and size, and the part it is in, from one. */
 export type ManifestFile = {
@@ -1145,22 +1188,23 @@ export type Manifest = {
 /** Takes a part's files and returns its digest and size, taken over each file's path, digest and size in path order, so
  *  a part's digest fixes every byte it carries but the manifest's own. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
-export declare function partDigest(files: readonly ManifestFile[]): {
+export const partDigest: (files: readonly ManifestFile[]) => {
   readonly sha256: Sha256Hex;
   readonly bytes: number;
-};
+} = partDigestImpl;
 
 /** Takes a manifest and returns its text, the canonical JSON every part carries. */
-export declare function writeManifest(manifest: Manifest): string;
+export const writeManifest: (manifest: Manifest) => string = writeManifestImpl;
 
 /** The text is not a manifest of this format; the detail is the path of the first field that is not. */
 export type ManifestMalformed = "manifest_malformed";
 
 /** Takes a manifest's text from outside and returns it, or refuses it, by the same bounds and format as a case
  *  document. Never throws. */
-export declare function readManifest(
+export const readManifest: (
   text: string,
-): Outcome<Manifest, CaseFormatUnknown | CaseTooLarge | ManifestMalformed, { readonly at: string | null }>;
+) => Outcome<Manifest, CaseFormatUnknown | CaseTooLarge | ManifestMalformed, { readonly at: string | null }> =
+  readManifestImpl;
 
 /** How a manifest departs from the case it is for. */
 export type ManifestFaultCode =
@@ -1192,11 +1236,11 @@ export type ManifestFault = { readonly code: ManifestFaultCode; readonly path: s
  *  each against its digest. Never throws. */
 // canon:fp4kz9 — What the case file holds
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
-export declare function checkManifest(
+export const checkManifest: (
   manifest: Manifest,
   document: CaseDocument,
   sha256: Sha256Hex,
-): readonly ManifestFault[];
+) => readonly ManifestFault[] = checkManifestImpl;
 
 // ---- the complete edition ----
 
@@ -1215,11 +1259,11 @@ export declare function checkManifest(
 // canon:58m2k2 — Every page of the complete edition carries the notice that identifies it
 // canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
 // canon:qmqx5v — Anybody can review, and even recreate, a published case without a Civicsmith copy
-export declare function writeCompleteEdition(
+export const writeCompleteEdition: (
   document: CaseDocument,
   sha256: Sha256Hex,
   keys: readonly SshPublicKey[],
-): string;
+) => string = writeCompleteEditionImpl;
 
 // ---- the format's own words ----
 
@@ -1258,7 +1302,157 @@ export type EditionSection =
 
 /** The sections in the order the complete edition holds them, which is the order `EditionSection` lists them in. */
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
-export declare const EDITION_SECTIONS: readonly EditionSection[];
+export const EDITION_SECTIONS: readonly EditionSection[] = EDITION_SECTIONSImpl;
+
+/** The words that lead in a fact the case states or say it in a phrase, beside those named for what they serve in
+ *  `FixedWordKey`: each is the format's own voice, so it is one of the format's fixed words like any other. */
+// canon:4qwpn4 — Case document
+export type FixedLabel =
+  | `meaning_${Axis}`
+  | `bound_${BoundKind}`
+  | `is_${Material["is"]}`
+  | `state_${BiasManifest["pinsNotAdopted"][number]["state"]}`
+  | `scope_${BiasManifest["sets"][number]["scope"]}`
+  | OpenedThinking["is"]
+  | "accepted_by"
+  | "addressed_for"
+  | "addressed_to"
+  | "applied_to_claim"
+  | "archived_copy"
+  | "area"
+  | "asserted"
+  | "attested_archive"
+  | "attested_member"
+  | "attested_project"
+  | "attested_signed"
+  | "attested_team"
+  | "attested_timestamp"
+  | "author"
+  | "bar"
+  | "bar_reason"
+  | "bound"
+  | "bounds"
+  | "calculation"
+  | "calculation_question"
+  | "check_fingerprints"
+  | "check_grades"
+  | "check_passages"
+  | "check_program"
+  | "check_signatures"
+  | "citation"
+  | "cite_contradiction"
+  | "cite_exclusion"
+  | "cite_lens"
+  | "cite_level"
+  | "cite_look"
+  | "cite_previous_edition"
+  | "cite_timeline"
+  | "claim"
+  | "comment"
+  | "connection_ids"
+  | "container"
+  | "contradiction"
+  | "copy_digest"
+  | "counted"
+  | "covered"
+  | "custody"
+  | "disclosed"
+  | "document"
+  | "document_digest"
+  | "document_ref"
+  | "document_titled"
+  | "document_unlisted"
+  | "due"
+  | "edition_before"
+  | "excluded"
+  | "exclusions"
+  | "facts"
+  | "falsifier"
+  | "finding"
+  | "finding_text"
+  | "fingerprint"
+  | "further_findings"
+  | "grade"
+  | "grade_against_bar"
+  | "ground_statement"
+  | "held_in"
+  | "hop"
+  | "hunch"
+  | "identity"
+  | "in_ground"
+  | "independent_of"
+  | "input"
+  | "item_source"
+  | "its_strength"
+  | "justification"
+  | "key"
+  | "leg"
+  | "leg_number"
+  | "leg_of"
+  | "lens_fingerprint"
+  | "level"
+  | "look"
+  | "looks"
+  | "lowered_by_statement"
+  | "named_source"
+  | "no_legs"
+  | "none"
+  | "not_combined"
+  | "not_counted"
+  | "not_covered"
+  | "not_stated"
+  | "on_calculation"
+  | "on_connection"
+  | "on_imported"
+  | "on_occurrence"
+  | "on_published"
+  | "on_question"
+  | "on_question_unlisted"
+  | "on_standard"
+  | "origin"
+  | "other_side"
+  | "owed"
+  | "passage"
+  | "passage_no_chain"
+  | "person"
+  | "prepared"
+  | "published_by"
+  | "publisher_says"
+  | "question"
+  | "read_at"
+  | "read_by"
+  | "readers"
+  | "recipe"
+  | "recipient"
+  | "record_id"
+  | "related"
+  | "rests_on"
+  | "result_key"
+  | "results"
+  | "searched_at"
+  | "set"
+  | "set_by"
+  | "sets"
+  | "sets_beneath"
+  | "shared_origin"
+  | "side"
+  | "signature"
+  | "source"
+  | "standard_text"
+  | "statement"
+  | "statement_subject"
+  | "statement_text"
+  | "team_record"
+  | "text_fingerprint"
+  | "title"
+  | "undetermined"
+  | "unrecorded"
+  | "version_name"
+  | "versions"
+  | "when"
+  | "when_in_zone"
+  | "workbook"
+  | "writer";
 
 /** The keys of the format's fixed words, a closed list: what a published case says in the format's voice and not in its
  *  publisher's. */
@@ -1360,7 +1554,8 @@ export type FixedWordKey =
   // canon:renb8p — Recreating is not endorsing
   | "check.what_it_shows"
   // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
-  | "made_with";
+  | "made_with"
+  | `label.${FixedLabel}`;
 
 /** Takes a format and returns its fixed words, English, each a sentence or a phrase; `{name}` in one is filled from the
  *  document. They are read here by whoever shows a published case beside its own words, a translation of one included,
@@ -1369,11 +1564,11 @@ export type FixedWordKey =
 // canon:g368nz — Signed and published records stay in the language they were signed in
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:5mnk11 — The two sentences on why teams declare bias, verbatim
-export declare function fixedWords(format: CaseFormat): Readonly<Record<FixedWordKey, string>>;
+export const fixedWords: (format: CaseFormat) => Readonly<Record<FixedWordKey, string>> = fixedWordsImpl;
 
 /** Takes a version of the grading method and returns the method in plain words, complete enough that a grade can be
  *  recomputed by hand from the facts a case states. It says what `slice/basis` does under that version, and stands with
  *  it: neither changes without a new version. */
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
-export declare function gradingMethodText(version: GradingVersion): string;
+export const gradingMethodText: (version: GradingVersion) => string = gradingMethodTextImpl;

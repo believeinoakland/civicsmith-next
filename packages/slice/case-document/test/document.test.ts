@@ -1,0 +1,339 @@
+// The signed text: what is written is what is read, and nothing else is.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { FrozenStrength } from "@civicsmith/slice-basis";
+import {
+  CASE_FORMAT,
+  CASE_LIMITS,
+  type CaseDocument,
+  fixedWords,
+  readCaseDocument,
+  writeCaseDocument,
+  writeFinding,
+} from "../contract.ts";
+import { ANA, caseOf, everyForm, facts, finding, instant, said, target, withFacts } from "./support.ts";
+
+const refusal = (text: string): [string, string | null] => {
+  const read = readCaseDocument(text);
+  if (read.ok) assert.fail("it was read");
+  return [read.code, read.at];
+};
+type Facts = Record<string, unknown>;
+/** Where a case is refused once its facts are changed at a path. */
+const malformedAt = (change: (facts: never) => void, doc: CaseDocument = everyForm()): string | null => {
+  const [code, at] = refusal(withFacts(doc, change as (facts: Facts) => void));
+  assert.equal(code, "case_malformed");
+  return at;
+};
+
+// canon:pmnrez — An older case document is read in the form it was signed in
+test("a case is read back as it was written, whichever of the format's forms it uses, and written again to the same bytes", () => {
+  for (const doc of [caseOf(), everyForm()]) {
+    const text = writeCaseDocument(doc);
+    const read = readCaseDocument(text);
+    if (!read.ok) assert.fail(`refused with ${read.code} at ${read.at}`);
+    assert.deepEqual(read.value, doc);
+    assert.equal(writeCaseDocument(read.value), text);
+  }
+});
+
+test("the same facts give the same bytes in whatever order an object holds them", () => {
+  const turned = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(turned)
+      : typeof value === "object" && value !== null
+        ? Object.fromEntries(
+            Object.entries(value)
+              .reverse()
+              .map(([name, one]) => [name, turned(one)]),
+          )
+        : value;
+  assert.equal(writeCaseDocument(turned(everyForm()) as CaseDocument), writeCaseDocument(everyForm()));
+});
+
+// canon:wft8ra — Verification is mechanical
+test("a page that is not the one its facts write is refused, wherever it was changed", () => {
+  const text = writeCaseDocument(caseOf());
+  for (const changed of [
+    text.replace("The harbor lease", "The harbor sale"),
+    text.replace("\n## ", "\n\n## "),
+    text.slice(0, -1),
+    text.replace("Harbor Watch\n", "Harbor Watch \n"),
+  ])
+    assert.deepEqual(refusal(changed), ["case_page_differs", null]);
+  // Facts changed beneath an unchanged page are no better.
+  assert.equal(
+    refusal(withFacts(caseOf(), (facts) => Object.assign(facts, { title: "Another" })))[0],
+    "case_page_differs",
+  );
+  // The same facts in another spelling are other bytes.
+  assert.equal(
+    refusal(`${text.slice(0, text.lastIndexOf("\n{") + 1)}${JSON.stringify(caseOf())}\n`)[0],
+    "case_page_differs",
+  );
+});
+
+// canon:pmnrez — An older case document is read in the form it was signed in
+test("a text that names another format is refused by that name, and one that names none by none", () => {
+  const text = writeCaseDocument(caseOf());
+  assert.deepEqual(refusal(text.replace(CASE_FORMAT, "civicsmith-case/2")), [
+    "case_format_unknown",
+    "civicsmith-case/2",
+  ]);
+  for (const none of ["", "\n", "{}", "# A page", ` ${text}`])
+    assert.deepEqual(refusal(none), ["case_format_unknown", null]);
+  // The two places that name the format agree.
+  assert.equal(
+    malformedAt((facts: Facts) => Object.assign(facts, { format: "civicsmith-case/2" })),
+    "format",
+  );
+});
+
+test("a text past a bound is refused by the bound's name before it is read", () => {
+  const deep = (levels: number): string => `${CASE_FORMAT}\n${"[".repeat(levels)}${"]".repeat(levels)}\n`;
+  assert.deepEqual(refusal(deep(CASE_LIMITS.nesting + 1)), ["case_too_large", "nesting"]);
+  assert.equal(refusal(deep(CASE_LIMITS.nesting))[0], "case_malformed");
+  // Brackets inside a text nest nothing.
+  const bracketed = caseOf({ title: `${"[".repeat(100)}"\\` });
+  assert.equal(readCaseDocument(writeCaseDocument(bracketed)).ok, true);
+
+  const filled = (length: number, letter: string): string => `${CASE_FORMAT}\n${letter.repeat(length)}`;
+  assert.deepEqual(refusal(filled(CASE_LIMITS.documentBytes, "x")), ["case_too_large", "documentBytes"]);
+  // The bound is of bytes, and one letter may be three.
+  assert.deepEqual(refusal(filled(CASE_LIMITS.documentBytes / 2, "\u2192")), ["case_too_large", "documentBytes"]);
+  assert.equal(refusal(filled(CASE_LIMITS.documentBytes / 2, "x"))[0], "case_malformed");
+});
+
+test("facts that are none, or lack a field, or have one of another type or one no case has, are refused at its path", () => {
+  assert.deepEqual(refusal(`${CASE_FORMAT}\nnot facts\n`), ["case_malformed", null]);
+  assert.deepEqual(refusal(`${CASE_FORMAT}\n[]\n`), ["case_malformed", null]);
+  type Change = [string, (facts: never) => void];
+  const at = (path: string): Change => {
+    const steps = path.replace(/\[(\d+)\]/g, ".$1").split(".");
+    const last = steps.pop() as string;
+    return [
+      path,
+      (facts: Facts) => {
+        let place: Facts = facts;
+        for (const step of steps) place = place[step] as Facts;
+        assert.ok(Object.hasOwn(place, last), path);
+        if (Array.isArray(place)) (place as unknown[])[Number(last)] = 7;
+        else delete place[last];
+      },
+    ];
+  };
+  const paths = [
+    "title",
+    "team.slug",
+    "case",
+    "lens",
+    "searched.levels.internet",
+    "statements.acknowledgment",
+    "account[0].cites[0]",
+    "account[0].as",
+    "chain[0].legs[2].passages[0].extent",
+    "chain[0].legs[2].version",
+    "chain[0].legs[5].target",
+    "chain[0].legs[7].published",
+    "chain[0].legs[8].accepted.recreated",
+    "chain[0].grounds[0].assertedBy",
+    "chain[0].falsifier.acceptedAt",
+    "materials[2].custody[0].at",
+    "materials[3].travels.pixels",
+    "calculations[1].recipe",
+    "timeline.weDid[0].source",
+    "contradictions[0].sides[1]",
+    "ties[0].signs",
+    "previous.findings[0].strength.testimony",
+  ];
+  for (const [path, change] of paths.map(at)) assert.equal(malformedAt(change), path);
+  assert.equal(
+    malformedAt((facts: Facts) => Object.assign(facts, { summary: "" })),
+    "summary",
+  );
+  assert.equal(
+    malformedAt((facts: { materials: Facts[] }) => Object.assign(facts.materials[0] as Facts, { note: 1 })),
+    "materials[0].note",
+  );
+});
+
+test("a value of the right type and the wrong form is refused at its path", () => {
+  type Doc = { [K in keyof CaseDocument]: never } & Record<string, never>;
+  const changes: [string, (facts: Doc) => void][] = [
+    ["edition", (facts) => Object.assign(facts, { edition: 0 })],
+    ["case", (facts) => Object.assign(facts, { case: "INQ-2026-0001-x" })],
+    ["preparedAt", (facts) => Object.assign(facts, { preparedAt: "2026-02-30T10:00:00Z" })],
+    ["bar.capture", (facts) => Object.assign(facts["bar"], { capture: "D" })],
+    ["bar.connection", (facts) => Object.assign(facts["bar"], { connection: null })],
+    ["chain[0].key", (facts) => Object.assign(facts["chain"][0], { key: "../lease" })],
+    ["chain[1].key", (facts) => Object.assign(facts["chain"][1], { key: "lease" })],
+    [
+      "materials[1].sha256",
+      (facts) => Object.assign(facts["materials"][1], { sha256: everyForm().materials[0]?.sha256 }),
+    ],
+    [
+      "timeline.theyDid[0].when.value",
+      (facts) => Object.assign(facts["timeline"]["theyDid"][0]["when"], { value: "2024-02-30" }),
+    ],
+    [
+      "timeline.weDid[0].when.value",
+      (facts) => Object.assign(facts["timeline"]["weDid"][0]["when"], { value: "2024-04-01T25:00" }),
+    ],
+    [
+      "chain[0].legs[2].passages[0].extent",
+      (facts) => Object.assign(facts["chain"][0]["legs"][2]["passages"][0]["extent"], { colour: 1 }),
+    ],
+    [
+      "chain[0].legs[0].target.address",
+      (facts) => Object.assign(facts["chain"][0]["legs"][0]["target"], { address: "ABC" }),
+    ],
+    // What a leg states beside its target is that of the target's kind.
+    ["chain[0].legs[5].passages", (facts) => Object.assign(facts["chain"][0]["legs"][5], { passages: [] })],
+  ];
+  for (const [path, change] of changes) assert.equal(malformedAt(change), path);
+});
+
+// canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
+test("a grading fact that is missing or not of its type is refused, so the method never reads one", () => {
+  type Leg = { facts: Facts & { own: Facts; applied: Facts[] } };
+  const onFacts = (change: (leg: Leg) => void) => (facts: { chain: { legs: Leg[] }[] }) =>
+    change(facts.chain[0]?.legs[3] as Leg);
+  const changes: [string, (leg: Leg) => void][] = [
+    ["hunch", ({ facts }) => delete facts["hunch"]],
+    ["hunch", ({ facts }) => Object.assign(facts, { hunch: "no" })],
+    ["own.capture", ({ facts }) => delete facts.own["capture"]],
+    ["own.capture[0].letter", ({ facts }) => Object.assign(facts.own, { capture: [{ kind: "edge", letter: "E" }] })],
+    ["own.capture[0].kind", ({ facts }) => Object.assign(facts.own, { capture: [{ kind: "guess", letter: "A" }] })],
+    ["independentOf[0]", ({ facts }) => Object.assign(facts, { independentOf: [-1] })],
+    ["applied[0].effect.to", ({ facts }) => delete (facts.applied[0]?.["effect"] as Facts)["to"]],
+    ["applied[0].effect.did", ({ facts }) => Object.assign(facts.applied[0] as Facts, { effect: { did: "raised" } })],
+  ];
+  for (const [path, change] of changes) assert.equal(malformedAt(onFacts(change)), `chain[0].legs[3].facts.${path}`);
+  const graded: FrozenStrength["capture"] = { state: "unrated", letter: null };
+  assert.equal(
+    malformedAt((facts: { findings: { strength: Facts }[] }) =>
+      Object.assign(facts.findings[0]?.strength as Facts, { capture: { ...graded, letter: "A" } }),
+    ),
+    "findings[0].strength.capture.letter",
+  );
+});
+
+// canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+// canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
+test("a withheld source with an address, and a signature beside a member not credited by name, are refused", () => {
+  type Doc = { materials: (Facts & { attestations: Facts[] })[] };
+  assert.equal(
+    malformedAt((facts: Doc) => Object.assign(facts.materials[2] as Facts, { origin: "https://a.example" })),
+    "materials[2].origin",
+  );
+  assert.equal(
+    malformedAt((facts: Doc) => Object.assign(facts.materials[2] as Facts, { archivedCopy: "x" })),
+    "materials[2].archivedCopy",
+  );
+  for (const credit of [{ level: "team" }, { level: "cover", name: "Heron" }])
+    assert.equal(
+      malformedAt((facts: Doc) => Object.assign(facts.materials[5]?.attestations[0] as Facts, { credit })),
+      "materials[5].attestations[0].signed",
+    );
+  assert.equal(
+    malformedAt((facts: Doc) => Object.assign(facts.materials[5] as Facts, { attestations: [] })),
+    "materials[5].attestations[0]",
+  );
+});
+
+// canon:4qwpn4 — Case document
+test("no text of a case can pass for the page's own lines, and nothing in one is hidden", () => {
+  const words = fixedWords(CASE_FORMAT);
+  const forged = `Nothing.\n## ${words["section.strength"]}\n\n- ${words["role.relied_on"]}\r\u2028# The end`;
+  const doc = caseOf({ account: [said(forged)], title: forged, comments: [{ by: ANA, at: instant(), text: forged }] });
+  const text = writeCaseDocument(doc);
+  const lines = text.split("\n");
+  assert.equal(lines.filter((line) => line === `## ${words["section.strength"]}`).length, 1);
+  assert.equal(lines.filter((line) => line.startsWith("# ")).length, 1);
+  assert.equal(readCaseDocument(text).ok, true);
+
+  const hidden = writeCaseDocument(caseOf({ title: "A\u202eB\u0000C\ud800" }));
+  assert.ok(hidden.includes("# A\\u{202e}B\\u{0000}C\\u{d800}\n"));
+  assert.equal(readCaseDocument(hidden).ok, true);
+});
+
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+test("a case that lists parts drafted by the assistant carries one line that names each, and one that lists none carries no such line", () => {
+  const words = fixedWords(CASE_FORMAT);
+  const opening = words["machine_drafts"].slice(0, words["machine_drafts"].indexOf("{"));
+  const lines = (doc: CaseDocument) =>
+    writeCaseDocument(doc)
+      .split("\n")
+      .filter((line) => line.startsWith(opening));
+  assert.deepEqual(lines(caseOf()), []);
+  const [line, ...more] = lines(everyForm());
+  assert.deepEqual(more, []);
+  for (const part of [
+    words["part.title"],
+    words["statement.says"],
+    words["section.account"],
+    words["part.finding"].replace("{finding}", "lease"),
+  ])
+    assert.ok(line?.includes(part), part);
+});
+
+test("a case that would fail its checks is written, so an owner sees what is not ready", () => {
+  const empty = caseOf({ findings: [], chain: [], materials: [], title: "", account: [], bar: null });
+  assert.equal(readCaseDocument(writeCaseDocument(empty)).ok, true);
+});
+
+// canon:wk1jx6 — Publishing writes nothing on a finding; what a case says of it is stated once, in the case document
+// canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
+test("a finding's signed text is the same whatever a case says of it, and another when the finding is another", () => {
+  const plain = writeFinding(finding());
+  const every = everyForm().chain[0];
+  assert.ok(every);
+  const { legs } = every;
+  const said = writeFinding(every);
+  const elsewhere = {
+    ...every,
+    key: "other",
+    falsifier: { none: true, acceptedBy: ANA, acceptedAt: instant() } as const,
+    grounds: every.grounds.map((ground) => ({ ...ground, assertedBy: { level: "team" } as const })),
+    independence: { state: "undetermined", shared: [] } as const,
+    appliedToClaim: [],
+    dividedFrom: null,
+    legs: legs.map((leg) => ({ ...leg, facts: { ...leg.facts, hunch: true, independentOf: [1] } })),
+  };
+  assert.equal(writeFinding(elsewhere), said);
+  for (const hidden of ["Heron", "Ana Ruiz", "Pier Watch", "sole owner"]) assert.ok(!said.includes(hidden), hidden);
+
+  const [first] = finding().legs;
+  assert.ok(first && "passages" in first);
+  for (const other of [
+    finding({ claim: "Another" }),
+    finding({ question: "Another?" }),
+    finding({ version: "second" }),
+    finding({ falsifier: { stated: "Another" } }),
+    finding({ legs: [first] }),
+    finding({ legs: [{ ...first, role: "cuts_against" }, ...finding().legs.slice(1)] }),
+    finding({ legs: [{ ...first, version: "undetermined" }, ...finding().legs.slice(1)] }),
+    finding({ grounds: [{ label: "g", assertedBy: ANA, at: instant(), statement: null }] }),
+  ])
+    assert.notEqual(writeFinding(other), plain);
+});
+
+test("findings that rest on each other in a long circle are written and read", () => {
+  const count = 200;
+  const question = (place: number) => `INQ-2026-${String((place % count) + 1).padStart(4, "0")}-link`;
+  const chain = Array.from({ length: count }, (_, place) =>
+    finding({
+      key: `f${place}`,
+      inquiry: question(place) as never,
+      legs: [
+        {
+          target: target({ kind: "inquiry", inquiry: question(place + 1) }),
+          role: "supports",
+          ground: null,
+          facts: facts(),
+        },
+      ],
+    }),
+  );
+  assert.equal(readCaseDocument(writeCaseDocument(caseOf({ chain, findings: [] }))).ok, true);
+});

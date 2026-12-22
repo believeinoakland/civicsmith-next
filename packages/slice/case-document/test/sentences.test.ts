@@ -1,0 +1,303 @@
+// The check of a sentence against what it cites.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type Cite, caseEvidence, checkSentences, type Evidence, type Sentence } from "../contract.ts";
+import { calculation, caseOf, everyForm, said } from "./support.ts";
+
+const PASSAGE = "The lease was approved without a vote on March 3, 2024, for $4,200, by Jane Doe of the Parks Board.";
+const at = (finding: string): Cite => ({ to: "finding", finding });
+const leg = (place: number): Cite => ({ to: "leg", finding: "f1", leg: place });
+const held = (texts: string[], over: Partial<Evidence> = {}): Evidence => ({ texts, claim: null, role: null, ...over });
+const CLAIM = "The lease was approved without a vote";
+
+const HOLDS = new Map<string, Evidence>([
+  [JSON.stringify(at("f1")), held([CLAIM], { claim: { text: CLAIM, adopted: true } })],
+  [
+    JSON.stringify(at("f2")),
+    held(["The lease was a favor"], { claim: { text: "The lease was a favor", adopted: false } }),
+  ],
+  [JSON.stringify(leg(0)), held([PASSAGE], { role: "supports" })],
+  [JSON.stringify(leg(1)), held(["The memo says the Board met."], { role: "cuts_against" })],
+]);
+const evidence = (texts?: string[], names: string[] = []) => ({
+  of: (cite: Cite) => (texts === undefined ? (HOLDS.get(JSON.stringify(cite)) ?? null) : held(texts)),
+  names,
+});
+const codes = (text: string, over: Partial<Sentence> = {}, on = evidence()) =>
+  checkSentences([said(text, { cites: [leg(0)], ...over })], on).map(({ code }) => code);
+/** What a sentence says that these texts do not hold. */
+const missing = (text: string, texts: string[] = [PASSAGE], names: string[] = []): string | null => {
+  const [fault, ...more] = checkSentences([said(text, { cites: [leg(0)] })], evidence(texts, names));
+  assert.deepEqual(more, []);
+  if (fault !== undefined) assert.equal(fault.code, "sentence_fact_not_cited");
+  return fault?.said ?? null;
+};
+
+// canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+test("a fact that cites nothing, or anything the evidence does not hold, is unsupported, each such cite by itself", () => {
+  assert.deepEqual(checkSentences([said("Nobody voted.", { cites: [] })], evidence()), [
+    { sentence: 0, code: "sentence_unsupported", cite: null, said: null },
+  ]);
+  const cites = [leg(0), at("f8"), at("f9")];
+  assert.deepEqual(
+    checkSentences([said("It was approved.", { cites: [leg(0)] }), said("It cost $9.", { cites })], evidence()),
+    [at("f8"), at("f9")].map((cite) => ({ sentence: 1, code: "sentence_unsupported", cite, said: null })),
+  );
+});
+
+// canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
+test("an opinion, a question and the team's own reason may cite nothing, and are still held to the facts they state", () => {
+  for (const as of ["opinion", "question", "own_reason"] as const) {
+    assert.deepEqual(codes("Nobody else was looking at it.", { as, cites: [] }), []);
+    for (const fact of ["It cost $9,999.", "It began on 2023-05-01.", "We asked John Roe.", "They said “never again”."])
+      assert.deepEqual(codes(fact, { as, cites: [] }), ["sentence_fact_not_cited"], fact);
+    assert.deepEqual(codes("Is it so?", { as, cites: [at("f9")] }), ["sentence_unsupported"]);
+    assert.deepEqual(codes("The lease was not approved without a vote.", { as, cites: [at("f1")] }), [
+      "sentence_contradicted",
+    ]);
+  }
+});
+
+// canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+test("a figure, a date, a name or a quotation in nothing cited is named, and the same as the evidence states it passes", () => {
+  for (const [text, what] of [
+    ["The lease cost $9,999.", "$9,999"],
+    ["The lease was approved on 2023-05-01.", "2023-05-01"],
+    ["The lease was approved by John Roe.", "John Roe"],
+    ["The minutes say “approved after a long debate”.", "approved after a long debate"],
+  ] as const)
+    assert.equal(missing(text), what, text);
+  for (const text of [
+    "The lease cost $4,200.",
+    "It was approved on 2024-03-03.",
+    "It was approved in March 2024.",
+    "Jane Doe approved it.",
+    "The minutes say “approved without a vote”.",
+    "The Parks Board approved it.",
+    "Nothing here was done properly.",
+  ])
+    assert.equal(missing(text), null, text);
+  // What one cite lacks another may hold.
+  assert.deepEqual(codes("The Board approved it for $4,200.", { cites: [leg(1), leg(0)] }), []);
+});
+
+test("a date is the same date however either side writes it, and no wider or narrower one", () => {
+  const same: [string, string][] = [
+    ["It happened on 3 March 2024.", "2024-03-03T10:00:00Z"],
+    ["It happened on Mar. 3, 2024.", "On the 3rd of March, 2024"],
+    ["It happened on March 3.", "2024-03-03"],
+    ["It happened on 3/3/2024.", "March 3, 2024"],
+    ["It happened in March.", "2024-03-03"],
+    ["It happened in 2024.", "March 3, 2024"],
+    ["It ran from 2019-2024.", "2019-06-01 and 2024-01-01"],
+    ["In fiscal year 2023-24 it rose.", "FY 2023-24"],
+    ["It rose from 2023 to 2024.", "FY 2023-24"],
+    ["At 10:30 it ended.", "2024-03-03T10:30:00Z"],
+  ];
+  for (const [text, held] of same) assert.equal(missing(text, [held]), null, text);
+  const other: [string, string, string][] = [
+    ["It happened on March 4, 2024.", "March 3, 2024", "March 4, 2024"],
+    ["It happened on March 3, 2024.", "In March 2024", "March 3, 2024"],
+    ["It happened on March 3, 2024.", "On March 3", "March 3, 2024"],
+    ["It happened in April.", "2024-03-04", "April"],
+    ["It happened in 2025.", "March 3, 2024", "2025"],
+  ];
+  for (const [text, held, what] of other) assert.equal(missing(text, [held]), what, text);
+});
+
+test("a figure is the same amount however either side writes it, and an amount of another size or kind is another", () => {
+  const same: [string, string][] = [
+    ["It cost $4.2 million.", "$4,200,000"],
+    ["It cost 4,200,000 dollars.", "$4.2M"],
+    ["It cost nine million dollars.", "$9 million"],
+    ["It cost $9 million.", "nine million dollars"],
+    ["It cost $2 to 3 million.", "$2-3 million"],
+    ["It cost $2,000,000.", "$2-3 million"],
+    ["It held 3 votes.", "three votes"],
+    ["It took 25 percent.", "25%"],
+    ["It took 25% of it.", "0.25"],
+    ["It cost $4,200.", "4200"],
+    ["It cost $4,200.00.", "$4,200"],
+    ["There were 412,000 of them.", "four hundred and twelve thousand"],
+    ["See the 3rd item.", "nothing"],
+    ["Two officials met twice.", "nothing"],
+  ];
+  for (const [text, held] of same) assert.equal(missing(text, [held]), null, `${text} ${held}`);
+  const other: [string, string, string][] = [
+    ["It cost $4.2 million.", "$4.2 billion", "$4.2 million"],
+    ["It cost $4.2 million.", "4.2 miles", "$4.2 million"],
+    ["It cost $420.", "$4,200", "$420"],
+    ["It cost $42.", "$4.20 and 142", "$42"],
+    ["It took 25%.", "25 people", "25%"],
+    ["It took 25%.", "about 0.25 miles", "25%"],
+    ["It cost €5.", "$5", "€5"],
+    ["It cost nine million dollars.", "$8 million", "nine million dollars"],
+    ["It held 10-15 people.", "10 people", "15"],
+    ["It cost $2k.", "$2", "$2k"],
+  ];
+  for (const [text, held, what] of other) assert.equal(missing(text, [held]), what, `${text} ${held}`);
+});
+
+test("a name is found where it stands, in its parts where a sentence joins two, and never inside another word", () => {
+  const found: [string, string][] = [
+    ["The clerk told Jane Doe and John Roe.", "John Roe met Jane Doe"],
+    ["Yesterday Jane Doe left.", "jane doe"],
+    ["It was Mayor Doe’s firm.", "Doe, the mayor"],
+    ["He saw Mr. Doe there.", "Doe"],
+    ["The U.S. Army came.", "the U.S. Army"],
+    ["Approving Jane Doe took a day.", "Jane Doe"],
+    ["In March and on Monday I went.", "2024-03-01"],
+  ];
+  for (const [text, held] of found) assert.equal(missing(text, [held]), null, text);
+  const absent: [string, string, string][] = [
+    ["He saw Mr. Roe there.", "He saw Mr. Doe", "Roe"],
+    ["The payee: Smith.", "A payee", "Smith"],
+    ["Smith's firm won.", "A firm", "Smith"],
+    ["FEMA paid it.", "It was paid", "FEMA"],
+    ["McDonald paid it.", "It was paid", "McDonald"],
+    ["They saw Ann there.", "The annual report", "Ann"],
+    ["They met Zoë Łuk.", "They met", "Zoë Łuk"],
+  ];
+  for (const [text, held, what] of absent) assert.equal(missing(text, [held]), what, text);
+});
+
+test("the names any sentence may use answer for a name alone, never for a figure, a date or a quotation", () => {
+  const names = ["Harbor Watch", "The $4 lease of 2024"];
+  assert.equal(missing("We at Harbor Watch looked.", ["x"], names), null);
+  assert.equal(missing("It cost $4.", ["x"], names), "$4");
+  assert.equal(missing("It began in 2024.", ["x"], names), "2024");
+  assert.equal(missing("They call it “Harbor Watch”.", ["x"], names), "Harbor Watch");
+});
+
+test("a quotation is held to its words whatever marks or spaces it is written with, and may not begin inside a word", () => {
+  for (const text of [
+    'It was "approved without a vote."',
+    "It was ‘approved without a vote’.",
+    "It was 'approved without a vote'.",
+    "It was “approved  without a\nvote",
+  ])
+    assert.equal(missing(text), null, text);
+  assert.equal(missing("It was “legal”.", ["It was illegal."]), "legal");
+  assert.equal(missing("It was “Approved without a vote”."), "Approved without a vote");
+  // An apostrophe opens no quotation.
+  assert.equal(missing("The board's vote and the clerks' notes agree."), null);
+});
+
+// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+test("a claim said not to be so is contradicted, in any tense and however the denial stands, and the claim as held is not", () => {
+  const on = (claim: string, text: string) =>
+    checkSentences([said(text, { cites: [at("f")] })], {
+      of: () => held([claim, text], { claim: { text: claim, adopted: true } }),
+      names: [],
+    }).map(({ code }) => code);
+  const denied: [string, string][] = [
+    [CLAIM, "The lease was not approved without a vote."],
+    [CLAIM, "The lease was approved with a vote."],
+    [CLAIM, "The lease wasn't approved without a vote."],
+    [CLAIM, "It is not true that the lease was approved without a vote."],
+    [CLAIM, "There is no evidence that the lease was approved without a vote."],
+    [CLAIM, "That the lease was approved without a vote is false."],
+    ["The board voted on the lease", "The board did not vote on the lease."],
+    ["The Port paid the vendor", "The Port never paid the vendor."],
+    ["The board did not vote on the lease", "The board voted on the lease."],
+    ["There was no vote", "There was a vote."],
+  ];
+  for (const [claim, text] of denied) assert.deepEqual(on(claim, text), ["sentence_contradicted"], text);
+  const kept: [string, string][] = [
+    [CLAIM, "The lease was approved without a vote."],
+    [CLAIM, "A lease was approved without a vote."],
+    [CLAIM, "There is no doubt that the lease was approved without a vote."],
+    [CLAIM, "Members did not object; the lease was approved without a vote."],
+    ["The board did not vote on the lease", "The board didn’t vote on the lease."],
+    ["Fraud", "It was not fraud."],
+  ];
+  for (const [claim, text] of kept) assert.deepEqual(on(claim, text), [], text);
+});
+
+// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+test("a claim not adopted and stated as established is contradicted, and one said to be open is not", () => {
+  assert.deepEqual(codes("This established that the lease was a favor.", { cites: [at("f2")] }), [
+    "sentence_contradicted",
+  ]);
+  assert.deepEqual(codes("We have not established that the lease was a favor.", { cites: [at("f2")] }), []);
+  assert.deepEqual(codes("Whether the lease was a favor is open.", { cites: [at("f2")] }), []);
+});
+
+// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+test("a leg that cuts against a finding read as supporting it is contradicted, and one read as cutting is not", () => {
+  assert.deepEqual(codes("The memo supports it.", { cites: [leg(1)] }), ["sentence_contradicted"]);
+  assert.deepEqual(codes("The memo shows the board met.", { cites: [leg(1)] }), ["sentence_contradicted"]);
+  for (const text of [
+    "The memo cuts against it.",
+    "The memo does not support it.",
+    "The memo says the board met, though it shows no vote.",
+  ])
+    assert.deepEqual(codes(text, { cites: [leg(1)] }), [], text);
+  assert.deepEqual(codes("The minutes show it.", { cites: [leg(0)] }), []);
+});
+
+// canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
+test("each cite of a case holds what the document states of it and nothing further", () => {
+  const { of, names } = caseEvidence(everyForm());
+  assert.deepEqual(names, ["The harbor lease", "Harbor Watch", "Bo Chen"]);
+  const texts = (cite: Cite): string => (of(cite)?.texts ?? assert.fail(JSON.stringify(cite))).join("\n");
+  const minutes = everyForm().materials[0]?.sha256;
+  assert.ok(minutes);
+
+  const lease = of({ to: "finding", finding: "lease" });
+  assert.deepEqual(lease?.claim, { text: CLAIM, adopted: true });
+  const holds: [Cite, string[]][] = [
+    [{ to: "finding", finding: "lease" }, ["put to a vote?", CLAIM]],
+    [{ to: "leg", finding: "lease", leg: 0 }, ["for $4,200"]],
+    [{ to: "leg", finding: "lease", leg: 5 }, ["nine million"]],
+    [{ to: "leg", finding: "lease", leg: 6 }, ["What share", "4200000"]],
+    [{ to: "leg", finding: "lease", leg: 8 }, ["Pier Watch", "one letter", "A date is in doubt"]],
+    [{ to: "leg", finding: "lease", leg: 9 }, ["Port rules, section 4", "Leases go to a vote."]],
+    [{ to: "leg", finding: "lease", leg: 10 }, ["Post the agenda", "2024-03"]],
+    [{ to: "leg", finding: "lease", leg: 11 }, ["Pier One", "sole owner"]],
+    [
+      { to: "material", material: minutes },
+      ["Minutes of the Port Board", "City Clerk", "https://", "2024-03-04", "for $4,200"],
+    ],
+    [{ to: "timeline", lane: "they_did", item: 0 }, ["The Board met", "2024-03-03"]],
+    [{ to: "level", level: "content" }, ["2"]],
+    [{ to: "look", item: 0 }, ["nothing found"]],
+    [{ to: "exclusion", item: 0 }, ["A letter", "Its writer asked us to"]],
+    [{ to: "lens", statement: "s1" }, ["corrected last year", "https://example.org/corrections"]],
+    [{ to: "contradiction", item: 1 }, ["In March", "In April"]],
+    [{ to: "previous_edition" }, ["The lease was rushed", "2026-08-01"]],
+  ];
+  for (const [cite, words] of holds)
+    for (const word of words) assert.ok(texts(cite).includes(word), `${JSON.stringify(cite)} ${word}`);
+  assert.equal(of({ to: "leg", finding: "lease", leg: 4 })?.role, "cuts_against");
+  // A document's word is its passages': what else its text may say is not in the case.
+  assert.ok(!texts({ to: "leg", finding: "lease", leg: 0 }).includes("City Clerk"));
+
+  for (const nothing of [
+    { to: "finding", finding: "other" },
+    { to: "leg", finding: "lease", leg: 99 },
+    { to: "timeline", lane: "we_did", item: 3 },
+    { to: "look", item: 1 },
+    { to: "exclusion", item: 1 },
+    { to: "lens", statement: "s9" },
+    { to: "contradiction", item: 2 },
+  ] as const)
+    assert.equal(of(nothing), null);
+  assert.equal(caseEvidence(caseOf()).of({ to: "previous_edition" }), null);
+});
+
+test("a calculation's results are held as they are printed, a share as the percentage it is", () => {
+  const doc = caseOf({ calculations: [calculation()] });
+  const cites: Cite[] = [{ to: "calculation", calculation: calculation().calculation }];
+  const on = (text: string) => checkSentences([said(text, { cites })], caseEvidence(doc)).map((fault) => fault.said);
+  assert.deepEqual(on("A share of 25% was waived, of $4.2 million."), []);
+  assert.deepEqual(on("A share of 26% was waived."), ["26%"]);
+});
+
+test("a sentence made to be slow to read is read", () => {
+  const long = 200_000;
+  for (const text of ["‘", "“", " 'a", "A ", "A'", "1,", "3/", "one ", "Jan ", "$", "not "].map((one) =>
+    one.repeat(long),
+  ))
+    checkSentences([said(text, { cites: [at("f1")] })], evidence());
+});
