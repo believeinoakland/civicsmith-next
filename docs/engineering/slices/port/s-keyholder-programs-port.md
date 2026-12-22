@@ -1,6 +1,6 @@
 # The keyholder runs AI providers' own programs: report
 
-22 December 2026, branch `claude/s-keyholder-programs`, for harvest map §6 item 370. Built, but for one part: **the refusal of unattended use (item 369 (e)) is not in it.** `claude/s-ai-accounts2` is to build that rule and has not; see "Still to do".
+22 December 2026, branch `claude/s-keyholder-programs`, for harvest map §6 item 370. Built, but for one part: **the refusal of unattended use (item 369 (e)) comes with `claude/s-ai-accounts2`**, which has built the rule and not merged; see "Still to do".
 
 ## What was done
 1. **The keyholder starts and runs the programs.** Its Worker has a new door for the main program (`Programs`) and a new object with the container (`ProgramContainer`). The program host's own door (begin, state, end) and the 19 bindings are gone. Nothing outside the keyholder is bound to a container, or to the door the containers are given.
@@ -47,14 +47,14 @@ Keyholder: `n2yvn8qpw`, `n3ax069xs`, `na8skjmbs`, `nmbwhntkk`, `nsbgyxm92`, `nxd
 5. **The main program has a second binding.** *Cost:* one more to install. *For:* the door that begins and ends connections is not the one that runs programs.
 
 ## Still to do
-- **Unattended use.** Mistral's and Tabnine's words plainly rule it out ([`PROVIDERS.md`](../PROVIDERS.md)). The rule should hang on the listed plan, so that one rule holds for a key and for a program. **Whoever builds it must cover plans with `signIn.by` `program`, with a test.** I wrote no second one.
+- **Unattended use.** Read at `27571e3e` of that branch, the rule covers this route as it stands: a listed plan's `whilePresent` holds the provider's words for each way of connecting, `program` among them, and `choose` refuses with `while_present_only`. So I wrote nothing. **Once it is on `main`,** two things remain: one case in `presence.cases.ts` for a plan connected by `program`, and the words themselves in Civicsmith's list for Mistral's and Tabnine's plans ([`PROVIDERS.md`](../PROVIDERS.md)). A plan listed without them would not be refused.
 - **`fleet/agent`** has one keyholder binding and says programs need no other. It needs a second, to `programsEntrypoint`.
-- **`claude/s-ai-accounts2`** adds files to the keyholder. Two places will conflict: the file list in its `tsconfig.json`, and the imports of `contract.ts`.
+- **`claude/s-ai-accounts2`** will conflict with this in three files of the keyholder, by a trial merge: `CLAUDE.md`, `contract.ts` (its first comment) and `src/tsconfig.json` (the file list). Both sides stand in each.
 - **Citations of `sppjdb`** still say "ten" in `fleet/archive-worker`, `fleet/file-scanner` and `intake/file-safety`; by `2807jn` each is corrected with its package's next change.
 - **Distribution** must build the keyholder by `releaseOf`, and nothing else.
 
 ## What turning `PROGRAMS` on needs
-1. This branch merged, and the unattended rule.
+1. This branch merged, and the unattended rule with its words for the two plans.
 2. An installer that makes the images, sets the container application (shell off), and gives the bindings.
 3. A trial on Cloudflare: that a container's requests reach the door with their `props`, and a real sign-in for each program offered. Cursor, Devin, Tabnine, Antigravity, Muse and ZCode were never run.
 4. The main program's screens for the two limits, `doubtfulWords` and `give`.
