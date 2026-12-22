@@ -148,7 +148,12 @@ function lastUnder(state: LooksState, tx: Transaction, look: Checked): Row | nul
   }
 }
 
-type Recorded = { readonly answer: LookLogged | LookCounted; readonly row: LookId };
+/** What was recorded: the answer, the row, and the address a counted look found its subject at that the row does not say. */
+type Recorded = {
+  readonly answer: LookLogged | LookCounted;
+  readonly row: LookId;
+  readonly foundAt: string | null;
+};
 
 /** Records a checked look: a routine revisit moves the count of the row it repeats and writes none; every other look
  *  writes its row. Either then answers what it answers. */
@@ -167,7 +172,9 @@ function record(state: LooksState, tx: Transaction, looker: Looker, look: Checke
         : sql`UPDATE ${SEEN} SET revisits = revisits + 1 WHERE look = ${row}`,
     );
     answerEarlier(state, tx, look, { id: row, at: look.at, ms: look.ms });
-    return { answer: { logged: "counted", lastSeen }, row };
+    const { result } = look;
+    const foundAt = result?.kind === "address" && canonicalJson(result) !== last.result ? result.address : null;
+    return { answer: { logged: "counted", lastSeen }, row, foundAt };
   }
   const { key, rest, words } = matched(look.subject);
   const { id } = writeRow(state, tx, LOOK, looker, look, key);
@@ -179,7 +186,7 @@ function record(state: LooksState, tx: Transaction, looker: Looker, look: Checke
   );
   if (look.state === "present") answerEarlier(state, tx, look, { id, at: look.at, ms: look.ms });
   else if (look.state !== "partial") answerFromHeld(state, tx, look, { id, ms: look.ms });
-  return { answer: { logged: "row", look: id, state: look.state }, row: id };
+  return { answer: { logged: "row", look: id, state: look.state }, row: id, foundAt: null };
 }
 
 // ---- something looked for and found later ----
@@ -213,7 +220,7 @@ function answerEarlier(state: LooksState, tx: Transaction, look: Checked, found:
   const { key, rest, words } = matched(look.subject);
   const waiting = runIn(
     tx,
-    sql`SELECT l.id FROM ${LOOK} AS l WHERE (l.subject_key = ${key} OR l.id IN (SELECT look FROM ${LOOK_WORDS} WHERE words = ${words} AND subject = ${rest})) AND l.level IN (${look.level}, ${alsoAt(look, "documents", "internet")}) AND l.state IN ('looked_absent', 'looked_indeterminate') AND l.ms < ${found.ms} AND NOT EXISTS (SELECT 1 FROM ${ANSWERED} AS a WHERE a.earlier = l.id) ORDER BY l.ms, l.write_order`,
+    sql`SELECT l.id FROM ${LOOK} AS l WHERE (l.subject_key = ${key} OR l.id IN (SELECT look FROM ${LOOK_WORDS} WHERE words = ${words} AND subject = ${rest})) AND l.level IN (${look.level}, ${alsoAt(look, "documents", "internet")}) AND l.state IN ('looked_absent', 'looked_indeterminate') AND l.ms < ${found.ms} AND NOT EXISTS (SELECT 1 FROM ${ANSWERED} AS a WHERE a.earlier = l.id) ORDER BY l.ms, coalesce(l.first_order, l.write_order)`,
   );
   for (const row of waiting) answer(state, tx, ANSWERED, { earlier: String(row.id), found: found.id, at: found.at });
 }
@@ -225,7 +232,7 @@ function answerFromHeld(state: LooksState, tx: Transaction, look: Checked, earli
   const { key, rest, words } = matched(look.subject);
   const [found] = runIn(
     tx,
-    sql`SELECT l.id, iif(l.ms > ${earlier.ms}, l.at, s.last_seen) AS found_at FROM ${LOOK} AS l JOIN ${SEEN} AS s ON s.look = l.id WHERE (l.subject_key = ${key} OR l.id IN (SELECT look FROM ${LOOK_WORDS} WHERE words = ${words} AND subject = ${rest})) AND l.level IN (${look.level}, ${alsoAt(look, "internet", "documents")}) AND l.state = 'present' AND s.latest_ms > ${earlier.ms} ORDER BY iif(l.ms > ${earlier.ms}, l.ms, s.latest_ms), l.write_order LIMIT 1`,
+    sql`SELECT l.id, iif(l.ms > ${earlier.ms}, l.at, s.last_seen) AS found_at FROM ${LOOK} AS l JOIN ${SEEN} AS s ON s.look = l.id WHERE (l.subject_key = ${key} OR l.id IN (SELECT look FROM ${LOOK_WORDS} WHERE words = ${words} AND subject = ${rest})) AND l.level IN (${look.level}, ${alsoAt(look, "internet", "documents")}) AND l.state = 'present' AND s.latest_ms > ${earlier.ms} ORDER BY iif(l.ms > ${earlier.ms}, l.ms, s.latest_ms), coalesce(l.first_order, l.write_order) LIMIT 1`,
   );
   if (found !== undefined)
     answer(state, tx, ANSWERED, { earlier: earlier.id, found: String(found.id), at: String(found.found_at) });
@@ -236,14 +243,14 @@ export function answerOnLead(state: LooksState, tx: Transaction, leadKey: string
   if (looked === "present") {
     const waiting = runIn(
       tx,
-      sql`SELECT l.id FROM ${LEAD_LOOK} AS l WHERE l.subject_key = ${leadKey} AND l.state IN ('looked_absent', 'looked_indeterminate') AND l.ms < ${made.ms} AND NOT EXISTS (SELECT 1 FROM ${LEAD_ANSWERED} AS a WHERE a.earlier = l.id) ORDER BY l.ms, l.write_order`,
+      sql`SELECT l.id FROM ${LEAD_LOOK} AS l WHERE l.subject_key = ${leadKey} AND l.state IN ('looked_absent', 'looked_indeterminate') AND l.ms < ${made.ms} AND NOT EXISTS (SELECT 1 FROM ${LEAD_ANSWERED} AS a WHERE a.earlier = l.id) ORDER BY l.ms, coalesce(l.first_order, l.write_order)`,
     );
     for (const row of waiting)
       answer(state, tx, LEAD_ANSWERED, { earlier: String(row.id), found: made.id, at: made.at });
   } else if (looked !== "partial") {
     const [found] = runIn(
       tx,
-      sql`SELECT l.id, l.at FROM ${LEAD_LOOK} AS l WHERE l.subject_key = ${leadKey} AND l.state = 'present' AND l.ms > ${made.ms} ORDER BY l.ms, l.write_order LIMIT 1`,
+      sql`SELECT l.id, l.at FROM ${LEAD_LOOK} AS l WHERE l.subject_key = ${leadKey} AND l.state = 'present' AND l.ms > ${made.ms} ORDER BY l.ms, coalesce(l.first_order, l.write_order) LIMIT 1`,
     );
     if (found !== undefined)
       answer(state, tx, LEAD_ANSWERED, { earlier: made.id, found: String(found.id), at: String(found.at) });
@@ -294,6 +301,10 @@ export function appendLook(
   return checked.ok ? accept(record(state, joined, looker, checked.value).answer) : checked;
 }
 
+/** What stands for the digest of a look an address of which was cut back since: the digest was of the longer address too,
+ *  which could be guessed from it. */
+export const DIGEST_CUT = "address_cut";
+
 /** The longest message id, in characters. */
 const MESSAGE_MAX = 200;
 
@@ -324,7 +335,8 @@ export function carryLook(
     sql`SELECT digest, look, answer FROM ${MESSAGE} WHERE sender = ${from.name} AND message = ${message}`,
   );
   if (taken !== undefined)
-    return taken.digest === digest && wordsAgree(state, String(taken.look), checked.value)
+    return taken.digest === DIGEST_CUT ||
+      (taken.digest === digest && wordsAgree(state, String(taken.look), checked.value))
       ? accept(json<LookLogged | LookCounted>(taken.answer))
       : refuse("message_reused");
   return state.act(by.by, (tx) => {
@@ -336,6 +348,7 @@ export function carryLook(
       look: recorded.row,
       answer: canonicalJson(recorded.answer),
       recorded_at: state.now(),
+      found_at: recorded.foundAt,
     });
     return accept(recorded.answer);
   });
