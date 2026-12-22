@@ -445,8 +445,11 @@ export const Cases = casesObject({
       ["kept-1", "kept-2"],
     );
     assert.deepEqual(
-      value(exportTombstones(exporter, "project", 0, 10)).tombstones.map((t) => t.key),
-      [{ id: "gone-1" }, { id: "gone-2" }],
+      value(exportTombstones(exporter, "project", 0, 10)).tombstones.map((t) => [t.key, t.project]),
+      [
+        [{ id: "gone-1" }, "PROJ-2026-0001"],
+        [{ id: "gone-2" }, "PROJ-2026-0002"],
+      ],
     );
   },
 

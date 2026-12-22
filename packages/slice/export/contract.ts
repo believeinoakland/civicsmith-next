@@ -12,36 +12,89 @@ import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@c
 import type {
   Actor,
   AdministratorsOnly,
+  CapturedFiles,
   Clock,
   ComponentVersion,
   Exported,
   ExportedTombstone,
   Exporter,
-  FileKind,
   FileStore,
   FilesUnavailable,
   HeadScope,
+  HistoryEntry,
+  IdFloor,
   NeverExported,
   OwnerReadings,
   PackageDeclaration,
   PackageName,
   PackageStore,
-  Randomness,
+  PublishedFiles,
   Row,
+  RowNames,
   RowsWithheld,
   Scope,
   TableName,
+  TableReading,
   TableUnknown,
 } from "@civicsmith/kernel-store";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { Money } from "@civicsmith/substrate-money";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
+import { fromBase64 as fromBase64Impl, toBase64 as toBase64Impl } from "./src/base64.ts";
+import {
+  EXPORT_DAYS as EXPORT_DAYSImpl,
+  EXPORT_FORM as EXPORT_FORMImpl,
+  EXPORT_ID as EXPORT_IDImpl,
+  FILE_RANGE_BYTES as FILE_RANGE_BYTESImpl,
+  FILES_LISTED as FILES_LISTEDImpl,
+  FINDINGS_MAX as FINDINGS_MAXImpl,
+  LOG_PAGE as LOG_PAGEImpl,
+  MANIFEST_DAYS as MANIFEST_DAYSImpl,
+  NOTICES_MAX as NOTICES_MAXImpl,
+  PAGE_BYTES as PAGE_BYTESImpl,
+  PAGE_ROWS as PAGE_ROWSImpl,
+  PART_ENTRIES as PART_ENTRIESImpl,
+  REASON_MAX as REASON_MAXImpl,
+  RENDERING_RECORDS as RENDERING_RECORDSImpl,
+} from "./src/constants.ts";
+import {
+  beginExport as beginExportImpl,
+  completeExport as completeExportImpl,
+  EXPORT_PACKAGE as EXPORT_PACKAGEImpl,
+  exportFiles as exportFilesImpl,
+  exportLog as exportLogImpl,
+  exportNotices as exportNoticesImpl,
+  exportProgress as exportProgressImpl,
+  makeManifest as makeManifestImpl,
+  manifestPart as manifestPartImpl,
+  takeFile as takeFileImpl,
+  takeMarkers as takeMarkersImpl,
+  takePage as takePageImpl,
+  takeRendering as takeRenderingImpl,
+} from "./src/declare.ts";
+import { readMarkers as readMarkersImpl, readPage as readPageImpl } from "./src/page.ts";
+import { RENDERING_FORMATS as RENDERING_FORMATSImpl } from "./src/render.ts";
+import { namesOf as namesOfImpl } from "./src/said.ts";
+import { startExport as startExportImpl } from "./src/start.ts";
+import {
+  readingsUnready as readingsUnreadyImpl,
+  registerOwnerReadings as registerOwnerReadingsImpl,
+} from "./src/state.ts";
+import { EXPORT_READINGS as EXPORT_READINGSImpl } from "./src/tables.ts";
+import {
+  countEntries as countEntriesImpl,
+  isWholeHistory as isWholeHistoryImpl,
+  readManifest as readManifestImpl,
+  readManifestPart as readManifestPartImpl,
+  rowsInOrder as rowsInOrderImpl,
+  verifyExport as verifyExportImpl,
+} from "./src/verify.ts";
 
 // ---- binding ----
 
 /** An export's id kind: prefix `EXPT`, opaque. */
-export declare const EXPORT_ID: IdKind<"EXPT">;
+export const EXPORT_ID: IdKind<"EXPT"> = EXPORT_IDImpl;
 
 /** An export's id. */
 export type ExportId = Id<"EXPT">;
@@ -50,14 +103,19 @@ export type ExportId = Id<"EXPT">;
  *  dependencies. Its log is append-only, exempt from purge and exported for administrators only; the tables it works
  *  from are never exported, and are named by an export as any such table is. */
 // canon:pg8wrt — Every full export is recorded and every administrator is told
-export declare const EXPORT_PACKAGE: PackageDeclaration<HeadScope>;
+export const EXPORT_PACKAGE: PackageDeclaration<HeadScope> = EXPORT_PACKAGEImpl;
+
+/** What export's own rows name, for an export: no file, text or history. The composition root registers it as it does
+ *  every other package's, and a checker gives it with the rest. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const EXPORT_READINGS: OwnerReadings = EXPORT_READINGSImpl;
 
 /** Export's handle, held by the composition root alone. */
 export type Exporting = Branded<object, "Exporting">;
 
 /** What export is given at startup: its store handle and ops hold; the one reader of every declared table, which the
  *  composition root names it for (`nameExporter`); the team's captured and published files; the reader of the recorded
- *  producing team; the handles of the dimensions a rendering reads; the clock and randomness. */
+ *  producing team; the handles of the dimensions a rendering reads; and the clock. */
 export type ExportStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -70,12 +128,12 @@ export type ExportStart = {
   readonly money: Money;
   readonly organisations: Organisations;
   readonly clock: Clock;
-  readonly randomness: Randomness;
 };
 
 /** Takes what export is given, provides every op below, and returns the handle, or refuses as `provideOp` does. Called
  *  once, at startup. */
-export declare function startExport(start: ExportStart): Outcome<Exporting, OpNotOwned | OpNameTaken | DryRunMismatch>;
+export const startExport: (start: ExportStart) => Outcome<Exporting, OpNotOwned | OpNameTaken | DryRunMismatch> =
+  startExportImpl;
 
 // ---- what a row names, as its owner reads it ----
 
@@ -88,10 +146,10 @@ export type SlotClosed = "slot_closed";
 
 /** Takes the handle and a package's readings, which its owner's contract offers, and registers them. The composition
  *  root registers one for every package that declares a table. */
-export declare function registerOwnerReadings(
+export const registerOwnerReadings: (
   exporting: Exporting,
   readings: OwnerReadings,
-): Outcome<true, ReadingsRegistered | SlotClosed>;
+) => Outcome<true, ReadingsRegistered | SlotClosed> = registerOwnerReadingsImpl;
 
 /** Why a table's reading is not ready: its rows travel and no reading states it; or a reading is stated under that name
  *  and the owner declares no table of that name whose rows travel. */
@@ -101,9 +159,10 @@ export type ReadingFault = "unstated" | "undeclared";
  *  included. While any is, no export begins and none is completed, since a file its rows name would be left out in
  *  silence. The composition root's own test holds this empty. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare function readingsUnready(
+export const readingsUnready: (
   exporting: Exporting,
-): readonly { readonly owner: PackageName; readonly table: string; readonly fault: ReadingFault }[];
+) => readonly { readonly owner: PackageName; readonly table: string; readonly fault: ReadingFault }[] =
+  readingsUnreadyImpl;
 
 // ---- codes ----
 
@@ -129,7 +188,8 @@ export type PageOutOfOrder = "page_out_of_order";
 /** The export is completed, and what would be answered now is not what its manifest fingerprints: the record has
  *  changed since. A new export carries it as it stands. */
 export type ChangedSince = "changed_since";
-/** No row this export has taken names that file. Answered alike whether or not the team holds it. */
+/** No row this export has taken names that file, or only rows of pages that no longer stand (`takeFile`). Answered
+ *  alike whether or not the team holds it. */
 export type FileUnnamed = "file_unnamed";
 /** The offset is neither where the file is to be asked next nor the start of a range already taken. */
 export type RangeOutOfOrder = "range_out_of_order";
@@ -152,26 +212,32 @@ export type NotAnAdministrator = "not_an_administrator";
 // authored, as machinery, and answers it in its receipt.
 
 /** The most characters a reason holds. */
-export declare const REASON_MAX: 1000;
+export const REASON_MAX: 1000 = REASON_MAXImpl;
 /** The days an export may be taken over, from its beginning. */
-export declare const EXPORT_DAYS: 14;
+export const EXPORT_DAYS: 14 = EXPORT_DAYSImpl;
 /** The days a sealed manifest and its parts may be asked for, from its sealing, though the export has ended. */
-export declare const MANIFEST_DAYS: 14;
+export const MANIFEST_DAYS: 14 = MANIFEST_DAYSImpl;
 /** The most rows a page holds. */
-export declare const PAGE_ROWS: 1000;
+export const PAGE_ROWS: 1000 = PAGE_ROWSImpl;
 /** The most bytes of values a page holds, save a single larger row, which travels alone: 256 KiB. */
-export declare const PAGE_BYTES: 262_144;
+export const PAGE_BYTES: 262_144 = PAGE_BYTESImpl;
 /** The most files one answer of `exportFiles` lists. */
-export declare const FILES_LISTED: 1000;
+export const FILES_LISTED: 1000 = FILES_LISTEDImpl;
 /** The bytes of a file one call hands over, save its last: 4 MiB. */
-export declare const FILE_RANGE_BYTES: 4_194_304;
+export const FILE_RANGE_BYTES: 4_194_304 = FILE_RANGE_BYTESImpl;
 
-/** A declared table as an export states it. Its rows are carried, marked with their class; or it can be rebuilt, and
+/** A declared table as an export states it. Its rows are carried, marked with their class, in the shape the step of its
+ *  migrations left them in; or it can be rebuilt, and
  *  carries only what it is rebuilt from; or its rows never leave, and nothing more is said of it, neither whether it
  *  holds any nor whether one was removed. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export type TableStated = { readonly scope: Scope; readonly owner: PackageName; readonly table: TableName } & (
-  | { readonly carried: "rows"; readonly class: Exported | AdministratorsOnly; readonly key: readonly string[] }
+  | {
+      readonly carried: "rows";
+      readonly class: Exported | AdministratorsOnly;
+      readonly step: number;
+      readonly key: readonly string[];
+    }
   | {
       readonly carried: "rule";
       readonly class: Exported | AdministratorsOnly;
@@ -185,20 +251,22 @@ export type TableStated = { readonly scope: Scope; readonly owner: PackageName; 
  *  afresh. Tables whose readings say `texts` or `wholes` come last, those saying `history` before them, and every
  *  other first, each in the order declared: taken so, what a row names is mostly read after it. The order is advice,
  *  and no other is refused. The record is not held still: a page is the rows as they stood when it was taken, a row
- *  added behind the reading is not in the export, and what that tears the check finds before the export is sealed. The
- *  act is reasoned, no rung being assigned it, and its effect cannot be taken back outside the record. */
+ *  added behind the reading is not in the export, and what that tears among files, texts and histories the check finds
+ *  before the export is sealed. A row whose key changes while its table is taken may be passed over, or carried under
+ *  both keys, and no copy can tell. The act is reasoned, no rung being assigned it, and its effect cannot be taken back
+ *  outside the record. */
 // canon:cvdzrd — A full export of the working record needs the root of trust
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-export declare const beginExport: Op<
+export const beginExport: Op<
   { readonly reason: string },
   { readonly export: ExportId; readonly ends: Instant; readonly tables: readonly TableStated[] },
   ArgumentsMalformed | ReasonMalformed | ReadingsUnready,
   "authored"
->;
+> = beginExportImpl;
 
 /** A page of a table as the manifest lists it: where it belongs; its table's class, which marks every row of it; its
  *  number from 0; how many rows it holds, and how many of them their owner's reader could not read, so that what they
@@ -246,7 +314,7 @@ export type Taken<E extends PageEntry | MarkersEntry> = {
  *  what a check found torn. */
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
-export declare const takePage: Op<
+export const takePage: Op<
   {
     readonly export: string;
     readonly scope: string;
@@ -264,7 +332,7 @@ export declare const takePage: Op<
   | PageOutOfOrder
   | ChangedSince,
   "authored"
->;
+> = takePageImpl;
 
 /** Takes an export, a scope and a page's number, and hands over that page of the scope's markers, one for each row
  *  an expunging removed: its table and key, the ground, by whom and when, and none of the removed content. A marker
@@ -273,23 +341,27 @@ export declare const takePage: Op<
  *  after the last page was taken are had by asking that page again and those after it. */
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 // canon:xvmk0h — A source's records are exempt from purge and never leak
-export declare const takeMarkers: Op<
+export const takeMarkers: Op<
   { readonly export: string; readonly scope: string; readonly index: number },
   Taken<MarkersEntry>,
   ArgumentsMalformed | ExportUnknown | ExportEnded | PageOutOfOrder | ChangedSince,
   "authored"
->;
+> = takeMarkersImpl;
 
 /** Where a file's bytes were found when it was taken: held whole; held only in the parts the record states, which are
  *  files of the export themselves; or not held, though a row names it, which the export says rather than hides. */
 // canon:ftnt87 — A large file's bytes are not checked for existence at the write
 export type FileHolding = "whole" | "in_parts" | "absent";
 
+/** Which of the team's file stores a file is of. The files the system derives from captured ones do not travel, since
+ *  no row that does names one: the copy makes its own again. */
+export type CarriedFiles = CapturedFiles | PublishedFiles;
+
 /** A file as the manifest lists it: its store, its digest, its holding, and its size in bytes, or `null` when it is not
  *  held whole. */
 export type FileEntry = {
   readonly entry: "file";
-  readonly files: FileKind;
+  readonly files: CarriedFiles;
   readonly sha256: Sha256Hex;
   readonly holding: FileHolding;
   readonly size: number | null;
@@ -305,29 +377,32 @@ export type FileRange = {
 };
 
 /** Takes an export, a file by its store and digest, and an offset, and hands over the bytes from there, at most
- *  `FILE_RANGE_BYTES`. Only a file a carried row taken by this export names is answered: one named only by rows
- *  that never leave does not travel. Ranges are taken in order, and one already taken may be asked again. A file held
- *  in parts or not at all is taken by one call, at 0. */
+ *  `FILE_RANGE_BYTES`. Only a file a carried row taken by this export names is answered: one named only by rows that
+ *  never leave does not travel, and one named only by tables that are `removed`, whose rows no longer travel, or that
+ *  are to be taken again under another class or key, is not answered until a page taken anew names it, though
+ *  `exportFiles` still lists it; once the export is completed, that is `changed_since`. Ranges are taken in order, and
+ *  one already taken may be asked again. A file held in parts or not at all is taken by one call, at 0. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:xvmk0h — A source's records are exempt from purge and never leak
-export declare const takeFile: Op<
+export const takeFile: Op<
   { readonly export: string; readonly files: string; readonly sha256: string; readonly offset: number },
   FileRange,
   ArgumentsMalformed | ExportUnknown | ExportEnded | FileUnnamed | RangeOutOfOrder | FilesUnavailable | ChangedSince,
   "authored"
->;
+> = takeFileImpl;
 
 /** Takes an export and a position (`null` for the start), and answers the files its rows taken so far name, at most
  *  `FILES_LISTED` at once, each with the offset to ask next, or `null` when it has been taken to its end; and each file
  *  handed over, in whole or in part, that no row taken names any more. That one is `removed`: what the copy holds of it
  *  is to be destroyed, no manifest made from then on lists it, and it is answered as unnamed if asked. A file whose
- *  naming row was removed is told so once the table that named it has been taken again to its last page. */
+ *  naming row was removed is told so once the table that named it has been taken again to its last page. One told as
+ *  removed and named again since is to be taken again from its start. */
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
-export declare const exportFiles: Op<
+export const exportFiles: Op<
   { readonly export: string; readonly after: string | null },
   {
     readonly files: readonly {
-      readonly files: FileKind;
+      readonly files: CarriedFiles;
       readonly sha256: Sha256Hex;
       readonly next: number | null;
       readonly removed: boolean;
@@ -336,7 +411,7 @@ export declare const exportFiles: Op<
   },
   ArgumentsMalformed | ExportUnknown | ExportEnded | PositionUnknown,
   "look"
->;
+> = exportFilesImpl;
 
 /** How far one table, or one scope's markers, has been taken: how many pages, and whether to the last. */
 export type PartProgress = { readonly pages: number; readonly done: boolean };
@@ -350,11 +425,17 @@ export type PartProgress = { readonly pages: number; readonly done: boolean };
  *  expunging has left one that is carried since their last page was taken: the last page is to be asked again, and
  *  those after it. An expunging in a table whose rows never leave shows in neither. After completion both still tell,
  *  until the export ends, that the copy holds what the record no longer does; the sealed manifest stays as it is, and
- *  only a new export carries the record without it. */
+ *  only a new export carries the record without it.
+ *
+ *  `uncarried` lists each table of which pages were taken and whose rows travel no longer, since its class became
+ *  `never` or no package declares it: those pages are to be destroyed, and none is asked again. `renderings` lists each
+ *  format rendered: one is `removed` when an expunging, or a purge of one bundle, has removed a row of any table that
+ *  travels since its first part was last taken, whether or not that row was rendered; every part taken of it is to be
+ *  destroyed, and all may be taken again from the first. */
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 // canon:0c6kn6 — Purge
-export declare const exportProgress: Op<
+export const exportProgress: Op<
   { readonly export: string },
   {
     readonly began: Instant;
@@ -366,26 +447,28 @@ export declare const exportProgress: Op<
       readonly table: TableName;
       readonly removed: boolean;
     })[];
+    readonly uncarried: readonly { readonly scope: Scope; readonly owner: PackageName; readonly table: TableName }[];
     readonly markers: readonly (PartProgress & { readonly scope: Scope; readonly stale: boolean })[];
     readonly files: { readonly named: number; readonly taken: number; readonly removed: number };
+    readonly renderings: readonly { readonly format: RenderingFormat; readonly removed: boolean }[];
   },
   ArgumentsMalformed | ExportUnknown | ExportEnded,
   "look"
->;
+> = exportProgressImpl;
 
 // ---- the manifest ----
 
 /** The form of an export this package writes and reads. */
-export declare const EXPORT_FORM: 1;
+export const EXPORT_FORM: 1 = EXPORT_FORMImpl;
 /** The most entries one part of a manifest holds. */
-export declare const PART_ENTRIES: 1000;
+export const PART_ENTRIES: 1000 = PART_ENTRIESImpl;
 
 /** An entry of a manifest: a page of rows, a page of markers, or a file. */
 export type ManifestEntry = PageEntry | MarkersEntry | FileEntry;
 
-/** How much an export carries: the tables it states, and the pages, rows, markers and files it hands over, with how
- *  many of the rows their owners could not read and how many of the files were not held. Nothing of a table whose rows
- *  never leave is counted but the table itself. */
+/** How much an export carries: the tables it states, and the pages (of rows and of markers), rows, markers and files it
+ *  hands over, with how many of the rows their owners could not read and how many of the files were not held. Nothing
+ *  of a table whose rows never leave is counted but the table itself. */
 export type ExportCounts = {
   readonly tables: number;
   readonly pages: number;
@@ -397,13 +480,15 @@ export type ExportCounts = {
 };
 
 /** An export's manifest: its form and id, the producing team (`null` where none is recorded), the component that made
- *  it, when the export began and the manifest was made, every table declared when it was made, its counts, and its
+ *  it, when the export began and the manifest was made, every table declared when it was made, the numbers from which a
+ *  copy put back issues sequential ids, so that it issues none a second time (`exportIdFloors`), its counts, and its
  *  parts, each by its number of entries and its fingerprint. The parts list every page and file; the manifest
  *  fingerprints the parts, so its own fingerprint stands for the whole. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
 // canon:m86wyg — A write names the version of the component that produced it
+// canon:bj5zn3 — An id is unique within one instance and never reissued
 export type ExportManifest = {
   readonly form: typeof EXPORT_FORM;
   readonly export: ExportId;
@@ -412,6 +497,7 @@ export type ExportManifest = {
   readonly began: Instant;
   readonly made: Instant;
   readonly tables: readonly TableStated[];
+  readonly ids: readonly IdFloor[];
   readonly counts: ExportCounts;
   readonly parts: readonly { readonly entries: number; readonly fingerprint: Sha256Hex }[];
 };
@@ -423,12 +509,12 @@ export type ExportManifest = {
  *  another is made; asked again with nothing changed, or once the export is completed, it answers the same one. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
-export declare const makeManifest: Op<
+export const makeManifest: Op<
   { readonly export: string },
   { readonly manifest: ExportManifest; readonly fingerprint: Sha256Hex },
   ArgumentsMalformed | ExportUnknown | ExportEnded | ReadingsUnready | ExportIncomplete,
   "authored"
->;
+> = makeManifestImpl;
 
 /** Takes an export and the fingerprint of the manifest that stands, seals exactly that manifest, writes its fingerprint
  *  and its counts in the log, and answers when. Something removed, left or declared since it was made, as
@@ -437,7 +523,7 @@ export declare const makeManifest: Op<
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
-export declare const completeExport: Op<
+export const completeExport: Op<
   { readonly export: string; readonly fingerprint: string },
   { readonly completed: Instant; readonly fingerprint: Sha256Hex },
   | ArgumentsMalformed
@@ -448,17 +534,17 @@ export declare const completeExport: Op<
   | ManifestUnmade
   | ManifestOther,
   "authored"
->;
+> = completeExportImpl;
 
 /** Takes an export and a part's number, from 0, and answers that part of the manifest that stands, exactly the text its
  *  fingerprint is over: the canonical JSON of its list of `ManifestEntry`. A sealed manifest's parts, and the manifest
  *  from `makeManifest`, are answered for `MANIFEST_DAYS` after it was sealed, though the export has ended. */
-export declare const manifestPart: Op<
+export const manifestPart: Op<
   { readonly export: string; readonly part: number },
   { readonly part: number; readonly body: string },
   ArgumentsMalformed | ExportUnknown | ExportEnded | ManifestUnmade | PartUnknown,
   "look"
->;
+> = manifestPartImpl;
 
 // ---- the log, and what administrators are told ----
 
@@ -488,33 +574,33 @@ export type ExportLogEntry = {
 };
 
 /** The most exports one page of the log holds. */
-export declare const LOG_PAGE: 200;
+export const LOG_PAGE: 200 = LOG_PAGEImpl;
 
 /** Takes a position (`null` for the newest), and answers the log, newest first, at most `LOG_PAGE` a page, with
  *  the position to read the next after, or `null` at its start. Nothing is ever removed from it, by purge or otherwise.
  *  Admitted to an administrator's session alone. */
 // canon:pg8wrt — Every full export is recorded and every administrator is told
-export declare const exportLog: Op<
+export const exportLog: Op<
   { readonly after: string | null },
   { readonly entries: readonly ExportLogEntry[]; readonly after: string | null },
   ArgumentsMalformed | NotAnAdministrator | PositionUnknown,
   "look"
->;
+> = exportLogImpl;
 
 /** The most exports the notice holds. */
 // canon:ztvy8h — The export notice is bounded to the newest entries
-export declare const NOTICES_MAX: 200;
+export const NOTICES_MAX: 200 = NOTICES_MAXImpl;
 
 /** Takes nothing, and answers the notice every administrator's queue shows: the newest exports, newest first, one from
  *  the moment it begins; the bound; and whether the log holds more. Admitted to an administrator's session alone. */
 // canon:pg8wrt — Every full export is recorded and every administrator is told
 // canon:ztvy8h — The export notice is bounded to the newest entries
-export declare const exportNotices: Op<
+export const exportNotices: Op<
   Record<never, never>,
   { readonly notices: readonly ExportLogEntry[]; readonly bound: typeof NOTICES_MAX; readonly more: boolean },
   NotAnAdministrator,
   "look"
->;
+> = exportNoticesImpl;
 
 // ---- checking a copy ----
 //
@@ -540,23 +626,30 @@ export type PageMisplaced = "page_misplaced";
  *  integers, that is the nearest one. */
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare function readPage(
+export const readPage: (
   of: ExportId,
   entry: PageEntry,
   body: string,
-): Outcome<
+) => Outcome<
   { readonly class: Exported | AdministratorsOnly; readonly rows: readonly Row[] },
   PageMalformed | PageAltered | PageMisplaced
->;
+> = readPageImpl;
 
 /** Takes an export's id, a page of markers' entry and its body, the canonical JSON of
  *  `{ export, index, markers, scope }`, and returns the markers, or refuses. */
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
-export declare function readMarkers(
+export const readMarkers: (
   of: ExportId,
   entry: MarkersEntry,
   body: string,
-): Outcome<readonly ExportedTombstone[], PageMalformed | PageAltered | PageMisplaced>;
+) => Outcome<readonly ExportedTombstone[], PageMalformed | PageAltered | PageMisplaced> = readMarkersImpl;
+
+/** Takes bytes, and returns them as the base64 a page and a file's range are written in: padded, on one line. */
+export const toBase64: (bytes: Uint8Array) => string = toBase64Impl;
+
+/** Takes a text, and returns the bytes it spells exactly as `toBase64` writes them, or `null` where it is no such
+ *  text. */
+export const fromBase64: (text: string) => Uint8Array | null = fromBase64Impl;
 
 /** The copy does not hold it. */
 export type CopyLacks = "copy_lacks";
@@ -574,7 +667,11 @@ export interface ExportCopy {
   page(entry: PageEntry | MarkersEntry): Promise<Outcome<string, CopyLacks | CopyUnreadable>>;
   /** The bytes of a file from an offset, as many as the copy chooses to give at once, and none only at the file's end;
    *  so that no file is held whole in memory. */
-  file(files: FileKind, sha256: Sha256Hex, offset: number): Promise<Outcome<Uint8Array, CopyLacks | CopyUnreadable>>;
+  file(
+    files: CarriedFiles,
+    sha256: Sha256Hex,
+    offset: number,
+  ): Promise<Outcome<Uint8Array, CopyLacks | CopyUnreadable>>;
 }
 
 /** What a check finds wrong with a copy. */
@@ -593,7 +690,9 @@ export type CheckCode =
   | TableUnread
   | CountsDiffer
   | RowUnreadable
+  | RowMisplaced
   | FileUnlisted
+  | FileStray
   | FileMissing
   | FileAltered
   | TextMissing
@@ -621,12 +720,21 @@ export type TableUnstated = "table_unstated";
 export type TableMisstated = "table_misstated";
 /** The checker holds no reading for a carried table, so what its rows name was not followed. */
 export type TableUnread = "table_unread";
-/** A count the manifest states is not the count of what it lists. */
+/** A count the manifest states is not the count of what it lists; or a page's entry states another number of rows
+ *  unread (`item` being `unread`) than the checker's own reading could not read. */
 export type CountsDiffer = "counts_differ";
 /** A row's owner cannot read it. */
 export type RowUnreadable = "row_unreadable";
+/** A row's key comes earlier than that of the row before it, in the order of the key its table states; or it is that
+ *  same row again; or it lacks a column of the key. */
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+export type RowMisplaced = "row_misplaced";
 /** A row names a file the manifest does not list. */
 export type FileUnlisted = "file_unlisted";
+/** The manifest lists a file no row of the copy names, as one only a withheld row names would be. Found only where
+ *  every row was read. */
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+export type FileStray = "file_stray";
 /** The manifest says a file was handed over, or is held in parts, and the copy lacks its bytes or a part. */
 export type FileMissing = "file_missing";
 /** A file's bytes, or its parts' in order, are not those its digest is of, or not of the size the manifest gives. */
@@ -656,13 +764,13 @@ export type CheckPlace = {
   readonly owner?: string;
   readonly table?: string;
   readonly index?: number;
-  readonly files?: FileKind;
+  readonly files?: CarriedFiles;
   readonly sha256?: string;
   readonly item?: string;
 };
 
 /** How many a check lists of its findings, and of its remarks: the first 1,000 of each. */
-export declare const FINDINGS_MAX: 1000;
+export const FINDINGS_MAX: 1000 = FINDINGS_MAXImpl;
 
 /** What a check lists under codes of one kind, each with where it lies, at most `FINDINGS_MAX`; and how many there were
  *  in all, those listed included. */
@@ -706,16 +814,64 @@ export type CheckGiven = {
 
 /** Checks a copy whole, trusting nothing it asserts: re-derives the fingerprint of the manifest, of each part and page
  *  and of each file from its bytes; checks that every table is stated as expected, that its pages run without a gap and
- *  that no row travels of a table that carries none; reads every row by its owner's reader, and follows what it names
- *  to the bytes and to each item's history, a marker standing for a row removed. It writes nothing, and never throws
- *  for what a copy holds. It gives no verdict while a read of the copy fails, and is then run again. The memory it
- *  takes grows with the number of files, texts, markers and history entries, never with their size. It is run by the
- *  sender over what it took, before the export is completed, when a table it finds torn can still be taken again; and
- *  by the receiver. */
+ *  that no row travels of a table that carries none; holds each table's rows to the order of the key it states; reads
+ *  every row by its owner's reader, and follows what it names to the bytes and to each item's history, a marker
+ *  standing for a row removed; and finds every file no row names. It writes nothing, and never throws for what a copy
+ *  holds. It gives no verdict while a read of the copy fails, and is then run again. The memory it takes grows with the
+ *  number of files, texts, markers and history entries, never with their size. It is run by the sender over what it
+ *  took, before the export is completed, when a table it finds torn can still be taken again; and by the receiver. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
-export declare function verifyExport(given: CheckGiven): Promise<Outcome<ExportVerdict, CopyUnreadable>>;
+export const verifyExport: (given: CheckGiven) => Promise<Outcome<ExportVerdict, CopyUnreadable>> = verifyExportImpl;
+
+// ---- the parts of a check ----
+//
+// What `verifyExport` judges by, for a receiver that takes a copy in piece by piece and cannot hold what a whole check
+// keeps in memory. Pure, as it is.
+
+/** Takes a value from outside, and returns it as a manifest with the fingerprint derived from it, or refuses it; one of
+ *  a form not read here is refused with its fingerprint. */
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const readManifest: (
+  value: unknown,
+) => Outcome<
+  { readonly manifest: ExportManifest; readonly fingerprint: Sha256Hex },
+  ManifestMalformed | FormUnknown,
+  { readonly fingerprint?: Sha256Hex }
+> = readManifestImpl;
+
+/** Takes a manifest, a part's number and its body, and returns the entries it lists, or refuses a body that is not the
+ *  one the manifest fingerprints. */
+export const readManifestPart: (
+  manifest: ExportManifest,
+  part: number,
+  body: unknown,
+) => Outcome<readonly ManifestEntry[], PartFault> = readManifestPartImpl;
+
+/** Takes entries, and returns how much they list. */
+export const countEntries: (entries: Iterable<ManifestEntry>) => Omit<ExportCounts, "tables"> = countEntriesImpl;
+
+/** Takes the key a table states, a page's rows and what the page before it answered as `last` (`null` for the first),
+ *  and returns how many of the rows are `row_misplaced`, and the mark of the last row for the page after. */
+// canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+export const rowsInOrder: (
+  key: readonly string[],
+  rows: readonly Row[],
+  after: string | null,
+) => { readonly misplaced: number; readonly last: string | null } = rowsInOrderImpl;
+
+/** Takes a table's reading, a row and its scope, and returns what the row says, or `null` where its owner cannot read
+ *  it. Never throws. */
+export const namesOf: (reading: TableReading, row: Row, scope: Scope) => RowNames | null = namesOfImpl;
+
+/** Takes the entries of one item's history and those it is said to stand at, and returns whether they are whole: not
+ *  `history_broken`. */
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export const isWholeHistory: (
+  entries: readonly Pick<HistoryEntry, "entry" | "place" | "base">[],
+  standsAt: readonly string[],
+) => boolean = isWholeHistoryImpl;
 
 // ---- renderings in open standards ----
 
@@ -728,20 +884,20 @@ export type RenderingFormat =
   "ftm_events" | "ocel" | "popolo" | "ftm_people" | "ftm_money" | "ocds" | "fiscal_data_package";
 
 /** Each format's subject, and the standard and version it follows, by the standard's own name. */
-export declare const RENDERING_FORMATS: Readonly<
+export const RENDERING_FORMATS: Readonly<
   Record<
     RenderingFormat,
     { readonly renders: "events" | "people" | "money"; readonly standard: string; readonly version: string }
   >
->;
+> = RENDERING_FORMATSImpl;
 
 /** The most records of its subject one part of a rendering holds. */
-export declare const RENDERING_RECORDS: 1000;
+export const RENDERING_RECORDS: 1000 = RENDERING_RECORDSImpl;
 
 /** What a rendering withholds of a record, since it may be a home: a party or a place held only in a document's words,
- *  or a parcel. */
+ *  or a parcel; or a line's title that holds a digit, since a document may word an address or phone number into it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
-export type RenderingWithheld = "party_in_words" | "place_in_words" | "parcel";
+export type RenderingWithheld = "party_in_words" | "place_in_words" | "parcel" | "title_in_words";
 
 /** One part of a rendering: its number, from 0; how many items it holds; what it withheld, by the record and what of
  *  it, never the value; its body, a whole JSON document in the standard, with the SHA-256 of its text; and the position
@@ -768,19 +924,23 @@ export type RenderingPart = {
  *  so. A code stands as its code.
  *
  *  No home address or phone number is rendered: a person's address, contact and locality are never read for it; a place
- *  or a party held only in a document's words is left out, and so is every parcel, since any of them may be a home; and
- *  an item that names one keeps its other fields. Each is named by its record and code, in the part's extension field
- *  too, so that a party withheld is told from one the source does not state; the field also says that addresses,
- *  contacts and localities of people are never rendered, whether or not the record holds any. An item that names a
- *  record in another part names it by its id, and that record may be rendered in both. The extension field, in every
- *  part's body, also holds the export's id, the part's number and whether another follows. */
+ *  or a party held only in a document's words is left out, and so is every parcel, since any of them may be a home, and
+ *  every line's title that holds a digit, a title without one going out as its document words it; and an item that
+ *  names one keeps its other fields. Each is named by its record and code, in the part's extension field too, so that a
+ *  party withheld is told from one the source does not state; the field also says that addresses, contacts and
+ *  localities of people are never rendered, whether or not the record holds any. An item that names a record in another
+ *  part names it by its id, and that record may be rendered in both. A record of the subject that the standard has no
+ *  form for, as a balance where the standard has payments alone, is not made into another thing: the extension field
+ *  lists its id, and says that what was bought is never given in the document's own words. The extension field, in
+ *  every part's body, also holds the export's id, the part's number and whether another follows. A rendering taken
+ *  before a row was removed is told by `exportProgress`. */
 // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
 // canon:6cneqw — A party the source does not state reads "not stated in this source"
 // canon:cvdzrd — A full export of the working record needs the root of trust
-export declare const takeRendering: Op<
+export const takeRendering: Op<
   { readonly export: string; readonly format: string; readonly after: string | null },
   RenderingPart,
   ArgumentsMalformed | ExportUnknown | ExportEnded | FormatUnknown | PositionUnknown,
   "authored"
->;
+> = takeRenderingImpl;

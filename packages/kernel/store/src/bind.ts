@@ -34,6 +34,7 @@ import {
   PERMIT,
   physicalName,
   prepare,
+  restoredOf,
   rowNumberOf,
   SCOPES,
   StoreState,
@@ -57,8 +58,8 @@ export function openStore(
 type BindRefusal = PackageBound | TableDuplicated | SourceUndeclared | MigrationFailed | PrefixTaken;
 type BindDetail = { readonly heldBy?: PackageName };
 
-// Thrown inside a binding's transaction to undo it when a migration fails.
-class MigrationRefused extends Error {}
+/** Thrown inside a transaction to undo it when a migration fails. */
+export class MigrationRefused extends Error {}
 
 // Checks what binding a package asks against what is already bound: its name, its tables' names, what they are derived
 // from and its id prefixes.
@@ -94,8 +95,8 @@ function everySourceStands(entry: PackageEntry): boolean {
   return standing.size === entry.tables.length;
 }
 
-// The steps of a table's migrations already run in a scope.
-function stepsRun(store: StoreState, entry: PackageEntry, scope: Scope, table: string): number {
+/** The steps of a table's migrations already run in a scope. */
+export function stepsRun(store: StoreState, entry: PackageEntry, scope: Scope, table: string): number {
   const [row] = store.exec(
     `SELECT step FROM ${MIGRATIONS} WHERE package = ? AND scope = ? AND table_name = ?`,
     entry.name,
@@ -175,56 +176,85 @@ function changedOnlyItsTable(
   return appendOnly === null || appendOnly.before.every((column) => appendOnly.after.includes(column));
 }
 
-// Runs a package's outstanding migrations in one scope, in order, each step once, and records them. A table whose
-// data is ahead of the steps declared, or a statement that is refused, fails or changes what is not its table's, ends
-// the binding. A migration holds no permit: it changes a table's shape, and an append-only table's rows stay as
-// written. The package's full-text indexes are judged once every table has run, and at every binding, since an index may
-// be declared before the table whose rows it indexes, and a change to that table alone can leave it unreadable.
+/** Runs a table's outstanding migrations in one scope up to a step, in order, each once, and records them. A table whose
+ *  data is ahead of the steps declared, or a statement that is refused, fails or changes what is not its table's, throws
+ *  `MigrationRefused`. A migration holds no permit: it changes a table's shape, and an append-only table's rows stay as
+ *  written. */
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-function migrate(store: StoreState, entry: PackageEntry, scope: Scope): void {
-  for (const declared of entry.tables) {
-    const table = TableDecl.of(declared);
-    const physical = physicalName(scope, entry.name, table.name);
-    const appendOnly = table.mode === "append-only";
-    const done = stepsRun(store, entry, scope, table.name);
-    if (done > table.migrations.length) throw new MigrationRefused();
-    if (done < table.migrations.length) dropExposureViews(store, physical);
-    for (const migration of table.migrations.slice(done)) {
-      const migrating = new MigratingToken(physical);
-      try {
-        for (const statement of migration.statements(migrating as unknown as MigratingTable)) {
-          const written = write(statement, { store, owner: entry, scope, migrating }, "migrate");
-          if (typeof written === "string") throw new MigrationRefused();
-          const before = schemaOf(store);
-          const columns = appendOnly ? columnsOf(store, physical) : [];
-          if (!execute(store, written).ok) throw new MigrationRefused();
-          const shape = appendOnly ? { before: columns, after: columnsOf(store, physical) } : null;
-          const views = written.exposures.map((use) => use.view);
-          if (!changedOnlyItsTable(before, schemaOf(store), physical, views, shape)) throw new MigrationRefused();
-        }
-      } finally {
-        migrating.isOpen = false;
+export function migrateTable(
+  store: StoreState,
+  entry: PackageEntry,
+  scope: Scope,
+  table: TableDecl,
+  to = table.migrations.length,
+): void {
+  const physical = physicalName(scope, entry.name, table.name);
+  const appendOnly = table.mode === "append-only";
+  const done = stepsRun(store, entry, scope, table.name);
+  if (done > table.migrations.length) throw new MigrationRefused();
+  if (done < to) dropExposureViews(store, physical);
+  for (const migration of table.migrations.slice(done, to)) {
+    const migrating = new MigratingToken(physical);
+    try {
+      for (const statement of migration.statements(migrating as unknown as MigratingTable)) {
+        const written = write(statement, { store, owner: entry, scope, migrating }, "migrate");
+        if (typeof written === "string") throw new MigrationRefused();
+        const before = schemaOf(store);
+        const columns = appendOnly ? columnsOf(store, physical) : [];
+        if (!execute(store, written).ok) throw new MigrationRefused();
+        const shape = appendOnly ? { before: columns, after: columnsOf(store, physical) } : null;
+        const views = written.exposures.map((use) => use.view);
+        if (!changedOnlyItsTable(before, schemaOf(store), physical, views, shape)) throw new MigrationRefused();
       }
-      store.exec(
-        `INSERT INTO ${MIGRATIONS} (package, scope, table_name, step) VALUES (?, ?, ?, ?) ON CONFLICT (package, scope, table_name) DO UPDATE SET step = excluded.step`,
-        entry.name,
-        scope,
-        table.name,
-        migration.step,
-      );
+    } finally {
+      migrating.isOpen = false;
     }
-    if (table.mode === "append-only") {
-      if (isVirtual(store, physical)) throw new MigrationRefused();
-      guardAppendOnly(store, physical, table.key);
-    }
-    if (rowNumberOf(columnsOf(store, physical)) === null) throw new MigrationRefused();
+    store.exec(
+      `INSERT INTO ${MIGRATIONS} (package, scope, table_name, step) VALUES (?, ?, ?, ?) ON CONFLICT (package, scope, table_name) DO UPDATE SET step = excluded.step`,
+      entry.name,
+      scope,
+      table.name,
+      migration.step,
+    );
   }
+  if (appendOnly) {
+    if (isVirtual(store, physical)) throw new MigrationRefused();
+    guardAppendOnly(store, physical, table.key);
+  }
+  if (rowNumberOf(columnsOf(store, physical)) === null) throw new MigrationRefused();
+}
+
+/** Throws `MigrationRefused` unless every full-text index of the package in a scope is one the store can make again. */
+export function judgeFullText(store: StoreState, entry: PackageEntry, scope: Scope): void {
   for (const declared of entry.tables) {
     const table = TableDecl.of(declared);
     if (!isVirtual(store, physicalName(scope, entry.name, table.name))) continue;
     if (!canBeMadeAgain(store, entry, scope, table)) throw new MigrationRefused();
   }
+}
+
+// Runs a package's outstanding migrations in one scope. Its full-text indexes are judged once every table has run, and
+// at every binding, since an index may be declared before the table whose rows it indexes, and a change to that table
+// alone can leave it unreadable. While a copy is being put back, a table that takes rows of an earlier step stays at
+// that step, and what is judged of the whole waits for the restoration's close.
+// canon:h6t7f0 — Every change to a package's tables ships with its migration
+function migrate(store: StoreState, entry: PackageEntry, scope: Scope): void {
+  const restoring = stepsRestored(store, entry, scope);
+  for (const declared of entry.tables) {
+    const table = TableDecl.of(declared);
+    migrateTable(store, entry, scope, table, restoring?.get(table.name));
+  }
+  if (restoring === null) judgeFullText(store, entry, scope);
+}
+
+// The step each table of a package takes rows of while a copy is being put back in the scope, or `null` when none is.
+function stepsRestored(store: StoreState, entry: PackageEntry, scope: Scope): ReadonlyMap<string, number> | null {
+  const rows = store.exec(`SELECT owner, table_name, step FROM ${restoredOf(scope)}`);
+  if (rows.length === 0) return null;
+  return new Map(
+    rows.filter((row) => row.owner === entry.name).map((row) => [String(row.table_name), Number(row.step)]),
+  );
 }
 
 // Runs the package's migrations in each scope given, as one transaction: all of them are kept, or none are.
