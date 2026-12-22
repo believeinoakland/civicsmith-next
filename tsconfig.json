@@ -146,6 +146,9 @@
       "path": "packages/intake/sources/test"
     },
     {
+      "path": "packages/intake/acquisition/test"
+    },
+    {
       "path": "packages/slice/looks/test"
     },
     {
