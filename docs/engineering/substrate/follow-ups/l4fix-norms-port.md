@@ -43,3 +43,20 @@ None open on norms, judgments or obligations' items touched. Question closed by 
 ## Questions
 
 1. Technical, `xcrk91`: a proposal of a relation or a declaration holds its detail unvalidated, so its named passages and events are not known and `readProposal`/`proposals` answer the detail as proposed. Recommend running the layer's validator's naming when the proposal is made and holding its parts as a relation's are; meanwhile proposals' own sight rules stand.
+
+## Fixes
+
+From the blind verification (`l4fix-norms-verify.md`).
+
+- V1, fixed. A relation proposed now has its detail judged by the claiming layer's validator when it is made (`relationDetailJudged`, factored out of `writeRelationAs`); a passage it names that the proposer may not see is refused `passage_unknown`, a refused detail `detail_refused`/`detail_not_taken`, and its parts are held in a new `names` column of the proposal table (migration step 2), so `readProposal`, `proposals` and acceptance answer it only to a viewer who may see every passage and event they name. The part about norm proposals is rejected: a norm's or a force's proposal carries no detail (`NormsProposal`); the detail given at acceptance goes through `declareNorm`/`recordForce`, which hold its parts. Answers question 1 above. Cases: two in `named-relations.cases.ts`.
+- V2, fixed (test). `standing.cases.ts`: a stay ending on a date whose passage lies in a project-A document, read by Bo through `standing` and both `readJudgment` sides as `{ date: null, cites: null }` and as `stay_end_unstated`. Fails with the date parts of `stayNames` removed. Reached through a proposal taken up, since `recordTreatment` holds the passage to the later judgment's text (see the question below).
+- V3, fixed (test). `slots.cases.ts`: commitments under a keyed and an unpublished instrument whose clause lies in a project-A document are answered to Ann and to Bo neither by `commitmentsReader` nor by `whomItBinds`. `contractClause` in the test support takes `restricted`.
+- V4, fixed for `contract.ts` (`Commitment`, `Relation`, `writeRelation`, `namedDetail`, `DetailValidators` reflowed to the line width). `obligations/src/handle.ts:120` rejected: it is a citation line, which carries the entry's title whole on one line (t0er24 n51h7f), as every citation in these packages does; the doc comment above it is within the width.
+- V5, fixed. `DetailValidators` says passages or events; `DETAIL_NAMES` names relations and events.
+- V6, fixed. The citation sits directly above `stayNames`, after its doc comment, with p80hn5 beside qzdqd7.
+
+Contract change: `proposeToNorms` gains the codes `DetailRefused | DetailNotTaken` and its doc says how a relation's detail is judged; `readProposal`'s and `NamedDetail`'s docs say the proposal is answered only to a viewer who may see the passages and events its detail names. Users: no `contract.ts` outside norms uses `proposeToNorms`' codes (judgments' and law's contracts name it in prose only).
+
+Question (technical, for the coordinator): `recordTreatment` refuses a stay's date passage outside the later judgment's held text, but a `court_stayed` taken up from a proposal is judged by judgments' relation validator alone, which is not shown the later judgment's text, so that check is bypassed. Recommend the core show a relation validator the ends' held text, or judgments refuse `court_stayed` proposals' dated ends it cannot check.
+
+Checks: `pnpm turbo run typecheck test --filter=...@civicsmith/substrate-norms` 38/38 (norms 128, judgments 48, obligations 68, law 52, policies 55, standards 40); `biome check` clean.

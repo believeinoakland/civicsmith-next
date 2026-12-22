@@ -261,6 +261,35 @@ function endOf(value: unknown): { readonly norm: string; readonly path: PortionP
   return path.ok ? { norm: value.norm, path: path.path } : null;
 }
 
+/** A relation's detail as the layer's validator judges it, with the ends' kinds and details as the call may read
+ *  them: the detail to hold and the parts of it that name passages and events, or the refusal. */
+export function relationDetailJudged(
+  state: NormsState,
+  layer: Layer,
+  ctx: CallContext,
+  kind: C.RelationWrite["kind"],
+  from: Row,
+  to: Row,
+  detail: C.RelationWrite["detail"],
+): Outcome<
+  ReturnType<typeof answered>,
+  C.DetailRefused | C.DetailNotTaken,
+  { readonly end?: "from" | "to"; readonly layerCode?: string }
+> {
+  const judged = judgedDetail(
+    layer.registration.detail.relation,
+    ctx,
+    {
+      kind,
+      from: { kind: kindOf(from), detail: normDetail(state, ctx, from) },
+      to: { kind: kindOf(to), detail: normDetail(state, ctx, to) },
+      detail,
+    },
+    detail,
+  );
+  return judged.ok ? accept(answered(judged.value)) : judged;
+}
+
 /** Writes a relation of a kind the layer claimed or added, as the caller's act. */
 // canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
 // canon:13aqb8 — A relation cites a passage of the "from" norm the viewer may read, and a relation from a portion to itself is refused
@@ -302,20 +331,10 @@ export function writeRelationAs(
     if ("date" in effective && !calendarDate(effective.date)) return refuse("date_malformed");
     if ("event" in effective && !eventSeen(state, ctx, effective.event)) return refuse("event_unknown");
   }
-  const detail = judgedDetail(
-    layer.registration.detail.relation,
-    ctx,
-    {
-      kind: relation.kind,
-      from: { kind: kindOf(from), detail: normDetail(state, ctx, from) },
-      to: { kind: kindOf(to), detail: normDetail(state, ctx, to) },
-      detail: relation.detail,
-    },
-    relation.detail,
-  );
+  const detail = relationDetailJudged(state, layer, ctx, relation.kind, from, to, relation.detail);
   if (!detail.ok) return detail;
   // A passage or an event the detail names is the relation's own: the caller must see each, as it sees the citation.
-  const { detail: held, names } = answered(detail.value);
+  const { detail: held, names } = detail.value;
   if (!namedPassages(names).every((one) => state.sees(ctx, one.document))) return refuse("relation_uncited");
   if (!namedEvents(names).every((one) => eventSeen(state, ctx, one))) return refuse("event_unknown");
   const proposal = relation.proposal;

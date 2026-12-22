@@ -304,16 +304,18 @@ export type DetailPart = {
  *  that answers it (a relation's in `relationsOf`, `relationsAt` and so every layer's read over them), a part is
  *  withheld where it rests on a passage the call may not see (or, for a norm's detail, on a passage within the norm's
  *  held text where that text is kept from the caller) or on an event `eventOf` refuses the call: left out where it is
- *  a list's member, `null` where it is an object's field. A layer names every passage and event its detail holds, at
- *  a part whose type admits its withholding, and never withholds one itself. */
+ *  a list's member, `null` where it is an object's field. A relation's detail proposed is held with its parts, and the
+ *  proposal is answered only to a viewer who may see every passage and event they name (`readProposal`). A layer
+ *  names every passage and event its detail holds, at a part whose type admits its withholding, and never withholds
+ *  one itself. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
 export type NamedDetail = Branded<{ readonly detail: JsonValue; readonly names: readonly DetailPart[] }, "NamedDetail">;
 
 /** Takes a detail and the parts of it that name passages or events, and answers it as a validator answers a named
- *  detail. A
- *  part whose path is empty or leads to nothing in the detail is the layer's defect, and the core throws on it. */
+ *  detail. A part whose path is empty or leads to nothing in the detail is the layer's defect, and the core throws on
+ *  it. */
 export const namedDetail: (detail: JsonValue, names: readonly DetailPart[]) => NamedDetail = namedDetailImpl;
 
 /** What a validator is shown of an adoption: the adopted norm's kind and detail (as the call may read it, each part
@@ -329,11 +331,11 @@ export type AdoptionJudged = {
 
 /** A layer's judgments of the detail each fact carries, by kind: each takes the call's context and what is judged (a
  *  relation's with its two ends' kinds and details, each as the call may read it, so a detail that repeats an end's
- *  can be refused where it differs), and answers the detail to hold (normalized; `null` for none), or refuses with the layer's own code. A
- *  norm's, a force's and a relation's validator may answer it as a `NamedDetail`, naming the passages (and, but for a
- *  force's, the events) it holds. A validator not
- *  given takes no detail: anything but `null` is refused `detail_not_taken`. The core holds what the validator
- *  answers, as one value, and never reads into it but to withhold the parts it was told name passages. */
+ *  can be refused where it differs), and answers the detail to hold (normalized; `null` for none), or refuses with
+ *  the layer's own code. A norm's, a force's and a relation's validator may answer it as a `NamedDetail`, naming the
+ *  passages (and, but for a force's, the events) it holds. A validator not given takes no detail: anything but `null`
+ *  is refused `detail_not_taken`. The core holds what the validator answers, as one value, and never reads into it
+ *  but to withhold the parts it was told name passages or events. */
 export type DetailValidators = {
   readonly norm?: (ctx: CallContext, judged: DeclarationJudged) => Outcome<JsonValue | NamedDetail, ForeignCode>;
   readonly force?: (ctx: CallContext, judged: ForceJudged) => Outcome<JsonValue | NamedDetail, ForeignCode>;
@@ -401,8 +403,9 @@ export const roleKinds: (norms: Norms) => Readonly<Partial<Record<RelationRole, 
 // ---- the slot the core declares: commitments made under contracts ----
 
 /** One commitment a contract's clause makes to a norm: the contract entity, the clause (its instrument, a key or the
- *  instrument unpublished at source naming its contract, the version and the section path), the party committed (`null` when none is recorded) and the clause's passage. Shown apart from
- *  adoptions and impositions, as a commitment under the contract, never as the norm binding the party. */
+ *  instrument unpublished at source naming its contract, the version and the section path), the party committed
+ *  (`null` when none is recorded) and the clause's passage. Shown apart from adoptions and impositions, as a
+ *  commitment under the contract, never as the norm binding the party. */
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
 // canon:kxdy96 — A contract's signing is not an adopting act, and a contract's commitment to a standard never puts it in force for the body
 export type Commitment = {
@@ -821,8 +824,8 @@ export const recordForce: Op<
 /** A relation as held: its id, its relationship kind, its set, its two ends (a norm and a portion's path, or `null`
  *  for the whole norm), the passage of the "from" norm that makes it, for a temporal relation its effective date or
  *  enactment event, its kind's detail (an incorporation's edition, each part naming a passage or an event the call may
- *  not see withheld, `NamedDetail`), its grade on the connection scale, the proposal it
- *  takes up or `null`, the member, the instant, the reason, and its withdrawal or `null`. */
+ *  not see withheld, `NamedDetail`), its grade on the connection scale, the proposal it takes up or `null`, the
+ *  member, the instant, the reason, and its withdrawal or `null`. */
 // canon:hn20wy — A temporal relation cites the amending passage with its effective date or enactment event; a referential one cites the referring passage
 // canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
 export type Relation = {
@@ -871,8 +874,7 @@ export type RelationWrite = {
 /** Takes a layer's hold, the call's context and a relation, and writes it in the core's relation table as the
  *  caller's act, or refuses: the kind must be one the hold's layer claimed or added; the core checks the ends' kinds,
  *  the citation, the effective date, the detail through the layer's validator (and the passages and events it names),
- *  and that the caller is a member. A
- *  relation of a claimed role is written only so. */
+ *  and that the caller is a member. A relation of a claimed role is written only so. */
 // canon:bfd6v7 — Relations, forces, adoptions, impositions and treatments are each recorded by a member's act
 // canon:13aqb8 — A relation cites a passage of the "from" norm the viewer may read, and a relation from a portion to itself is refused
 // canon:61zmpc — Amendment, repeal, renumbering and recodification are relations from captured enactments, adopted by a member where they change an answer
@@ -1426,9 +1428,11 @@ export type HeldProposal = {
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 export type RequestTaken = "request_taken";
 
-/** Takes a proposal arriving through `kernel/work`, and stores it apart under its request. Proposing again under the
- *  same request replaces the open proposal only when the caller made it and may still see it; one taken up is never
- *  replaced. */
+/** Takes a proposal arriving through `kernel/work`, and stores it apart under its request. A relation's detail is
+ *  judged by the claiming layer's validator as `writeRelation` judges it (`detail_refused`, `detail_not_taken`), a
+ *  passage it names the caller may not see refused `passage_unknown`, and the passages and events it names held as
+ *  the proposal's own. Proposing again under the same request replaces the open proposal only when the caller made it
+ *  and may still see it; one taken up is never replaced. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law
 export const proposeToNorms: Op<
@@ -1440,6 +1444,8 @@ export const proposeToNorms: Op<
   | PassageUnknown
   | KindUnregistered
   | RelationKindUnregistered
+  | DetailRefused
+  | DetailNotTaken
   | RequestTaken,
   "propose"
 > = proposeToNormsImpl;
@@ -1500,8 +1506,8 @@ export const acceptNormsProposal: Op<
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes a proposal, and answers it as a proposal, never as what it proposes; one made for a project only to a
- *  viewer who may fully see that project, and any proposal only to a viewer who may see every passage and norm it
- *  names; to any other viewer it is answered exactly as unknown. */
+ *  viewer who may fully see that project, and any proposal only to a viewer who may see every passage, norm and event
+ *  it names, those its detail names included; to any other viewer it is answered exactly as unknown. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const readProposal: Op<

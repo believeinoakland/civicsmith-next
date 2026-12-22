@@ -3,7 +3,7 @@
 // not stated, a rehearing is pending, or the later history is not read; read as the viewer may see the treatments.
 import assert from "node:assert/strict";
 import type { PortionPath } from "@civicsmith/found-passages";
-import { type Norm, withdrawFact } from "@civicsmith/substrate-norms";
+import { acceptNormsProposal, type Norm, proposeToNorms, withdrawFact } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type JudgmentRead,
@@ -294,6 +294,60 @@ export const Cases = casesObject({
     const withheld = [[stay, { event: null }]];
     assert.deepEqual(await details(w.ctx.bo), [withheld, withheld, withheld]);
   },
+
+  // canon:qzdqd7 — Whether a decision still stands depends on the viewer
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a stay's end by date is told to no viewer who may not read the passage stating it, and to such a viewer is not stated":
+    async (s) => {
+      const w = await world(s);
+      const lower = await decision(w, "2010-05-01");
+      await treat(w, "affirmed", lower, await decision(w, "2011-01-01"));
+      const hidden = captured(w, true);
+      const later = await decision(w, "2012-03-01");
+      const until = { date: "2013-01-01", cites: page(hidden, 0) };
+      // recordTreatment holds the passage to the later judgment's text, which Bo may read whenever he may see the
+      // judgment; a stay taken up from a proposal is judged by judgments' validator alone, so its passage may lie
+      // in a document Bo may not see while the treatment's two ends and citation are his to see.
+      const write = {
+        kind: "court_stayed",
+        from: { norm: later.id, path: null },
+        to: { norm: lower.id, path: null },
+        cites: later.held.state === "text" ? later.held.text[1] : null,
+        effective: null,
+        detail: until,
+        reason: REASON,
+        proposal: null,
+      };
+      const request = `work-${"1".padStart(32, "0")}`;
+      value(await act(w, proposeToNorms, { request, proposal: { relation: { write, why: REASON } } }, w.ctx.ann));
+      const taken = { request, taken: { uptake: "as_proposed" }, declaration: null, reason: REASON };
+      const stay = (await wrote(w, acceptNormsProposal, taken)).made;
+      const details = async (ctx: World["ctx"][keyof World["ctx"]]) => {
+        const asked = await ask(w, lower, "2012-06-01", null, ctx);
+        const read = await looked<unknown, JudgmentRead, string>(w, readJudgment, { norm: lower.id }, ctx);
+        const given = await looked<unknown, JudgmentRead, string>(w, readJudgment, { norm: later.id }, ctx);
+        return [
+          asked.treatments
+            .filter((one) => one.treatment.id === stay)
+            .map((one) => [one.treatment.id, one.treatment.detail]),
+          read.treatedBy.filter((one) => one.id === stay).map((one) => [one.id, one.detail]),
+          given.treats.map((one) => [one.id, one.detail]),
+        ];
+      };
+      const named = [[stay, until]];
+      assert.deepEqual(await details(w.ctx.ann), [named, named, named]);
+      const withheld = [[stay, { date: null, cites: null }]];
+      assert.deepEqual(await details(w.ctx.bo), [withheld, withheld, withheld]);
+      const as = async (date: string, ctx: World["ctx"][keyof World["ctx"]]) => {
+        const read = await ask(w, lower, date, null, ctx);
+        return [read.answer.state, read.answer.why];
+      };
+      assert.deepEqual(await as("2012-06-01", w.ctx.ann), ["not_standing", "stayed"]);
+      assert.deepEqual(await as("2013-01-01", w.ctx.ann), ["standing", "affirmed"]);
+      // Bo may not read the passage stating the stay's end, so its end is not stated to him: never standing.
+      assert.deepEqual(await as("2012-06-01", w.ctx.bo), ["undetermined", "stay_end_unstated"]);
+      assert.deepEqual(await as("2013-01-01", w.ctx.bo), ["undetermined", "stay_end_unstated"]);
+    },
 
   // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
   "a modification makes the portion it changed not stand; asked of the whole, the changed portions are listed": async (

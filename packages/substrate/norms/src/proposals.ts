@@ -21,8 +21,9 @@ import {
 } from "./declare.ts";
 import { declareNormRun } from "./declare-norm.ts";
 import { factSeen, recordAdoptionRun, recordForceRun, recordImpositionRun } from "./facts.ts";
+import { namedEvents, namedPassages } from "./named.ts";
 import { accept, refuse } from "./outcome.ts";
-import { writeRelationAs } from "./relations.ts";
+import { relationDetailJudged, writeRelationAs } from "./relations.ts";
 import {
   CITATION_MAX,
   canonical,
@@ -184,8 +185,32 @@ function judged(state: NormsState, ctx: CallContext, value: unknown): C.NormsPro
   return "arguments_malformed";
 }
 
-/** The norms, passages and events a proposal names. */
-function named(proposal: C.NormsProposal): {
+/** The parts a proposal's detail names, as the layer's validator answers them; only a relation's proposal carries a
+ *  detail. A detail the layer refuses, or one naming a passage the proposer may not see, is refused as the proposal. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function detailNames(
+  state: NormsState,
+  ctx: CallContext,
+  proposal: C.NormsProposal,
+): readonly C.DetailPart[] | C.PassageUnknown | C.DetailRefused | C.DetailNotTaken {
+  if (!("relation" in proposal)) return [];
+  const w = proposal.relation.write;
+  const info = state.kindInfo.get(w.kind);
+  const from = state.normRow(ctx, w.from.norm);
+  const to = state.normRow(ctx, w.to.norm);
+  if (info === undefined || from === null || to === null)
+    throw new TypeError("norms: a relation proposed was judged without its kind or its ends");
+  const judged = relationDetailJudged(state, info.layer, ctx, w.kind, from, to, w.detail);
+  if (!judged.ok) return judged.code;
+  const names = judged.value.names;
+  return namedPassages(names).every((one) => state.sees(ctx, one.document)) ? names : "passage_unknown";
+}
+
+/** The norms, passages and events a proposal names, those its detail's parts name included. */
+function named(
+  proposal: C.NormsProposal,
+  parts: readonly C.DetailPart[],
+): {
   readonly norms: string[];
   readonly passages: CitedPassage[];
   readonly events: string[];
@@ -195,7 +220,11 @@ function named(proposal: C.NormsProposal): {
   if ("relation" in proposal) {
     const w = proposal.relation.write;
     const events = w.effective !== null && "event" in w.effective ? [w.effective.event] : [];
-    return { norms: [w.from.norm, w.to.norm], passages: [w.cites], events };
+    return {
+      norms: [w.from.norm, w.to.norm],
+      passages: [w.cites, ...namedPassages(parts)],
+      events: [...events, ...namedEvents(parts)],
+    };
   }
   if ("adoption" in proposal) {
     const a = proposal.adoption;
@@ -209,13 +238,15 @@ function named(proposal: C.NormsProposal): {
   return { norms: [i.norm, i.by.norm], passages: [i.cites], events: [] };
 }
 
-/** Whether the viewer may see the proposal's row: its project fully, and every passage, norm and event it names. */
+/** Whether the viewer may see the proposal's row: its project fully, and every passage, norm and event it names, its
+ *  detail's included. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function proposalSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
   const project = textOrNull(row.project);
   if (project !== null && !fullySees(ctx, project)) return false;
-  const names = named(json<C.NormsProposal>(row.proposal));
+  const parts = row.names === null ? [] : json<readonly C.DetailPart[]>(row.names);
+  const names = named(json<C.NormsProposal>(row.proposal), parts);
   return (
     names.norms.every((norm) => state.normRow(ctx, norm) !== null) &&
     names.passages.every((one) => state.sees(ctx, one.document)) &&
@@ -246,11 +277,14 @@ export async function proposeToNormsRun(
   state: NormsState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly proposal: C.ProposalId }, Judged | C.RequestTaken> {
+): Answer<{ readonly proposal: C.ProposalId }, Judged | C.DetailRefused | C.DetailNotTaken | C.RequestTaken> {
   const args = parseProposed(given);
   if (!args.ok) return args;
   const proposal = judged(state, ctx, args.value.proposal);
   if (typeof proposal === "string") return refuse(proposal);
+  const parts = detailNames(state, ctx, proposal);
+  if (typeof parts === "string") return refuse(parts);
+  const names = parts.length === 0 ? null : canonical(parts);
   const request = args.value.request;
   const project = "norm" in proposal ? proposal.norm.project : null;
   return state.transact(ctx, (tx) => {
@@ -260,7 +294,7 @@ export async function proposeToNormsRun(
       if (held.adopted_as === null)
         runIn(
           tx,
-          sql`UPDATE ${PROPOSAL} SET proposal = ${canonical(proposal)}, project = ${project}, proposer = ${ctx.caller}, machine = ${ctx.class === "interface" ? 0 : 1}, made_at = ${state.now()} WHERE request = ${request}`,
+          sql`UPDATE ${PROPOSAL} SET proposal = ${canonical(proposal)}, names = ${names}, project = ${project}, proposer = ${ctx.caller}, machine = ${ctx.class === "interface" ? 0 : 1}, made_at = ${state.now()} WHERE request = ${request}`,
         );
       return accept({ proposal: text(held.id) as C.ProposalId });
     }
@@ -268,7 +302,7 @@ export async function proposeToNormsRun(
     if (!id.ok) throw new TypeError(`norms: a proposal's id was not allocated (${id.code})`);
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, project, proposer, machine, made_at) VALUES (${id.value}, ${request}, ${canonical(proposal)}, ${project}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, names, project, proposer, machine, made_at) VALUES (${id.value}, ${request}, ${canonical(proposal)}, ${names}, ${project}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${state.now()})`,
     );
     return accept({ proposal: id.value });
   });

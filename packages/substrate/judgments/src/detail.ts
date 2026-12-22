@@ -172,9 +172,10 @@ export function stayUntil(value: unknown): C.StayUntil | null {
   return null;
 }
 
-// canon:qzdqd7 — Whether a decision still stands depends on the viewer
 /** The parts of a stay's end that name a passage or an event: the event it ends at, or the date and the passage that
  *  states it, each resting on that passage, so a viewer who may not read the passage is told neither. */
+// canon:qzdqd7 — Whether a decision still stands depends on the viewer
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 function stayNames(until: C.StayUntil): DetailPart[] {
   if ("event" in until) return [{ at: ["event"], rests: [], events: [until.event] }];
   if ("date" in until)

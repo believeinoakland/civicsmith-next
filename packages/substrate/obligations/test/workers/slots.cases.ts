@@ -2,6 +2,7 @@
 // packages; the obligations arising in a matter; and obligations as the one exploration walks them.
 import assert from "node:assert/strict";
 import { derivedRelationshipId, neighbours, rederive } from "@civicsmith/kernel-dimension";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { recordImposition, whomItBinds } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -205,6 +206,35 @@ export const Cases = casesObject({
     assert.equal(unpublished?.party, hauler);
     const whom = await looked(w, whomItBinds, { norm: standard.id });
     assert.ok(Array.isArray(whom.commitments) && whom.commitments.length === 2);
+  },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
+  "a commitment whose clause lies in a document the caller may not see is not read to that caller": async (s) => {
+    const w = await world(s);
+    const hauler = await entity(w, "office", "Harbour Master");
+    const standard = await norm(w, { citation: "P.E.B.L. § 20" });
+    const keyed = await contractClause(w, "Port Ellery Contract No. 2025-031", true);
+    const water = await contractClause(w, "the Ellery Water Board agreement for the Harbour Road main", true);
+    assert.deepEqual(water.clause.instrument, { key: "unpublished_at_source", contract: water.contract });
+    for (const one of [keyed, water])
+      await declared(
+        w,
+        fields(hauler, standard, {
+          source: { kind: "clause", clause: one.clause, contract: one.contract },
+          commitsTo: standard.id,
+        }),
+      );
+    const contracts = (ctx: CallContext) =>
+      value(commitmentsReader(w.obligations)(ctx, standard.id))
+        .map((one) => one.contract)
+        .sort();
+    assert.deepEqual(contracts(w.ctx.ann), [keyed.contract, water.contract].sort());
+    assert.deepEqual(contracts(w.ctx.bo), []);
+    const whom = async (ctx: CallContext) =>
+      ((await looked(w, whomItBinds, { norm: standard.id }, ctx)).commitments as readonly unknown[]).length;
+    assert.equal(await whom(w.ctx.ann), 2);
+    assert.equal(await whom(w.ctx.bo), 0);
   },
 
   "the obligations arising in matters, with their occurrences, all met only when every one is": async (s) => {

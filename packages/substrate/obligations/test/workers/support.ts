@@ -823,14 +823,16 @@ export async function payment(
 }
 
 /** A contract entity with its record, its terms held from a fresh document (under the citation given, by default one
- *  whose number is published) and one clause at 4.2; answers the contract and the clause's reference. */
+ *  whose number is published; restricted to Ann's project where asked) and one clause at 4.2; answers the contract and
+ *  the clause's reference. */
 export async function contractClause(
   w: World,
   citation = "Port Ellery Contract No. 2025-031",
+  restricted = false,
 ): Promise<{ readonly contract: EntityId; readonly clause: ClauseRef }> {
   const made = await entity(w, "contract", "Harbour waste franchise");
   await wrote(w, recordContract, { contract: made, kind: "franchise" });
-  const doc = captured(w);
+  const doc = captured(w, restricted);
   await wrote(w, holdTerms, {
     contract: made,
     citation,
