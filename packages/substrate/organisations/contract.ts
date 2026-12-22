@@ -1458,6 +1458,10 @@ export const sourceLinksOf: Op<
 
 // ---- expunging and export ----
 
+/** No active jurisdiction profile lists a lawful demand of the kind named. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type DemandKindUnlisted = "demand_kind_unlisted";
+
 /** Takes a line, an identity claim, a person fact or a source link (by its source and person), and a ground, and
  *  expunges it through `kernel/store`, leaving a tombstone and never the content, as the act of a named member in
  *  their own session, the authority that releases and redacts; never a machine's. Expunging a member's declared tie
@@ -1478,6 +1482,7 @@ export const expunge: Op<
   | FactUnknown
   | SourceUnknown
   | GroundIncomplete
+  | DemandKindUnlisted
   | HoldInPlace
   | HoldUnknown,
   "authored"

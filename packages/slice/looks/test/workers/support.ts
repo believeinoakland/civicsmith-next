@@ -315,6 +315,7 @@ export async function world(
     provenance,
     joined: (ctx: CallContext, project: Id<string>) =>
       ctx.class === "interface" && joined.get(ctx.caller)?.has(project) === true,
+    demandKnown: (kind) => kind === "erasure",
     clock,
     randomness,
   });

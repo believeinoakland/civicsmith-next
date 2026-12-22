@@ -366,8 +366,12 @@ export const Cases = casesObject({
       await act(w, expunge, { item: { thing: 1 }, ground: { ground: "confidential" } }),
       "arguments_malformed",
     );
+    const demand = (demandKind: string, named = "No. 5") =>
+      ({ ground: "lawful_demand", demandKind, demand: named }) as const;
+    refusedWith(await act(w, expunge, { item: { line: id }, ground: demand("takedown") }), "demand_kind_unlisted");
+    refusedWith(await act(w, expunge, { item: { line: id }, ground: demand("takedown", "") }), "ground_incomplete");
     for (const item of [{ line: id }, { claim: c.id }, { fact }, { source: "SRC-1", person: a }])
-      await wrote(w, expunge, { item, ground: { ground: "lawful_demand", demandKind: "subpoena", demand: "No. 5" } });
+      await wrote(w, expunge, { item, ground: demand("records_subpoena") });
     assert.deepEqual(await looked(w, personFactsOf, { person: a }), []);
     assert.deepEqual(await looked(w, sourceLinksOf, { source: "SRC-1", person: null }), []);
     const cluster = await looked<unknown, IdentityCluster, string>(w, identityOf, { person: a });

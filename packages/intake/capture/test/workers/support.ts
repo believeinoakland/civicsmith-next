@@ -409,6 +409,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       record: looksHold,
       provenance,
       joined: () => true,
+      demandKnown: () => true,
       clock,
       randomness,
     }),
