@@ -1,6 +1,6 @@
 # Acquisition, file safety and sources, before their code: report
 
-22 December 2026, branch `claude/s-intake-next`, from `main` at pull request 185. Contracts only: no implementation, no test written or run. Of the old code only its OCR worker was looked at: it reads a page whole and takes no rectangle, so nothing there shows how one picture reads. The three packages and their users (`slice/find`, `content`, `operations`, `following`, `inquiry`) type-check, Biome is clean on the three, and no citation in them has an old title. No blind check was made. **The exact list for `intake/capture`, and what every other package must change, is in `intake-next.md`.**
+22 December 2026, branch `claude/s-intake-next`, from `main` at pull request 185. Contracts only: no implementation, no test written or run. Of the old code only its OCR worker was looked at: it reads a page whole and takes no rectangle, so nothing there shows how one picture reads. The three packages and their users (`slice/find`, `content`, `operations`, `following`, `inquiry`) type-check, Biome is clean on the three, and no citation in them has an old title. The blind check is `intake-next-verify.md`; what came of it is under Fixes. **The exact list for `intake/capture`, and what every other package must change, is in `intake-next.md`.**
 
 Tests kept, dropped, added: none.
 
@@ -43,16 +43,47 @@ No code uses any of these. The users named are contracts.
 5. **A picture in which no text was found stays unread, saying so.** *Tradeoff:* a report with photographs never reads as whole; the other way claims that it holds no words.
 6. **Index units are never given of a document out of use,** not even to rebuild the index. *Tradeoff:* after a restore it is found again a little late.
 7. **Who may not ask is told whom to ask in the read (`ToolsAsked`), not in the refusal,** since a refusal carries codes and ids alone.
-8. **An outside company's tool is told by its own statement:** on the organization's servers, and naming no company that receives the file, it is none.
+8. **An outside company's tool is told by its own statement:** it is none where it is on the organization's servers and the catalog's code names no company that receives the file. A generic tool, whose recipient is in free words, always counts as one, and the weekly scan passes such a tool over for limited material. *Tradeoff:* a team's own ICAP scanner checks limited files only as their receiver asks.
 9. **Nothing is sent of material limited after the ask,** and no asker is kept to judge by. *Tradeoff:* its receiver asks again.
 10. **Sources says which timestamps are safe, not the package that prepares the case,** since only it sees every giver. A document with one named and one withheld source shows the day-end one alone.
 
 ## Questions, all technical; each recommendation is followed meanwhile
 
 1. **`jnzxdh`, `xn4v9a`:** tier 3 runs "when a page has no text layer", and the worker reads "one page per call". *Recommended:* fold: "or when a member asks for one picture that stands beside a document's text", and "one page, or one such picture".
-2. **`trshaz`, for a document that also came from no person** (someone gave it, then the system fetched it). Its first timestamp, or a day-end one, would tell that somebody gave it, which the case otherwise never says. *Recommended:* show only one asked at or after the public arrival; else say that none can be shown, and nothing of an earlier one. Fold a sentence; `slice/case-document` needs that third statement.
+2. **`trshaz`, for a document that also came from no person** (someone gave it, then the system fetched it). Its first timestamp, or a day-end one, would tell that somebody gave it, which the case otherwise never says. *Recommended:* show only one asked for an arrival no person gave, or by a member's later act; else say what is said of a document with no timestamp at all. Fold a sentence; `intake/fetch` must record which arrival each was asked for.
 3. **`72kdx3`, limiting afterward:** a refusal because something outside rests on the material can tell that a project the member can't see cites it. *Recommended:* accept it, naming only what they see: the rule can't be kept without it.
-4. **`f36f29` and a tool on the organization's own servers.** *Recommended:* it is no outside company (decision 8); a clause there.
+4. **`f36f29` and a tool on the organization's own servers.** *Recommended:* it is no outside company, and the weekly scan with an outside company's tool passes over limited material (decision 8); a clause there for each.
 5. **`f79d4s` with `dv0gxq`:** a document held only over `http` earns C, so it can't be released, as an archive's copy can't. It follows from both; Bob may not have seen it when he chose to fetch such sites. *Recommended:* tell him; ask nothing.
+6. **`0ndpa4`** (settled) refuses "an embedded image cited as text", since "a chain covers a container's text parts, never its media"; `x48v7a` (later) has every part searchable and citable, a picture beside text included, and `a6w5vr` gives text read off an image a chain of its own. The contracts follow the later two. *Recommended:* fold `0ndpa4`: refused "while no engine has read it". Until then `slice/content`'s `place_without_text` stands as it is.
+7. **`72kdx3`, another giver:** may a member limit material another member brought in as well? *Recommended:* no (`brought_by_another`); add a clause. And its open redacted copies are limited with it, what cites them counting as resting on the material.
 
-None is truly Bob's. For him to know: 5 above, and limits 1, 2, 6 and 8 of `intake-next.md`.
+None is truly Bob's. For him to know: 5 above, and limits 1, 2, 6, 8, 10 and 11 of `intake-next.md`.
+
+## Fixes
+
+From `intake-next-verify.md`: 12 findings, 12 fixed, none rejected. There is no code yet, so no test could be written; the packages and their five users type-check.
+
+- **V1** fixed: the weekly scan passes an outside company's tool over for a file of a document limited to projects (`startFileSafety`, `ToolsAsked`, `SecurityTool.everyFile`).
+- **V2** fixed: `ToolsAsked` says how each part of `Handling` is read; words typed always count as naming a company, and `not-stated` sub-processors name none.
+- **V3** fixed in the contracts, fold needed: `CitedFacts` says how it stands to `0ndpa4`; question 6 here and the row for `slice/content` name the entry and `place_without_text`.
+- **V4** fixed: no place but the picture's own gives its words, the whole document, a slide and a paragraph included (`passageText`, `CitedFacts`).
+- **V5** fixed: words once read stand, `triedSince` tells a later try that gave nothing, and `pictureTriesOf` answers every request.
+- **V6** fixed: an earlier timestamp is spoken of only where one is held, and what is said with no day-end one is stated.
+- **V7** fixed: the same words as for a document with no timestamp; judged by which arrival one was asked for, never its date. `intake/fetch` must record that.
+- **V8** fixed: `KindTold.entries` gains `in_part`; such a list is compared by substance alone, in `compareCaptures` too.
+- **V9** fixed: `UnitsPosition`, a place in the document's order that names no unit; `next` in place of `more`.
+- **V10** fixed: a picture's words reach a search, the picture's own place and `textReader`; never `contentOf`, `documentsNaming` or `compareCaptures`, each of which says so.
+- **V11** fixed: `pictures_now_readable` only where asking may read one of them.
+- **V12** fixed: item 18 covers redacted copies; the other giver's refusal has a proposed code, is limit 10, and is question 7.
+
+Contract changes made here, with their users by contract (no contract imports any of them; `slice/find`, `content` and `operations` are to use them):
+
+| Item | Change | Users to be |
+|---|---|---|
+| acquisition `PictureShown` | `read` gains `triedSince` | find, content |
+| `pictureTriesOf`, `PictureTry` | new op and type | the edge |
+| `KindTold.entries` | gains `in_part` | operations, find |
+| `unitsHeld`, `UnitsHeld`, `UnitsPosition` | takes and gives an opaque position; `more` is `next` | find |
+| `contentOf`, `documentsNaming`, `compareCaptures`, `textReader`, `passageText`, `citedFacts`, `readAgain`, `TextRepair` | words | content, find, following, operations; `substrate/ties` is given `textReader` |
+| file safety `startFileSafety`, `ToolsAsked`, `SecurityTool` | words | the edge |
+| sources `TimestampsShown` | words | `slice/case-preparation`, not written |

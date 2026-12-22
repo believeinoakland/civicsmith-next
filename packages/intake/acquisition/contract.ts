@@ -262,9 +262,10 @@ export declare const startAcquisition: (
 >;
 
 /** Why a document's text could be read better than it was: it owes pages this copy can now read; it shows pictures
- *  beside its text that nobody read and this copy can; it was read by an earlier version of its readers, or refused for
- *  want of a reader this copy now has; or it rests on a calibration since found worse. The log's reader of repairs
- *  answers these at the content level. */
+ *  beside its text that nobody read, and asking may read one of them (`PictureShown`'s `owed` and `askable`), so that
+ *  a photograph an engine found no text in keeps no document here; it was read by an earlier version of its readers,
+ *  or refused for want of a reader this copy now has; or it rests on a calibration since found worse. The log's reader
+ *  of repairs answers these at the content level. */
 // canon:wcnrqy — The frontier is the list of the next repairs
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:twvbj2 — On the content axis, the engine version is what makes a held result out of date
@@ -489,16 +490,19 @@ export type DocumentProfile = {
 /** What a document is, short of how that was judged: what its bytes are, `null` where that could not be told, with the
  *  type that has no reader; what kind of document it is, the others it also is, how it is watched for change, and why
  *  where nothing recognized it. `entries` is of a document watched by its membership, `null` for any other: whether
- *  the entries of the list it holds were read, `not_yet` while its first reading goes on, or why they were not. A list
- *  with such a reason is compared by its substance alone, and whoever watches it says so. */
+ *  the entries of the list it holds were read; `in_part`, where its reader was given part of the text alone
+ *  (`contentOf`'s `ofPart`), so that an entry it does not list may stand in the rest; `not_yet` while its first reading
+ *  goes on; or why they were not. A list that is `in_part`, or with such a reason, is compared by its substance alone,
+ *  and whoever watches it says so. */
 // canon:edrfst — A content type declares its monitoring contract, and the stack does not decide it
 // canon:cjsybp — The contracts are substance, membership and unmonitorable
 // canon:602wa6 — A list whose entries cannot be read falls back to a substance check and says it is degraded
+// canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
 // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
 export type KindTold = {
   readonly format: Pick<DocumentProfile["format"], "format" | "unread">;
   readonly kind: Pick<DocumentProfile["kind"], "type" | "also" | "watching" | "why">;
-  readonly entries: "read" | "not_yet" | ContentUnread | null;
+  readonly entries: "read" | "in_part" | "not_yet" | ContentUnread | null;
 };
 /** Nothing is told of what a document is: it is out of use; no part of it has been read yet, nor its reading refused;
  *  or it is a source cited and not captured. */
@@ -690,16 +694,21 @@ export type PictureUnread = Extract<
 /** One picture that stands beside a document's text, whose words are not among it: its place, by which it is asked for
  *  (`RereadWhat`) and cited, being the page and rectangle it is painted at or the member of the container it is; where
  *  in the document it stands, `null` where the file ties it to no one place; and what is known of its words. `read`:
- *  they are a unit of the document's, `unit`, read by the engine named, with the chain of that unit alone, whose cap is
- *  undetermined, since an engine is measured on pages and nothing says how well it reads a picture among them; whether
- *  the file was held to its digest then; and who asked, when and why. `unread`: why, the worker's own code for a
- *  refusal, and whether asking again may read it (`owed`). One in which the engine found no text is unread for that
- *  reason, and so is a photograph that has none: that no engine found any is told, never that there is none.
- *  `askable` says whether it can be asked for in this copy now, and why not. */
+ *  they are a unit of the document's, `unit`, read by the engine named, with the chain of that unit alone, whose cap
+ *  is undetermined, since an engine is measured on pages and nothing says how well it reads a picture among them;
+ *  whether the file was held to its digest then; and who asked, when and why. `unread`: why, the worker's own code for
+ *  a refusal, and whether asking again may read it (`owed`). One in which the engine found no text is unread for that
+ *  reason, and so is a photograph that has none: that no engine found any is told, never that there is none. Words
+ *  once read stand until an engine reads words there again: where it was asked for since and gave none, they are still
+ *  `read`, and `triedSince` tells the last such try, `null` for none. `asked` is of the request that gave what is told
+ *  beside it; every other is told by `pictureTriesOf`. `askable` says whether it can be asked for in this copy now,
+ *  and why not. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
 // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type PictureShown = {
   readonly picture: AsData<Extent>;
@@ -714,6 +723,12 @@ export type PictureShown = {
         readonly partlyLegible: boolean;
         readonly digestChecked: boolean;
         readonly asked: ReadingAsked;
+        readonly triedSince: {
+          readonly why: PictureUnread;
+          readonly refusal: ForeignCode | null;
+          readonly owed: boolean;
+          readonly asked: ReadingAsked;
+        } | null;
       }
     | {
         readonly are: "unread";
@@ -736,6 +751,40 @@ export declare const picturesOf: Op<
   { readonly document: string; readonly after: string | null; readonly limit: number },
   AcquisitionPage<PictureShown> & { readonly undetermined: boolean },
   ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PositionMalformed,
+  "look"
+>;
+
+/** One request for a picture beside a document's text that has ended: who asked, when and why; when it ended; the
+ *  engine it was tried with, `null` where none was reached; and what it gave. `words`: their chain, the digest of
+ *  their text, which is not kept once other words take its place, and whether they are the ones that stand now
+ *  (`current`). `nothing`: why, and the worker's own code for a refusal; it took no words' place. */
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+// canon:7kjcr1 — Reading provenance
+export type PictureTry = {
+  readonly asked: ReadingAsked;
+  readonly ended: Instant;
+  readonly producer: AsData<PageProducer> | null;
+  readonly gave:
+    | { readonly gave: "words"; readonly chain: ChainShown; readonly digest: Sha256Hex; readonly current: boolean }
+    | { readonly gave: "nothing"; readonly why: PictureUnread; readonly refusal: ForeignCode | null };
+};
+
+/** Takes a document, a picture beside its text by its place as `picturesOf` gives it, a position (or `null`) and a
+ *  limit, and answers every request for that picture that has ended, newest first, those that gave nothing included.
+ *  One the document's current reading no longer shows there is `picture_absent`. Admitted to a member's session and to
+ *  the assistant. */
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+// canon:7kjcr1 — Reading provenance
+export declare const pictureTriesOf: Op<
+  {
+    readonly document: string;
+    readonly picture: JsonValue;
+    readonly after: string | null;
+    readonly limit: number;
+  },
+  AcquisitionPage<PictureTry>,
+  ArgumentsMalformed | DocumentUnknown | DocumentNotInUse | NoText | PlaceMalformed | PictureAbsent | PositionMalformed,
   "look"
 >;
 
@@ -774,8 +823,8 @@ export type ReadingPast = Pick<ReadingHeld, "reading" | "at" | "build" | "chain"
 /** Takes a document, a position (or `null`) and a limit, and answers every distinct reading it has had, newest first.
  *  The text of a past reading is not kept: a digest of it, by page, says whether it was the same. A reading made
  *  before its provenance was recorded says that it is undetermined. Reading pictures beside the text makes no reading
- *  of the document, which stays the one it was; who asked for each is told there (`picturesOf`). Admitted to a member's
- *  session and to the assistant. */
+ *  of the document, which stays the one it was; who asked for each is told there (`picturesOf`, `pictureTriesOf`).
+ *  Admitted to a member's session and to the assistant. */
 // canon:7kjcr1 — Reading provenance
 // canon:bjba2f — The index holds the text of the capture's current chain only
 export declare const readingsOf: Op<
@@ -1011,8 +1060,13 @@ export type ContentUnread = "no_reader" | "reader_failed" | "words_lacking" | "t
 
 /** Takes a document, a position (or `null`) and a limit, and answers what the reader of its kind found: the kind of
  *  document, the facts of the document whole and whether a machine read any of the text they rest on; why nothing was
- *  read, `null` where it was; whether the reader was given part of the text alone; and what it names, in the order
- *  read. None of it is a finding: a register is a reading. Admitted to a member's session and to the assistant. */
+ *  read, `null` where it was; whether the reader was given part of the text alone (`ofPart`), the rest being over what
+ *  it takes, or on pages or in parts that were not read; and what it names, in the order read. None of it is a finding:
+ *  a register is a reading.
+ *
+ *  The reader is given the document's own text, and never the words an engine read in a picture beside it: so reading
+ *  such a picture changes nothing here, `ofPart` says nothing of one, and what its words name is found by a search and
+ *  read at the picture's place. Admitted to a member's session and to the assistant. */
 // canon:wwq7da — Reading
 // canon:2dec2a — A reading is a form content takes, not what content is
 // canon:0tsxa5 — A register is a reading, not a store, and its rows are never findings
@@ -1061,8 +1115,9 @@ export type DocumentNaming = {
  *  name it, newest first: a key exactly; a name by all its words, in one name, whatever their case. It searches what
  *  the documents' readings name, and what members stated of them or took up from a proposal, until they withdraw it,
  *  each a row of its own. A proposal nobody has decided, and one set aside, is never among them. It counts nothing,
- *  and never says that no other document names it: one not listed may be unread, or read in part. Admitted to a
- *  member's session and to the assistant. */
+ *  and never says that no other document names it: one not listed may be unread, or read in part, or name it only in
+ *  the words of a picture beside its text, which a search finds and this does not (`contentOf`). Admitted to a member's
+ *  session and to the assistant. */
 // canon:9h9mg8 — From readings to entities
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 // canon:m3nb22 — A count is a disclosure
@@ -1308,7 +1363,8 @@ export declare const cellsIn: Op<
 /** What of a document is read again. `unread`: the pages a later reading may read and none has. `pages`: these pages,
  *  each a picture, by the OCR worker, what an engine or a model read of them being replaced. `pictures`: these pictures
  *  that stand beside its text, each by its place as `picturesOf` gives it, or every one of them that none has read and
- *  asking may read (`unread`), by the OCR worker, one call each; what an engine read of one before is replaced.
+ *  asking may read (`unread`), by the OCR worker, one call each; what an engine read of one before is replaced once
+ *  words are read there again, and stands otherwise.
  *  `whole`: all of it, by today's readers, keeping what an engine or a model read of its pictures. */
 // canon:r1hpby — Pages the OCR worker did not reach are read on a later request, which asks only for those
 // canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
@@ -1414,14 +1470,15 @@ export declare const rereadCost: Op<
  *  which is searched and read until the new one has landed to its end and then gives way to it in one step; one that
  *  is refused, or fails, changes nothing, so a document is never emptied by being read again. The new reading has its
  *  own chain; content that rests on the old one is marked as doing so, moved nowhere, and still resolves. What parts
- *  were interpreted, and what members stated, follow as `InterpretedPart` and `StatedReading` say. Who asked, when, why
- *  and under which engine is kept, a failed attempt's too, and told to whoever sees the document (`readingsOf`).
+ *  were interpreted, and what members stated, follow as `InterpretedPart` and `StatedReading` say. Who asked, when,
+ *  why and under which engine is kept, a failed attempt's too, and told to whoever sees the document (`readingsOf`).
  *
  *  A picture beside the document's text is read by itself: its words become a unit of their own, searched and cited as
  *  any, at the picture's place, with a chain of their own. Nothing else of the document changes: not its reading, its
- *  chain, the text of the page that shows it, or any passage cited from it. A picture read again, its chain being
- *  another, marks what was cited from that picture alone. One the engine could not read, or found no text in, changes
- *  nothing but what is said of it (`PictureShown`).
+ *  chain, what its kind's reader found (`contentOf`), the text of the page that shows it, or any passage cited from
+ *  it. A picture read again, its chain being another, marks what was cited from that picture alone. One the engine
+ *  could not read, or found no text in, changes nothing but what is said of it (`PictureShown`): words read of it
+ *  before stand, with their chain. A picture whose words nobody read has no chain, and is refused as a text citation.
  *
  *  Admitted to a session of a member who holds contribute, at the reasoned rung. No machine asks for one, and nothing
  *  here reads a document again by itself, for a better reader or for anything else but a step that failed. */
@@ -1958,8 +2015,11 @@ export type AddressesDiffer = "addresses_differ";
  *  kept nowhere. Where nothing is certain it reports the difference rather than say there is none. Both must be in
  *  use. The same bytes need no reading. Of different bytes, one whose reading was refused whole, as a kind with no
  *  reader, is compared by its bytes alone, and the difference is told as one nobody could read; one being read again
- *  is compared by the reading held; and one never read to its end is refused until it is. Whoever watches the address
- *  records what was observed. Admitted to a member's session, to the assistant and to the scheduler. */
+ *  is compared by the reading held; and one never read to its end is refused until it is. Where either is a list read
+ *  in part (`KindTold`'s `in_part`), the two are compared by their substance alone, so that no entry is told as gone
+ *  that was only not read. The words an engine read in a picture beside the text are left out of both, so that a
+ *  picture read in one of them alone is no change. Whoever watches the address records what was observed. Admitted to
+ *  a member's session, to the assistant and to the scheduler. */
 // canon:h3c4k6 — Change between two captures of one address is assessed by one entry point, in layers
 // canon:5etp4n — The failure asymmetry governs every default: when uncertain, be noisy
 // canon:yf46t8 — Two captures are compared by evidentiary digest only when both normalize under the same handler, key and version, with certainty
@@ -1985,7 +2045,9 @@ export declare const compareCaptures: Op<
  *  current reading; the facts of its container; its chain, `null` for one with no text; and each picture beside its
  *  text whose words were read, by its place, with the chain of those words. A place that is such a picture cited as
  *  text is judged by that chain and by no other, and every other place by the document's, which no picture's reading
- *  moves. */
+ *  moves, since no other place gives a picture's words (`passageText`). A picture cited as text that is not among
+ *  `pictures` has no chain, and is refused. The rule that refuses an embedded image cited as text rests on no chain
+ *  covering one; here a picture whose words were read has a chain of its own, and is not refused. */
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
 // canon:0ndpa4 — A narrower text extent over a capture with no chain is refused, and so is an embedded image cited as text
 // canon:2j973e — A container's extents have three states, and are never zero
@@ -2028,8 +2090,13 @@ export type PassageText = {
 
 /** Takes the handle, the call's context, a document and a place in it, and returns the text there in the document's
  *  current reading, or refuses. A rectangle of a page gives the lines or words the reading places inside it, and where
- *  it places none, the whole page's text, which `parts` says by its place. A page, or a rectangle of one, never gives
- *  the words of a picture it shows: those are given at the picture's own place, cited as text. */
+ *  it places none, the whole page's text, which `parts` says by its place. The words an engine read in a picture
+ *  beside the text are given at the picture's own place, cited as text, and at no other: not at a page or a rectangle
+ *  of one, a slide, a paragraph or a cell that shows it, nor at the whole document. So reading a picture changes the
+ *  words, the cap and `machineRead` of no place but its own. */
+// canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
+// canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
+// canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
 // canon:xjzmzk — A reading's document-level tier is a floor, and the chain answers per page
 // canon:wmpx5f — A one-figure summary of a mixed document takes its weakest page, and is only a floor
 export declare const passageText: (
@@ -2044,8 +2111,9 @@ export declare const passageText: (
 >;
 
 /** Takes the handle, and returns the reader `substrate/ties` is given (`registerTextReader`) of whether a document's
- *  text holds a value exactly as written: `null` where its text is not read to its end and what is read does not hold
- *  it, or some of it is unread. */
+ *  text holds a value exactly as written, the words an engine read in a picture beside it included: `null` where what
+ *  is read does not hold it and the text is not read to its end, or some of it is unread, a picture included. So
+ *  reading a picture may settle what was `null`, and unsettles nothing by itself. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export declare const textReader: (acquiring: Acquiring) => TextReader;
 
@@ -2091,19 +2159,25 @@ export declare const registerTextIndex: (acquiring: Acquiring, index: TextIndex)
 /** The document's current reading is no longer the one the position given is in: its units are asked for from the
  *  start. */
 export type ReadingReplaced = "reading_replaced";
+/** A position among a document's units, opaque: its reading, and a place in the document's order. It names no unit, so
+ *  it holds where the unit last given is gone, as when a picture was read again. */
+export type UnitsPosition = Branded<string, "UnitsPosition">;
 /** One batch of a document's units as its index holds them: the reading they are of; whether more of it is still to
- *  land, which `take` will bring; how many units have landed of it in all; the units, in the document's order; and
- *  whether more follow in this order. */
+ *  land, which `take` will bring; how many units are held of it now in all; the units, in the document's order; and the
+ *  position to read on after, or `null` when no more follow in this order. */
 export type UnitsHeld = {
   readonly reading: ReadingId;
   readonly landing: boolean;
   readonly held: number;
   readonly units: readonly UnitIndexed[];
-  readonly more: boolean;
+  readonly next: UnitsPosition | null;
 };
 
-/** Takes the handle, a document, the unit to read on after with its reading (`null` for the start) and a limit, held to
- *  `limit.reading.batch_units`, and returns the units of the document's current reading, or refuses. It is for the text
+/** Takes the handle, a document, the position to read on after (`null` for the start) and a limit, held to
+ *  `limit.reading.batch_units`, and returns the units of the document's current reading, or refuses. Each unit that is
+ *  held from the first batch to the last is given once. One that lands or goes meanwhile, before the position or after
+ *  it, reaches the index by `take` or `drop` as at any other time; one taken so may be given here too, with the same
+ *  number, and is one unit. It is for the text
  *  index alone, which makes itself again from what is held here, as after a restore: `readingsAfter`, from its start,
  *  names the documents; and an index told by `current` of a reading of which it has fewer units than `held` says asks
  *  for them here. Internal: it takes no context and applies no sight, which the index does. A document out of use gives
@@ -2114,7 +2188,7 @@ export type UnitsHeld = {
 export declare const unitsHeld: (
   acquiring: Acquiring,
   document: Id<string>,
-  after: { readonly reading: ReadingId; readonly unit: UnitNumber } | null,
+  after: UnitsPosition | null,
   limit: number,
 ) => Outcome<UnitsHeld, DocumentUnknown | DocumentNotInUse | NoText | ReadingReplaced>;
 

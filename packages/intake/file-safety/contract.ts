@@ -157,21 +157,25 @@ export type RegistrationRefused = "registration_refused";
  *
  *  `file-scan` takes up every file capture took in (`filesArrived`) at the firing its arrival wakes, scans it, unless
  *  capture gives it as not sound, when it reads `file_altered` unscanned, looks its addresses up with each tool of web
- *  reputation, and does both again each week, a safe copy's scan too. `file-view` makes the safe views and safe copies
- *  asked for. `file-deeper` runs deeper checks and asks sandboxes for their results. `file-lists` keeps the
- *  web-reputation lists current and, where no signatures are mirrored, asks for them. `file-forward` sends the team's
- *  log tools the figures of each whole hour, by the names of the scanner's `CountKind`: this package's own, a view or a
- *  copy counted when it is made and never when it is looked at, and those of `OtherFiguresReader`; one that cannot be
- *  read is left out, never zero. No screen is given them. `file-clear` removes views and copies no row names, a waiting
- *  file's among them. Each takes a claim, which expires by itself, before it asks a tool for anything, writes what
- *  completes a piece of work last, waits for no answer past a bound, so that one large file holds up no other work, and
- *  asks nothing twice while an answer is owed. Where more is due than a batch, a file never scanned goes before one
- *  scanned again, and among each what has waited longest goes first. One with nothing to do wants no wake.
+ *  reputation, and does both again each week, a safe copy's scan too. A tool set to work on every file is given each
+ *  file so, but where it is an outside company's (`ToolsAsked`) it is passed over for a file, and its safe copy, of a
+ *  document limited to projects as the file would be sent: nobody asked, and only its receiver may. It is given the
+ *  file at the next week's scan once the document is open. `file-view` makes the safe views and safe copies asked for.
+ *  `file-deeper` runs deeper checks and asks sandboxes for their results. `file-lists` keeps the web-reputation lists
+ *  current and, where no signatures are mirrored, asks for them. `file-forward` sends the team's log tools the figures
+ *  of each whole hour, by the names of the scanner's `CountKind`: this package's own, a view or a copy counted when it
+ *  is made and never when it is looked at, and those of `OtherFiguresReader`; one that cannot be read is left out,
+ *  never zero. No screen is given them. `file-clear` removes views and copies no row names, a waiting file's among
+ *  them. Each takes a claim, which expires by itself, before it asks a tool for anything, writes what completes a
+ *  piece of work last, waits for no answer past a bound, so that one large file holds up no other work, and asks
+ *  nothing twice while an answer is owed. Where more is due than a batch, a file never scanned goes before one scanned
+ *  again, and among each what has waited longest goes first. One with nothing to do wants no wake.
  *
  *  A failure here fails no capture, and no capture waits for it. */
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 // canon:hdw49z — The wait for a scan has no promised length, and the document says that it is waiting and since when
 // canon:2g5qmf — Weekly re-scans, and a scan that cannot run said plainly
+// canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 // canon:nnpd3w — Web reputation is looked up without the address leaving the team
 // canon:b9ywkf — An address check never sends the full address to anyone new
 // canon:8rneb5 — The scanner reads a duplicate of the stored bytes and never changes a capture
@@ -1109,11 +1113,16 @@ export type AskOf = { readonly member: Actor } | { readonly ownersOf: readonly I
  *  company's, and the material is limited to projects by somebody else (`not_the_receiver`).
  *
  *  A file of a document limited to projects is sent to an outside company only as its receiver asks: the member who
- *  could open the document to the whole team now (`intake/capture`'s `openToTeam`). A tool is an outside company's
- *  unless its statement says that it is on the organization's own servers and names no company that receives what it is
- *  sent. To anyone else who sees the document such a tool is left out here, and `askInstead` says whom to ask; it is
- *  `null` where nothing was left out for that. The team's own scanner, and a tool on the organization's own servers,
- *  check the file as any other, whoever asks. */
+ *  could open the document to the whole team now (`intake/capture`'s `openToTeam`). The same is so of a tool that
+ *  works on every file, which nobody asks: the weekly scan sends it no such file.
+ *
+ *  A tool is an outside company's unless its `Handling` shows that it is none, by three things together: `ownServers`;
+ *  a `recipient` given by the catalog's code whose `company` is `null`; and `subProcessors` that name none,
+ *  `not-stated` being no name. So one that runs in the organization's own account with a company is that company's;
+ *  and so is every generic tool, whose recipient is an administrator's own words (`said`), which nothing here can
+ *  judge, whatever they say. To anyone else who sees the document such a tool is left out here, and `askInstead` says
+ *  whom to ask; it is `null` where nothing was left out for that. The team's own scanner, and a tool that is no
+ *  outside company's, check the file as any other, whoever asks. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 // canon:tn6g84 — Only the bytes leave the team for an outside tool, and only to a tool the team enabled
@@ -1329,17 +1338,19 @@ export declare const toolCatalog: Op<
 >;
 
 /** A tool the team added, never with a secret: its id; which tool; its region and server; how it handles what it is
- *  sent, as its maker or, for a generic one, the administrator states; whether it works on every file by itself; its
- *  budget of calls a calendar month; how many of them were made in this one for files the caller may see; whether the
- *  budget is spent, by whatever calls, so that it is used for nothing until the next; who added it and when; its last
- *  test; and whether it is used: `on`, only after a test it passed; `untested`; `test_failed`; `switched_off`, since it
- *  answered in another mode than the private one it requires; `handling_changed`, since the catalog's statement is no
- *  longer the one its administrator was shown; or `not_offered`, since the catalog now refuses it or holds it back. The
- *  last two are judged by the catalog of the scanner that answers, before anything is sent; a tool in either is sent
- *  nothing, and one whose statement changed is used again once it is removed and added under the new one. */
+ *  sent, as its maker or, for a generic one, the administrator states; whether it works on every file by itself, those
+ *  of documents limited to projects left out where it is an outside company's (`ToolsAsked`); its budget of calls a
+ *  calendar month; how many of them were made in this one for files the caller may see; whether the budget is spent,
+ *  by whatever calls, so that it is used for nothing until the next; who added it and when; its last test; and whether
+ *  it is used: `on`, only after a test it passed; `untested`; `test_failed`; `switched_off`, since it answered in
+ *  another mode than the private one it requires; `handling_changed`, since the catalog's statement is no longer the
+ *  one its administrator was shown; or `not_offered`, since the catalog now refuses it or holds it back. The last two
+ *  are judged by the catalog of the scanner that answers, before anything is sent; a tool in either is sent nothing,
+ *  and one whose statement changed is used again once it is removed and added under the new one. */
 // canon:4w69tv — Enabling a tool is an administrator's act after its handling statement is shown, and a tool is used only after a test
 // canon:n3yhs6 — A tool that requires a private mode is checked for it on every call, before anything is sent
 // canon:yp7jeh — Only a tool on the organization's own servers may scan every file routinely
+// canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
 // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
 // canon:qqk2mf — Every outside tool states its data handling before it is enabled
 // canon:m3nb22 — A count is a disclosure

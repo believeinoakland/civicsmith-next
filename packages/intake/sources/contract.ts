@@ -1290,11 +1290,16 @@ export type SourceTold = {
 
 /** Which of a document's trusted timestamps may be shown to an audience without telling the hour at which someone who
  *  may not be named gave it. `any`: no person gave it, or every one who did may be named. `day_end`: a source of it is
- *  withheld or not yet stated, though another may be named, so only the one asked after the day had ended is shown, and
- *  it is said that an earlier one is held. `since`: it stands on `no_source` and a person gave it as well; only one
- *  asked in the ordinary way at that instant or later is shown, the instant being the first arrival no person gave;
- *  where there is none, it is said that none can be shown, and never that an earlier one is held or that one was asked
- *  after a day had ended, since either would tell that somebody gave it. */
+ *  withheld or not yet stated, though another may be named, so only the one asked after the day had ended is shown.
+ *  Where none such is held, the case says that it has none it can show, and an earlier one is not put in its place. In
+ *  both, that an earlier one is held and left out is said only where one is held, since a first request can fail for
+ *  good. `since`: it stands on `no_source` and a person gave it as well. Only one that was asked for an arrival no
+ *  person gave, or by a member's later act, is shown, and only if asked at that instant or later, the instant being
+ *  the first arrival no person gave. Which arrival one was asked for is told by its record and never judged from its
+ *  date: a try, however late, of what was owed for a person's arrival is not shown, nor one whose record does not say.
+ *  Where none is left, the case says of the document what it says of one that has no timestamp at all, in the same
+ *  words, and never that one can't be shown, that an earlier one is held or that one was asked after a day had ended,
+ *  since each would tell that somebody gave it. */
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
