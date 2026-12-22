@@ -23,7 +23,7 @@ Every request the team's copy makes to an outside host. **Whose act:** an `Order
 
 It keeps no evidence and hashes no body: `intake/capture` does. `reachabilityOf` and `attemptsAfter` take no context, and their callers show them only as they say.
 
-Export classes: timestamps, archive copies, signed receipts, the team's public keys and the archives' index rows are exported; hosts' paces and attempts are for administrators only; logins' entries, members' browser identifications and hand-overs never leave.
+Export classes: timestamps, archive copies, signed receipts, the team's public keys, and the archives' index rows of an address the record holds a document from, without when each was read, are exported; hosts' paces are for administrators only; attempts, other index rows, logins' entries, members' browser identifications and hand-overs never leave.
 
 ## Dependencies
 
