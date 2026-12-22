@@ -12,7 +12,15 @@ import {
 import type { ByteInput, RangeSource, Source } from "@civicsmith/found-formats-container";
 import { type NotAPdf, type OpenedPdf, openPdfRange, type PdfUnreadable } from "@civicsmith/found-formats-pdf";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { LocalReader, LocalStep, PagesStep, PieceStep, ReadingAnswer, StepFailed } from "../contract.ts";
+import type {
+  LocalReader,
+  LocalStep,
+  PagesStep,
+  PieceStep,
+  ReadingAnswer,
+  StepFailed,
+  StructureStep,
+} from "../contract.ts";
 
 const failed = (code: string, again = false): StepFailed => ({ ok: false, code, again, ended: false });
 
@@ -48,6 +56,8 @@ type Open =
 
 export function localReader(source: Source, options: { readonly yieldNow?: () => unknown } = {}): LocalReader {
   let open: Open | null = null;
+  // Whether the document last begun holds more beside its text than its first piece gave.
+  let besides = false;
   let turn: Promise<unknown> = Promise.resolve();
   // What was opened before a release is not kept after it.
   let releases = 0;
@@ -58,7 +68,7 @@ export function localReader(source: Source, options: { readonly yieldNow?: () =>
     if (at === releases) open = opened;
   };
 
-  async function documentOf(step: PieceStep): Promise<OpenedDocument | DocumentRefusal> {
+  async function documentOf(step: PieceStep | StructureStep): Promise<OpenedDocument | DocumentRefusal> {
     const key = JSON.stringify([step.format, step.charset] satisfies [DocumentFormat, string | null]);
     if (open?.of === "document" && open.key === key) return open.opened;
     open = null;
@@ -88,10 +98,20 @@ export function localReader(source: Source, options: { readonly yieldNow?: () =>
       return { to: "piece", answer: read };
     }
     const first = step.cursor === null;
-    const structure = first ? await document.structure() : null;
+    const structure = first ? await document.structurePiece(null, step.budget) : null;
+    if (first) besides = structure?.ok === true && structure.next !== null;
     // The last piece ends the need of the document, and its memory; one whose source failed is opened afresh.
-    if (read.next === null || (structure?.ok === false && structure.code === "source-unreadable")) open = null;
+    if ((read.next === null && !besides) || (structure?.ok === false && structure.code === "source-unreadable"))
+      open = null;
     return { to: "piece", answer: { ok: true, head: first ? document.head : null, structure, piece: read } };
+  }
+
+  async function structure(step: StructureStep): Promise<ReadingAnswer> {
+    const document = await documentOf(step);
+    if (!document.ok) return { to: "structure", answer: document };
+    const read = await document.structurePiece(step.cursor, step.budget);
+    if (!read.ok || read.next === null) open = null;
+    return { to: "structure", answer: read };
   }
 
   async function pages(step: PagesStep): Promise<ReadingAnswer> {
@@ -115,6 +135,8 @@ export function localReader(source: Source, options: { readonly yieldNow?: () =>
           return { to: "format", answer: await detectFormat(source, step.declaredType) };
         case "piece":
           return await piece(step);
+        case "structure":
+          return await structure(step);
         case "pages":
           return await pages(step);
       }

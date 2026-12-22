@@ -2423,6 +2423,8 @@ export const oaklandAlameda: Profile = {
         },
       ],
       status: "researched",
+      // The report says that the court was to dismiss the case within months.
+      confirm_by: "2027-03-22",
       basis: `${FEDERAL_RULES_READ}; ${DISTRICT_RULES_READ}; 2026-12-22 https://www.oaklandca.gov/News-Releases/Mayor-Babara-Lee/Statement-from-Mayor-Barbara-Lee-on-Ending-Federal-Oversight-for-OPD`,
     },
     {

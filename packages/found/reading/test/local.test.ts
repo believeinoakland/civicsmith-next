@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openDocument } from "@civicsmith/found-formats";
-import type { RangeSource } from "@civicsmith/found-formats-container";
+import { crc32, type RangeSource } from "@civicsmith/found-formats-container";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import {
   type LocalReader,
@@ -10,6 +10,7 @@ import {
   nextStep,
   type PagesStep,
   type PieceStep,
+  type ReadingPiece,
 } from "../contract.ts";
 import { answered, begun, heldRecords, heldUnits, textOf, told } from "./machine-support.ts";
 
@@ -33,6 +34,60 @@ function pdfOf(pages: readonly string[]): Uint8Array {
   ];
   const body = objects.map((object, i) => `${i + 1} 0 obj\n${object}\nendobj\n`).join("");
   return latin(`%PDF-1.7\n${body}trailer\n<< /Root 1 0 R >>\n%%EOF\n`);
+}
+
+/** A ZIP of these parts, stored. */
+function zipOf(parts: readonly (readonly [string, string])[]): Uint8Array {
+  const local: Buffer[] = [];
+  const central: Buffer[] = [];
+  let at = 0;
+  for (const [name, text] of parts) {
+    const data = Buffer.from(text);
+    const shared = Buffer.alloc(26);
+    shared.writeUInt16LE(20, 0);
+    shared.writeUInt16LE(0x21, 8);
+    shared.writeUInt32LE(crc32(data), 10);
+    shared.writeUInt32LE(data.length, 14);
+    shared.writeUInt32LE(data.length, 18);
+    shared.writeUInt16LE(name.length, 22);
+    const end = Buffer.alloc(14);
+    end.writeUInt32LE(at, 10);
+    const entry = [Buffer.from("PK\x03\x04"), shared, Buffer.from(name), data];
+    local.push(...entry);
+    central.push(Buffer.from("PK\x01\x02\x14\x00"), shared, end, Buffer.from(name));
+    at += entry.reduce((n, of) => n + of.length, 0);
+  }
+  const directory = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.write("PK\x05\x06", 0, "latin1");
+  end.writeUInt16LE(parts.length, 8);
+  end.writeUInt16LE(parts.length, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(at, 16);
+  return new Uint8Array(Buffer.concat([...local, directory, end]));
+}
+
+/** A Word document of one paragraph making this many links, and the names they lead to. */
+function docxOfLinks(count: number): { readonly bytes: Uint8Array; readonly targets: readonly string[] } {
+  const targets = Array.from({ length: count }, (_, i) => `b${i}`);
+  const links = targets.map((name) => `<w:hyperlink w:anchor="${name}"><w:r><w:t>x</w:t></w:r></w:hyperlink>`);
+  const types = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
+  const office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument";
+  const bytes = zipOf([
+    [
+      "[Content_Types].xml",
+      `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="${types}"/></Types>`,
+    ],
+    [
+      "_rels/.rels",
+      `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="${office}" Target="word/document.xml"/></Relationships>`,
+    ],
+    [
+      "word/document.xml",
+      `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p>${links.join("")}</w:p></w:body></w:document>`,
+    ],
+  ]);
+  return { bytes, targets };
 }
 
 /** The file served by ranges, noting each read. */
@@ -145,9 +200,59 @@ test("a document's piece is what its own reader gives, with its head and what it
   assert.deepEqual(answer, {
     ok: true,
     head: opened.head,
-    structure: await opened.structure(),
+    structure: await opened.structurePiece(null, {}),
     piece: await opened.units(null, {}),
   });
+});
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("a document that holds more beside its text than one piece is read to its end, every item once", async () => {
+  const links = readBounds.reading.piece_units.standard + 10;
+  const { bytes, targets } = docxOfLinks(links);
+  const reader = localReader(served(bytes));
+  let state = begun(told({ size: bytes.length }));
+  const pieces: ReadingPiece[] = [];
+  const asks: string[] = [];
+  let step = nextStep(state);
+  for (; step.ask !== "nothing" && asks.length < 40; step = nextStep(state)) {
+    asks.push(step.ask);
+    if (step.ask === "land") pieces.push(step.piece);
+    state = await answered(
+      state,
+      step.ask === "land" ? { to: "land", n: step.piece.n } : await reader.answer(step as LocalStep),
+    );
+  }
+  assert.ok(step.ask === "nothing", asks.join());
+  assert.equal(step.finished.completeness, "whole");
+  assert.ok(asks.filter((ask) => ask === "structure").length >= 1, asks.join());
+  const held = pieces.flatMap(({ structure }) => (structure === null ? [] : [structure]));
+  assert.deepEqual(
+    held.flatMap((of) =>
+      of.ok
+        ? of.lists.links.map((link) => (link.partition === "undetermined" ? link.target : null))
+        : assert.fail(of.code),
+    ),
+    targets,
+  );
+  assert.deepEqual(
+    held.map((of) => of.ok && of.end !== null),
+    held.map((_, i) => i === held.length - 1),
+  );
+  assert.equal(step.finished.facts?.paragraphs, 1);
+  // The document is kept open for what is left of its structure, and let go when that is read.
+  const reads: [number, number][] = [];
+  const kept = localReader(served(bytes, reads));
+  const first = await kept.answer({ ...pieceStep("docx"), budget: { units: links } });
+  assert.ok(first.to === "piece" && first.answer.ok && "structure" in first.answer && first.answer.structure?.ok);
+  const { next } = first.answer.structure;
+  assert.ok(next !== null && first.answer.piece.next === null);
+  const directory = ([offset, length]: [number, number]): boolean => offset + length === bytes.length;
+  const opened = reads.filter(directory).length;
+  const rest = { ...pieceStep("docx"), ask: "structure", cursor: next } as const;
+  assert.ok((await kept.answer(rest)).to === "structure");
+  assert.equal(reads.filter(directory).length, opened);
+  await kept.answer(rest);
+  assert.ok(reads.filter(directory).length > opened);
 });
 
 test("a refusal of the file's own is given as its reader gives it", async () => {

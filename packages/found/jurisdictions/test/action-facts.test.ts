@@ -11,6 +11,7 @@ import {
   periodStarts,
   periodUnits,
   phrasingKinds,
+  rereadDue,
   sections,
   validate,
   venueFacts,
@@ -870,6 +871,31 @@ test("A view says of each kind of action whether it holds its guide, misses it, 
     first.view.action_kinds.filter((k: any) => k.guide === state).map((k: any) => k.kind);
   assert.deepEqual(kindsBy("none"), ["media", "request_for_comment", "other"]);
   assert.deepEqual(kindsBy("missing"), []);
+});
+
+// canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
+test("A procedure guide may name a date to confirm it by, kept beside its giver's basis; every shipped guide that states a dated event names one", () => {
+  const dated = (date: unknown) => (p: any) => {
+    p.procedure_guides[0].confirm_by = date;
+  };
+  assert.equal(breakT(dated("2027-03-01")).ok, true);
+  for (const bad of ["2027-02-30", "soon", null])
+    assert.ok(hasError(breakT(dated(bad)), "value_invalid", "procedure_guides[0].confirm_by"), String(bad));
+
+  // Two profiles that write one guide agree, whichever dates they name, and each keeps its own.
+  const both: any = against(dated("2027-03-01"));
+  assert.deepEqual(both.conflicts, []);
+  assert.deepEqual(
+    both.view.procedure_guides[0].bases.map((b: any) => b.confirm_by ?? null),
+    [null, "2027-03-01"],
+  );
+
+  const guides: any[] = get(FIRST).procedure_guides;
+  const statesYear = (g: any) => g.items.some((it: any) => /\b(?:19|20)\d{2}\b/.test(`${it.route} ${it.expect ?? ""}`));
+  assert.deepEqual(
+    guides.filter(statesYear).map((g: any) => [g.kind, rereadDue(g)]),
+    [["consent_decree_motion", { due: "on", date: "2027-03-22" }]],
+  );
 });
 
 test("A kind's templates: each attributed, with purpose (once per kind), name and sources; template_tier3 for each; one value per purpose", () => {

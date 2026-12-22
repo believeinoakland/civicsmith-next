@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   type DocumentHead,
-  type DocumentStructure,
   type FormatKey,
+  type StructureCursor,
+  type StructurePiece,
   type Unit,
   type UnitKind,
   type UnitsCursor,
@@ -13,7 +14,14 @@ import {
 import type { DocumentFacts, Extent } from "@civicsmith/found-passages";
 import { flattenText } from "@civicsmith/found-recognisers";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import { answerStep, nextStep, type PieceAnswer, type PieceStep, type ReadingInput } from "../contract.ts";
+import {
+  answerStep,
+  nextStep,
+  type PieceAnswer,
+  type PieceStep,
+  type ReadingInput,
+  type StructureStep,
+} from "../contract.ts";
 import { answered, begun, detected, drive, failed, type Readers, told } from "./machine-support.ts";
 
 const unit = (seq: number, text: string, place: Extent, kind: UnitKind = "body"): Unit => ({
@@ -50,19 +58,16 @@ const facts = (more: Partial<DocumentFacts> = {}): DocumentFacts => ({
   pageImages: null,
   ...more,
 });
-const structure = (of: DocumentFacts = facts()): DocumentStructure => ({
-  ok: true,
-  facts: of,
-  tables: [],
-  named: [],
-  images: [],
-  imagesWhy: null,
-  links: [],
-  properties: null,
-  envelope: [],
-  active: [],
-  unread: [],
-});
+const lists = { tables: [], named: [], images: [], links: [], envelope: [], active: [], unread: [] };
+/** A structure of one piece. */
+const structure = (of: DocumentFacts = facts()) =>
+  ({
+    ok: true,
+    lists,
+    next: null,
+    end: { facts: of, imagesWhy: null, properties: null, unestablished: [] },
+  }) as const satisfies StructurePiece;
+const landedOf = ({ next: _, ...read }: StructurePiece) => read;
 const headOf = (format: DocumentHead["format"], head: string | null = null): DocumentHead => ({
   format,
   variant: null,
@@ -123,11 +128,13 @@ test("a document is read a piece at a time, each landed, and finishes with the c
     detection: detected("docx"),
     title: "Minutes",
     head: headOf("docx"),
-    structure: structure(),
-    structureRefused: null,
     pageCount: null,
     notes: [],
   });
+  assert.deepEqual(
+    pieces.map((piece) => piece.structure),
+    [landedOf(structure()), null, null],
+  );
   assert.deepEqual(pieces[0]?.classify, {
     text: {
       paragraphs: [
@@ -278,8 +285,7 @@ test("what a reader stated unread is counted: text for good, a picture owed, a l
 test("a structure that cannot be read does not lose the text, and the paragraphs counted at the end stand", async () => {
   const absent = { ok: false, code: "part-malformed", part: "x.xml", detail: null } as const;
   const { pieces, finished } = await drive(told(), documentOf("docx", three, { holds: absent }));
-  assert.equal(pieces[0]?.first?.structure, null);
-  assert.deepEqual(pieces[0]?.first?.structureRefused, absent, "why it is not known is said");
+  assert.deepEqual(pieces[0]?.structure, absent, "why it is not known is said");
   assert.equal(finished.completeness, "whole");
   assert.equal(finished.facts?.container, "word-processing");
   assert.equal(finished.facts?.paragraphs, 4);
@@ -301,7 +307,7 @@ test("a document's facts come through the state as its reader gave them", async 
     told(),
     documentOf("pptx", [{ units: [para(0, "x")] }], { holds: structure(deck) }),
   );
-  assert.deepEqual(pieces[0]?.first?.structure?.facts, deck);
+  assert.deepEqual(pieces[0]?.structure, landedOf(structure(deck)));
   assert.deepEqual(finished.facts?.shapes, deck.shapes);
   assert.deepEqual(finished.facts?.sheets, deck.sheets);
 });
@@ -360,7 +366,86 @@ test("a structure whose source could not be read just then is asked for again wi
       documentOf("docx", three, { holds: calls++ === 0 ? lost : structure() }).piece?.(step) ?? assert.fail(),
   });
   assert.deepEqual(asks, ["format", "piece", "piece", "piece", "piece"]);
-  assert.deepEqual(pieces[0]?.first?.structure, structure());
+  assert.deepEqual(pieces[0]?.structure, landedOf(structure()));
+});
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("a structure of many pieces is read on after the text, each piece landed, its facts with the last", async () => {
+  const link = (url: string) => ({ ...lists, links: [{ from: null, partition: "deferred", url }] as const });
+  const more = (url: string, next: string): StructurePiece => ({
+    ok: true,
+    lists: link(url),
+    next: next as StructureCursor,
+    end: null,
+  });
+  const last = { ...structure(), lists: link("c") } as StructurePiece;
+  const answers: Readonly<Record<string, StructurePiece>> = { s1: more("b", "s2"), s2: last };
+  const steps: StructureStep[] = [];
+  const readers = (own: (step: StructureStep, asked: number) => ReturnType<NonNullable<Readers["structure"]>>) => ({
+    ...documentOf("docx", three, { holds: more("a", "s1") }),
+    structure: (step: StructureStep) => own(step, steps.push(step)),
+  });
+  const given = ({ cursor }: StructureStep) => answers[cursor] ?? assert.fail(cursor);
+  const { asks, pieces, finished } = await drive(told({ charset: "utf-8" }), readers(given));
+  assert.deepEqual(asks, ["format", "piece", "piece", "piece", "structure", "structure"]);
+  assert.deepEqual(
+    pieces.map((piece) => [piece.units.length, piece.structure]),
+    [
+      [2, landedOf(more("a", "s1"))],
+      [1, null],
+      [1, null],
+      [0, landedOf(answers.s1 ?? assert.fail())],
+      [0, landedOf(last)],
+    ],
+  );
+  assert.deepEqual(steps[0], {
+    ask: "structure",
+    needs: { bytes: "ranges" },
+    format: "docx",
+    charset: "utf-8",
+    cursor: "s1",
+    budget: {
+      units: readBounds.reading.piece_units.standard,
+      bytes: readBounds.reading.piece_bytes.standard,
+    },
+  });
+  assert.equal(finished.completeness, "whole");
+  assert.deepEqual(finished.facts?.parts, ["word/footnotes.xml"]);
+  assert.deepEqual(finished.words, { read: 5, total: 5 });
+
+  // A failure that may pass leaves the step pending; one that will not costs the rest of the structure and no text.
+  steps.length = 0;
+  const lost = { ok: false, code: "source-unreadable", detail: null } as const;
+  const passing = readers((step, asked) => (asked === 1 ? lost : asked === 2 ? failed({ again: true }) : given(step)));
+  assert.deepEqual((await drive(told(), passing)).pieces.at(-1)?.structure, landedOf(last));
+  const broken = { ok: false, code: "part-malformed", part: "x.xml", detail: null } as const;
+  for (const [answer, stated] of [
+    [broken, broken],
+    [failed(), { ok: false, code: "reader-failed", detail: "lost" }],
+    [failed({ ended: true }), { ok: false, code: "reader-failed", detail: "reader-ended" }],
+  ] as const) {
+    const cut = await drive(
+      told(),
+      readers(() => answer),
+    );
+    assert.deepEqual(cut.pieces.at(-1)?.structure, stated);
+    assert.equal(cut.pieces.length, 4);
+    assert.equal(cut.finished.completeness, "whole");
+    assert.equal(cut.finished.facts?.paragraphs, 4);
+    assert.equal(cut.finished.facts?.parts, null);
+  }
+});
+
+test("a piece of a structure given twice is no answer, and is not landed again", async () => {
+  const piece = (next: string): StructurePiece => ({ ok: true, lists, next: next as StructureCursor, end: null });
+  const made = documentOf("docx", three.slice(0, 1), { holds: piece("s1") });
+  let state = await answered(begun(told()), { to: "format", answer: detected("docx") });
+  const first = made.piece?.({ cursor: null } as PieceStep) ?? assert.fail();
+  state = await answered(await answered(state, { to: "piece", answer: first }), { to: "land", n: 0 });
+  const second = { to: "structure", answer: piece("s2") } as const;
+  state = await answered(await answered(state, second), { to: "land", n: 1 });
+  assert.deepEqual(await answerStep(state, second), { ok: false, code: "answer-mismatch" });
+  assert.equal(nextStep(state).ask, "structure");
 });
 
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable

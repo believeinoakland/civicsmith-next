@@ -135,6 +135,7 @@ export const Cases = casesObject({
     const remove = (base: VersionKey, reason: string, bundle = landed.bundle) =>
       inTx(w.notesStore, (tx) => deleteBundle(w.notes, tx, w.ctx.ann, { bundle, base, reason }));
     refusedWith(remove(landed.version, "  "), "reason_missing");
+    refusedWith(remove(landed.version, "Half of a pair: \ud83c"), "reason_missing");
     const refused = remove("NOTE-2026-0001#9" as VersionKey, "A duplicate.");
     refusedWith(refused, "base_stale");
     assert.equal(!refused.ok && refused.live, landed.version);
@@ -300,6 +301,7 @@ export const Cases = casesObject({
       inTx(w.notesStore, (tx) => recordReevaluation(w.notes, tx, w.ctx.ann, id(bundle), base, note));
     refusedWith(reevaluate(source.bundle, source.version, "Looked again."), "not_flagged");
     refusedWith(reevaluate(citer.bundle, citer.version, ""), "reason_missing");
+    refusedWith(reevaluate(citer.bundle, citer.version, "Half of a pair: \ud83c"), "reason_missing");
     const stale = reevaluate(citer.bundle, "x#1" as VersionKey, "Looked again.");
     refusedWith(stale, "base_stale");
     assert.equal(!stale.ok && stale.live, citer.version);

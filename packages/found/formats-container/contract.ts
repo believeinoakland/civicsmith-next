@@ -1025,7 +1025,7 @@ export const readVbaProject: (
  * holds the storage in it. `stream` gives a stream's bytes by its name, without regard to case, or null for none.
  * `part` names the project in the answer. What is read, and what never is, is as in `readVbaProject`. */
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
-// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 export const readVbaStreams: (
   part: string,
   stream: (name: string) => Promise<Uint8Array | null>,

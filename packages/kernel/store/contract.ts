@@ -1148,11 +1148,13 @@ export const closeRestoration: (
  *  much as one call may and returns the position to go on from, or `null` when it is done. The rows it reads are the
  *  ones put back. The same work starts again what the owner keeps in a table whose rows never leave and cannot do
  *  without, as the last number given of a count. It may be asked again from any position it returned, or from the
- *  start, and comes to the same. */
+ *  start, and comes to the same. `inPart` names those of its tables whose rows never leave that the work gives a part of
+ *  their rows again, from rows that did leave; none where it is not given. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export type OwnerRebuild = {
   readonly owner: PackageName;
   readonly tables: readonly string[];
+  readonly inPart?: readonly string[];
   readonly rebuild: (after: string | null) => string | null;
 };
 
@@ -1250,13 +1252,17 @@ export type PublishedFiles = "published";
  *  file no row of its own names never removes another's, though both made the same bytes. */
 // canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
 export type DerivedFiles = "derived";
-/** Which of a team's three file stores: they are never mixed, even where one bucket holds them all. */
+/** The files another team published and this team brought in, held as that team made them: none is ever taken for a
+ *  capture or for this team's own publication. */
+// canon:t036mr — An imported case is read-only, and its findings are confirmed on import
+export type ImportedFiles = "imported";
+/** Which of a team's four file stores: they are never mixed, even where one bucket holds them all. */
 // canon:ddhejm — Three storage roles: the record, blobs and bulk
-export type FileKind = CapturedFiles | PublishedFiles | DerivedFiles;
+export type FileKind = CapturedFiles | PublishedFiles | DerivedFiles | ImportedFiles;
 
-/** A team's captured files, its published files or those one package derived from captured ones, held outside the
- *  record by the digest of their bytes: what is read under a digest was put under it as the bytes it is the digest of.
- *  Opened by the composition root alone, which gives each to the package that owns those files. */
+/** A team's captured files, its published files, those it imported or those one package derived from captured ones, held
+ *  outside the record by the digest of their bytes: what is read under a digest was put under it as the bytes it is the
+ *  digest of. Opened by the composition root alone, which gives each to the package that owns those files. */
 // canon:ddhejm — Three storage roles: the record, blobs and bulk
 export type FileStore = Branded<object, "FileStore">;
 
@@ -1282,12 +1288,12 @@ export const openFiles: {
   (binding: unknown, name: StoreName, kind: DerivedFiles, keeper: PackageName): Outcome<FileStore, BindingUnusable>;
 } = openFilesImpl;
 
-/** Takes a file store and returns which of the team's three it is, so that a package given the wrong one says so at
+/** Takes a file store and returns which of the team's four it is, so that a package given the wrong one says so at
  *  startup and not at the first file. */
 export const fileKindOf: (files: FileStore) => FileKind = fileKindOfImpl;
 
-/** Takes a file store and returns the package whose space of derived files it is, or `null` for the captured and the
- *  published, so that a package given another's says so at startup, before it removes any. */
+/** Takes a file store and returns the package whose space of derived files it is, or `null` for any other, so that a
+ *  package given another's says so at startup, before it removes any. */
 export const fileKeeperOf: (files: FileStore) => PackageName | null = fileKeeperOfImpl;
 
 /** The file was stored. */
