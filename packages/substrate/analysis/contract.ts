@@ -791,9 +791,10 @@ export type TargetReading = {
 };
 
 /** Why an input has its grade, a closed list the interface words: its capture's grade; capped by how it was derived;
- *  bound to no source, so testimony at D; or a third-party engine's value, undetermined until the engine's agreement
- *  is measured. */
-export type InputGradeWhy = "capture" | "derivation_cap" | "testimony" | "engine_unmeasured";
+ *  bound to no source, so testimony at D; a third-party engine's value, undetermined until the engine's agreement
+ *  is measured; or what a workbook's formula reads, undetermined where the file's formula could not be read. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type InputGradeWhy = "capture" | "derivation_cap" | "testimony" | "engine_unmeasured" | "formula_unread";
 
 /** A calculation's grade on the capture scale, which it adds no scale to: each input's grade capped by how it was
  *  derived, with why; and the calculation's, its weakest input's. The method is disclosed, not graded. Beside them and
@@ -1491,8 +1492,8 @@ export type WorkbookBinding = {
 };
 
 /** Each bound cell compared with its source as `found/calc`'s `sameCell` does, numbers by exact decimal value and text
- *  exactly: the binding, the counts that agree and differ, and the first differing cells. A binding that differs is held and shown as differing, never
- *  corrected or refused. */
+ *  exactly: the binding, the counts that agree and differ, and the first differing cells. A binding that differs is
+ *  held and shown as differing, never corrected or refused. */
 // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
 export type BindingComparison = {
   readonly binding: string;
@@ -1539,11 +1540,20 @@ export type Recompute = {
 };
 
 /** A kind of lint finding, a closed list: a range that stops short of its data, a constant inside a formula, an input
- *  in a hidden row, column or sheet, a number stored as text, an error value, totals that do not cross-foot. */
+ *  in a hidden row, column or sheet, a number stored as text, an error value, totals that do not cross-foot; and a
+ *  formula the file holds in a form that could not be read, so that no other finding covers it and the cells it reads
+ *  are not known. */
 // canon:e6px83 — Lint
 // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type LintKind =
-  "range_short" | "constant_in_formula" | "hidden_input" | "number_as_text" | "error_value" | "totals_not_cross_footed";
+  | "range_short"
+  | "constant_in_formula"
+  | "hidden_input"
+  | "number_as_text"
+  | "error_value"
+  | "totals_not_cross_footed"
+  | "formula_unread";
 
 /** One lint finding: its kind, sheet and cell, and the notes members recorded against it. It blocks nothing. */
 export type LintFinding = {
@@ -1577,7 +1587,8 @@ export type SecondCheck = {
 /** A workbook as read: its calculation; its captured file; its bindings and their comparisons; its recomputes, latest
  *  last; its lint findings; its method notes; its second checks; and its grade facts (each bound input its capture
  *  grade capped by derivation, each unbound input testimony, each formula result undetermined as a third-party
- *  engine's value, whatever the recompute found). Nothing about it is a gate. */
+ *  engine's value, whatever the recompute found; and, where a formula could not be read, the inputs it may read,
+ *  undetermined as `unread`). Nothing about it is a gate. */
 // canon:wsb20m — Workbook
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined

@@ -168,6 +168,7 @@ export const LINT_KINDS: readonly C.LintKind[] = Object.freeze([
   "number_as_text",
   "error_value",
   "totals_not_cross_footed",
+  "formula_unread",
 ]);
 
 export const CHECK_OUTCOMES: readonly C.SecondCheck["outcome"][] = Object.freeze([

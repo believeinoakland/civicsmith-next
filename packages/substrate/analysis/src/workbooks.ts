@@ -75,6 +75,8 @@ export type Envelope = {
     readonly stored: string | null;
     readonly volatile: boolean;
   }[];
+  /** The formulas the file holds in a form that could not be read: each stands above with an empty text. */
+  readonly unread: readonly { readonly sheet: string; readonly cell: string }[];
   readonly constants: readonly { readonly sheet: string; readonly cell: string; readonly value: string }[];
   readonly hidden: readonly (
     | { readonly sheet: string; readonly what: "sheet" }
@@ -230,8 +232,8 @@ function notCrossFooted(envelope: Envelope): readonly { readonly sheet: string; 
 }
 
 /** The lint of a workbook as captured: an error value, cached or constant; a constant inside a formula; an input in a
- *  hidden row, column or sheet; a one-column total whose range stops short of a number below it; and totals that do
- *  not cross-foot. A number stored as text is not found: `found/formats` gives no stored type for a text cell, so it
+ *  hidden row, column or sheet; a one-column total whose range stops short of a number below it; totals that do not
+ *  cross-foot; and a formula that could not be read. A number stored as text is not found: `found/formats` gives no stored type for a text cell, so it
  *  cannot be told from a number. It changes nothing and blocks nothing. */
 // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
 function lintOf(
@@ -267,6 +269,7 @@ function lintOf(
     if (hidden) out.push({ kind: "hidden_input", sheet: one.sheet, cell: one.cell });
   }
   for (const one of notCrossFooted(envelope)) out.push({ kind: "totals_not_cross_footed", ...one });
+  for (const one of envelope.unread) out.push({ kind: "formula_unread", ...one });
   return out;
 }
 
@@ -367,8 +370,9 @@ export function comparisonsOf(
 
 /** A workbook's grade facts as the call reads them: each standing binding its source's grade (a table's, by the
  *  declaration of it the call sees), capped as every reading is; any input (a
- *  constant a formula reads) no binding covers as testimony, the author's; and the formula results undetermined, a third-party engine's value,
- *  whatever a recompute found. */
+ *  constant a formula reads) no binding covers as testimony, the author's; the inputs of a formula that could not be read undetermined, since which
+ *  cells it reads is not known; and the formula results undetermined, a third-party engine's value, whatever a
+ *  recompute found. */
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
 // canon:8t6pj7 — An input bound to no source is testimony, at grade D
 // canon:3cv6rf — A value a third-party engine computed is a derivation step, its grade undetermined until the engine's agreement is measured
@@ -411,6 +415,9 @@ function gradeOf(
       why: "testimony",
       parties: null,
     });
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  if (envelope.unread.length > 0)
+    inputs.push({ name: "unread", grade: { scale: "capture", letter: null }, why: "formula_unread", parties: null });
   if (envelope.formulas.length > 0)
     inputs.push({
       name: "formulas",
@@ -488,6 +495,9 @@ export async function addWorkbookRun(
       stored: cachedKind === "date" ? cachedStored : null,
       volatile,
     })),
+    unread: read.undetermined
+      .filter((one) => one.code === "formula-unreadable")
+      .map(({ sheet, row, column }) => ({ sheet, cell: addressOf({ row, column }) })),
     constants: read.constants.map(({ sheet, cell, value }) => ({ sheet, cell, value })),
     hidden: read.hidden.map((part) =>
       part.what === "sheet"

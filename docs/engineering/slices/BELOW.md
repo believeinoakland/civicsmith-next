@@ -96,7 +96,7 @@ Each row of wave 2 below says **done** or **to do**.
 - **Done** (`claude/below4-substrate`). `substrate/analysis`: `patternResults`' position is a result's own key (`m3nb22`).
 - **Done** (`claude/below4-substrate`), as recommended; `0sqc31` names only a canceled meeting and is still to be folded. `substrate/time`: nothing timed from a meeting marked postponed is overdue: it is undetermined, with why.
 
-From the intake contracts (`contracts/integration-contracts-intake.md`, "What other packages must do", which says who asks for each). None is made:
+From the intake contracts (`contracts/integration-contracts-intake.md`, "What other packages must do", which says who asks for each):
 
 - **To do.** `kernel/store`: a third kind of file store, for files the system derives. The hold check stands there once now (`askHold`), so `registerHoldCheck` goes from the contracts of `intake/capture` and `intake/sources`, after checking that `askHold` serves `sources-clear`.
 - **To do.** `kernel/provenance`: more than one home for the same bytes (T1: `jar177`, `ep3cxn` against `72kdx3`, to be folded first); routes for a page's part and a redacted copy.
@@ -105,3 +105,7 @@ From the intake contracts (`contracts/integration-contracts-intake.md`, "What ot
 - **To do.** `kernel/notice`: the kinds of notice the intake packages raise.
 - **Done** (`claude/below4-substrate`). `substrate/time`: `recordDatedFacts` takes a member's request to interpret a part; each dated fact keeps every request and finding it was drawn for, and is answered only to a call that sees one.
 - **Done** (`claude/below4-substrate`). `substrate/entities`, `time`, `ties`: an op that marks a name, date or membership that a new reading of a document no longer gives.
+
+From the readers (notice `nbp17nm9g`, `../foundations/port/integration-readers3.md`, Left open, item 1):
+
+- **Done** (`claude/below4`). `substrate/analysis`: a workbook's formula that could not be read is found by lint (`formula_unread`), and what it may read is an undetermined input of the workbook's grade.
