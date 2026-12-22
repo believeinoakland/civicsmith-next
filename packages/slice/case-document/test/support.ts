@@ -1,5 +1,6 @@
 // Makers of a sound case, of one that uses every form the format has, and of what the tests change in them.
 import assert from "node:assert/strict";
+import { evaluate, type Figure, type Recipe, type TableInput } from "@civicsmith/found-calc";
 import { contentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
 import { normalizeKey, type SshPublicKey } from "@civicsmith/found-signatures";
 import {
@@ -20,7 +21,7 @@ import {
 } from "@civicsmith/slice-basis";
 import {
   CASE_FORMAT,
-  type CaseCalculation,
+  type CalculationInput,
   type CaseDocument,
   type CaseLeg,
   type CaseLegFacts,
@@ -28,6 +29,9 @@ import {
   type ChainFinding,
   type CheckFault,
   type CitedPassage,
+  type CitedStandard,
+  calculationKey,
+  calculationResults,
   chainFacts,
   checkCaseDocument,
   type DocumentCheck,
@@ -35,7 +39,10 @@ import {
   type LevelSearched,
   lensFingerprint,
   type Material,
+  type RecipeCalculation,
   type Sentence,
+  type WorkbookCalculation,
+  writeCalculationInput,
   writeCaseDocument,
   writeFinding,
 } from "../contract.ts";
@@ -138,6 +145,7 @@ export const finding = (over: Partial<ChainFinding> = {}): ChainFinding => ({
   question: "Was the harbor lease put to a vote?",
   version: "first",
   claim: CLAIM,
+  againstOffice: null,
   falsifier: { stated: "Minutes that record a vote" },
   legs: [
     contentLeg(MINUTES, MINUTES_ID, "The Board approved the lease on March 3, 2024, for $4,200."),
@@ -169,13 +177,15 @@ export function caseOf(over: Partial<CaseDocument> = {}): CaseDocument {
     format: CASE_FORMAT,
     language: "en",
     method: { grading: "civicsmith-grading/1", checks: CHECKS_VERSION },
-    team: { slug: slug.value, name: "Harbor Watch", address: "https://example.org/harbor-watch" },
+    team: { slug: slug.value, address: "https://example.org/harbor-watch" },
     case: "CASE-2026-0001-harbor-lease" as Id<"CASE">,
     edition: 1,
     project: "PROJ-2026-0001-the-harbor" as Id<string>,
     title: "The harbor lease",
     addressed: { to: "the Port Board", for: "a public vote" },
     area: "Port and harbor",
+    risk: "undetermined",
+    stakes: { team: null, matter: null },
     relatedWork: [],
     previous: null,
     publisher: ANA,
@@ -209,6 +219,7 @@ export function caseOf(over: Partial<CaseDocument> = {}): CaseDocument {
       looks: [],
     },
     timeline: { theyDid: [], weDid: [] },
+    actions: [],
     lens: { sets: [], statements: [], fingerprint: lensFingerprint([]), pinsNotAdopted: [] },
     contradictions: [],
     people: [],
@@ -261,16 +272,120 @@ export const statement = (over: Partial<LensStatement> = {}): LensStatement => (
   withheld: 1,
   ...over,
 });
-export const calculation = (over: Partial<CaseCalculation> = {}): CaseCalculation => ({
-  calculation: "CALC-2026-0001-lease-share" as Id<"CALC">,
-  question: "What share of the rent was waived?",
+export const CALCULATION = "CALC-2026-0001-lease-share" as Id<"CALC">;
+/** The rents of four berths, one of them waived: a quarter of 4,200,000 dollars. */
+export const RENTS: TableInput = {
+  fields: [
+    { name: "berth", type: "string" },
+    { name: "waived", type: "boolean" },
+    { name: "amount", type: "number", currency: "USD", locale: "en-US" },
+  ],
+  rows: [
+    { berth: "1", waived: true, amount: "1,050,000" },
+    { berth: "2", waived: false, amount: "3,000,000" },
+    { berth: "3", waived: false, amount: "150,000" },
+    { berth: "4", waived: false, amount: "0" },
+  ],
+};
+export const SHARE: Recipe = {
+  method: "bio-calc/1",
+  inputs: [{ name: "rents", kind: "table" }],
+  steps: [
+    { as: "waived", op: "select", from: "rents", where: [{ field: "waived", test: "eq", value: true }] },
+    { as: "share", op: "share", part: "waived", whole: "rents", field: "amount" },
+  ],
+  output: "share",
+};
+export const RENTS_FILE = writeCalculationInput(RENTS);
+export const RATE: Figure = { value: "93.5", sign: "+", precision: "exact", currency: "USD", asRead: "$93.50 a yard" };
+export const RATE_FILE = writeCalculationInput(RATE);
+/** An input of a calculation: with no more said the table of rents, or the rate where it is a figure; and with neither
+ *  its digest nor its figure where it is not carried. */
+export const input = (
+  over: {
+    readonly [K in keyof CalculationInput]?: CalculationInput[K];
+  } = {},
+): CalculationInput => {
+  const figure = over.is === "figure";
+  const carried = over.carried === undefined || over.carried === true;
+  return {
+    name: "rents",
+    is: "table",
+    figure: figure && carried ? RATE : null,
+    sha256: carried ? digest(figure ? RATE_FILE : RENTS_FILE) : null,
+    readFrom: [],
+    people: false,
+    carried: true,
+    ...over,
+  } as CalculationInput;
+};
+/** What a recipe comes to over these tables and figures, as a case states it. */
+export function resultsOf(recipe: Recipe, bindings: Parameters<typeof evaluate>[1], options = {}) {
+  const evaluation = evaluate(recipe, bindings, options);
+  if (!evaluation.ok) assert.fail(`refused with ${evaluation.code}`);
+  return calculationResults(evaluation);
+}
+/** A calculation by recipe, under the key its own recipe and inputs give. */
+export const calculation = (over: Partial<RecipeCalculation> = {}): RecipeCalculation => {
+  const made: RecipeCalculation = {
+    calculation: CALCULATION,
+    question: "What share of the rent was waived?",
+    recipe: SHARE,
+    settings: { calendar: null, identifiers: [] },
+    inputs: [input()],
+    results: resultsOf(SHARE, { rents: RENTS }),
+    resultKey: digest("none yet"),
+    workbook: null,
+    method: "bio-calc/1",
+    recomputed: "agrees",
+    disclosed: null,
+    ...over,
+  };
+  return { ...made, resultKey: over.resultKey ?? calculationKey(made.recipe, made.inputs, made.method) };
+};
+export const SHEET = digest("the cleaned workbook");
+export const SUPPLIED_SHEET = digest("the workbook as supplied");
+/** A calculation by workbook, whose cells are tied to a table and to a figure. */
+export const workbook = (
+  over: Partial<Omit<WorkbookCalculation, "workbook">> = {},
+  book: Partial<WorkbookCalculation["workbook"]> = {},
+): WorkbookCalculation => ({
+  calculation: "CALC-2026-0003-by-sheet" as Id<"CALC">,
+  question: "What was paid for dredging?",
   recipe: null,
-  inputs: [{ name: "rents", sha256: digest("rents"), carried: true }],
-  results: { share: "0.25", total: { value: "4200000", currency: "USD" } },
-  resultKey: digest("result"),
+  inputs: [input(), input({ name: "rate", is: "figure" })],
   method: "bio-calc/1",
   recomputed: "agrees",
   disclosed: null,
+  workbook: {
+    copy: SHEET,
+    original: SUPPLIED_SHEET,
+    bindings: [
+      { sheet: "Paid", range: "B2:B5", input: "rents", inputRange: "C2:C5", agreed: true },
+      { sheet: "Paid", range: "D1", input: "rate", inputRange: null, agreed: true },
+    ],
+    results: [{ sheet: "Paid", cell: "B9", value: "$9,300,000" }],
+    recompute: {
+      at: instant(),
+      outcome: "agrees",
+      engine: {
+        name: "sheet-engine",
+        version: "4.2",
+        agreement: { cells: "99.8%", workbooks: "97%", measuredOn: "2026-07-01" },
+      },
+    },
+    ...book,
+  },
+  ...over,
+});
+export const standard = (over: Partial<CitedStandard> = {}): CitedStandard => ({
+  title: "Port rules",
+  madeBy: "The city",
+  citedAs: "Port rules, section 4",
+  access: "free",
+  binding: { answer: "binds", body: "The Port Board", because: "the council adopted it in 2019" },
+  text: "Leases go to a vote.",
+  heldIn: [MINUTES],
   ...over,
 });
 export const graded = (capture: "A" | "B" | "C", connection: "A" | "B" | "C" | "D"): FrozenStrength => ({
@@ -283,6 +398,7 @@ const MEMO = digest("the memo");
 const PHOTO = digest("the photo");
 const OWN = digest("an account");
 const SUPPLIED = digest("a supplied file");
+const CODE = digest("a code that is sold");
 
 /** A case that uses every form the format has. It is read back, and need not pass its checks. */
 export function everyForm(): CaseDocument {
@@ -329,6 +445,15 @@ export function everyForm(): CaseDocument {
     archivedCopy: null,
     attestations: [{ by: "member", at: instant(), credit: ANA, signed: { statement: "I saw this", signature: "sig" } }],
   };
+  const code = document(CODE, "INFO-2026-0006-pier-code", {
+    title: "The pier code",
+    travels: {
+      as: "passages_only",
+      citedAs: "Pier Code 12, 2020 edition",
+      access: "paywalled",
+      howToRead: "Buy it from the pier institute",
+    },
+  });
   const leg = { role: "supports", ground: null, facts: facts() } as const;
   const due = { value: "2024-03", precision: "edtf", zone: "America/Los_Angeles" } as const;
   const edition = { manifest: digest("manifest"), address: "https://example.org/case", strength: graded("B", "C") };
@@ -383,13 +508,7 @@ export function everyForm(): CaseDocument {
       {
         ...leg,
         target: target({ kind: "standard", norm: "STD-2026-0001-port-rules", portion: "s. 4" }),
-        standard: {
-          title: "Port rules",
-          madeBy: "The city",
-          citedAs: "Port rules, section 4",
-          text: "Leases go to a vote.",
-          heldIn: [MINUTES],
-        },
+        standard: standard(),
       },
       {
         ...leg,
@@ -415,7 +534,32 @@ export function everyForm(): CaseDocument {
           heldIn: [LEASE],
         },
       },
+      {
+        ...leg,
+        target: target({ kind: "standard", norm: "STD-2026-0002-pier-code", portion: null }),
+        standard: standard({
+          title: "The pier code",
+          madeBy: "The pier institute",
+          citedAs: "Pier Code 12",
+          access: "paywalled",
+          binding: { answer: "benchmark", body: "The Port of Oakland", because: "no body here adopted it" },
+          text: "Dredge every four years.",
+          heldIn: [CODE],
+        }),
+      },
+      {
+        ...leg,
+        target: target({ kind: "calculation", calculation: workbook().calculation }),
+      },
     ],
+    againstOffice: {
+      office: "The office of the port clerk",
+      criteria: { says: "Every lease is put to a vote", legs: [9] },
+      condition: { says: "This one was approved with none", legs: [0, 1] },
+      cause: { says: "The agenda left it out", legs: [2] },
+      effect: { says: "The rent was set by one official", legs: [1] },
+      recommendation: "Put the lease to a vote now",
+    },
     falsifier: { none: true, acceptedBy: { level: "cover", name: "Heron" }, acceptedAt: instant() },
     grounds: [
       { label: "the memo", assertedBy: ANA, at: instant(), statement: "It says so outright" },
@@ -433,6 +577,14 @@ export function everyForm(): CaseDocument {
     inquiry: DREDGING,
     question: "What did the dredging cost?",
     claim: "The dredging cost nine million dollars",
+    againstOffice: {
+      office: "The office of dredging",
+      criteria: { says: "It is to be bid for", legs: [] },
+      condition: { says: "It was not bid for", legs: [] },
+      cause: "not_established",
+      effect: null,
+      recommendation: null,
+    },
     legs: [],
   });
   const all = [
@@ -453,6 +605,7 @@ export function everyForm(): CaseDocument {
     }),
     said("Six?", { cites: [{ to: "contradiction", item: 0 }, { to: "previous_edition" }], as: "question" }),
     said("Seven.", { as: "opinion" }),
+    said("Eight.", { cites: [{ to: "action", item: 0 }] }),
   ];
   const statements = [
     statement(),
@@ -466,7 +619,15 @@ export function everyForm(): CaseDocument {
       document: digest("edition one"),
       preparedAt: instant("2026-08-01T10:00:00Z"),
       title: "The lease",
-      findings: [{ inquiry: QUESTION, claim: "The lease was rushed", role: "supporting", strength: graded("C", "D") }],
+      findings: [
+        { inquiry: QUESTION, claim: "The lease was rushed", role: "supporting", strength: graded("C", "D") },
+        {
+          inquiry: DREDGING,
+          claim: { withheldBy: { case: "CASE-2025-0007-pier" as Id<"CASE">, entry: 31 } },
+          role: { withheldBy: { case: "CASE-2025-0008-pier" as Id<"CASE">, entry: 32 } },
+          strength: { withheldBy: { case: "CASE-2025-0009-pier" as Id<"CASE">, entry: 33 } },
+        },
+      ],
     },
     account: all,
     statementWriter: { undetermined: true },
@@ -487,21 +648,74 @@ export function everyForm(): CaseDocument {
     exclusions: [{ what: "A letter", why: "Its writer asked us to" }],
     bar: { capture: null, connection: "D", declaredAt: instant(), reason: "It is a small matter" },
     chain: [lease, dredging],
-    materials: [...caseOf().materials, memo, photo, supplied, account],
+    materials: [...caseOf().materials, memo, photo, supplied, account, code],
     calculations: [
-      calculation(),
+      calculation({
+        settings: {
+          calendar: {
+            office: { venue: "the harbor court" },
+            weekend: ["sat", "sun"],
+            years: [{ year: 2024, closed: ["2024-01-01", "2024-01-15"] }],
+          },
+          identifiers: [{ space: "parcel", version: "the rules of May 2026", sha256: digest("readings") }],
+        },
+      }),
       calculation({
         calculation: "CALC-2026-0002-from-photo" as Id<"CALC">,
-        recipe: {
-          method: "bio-calc/1",
-          inputs: [{ name: "rents", kind: "table" }],
-          steps: [{ as: "n", op: "count", from: "rents" }],
-          output: "n",
+        inputs: [input({ readFrom: [PHOTO], people: true, carried: { notCarried: PHOTO } })],
+        results: {
+          output: {
+            is: "table",
+            fields: [
+              { name: "payee", type: "string" },
+              { name: "paid", type: "number", currency: "USD" },
+            ],
+            rows: [
+              ["Pier One", "750,125"],
+              [null, { value: "12", sign: "+", precision: "exact", currency: "USD" }],
+            ],
+          },
+          undeterminedRows: 3,
+          steps: [
+            {
+              step: "n",
+              op: "sort",
+              inputRows: 5,
+              output: { is: "rows", rows: 2 },
+              apart: [{ why: "cell_empty", side: null, rows: 3 }],
+            },
+            {
+              step: "j",
+              op: "join",
+              inputRows: 5,
+              output: { is: "undetermined", why: "resolver_absent" },
+              apart: [{ why: "crosswalk_unmatched", side: "right", rows: 1 }],
+            },
+            { step: "c", op: "compare", inputRows: null, output: { is: "comparison", stands: "lower" }, apart: [] },
+            {
+              step: "f",
+              op: "sum",
+              inputRows: 2,
+              output: {
+                is: "figure",
+                figure: { low: "-2", high: "3", sign: "-", precision: "range", approximate: true, unit: "berths" },
+              },
+              apart: [],
+            },
+          ],
         },
-        inputs: [{ name: "rents", sha256: PHOTO, carried: { notCarried: PHOTO } }],
         recomputed: "unbound",
         disclosed: "The workbook is gone",
       }),
+      workbook(),
+      workbook(
+        { calculation: "CALC-2026-0004-by-sheet" as Id<"CALC">, recomputed: "differs", disclosed: "One cell is off" },
+        {
+          copy: digest("another cleaned workbook"),
+          bindings: [{ sheet: "Sheet1", range: "A1", input: "rate", inputRange: null, agreed: false }],
+          recompute: { at: instant(), outcome: "not_recomputed_here", why: "no_worker" },
+        },
+      ),
     ],
     searched: {
       at: instant(),
@@ -531,6 +745,26 @@ export function everyForm(): CaseDocument {
         { when: null, what: "We waited", source: "team_record" },
       ],
     },
+    risk: "file_with_caution",
+    stakes: {
+      team: { says: "Three of us rent berths", since: instant() },
+      matter: { says: "One of us bid for this lease", since: instant() },
+    },
+    actions: [
+      {
+        is: "act",
+        what: "We asked the board to void the lease",
+        when: { ...due, value: "2024-05-01", precision: "day" },
+      },
+      { is: "escalation", what: "We took it to the auditor", when: { ...due, value: "2024-06-01", precision: "day" } },
+      { is: "evidence_seeking", what: "We asked for the bids", when: null },
+      {
+        is: "stopped_pursuing",
+        what: "The older lease",
+        when: { ...due, value: "2024-07-01", precision: "day" },
+        reason: "It had ended",
+      },
+    ],
     lens: {
       sets: [{ set: "port", revision: 2, scope: "team" }],
       statements,

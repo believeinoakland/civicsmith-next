@@ -30,4 +30,4 @@ What each publication check says and how a grade is worked out are `slice/case-d
 
 ## Dependencies
 
-`found/calc`, `found/formats-container`, `found/signatures`, `kernel/grammar`, `slice/basis`, `slice/case-document` (all pure). No third-party dependency. The build adds `found/images` (a photo's pixels), a reader of a workbook's cells for its bindings, and `found/id-spaces` and `found/jurisdictions` if a case file comes to state what an evaluation also reads; all are foundations.
+`found/calc`, `found/formats-container`, `found/signatures`, `kernel/grammar`, `slice/basis`, `slice/case-document` (all pure). No third-party dependency. The build adds `found/images` (a photo's pixels), and a reader of a workbook's cells for its bindings; both are foundations. What an evaluation reads beside its inputs is in the case file, and `slice/case-document`'s `evaluationOptions` gives it.

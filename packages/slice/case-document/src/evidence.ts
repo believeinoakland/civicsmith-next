@@ -1,7 +1,9 @@
 // What each cite of a case holds, read from the document alone.
 
+import type { Figure, Undetermined } from "@civicsmith/found-calc";
 import type { JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
+  CaseCalculation,
   CaseDocument,
   CaseLeg,
   ChainFinding,
@@ -11,7 +13,16 @@ import type {
   Material,
   SentenceEvidence,
 } from "../contract.ts";
-import { countsWords, strengthWords, whenWords } from "./content.ts";
+import {
+  amountsOf,
+  cellWords,
+  countsWords,
+  figureIn,
+  figureWords,
+  strengthWords,
+  unlessWithheld,
+  whenWords,
+} from "./content.ts";
 import { type Lists, listsOf } from "./facts.ts";
 import { type Say, sayIn } from "./words.ts";
 
@@ -21,11 +32,56 @@ const texts = (...all: readonly (string | null)[]): Evidence => ({
   role: null,
 });
 
-/** Every text and number of a stored value, each as it is printed. */
-function printed(value: JsonValue): readonly string[] {
-  if (value === null) return [];
-  if (typeof value !== "object") return [String(value)];
-  return (Array.isArray(value) ? value : Object.values(value)).flatMap((one) => printed(one as JsonValue));
+/** A figure as it is printed and, where that says more than its amount, the amount by itself, so that a share rounded to
+ *  its last place is still read as a share. */
+const figureTexts = (say: Say, figure: Figure | Undetermined): readonly string[] => [
+  ...new Set([figureWords(say, figure), ...("undetermined" in figure ? [] : amountsOf(figure))]),
+];
+
+/** What a calculation was given as figures, as they are printed: a result set beside one says nothing without it. */
+const givenTexts = (say: Say, { inputs }: CaseCalculation): readonly string[] =>
+  inputs.flatMap(({ figure }) => (figure === null ? [] : figureTexts(say, figure)));
+
+/** How many rows were set aside, where any were. With none there is no amount to hold, and a bare zero would bear out
+ *  any other. */
+// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+const asideTexts = (say: Say, { results }: CaseCalculation & { readonly workbook: null }): readonly string[] =>
+  results.undeterminedRows === 0 ? [] : [say("label.undetermined_rows", { count: results.undeterminedRows })];
+
+/** What a calculation came to, as it is printed: a figure with its unit, the two it was taken from where it is a ratio, a
+ *  table cell by cell under its column's unit, and a workbook's cells as the file holds them. */
+function resultTexts(say: Say, calculation: CaseCalculation): readonly string[] {
+  if (calculation.recipe === null) return calculation.workbook.results.map(({ value }) => value);
+  const { output } = calculation.results;
+  switch (output.is) {
+    case "figure":
+      return figureTexts(say, output.figure);
+    case "ratio":
+      return [output.value, output.numerator, output.denominator].flatMap((one) => figureTexts(say, one));
+    case "comparison":
+      return [say(`comparison.${output.stands}`)];
+    case "undetermined":
+      return [figureWords(say, { undetermined: true, why: output.why })];
+    case "table":
+      return output.rows.flatMap((row) => row.flatMap((cell, place) => cellTexts(say, cell, output.fields[place])));
+  }
+}
+
+/** A cell with the unit or currency its column is read in where the cell states none of its own. */
+function cellTexts(
+  say: Say,
+  cell: JsonValue,
+  field: { readonly unit?: string; readonly currency?: string } | undefined,
+) {
+  const figure = figureIn(cell);
+  if (figure !== null) return figureTexts(say, figure);
+  const words = cellWords(say, cell);
+  if (words === "") return [];
+  if (!/^-?\d[\d,.]*$/.test(words)) return [words];
+  if (field?.unit === "percent") return [`${words}%`];
+  return [
+    `${field?.currency === undefined ? "" : `${field.currency} `}${words}${field?.unit === undefined ? "" : ` ${field.unit}`}`,
+  ];
 }
 
 /** An edition's number with what it numbers, so that it bears out no amount. */
@@ -35,6 +91,19 @@ const editionTexts = (say: Say, edition: CitedEdition): readonly string[] => [
   edition.address,
   strengthWords(say, edition.strength),
 ];
+
+/** What a finding against an office says in each of its parts, the office's name among them. */
+export function officeTexts(against: ChainFinding["againstOffice"]): readonly string[] {
+  if (against === null) return [];
+  const { office, criteria, condition, cause, effect, recommendation } = against;
+  return [
+    office,
+    ...[criteria, condition, cause, effect].flatMap((part) =>
+      part === null || part === "not_established" ? [] : [part.says],
+    ),
+    ...(recommendation === null ? [] : [recommendation]),
+  ];
+}
 
 export function caseEvidence(document: CaseDocument): SentenceEvidence {
   const say = sayIn(document.format);
@@ -58,7 +127,12 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
     const known = ofFindings.get(finding);
     if (known !== undefined) return known;
     const strength = strengths.get(finding.key);
-    const made = [finding.question, finding.claim, ...(strength === undefined ? [] : [strengthWords(say, strength)])];
+    const made = [
+      finding.question,
+      finding.claim,
+      ...officeTexts(finding.againstOffice),
+      ...(strength === undefined ? [] : [strengthWords(say, strength)]),
+    ];
     ofFindings.set(finding, made);
     return made;
   };
@@ -68,7 +142,12 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
     if (known !== undefined) return known;
     const calculation = lists.calculations.get(id);
     if (calculation === undefined) return null;
-    const made = [calculation.question, ...printed(calculation.results)];
+    const made = [
+      calculation.question,
+      ...givenTexts(say, calculation),
+      ...resultTexts(say, calculation),
+      ...(calculation.recipe === null ? [] : asideTexts(say, calculation)),
+    ];
     ofCalculations.set(id, made);
     return made;
   };
@@ -101,8 +180,15 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       ];
     }
     if ("standard" in leg) {
-      const { title, madeBy, citedAs, text } = leg.standard;
-      return [title, madeBy, citedAs, ...(text === null ? [] : [text])];
+      const { title, madeBy, citedAs, access, binding, text } = leg.standard;
+      return [
+        title,
+        madeBy,
+        citedAs,
+        say(`access.${access}`),
+        say(`binding.${binding.answer}`, { body: binding.body, because: binding.because }),
+        ...(text === null ? [] : [text]),
+      ];
     }
     if ("occurrence" in leg) {
       const { duty, owedBy, owedTo, due } = leg.occurrence;
@@ -127,6 +213,7 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
         : []),
       material.origin,
       material.archivedCopy,
+      "citedAs" in material.travels ? material.travels.citedAs : null,
       ...material.custody.map((hop) => hop.at),
       ...material.attestations.map((one) => ("at" in one ? one.at : null)),
       ...(quoted.get(material.sha256) ?? []),
@@ -159,6 +246,16 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       case "timeline": {
         const item = document.timeline[cite.lane === "they_did" ? "theyDid" : "weDid"][cite.item];
         return item === undefined ? null : texts(item.what, whenWords(say, item.when));
+      }
+      case "action": {
+        const act = document.actions[cite.item];
+        return act === undefined
+          ? null
+          : texts(
+              say(`action.${act.is}`, { what: act.what }),
+              whenWords(say, act.when),
+              "reason" in act ? act.reason : null,
+            );
       }
       case "level": {
         const searched = document.searched.levels[cite.level];
@@ -201,17 +298,17 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
         if (previous === null) return null;
         return texts(
           editionNumber(previous.edition),
-          previous.title,
+          unlessWithheld(document.format, previous.title, (title) => title),
           previous.preparedAt,
           ...previous.findings.flatMap(({ claim, role, strength }) => [
-            claim,
-            say(`role.${role}`),
-            strengthWords(say, strength),
+            unlessWithheld(document.format, claim, (one) => one),
+            unlessWithheld(document.format, role, (one) => say(`role.${one}`)),
+            unlessWithheld(document.format, strength, (one) => strengthWords(say, one)),
           ]),
         );
       }
     }
   };
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
-  return { of, names: [document.title, document.team.name, ...document.people.map((one) => one.name)] };
+  return { of, names: [document.title, document.team.slug, ...document.people.map((one) => one.name)] };
 }

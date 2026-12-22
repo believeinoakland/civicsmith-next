@@ -6,8 +6,19 @@
 // the format, and a published case never reads differently when the interface's words change. Pure: no storage, no
 // clock, no network. A package that holds the record gives the facts; a stranger's checker reads the same format here.
 
-import type { MethodVersion, Recipe } from "@civicsmith/found-calc";
-import type { DateTime } from "@civicsmith/found-civil-time";
+import type {
+  EvaluateOptions,
+  Evaluation,
+  Figure,
+  MethodVersion,
+  Recipe,
+  Step,
+  TableField,
+  TableInput,
+  Undetermined,
+  UndeterminedCode,
+} from "@civicsmith/found-calc";
+import type { DateTime, Office, Weekday } from "@civicsmith/found-civil-time";
 import type { ContentAddress, EnvelopeItem, Extent } from "@civicsmith/found-passages";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, Instant, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
@@ -28,6 +39,13 @@ import type {
   OriginKind,
   UndeterminedWhy,
 } from "@civicsmith/slice-basis";
+import {
+  calculationKey as calculationKeyImpl,
+  calculationResults as calculationResultsImpl,
+  evaluationOptions as evaluationOptionsImpl,
+  readCalculationInput as readCalculationInputImpl,
+  writeCalculationInput as writeCalculationInputImpl,
+} from "./src/calculations.ts";
 import {
   caseFilePath as caseFilePathImpl,
   checkManifest as checkManifestImpl,
@@ -56,7 +74,7 @@ import {
 import { gradingMethodText as gradingMethodTextImpl } from "./src/method-text.ts";
 import { readCaseDocument as readCaseDocumentImpl, writeCaseDocument as writeCaseDocumentImpl } from "./src/page.ts";
 import { checkSentences as checkSentencesImpl } from "./src/sentences.ts";
-import { fixedWords as fixedWordsImpl } from "./src/words.ts";
+import { fixedWords as fixedWordsImpl, orderedWords as orderedWordsImpl } from "./src/words.ts";
 
 // ---- the format ----
 
@@ -71,7 +89,8 @@ export type CaseFormat = "civicsmith-case/1";
 export const CASE_FORMAT: CaseFormat = CASE_FORMATImpl;
 
 /** The version of the publication checks. It names exactly one set, `DocumentCheck` and `RecordCheck` together: a check
- *  added, removed or changed is a new version. */
+ *  added, removed or changed is a new version. Once there is a second, the first stays runnable, chosen by the version
+ *  a case names. */
 // canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
 export type ChecksVersion = "civicsmith-checks/1";
 
@@ -114,13 +133,27 @@ export type NamedSource =
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 export type WithheldSource = { readonly withheld: true; readonly reason: string };
 
+/** A court order as anyone is pointed to it: the case and the docket entry that names it. */
+// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+export type OrderRef = { readonly case: Id<"CASE">; readonly entry: number };
+
+/** Something a court order withholds, in the place where it would have been stated: only which order it is. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export type WithheldByOrder = { readonly withheldBy: OrderRef };
+
+/** Takes a court order and a format, and returns the format's words for something that order withholds: that a court
+ *  order withholds it, and which case's docket entry names the order. They stand inside signed text, on the page of a
+ *  later edition and in a docket entry that would quote what is withheld, so they never change for one format. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export const orderedWords: (by: OrderRef, format: CaseFormat) => string = orderedWordsImpl;
+
 // ---- sentences ----
 
-/** What a sentence rests on: a finding of the case, one of its legs, a document or observation, a calculation, or an
- *  item of the timeline, whose own lane holds the team's own acts as its record holds them, such as a request sent;
- *  what was searched, one level's answer or one search; what the case leaves out, a bias statement in force, a
- *  contradiction it discloses, or the edition before. Each is named by the key the document gives it, or by its
- *  place from zero in the document's own list. */
+/** What a sentence rests on: a finding of the case, one of its legs, a document or observation, a calculation, an item
+ *  of the timeline, whose own lane holds the team's own acts as its record holds them, such as a request sent, or one
+ *  of the team's outward acts; what was searched, one level's answer or one search; what the case leaves out, a bias
+ *  statement in force, a contradiction it discloses, or the edition before. Each is named by the key the document gives
+ *  it, or by its place from zero in the document's own list. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 export type Cite =
@@ -129,6 +162,7 @@ export type Cite =
   | { readonly to: "material"; readonly material: Sha256Hex }
   | { readonly to: "calculation"; readonly calculation: Id<"CALC"> }
   | { readonly to: "timeline"; readonly lane: "they_did" | "we_did"; readonly item: number }
+  | { readonly to: "action"; readonly item: number }
   | { readonly to: "level"; readonly level: SearchLevel }
   | { readonly to: "look"; readonly item: number }
   | { readonly to: "exclusion"; readonly item: number }
@@ -159,7 +193,7 @@ export type Evidence = {
 };
 
 /** What sentences are checked against: a reader of what each cite holds, `null` for one that names nothing; and the
- *  names any sentence may use, whatever it cites, which for a case are its title, its team's name and the people it
+ *  names any sentence may use, whatever it cites, which for a case are its title, its team's slug and the people it
  *  names. `names` answers for a name alone, never for a figure, a date or a quotation. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 export type SentenceEvidence = {
@@ -253,13 +287,31 @@ export type AcceptedWork = CitedEdition & {
   readonly openIssues: readonly string[];
 };
 
+/** How a standard's text may be had, or that this is not recorded. Only a free one is free to publish. */
+// canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
+export type StandardAccess = "free" | "reading_room" | "paywalled" | "undetermined";
+
+/** Whether a standard binds the body measured against it: the answer, the body by name, and in words what the answer
+ *  rests on, or why it is undetermined. */
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+// canon:1ghqrf — Benchmark
+export type StandardBinding = {
+  readonly answer: "binds" | "benchmark" | "undetermined";
+  readonly body: string;
+  readonly because: string;
+};
+
 /** A standard a leg rests on, as a reader meets it: its title, who made it, how it is cited with the portion relied on,
- *  that portion's words, and the documents of the case its text is held in. */
+ *  how its text may be had, whether it binds the body measured, the portion's words, and the documents of the case its
+ *  text is held in. */
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
+// canon:b0cqe7 — Edition, citation, adoption and access are held whatever is held of the text
 export type CitedStandard = {
   readonly title: string;
   readonly madeBy: string;
   readonly citedAs: string;
+  readonly access: StandardAccess;
+  readonly binding: StandardBinding;
   readonly text: string | null;
   readonly heldIn: readonly Sha256Hex[];
 };
@@ -351,12 +403,28 @@ export type DividedFrom = {
 export type CaseFalsifier =
   { readonly stated: string } | { readonly none: true; readonly acceptedBy: Credit; readonly acceptedAt: Instant };
 
+/** One part of a finding against an office, in words, and the legs of that finding it is taken from, by place. */
+export type OfficePart = { readonly says: string; readonly legs: readonly number[] };
+
+/** The published form of a finding against an office: the office; what it was to do and what it did, each as its side
+ *  states it; why, or that the cause is not established; what came of it, or `null` where that is not stated; and what
+ *  the team recommends, which is an action and never a policy, or `null` for nothing. */
+// canon:nh6ewp — The published form of an obligation-against-act finding
+export type AgainstOffice = {
+  readonly office: string;
+  readonly criteria: OfficePart;
+  readonly condition: OfficePart;
+  readonly cause: OfficePart | "not_established";
+  readonly effect: OfficePart | null;
+  readonly recommendation: string | null;
+};
+
 /** One finding the case's chain reaches, a member of the case or one that a member rests on: its key in this document,
  *  lower-case words of `[a-z0-9]` joined by hyphens, at most 64 characters, since it names a folder of the case file;
- *  its question's id and words, one finding for each question; the version of its basis, by name; its claim; its
- *  falsifier; its legs in order, which sets of them are asserted to be enough, by whom, and whether those share an
- *  origin; the bias statements applied to its claim, by id; and, for one made by dividing another, its parent and its
- *  siblings. */
+ *  its question's id and words, one finding for each question; the version of its basis, by name; its claim, and its
+ *  form where it is against an office; its falsifier; its legs in order, which sets of them are asserted to be enough,
+ *  by whom, and whether those share an origin; the bias statements applied to its claim, by id; and, for one made by
+ *  dividing another, its parent and its siblings. */
 // canon:fp4kz9 — What the case file holds
 // canon:7xjzw9 — A published child names its parent and its siblings
 // canon:8bc8a0 — That a ground is enough by itself is the member's authored assertion
@@ -366,6 +434,8 @@ export type ChainFinding = {
   readonly question: string;
   readonly version: string;
   readonly claim: string;
+  /** Its form as a finding against an office, or `null` where it is against none. */
+  readonly againstOffice: AgainstOffice | null;
   readonly falsifier: CaseFalsifier;
   readonly legs: readonly CaseLeg[];
   readonly grounds: readonly {
@@ -426,7 +496,9 @@ export type MemberAttestation = { readonly by: "member"; readonly at: Instant } 
 );
 
 /** Who vouches for a document or observation, and how: a member; a timestamp authority; a public archive; the project,
- *  whose record holds it; or the team, by signing the case. */
+ *  whose record holds it; or the team, by signing the case. A timestamp's file is the authority's token alone and not
+ *  its whole response, which `openssl ts -token_in` reads; `token` is that file's digest. */
+// canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
 // canon:pzvs1j — An off-the-record source's material is presentable and travels whole, with its attestations
 export type Attestation =
   | MemberAttestation
@@ -437,18 +509,27 @@ export type Attestation =
 
 /** How a document or observation travels: whole, with its extracted text and, where it was taken from a container,
  *  that container by its digest; as a copy, by its digest, of a photo (`covered` says whether an area of it is) or
- *  of a document a member supplied, with neither the original, nor its text, nor a container either came in; or not
- *  at all, only its fingerprint, origin and archived copy. A photo's copy is verified by `pixels`, its
+ *  of a document a member supplied, with neither the original, nor its text, nor a container either came in; not
+ *  at all, only its fingerprint, origin and archived copy; or, for a standard whose text is not free to publish, as the
+ *  passages relied on, which the legs on it quote, with how it is cited, how its text may be had, and in words how a
+ *  reader comes to read it. A photo's copy is verified by `pixels`, its
  *  `pixelsDigest`; `copy` is the digest of that file's bytes, and only informs. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:fdjans — A published rendering that is an image is verified by its pixels
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 export type Travels =
   | { readonly as: "whole"; readonly container: Sha256Hex | null }
   | { readonly as: "photo_copy"; readonly copy: Sha256Hex; readonly pixels: Sha256Hex; readonly covered: boolean }
   | { readonly as: "cleaned_copy"; readonly copy: Sha256Hex }
-  | { readonly as: "fingerprint" };
+  | { readonly as: "fingerprint" }
+  | {
+      readonly as: "passages_only";
+      readonly citedAs: string;
+      readonly access: Exclude<StandardAccess, "free">;
+      readonly howToRead: string;
+    };
 
 /** Takes a picture's size and its samples, upright, 8-bit red, green and blue interleaved, rows from the top, and
  *  returns the digest a photo's copy is verified by: the same picture gives the same digest whatever file holds it.
@@ -510,30 +591,236 @@ export type Material = {
     }
 );
 
-/** A calculation the chain reaches: its question; its recipe, or `null` for a workbook; its inputs, by name and by
- *  the digest of the file each was read from; its results as the engine canonically writes them, and the key they
- *  are kept under; the method version; whether it recomputed at preparation; and, where it did not agree, the
- *  publisher's disclosure. An input is `carried` as the case's own file of it, unless that file is the original, or
- *  the text of the original, of something here that travels as a copy or a fingerprint. Then it is named, by that
- *  thing's digest, and not carried, and the calculation cannot be recomputed from the case file, which the edition
- *  says. */
+// ---- the calculations ----
+
+/** One input of a calculation, by its name in the recipe, which is `threshold` for a value a result is set beside: a
+ *  table or a figure; the documents and observations of the case it was read from, each by its digest, empty where it
+ *  was read from none; and whether a table's rows are people. It is `carried` as the case's own file of it, with the
+ *  digest of its bytes, which are `writeCalculationInput`'s of it and of nothing else, and a figure is stated here too.
+ *  Where it would publish what the case does not, it is named by the thing it was read from that does not travel whole,
+ *  and not carried, and the calculation cannot be recomputed from the case file, which the edition says. It then has no
+ *  digest: an amount or a short table is found by trying values until one gives the digest stated. */
+// canon:fp4kz9 — What the case file holds
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-// canon:s6dgdk — Checks other parts assign to publication run with these
-export type CaseCalculation = {
+// canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
+export type CalculationInput = {
+  readonly name: string;
+  readonly readFrom: readonly Sha256Hex[];
+  readonly people: boolean;
+} & (
+  | { readonly is: "table"; readonly figure: null; readonly sha256: Sha256Hex; readonly carried: true }
+  | { readonly is: "figure"; readonly figure: Figure; readonly sha256: Sha256Hex; readonly carried: true }
+  | {
+      readonly is: "table" | "figure";
+      readonly figure: null;
+      readonly sha256: null;
+      readonly carried: { readonly notCarried: Sha256Hex };
+    }
+);
+
+/** The days counted as not working where a recipe counts business days: the office whose days they are, `null` for no
+ *  one's in particular; the days of every week that are; and for each year counted over, its other closed days, as
+ *  `YYYY-MM-DD`. A year not listed is one whose closed days the record could not tell: a count over any day of it but
+ *  those of every week is undetermined. */
+export type WorkingCalendar = {
+  readonly office: Office | null;
+  readonly weekend: readonly Weekday[];
+  readonly years: readonly { readonly year: number; readonly closed: readonly string[] }[];
+};
+
+/** How the identifiers a recipe joins on were read: the space they are in; the version of the rules they were read by,
+ *  in words; and the digest of the readings, a table `writeCalculationInput` writes with two text fields, `written`,
+ *  each identifier as the tables have it, and `normal`, the one form it stands for, empty where it is none of that
+ *  space. The readings are carried, as an input is, where every input is, and otherwise neither they nor their digest
+ *  is stated, which is then `null`, since they tell the identifiers of what is not. */
+export type IdentifierReadings = {
+  readonly space: string;
+  readonly version: string;
+  readonly sha256: Sha256Hex | null;
+};
+
+/** What a recipe was evaluated under beside its inputs: the working calendar, `null` where it had none or one that does
+ *  not know the days of every week, under which no business day is counted; and the readings of each space it joins in,
+ *  none listed where none were given. */
+// canon:fp4kz9 — What the case file holds
+export type CalculationSettings = {
+  readonly calendar: WorkingCalendar | null;
+  readonly identifiers: readonly IdentifierReadings[];
+};
+
+/** What a recipe, or one of its steps, came to: a figure; a ratio or a share with the two figures it was taken from;
+ *  how one figure stands to another; undetermined, with why; or a table, whole. A table's rows are its cells in the
+ *  order of its fields, `null` for an empty one. */
+// canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
+export type CalculationOutput =
+  | { readonly is: "figure"; readonly figure: Figure }
+  | {
+      readonly is: "ratio";
+      readonly value: Figure | Undetermined;
+      readonly numerator: Figure | Undetermined;
+      readonly denominator: Figure | Undetermined;
+    }
+  | { readonly is: "comparison"; readonly stands: "lower" | "equal" | "higher" }
+  | { readonly is: "undetermined"; readonly why: UndeterminedCode }
+  | {
+      readonly is: "table";
+      readonly fields: readonly TableField[];
+      readonly rows: readonly (readonly JsonValue[])[];
+    };
+
+/** One step of a recipe as it was evaluated: its name and what it does; how many rows it read, `null` for a value; what
+ *  it came to, a table by its count of rows; and the rows it set aside as undetermined, counted by why and, for a join,
+ *  by the side they are on. */
+// canon:z0mxf9 — Each evaluation yields a trace of every step, what it set aside and why, and the method version
+// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+export type CalculationStep = {
+  readonly step: string;
+  readonly op: Step["op"];
+  readonly inputRows: number | null;
+  readonly output:
+    | Exclude<CalculationOutput, { readonly is: "table" }>
+    | { readonly is: "rows"; readonly rows: number };
+  readonly apart: readonly {
+    readonly why: UndeterminedCode;
+    readonly side: "left" | "right" | null;
+    readonly rows: number;
+  }[];
+};
+
+/** A recipe's results: what it came to, how many rows its steps set aside, and every step. */
+export type CalculationResults = {
+  readonly output: CalculationOutput;
+  readonly undeterminedRows: number;
+  readonly steps: readonly CalculationStep[];
+};
+
+/** Takes a table or a figure as a recipe is given it, and returns the bytes it is carried and fingerprinted as:
+ *  canonical JSON of a table's fields and its rows, each row its cells in the fields' order, or of a figure. A cell a
+ *  row does not have is written as an empty one, which the engine reads alike, and what is no field of the table is
+ *  left out. A row given as cells that are not as many as the fields is a defect and throws. */
+// canon:fp4kz9 — What the case file holds
+// canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+export const writeCalculationInput: (input: TableInput | Figure) => string = writeCalculationInputImpl;
+
+/** The text is not one `writeCalculationInput` writes. */
+export type CalculationInputMalformed = "calculation_input_malformed";
+
+/** Takes a carried input's text and returns the table or figure it is, as a recipe is given it, or refuses it. A
+ *  table's rows come as its cells in the fields' order, on every pass anew. A recipe over what is read here gives what
+ *  it gave over what was written. Never throws. */
+// canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+export const readCalculationInput: (text: string) => Outcome<TableInput | Figure, CalculationInputMalformed> =
+  readCalculationInputImpl;
+
+/** Takes what a recipe's evaluation answered and returns it as a case states it, so that a stranger who evaluates the
+ *  recipe again compares the two whole. */
+// canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+export const calculationResults: (evaluation: Evaluation) => CalculationResults = calculationResultsImpl;
+
+/** Takes a recipe, its inputs as the case lists them and its method version, and returns the key its results are stated
+ *  under, over the recipe, the inputs' digests by name and the method, an input not carried standing by its name
+ *  alone. It is made from what the case states alone, so it is not the key the team's record keeps the results
+ *  under. */
+// canon:jfn9af — A result is keyed by recipe, inputs and method version together
+export const calculationKey: (
+  recipe: Recipe,
+  inputs: readonly Pick<CalculationInput, "name" | "sha256">[],
+  method: MethodVersion,
+) => Sha256Hex = calculationKeyImpl;
+
+/** Takes a calculation by recipe and a reader of the readings its settings name, `null` for one not at hand, and
+ *  returns what the engine is given beside its inputs: the working calendar, the readings of its identifiers, and which
+ *  inputs are people. An identifier that no readings hold is unresolved, and a row of the readings that lacks a cell
+ *  is passed over. Never throws. */
+// canon:fp4kz9 — What the case file holds
+// canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+export const evaluationOptions: (
+  calculation: RecipeCalculation,
+  readings: (sha256: Sha256Hex) => TableInput | Figure | null,
+) => EvaluateOptions = evaluationOptionsImpl;
+
+/** What is stated of any calculation: its question, its inputs and method version; whether it agreed when the case was
+ *  prepared; and, where it did not, the publisher's disclosure. */
+type AnyCalculation = {
   readonly calculation: Id<"CALC">;
   readonly question: string;
-  readonly recipe: Recipe | null;
-  readonly inputs: readonly {
-    readonly name: string;
-    readonly sha256: Sha256Hex;
-    readonly carried: true | { readonly notCarried: Sha256Hex };
-  }[];
-  readonly results: JsonValue;
-  readonly resultKey: Sha256Hex;
+  readonly inputs: readonly CalculationInput[];
   readonly method: MethodVersion;
   readonly recomputed: "agrees" | "differs" | "unbound";
   readonly disclosed: string | null;
 };
+
+/** A calculation by a recipe: the recipe, what it was evaluated under, its results, and the key they are stated under.
+ *  `recomputed` says whether the recipe gave these results again. */
+export type RecipeCalculation = AnyCalculation & {
+  readonly recipe: Recipe;
+  readonly settings: CalculationSettings;
+  readonly results: CalculationResults;
+  readonly resultKey: Sha256Hex;
+  readonly workbook: null;
+};
+
+/** A rectangle of a workbook's input cells tied to a source: its sheet, by its name, and range, a cell such as `B2` or
+ *  two corners such as `B2:B40`; the input it is tied to; where that is a table, the range of it in the same form, its
+ *  field names as row 1 and its first field as column A, and `null` where it is a figure; and whether each cell was its
+ *  source's when the case was prepared. */
+// canon:ttgdfy — Binding, of a workbook
+// canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
+export type WorkbookBinding = {
+  readonly sheet: string;
+  readonly range: string;
+  readonly input: string;
+  readonly inputRange: string | null;
+  readonly agreed: boolean;
+};
+
+/** What came of recomputing a workbook's formulas when the case was prepared, and when: whether the engine's values
+ *  agree with the file's, wholly, in part or not, with that engine's name, version and measured agreement, `null` where
+ *  it is not measured; or that it was not recomputed, and why: there was no engine, the engine refused the file, or the
+ *  file was past its bound. */
+// canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+// canon:daq5hh — Every statement of a recompute discloses the engine and version, its measured agreement, and "open it in any spreadsheet program"
+// canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
+export type WorkbookRecompute = { readonly at: Instant } & (
+  | {
+      readonly outcome: "agrees" | "differs" | "partial";
+      readonly engine: {
+        readonly name: string;
+        readonly version: string;
+        readonly agreement: {
+          readonly cells: string;
+          readonly workbooks: string;
+          readonly measuredOn: string;
+        } | null;
+      };
+    }
+  | { readonly outcome: "not_recomputed_here"; readonly why: "no_worker" | "worker_refused" | "over_bound" }
+);
+
+/** A calculation by a workbook: the file, carried as a copy cleaned of its hidden details, by that copy's digest; the
+ *  file as a member supplied it, named by its digest and never carried; its bindings; the cells the case reads its
+ *  results from, by sheet and cell, each with the value the file holds, as text; and what recomputing it found. Its
+ *  inputs are what its cells are tied to and nothing else. `recomputed` says whether its input cells are their
+ *  sources', and is `unbound` where any is tied to none. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
+export type WorkbookCalculation = AnyCalculation & {
+  readonly recipe: null;
+  readonly workbook: {
+    readonly copy: Sha256Hex;
+    readonly original: Sha256Hex;
+    readonly bindings: readonly WorkbookBinding[];
+    readonly results: readonly { readonly sheet: string; readonly cell: string; readonly value: string }[];
+    readonly recompute: WorkbookRecompute;
+  };
+};
+
+/** A calculation the chain reaches, with all it needs to be made again. */
+// canon:fp4kz9 — What the case file holds
+// canon:s6dgdk — Checks other parts assign to publication run with these
+export type CaseCalculation = RecipeCalculation | WorkbookCalculation;
+
+// ---- what was searched, what happened and what was done ----
 
 /** The four levels a search may run at. */
 // canon:ak1b6b — Four levels may need to be searched, and the open internet is the fourth
@@ -595,7 +882,39 @@ export type TimelineItem = {
   readonly source: { readonly material: Sha256Hex } | "team_record";
 };
 
+/** One of the team's outward acts, as the case's record of actions holds them: an act taken; a step of an escalation,
+ *  its opening, a move to another stage, an attachment, its end or its reopening; something asked for as evidence,
+ *  shown beside the acts as context; or that the team stopped pursuing something, always with its date, and with the
+ *  reason only where a member wrote it into the case. Nothing of what was weighed inside stands here, no confidential
+ *  act and nothing of a counsel matter. */
+// canon:mdzrps — A published case's record of actions holds the team's outward acts only
+// canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
+// canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
+export type OutwardAct =
+  | { readonly is: "act" | "escalation" | "evidence_seeking"; readonly what: string; readonly when: DateTime | null }
+  | {
+      readonly is: "stopped_pursuing";
+      readonly what: string;
+      readonly when: DateTime;
+      readonly reason: string | null;
+    };
+
+/** How much lasting harm a wrong filing on this evidence could do, as a member stated it, or that none did. */
+// canon:11j3g7 — The risk classification is included in the evidence package's metadata
+// canon:pnhs15 — Evidence packages are classified in three risk tiers, undetermined where no member stated one
+export type RiskTier = "file_freely" | "file_with_caution" | "not_without_counsel" | "undetermined";
+
 // ---- what the case discloses ----
+
+/** A stake the team declared, in its own words, and since when it is so declared. */
+// canon:pqs6pj — Any team may use Civicsmith, and a team with a stake in a matter discloses it
+export type DeclaredStake = { readonly says: string; readonly since: Instant };
+
+/** The team's stakes as they stood when the case was signed: its own, and its stake in this matter beyond that, each
+ *  `null` where none was declared, which the page says. */
+// canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
+// canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+export type Stakes = { readonly team: DeclaredStake | null; readonly matter: DeclaredStake | null };
 
 /** The case's statements about itself: what it says; why this subject; its scope; what was left out and why; the
  *  publisher's acknowledgment of the bias it was produced under; and, after the first edition, what changed and why. */
@@ -717,7 +1036,7 @@ export type DraftablePart =
   | StatementKind
   | Exclude<
       EditionSection,
-      "what_changed" | "claims" | "about" | "left_out" | "findings" | "strength" | "method" | "how_to_check"
+      "what_changed" | "claims" | "about" | "stakes" | "left_out" | "findings" | "strength" | "method" | "how_to_check"
     >
   | { readonly finding: string };
 
@@ -734,19 +1053,21 @@ export type MachineDraft = { readonly part: DraftablePart; readonly then: "revis
 export type OpenedThinking = { readonly is: "ruled_out" | "hunch_cleared" | "note"; readonly text: string };
 
 /** The edition before this one, as it was published: its number, the digest of its signed text, when it was
- *  prepared, its title, and each of its findings, by question, with its claim, its role and its strength. It is what
- *  a statement of what changed is checked against. */
+ *  prepared, its title, and each of its findings, by question, with its claim, its role and its strength. What a
+ *  court order now withholds of these is said to be withheld by it, and not stated again. It is what a statement of
+ *  what changed is checked against. */
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export type PreviousEdition = {
   readonly edition: number;
   readonly document: Sha256Hex;
   readonly preparedAt: Instant;
-  readonly title: string;
+  readonly title: string | WithheldByOrder;
   readonly findings: readonly {
     readonly inquiry: Id<"INQ">;
-    readonly claim: string;
-    readonly role: FindingRole;
-    readonly strength: FrozenStrength;
+    readonly claim: string | WithheldByOrder;
+    readonly role: FindingRole | WithheldByOrder;
+    readonly strength: FrozenStrength | WithheldByOrder;
   }[];
 };
 
@@ -767,11 +1088,12 @@ export type CaseDocument = {
   // canon:g368nz — Signed and published records stay in the language they were signed in
   readonly language: "en";
   readonly method: { readonly grading: GradingVersion; readonly checks: ChecksVersion };
-  /** The team that publishes it, as it names itself, with the address of its public page, the case's point of
-   *  contact. */
+  /** The team that publishes it, by its slug, with the address of its public page, the case's point of contact. The
+   *  name it goes by is no part of what is signed. */
   // canon:ff60cc — The team leads on the public face; Civicsmith is never presented as the publisher
+  // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
   // canon:e21jw9 — A case's point of contact is the team's public page, and its status and challenges are the docket's
-  readonly team: { readonly slug: TeamSlug; readonly name: string; readonly address: string };
+  readonly team: { readonly slug: TeamSlug; readonly address: string };
   readonly case: Id<"CASE">;
   readonly edition: number;
   readonly project: Id<string>;
@@ -782,6 +1104,8 @@ export type CaseDocument = {
   /** The area of government the case addresses, in words. */
   // canon:2cw2bn — Every published work product carries the standard metadata
   readonly area: string;
+  readonly risk: RiskTier;
+  readonly stakes: Stakes;
   readonly relatedWork: readonly RelatedWork[];
   /** The edition before, or `null` at the first. */
   readonly previous: PreviousEdition | null;
@@ -808,6 +1132,7 @@ export type CaseDocument = {
   /** The two lanes are never mixed. */
   // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
   readonly timeline: { readonly theyDid: readonly TimelineItem[]; readonly weDid: readonly TimelineItem[] };
+  readonly actions: readonly OutwardAct[];
   readonly lens: BiasManifest;
   readonly contradictions: readonly DisclosedContradiction[];
   readonly people: readonly NamedPerson[];
@@ -833,6 +1158,13 @@ export const writeCaseDocument: (document: CaseDocument) => string = writeCaseDo
 /** The text names no format this package reads; the detail is what it names, or `null` for none. */
 // canon:pmnrez — An older case document is read in the form it was signed in
 export type CaseFormatUnknown = "case_format_unknown";
+/** The case names a version this package does not hold, of the grading method, of the publication checks or of a
+ *  calculation's method: the detail's `at` is the path of the field that names it, `method.grading`, `method.checks` or
+ *  a calculation's `method`, and `version` what it names. A later version may have forms this one lacks, so it is told
+ *  before the rest is judged, and says nothing against the case. */
+// canon:zsn27p — The document names the versions of the grading method and the publication checks it was judged against
+// canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
+export type CaseMethodUnknown = "case_method_unknown";
 /** The text is past a bound of `CASE_LIMITS`; the detail is that bound's name. */
 export type CaseTooLarge = "case_too_large";
 /** The facts beneath the page are not a case document; the detail is the path of the first field that is not, or `null`
@@ -853,20 +1185,20 @@ export const readCaseDocument: (
   text: string,
 ) => Outcome<
   CaseDocument,
-  CaseFormatUnknown | CaseTooLarge | CaseMalformed | CasePageDiffers,
-  { readonly at: string | null }
+  CaseFormatUnknown | CaseTooLarge | CaseMethodUnknown | CaseMalformed | CasePageDiffers,
+  { readonly at: string | null; readonly version?: string }
 > = readCaseDocumentImpl;
 
 /** Takes a finding of the chain and the format of the case document it stands in, and returns the text its own
- *  signature is over, which names that format: its question's id and words, its
- *  version's name, its claim, its falsifier, each leg's target, role, ground, cited version and passages, and its
- *  grounds with their dates and statements. It holds nothing that one case says of the finding or that may move
- *  after: no role, no strength, no grading fact, no description of what a leg rests on, no origin shared, no bias
- *  statement applied, no parent or sibling, no credit, which is chosen for each case, and no key of the case's. The
- *  same version of a finding gives the same bytes in every case of one format it serves. The signature is over
- *  `ratifyStatement` of the question's id and this text's digest, as the case document's is over `caseRatifyStatement`
- *  of the case, the edition and its text's digest, and a member's signed account over `captureAccountStatement` of the
- *  document's digest and the account's words. */
+ *  signature is over, which names that format: its question's id and words, its version's name, its claim, its form
+ *  where it is against an office, its falsifier, each leg's target, role, ground, cited version and passages, and its
+ *  grounds with their dates and statements. It holds nothing that one case says of the finding or that may move after:
+ *  no role, no strength, no grading fact, no description of what a leg rests on, no origin shared, no bias statement
+ *  applied, no parent or sibling, no credit, which is chosen for each case, and no key of the case's. The same version
+ *  of a finding gives the same bytes in every case of one format it serves. The signature is over `ratifyStatement` of
+ *  the question's id and this text's digest, as the case document's is over `caseRatifyStatement` of the case, the
+ *  edition and its text's digest, a document's or an observation's over `ratifyStatement` of its id and its digest, and
+ *  a member's signed account over `captureAccountStatement` of the document's digest and the account's words. */
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
 // canon:wk1jx6 — Publishing writes nothing on a finding; what a case says of it is stated once, in the case document
 // canon:md8pv8 — Nothing crosses to the public outside a signed case
@@ -882,13 +1214,15 @@ export const writeFinding: (finding: ChainFinding, format: CaseFormat) => string
  *    level of the member who vouches for it, the one that says most of who they are where several do, or `null` where
  *    none does;
  *  - for a standard, an occurrence, a derived connection or a calculation, `sourceWithheld` and `credit` likewise, from
- *    the documents of the case it is held in or its inputs were read from: `sourceWithheld` where any one's source is,
+ *    the documents of the case it is held in or its inputs say they were read from: `sourceWithheld` where any one's
+ *    source is,
  *    and of the levels of those that a member vouches for, the one that says least;
  *  - what it inherits: from the chain's finding of the question it rests on, or the strength of the edition it
  *    states.
  *
  *  A leg on content, a standard, an occurrence or a derived connection has no letter where the case does not list all
- *  the material it names, or it names none, and one whose question is not in the chain inherits
+ *  the material it names, or it names none, nor has one on a calculation whose inputs name material not listed; and one
+ *  whose question is not in the chain inherits
  *  `unread`. A checker grades from these, and weighs the case under another lens by changing only the statements
  *  applied. Never throws. */
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
@@ -900,15 +1234,16 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
 /** Takes a case document and returns what its sentences are checked against, read from the document alone, so that
  *  whoever prepares a case and whoever checks it get one answer. Each cite holds:
  *
- *  - a finding: its question and claim, and its strength in the format's words;
+ *  - a finding: its question and claim, its form where it is against an office, and its strength in the format's words;
  *  - a leg: its passages' words, or all it states of what it rests on, and its role; and where that is a finding of the
  *    case, that finding's claim;
  *  - a material: its title, its named author and source, its addresses, its dates, and the words of every passage of it
  *    that any leg of the case quotes. The rest of its text is not in the document, and a sentence that leans on it
  *    needs a leg or a passage that quotes it;
- *  - a calculation: its question and its results as printed;
- *  - a timeline item, a level's answer, a search, an exclusion, a bias statement, a contradiction or the edition
- *    before: all the document states of it. */
+ *  - a calculation: its question, the figures it was given and what it came to, as printed, with how many rows were set
+ *    aside where any were; a workbook's results being the values of the cells it names;
+ *  - a timeline item, an outward act, a level's answer, a search, an exclusion, a bias statement, a contradiction or
+ *    the edition before: all the document states of it. */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
@@ -958,7 +1293,8 @@ export type DocumentCheck =
   // canon:83qa0p — Testimony credited only to the team or the project counts only beside an independent corroborating leg
   | "independence_overstated"
   /** A leg rests on a document or observation the case does not list, or lists as another document's, one that holds a
-   *  standard, an occurrence or a connection included; or one of those names no document that holds it. */
+   *  standard, an occurrence or a connection, or that a calculation's input was read from, included; or a standard, an
+   *  occurrence or a connection names no document that holds it. */
   // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
   | "material_unlisted"
   /** A leg on content quotes no passage under a relied-on finding; none it quotes is the one its target addresses;
@@ -967,25 +1303,68 @@ export type DocumentCheck =
   // canon:gmvnb7 — Each citation states the document version it was made against, or "undetermined"
   | "passage_misstated"
   /** A relied-on finding rests on a document or observation that travels as its fingerprint only; or, under any
-   *  finding, one that is neither a photo nor a document a member supplied travels as a copy, or one carried whole is
-   *  quoted and its extracted text is not stated, so nobody could find the words in it. */
+   *  finding, one that is neither a photo nor a document a member supplied travels as a copy, one carried whole is
+   *  quoted and its extracted text is not stated, so nobody could find the words in it, or one travels as the passages
+   *  relied on alone and is a member's account, says its text may be had otherwise than every leg on a standard held in
+   *  it does, or is a relied-on leg's and no words of it are quoted. */
   // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
   // canon:mcngya — Publication is refused while a relied-on finding rests on material that is not presentable
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
   | "material_not_presentable"
   /** A photo, or a document a member supplied, travels as it was taken in and not as its copy; or the original, or the
-   *  text, of something that travels as a copy or a fingerprint is carried as a calculation's input. */
+   *  text, of something that does not travel whole is carried as a calculation's input, and so are the rows of a table
+   *  read from something carried as its fingerprint, as the passages relied on, or as a photo with an area covered,
+   *  whether as an input, in a calculation's result that is itself a table, or in the cells of a workbook that is given
+   *  the table; or a workbook's copy is the file as it was supplied, or that file travels whole as a document. */
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
   | "original_carried"
-  /** A capture states no custody, or who made a hop of it is not recorded; or a name, a reason for withholding one, what
-   *  a hop did, the basis on which its author is undetermined, or where its source is already public is left blank. A
-   *  name withheld, with its reason, is recorded. */
+  /** A document that holds a standard whose text is not known to be free to publish does not travel as the passages
+   *  relied on, or as its fingerprint. */
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+  | "standard_text_carried"
+  /** Words of such a standard are quoted that no finding of the case relies on: by a leg of one that nothing the case
+   *  holds rests on, or as a side of a contradiction, on the document itself, that no leg quotes. */
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  | "standard_passage_unrelied"
+  /** The title, a finding's claim or its form against an office, or a sentence, says "nonconforming", "violated",
+   *  "breach" or "not met", in any form of these words, `did not meet`, `failed to conform` and `unmet` among them, of
+   *  what rests on a standard that does not bind the body measured, or of which that is undetermined, and on no
+   *  standard or obligation that binds. The title rests on what every relied-on finding does, and a sentence on all it
+   *  cites: a document or observation it cites is every standard and obligation that a leg of the case says is held
+   *  there, a calculation those held in what its inputs were read from, and the edition before another published
+   *  edition. A sentence that cites none of these, and no finding or leg, rests on what the title does. Words a
+   *  sentence quotes are another's and are not judged; nor is what rests on another published edition, since whether
+   *  what stands beneath that binds is not in the document. */
+  // canon:v1158f — No result says nonconforming, violated, breach or not met against a norm that does not bind the body measured
+  // canon:sdy0jj — A departure is called nonconforming or violated only against a norm that binds the body; against a benchmark it is a comparison
+  | "benchmark_called_violation"
+  /** A finding against an office leaves the office, or one of its parts, blank; or what was to be done, what was done,
+   *  the cause or the effect is taken from no leg of the finding, or from one it does not have. */
+  // canon:nh6ewp — The published form of an obligation-against-act finding
+  | "office_finding_unsupported"
+  /** A calculation does not state what it needs to be made again: its inputs are not its recipe's, each once and of its
+   *  kind; a figure's digest is not that of the figure stated; the key of its results is not the one they give, or its
+   *  recipe is of another method; its steps are not its recipe's, in order; a year of its calendar, or a space of its
+   *  identifiers, is listed twice; it came to something by business days with no calendar, or by joining in a space
+   *  with no readings listed; or the digest of its readings is stated where an input is not carried, or not where every
+   *  one is. Or a workbook names no cell its results are read from; a binding of it names no input, or a range of one
+   *  that is a figure, or none of one that is a table; no binding names one of its inputs; or it has no binding, and is
+   *  not said to be unbound. */
+  // canon:fp4kz9 — What the case file holds
+  // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
+  | "calculation_incomplete"
+  /** A capture states no custody, or who made a hop of it is not recorded; or a name, a reason for withholding one,
+   *  what a hop did, the basis on which its author is undetermined, or where its source is already public is left
+   *  blank, or how a standard's text not included is cited or read. A name withheld, with its reason, is recorded. */
   // canon:8v01kw — An undetermined content author is stated, dated and carried into what the public reads
   // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
   // canon:b89akp — The fence sits on the provenance chain, and every hop names who
   // canon:r6x1v0 — A capture may be published only with its route and authority stated
   | "custody_incomplete"
-  /** A relied-on calculation differs or is unbound, and that is not disclosed. */
+  /** A relied-on calculation differs or is unbound, one of a workbook's bindings and what recomputing it found
+   *  included, and that is not disclosed. */
   // canon:s6dgdk — Checks other parts assign to publication run with these
   | "calculation_undisclosed"
   /** A level's outcome is not the one its counts give, its counts do not add up, or a subject at the documents level is
@@ -993,8 +1372,8 @@ export type DocumentCheck =
   // canon:aj2v3q — A leg whose referent cannot be resolved is counted as unidentified, and caps the level at partial
   // canon:mfcbfe — At the document level, possession is the look
   | "searched_inconsistent"
-  /** A bias statement applied to a leg or a claim is not among those printed, the fingerprint is not theirs, or some are
-   *  printed though no set is adopted. */
+  /** A bias statement applied to a leg or a claim is not among those printed, the fingerprint is not theirs, or some
+   *  are printed though no set is adopted. */
   // canon:sa8jnn — Every statement in force is printed in the signed case with its reasons
   // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
   | "lens_inconsistent"
@@ -1003,15 +1382,17 @@ export type DocumentCheck =
   | "machine_drafts_inconsistent"
   /** Outside its sentences and its findings, the document names something it does not hold: a contradiction's finding,
    *  or what one of its sides cites; what is cited for naming a person; the source of an item of the timeline; or what
-   *  a calculation's input is not carried for, which is a document or observation here that does not travel whole and
-   *  whose original or text the input is. A person with no name, or named for an act, a position, a tie or an interest
+   *  a calculation's input is not carried for, which is a document or observation here that the input was read from and
+   *  that does not travel whole. A person with no name, or named for an act, a position, a tie or an interest
    *  with nothing cited for it, is one too. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
   | "reference_unlisted"
-  /** The title, whom the case is addressed to and for what, or the area of government is empty. */
+  /** The title, whom the case is addressed to and for what, the area of government, the words of a stake declared, or
+   *  what an outward act was is empty. */
   // canon:2cw2bn — Every published work product carries the standard metadata
+  // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
   | "metadata_missing"
   /** An edition after the first does not state the one before it, or a first edition states one. */
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
@@ -1089,6 +1470,21 @@ export type RecordCheck =
   // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
   // canon:s6dgdk — Checks other parts assign to publication run with these
   | "tie_undisclosed"
+  /** What the case states of a standard, how its text may be had or whether it binds the body, is not what the record
+   *  holds; or something travels as the passages relied on and holds no standard whose text is not free. */
+  // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+  | "standard_misstated"
+  /** The stakes stated are not those the team has declared as the case is signed. */
+  // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
+  | "stake_misstated"
+  /** The record of actions is not the team's outward acts as the record holds them: one is missing or other than it
+   *  was, or it holds something weighed inside, a confidential act or anything of a counsel matter; or the risk class
+   *  is not the one a member stated. */
+  // canon:mdzrps — A published case's record of actions holds the team's outward acts only
+  // canon:htx6k7 — A confidential act is seen inside the team and never in anything published
+  // canon:11j3g7 — The risk classification is included in the evidence package's metadata
+  | "actions_misstated"
   /** The bias manifest is not the one in force for the project: a set or revision, a statement, or an adoption that
    *  pins a revision not adopted is missing or other than the record holds. */
   // canon:py1hj7 — A published case carries its manifest, stamped in before it is signed
@@ -1113,12 +1509,13 @@ export const CHECKS: {
 } = CHECKSImpl;
 
 /** One fault a check found, and where: the finding by its key, the leg by its place, the document or observation, the
- *  axis, the statement or account, and the sentence, each `null` where it is not that. */
+ *  calculation, the axis, the statement or account, and the sentence, each `null` where it is not that. */
 export type CheckFault = {
   readonly check: DocumentCheck;
   readonly finding: string | null;
   readonly leg: number | null;
   readonly material: Sha256Hex | null;
+  readonly calculation: Id<"CALC"> | null;
   readonly axis: Axis | null;
   readonly part: "account" | StatementKind | null;
   readonly sentence: number | null;
@@ -1149,9 +1546,9 @@ export type ExtractedTextMalformed = "extracted_text_malformed";
 /** The passage's words are not at its extent in the text. */
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export type PassageNotFound = "passage_not_found";
-/** The case carries no text to find the passage in: its document travels as a copy or a fingerprint, since one carried
- *  whole and quoted with no text is `material_not_presentable`. Its words can be
- *  neither confirmed nor denied from the file, which is no fault of the case. */
+/** The case carries no text to find the passage in: its document travels as a copy, a fingerprint or the passages
+ *  relied on, since one carried whole and quoted with no text is `material_not_presentable`. Its words can be neither
+ *  confirmed nor denied from the file, which is no fault of the case. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 export type PassageTextNotCarried = "passage_text_not_carried";
@@ -1169,17 +1566,20 @@ export const checkPassage: (
 
 // ---- the case file ----
 
-/** One file of a case file, by what it is: the case document, its signature and the complete edition; a finding's
- *  signed text and its signature; a document or observation whole, its extracted text, or the copy carried in its
- *  place; an attestation's own file, by its digest; a container that something carried whole was taken from, by its
- *  digest; and a calculation's input that is carried. */
+/** One file of a case file, by what it is: the case document, its signature and the complete edition; the signed text
+ *  and the signature of a finding of the chain, whether the case's own or one it rests on; a document or observation
+ *  whole, its extracted text, or the copy carried in its place; the signature of any document or observation, however
+ *  it travels; an attestation's own file, by its digest; a container that something carried whole was taken from, by
+ *  its digest; a calculation's input that is carried, or the readings of its identifiers; and a workbook's cleaned
+ *  copy. */
+// canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:fp4kz9 — What the case file holds
 export type CaseFileEntry =
   | { readonly is: "case_document" | "case_signature" | "complete_edition" }
   | { readonly is: "finding" | "finding_signature"; readonly finding: string }
-  | { readonly is: "original" | "extracted_text" | "copy"; readonly material: Sha256Hex }
+  | { readonly is: "original" | "extracted_text" | "copy" | "material_signature"; readonly material: Sha256Hex }
   | { readonly is: "attestation" | "container"; readonly material: Sha256Hex; readonly sha256: Sha256Hex }
-  | { readonly is: "calculation_input"; readonly sha256: Sha256Hex };
+  | { readonly is: "calculation_input" | "workbook"; readonly sha256: Sha256Hex };
 
 /** Takes an entry and returns the one path it is carried at, the same in every part. */
 // canon:ndm7nh — The case file's format is published and versioned, under an open specification
@@ -1202,14 +1602,17 @@ export type ManifestFile = {
   readonly part: number;
 };
 
-/** The case file's manifest, the same in every part: whose case it is, which edition and which signed text; the public
- *  keys its signatures are by, those of members who signed an account included, and no other key; each part's digest
- *  and size; and every file, in path order. */
+/** The case file's manifest, the same in every part: whose case it is, which edition and which signed text; the name
+ *  the team went by when it published, or `null` for none, which nobody signed and anyone could alter in a copy; the
+ *  public keys its signatures are by, those of members who signed an account included, and no other key; each part's
+ *  digest and size; and every file, in path order. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
 // canon:fp4kz9 — What the case file holds
+// canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
 export type Manifest = {
   readonly format: CaseFormat;
   readonly team: TeamSlug;
+  readonly displayName: string | null;
   readonly case: Id<"CASE">;
   readonly edition: number;
   readonly document: Sha256Hex;
@@ -1257,8 +1660,9 @@ export type ManifestFaultCode =
   | "file_differs"
   /** A file is listed that the document gives no reason for. */
   | "file_unexplained"
-  /** The original of something that travels as a copy or a fingerprint, or its text, is listed, under any path, a
-   *  calculation's input included. */
+  /** The original of something that does not travel whole, or its text, is listed, under any path, a calculation's
+   *  input included; or a workbook's file as it was supplied is. */
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   | "original_listed";
@@ -1279,26 +1683,29 @@ export const checkManifest: (
 
 // ---- the complete edition ----
 
-/** Takes a case document, the digest of its signed text and the public keys its signatures are by, and returns the
- *  complete edition: one HTML page with its styles inside, no script and nothing fetched, so it opens with nothing
- *  installed. Nothing is left out for length, in the order of `EDITION_SECTIONS`, and a section with nothing in it
- *  says so. Each finding opens with its role and the project's bar, with the bar's reason, then its grades against
- *  it, and its chain down to the exact passages, each at the place its extent addresses, with the extent's label beside
- *  it. Every document and observation has its fingerprint, origin and
- *  archived copy. The grading method is in words enough to recompute a grade by hand. Where a part began as a
- *  machine draft, the page carries the line `machineDrafts` gives, and otherwise none. Every printed page carries
- *  the notice that identifies the case. Every text of the case's is written as text, never as markup. The same
- *  arguments always give the same bytes, so a checker makes it again and compares. */
+/** Takes a case document, the digest of its signed text, the public keys its signatures are by and the name the team
+ *  goes by, `null` for none, the last two as the manifest has them, and returns the complete edition: one HTML page
+ *  with its styles inside, no script and nothing fetched, so it opens with nothing installed. Nothing is left out for
+ *  length, in the order of `EDITION_SECTIONS`, and a section with nothing in it says so. The team heads it by its slug,
+ *  with its name beside where it has one, said to be no part of what was signed. Each finding opens with its role and
+ *  the project's bar, with the bar's reason, then its grades against it, and its chain down to the exact passages, each
+ *  at the place its extent addresses, with the extent's label beside it. Every document and observation has its
+ *  fingerprint, origin and archived copy. The grading method is in words enough to recompute a grade by hand. Where a
+ *  part began as a machine draft, the page carries the line `machineDrafts` gives, and otherwise none. Every printed
+ *  page carries the notice that identifies the case. Every text of the case's is written as text, never as markup. The
+ *  same arguments always give the same bytes, so a checker makes it again and compares. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:rmmcdb — Complete edition
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 // canon:58m2k2 — Every page of the complete edition carries the notice that identifies it
 // canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
 // canon:qmqx5v — Anybody can review, and even recreate, a published case without a Civicsmith copy
+// canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
 export const writeCompleteEdition: (
   document: CaseDocument,
   sha256: Sha256Hex,
   keys: readonly SshPublicKey[],
+  displayName: string | null,
 ) => string = writeCompleteEditionImpl;
 
 // ---- the format's own words ----
@@ -1312,9 +1719,11 @@ export type EditionSection =
   | "what_changed"
   | "claims"
   | "account"
-  /** What the case says, whom it is addressed to and for what, the area it addresses, why this subject, and its
-   *  scope. */
+  /** What the case says, whom it is addressed to and for what, the area it addresses, its risk class, why this subject,
+   *  and its scope. */
   | "about"
+  /** What the team has at stake, and in this matter. */
+  | "stakes"
   /** The statement of what was left out, its writer and its readers, and the exclusions by name. */
   | "left_out"
   | "findings"
@@ -1322,6 +1731,7 @@ export type EditionSection =
   | "materials"
   | "calculations"
   | "timeline"
+  | "actions"
   | "searched"
   /** The acknowledgment first, then each statement with its reasons, then the two sentences on why teams declare
    *  bias. */
@@ -1372,12 +1782,17 @@ export type FixedLabel =
   | "bounds"
   | "calculation"
   | "calculation_question"
+  | "calendar"
+  | "calendar_weekend"
+  | "calendar_year"
+  | "check_calculations"
   | "check_fingerprints"
   | "check_grades"
   | "check_passages"
   | "check_program"
   | "check_signatures"
   | "citation"
+  | "cite_action"
   | "cite_contradiction"
   | "cite_exclusion"
   | "cite_lens"
@@ -1406,6 +1821,9 @@ export type FixedLabel =
   | "exclusions"
   | "facts"
   | "falsifier"
+  | "figure_approximate"
+  | "figure_range"
+  | "figure_rounded"
   | "finding"
   | "finding_text"
   | "fingerprint"
@@ -1416,10 +1834,17 @@ export type FixedLabel =
   | "held_in"
   | "hop"
   | "hunch"
+  | "identifiers"
+  | "identifiers_not_included"
   | "identity"
   | "in_ground"
   | "independent_of"
   | "input"
+  | "input_as_read"
+  | "input_figure"
+  | "input_not_included"
+  | "input_people"
+  | "input_read_from"
   | "item_source"
   | "its_strength"
   | "justification"
@@ -1484,6 +1909,8 @@ export type FixedLabel =
   | "related"
   | "rests_on"
   | "result_key"
+  | "result_ratio"
+  | "result_table"
   | "results"
   | "searched_at"
   | "set"
@@ -1497,6 +1924,12 @@ export type FixedLabel =
   | "statement"
   | "statement_subject"
   | "statement_text"
+  | "step"
+  | "step_apart"
+  | "step_apart_side"
+  | "step_over"
+  | "step_rows"
+  | "table_row"
   | "team_record"
   | "text_fingerprint"
   | "title"
@@ -1506,7 +1939,10 @@ export type FixedLabel =
   | "versions"
   | "when"
   | "when_in_zone"
+  | "undetermined_rows"
   | "workbook"
+  | "workbook_original"
+  | "workbook_result"
   | "writer";
 
 /** The keys of the format's fixed words, a closed list: what a published case says in the format's voice and not in its
@@ -1520,7 +1956,43 @@ export type FixedWordKey =
   | `travels.${Travels["as"]}`
   | `lens.${LensStatement["kind"]}`
   | `credit.${CreditLevel}`
-  | `recomputed.${CaseCalculation["recomputed"]}`
+  | `recomputed.${RecipeCalculation["recomputed"]}`
+  // canon:mq0fdw — Each bound cell is compared with its source, and a binding that differs is shown as differing, never corrected or refused
+  | `workbook.${WorkbookCalculation["recomputed"]}`
+  | "binding.figure"
+  | "binding.table"
+  | "binding.agreed"
+  | "binding.differed"
+  // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
+  // canon:daq5hh — Every statement of a recompute discloses the engine and version, its measured agreement, and "open it in any spreadsheet program"
+  | `recompute.${WorkbookRecompute["outcome"]}`
+  | `recompute.${Extract<WorkbookRecompute, { why: string }>["why"]}`
+  | "recompute.agreement"
+  | "recompute.not_measured"
+  | "recompute.open_anywhere"
+  | `comparison.${Extract<CalculationOutput, { is: "comparison" }>["stands"]}`
+  | `uncounted.${UndeterminedCode}`
+  | `weekday.${Weekday}`
+  // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
+  | `access.${StandardAccess}`
+  // canon:1ghqrf — Benchmark
+  | `binding.${StandardBinding["answer"]}`
+  // canon:nh6ewp — The published form of an obligation-against-act finding
+  | `office.${keyof AgainstOffice}`
+  | "office.cause_not_established"
+  // canon:pnhs15 — Evidence packages are classified in three risk tiers, undetermined where no member stated one
+  | `risk.${RiskTier}`
+  // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
+  | `stake.${keyof Stakes}`
+  | `stake.${keyof Stakes}_none`
+  // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
+  | `action.${OutwardAct["is"]}`
+  | "action.reason"
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  | "order.withheld"
+  // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
+  | "team.named"
+  | "team.name_not_signed"
   // canon:bxd3z6 — Every ungraded leg is named
   // canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
   | `inert.${InertWhy}`

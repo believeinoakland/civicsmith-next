@@ -17,19 +17,28 @@ import {
   readCaseFilePath,
   readManifest,
   writeCaseDocument,
+  writeFinding,
   writeManifest,
 } from "../contract.ts";
 import {
   calculation,
   caseOf,
+  DREDGING,
   digest,
   document,
   everyForm,
+  finding,
+  input,
   KEY,
   LEASE,
   LEASE_TEXT,
   MINUTES,
   MINUTES_TEXT,
+  RATE_FILE,
+  RENTS_FILE,
+  SHEET,
+  SUPPLIED_SHEET,
+  workbook,
 } from "./support.ts";
 
 const X = digest("x");
@@ -42,9 +51,11 @@ const ENTRIES: readonly CaseFileEntry[] = [
   { is: "original", material: X },
   { is: "extracted_text", material: X },
   { is: "copy", material: X },
+  { is: "material_signature", material: X },
   { is: "attestation", material: X, sha256: MINUTES },
   { is: "container", material: X, sha256: MINUTES },
   { is: "calculation_input", sha256: X },
+  { is: "workbook", sha256: X },
 ];
 
 // canon:ndm7nh — The case file's format is published and versioned, under an open specification
@@ -62,9 +73,11 @@ test("each entry has one path, which reads back as that entry and no other", () 
     `materials/${X}/original`,
     `materials/${X}/extracted-text.json`,
     `materials/${X}/copy`,
+    `materials/${X}/material.sig`,
     `materials/${X}/attestations/${MINUTES}`,
     `materials/${X}/containers/${MINUTES}`,
     `calculations/inputs/${X}`,
+    `calculations/workbooks/${X}`,
   ]);
   assert.equal(readCaseFilePath(MANIFEST_PATH), null);
 });
@@ -84,6 +97,8 @@ test("a path the format does not have is no entry, and an entry that would leave
     `materials/${X}/attestations`,
     `materials/${X}/attestations/../x`,
     `calculations/inputs/${X}/${X}`,
+    `calculations/${X}`,
+    `calculations/toString/${X}`,
     "toString",
   ])
     assert.equal(readCaseFilePath(path), null, path);
@@ -115,6 +130,7 @@ function manifestOf(doc: CaseDocument, files: readonly ManifestFile[], over: Par
   return {
     format: CASE_FORMAT,
     team: doc.team.slug,
+    displayName: "Harbor Watch",
     case: doc.case,
     edition: doc.edition,
     document: sha256(writeCaseDocument(doc)),
@@ -135,10 +151,11 @@ function filesOf(doc: CaseDocument, ...more: ManifestFile[]): readonly ManifestF
     at({ is: "case_document" }, sha256(writeCaseDocument(doc))),
     at({ is: "case_signature" }),
     at({ is: "complete_edition" }),
-    ...doc.findings.flatMap(({ key, sha256: sha }) => [
-      at({ is: "finding", finding: key }, sha),
-      at({ is: "finding_signature", finding: key }),
+    ...doc.chain.flatMap((one) => [
+      at({ is: "finding", finding: one.key }, sha256(writeFinding(one, doc.format))),
+      at({ is: "finding_signature", finding: one.key }),
     ]),
+    ...doc.materials.map(({ sha256: material }) => at({ is: "material_signature", material })),
     at({ is: "original", material: MINUTES }, MINUTES),
     at({ is: "extracted_text", material: MINUTES }, MINUTES_TEXT),
     at({ is: "original", material: LEASE }, LEASE),
@@ -152,11 +169,14 @@ const faults = (
   over: Partial<Manifest> = {},
 ): readonly ManifestFault[] => checkManifest(manifestOf(doc, files, over), doc, sha256(writeCaseDocument(doc)));
 
-test("a manifest is read back as it was written", () => {
+test("a manifest is read back as it was written, with the name the team goes by or none", () => {
   const doc = caseOf();
-  const manifest = manifestOf(doc, filesOf(doc));
-  const read = readManifest(writeManifest(manifest));
-  assert.deepEqual(read, { ok: true, value: manifest });
+  for (const displayName of ["Harbor Watch", null]) {
+    const manifest = manifestOf(doc, filesOf(doc), { displayName });
+    assert.deepEqual(readManifest(writeManifest(manifest)), { ok: true, value: manifest });
+    // Nobody signed it, so it is held against nothing.
+    assert.deepEqual(checkManifest(manifest, doc, sha256(writeCaseDocument(doc))), []);
+  }
 });
 
 test("a text that is no manifest of this format is refused, by the format it names, the bound it is past or its first unsound field", () => {
@@ -182,6 +202,7 @@ test("a text that is no manifest of this format is refused, by the format it nam
   const [first] = manifest.files;
   for (const [over, path] of [
     [{ team: "Harbor Watch" }, "team"],
+    [{ displayName: 7 }, "displayName"],
     [{ case: "INQ-2026-0001-x" }, "case"],
     [{ edition: 0 }, "edition"],
     [{ document: "x" }, "document"],
@@ -229,7 +250,10 @@ test("what each document, attestation and calculation of a case needs is what th
     at({ is: "attestation", material: memo.sha256, sha256: digest("token") }, digest("token")),
     at({ is: "copy", material: photo.sha256 }, digest("photo copy")),
     at({ is: "copy", material: supplied.sha256 }, digest("cleaned copy")),
-    at({ is: "calculation_input", sha256: digest("rents") }, digest("rents")),
+    ...[digest(RENTS_FILE), digest(RATE_FILE), digest("readings")].map((one) =>
+      at({ is: "calculation_input", sha256: one }, one),
+    ),
+    ...[SHEET, digest("another cleaned workbook")].map((one) => at({ is: "workbook", sha256: one }, one)),
   ];
   assert.deepEqual(faults(doc, filesOf(doc, ...more)), []);
   const boxed = caseOf();
@@ -239,6 +263,94 @@ test("what each document, attestation and calculation of a case needs is what th
     materials: [{ ...minutes, travels: { as: "whole", container: X } }, ...others],
   } as CaseDocument;
   assert.deepEqual(faults(held, filesOf(held, at({ is: "container", material: MINUTES, sha256: X }, X))), []);
+});
+
+// canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
+// canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+test("every document, observation and question of the chain is carried with its signature, however it travels and whoever's finding it is", () => {
+  const doc = everyForm();
+  const paths = faults(doc, []).flatMap(({ code, path }) => (code === "file_missing" ? [path] : []));
+  for (const { sha256: material } of doc.materials)
+    assert.ok(paths.includes(caseFilePath({ is: "material_signature", material })), material);
+  const beneath = caseOf({ chain: [finding(), { ...finding(), key: "beneath", inquiry: DREDGING }] });
+  assert.deepEqual(
+    beneath.findings.map(({ key }) => key),
+    ["lease"],
+  );
+  assert.deepEqual(faults(beneath, filesOf(beneath)), []);
+  for (const is of ["finding", "finding_signature"] as const) {
+    const path = caseFilePath({ is, finding: "beneath" });
+    const without = filesOf(beneath).filter((one) => one.path !== path);
+    assert.deepEqual(faults(beneath, without), [{ code: "file_missing", path }]);
+  }
+  // The text of a question the case only rests on is the one its chain gives.
+  const path = caseFilePath({ is: "finding", finding: "beneath" });
+  const other = filesOf(beneath).map((one) => (one.path === path ? { ...one, sha256: X } : one));
+  assert.deepEqual(faults(beneath, other), [{ code: "file_differs", path }]);
+});
+
+// canon:fp4kz9 — What the case file holds
+test("the readings of a recipe's identifiers are carried where every input is, and stay out with any that is not", () => {
+  const readings = digest("readings");
+  const settings = { calendar: null, identifiers: [{ space: "parcel", version: "v1", sha256: readings }] };
+  const file = at({ is: "calculation_input", sha256: readings }, readings);
+  const rents = at({ is: "calculation_input", sha256: digest(RENTS_FILE) }, digest(RENTS_FILE));
+  const whole = caseOf({ calculations: [calculation({ settings })] });
+  assert.deepEqual(faults(whole, filesOf(whole, rents, file)), []);
+  assert.deepEqual(faults(whole, filesOf(whole, rents)), [{ code: "file_missing", path: file.path }]);
+  const inputs = [input({ carried: { notCarried: X } })];
+  const unread = { ...settings, identifiers: settings.identifiers.map((one) => ({ ...one, sha256: null })) };
+  // Whether or not the case still states their digest, which it is not to.
+  for (const kept of [settings, unread].map((one) =>
+    caseOf({ calculations: [calculation({ settings: one, inputs })] }),
+  )) {
+    assert.deepEqual(faults(kept, filesOf(kept)), []);
+    assert.deepEqual(faults(kept, filesOf(kept, file)), [{ code: "file_unexplained", path: file.path }]);
+  }
+});
+
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("a workbook is carried as its cleaned copy, and as it was supplied under no path", () => {
+  const doc = caseOf({ calculations: [workbook()] });
+  const inputs = [digest(RENTS_FILE), digest(RATE_FILE)].map((one) =>
+    at({ is: "calculation_input", sha256: one }, one),
+  );
+  const copy = at({ is: "workbook", sha256: SHEET }, SHEET);
+  assert.deepEqual(faults(doc, filesOf(doc, ...inputs, copy)), []);
+  assert.deepEqual(faults(doc, filesOf(doc, ...inputs)), [{ code: "file_missing", path: copy.path }]);
+  for (const entry of [
+    { is: "workbook", sha256: SUPPLIED_SHEET },
+    { is: "calculation_input", sha256: SUPPLIED_SHEET },
+  ] as const) {
+    const supplied = at(entry, SUPPLIED_SHEET);
+    assert.deepEqual(faults(doc, filesOf(doc, ...inputs, copy, supplied)), [
+      { code: "original_listed", path: supplied.path },
+    ]);
+  }
+  // Listed besides as a document that is carried whole, it is no less the workbook.
+  const sheet = document(SUPPLIED_SHEET, "INFO-2026-0009-sheet");
+  const listed = caseOf({ calculations: [workbook()], materials: [...caseOf().materials, sheet] });
+  const original = at({ is: "original", material: SUPPLIED_SHEET }, SUPPLIED_SHEET);
+  assert.deepEqual(faults(listed, filesOf(listed, ...inputs, copy, original)), [
+    { code: "original_listed", path: original.path },
+  ]);
+});
+
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+test("a standard whose text is not included has its signature in the case file and neither its original nor its text", () => {
+  const text = digest("its text");
+  const code = document(X, "INFO-2026-0009-code", {
+    text,
+    travels: { as: "passages_only", citedAs: "Code 1", access: "paywalled", howToRead: "Buy it" },
+  });
+  const doc = caseOf({ materials: [...caseOf().materials, code] });
+  assert.deepEqual(faults(doc, filesOf(doc)), []);
+  for (const hidden of [
+    at({ is: "original", material: X }, X),
+    at({ is: "extracted_text", material: X }, text),
+    at({ is: "attestation", material: MINUTES, sha256: X }, X),
+  ])
+    assert.deepEqual(faults(doc, filesOf(doc, hidden)), [{ code: "original_listed", path: hidden.path }]);
 });
 
 test("a manifest of another case, edition, team or signed text is said to be another's", () => {
@@ -316,17 +428,14 @@ test("the original of what travels as its fingerprint, or its text, is found und
   // What is said not to be carried is not needed, and may not be listed.
   const named = caseOf({
     materials,
-    calculations: [calculation({ inputs: [{ name: "a", sha256: X, carried: { notCarried: X } }] })],
+    calculations: [calculation({ inputs: [input({ name: "a", readFrom: [X], carried: { notCarried: X } })] })],
   });
   assert.deepEqual(faults(named, filesOf(named)), []);
   const carried = caseOf({
     materials,
     calculations: [
       calculation({
-        inputs: [
-          { name: "a", sha256: X, carried: true },
-          { name: "b", sha256: text, carried: true },
-        ],
+        inputs: [input({ name: "a", sha256: X }), input({ name: "b", sha256: text })],
       }),
     ],
   });
@@ -361,11 +470,11 @@ test("the original of what travels as a copy, or its text, is found under whatev
         travels: { as: "cleaned_copy", copy },
       }),
     ],
-    calculations: [calculation({ inputs: [{ name: "a", sha256: original, carried: true }] })],
+    calculations: [calculation({ inputs: [input({ name: "a", sha256: original })] })],
   });
   const own = at({ is: "copy", material: original }, copy);
-  const input = at({ is: "calculation_input", sha256: original }, original);
-  assert.deepEqual(faults(doc, filesOf(doc, own, input)), [{ code: "original_listed", path: input.path }]);
+  const taken = at({ is: "calculation_input", sha256: original }, original);
+  assert.deepEqual(faults(doc, filesOf(doc, own, taken)), [{ code: "original_listed", path: taken.path }]);
 
   const plain = { ...doc, calculations: [] };
   assert.deepEqual(faults(plain, filesOf(plain, own)), []);
