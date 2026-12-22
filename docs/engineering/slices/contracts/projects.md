@@ -1,0 +1,114 @@
+# Contract of `slice/projects`
+
+Written 22 December 2026 (harvest map §6 items 109, 200-202, 208, 221, 243, 301, 309-359; survey D §1 to §5 and §7; `RULES.md`, `SURVEY.md`, `BELOW.md`; the notes of the packages it rests on, for what each expects here). Contract only, type-checked; no test run. "Old" is the read-only repository; K, D and H numbers are in its `build/rulings.md` and `build/requirements/`.
+
+**In short.** A project's members write what they want to establish and what the record must hold for that to be decided. Civicsmith works out how far the record has come and what is missing. The project draws on the team's questions, stands on one account of each and concludes for itself alone. It selects material, sets a bar and dates of its own, and keeps reports, interviews and shared notes. Its stage is computed. Its owners close it.
+
+**Against the survey.** Four differences. Decisions on what the system noticed stay in `slice/understanding`, which keeps them for each project; this package adopts nothing. Stake, kinds of work and the counsel mark are `kernel/authority`'s already; only showing the stake to the public is here. Planning proposals (old R20) are gone: `slice/inquiry` and `slice/steps` hold them. A condition can also ask for evidence on a question, where the old one knew declared flows alone (13).
+
+## What a member would meet
+
+### Settled, with the source
+1. The stage is computed: forming, investigating, matured. Closing is an owner's act, with one of three reasons, and can be undone (`tg3dnr`; Bob, K356, K362). An owner may close whether or not the work has gone quiet (old investigation R24, DEC-381). An abandoned project never reads as finished (`1j31gn`).
+2. No act says that an objective is met. With no condition, progress cannot be computed, and the page says so (`9543p5`, `f4mp44`). A rule shown to be followed counts as much as one broken (`sjvtj7`).
+3. A project concludes for itself; the question and other projects are not moved. The record of conclusions is only added to (`gqpn6w`, `sbm7k6`). What would overturn the conclusion is stated, or said to be absent (`5b31a1`).
+4. A question can be deferred or dismissed for one project alone (`cfwc8v`).
+5. An owner alone sets the bar, with a reason (`7zybq2`; Bob, item 109). It never stands in the way of concluding (`30aymh`). A project without one has none (`5mhwtg`).
+6. Any joined member who holds contribute changes the selection, and any change can be undone (`kft6m2`; Bob). What a hidden project selected is told nowhere (`fycvfs`).
+7. A milestone waits for questions or steps, is stuck where one was dropped, and is no finding about government (`apz22m`, `psdvea`, `d36gem`).
+8. A status report is never due, published or about how much a member did (`8c4vng`).
+9. The interview asks the same six questions with or without the assistant (`1kymdt`). What is recalled is shown as recalled until something is found (`4395sy`).
+10. A shared note is narrative and can be withdrawn, and the record says both (`2nbsas`, `11mkkm`). Naming a person in no public role brings a warning, here as elsewhere (`q7x94s`).
+11. When nothing is left to do, members are shown once where the evidence stands (`p9sry9`), and choose to watch, close or revise (`wqpag1`).
+12. When a member leaves, the watches they stand behind pause until another takes them over; confidential material is handed off first; whoever removes them sees a count (Bob, item 357 (c); `zk9t2b`, `zfxwwe`).
+
+### Decided by the session, with the tradeoff
+13. **A condition may also ask that the evidence on a question reach a letter,** whatever the question's answer. Many investigations follow no declared flow (`r56p84`). *Against:* a second kind to explain. It reads the evidence and never the conclusion, which would let members declare themselves done.
+14. **A stage counts as met where a records request was answered that no such record exists,** and the instance says so (old intent R33, from the design Bob approved, K2417). The canon has no words for it (T3). *Against:* an agency's word that there is none stands for the record.
+15. **Closing stops what runs by itself, and refuses no member's act.** Sweeps, watches for the project's sake, and notices end; members can still write, and the page says that something changed since. *Against:* work can go on in a closed project. Refusing would ask an owner to reopen it for each small correction.
+16. **A project may be worked in before it has an objective.** The old code refused to create one. Creating and stating are two writes in two places. *Against:* a project can drift without one; its page says that there is none.
+17. **Leaving a question is an act with a reason,** apart from setting it aside. *Against:* one more choice.
+18. **A withdrawal comes before a change of version.** Concluding on another version is one act. *Against:* a step more for a member who only wants to stand elsewhere.
+19. **Concluding may be repeated,** and a member may record that they looked again and it stands. *Against:* a longer record. It is how a lens that changed is answered.
+20. **Looking again here settles only the project's conclusion.** The question's own notice is the team's. *Against:* a member may see two items for one move; one asks about the evidence, the other about the project's conclusion.
+21. **A search in the project starts in its selection, its questions and what its objective is about.** *Against:* wider than what was picked by hand (`h0wn1x` leaves the width to real use).
+22. **An invited member sees the questions and documents, never the objective.** `9k444v` lists questions, material and actions alone. *Against:* they join knowing less.
+23. **An administrator reads a discoverable project's accounts,** interviews and shared notes included, since they see such a project in full (`cpep47`). *Against:* a member may not expect it. The screen that shares a note should say who reads it.
+24. **Only its author withdraws a shared note, an interview or a claim; once they have left, an owner may.** *Against:* an owner can take away words their author wanted kept. Without it nobody could.
+25. **Nothing else changes when a member leaves.** Their conclusions, milestones and reports stand under their handle, and their reminders end. *Against:* a project may stand on the conclusion of somebody nobody can ask.
+26. **Leaving a project is shown the same way as leaving the team:** what they alone hold is counted, to them and to an owner who would remove them. The canon speaks of the team alone. *Against:* an owner learns that number of a colleague. Without it the material could be closed for good by a removal.
+27. **While no owner is active, everyone who joined is told what owners would be.** *Against:* more people see it.
+28. **A new project started from another brings no conclusion, report, interview or shared note.** The old fork copied everything. *Against:* the member concludes again. The rest are others' words, given to that project (`2nbsas`), and each project concludes for itself.
+29. **The team's default bar is offered to an owner and never applied by itself** (`5mhwtg`). It stands alone only where another team's finding is shown outside any project (`962bct`). *Against:* a project whose owner forgot has none.
+30. **Two members may read different counts of progress** where a document is limited to other projects. *Against:* confusing, and rare. One figure for all would tell of what one of them can't see.
+31. **A watched project does not add a new source by itself.** Its owners are offered it (`n7m2m0`), and watching again takes in all. *Against:* a gap until someone acts; a machine turns no monitoring on (`0k5j2t`).
+32. **A milestone overdue is told once, to everyone in the project.** *Against:* nobody in particular is asked.
+33. **A report is never changed; a later one corrects it.** *Against:* a slip stays.
+34. **A withdrawn note's words can still be in an export and be expunged.** Withdrawing destroys nothing. *Against:* the author may expect more, so the screen says it.
+35. **A case reads "not yet evaluated" for the two middle steps** until something runs those evaluations (`dcwvjr`). *Against:* two steps nobody can reach yet.
+36. **Limits:** 5,000 things selected, 500 at once; 100 milestones and 100 things each; 20 needs and 50 entries an objective; 1,000 instances a need (the old figure); a milestone nears 7 days ahead (the old figure). *Against:* chosen, not measured.
+
+### Truly Bob's
+None found. The nearest are 24 and 26, both readings of what he said on members who leave (item 357 (c)), and 14, which follows a design he approved. Each can be changed without touching what is kept.
+
+## Choices of structure, with tradeoffs
+
+1. **Bundles, four types,** and not rows. Weekly seals count writes of records and need their edges (`network.md`); cascades reach only records; history is the record's. *Against:* a hot selection is one document that grows.
+2. **One stance for each question,** so two members work on two questions without meeting, and a flag names one. *Against:* a list reads many.
+3. **`abandoned` lives in `kernel/authority` alone; `resolved` and `superseded` here.** `closeProject` is the one door to all three. *Against:* authority's own op still closes without recording the gaps. One reader, `standingReader`, says which.
+4. **What crosses scopes is written in order, never together** (`p832q6`): the version accepted, then the conclusion; the watches, then the mark that the work is watched; the closing's gaps, then authority's deactivation. Each can be repeated. *Against:* a half-done act shows until it is repeated.
+5. **One replay of cascades for every package of a project's scope,** as item 311 gives it here. It needs a call of the scheduler's and `onProject`. *Against:* this package's own hold flags others' bundles; the record allows it, and only an owner clears its own.
+6. **`project-gaps` keeps gaps only to order work.** `OpenGapReader` must answer at once, and progress can't. *Against:* the order may lag a day.
+7. **`measurements` says that progress came to stand otherwise, with no figure.** *Against:* thin. `pursuit` gives no figure of how far anything has come.
+8. **Slots are filled by functions typed as each slot is,** and the type tests hold them to it.
+9. **No proposals here,** so no hold on `kernel/work`. *Against:* the assistant can suggest a selection or a condition only in words.
+10. **`thinkingOf` is internal** and gives handles, not credits, which only the case knows.
+
+## What other packages must change
+
+**First: blocks part of the code**
+
+| Package | Change | For |
+|---|---|---|
+| `slice/operations` | `watchInvestigation` takes `Transaction \| null`: this package's transaction is in another scope and can't be joined (`p832q6`); a call repeated answers the same | `watchWork`, `setCondition`, `closeProject` |
+| `kernel/authority` | a reader of a project's stake that asks no caller, and word to this package when it changes | `showStake`, `project-stakes`; until then `stake_unread` |
+| `kernel/instance` | the team's default bar: read, set by an administrator with a reason, and a reader. Letters of `kernel/grammar`, so it needs nothing of `slice/basis` | `DefaultBarReader`; until then `null` |
+| `slice/inquiry` | `Drawing.concluded.claim` may be `null`, once a claim is expunged | `project-drawings` |
+| `slice/inquiry`, `understanding`, `steps`, `case-drafts` | their code; and what `understanding.md` asks of inquiry's `LegCondition` | every reading and `lookAgain` |
+
+**Blocks one promise each**
+
+| Package | Change | For |
+|---|---|---|
+| `intake/capture` | handing confidential material to another member of its projects (`zfxwwe`), and how many pieces one member alone can open, in one project and in all | `registerConfidential` |
+| `kernel/authority` | `memberPauses` shows that count in all, which it does not yet | item 357 (c) |
+| `slice/action` | records requests answered that none exists, by flow, entity and stage | `registerNoneExists` |
+| `slice/case-preparation`, or whoever runs a case's evaluations | the two results | `registerEvaluations` |
+| `slice/case-signing` | the publisher's choice for the rest of a project's thinking (`hcfewr`); calls `showStake` in a first publication | `registerOpened`, `thinkingOf` |
+
+**Smaller**
+
+| Package | Change |
+|---|---|
+| `slice/inquiry` | the questions asked in a project, by project, so that one asked and never drawn on can be shown there. Until then the screen makes both acts |
+| `kernel/authority` | where a clone came from, to whoever may know. `forkProject` keeps it and nothing reads it |
+| `slice/network` | whether a bar or a closing counts as a week's work (T4) |
+
+**What the packages above do**
+- `slice/case-preparation`: `stanceOf`, `stancesTaken` with inquiry's `chainOf`, `barOf`. `slice/determinations`, `action`, `plans`: `stanceOf`, `barOf`, `projectChangedAfter`. `slice/plans` tells owners once of the dated items that routed to a member who left (`fvhdxe`): none here does. The holds' package: `projectsExpungedUnderHold`.
+- `slice/assistant`: an objective's run takes `gapsOf` as its instructions (`tg1zjb`). It drafts a report or an interview's answers as words with a `DraftMark`.
+- The root: binds the record with `PROJECTS_TYPES` and items with `PROJECTS_ITEMS`; passes on the thirteen readers; joins `projectPurposeWords` with inquiry's.
+- The screens: "Start a project" is `createProject` then `stateObjective`; a fork is `forkProject` then `startFrom`; asking in a project is `openQuestion` then `drawOn`; removing a member first shows `ifTheyLeave`.
+
+**What blocks the code:** the first table; the code of `inquiry`, `steps`, `understanding`, `operations`, `case-drafts`, `find` and the intake below them. The objective's text, the bar, the selection, milestones on questions, reports and the interview wait on inquiry alone.
+
+## Technical questions, each with the recommendation followed
+
+- **T1. `pzvntd` against `y830vm`.** An administrator sets the team's default bar, and the closed list of an administrator's powers leaves it out. *Recommend:* add it to the list. The use case and `962bct` both need it.
+- **T2. `ws55pr` against `vkf4bz`.** The first calls a stance "a team-scoped record that names the project as its focus"; the second keeps it in the project's scope. *Recommend:* the second, by its own words "where it is stored is design" and item 311; reword the first.
+- **T3. A record answered to be missing** (14) has no entry. *Recommend:* add beside `erj0js`: "A gap closes when a records request for it was answered that no such record exists, and progress says so."
+- **T4. `mdtadz`** leaves out "changes to the project's settings". *Read:* the bar and a closing are settings, an objective is work.
+- **T5. A private note's sharing** opens to the team with the rest if a publisher chooses (`hcfewr` lists "notes"). *Read:* yes, and the screen that shares one says so.
+- **T6. `zfxwwe`** speaks of leaving the team. *Recommend:* add "or a project it is limited to" (26).
+- **T7. Links.** `pzvntd`, `xn8hzq`, `y4pt33` and `hf783n` have no implementing package. *Recommend:* the first to `kernel/instance` and here, the second to `kernel/authority` and here, the third here and to `slice/understanding`.
+- **T8. `e686gm`, `h0wn1x`** stay open: names for the interface, and the width of the focus. Nothing here depends on either.
