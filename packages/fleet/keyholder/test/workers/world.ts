@@ -6,7 +6,6 @@ import {
   type ConnectionName,
   keyholder,
   type ProviderId,
-  programSignIns,
   providers,
   type Receipt,
   type Registration,
@@ -20,7 +19,7 @@ import { connectionOver } from "../../src/connection.ts";
 import type { Deps } from "../../src/deps.ts";
 import { placeOver } from "../../src/key-store.ts";
 import { answerMainProgram } from "../../src/main-program.ts";
-import { answerProgram, answerProgramHost } from "../../src/program-door.ts";
+import { answerProgram, keepingOver } from "../../src/program-door.ts";
 import { programSignInOver } from "../../src/program-sign-in.ts";
 import { type Bytes, base64url } from "../../src/seal.ts";
 import { settingsOf } from "../../src/settings.ts";
@@ -224,7 +223,7 @@ export async function worldOf(
     };
     const main = keyholder({ fetch: (url, init) => answerMainProgram(deps, new Request(url, init)) });
     const tester = testCalls({ fetch: (request) => answerTester(deps, request) });
-    const host = programSignIns({ fetch: (url, init) => answerProgramHost(deps, new Request(url, init)) });
+    const host = keepingOver(deps);
     /** What the container of a program is answered. */
     const out = (program: string, request: Request) => answerProgram(deps, program, request);
     return { deps, kept, testKey, main, tester, host, out };

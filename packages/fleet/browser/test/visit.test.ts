@@ -286,7 +286,7 @@ test("a body that breaks off ends in an error, never short", async () => {
   for (const path of ["/said", "/unsaid"]) {
     const got = await browser.visit(documentAt(A + path), overseen());
     if (!got.ok) assert.equal(got.code, "unreachable", path);
-    else await assert.rejects(textIn("body" in got ? got.body : null), path);
+    else await assert.rejects(textIn("body" in got ? got.body : null), { cause: "broke-off" }, path);
   }
 });
 
@@ -707,6 +707,15 @@ test("so many pages are open at once in the whole copy, and the next is told whe
 test("a container that ends under a visit is told as that", async () => {
   net.sites.set(HOST_A, () => void kill("pages-0"));
   assert.equal(await visited(browser, documentAt(`${A}/`)), "browser-stopped");
+  // So is one that ends while the body is read, which the source did not break off.
+  net.sites.set(HOST_A, (_, response) => {
+    response.writeHead(200, { "content-type": "text/plain", "content-length": 2000 });
+    response.write(Buffer.alloc(1000));
+  });
+  const got = await browser.visit(documentAt(`${A}/`), overseen());
+  assert.ok(got.ok && got.what === "document");
+  await kill("pages-0");
+  await assert.rejects(textIn(got.body), { cause: "browser-stopped" });
   net.sites.set(HOST_A, (_, response) => page(response, "awake again"));
   assert.equal(await visited(browser, documentAt(`${A}/`)), "awake again");
 });

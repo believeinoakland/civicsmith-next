@@ -9,11 +9,16 @@
     "contract.ts",
     "src/client.ts",
     "src/configuration.ts",
+    "src/freeze.ts",
+    "src/key-doors.ts",
     "src/limits.ts",
-    "src/program-client.ts",
-    "src/program-reach.ts",
     "src/providers.ts",
     "src/test-client.ts",
     "src/wire.ts"
+  ],
+  "references": [
+    {
+      "path": "../provider-programs"
+    }
   ]
 }

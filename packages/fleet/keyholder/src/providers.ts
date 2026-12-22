@@ -2,6 +2,7 @@
 // provider with a program of its own connects through that program and has no row here.
 
 import type { ProviderId, ProviderRoute, ProviderRow, RouteName } from "../contract.ts";
+import { deepFreeze } from "./freeze.ts";
 
 const DAY = 86_400_000;
 
@@ -137,14 +138,5 @@ const huggingface: ProviderRow = {
     self: null,
   },
 };
-
-/** Takes a value and freezes it and all it holds: every request shares these rows. */
-function deepFreeze<T>(value: T): T {
-  if (typeof value === "object" && value !== null) {
-    for (const part of Object.values(value)) deepFreeze(part);
-    Object.freeze(value);
-  }
-  return value;
-}
 
 export const providers: readonly ProviderRow[] = deepFreeze([chatgpt, openrouter, huggingface]);

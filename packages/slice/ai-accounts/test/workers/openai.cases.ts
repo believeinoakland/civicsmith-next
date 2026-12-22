@@ -94,7 +94,7 @@ export const Cases = casesObject({
         ["gpt-6.2-sol", OPENAI, { store: false }],
       );
       assert.ok(chosen.endUser !== null && !chosen.endUser.includes("fay"));
-      const call = async () => value(await w.seam.credential(await w.admit(w.fay), chosen.hold));
+      const call = async () => value(await w.seam.credential(await w.admit(w.fay), chosen.hold, true));
       const { presents, opening } = await call();
       assert.equal(presents.by, "gateway");
       assert.equal(opening?.statement, openingStatement("group_of_members"));
@@ -138,7 +138,7 @@ export const Cases = casesObject({
     });
     const { hold, room } = value(await w.choose(w.fay, w.asked("fay")));
     assert.deepEqual(room.money, dollars("0.015"));
-    const { presents, opening } = value(await w.seam.credential(await w.admit(w.fay), hold));
+    const { presents, opening } = value(await w.seam.credential(await w.admit(w.fay), hold, true));
     assert.deepEqual([presents, opening?.for], [{ by: "federated", name: "OPENAI" }, "group_of_members"]);
     assert.deepEqual(value(w.seam.count(w.made(hold, { charged: "account" }))), { stopped: false, otherModel: false });
     const [held] = (await w.look(w.fay, ownersAi, { of: TEAM })).accounts;
@@ -176,7 +176,7 @@ export const Cases = casesObject({
       const { account } = await w.done(ann, finishSignIn, w.receiptFor(connection ?? ""));
       await w.done(ann, switchAccount, { account: account.account, on: true });
       const { hold } = value(await w.choose(ann, w.asked("ann")));
-      const { presents, opening } = value(await w.seam.credential(await w.admit(ann), hold));
+      const { presents, opening } = value(await w.seam.credential(await w.admit(ann), hold, true));
       assert.deepEqual(presents, { by: "keyholder", provider: ROW?.id, connection });
       assert.equal(opening?.for, "one_member");
       refusedWith(await w.choose(bob, w.asked("bob")), "no_account");

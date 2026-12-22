@@ -260,17 +260,18 @@ export type CreditedFor =
   { readonly observation: ObservationId } | { readonly attested: Id<string> } | "publishing" | "everything_else";
 
 /** How a member would be named: credited to the team or to the project, which names nobody; by their cover, as the
- *  team's roster has it when they choose; or by the name they give here, which need not be their handle. */
+ *  team's roster has it when they choose; or by name, which is their handle as the record has it. The act takes the
+ *  level alone: no name is typed, and a legal name is never asked for, kept or published. */
 // canon:31kwke — Attribution level
 // canon:c8qt8r — A cover is a distinguishing label, never a legal name
-export type CreditChosen =
-  | { readonly level: Extract<CreditLevel, "team" | "project" | "cover"> }
-  | { readonly level: Extract<CreditLevel, "name">; readonly name: string };
+export type CreditChosen = { readonly level: CreditLevel };
 
-/** One thing a member is credited for in a case being made: what; whether it is the caller's own; the level in force,
- *  since when, and whether it was carried from the last published edition, `null` where none is; and when its member was
- *  asked, `null` for never. The name chosen is given to its own member alone, and nothing here says who they are: not
- *  that they have left the team, by which a colleague could name them, and not that two of these are one member's. For an
+/** One thing a member is credited for in a case being made: what; whether it is the caller's own; the level in force for
+ *  this edition and since when, `null` where its member chose none for it; the level they chose for the last published
+ *  edition, for a screen to show them and never in force, `null` for none; and when its member was asked, `null` for
+ *  never. The cover or handle they would appear under, and what they chose last, are given to its own member alone and
+ *  are `null` to all others. Nothing here says who they are: not that they have left the team, by which a colleague
+ *  could name them, and not that two of these are one member's. For an
  *  observation or a word for a document, one with no level in force holds back whatever rests on it, and so does the
  *  publisher's own. For everything else, a member who chose nothing is credited to the team. */
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
@@ -282,8 +283,8 @@ export type CreditShown = {
     readonly level: CreditLevel;
     readonly name: string | null;
     readonly at: Instant;
-    readonly carried: boolean;
   } | null;
+  readonly last: CreditLevel | null;
   readonly asked: Instant | null;
 };
 
@@ -306,8 +307,8 @@ export declare const credits: Op<
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type CreditAskId = Branded<string, "CreditAskId">;
 /** Takes a draft, and asks how they would be named the member behind each observation, and each word for a document,
- *  that its case would carry, that the caller may see, and for which no level was chosen for this edition, one carried
- *  from the last included. It answers how many of these it asked for now, and in `withheld` whether the case reaches
+ *  that its case would carry, that the caller may see, and for which no level was chosen for this edition, whatever was
+ *  chosen for an earlier one. It answers how many of these it asked for now, and in `withheld` whether the case reaches
  *  some the caller may not see, for which nobody is asked: an owner who sees them asks. One already asked for is not
  *  asked again. It counts contributions and never members. One whose author has left the team counts and stands as asked
  *  like any other, so that no answer tells it; an owner to whom no answer comes does without that evidence.
@@ -363,10 +364,9 @@ export type CoverAbsent = "cover_absent";
 /** Takes what the caller is credited for, how they would be named, and why, and records it as in force for the edition
  *  that draft stands for, answering it. It becomes permanent when the edition is published, which the screen says in a
  *  full dialog; until then it may be chosen again, and a case already prepared with the other level is void. The reason
- *  stays inside the team, and no read gives it. Of an observation or a word for a document, the level the last edition
- *  published it at is carried to the next, since that very thing is public at it already, and its member is asked anew
- *  (`askForCredits`) and may choose otherwise; no name is carried to anything else, and neither `publishing` nor
- *  `everything_else` is carried. A level of `team` or `project` lowers what an observation counts for: it then counts
+ *  stays inside the team, and no read gives it. It holds for that edition alone: nothing is carried to the next, whose
+ *  members are asked anew (`askForCredits`), and an observation or a word for a document with no answer is not used
+ *  there, though an earlier edition carried it and though its member has left since. A level of `team` or `project` lowers what an observation counts for: it then counts
  *  only beside an independent leg. The screen says that too. A choice made by a request is taken whether or not the case
  *  still carries the thing, and is refused only once it is published. Admitted to a session of the member whose
  *  contribution it is; `publishing` to an owner. Rung: reasoned. */
@@ -594,7 +594,7 @@ export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record
 /** What a case can need and not have yet. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Wanted =
-  /** An observation, or a member's word for a document, has no level of credit in force; or the publisher has not said
+  /** An observation, or a member's word for a document, has no level of credit chosen for this edition; or the publisher has not said
    *  how they would be named. Whose it is is not said. */
   // canon:9xr2xx — Choose how I am named for my observation in a case
   | { readonly want: "credit"; readonly for: Exclude<CreditedFor, "everything_else"> }
@@ -1112,8 +1112,8 @@ export declare const endHold: Op<
 
 // ---- removing what may not be held ----
 
-/** Words held here that no other act takes away: the reasons for how a contribution is credited, and the names given for
- *  it, by the contribution and never by its member, `everything_else` being every member's in that draft; an owner's
+/** Words held here that no other act takes away: the reasons for how a contribution is credited, and the cover or handle
+ *  kept with it, by the contribution and never by its member, `everything_else` being every member's in that draft; an owner's
  *  reason for relying on a document; what was said of how a source knows; or why a hold was ended. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
@@ -1165,7 +1165,7 @@ export declare const expungeFromPreparation: Op<
 >;
 
 /** Takes a contribution of the caller's own, the ground and why, and removes for good every reason they gave for how it is
- *  credited and every name, as `expungeFromPreparation` does. No level is then in force for it until they choose again.
+ *  credited and the cover or handle kept with it, as `expungeFromPreparation` does. No level is then in force for it until they choose again.
  *  Admitted to a session of the member whose contribution it is, who need be no owner nor have joined the project. Rung:
  *  terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -1377,6 +1377,22 @@ export declare const heldMovedAfter: (
   }[];
   readonly next: PreparationPosition | null;
 };
+
+// ---- for the package that keeps litigation holds ----
+
+/** Takes the handle, the call's context, and a project and a case's id from outside, and returns the case with its
+ *  project where an edition of it was prepared there, void or published since included, and the caller has joined the
+ *  project; `null` for anything else, alike. A case not yet published can then be held by its id. Whoever has not joined
+ *  cannot see it, and holds the project. */
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+// canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export declare const preparedCaseSeen: (
+  preparing: Preparing,
+  ctx: CallContext,
+  project: unknown,
+  id: unknown,
+) => { readonly case: Id<"CASE">; readonly project: Id<string> } | null;
 
 // ---- the slot a higher package fills ----
 

@@ -1,6 +1,6 @@
 // Removing a document for good: its bundle and history, what the register holds of it, everything here and everything
 // other packages keep of it, in one commit; and what is told of it while something still holds its bytes.
-import { forgetDocument } from "@civicsmith/intake-fetch";
+import { armAttestations, forgetDocument } from "@civicsmith/intake-fetch";
 import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { expungeDocument, type RemovalNumber, removalHolders } from "@civicsmith/kernel-provenance";
@@ -101,10 +101,10 @@ export function expungeIn(
 
   // What was cut from it keeps the letter it was cut at.
   // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
-  const { letter, by, lowered } = strongest(state, document);
+  const { letter, by, lowered, unprotected } = strongest(state, document);
   runIn(
     tx,
-    sql`UPDATE ${ARRIVAL} SET letter = ${letter}, letter_by = ${by}, lowered = ${lowered ? 1 : 0} WHERE rests = 'container' AND from_document = ${document}`,
+    sql`UPDATE ${ARRIVAL} SET letter = ${letter}, letter_by = ${by}, lowered = ${lowered ? 1 : 0}, unprotected = ${unprotected ? 1 : 0} WHERE rests = 'container' AND from_document = ${document}`,
   );
   // And what was cut or made from it stays public material.
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -204,6 +204,7 @@ export async function expungeOne(
     return state.commit(ctx.caller, (tx) => expungeIn(state, tx, ctx, { document, ground, reason, hold }));
   });
   if (!done.ok) return done;
+  await armAttestations(state.given.fetching);
   const seen = (ids: readonly string[]): readonly InformationId[] => ids.flatMap((id) => seenId(state, ctx, id) ?? []);
   return accept({
     expunged: idOf<"INFO">(document),

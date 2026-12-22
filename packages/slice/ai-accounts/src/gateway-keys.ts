@@ -1,6 +1,6 @@
 // The gateway's key store as the keyholder reaches it: this program names a place and is told what became of it, and the
 // key goes from the browser to the keyholder alone.
-import type { GatewayProvider, Keyholder, StorePlace } from "@civicsmith/fleet-keyholder";
+import { type GatewayProvider, type Keyholder, keyDoors, type StorePlace } from "@civicsmith/fleet-keyholder";
 import type * as C from "../contract.ts";
 import { instantOf } from "./days.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -8,10 +8,13 @@ import { accept, refuse } from "./outcome.ts";
 /** A place is drawn here (`AiState.draw`) in the form the keyholder takes one in. */
 const placeOf = (place: C.KeyPlace) => place as unknown as StorePlace;
 
+const byDoor = ({ keyDoor }: C.ListedPlan): GatewayProvider | null =>
+  keyDoors.find(({ id }) => id === keyDoor)?.gateway ?? null;
+
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
 export function gatewayKeys(
   keyholder: Pick<Keyholder, "beginKey" | "keyHeld" | "dropKey">,
-  named: (plan: C.ListedPlan) => GatewayProvider | null,
+  named: (plan: C.ListedPlan) => GatewayProvider | null = byDoor,
 ): C.KeyStore {
   return {
     async form(place, plan) {

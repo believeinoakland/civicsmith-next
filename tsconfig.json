@@ -200,6 +200,9 @@
       "path": "packages/fleet/provider-programs/test"
     },
     {
+      "path": "packages/fleet/agent/test"
+    },
+    {
       "path": "packages/fleet/ai-tester/test"
     },
     {
@@ -219,6 +222,9 @@
     },
     {
       "path": "packages/slice/network/test"
+    },
+    {
+      "path": "packages/tool/browser-capture/test"
     },
     {
       "path": "packages/tool/case-checker/test"
@@ -269,7 +275,19 @@
       "path": "packages/slice/projects/test"
     },
     {
+      "path": "packages/slice/determinations/test"
+    },
+    {
+      "path": "packages/slice/action/test"
+    },
+    {
+      "path": "packages/slice/assistant/test"
+    },
+    {
       "path": "packages/slice/case-preparation/test"
+    },
+    {
+      "path": "packages/slice/case-signing/test"
     }
   ]
 }

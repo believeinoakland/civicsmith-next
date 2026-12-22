@@ -27,7 +27,7 @@
 - **Deleting an edition** *(your ruling)*. An owner may delete a published edition where a court orders that it, or something in it, be deleted, or where its material is unlawful to hold. It goes whole or not at all, and a stamp says why. A later edition without that material can explain it. The owner is told that copies elsewhere aren't reached.
 - **AI's part.** A line says that AI helped, from the record, only when some of the text began as a machine draft, and names which parts *(your ruling)*.
 
-**The assistant.** It can look and propose. It never concludes, signs or publishes. It can ask for a public page whose address it found word for word in what Civicsmith fetched, and Civicsmith then fetches it. A run over a question sees no project at all; a run over a project sees only that one. Each part of it is offered only after the AI behind it passes your test.
+**The assistant.** It can look and propose. It never concludes, signs or publishes. It can ask for a public page whose address it found word for word in a search result, in a page Civicsmith fetched, or in a document the team holds that isn't confidential, and Civicsmith then fetches it *(your ruling)*. A run over a question sees no project at all; a run over a project sees only that one. Each part of it is offered only after the AI behind it passes your test. It searches the web with Google unless an administrator or the member picks another search tool; an AI that has a search of its own uses that instead *(your ruling)*. What a member asks and is told stays on their own device; the team's Cloudflare account holds it only until the device has it, a day at most, or longer where a litigation hold covers the project and no device has collected it.
 
 **AI accounts.** Members, projects and teams connect their own accounts, by subscription or API key, or use Cloudflare's built-in AI. All are in the first build *(your ruling)*.
 - A personal subscription serves only its holder. A member may lend an API account to projects they've joined, with a limit on what teammates spend *(your ruling)*.
@@ -35,9 +35,10 @@
 - The built-in AI stops at its free daily amount until an administrator agrees to pay and sets a limit *(your ruling)*.
 - The team alone decides which privacy checks an AI must meet, and may write its own. Civicsmith only suggests *(your ruling)*.
 - The plans of Kiro, Augment and ByteDance aren't offered. Z.ai's plan, and ChatGPT plans through Codex, are, with the provider's own words shown first *(your ruling)*.
-- **No subscription can be connected through a provider's own program yet.** Civicsmith's program for that still touches the sign-in, which you ruled out. It is being reworked, and you'll get a report on whether Cloudflare's platform allows it.
+- **No subscription can be connected through a provider's own program yet.** The keyholder, the one small program that holds sign-ins, will start and run these programs itself, so that nothing else Civicsmith wrote can reach a sign-in *(your ruling)*. That is built. It still needs a trial on Cloudflare, the installer and its screens.
+- A few plans may be used only while the member is there, by the provider's own words: Mistral's, Kimi Code and Tabnine's regular accounts among them. Civicsmith doesn't use those for work that runs with nobody present, and says why.
 
-**Action.** A project can record a determination, send letters and requests, track deadlines, place holds, file, escalate and plan. A member must have joined the project to do these, with one exception: anyone who can see a matter may place a litigation hold on it, and lift it. Civicsmith refuses to call something a violation when the rule doesn't bind that body, or when it can't tell whether it does. "Support for litigation" means helping in someone else's case without joining it *(your ruling)*.
+**Action.** A project can record a determination, send letters and requests, track deadlines, place holds, file, escalate and plan. A member must have joined the project to do these, with one exception: anyone who can see a matter may place a litigation hold on it, and lift it. An action can also be made outside any project, and then every member sees it. Civicsmith refuses to call something a violation when the rule doesn't bind that body, or when it can't tell whether it does. "Support for litigation" means helping in someone else's case without joining it *(your ruling)*.
 
 **Leaving and moving.** A full export carries leads shared with a project, and leaves out private ones, telling each author *(your ruling)*. When a team's copy is put back into a new Civicsmith, one of its present administrators gets in first *(your ruling)*.
 
@@ -61,7 +62,7 @@
 
 **Confidential material**
 - A member who is handed material in confidence, or uploads it, may limit the material itself to named projects, not only hide who gave it. That member can open it to the team later. Before leaving, they hand it to another member of those projects, who takes their place; with no hand-off, those projects still read it and nobody can open it further *(your ruling)*. Nothing fetched from a public source can be limited this way.
-- A case with an unnamed source gives the day the material came in, never the hour. If the case would be published that same day, the publisher is warned and can set it for the next day.
+- A case with an unnamed source gives the day the material came in, never the hour. If the case would be published that same day, the publisher is warned and can wait until the next day.
 - A document's original stays as it is after a redacted copy is made, seen by whoever could already see it *(your ruling)*.
 
 **Members' work**
@@ -71,8 +72,8 @@
 - Any contributing member may erase a guide's words for good, on the same four grounds as a document. The act names them.
 
 **Cases and the public**
-- **Being asked how to be named.** A member whose observation a case would use chooses, for each edition, to be credited as the team, the project, their cover, or their handle *(your ruling)*. If the project is hidden from them, being asked tells them that some project has a case coming, never which. The author of a calculation is told the same way that their method note will be published.
-- If an author has left without choosing, their observation can't be used. The owner sees only that no answer came, not why.
+- **Being asked how to be named.** A member whose observation a case would use chooses to be credited as the team, the project, their cover, or their handle, and a case can't be signed until they do *(your ruling)*. A later edition keeps their choice for that same observation, and asks again. If the project is hidden from them, being asked tells them that some project has a case coming, never which. The author of a calculation is told the same way that their method note will be published.
+- If an author has left without choosing, their observation can't be used. Every edition asks again, so a corrected edition may have to drop what a departed member wrote. The owner sees only that no answer came, not why.
 - A case that has been checked and is waiting to be signed must be checked again if anything it covered changes. One letter the team sends to the subject is enough.
 - In a case from a member's own private matter, the owner must state that nothing in it is about a private person. Civicsmith can't check the words itself.
 - When an owner chooses to open a hidden project's thinking at publication, it opens as it stood at signing. Later work stays hidden.

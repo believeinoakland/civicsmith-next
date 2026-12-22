@@ -2,6 +2,7 @@
 // below that starts to compile fails the type-check, and so does one that must compile and stops to.
 
 import type { registerPurposeWords } from "@civicsmith/intake-acquisition";
+import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { Op } from "@civicsmith/kernel-ops";
 import type { registerWorkProducts } from "@civicsmith/slice-bias";
 import type { registerFocus, registerTeamText } from "@civicsmith/slice-find";
@@ -138,6 +139,8 @@ export type Published = [
   // canon:pkg7an — A case carries no recollection, context or human-interest account, however relevant
   No<Takes<Opened, Interview>>,
   No<Takes<Opened, RecalledClaim>>,
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  Yes<Same<Slot<typeof thinkingOf, 2>, readonly Sha256Hex[]>>,
 ];
 
 export type Removed = [

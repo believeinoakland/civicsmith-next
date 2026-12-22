@@ -1,5 +1,5 @@
 // Where each provider's own program may go, and the names by which its container asks the keyholder for its sign-in.
-// Pure, and read on both sides: by the program host's Worker, by its containers and by the keyholder.
+// Pure, and read on both sides: by the containers and by the keyholder, whose door judges by it.
 
 import type { ProgramReach } from "../contract.ts";
 
@@ -118,27 +118,3 @@ export const programDoor = Object.freeze({
   code: "/code",
   headers: Object.freeze({ signIn: "x-sign-in", member: "x-member", holder: "x-holder" }),
 });
-
-export const isProgram = (name: unknown): name is string =>
-  typeof name === "string" && Object.hasOwn(programReach, name);
-
-/** Whether a program may send a request to `url`. */
-export function mayReach(program: string, url: URL): boolean {
-  if (
-    !isProgram(program) ||
-    url.protocol !== "https:" ||
-    url.port !== "" ||
-    url.username !== "" ||
-    url.password !== ""
-  ) {
-    return false;
-  }
-  // A server may read an encoded slash as one, and so another path than the one judged here.
-  const plain = !/%2f|%5c/i.test(url.pathname);
-  return (programReach[program] ?? []).some(
-    ({ host, paths }) =>
-      (host.startsWith("*.") ? url.hostname.endsWith(host.slice(1)) : url.hostname === host) &&
-      (paths === undefined ||
-        (plain && paths.some((path) => (path.endsWith("/") ? url.pathname.startsWith(path) : url.pathname === path)))),
-  );
-}

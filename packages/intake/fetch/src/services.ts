@@ -2,9 +2,11 @@
 // redirect, and answered with nothing a receipt could be made of.
 import type { Accepted, Instant, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type {
+  AddressNotHttps,
   AllowanceSpent,
   AppetiteMalformed,
   BodyTooLarge,
+  BrowserRefusal,
   CoolingOff,
   FailureReason,
   FetchBounds,
@@ -15,6 +17,7 @@ import type {
   OutgoingRequest,
   OverLimit,
   OwnHost,
+  PrivateAddress,
   PublicAddress,
   RequestsSpent,
   Service,
@@ -23,10 +26,10 @@ import type {
   ServiceOtherHost,
   SourceFailed,
 } from "../contract.ts";
-import { hostName, hostOf, ownHost } from "./address.ts";
+import { hostName, hostOf, isUnprotected, ownHost } from "./address.ts";
 import { Arriving, dropBody } from "./body.ts";
-import { ask, statedSize } from "./exchange.ts";
-import { headerAllowed } from "./logins.ts";
+import { ask, askOwn, statedSize } from "./exchange.ts";
+import { headerAllowed } from "./headers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type DeclaredService, FetchState } from "./state.ts";
 
@@ -63,7 +66,8 @@ export async function callService(
   bounds: Pick<FetchBounds, "mostBytes" | "answerWithinMs">,
 ): Promise<
   | Accepted<ServiceAnswer>
-  | Refused<ServiceOtherHost | ServiceHeaderRefused | RequestsSpent>
+  | Refused<ServiceOtherHost | ServiceHeaderRefused | AddressNotHttps | PrivateAddress | RequestsSpent>
+  | BrowserRefusal
   | Refused<BodyTooLarge, OverLimit>
   | Refused<HostHeld, { readonly host: string; readonly why: CoolingOff | AllowanceSpent; readonly until: Instant }>
   | Refused<SourceFailed, { readonly reason: FailureReason; readonly status: number | null }>
@@ -74,8 +78,11 @@ export async function callService(
   // A host that has become the team's own, or is no more, is not the one that was declared.
   if (hostOf(request.address) !== declared.host || stillWhose(state, declared) !== true)
     return refuse("service_other_host");
+  if (isUnprotected(request.address)) return refuse("address_not_https");
   if (!request.headers.every(headerAllowed)) return refuse("service_header_refused");
-  const asked = await ask(state, request, bounds.answerWithinMs, { spends: { perMinute: declared.perMinute } });
+  const pacing = { spends: { perMinute: declared.perMinute } };
+  // canon:xy09dq — Signed-in fetches and page rendering run in a browser of the team's own, in a container in its account
+  const asked = await (declared.whose === "own" ? askOwn : ask)(state, request, bounds.answerWithinMs, pacing);
   if ("ok" in asked) return asked;
   const { answer } = asked;
   const stated = statedSize(answer);

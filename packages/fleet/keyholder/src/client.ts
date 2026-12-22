@@ -143,7 +143,7 @@ function heldOf(value: unknown): Held | null {
     : null;
 }
 
-export function giveOf(value: unknown): GiveForm | null {
+function giveOf(value: unknown): GiveForm | null {
   if (!isFields(value)) return null;
   const { action, ticket, ticketField, givenField } = value;
   return isText(action) && isText(ticket) && isText(ticketField) && isText(givenField)
@@ -189,9 +189,9 @@ export async function own<Answer, Code extends string>(
 }
 
 /** Asks the keyholder over `binding`, and returns its response, or why there is none from it. */
-export const asker =
-  <Name extends string>(binding: KeyholderBinding | null | undefined) =>
-  async (name: Name, request: Fields): Promise<Response | Unanswered> => {
+const asker =
+  (binding: KeyholderBinding | null | undefined) =>
+  async (name: RequestName, request: Fields): Promise<Response | Unanswered> => {
     if (binding === null || binding === undefined) return ABSENT;
     let response: Response;
     try {
@@ -209,7 +209,7 @@ export const asker =
   };
 
 export function keyholder(binding: KeyholderBinding | null | undefined): Keyholder {
-  const ask = asker<RequestName>(binding);
+  const ask = asker(binding);
   return {
     version: async () =>
       own(await ask("version", {}), {}, ({ build, providers, keyStore }) => {

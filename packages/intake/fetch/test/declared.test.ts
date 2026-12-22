@@ -29,10 +29,10 @@ test("what others can check a capture by leaves, hosts' paces only marked for ad
 });
 
 // canon:pn1b6y — A cool-off survives a purge of the record
-test("a purge leaves hosts' paces, logins' entries, the setting for archive saves and the team's keys", () => {
+test("a purge leaves hosts' paces, whose browser is whose, the setting for archive saves and the team's keys", () => {
   assert.deepEqual(
     where((table) => table.purge === "exempt"),
-    ["allowance", "host", "login", "saving", "team_key"],
+    ["allowance", "forgetting", "host", "login", "owner", "saving", "team_key"],
   );
 });
 
@@ -40,7 +40,7 @@ test("the assistant's class reaches the setting for archive saves alone, and the
   const ops = Object.values(contract).flatMap((item) =>
     typeof item === "object" && item !== null && "description" in item ? [describeOp(item as never)] : [],
   );
-  assert.equal(ops.length, 10);
+  assert.equal(ops.length, 13);
   const open = (to: string) =>
     ops.filter(({ classes }) => classes.includes(to as never)).map(({ name }) => String(name));
   assert.deepEqual(open("assistant"), ["archive_saving"]);

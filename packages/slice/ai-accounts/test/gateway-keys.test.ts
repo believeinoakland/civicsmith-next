@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { GatewayProvider, Keyholder, StorePlace } from "@civicsmith/fleet-keyholder";
+import { type GatewayProvider, type Keyholder, keyDoors, type StorePlace } from "@civicsmith/fleet-keyholder";
 import { gatewayKeys, type KeyPlace } from "../contract.ts";
 import { KEYS, plan } from "./workers/lists.ts";
 
@@ -47,4 +47,23 @@ test("a keyholder that refuses or does not answer is a store that can't be told 
   // A provider the gateway is not set up for has no form, and the keyholder is not asked.
   const unasked = { ...down, beginKey: () => Promise.reject(new Error("asked")) };
   assert.deepEqual(await gatewayKeys(unasked, () => null).form?.(PLACE, plan({ plan: KEYS })), no);
+});
+
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+test("with nothing else to name a plan's provider, its door does, and a plan with none has no form", async () => {
+  const asked: unknown[] = [];
+  const keys = gatewayKeys({
+    beginKey: async ({ provider }) => {
+      asked.push(provider);
+      return { ok: true, lapsesAt: "2026-12-22T10:15:00.000Z", give: GIVE };
+    },
+    keyHeld: async () => ({ ok: true, held: false }),
+    dropKey: async () => ({ ok: true }),
+  });
+  for (const { id } of keyDoors) assert.ok((await keys.form?.(PLACE, plan({ plan: KEYS, keyDoor: id })))?.ok);
+  assert.deepEqual(
+    asked,
+    keyDoors.map(({ gateway }) => gateway),
+  );
+  assert.deepEqual(await keys.form?.(PLACE, plan({ plan: KEYS })), no);
 });

@@ -1,7 +1,7 @@
 // What the one reader of the list takes, refuses, passes over and leaves out.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { providers } from "@civicsmith/fleet-keyholder";
+import { keyDoors, providers } from "@civicsmith/fleet-keyholder";
 import { programCatalog } from "@civicsmith/fleet-provider-programs";
 import type { PartResult } from "@civicsmith/found-ai-gate";
 import { doubtfulWords, readAiList } from "../contract.ts";
@@ -135,6 +135,32 @@ test("a plan's sign-in is by a program or by the keyholder and never both, and o
   const read = signIn(PASS, { ways: ["keyholder_token"], signIn: { by: "keyholder", provider: HELD } });
   assert.ok(read.ok);
   assert.deepEqual(read.value.unread, []);
+});
+
+// canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+test("a plan's door is one where a key is taken, its words name its own ways, and a door this release lacks leaves it out", () => {
+  const keyed = (change: object) => {
+    const read = readAiList(JSON.stringify(withPlan(KEYS, change as never)));
+    return read.ok ? read.value : [read.code, read.at];
+  };
+  const no = (at: string) => ["list_malformed", `plans[0].${at}`];
+  const words = { ways: ["key"], text: "Only while you are there.", page: "https://north.example.com/terms" };
+  const said = { ...words, read: "2026-12-22" };
+  const given = { keyDoor: keyDoors[0]?.id, whilePresent: [said] };
+  assert.deepEqual(keyed(given), { ...withPlan(KEYS, given as never), unread: [] });
+  assert.deepEqual(keyed({ ...given, ways: ["federated"] }), no("keyDoor"));
+  // A key its owner keeps is added by the store that has it, and passes no door.
+  assert.deepEqual(keyed({ keyDoor: given.keyDoor, ways: ["reference"] }), no("keyDoor"));
+  assert.deepEqual(keyed({ whilePresent: [{ ...said, ways: ["built_in"] }] }), no("whilePresent[0].ways"));
+  assert.deepEqual(keyed({ whilePresent: [{ ...said, ways: [] }] }), no("whilePresent[0].ways"));
+  assert.deepEqual(keyed({ whilePresent: [words] }), no("whilePresent[0].read"));
+  assert.deepEqual(keyed({ whilePresent: [{ ...said, text: " " }] }), no("whilePresent[0].text"));
+  const later = keyed({ keyDoor: "a-later-one" });
+  assert.ok(!Array.isArray(later) && "unread" in later);
+  assert.deepEqual(
+    later.unread.map(({ id, at }) => [id, at]),
+    [[KEYS, "plans[0].keyDoor"]],
+  );
 });
 
 test("text that is no JSON, another format's list and something else entirely are told apart", () => {

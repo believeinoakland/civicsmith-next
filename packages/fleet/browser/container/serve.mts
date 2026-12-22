@@ -9,6 +9,7 @@ import type { Job } from "../src/wire.ts";
 import { Engine, type EngineSettings } from "./engine.mts";
 import type { Given } from "./given.mts";
 import { Overseer } from "./overseer.mts";
+import { asReported } from "./page.mts";
 import { Places } from "./places.mts";
 import type { Network } from "./reach.mts";
 import { type Certified, sendPlain } from "./send.mts";
@@ -70,7 +71,9 @@ export function serve({ engine: settings, network, given, trust }: ServeSettings
   const visit = async (job: Extract<Job, { t: "visit" }>, sealed: Uint8Array | null, line: Line): Promise<void> => {
     const engine = await engineOf().catch(() => null);
     if (engine === null) return line.send({ t: "answer", answer: { ok: false, code: "browser-not-started" } });
-    const overseer = new Overseer(line, job.place === null ? "no-place" : "place", given);
+    const { address } = job.visit;
+    const own = URL.canParse(address) ? asReported(address) : address;
+    const overseer = new Overseer(line, job.place === null ? "no-place" : "place", given, own);
     const room = new Room();
     const stop = new AbortController();
     let took: () => void = () => {};
