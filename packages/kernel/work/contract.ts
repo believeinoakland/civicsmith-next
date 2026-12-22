@@ -228,7 +228,8 @@ export type WorkRequest = {
   readonly subject: Id<string> | null;
 };
 
-/** The call's class is not the interface's: only a member starts a run. */
+/** The call's class is not the interface's, or it was made for a member who is away: only a member's act starts a run.
+ *  */
 export type RunNotMembers = "run_not_members";
 /** No assistant's route is registered. */
 export type AssistantAbsent = "assistant_absent";

@@ -143,7 +143,8 @@ export class Kernel {
   ): Promise<Outcome<true, RunNotMembers | AssistantAbsent | ForeignCode>> {
     this.close();
     const handed = this.#made(request);
-    if (ctx.class !== "interface") return refuse("run_not_members");
+    // canon:xrdpye — A member's standing question that runs without a member's act only reads
+    if (ctx.class !== "interface" || ctx.away) return refuse("run_not_members");
     const assistant = this.#assistant;
     if (assistant === null) return refuse("assistant_absent");
     const taken = await assistant.take(ctx, handed);

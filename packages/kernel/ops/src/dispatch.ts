@@ -67,9 +67,10 @@ export function provideOp<A, T extends JsonValue, C extends string, N extends Na
   return accept(true);
 }
 
-/** Admits a context to an op as described: the assistant's fence, the attested act's fence, the op's class list, then
- *  the assistant's gate unless the call was `judged` by it already. `null` when admitted. The class is asked of how the
- *  caller arrived, never of a list of classes to refuse, so a class added later meets the fences too. */
+/** Admits a context to an op as described: never a member away, then the assistant's fence, the attested act's fence,
+ *  the op's class list, then the assistant's gate unless the call was `judged` by it already. `null` when admitted. The
+ *  class is asked of how the caller arrived, never of a list of classes to refuse, so a class added later meets the
+ *  fences too. */
 export function admitClass(
   kernel: Kernel,
   ctx: CallContext,
@@ -77,6 +78,9 @@ export function admitClass(
   judged = false,
 ): Refused<AdmissionCode, RefusedClass> | null {
   const refusedClass = ctx.class;
+  // canon:xrdpye — A member's standing question that runs without a member's act only reads
+  // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
+  if (ctx.away) return refuse("session_required", { refusedClass });
   // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
   if (refusedClass === "assistant" && op.nature === "authored") return refuse("assistant_fenced", { refusedClass });
   // canon:9exrp4 — An attested act is delivered only by a person's own signed-in session

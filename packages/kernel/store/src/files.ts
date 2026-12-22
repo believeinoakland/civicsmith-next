@@ -21,13 +21,14 @@ import type {
   FilesStand,
   FilesUnavailable,
   FileUpload,
+  PackageName,
   PartMalformed,
   RangeMalformed,
   StoreName,
   UploadLost,
   UploadMalformed,
 } from "../contract.ts";
-import { parseStoreName } from "./names.ts";
+import { packageFolder, parsePackageName, parseStoreName } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 
 // ---- the bucket as the runtime gives it, typed by shape alone ----
@@ -80,16 +81,25 @@ const uploadRefusal = (error: unknown): Refused<UploadLost | FilesUnavailable> =
 
 const KINDS: ReadonlySet<unknown> = new Set<FileKind>(["captured", "published", "derived"]);
 
+// Throws unless the derived files, and those alone, are named with the package that keeps them.
+function assertKept(kind: FileKind, keeper: PackageName | null): void {
+  if (!KINDS.has(kind)) throw new TypeError("a file's kind is unknown");
+  if (kind === "derived" ? !parsePackageName(keeper).ok : keeper !== null)
+    throw new TypeError("a derived file, and no other, is kept by a package");
+}
+
 class FilesState {
   readonly #brand = true;
   readonly bucket: Bucket;
   readonly name: StoreName;
   readonly kind: FileKind;
+  readonly keeper: PackageName | null;
 
-  constructor(bucket: Bucket, name: StoreName, kind: FileKind) {
+  constructor(bucket: Bucket, name: StoreName, kind: FileKind, keeper: PackageName | null) {
     this.bucket = bucket;
     this.name = name;
     this.kind = kind;
+    this.keeper = keeper;
     Object.freeze(this);
   }
 
@@ -102,26 +112,34 @@ class FilesState {
 // The bucket a file store reads and writes, and the key a digest has in it.
 function opened(files: FileStore, digest: Sha256Hex): { readonly bucket: Bucket; readonly key: string } {
   const state = FilesState.of(files);
-  return { bucket: state.bucket, key: fileKey(state.name, state.kind, digest) };
+  return { bucket: state.bucket, key: fileKey(state.name, state.kind, digest, state.keeper) };
 }
 
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
 // canon:ye16js — No instance shares another's file stores
-export function fileKey(name: StoreName, kind: FileKind, digest: Sha256Hex): string {
+export function fileKey(name: StoreName, kind: FileKind, digest: Sha256Hex, keeper: PackageName | null = null): string {
   if (!parseStoreName(name).ok) throw new TypeError("a file's key names no store");
-  if (!KINDS.has(kind)) throw new TypeError("a file's kind is unknown");
+  assertKept(kind, keeper);
   if (!parseSha256(digest).ok) throw new TypeError("a file's key names no digest");
-  return `${name}/${kind}/${digest}`;
+  return keeper === null ? `${name}/${kind}/${digest}` : `${name}/${kind}/${packageFolder(keeper)}/${digest}`;
 }
 
-export function openFiles(binding: unknown, name: StoreName, kind: FileKind): Outcome<FileStore, BindingUnusable> {
-  if (!parseStoreName(name).ok || !KINDS.has(kind)) throw new TypeError("a file store has a team's name and a kind");
+export function openFiles(
+  binding: unknown,
+  name: StoreName,
+  kind: FileKind,
+  keeper: PackageName | null = null,
+): Outcome<FileStore, BindingUnusable> {
+  if (!parseStoreName(name).ok) throw new TypeError("a file store has a team's name");
+  assertKept(kind, keeper);
   const bucket = asBucket(binding);
   if (bucket === null) return refuse("binding_unusable");
-  return accept(new FilesState(bucket, name, kind) as unknown as FileStore);
+  return accept(new FilesState(bucket, name, kind, keeper) as unknown as FileStore);
 }
 
 export const fileKindOf = (files: FileStore): FileKind => FilesState.of(files).kind;
+
+export const fileKeeperOf = (files: FileStore): PackageName | null => FilesState.of(files).keeper;
 
 // ---- putting ----
 

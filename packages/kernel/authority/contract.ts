@@ -80,6 +80,7 @@ import {
 import { registerPauseReader as registerPauseReaderImpl } from "./src/pauses.ts";
 import {
   activeMemberReader as activeMemberReaderImpl,
+  activeProjectReader as activeProjectReaderImpl,
   counselMatterReader as counselMatterReaderImpl,
   custodyReader as custodyReaderImpl,
   everyProjectReader as everyProjectReaderImpl,
@@ -88,6 +89,7 @@ import {
   joinedReader as joinedReaderImpl,
   materialForAi as materialForAiImpl,
   memberContributesReader as memberContributesReaderImpl,
+  ownMatterReader as ownMatterReaderImpl,
   positionReader as positionReaderImpl,
   projectFence as projectFenceImpl,
   projectLister as projectListerImpl,
@@ -283,18 +285,18 @@ export type TeamKeptAway = "team_kept_away";
 export type SightCode = SightMemberAbsent | SightMemberInactive | KeepAwayUnready | KeepAwayUnreadable | TeamKeptAway;
 
 /** What starting authority gives the composition root: its hold, and the sight producer to register with ops. The
- *  producer gives a member's session the projects the member has joined or owns, and whether the member administers;
- *  an administrator's or the founder's sight also holds every discoverable project; an assistant's credential sees at
- *  most one project, the one its run is over, and that only while the member it acts for has joined it and it is not
- *  kept from AI, and nothing limited to that project and to another that is; one whose run is over a question, one that
- *  has no run, and one minted for the team (acting for no member, its `actsFor` `null`) see no project, and so reach
- *  only the team-wide record that no project fences; none carries a skeleton or administers, whatever its member does;
- *  a caller with no credential sees no project; the scheduler's class sees every project, hidden ones included, with no
- *  skeleton, and does not administer; the operator's class sees every project, with no skeleton, and does not
- *  administer, its custodial acts being admitted by class. The skeleton list holds the projects the member is invited
- *  to and has not joined, and none already in the projects list. Every assistant is refused while the team is kept from
- *  AI, and while what is kept away has no reader or cannot be read. Sight is read from the record as it stands when the
- *  call starts. */
+ *  producer gives a member, in their own session or away, the projects the member has joined or owns, and whether the
+ *  member administers, refusing one deactivated and a handle no member holds; an administrator's or the founder's sight
+ *  also holds every discoverable project; an assistant's credential sees at most one project, the one its run is over,
+ *  and that only while the member it acts for has joined it and it is not kept from AI, and nothing limited to that
+ *  project and to another that is; one whose run is over a question, one that has no run, and one minted for the team
+ *  (acting for no member, its `actsFor` `null`) see no project, and so reach only the team-wide record that no project
+ *  fences; none carries a skeleton or administers, whatever its member does; a caller with no credential sees no
+ *  project; the scheduler's class sees every project, hidden ones included, with no skeleton, and does not administer;
+ *  the operator's class sees every project, with no skeleton, and does not administer, its custodial acts being
+ *  admitted by class. The skeleton list holds the projects the member is invited to and has not joined, and none
+ *  already in the projects list. Every assistant is refused while the team is kept from AI, and while what is kept away
+ *  has no reader or cannot be read. Sight is read from the record as it stands when the call starts. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:a1sssq — An invited member sees the skeleton; a joined one works
 // canon:cpep47 — Administrators and the founder see every discoverable project in full
@@ -419,8 +421,9 @@ export const projectReader: (root: AuthorityRoot) => ProjectReader = projectRead
 /** Answers the position of the call's caller in a project as participation, never as sight, or `null` when the caller
  *  cannot see the project or the id names none: a member's own session has the position it holds, so an administrator
  *  or the founder who sees a project they never joined is `uninvited`; an assistant is `joined` in the project its run
- *  is over, while the call's sight holds it, and `null` for every other; the scheduler's and the operator's classes
- *  take part in nothing, and are `uninvited` in every project; any other caller has `null`. */
+ *  is over, while the call's sight holds it, and `null` for every other; a member away has the position that member
+ *  holds, for what is read for them; the scheduler's and the operator's classes take part in nothing, and are
+ *  `uninvited` in every project; any other caller has `null`. */
 // canon:xchknf — A member's position in a project
 // canon:9vkpjy — Every act on a project checks the actor's own position
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
@@ -549,9 +552,34 @@ export type HiddenReader = (project: Id<string>) => ProjectHiding | null;
 // canon:6c8cbn — A project is discoverable or hidden, and nothing else
 export const hiddenReader: (root: AuthorityRoot) => HiddenReader = hiddenReaderImpl;
 
+/** Answers whether a project is active: `false` once its owners deactivated it, until they reactivate it, and for an id
+ *  that names no project, so that nothing goes on for one. It asks no caller and judges no sight: whoever holds it
+ *  stops or refuses by the answer work no session is behind, and tells it only to a caller who sees the project. */
+// canon:c8ww8a — Only owners deactivate and reactivate a project
+// canon:d43k4p — A sweep does not run while unratified, paused, its project closed, or held
+export type ActiveProjectReader = (project: Id<string>) => boolean;
+
+/** Takes authority's hold, and returns the reader of whether a project is active. */
+// canon:c8ww8a — Only owners deactivate and reactivate a project
+export const activeProjectReader: (root: AuthorityRoot) => ActiveProjectReader = activeProjectReaderImpl;
+
+/** Answers whether a project is a member's own matter: hidden now, and joined by nobody but its creator, ever. One who
+ *  joined and has left counts, and one who was invited and never joined does not. `true` too for an id that names no
+ *  project, so that what is kept to one is never opened to the team on this answer. It asks no caller and judges no
+ *  sight: whoever holds it keeps by the answer what is asked in such a project there, and tells it to nobody. */
+// canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
+// canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
+export type OwnMatterReader = (project: Id<string>) => boolean;
+
+/** Takes authority's hold, and returns the reader of whether a project is a member's own matter, for the package that
+ *  owns questions. */
+// canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
+export const ownMatterReader: (root: AuthorityRoot) => OwnMatterReader = ownMatterReaderImpl;
+
 // ---- what pauses when a member is deactivated ----
 
-/** A watch: what a member follows, or a policy whose text their act brought in. */
+/** A watch: what a member follows, a policy whose text their act brought in, an address they watch, or a named request
+ *  of theirs. */
 export type WatchPause = "watch";
 /** A sweep a member stands behind. */
 export type SweepPause = "sweep";

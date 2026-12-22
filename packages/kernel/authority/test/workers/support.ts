@@ -126,7 +126,7 @@ type ResolveCode = "credential_unknown";
 
 /** Resolves what a case presents: `session:<handle>`, `ai:<handle>` acting for a member with no run, or
  *  `ai:<handle>:<kind>:<id>` for a run over that question or project, `ai-team` the same way, `scheduler`,
- *  `operator`, `bare:<handle>` (an interface caller with no session), and nothing for a stranger. */
+ *  `operator`, `away:<handle>`, `bare:<handle>` (an interface caller with no session), and nothing for a stranger. */
 function resolve(presented: unknown): Outcome<ResolvedCaller, ResolveCode> {
   const none = { session: null } as const;
   if (presented === undefined)
@@ -140,6 +140,11 @@ function resolve(presented: unknown): Outcome<ResolvedCaller, ResolveCode> {
       return {
         ok: true,
         value: { caller: actor(name), class: "interface", actsFor: actor(name), session: `s-${name}` as SessionId },
+      };
+    case "away":
+      return {
+        ok: true,
+        value: { caller: actor(name), class: "interface", actsFor: actor(name), ...none, away: true },
       };
     case "bare":
       return { ok: true, value: { caller: actor(name), class: "interface", actsFor: actor(name), ...none } };

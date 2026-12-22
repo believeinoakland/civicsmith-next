@@ -20,6 +20,7 @@ import type {
 } from "../contract.ts";
 import { anyError } from "./checks.ts";
 import { edgesTo } from "./edges.ts";
+import { bundleSeen } from "./held.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { keepFeedKey, nextPosition } from "./positions.ts";
@@ -132,18 +133,18 @@ export function cascade(
   event: CascadeEvent,
 ): Outcome<Cascaded, BundleUnknown> {
   const hold = Hold.of(given);
-  const reach = writeReach(hold, tx);
-  // The source is a bundle where the hold is, or a row its owner answers held and seen; the record holds no row. A row
-  // of the hold's own package's kind is its owner's to name, seen or not: an act on what the caller sees (an event's
-  // every attestation the caller sees split off) or a purge can leave a moved row seen through nothing the caller
-  // sees, and what rests on it is flagged all the same.
+  const reach = writeReach(hold, tx, ctx);
+  // The source is a bundle where the hold is or in a team-wide scope, or a row its owner answers held and seen; the
+  // record holds no row. A row of the hold's own package's kind is its owner's to name, seen or not: an act on what the
+  // caller sees (an event's every attestation the caller sees split off) or a purge can leave a moved row seen through
+  // nothing the caller sees, and what rests on it is flagged all the same.
   // canon:aj9ta0 — Every edge's target resolves
   // canon:cqpe2q — A cascade flags every direct dependent
   // canon:tnxf4b — The removal of cited material is never silent
   const source = typeof event.source === "string" ? event.source : "";
   const kind = rowKindOf(hold.kernel, source);
   const held =
-    liveOf(hold, reach, ctx, source) !== null ||
+    bundleSeen(hold, ctx.sight, source) !== null ||
     (kind !== null && kind.owner === hold.pkg.name) ||
     (visible(ctx.sight, reach.project) && rowSeen(hold.kernel, source, ctx) !== null);
   if (!held) return refuse("bundle_unknown");
@@ -167,7 +168,7 @@ export function recordReevaluation(
   { readonly live?: VersionKey; readonly findings?: readonly Finding[] }
 > {
   const hold = Hold.of(given);
-  const reach = writeReach(hold, tx);
+  const reach = writeReach(hold, tx, ctx);
   const live = liveOf(hold, reach, ctx, bundle);
   if (live === null) return refuse("bundle_unknown");
   if (!hold.pkg.types.has(live.row.type)) return refuse("type_not_owned");

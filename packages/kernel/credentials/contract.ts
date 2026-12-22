@@ -44,6 +44,7 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
+import { awayCredentials as awayCredentialsImpl } from "./src/away.ts";
 import {
   aiCredentials as aiCredentialsImpl,
   changePassword as changePasswordImpl,
@@ -127,6 +128,10 @@ export type RecoveryCode = Branded<string, "RecoveryCode">;
  *  the scheduler at startup, never presented at the door. */
 export type SchedulerCredential = Branded<object, "SchedulerCredential">;
 
+/** The credential under which a member away is looked for: held by the package given what makes it, for as long as one
+ *  look takes, never presented at the door and never kept. */
+export type AwayCredential = Branded<object, "AwayCredential">;
+
 /** A run's id. */
 export type RunId = Branded<string, "RunId">;
 
@@ -179,15 +184,16 @@ export type CredentialsRoot = Branded<object, "CredentialsRoot">;
  *  package to, and the password confirmer it gives the packages whose acts ask for one. The resolver names, from a
  *  presented credential: nothing presented, a caller with no credential, in the stranger's class; a session, its
  *  member, in the interface class; a bearer of an AI credential, that credential as the caller, in the assistant's
- *  class, with the run it is for and what that run is over, acting for the member it was minted for, or, minted for
- *  the team, for no member (`actsFor` is `null`), and refused once its run is closed; the scheduler's credential, the
+ *  class, with the run it is for and what that run is over, acting for the member it was minted for, or, minted for the
+ *  team, for no member (`actsFor` is `null`), and refused once its run is closed; the scheduler's credential, the
  *  scheduler, in its class; the operator's bearer token, the operator, in the operator's class, carrying no member's
- *  sight (`actsFor` is `null`). A credential resolves only to its own class, and no other credential is resolved: a
- *  probe resolves to nothing (`credential_unknown`), its class being undecided. No bearer token is issued in a
- *  member's name, so a member's credential is only a session, and a bearer token in a member's name resolves to
- *  nothing (`credential_unknown`). A session, or an AI credential minted for a member, issued before that member's
- *  latest deactivation is refused `credential_revoked` once they are active again, whether or not it was presented
- *  meanwhile. */
+ *  sight (`actsFor` is `null`); and what `awayCredentials` makes, the member it was made for, away, in the interface
+ *  class with that member's sight and no session. A credential resolves only to its own class, and no other credential
+ *  is resolved: a probe resolves to nothing (`credential_unknown`), its class being undecided. No bearer token is
+ *  issued in a member's name, so a member's credential is only a session, and a bearer token in a member's name
+ *  resolves to nothing (`credential_unknown`). A session, or an AI credential minted for a member, issued before that
+ *  member's latest deactivation is refused `credential_revoked` once they are active again, whether or not it was
+ *  presented meanwhile. */
 // canon:ca16ch — The credential that delivers an act decides when the record changes
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 // canon:xtkpkf — The operator's bearer token reaches the ops as the operator's class
@@ -222,6 +228,24 @@ export const startCredentials: (
   operatorToken: unknown,
   sealKey?: unknown,
 ) => Outcome<CredentialsStarted, OpNotOwned | OpNameTaken | DryRunMismatch> = startCredentialsImpl;
+
+// ---- a member away ----
+
+/** Takes a member, and makes the credential under which the system looks for them while they are away, as when it asks
+ *  their standing question again: given to ops' `admitPackageCaller`, it gives a context said to be `away`, which
+ *  carries that member's sight as it stands then, only reads and reaches no op. It answers for any handle: one no
+ *  member holds, or whose member is deactivated, is refused when the context is asked for, by the code of whoever
+ *  produces sight. It opens no session, is no use of one, and is made anew for each look. Whoever holds this looks for
+ *  a member only at what that member asked for, and tells what is found to that member alone. */
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
+// canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run
+// canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
+export type AwayCredentials = (member: Actor) => AwayCredential;
+
+/** Takes credentials' hold, and returns what makes the credential of a member away, for the composition root to give
+ *  the package that keeps standing questions, and no other. */
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
+export const awayCredentials: (root: CredentialsRoot) => AwayCredentials = awayCredentialsImpl;
 
 // ---- refusal codes shared by the ops ----
 
@@ -782,7 +806,8 @@ export const openRun: Op<
 > = openRunImpl;
 
 /** Takes the context of the member's call opening a run and an id that is not a project's, and answers whether it names
- *  a question that member can see. */
+ *  a question that member can see and a run over it could read. A run over a question sees no project, so of one kept
+ *  to a project it answers `false`, though that member can see it. */
 // canon:388sqf — A run's context kind must match the item it names
 export type QuestionCheck = (ctx: CallContext, item: Id<string>) => Promise<boolean>;
 

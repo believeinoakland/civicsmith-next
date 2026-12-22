@@ -318,10 +318,11 @@ test("a member starting a run hands the request, with the run's context, to the 
 });
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-test("only a call of the interface's class starts a run: every other class is refused and the assistant takes nothing", async () => {
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
+test("only a member's own call starts a run: every other class, and a member away, is refused and the assistant takes nothing", async () => {
   const assistant = assistantRoute();
   const { request, handOver } = await asked(assistant.route);
-  const others: CallContext[] = [ctxs.assistant, ctxs.scheduler, ctxs.stranger, ctxs.operator];
+  const others: CallContext[] = [ctxs.assistant, ctxs.scheduler, ctxs.stranger, ctxs.operator, ctxs.away];
   for (const ctx of others) refusedWith(await handOver(ctx, request), "run_not_members", ctx.class);
   assert.equal(assistant.taken.length, 0);
 });
