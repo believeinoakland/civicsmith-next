@@ -149,12 +149,14 @@ function sayDifference(say: Say, one: Difference, words: Fixed): string {
     case "complete_edition_differs":
       return say(`differs.${one.code}`, one.code === "key_signs_nothing" ? { key: one.key } : {});
     case "check_fails": {
-      const { check, leg, sentence, axis, part, ...at } = one.fault;
+      const { check, leg, sentence, axis, part, determination, outcome, ...at } = one.fault;
       const values = {
         ...at,
         axis: axis === null ? null : sayAxes(words, [axis]),
         part: part === null ? null : part === "account" ? words["section.account"] : words[`statement.${part}`],
         leg: leg === null ? null : nth(leg),
+        determination: determination === null ? null : nth(determination),
+        outcome: outcome === null ? null : nth(outcome),
         sentence: sentence === null ? null : nth(sentence),
       };
       return say("differs.check_fails", { ...values, why: say(`check.${check}`, values) });

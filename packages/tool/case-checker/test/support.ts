@@ -331,7 +331,9 @@ export const material = (sha: Sha256Hex, id: string, over: Partial<Document> = {
     origin: `https://example.org/${id}`,
     archivedCopy: null,
     attestations: [{ by: "project", at: instant() }],
-    selfAttested: over.attestations?.some(({ by }) => by === "timestamp" || by === "archive")
+    selfAttested: (["timestamp", "archive"] as const).every((wanted) =>
+      over.attestations?.some(({ by }) => by === wanted),
+    )
       ? null
       : { by: ANA, at: instant(), reason: NO_ARCHIVE },
     captureGrade: "B",
@@ -582,6 +584,8 @@ export function caseOf(
     },
     timeline: { theyDid: [], weDid: [] },
     actions: [],
+    determinations: [],
+    outcomes: [],
     lens: { sets: [], statements: [], fingerprint: lensFingerprint([]), pinsNotAdopted: [] },
     contradictions: [],
     people: [],

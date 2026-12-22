@@ -1,10 +1,12 @@
 // The published specification against what the format has: a stranger builds a checker from its text alone.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import {
   CASE_LIMITS,
+  type CaseDetermination,
   type CaseFileEntry,
+  type CaseOutcome,
   CHECKS,
   type ContradictionStanding,
   type DisclosedContradiction,
@@ -41,12 +43,88 @@ import {
 
 /** What a document released from a hold and a project's opened thinking state. */
 const OPENED: readonly (ReleasedFromHold | OpenedThinking | ShownGenuine | HowTheyKnow)[] = [
-  { how: "members", found: [{ engine: "a", is: "warned", name: "b" }], reasons: ["c", "d"] },
-  { how: "second_engine", found: [], engine: "a" },
+  { how: "members", day: day("2026-09-01"), found: [{ engine: "a", is: "warned", name: "b" }], reasons: ["c", "d"] },
+  { how: "second_engine", day: day("2026-09-01"), found: [], engine: "a" },
   { is: "taken_back", text: "a", why: "b", by: { level: "team" }, at: instant() },
   { is: "withheld", for: "limited_material" },
   { by: "public_copy", who: "a", how: "b" },
   { notSafeToSay: true },
+];
+const SHOWN = { says: "a", shownBy: [{ notCarried: true }] } as const;
+const FIGURE = { value: "1", sign: "+", precision: "exact" } as const;
+const REF = { determination: 0, norm: 0 } as const;
+const CARRIED = { on: "2026-09-01", ...SHOWN, carriedBy: { level: "team" }, carriedAt: instant() } as const;
+/** What a determination and each kind of outcome state. */
+const JUDGED: readonly (CaseDetermination | CaseOutcome)[] = [
+  {
+    determination: "DETR-2026-7h3k9m2x5q8d4w6r" as Id<"DETR">,
+    act: { what: "a", office: "b", when: null, actedBy: ["c"] },
+    rests: [
+      { from: "this_case", finding: "lease" },
+      {
+        from: "accepted",
+        finding: "f1",
+        claim: "a",
+        accepted: {
+          manifest: digest("a manifest"),
+          address: "a",
+          strength: caseOf().findings[0]?.strength ?? assert.fail(),
+          team: "a",
+          case: "b",
+          edition: 1,
+          shownTheirs: true,
+          recreated: "recreated",
+          missing: [],
+          unconfirmed: [],
+          accepted: { by: { level: "team" }, at: instant(), reason: "c" },
+          openIssues: [],
+        },
+        stake: { says: "a" },
+        publishedOn: null,
+      },
+    ],
+    norms: [
+      {
+        norm: "STD-2026-0001-port-rules" as Id<string>,
+        title: "a",
+        citedAs: "b",
+        portion: null,
+        inForce: { answer: "in_force", because: "c" },
+        binding: { answer: "binds", body: "d", because: "e" },
+        outcome: "noncompliant",
+        asked: SHOWN,
+        done: SHOWN,
+        questions: [],
+      },
+    ],
+    cause: "not_established",
+    by: { level: "team" },
+    at: instant(),
+  },
+  {
+    ...CARRIED,
+    is: "success",
+    success: "GAIN-2026-7h3k9m2x5q8d4w6r" as Id<"GAIN">,
+    about: "a",
+    figures: [{ label: "a", figure: FIGURE, shownBy: SHOWN.shownBy }],
+    sequence: null,
+    cause: null,
+  },
+  {
+    ...CARRIED,
+    is: "harm_addressed",
+    consequence: "HARM-2026-7h3k9m2x5q8d4w6r" as Id<"HARM">,
+    breach: REF,
+    harm: {
+      reached: "a",
+      amount: { state: "assessed", figure: FIGURE, how: "b", shownBy: [] },
+      from: null,
+      to: null,
+      follows: { is: "unproven" },
+    },
+    how: "remedied",
+  },
+  { ...CARRIED, is: "cure", breach: REF, curedBy: REF },
 ];
 const TEXT = caseFileSpecification("civicsmith-case/1");
 const says = (word: string): boolean => TEXT.includes(word);
@@ -143,6 +221,7 @@ test("it names every publication check, every departure of a manifest, and every
   for (const standing of Object.keys(standings)) assert.ok(says(`\`${standing}\``), standing);
   walk(contradictions);
   walk(OPENED);
+  walk(JUDGED);
   for (const as of ["shownTheirs", "unconfirmed"]) assert.ok(says(as), as);
   for (const value of [doc, manifest, caseOf({ materials: [minutes(), photo()] }), unnamed, second, registerRow()])
     walk(value);
@@ -158,6 +237,8 @@ test("it names every publication check, every departure of a manifest, and every
 test("it says what a credit's name is at each level, which legs support a source not named, and where every fact of a leg is taken from", () => {
   for (const words of [
     "At `cover` the name is the member's cover",
+    "never to be a legal name",
+    "A document shown to be genuine needs nobody's word",
     "At `name` it is the handle",
     "has the same `role` as that leg and counts on some axis",
     "from the documents it rests on; and what it inherits, from the finding or the edition it rests on. Of a source not named only",
