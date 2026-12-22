@@ -72,8 +72,8 @@
 - Any contributing member may erase a guide's words for good, on the same four grounds as a document. The act names them.
 
 **Cases and the public**
-- **Being asked how to be named.** A member whose observation a case would use chooses, for each edition, to be credited as the team, the project, their cover, or their handle *(your ruling)*. If the project is hidden from them, being asked tells them that some project has a case coming, never which. The author of a calculation is told the same way that their method note will be published.
-- If an author has left without choosing, their observation can't be used. The owner sees only that no answer came, not why.
+- **Being asked how to be named.** A member whose observation a case would use chooses to be credited as the team, the project, their cover, or their handle, and a case can't be signed until they do *(your ruling)*. A later edition keeps their choice for that same observation, and asks again. If the project is hidden from them, being asked tells them that some project has a case coming, never which. The author of a calculation is told the same way that their method note will be published.
+- If an author has left without choosing, their observation can't be used. Every edition asks again, so a corrected edition may have to drop what a departed member wrote. The owner sees only that no answer came, not why.
 - A case that has been checked and is waiting to be signed must be checked again if anything it covered changes. One letter the team sends to the subject is enough.
 - In a case from a member's own private matter, the owner must state that nothing in it is about a private person. Civicsmith can't check the words itself.
 - When an owner chooses to open a hidden project's thinking at publication, it opens as it stood at signing. Later work stays hidden.
