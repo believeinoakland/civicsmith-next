@@ -6,6 +6,7 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as Contract from "../contract.ts";
 import type { DocketEntry, EditionRef, EntryRefusal, OrderRef, PublishedEntry, RefusalDetail } from "../contract.ts";
 import { type EntryAct, readyEntryOf } from "./crossing.ts";
+import { destroyedSoFar, forgetText } from "./deletion.ts";
 import { type Effects, editionsConcerned, judgeEntry, lastEntry } from "./judge.ts";
 import { add, Kernel, keyAsActor, text, whole } from "./kernel.ts";
 import { entryWithheldBy, newestOf, type Reached } from "./orders.ts";
@@ -44,7 +45,7 @@ function holdParts(
   kernel: Kernel,
   tx: Transaction,
   { entry, project }: EntryAct,
-  order: Extract<Contract.CourtOrder, { effect: "remove" | "redact" | "seal" }>,
+  order: Extract<Contract.CourtOrder, { effect: Contract.OrderEffect }>,
   { reached }: Effects,
   at: Instant,
 ): void {
@@ -142,7 +143,7 @@ type Placed = { readonly entry: number; readonly publishedAt: Instant; readonly 
 // canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
 export const appendDocketEntry: typeof Contract.appendDocketEntry = (publication, ready) => {
   const kernel = Kernel.of(publication);
-  const { act, delivered, sizes } = readyEntryOf(kernel, ready);
+  const { act, delivered, sizes, destroyed } = readyEntryOf(kernel, ready);
   if (delivered === null) throw new Error("publication: an entry is ready with nobody delivering it");
   const { entry, project, key } = act;
   const { case: of, body } = entry;
@@ -159,6 +160,7 @@ export const appendDocketEntry: typeof Contract.appendDocketEntry = (publication
       detail = rest;
       return refuse(code);
     }
+    if (act.owed.length > 0 && destroyedSoFar(kernel) !== destroyed) return refuse("file_being_destroyed");
     const at = kernel.now();
     const signature = written(act.signature);
     putText(kernel, tx, act.text);
@@ -181,21 +183,26 @@ export const appendDocketEntry: typeof Contract.appendDocketEntry = (publication
       captured_bytes: captured?.carried === true ? (sizes.get(captured.sha256) ?? null) : null,
     });
     keepWords(tx, wordsOfEntry(entry), { case: of, entry: entry.entry });
-    if (body.kind === "withdrawal")
-      for (const edition of editionsConcerned(entry.edition))
+    if (body.kind === "withdrawal" || body.kind === "deletion")
+      for (const edition of editionsConcerned(entry.edition)) {
         add(tx, STAMPS, {
           case_id: of,
           edition,
           by_case: of,
           by_entry: entry.entry,
-          stamp: "withdrawn",
+          stamp: body.kind === "withdrawal" ? "withdrawn" : "deleted",
           places: "[]",
           at,
         });
+        // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+        if (body.kind === "deletion") forgetText(tx, { case: of, edition });
+      }
     tell(kernel, tx, { case: of, project, at, happened: "entry_placed", entry: entry.entry, kind: body.kind });
-    if (body.kind === "withdrawal")
-      for (const edition of editionsConcerned(entry.edition))
-        tell(kernel, tx, { case: of, project, at, happened: "withdrawn", edition, entry: entry.entry });
+    if (body.kind === "withdrawal" || body.kind === "deletion")
+      for (const edition of editionsConcerned(entry.edition)) {
+        const happened = body.kind === "withdrawal" ? "withdrawn" : "deleted";
+        tell(kernel, tx, { case: of, project, at, happened, edition, entry: entry.entry });
+      }
     if (body.kind === "court_order") {
       const { order } = body;
       if (order.effect === "unseal") endParts(kernel, tx, act, order.order, effects, at);

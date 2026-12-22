@@ -262,6 +262,26 @@ export const Cases = casesObject({
     assert.equal(rest.next, null);
   },
 
+  "what members wrote beside the guides counts toward what a page holds": async (state) => {
+    const w = await world(state);
+    // A quotation mark takes two characters as JSON. The thirty guides alone would fit on one page.
+    const full = { label: '"'.repeat(80), lookFor: '"'.repeat(500), where: '"'.repeat(200) };
+    const body = reading("policy", ...new Array(50).fill(full));
+    const ids: string[] = [];
+    for (let n = 0; n < 30; n += 1) {
+      const { id } = await write(w, "ann", body);
+      ids.push(id);
+      for (let r = 0; r < 20; r += 1) await act(w, "bo", reviewGuide, { guide: id, words: '"'.repeat(2000) });
+    }
+    const first = await look(w, "bo", listGuides, EVERY);
+    assert.ok(first.next !== null && JSON.stringify(first.items).length < 4_100_000);
+    const rest = await look(w, "bo", listGuides, { ...EVERY, after: first.next });
+    assert.deepEqual(
+      [...first.items, ...rest.items].map((one) => one.guide.id),
+      ids,
+    );
+  },
+
   // canon:ex610y — Reading guide
   "the text a member reads by hand is the text the assistant reads by": async (state) => {
     const w = await world(state);

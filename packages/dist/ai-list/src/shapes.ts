@@ -1,7 +1,8 @@
 // Readers of values from outside. Each takes a value and the place it stands at, and returns it as its type or throws
 // `Misshapen` with the first place that did not read; `readAs` turns that into a refusal.
+import { AI_PARTS, type AiPart } from "@civicsmith/found-ai-gate";
 import { type Outcome, parseSha256, type Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { AiPart, Day } from "@civicsmith/slice-ai-accounts";
+import type { Day } from "@civicsmith/slice-ai-accounts";
 import type { ArgumentsMalformed } from "../contract.ts";
 
 type Loose = { readonly [key: string]: unknown };
@@ -95,21 +96,6 @@ export const record =
     return Object.fromEntries(read) as T;
   };
 
-const PART_NAMES: { readonly [P in AiPart]: true } = {
-  ask: true,
-  draft: true,
-  transcribe: true,
-  check: true,
-  interview: true,
-  case_account: true,
-  explain_rule: true,
-  investigate: true,
-  extract: true,
-  explore: true,
-};
-/** Every part of the assistant. */
-export const PARTS = Object.freeze(Object.keys(PART_NAMES)) as readonly AiPart[];
-
 /** Maps every part to what `of` gives it. */
 export const byPart = <T>(of: (part: AiPart) => T): { readonly [P in AiPart]: T } =>
-  Object.fromEntries(PARTS.map((part) => [part, of(part)])) as { [P in AiPart]: T };
+  Object.fromEntries(AI_PARTS.map((part) => [part, of(part)])) as { [P in AiPart]: T };

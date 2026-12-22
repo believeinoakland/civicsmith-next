@@ -128,7 +128,7 @@ export const Cases = casesObject({
       title: "The harbor lease, corrected",
       firstPublishedAt: first,
       publishedAt: now(w),
-      standing: { newest: null, withdrawn: false, stamps: [], withheld: [] },
+      standing: { newest: null, withdrawn: false, deletedBy: null, stamps: [], withheld: [] },
     });
     // A project that published nothing reads as an id that names none.
     const nothing = { items: [], next: null };
@@ -160,7 +160,7 @@ export const Cases = casesObject({
 
   // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
   // canon:5ph26k — A case has no strength of its own
-  // canon:ddfese — A finding in a published case cannot be divided, re-grouped or set down; the route is to reopen
+  // canon:ddfese — A finding in a published case is reopened before it is divided or regrouped, and is never set down
   "a finding is read as each edition published it, and a question an edition only rests on is none of its findings":
     async (state, env) => {
       const w = await world(state, env);
@@ -169,7 +169,7 @@ export const Cases = casesObject({
       const receipt = await publish(w, doc);
       const second = caseOf(two, { project: OTHER_PROJECT }, [{ key: "lease", role: "relied_on", edition: 2 }]);
       await publish(w, second);
-      const standing = { newest: null, withdrawn: false, stamps: [], withheld: [] };
+      const standing = { newest: null, withdrawn: false, deletedBy: null, stamps: [], withheld: [] };
       assert.deepEqual(value(findingAt(w.publication, at(one), LEASE_Q)), {
         at: at(one),
         project: PROJECT,
@@ -308,7 +308,7 @@ export const Cases = casesObject({
           project: PROJECT,
           as: "document",
           withheld: null,
-          standing: { newest: null, withdrawn: false, stamps: [], withheld: [] },
+          standing: { newest: null, withdrawn: false, deletedBy: null, stamps: [], withheld: [] },
         },
       ],
       next: null,

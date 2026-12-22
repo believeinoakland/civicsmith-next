@@ -9,6 +9,7 @@ import { promote, readFile } from "@civicsmith/kernel-record";
 import { append, read, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  forcesOf,
   NORM_BUNDLE,
   NORMS_PACKAGE,
   type NormId,
@@ -17,9 +18,11 @@ import {
   normsOfKinds,
   portionOf,
   readNorm,
+  recordForce,
   relationsOf,
   roleKinds,
   versionsOf,
+  withdrawFact,
   writeRelation,
 } from "../../contract.ts";
 import { NORM } from "../../src/tables.ts";
@@ -40,6 +43,7 @@ import {
   type World,
   whole,
   world,
+  wrote,
 } from "./support.ts";
 
 /** Captures the document's address anew: a later document, its bytes changed. */
@@ -412,5 +416,28 @@ export const Cases = casesObject({
     assert.deepEqual([toAssistant.held, toAssistant.passages], [{ state: "text", text: [] }, []]);
     const free = await norm(w, { kind: "standard", citation: "MHS 102", detail: { access: "free" } }, doc);
     assert.deepEqual(value(await act(w, readNorm, { norm: free.id }, w.ctx.assistant)).norm.held, free.held);
+  },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:rf0twj — Every read of a norm carries who declared it and when
+  "a member away reads what they would signed in: a text kept inside the team, and a norm's forces": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    const room = await norm(w, { kind: "standard", citation: "MHS 101", detail: { access: "reading_room" } }, doc);
+    assert.deepEqual(value(normOf(w.norms, w.ctx.away, room.id)).held, room.held);
+    assert.deepEqual(value(normOf(w.norms, w.ctx.assistant, room.id)).held, { state: "text", text: [] });
+    const law = await norm(w, {}, doc);
+    await portion(w, law, "1");
+    const args = { norm: law.id, path: "1", force: "requires", cites: whole(doc), detail: null, reason: "Shall." };
+    const force = await wrote(w, recordForce, args);
+    await wrote(w, withdrawFact, { fact: force.id, reason: "Misread." });
+    const read = value(await act(w, readNorm, { norm: law.id })).forces;
+    assert.equal(read.length, 1);
+    for (const ctx of [w.ctx.ann, w.ctx.away, w.ctx.assistant])
+      assert.deepEqual(value(forcesOf(w.norms, ctx, law.id)), read);
+    const hidden = captured(w, { restrictedTo: [PROJECT_A] });
+    const fenced = await norm(w, { kind: "policy", citation: "Policy 9", restrictedTo: [PROJECT_A] }, hidden);
+    assert.deepEqual(value(forcesOf(w.norms, w.ctx.away, fenced.id)), []);
+    refusedWith(forcesOf(w.norms, w.ctx.bo, fenced.id), "norm_unknown");
   },
 });

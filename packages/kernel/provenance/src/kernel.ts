@@ -10,6 +10,8 @@ import {
   read,
   run,
   type Statement,
+  sql,
+  type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type { ActReader, DirectingActKind, Provenance } from "../contract.ts";
@@ -50,6 +52,15 @@ export function runIn(tx: Transaction, statement: Statement): readonly Row[] {
   const outcome = run(tx, statement);
   if (!outcome.ok) throw new Error(`provenance: a statement on its own tables was refused (${outcome.code})`);
   return outcome.value;
+}
+
+/** Takes the next number of a counter, which is given to nothing else. */
+export function numbered(tx: Transaction, counter: TableDeclaration): number {
+  const [given] = runIn(
+    tx,
+    sql`INSERT INTO ${counter} (only, last) VALUES (1, 1) ON CONFLICT (only) DO UPDATE SET last = last + 1 RETURNING last`,
+  );
+  return Number(given?.last);
 }
 
 /** Whether a caller of that sight may see a row about a document recorded under the project (`null` for team-wide
@@ -122,7 +133,8 @@ function sourcesOf(row: Row): readonly Id<string>[] | null {
   return row.route === "with_page" ? null : cutFrom;
 }
 
-const seesDocument = (kernel: Kernel, ctx: CallContext, document: Id<string>): boolean =>
+/** Whether the caller may see a document now, deleted or not. */
+export const seesDocument = (kernel: Kernel, ctx: CallContext, document: Id<string>): boolean =>
   readBundle(kernel.hold, ctx, document).ok || bundleHistory(kernel.hold, ctx, document, 0, 1).ok;
 
 /** Whether the caller may see a row whose project its statement already applied sight to: a row about a team-wide

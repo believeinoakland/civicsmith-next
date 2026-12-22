@@ -80,9 +80,12 @@ function containersOf(receipts: readonly Receipt[]): readonly Sha256Hex[] {
   return [...found];
 }
 
-/** The address a public archive may be asked to save for an arrival: one fetched openly from the source itself. */
+/** The address a public archive may be asked to save for an arrival: one fetched openly from the source itself, and
+ *  not cut back since, for what is left of a cut address is another page's. */
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
-function savable({ route, fetch, hops }: Receipt): PublicAddress | null {
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+function savable({ route, fetch, hops, addressCut }: Receipt): PublicAddress | null {
+  if (addressCut) return null;
   if ((route !== "direct" && route !== "imported") || fetch === null || fetch.signedInAs !== null) return null;
   const locator = hops[0]?.asserts.locator;
   const read = locator?.locator === "address" ? readPublicAddress(locator.address) : null;
@@ -108,7 +111,7 @@ function unsavable(receipts: readonly Receipt[]): NoArchiveSave {
       return "redacted";
     case "direct":
     case "imported":
-      return "signed_in";
+      return latest.addressCut && latest.fetch?.signedInAs === null ? "address_cut" : "signed_in";
     default:
       return "received";
   }
@@ -236,15 +239,19 @@ const holds = (attempts: readonly AttestationAttempt[], kind: Kind): boolean =>
 const coAttested = (attempts: readonly AttestationAttempt[]): boolean =>
   holds(attempts, "timestamp") && holds(attempts, "archive_save");
 
-/** Why no archive save is asked, or `null`, as while one is owed or held or was left after its last try. */
+/** Why no archive save is asked, or `null`, as while one is owed or held or was left after its last try. One wanted at an
+ *  address cut back since, whose copy went with it or was never made, is asked for no more. */
 function whyNoSave(
   state: FetchState,
   capture: Sha256Hex,
   receipts: readonly Receipt[],
   wanted: Row | null,
+  attempts: readonly AttestationAttempt[],
 ): NoArchiveSave | null {
-  if (wanted !== null) return wanted.state === "ended" ? "team_turned_off" : null;
+  if (wanted?.state === "ended") return "team_turned_off";
+  if (wanted?.state === "owed" || (wanted !== null && holds(attempts, "archive_save"))) return null;
   if (latestSavable(receipts) === null) return unsavable(receipts);
+  if (wanted !== null) return null;
   const unsaved = state.row(
     sql`SELECT max(setting_off) AS setting_off FROM ${UNSAVED} WHERE capture = ${capture} AND document IN (SELECT value FROM json_each(${documentsOf(receipts)}))`,
   );
@@ -272,7 +279,7 @@ export function attestationsOf(
     const held = attemptsOf(state, container, its);
     return [{ container, attempts: held, coAttested: coAttested(held) }];
   });
-  const noArchiveSave = whyNoSave(state, capture, receipts, save);
+  const noArchiveSave = whyNoSave(state, capture, receipts, save, attempts);
   return accept({
     attempts,
     owed: [

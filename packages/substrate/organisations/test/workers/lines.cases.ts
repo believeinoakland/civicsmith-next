@@ -1,6 +1,7 @@
 // The acts on lines and their plain reads: a member's record and withdrawal, the rows a source system holds, one line
 // and an entity's page; sectors and seeded offices.
 import assert from "node:assert/strict";
+import { setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   importSourceLines,
@@ -154,6 +155,25 @@ export const Cases = casesObject({
     const from = read.valid.valid.from as { readonly event: string; readonly at: { readonly value: string } };
     assert.equal(from.event, appointed.id);
     assert.equal(from.at.value, "2021-03-01");
+  },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "an appointment put off bounds its line at no day until its new day is held": async (s) => {
+    const w = await world(s);
+    const person = await entity(w, "person", "Pat Lee");
+    const office = await entity(w, "office", "Town Clerk");
+    const appointed = await event(w, "appointment", "2021-03-01");
+    const from = { event: appointed.id, edge: "start" };
+    const bounded = (to: string | null) => ({ valid: { valid: { from, to, precision: "day" } } });
+    const id = await line(w, person, office, bounded(null));
+    refusedWith(await act(w, recordLine, lineArgs(person, office, bounded("2020-01-01"))), "validity_malformed");
+    const attestation = { testimony: { basis: "The notice says so.", date: null } };
+    const told = await wrote(w, setStatus, { event: appointed.id, status: "postponed", attestation });
+    assert.deepEqual([told.when?.value, told.putOff], ["2021-03-01", true]);
+    const read = await looked<unknown, Line, string>(w, readLine, { line: id });
+    assert.deepEqual(read.valid.valid.from, { ...from, at: null });
+    // The day it was put off from orders nothing: an end before it is no longer an end before the start.
+    await line(w, person, office, bounded("2020-01-01"));
   },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility

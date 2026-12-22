@@ -229,6 +229,19 @@ export const Cases = casesObject({
     ]);
   },
 
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  // canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
+  "a passage of a document nothing can be cited from now is refused with why": async (state) => {
+    const w = await world(state);
+    const set = content([statement({ citations: [passage(captured(w).id)] })]);
+    for (const why of ["not_citable_yet", "observation_withdrawn"] as const) {
+      w.passages.answer = why;
+      assert.deepEqual((await checked(w, set)).findings, [
+        { code: "citation_not_in_use", at: 0, cited: 0, heldFor: why },
+      ]);
+    }
+  },
+
   // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
   "every passage refused is told, each by its place among those its statement cites": async (state) => {
     const w = await world(state);
@@ -403,6 +416,30 @@ export const Cases = casesObject({
     assert.equal(history[1]?.entry === "moved" && history[1].reason, long);
     const states = value(bundleHistory(w.record, w.ctx.ann, set, 0, 20)).states;
     assert.ok(states.some((one) => one.to === "proposed" && one.reason.startsWith("It is agreed. yyy")));
+  },
+
+  // canon:0c3kz4 — Front matter
+  "a title or a reason the bundle's front matter cannot carry as written is taken, and kept whole in the set": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const mixed = "\"a # b\" and 'c # d' # e";
+    const { set } = await make(w, content(undefined, { title: mixed }));
+    assert.equal((await read(w, set)).content.title, mixed);
+    // The bundle's shorter copy would end between the halves of the first of these.
+    const cut = `${"x".repeat(497)}${"\u{1f3db}".repeat(5)}`;
+    value(await act(w, moveBiasSet, { set, revision: 1, to: "proposed", reason: mixed }));
+    value(await act(w, moveBiasSet, { set, revision: 1, to: "retired", reason: cut }));
+    const history = value(await act(w, biasSetHistory, { set, after: null, limit: 20 })).items;
+    assert.deepEqual(
+      history.flatMap((one) => (one.entry === "moved" ? [one.reason] : [])),
+      [cut, mixed],
+    );
+    const { states } = value(bundleHistory(w.record, w.ctx.ann, set, 0, 20));
+    assert.deepEqual(
+      states.map((one) => one.reason).filter((reason) => reason !== ""),
+      [`${"x".repeat(497)}…`, '"a # b" and \u2019c # d\u2019 # e'],
+    );
   },
 
   // canon:343836 — A write over a stale base is never silently applied

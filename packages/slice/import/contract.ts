@@ -7,7 +7,7 @@
 // and nothing is ever sent to the team that published.
 // It lives in the meaning scope, team-wide: what is imported is seen by every member. A project's rerun, with what it
 // pairs, and a statement a project applies are that project's, and answer a call that may not see it as though they
-// had never been made.
+// had never been made. So does a flag, to a call that sees no work of the team's citing what it is on (`Flag`).
 
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Capturing, InformationId } from "@civicsmith/intake-capture";
@@ -81,7 +81,14 @@ import type {
   PublicPageTooLarge,
   TeamIdentity,
 } from "@civicsmith/slice-public-read";
-import type { DocketEntry, EntryBody, EntryDay, OrderRef, Publication } from "@civicsmith/slice-publication";
+import type {
+  DeletionGround,
+  DocketEntry,
+  EntryBody,
+  EntryDay,
+  OrderRef,
+  Publication,
+} from "@civicsmith/slice-publication";
 import type {
   CalculationCheck,
   CaseCheck,
@@ -264,8 +271,8 @@ export type ImportedFindingUnknown = "imported_finding_unknown";
 // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
 export type NotYetChecked = "not_yet_checked";
 /** What the act judges has changed since the member read it (`EditionSeen`): a file was added, the check came out
- *  otherwise, somebody accepted or flagged something, or the publisher's docket brought something. Nothing is written:
- *  they read it again. */
+ *  otherwise, somebody accepted something, a flag the member may see was raised or cleared, or the publisher's docket
+ *  brought something. Nothing is written: they read it again. A flag they may not see never causes it. */
 // canon:343836 — A write over a stale base is never silently applied
 export type EditionMoved = "edition_moved";
 /** A text is blank or longer than its bound (`IMPORT_LIMITS`). It is never cut. */
@@ -326,8 +333,9 @@ export type ImportedFindingRef = Extract<LegTarget, { readonly kind: "imported_f
 };
 
 /** An edition as it stood when a member read it, opaque: given back with an act that judges it, so that nobody accepts
- *  what they were not shown. */
+ *  what they were not shown. It is made for the member who read it, and takes in no flag that they may not see. */
 // canon:343836 — A write over a stale base is never silently applied
+// canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
 export type EditionSeen = Branded<string, "EditionSeen">;
 
 // ---- bringing a case in ----
@@ -682,20 +690,25 @@ export type MarkCounts = Readonly<Record<FindingResult, number | null>> & { read
 
 /** How an edition stands with its publisher, as far as its pages were read here: whether they list this very signed
  *  text for this number, another one, or no such edition, `null` where that was never read; the newest edition known
- *  and whether this team holds it; the withdrawal that covers this one; and when the docket was last read whole, `null`
- *  where it never was, when nothing seen says only that nobody looked. */
+ *  and whether this team holds it; the withdrawal that covers this one; the publisher's deletion of it, which takes
+ *  nothing from the copy held here; and when the docket was last read whole, `null` where it never was, when nothing
+ *  seen says only that nobody looked. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 export type PublisherStanding = {
   readonly lists: "this_text" | "another_text" | "no_such_edition" | null;
   readonly newer: (PublisherMove & { readonly happened: "new_edition"; readonly held: boolean }) | null;
   readonly withdrawn: (PublisherMove & { readonly happened: "withdrawn" }) | null;
+  readonly deleted: (PublisherMove & { readonly happened: "deleted" }) | null;
   readonly readAt: Instant | null;
 };
 
 /** An edition as a list shows it: which, with its own id; whether it is shown to be that team's; the title its signed
  *  text gives; its signed text's and manifest's digests; who brought it in, when and from what address; how its
- *  findings came out; whether any is accepted, or flagged by an open flag; and how it stands with its publisher. */
+ *  findings came out; whether any is accepted, or flagged by an open flag that the call may see; and how it stands
+ *  with its publisher. */
+// canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
 export type EditionListed = ImportedRef & {
   readonly id: ImportedEditionId;
@@ -791,9 +804,8 @@ export type CheckItem =
  *  never read; how the check was run: by which checker, when, against keys read when, at what address and whether
  *  a member gave that or the case itself, with those of which it could not be told whether they were revoked, or why
  *  none were; and how long each list of the case as a whole is, which `importedCheck` reads; all `null` until it is
- *  checked; the source's
- *  bar, said to be that team's and never this one's; its lens; the flags on the edition as a whole; whether it is being
- *  checked now; and how it stands, for an act that judges it.
+ *  checked; the source's bar, said to be that team's and never this one's; its lens; the flags on the edition as a
+ *  whole that the call may see; whether it is being checked now; and how it stands, for an act that judges it.
  *
  *  The check shows the case intact and consistent, and never that it is true: `limit` says so, and its type does not
  *  let it be left out. */
@@ -897,7 +909,8 @@ export type Gap = {
  *  checked, its standing to the source's own bar among it; how many things it lacks or leaves unshown, of its own, of
  *  the case's and of what lies beneath it, which an acceptance must state, with the first of them, twenty at most
  *  (`importedGaps` reads all); its latest acceptance, withdrawn or not, or `null` where it was never accepted; and the
- *  flags on it, open and cleared. */
+ *  flags on it that the call may see, open and cleared. */
+// canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"
 // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
 // canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
@@ -1159,9 +1172,9 @@ export type GapStated = { readonly gaps: readonly string[]; readonly says: strin
  *  while a later check says that the finding did not recreate, or its edition is being checked again after that; or
  *  ended by a member's withdrawal, with whose, when and why.
  *
- *  A newer edition or a withdrawal by the publisher ends nothing, nor does a gap found by a later check: it is raised
- *  (`raised`, `unstated`) until a member keeps the acceptance, with a reason and the gaps stated, or withdraws it. A
- *  newer edition is raised too once it is brought in beside this one, however it came; one brought in apart raises
+ *  A newer edition, or a withdrawal or a deletion by the publisher, ends nothing, nor does a gap found by a later
+ *  check: it is raised (`raised`, `unstated`) until a member keeps the acceptance, with a reason and the gaps stated,
+ *  or withdraws it. A newer edition is raised too once it is brought in beside this one, however it came; one brought in apart raises
  *  nothing. What the publisher takes back is raised no longer, by itself. Accepting makes no finding stronger or
  *  weaker. */
 // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
@@ -1224,8 +1237,8 @@ export type AcceptanceGiven = {
  *  recorded with it; and accepts them for the team in one act. `all` takes every finding the edition published that
  *  recreated, in full or in part, and whose gaps are all stated, and answers which were left and why. A case not shown
  *  to be the team's it names is accepted only by a member who states that. It accepts this edition alone: a later one
- *  is another team's until somebody accepts it. An edition its publisher has withdrawn can be accepted, by a member who
- *  has read that it was. Rung: reasoned. */
+ *  is another team's until somebody accepts it. An edition its publisher has withdrawn or deleted can be accepted, by a
+ *  member who has read that it was. Rung: reasoned. */
 // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
 // canon:f5vcfd — Accepting another team's case
 // canon:av8x9c — Accept
@@ -1314,9 +1327,16 @@ export declare const keepAcceptance: Op<
 export type FlagId = Branded<string, "FlagId">;
 /** A flag: a member's recorded evaluation that names a specific issue with an edition, or with one finding of it; who
  *  raised it and when; and who cleared it, when and why, or `null` while it is open. It is never a machine's, and stays
- *  inside the team, but for a case of this team's that rests on what it is on, which discloses it while it is open. */
+ *  inside the team, but for a case of this team's that rests on what it is on, which discloses it while it is open.
+ *
+ *  It is seen by the member who raised it, and by a call that may see work of this team's that cites the edition, and
+ *  see there that it does. That is judged at each read, for a flag cleared as for one open. To any other call there is
+ *  no such flag: no read, count, refusal or history says that one was left out. A flag names no project, so whoever
+ *  sees one learns nothing of other work that cites the edition. */
 // canon:ba6par — The partner team
-// canon:c0y74n — How a flag on another team's work is raised, answered and cleared is not decided
+// canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
+// canon:m3nb22 — A count is a disclosure
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
 export type Flag = {
   readonly flag: FlagId;
@@ -1327,10 +1347,11 @@ export type Flag = {
   readonly cleared: { readonly by: Actor; readonly at: Instant; readonly reason: Words } | null;
 };
 /** Takes an edition, one of its findings or `null` for the whole, and the issue in the member's words, and flags it. It
- *  stops nothing: what is flagged may be accepted and rested on, with the flag shown. Nothing tells the other team.
- *  Rung: reasoned. */
+ *  stops nothing: what is flagged may be accepted and rested on, with the flag shown to those who may see it (`Flag`).
+ *  Its answer doesn't say who they are, or whether any work cites the edition. Nothing tells the other team. Rung:
+ *  reasoned. */
 // canon:ba6par — The partner team
-// canon:c0y74n — How a flag on another team's work is raised, answered and cleared is not decided
+// canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
 // canon:czthvc — Another team's case
 export declare const flagImported: Op<
   { readonly at: ImportedAsked; readonly finding: FindingAsked | null; readonly issue: string },
@@ -1338,11 +1359,11 @@ export declare const flagImported: Op<
   ArgumentsMalformed | NotASession | CapabilityMissing | EditionRefused | ImportedFindingUnknown | TextMalformed,
   "authored"
 >;
-/** No open flag has the id. */
+/** No open flag that the call may see has the id. */
 export type FlagNotOpen = "flag_not_open";
-/** Takes an open flag and a reason, and clears it. Any contributing member may, and it stays in the history. Rung:
- *  reasoned. */
-// canon:c0y74n — How a flag on another team's work is raised, answered and cleared is not decided
+/** Takes an open flag and a reason, and clears it. Any contributing member who sees it may, and it stays in the history.
+ *  Rung: reasoned. */
+// canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
 export declare const clearFlag: Op<
   { readonly flag: string; readonly reason: string },
   Flag,
@@ -1371,7 +1392,9 @@ export type ImportAct = { readonly at: Instant; readonly by: Actor | null; reado
       readonly ground: ExpungeGround["ground"];
     }
 );
-/** Takes an imported case, a position (or `null`) and a limit, and answers what was done to it, newest first. */
+/** Takes an imported case, a position (or `null`) and a limit, and answers what was done to it, newest first.
+ *  A flag raised, cleared or expunged that the call may not see is left out, and nothing says so. */
+// canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
 // canon:a51ta6 — Each team keeps its own accepted body of work
 export declare const importHistory: Op<
   { readonly imported: string; readonly after: string | null; readonly limit: number },
@@ -1449,7 +1472,10 @@ export type EntrySeen = {
  *  it says changed, or `null` where only its signed text was read, and by what it was verified, its docket entry or its
  *  own signed text; and the entry that took it back since, or `null`, which undoes nothing of one its signed text
  *  shows. A withdrawal: of one edition or of every one through a number, and the reason published; it is never taken
- *  back. With the entry's number, `null` where there was none; the key's standing; and when it was read here. */
+ *  back. A deletion for cause: of one edition, from the publisher's own copy alone; its ground, an order of a court or
+ *  material unlawful to hold; and the reason published. It is never taken back either, and this team's copy stays:
+ *  where the ground is the material, whoever accepted or watches is told that, and a member may expunge the copy. With
+ *  the entry's number, `null` where there was none; the key's standing; and when it was read here. */
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 // canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
@@ -1457,6 +1483,7 @@ export type EntrySeen = {
 // canon:47afa3 — A withdrawal is not a correction
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export type PublisherMove = {
   readonly entry: number | null;
   readonly key: EntryKey;
@@ -1472,6 +1499,12 @@ export type PublisherMove = {
   | {
       readonly happened: "withdrawn";
       readonly editions: number | { readonly through: number };
+      readonly reason: Words;
+    }
+  | {
+      readonly happened: "deleted";
+      readonly edition: number;
+      readonly ground: DeletionGround["is"];
       readonly reason: Words;
     }
 );
@@ -1742,7 +1775,7 @@ export type ExpungedPlace =
   | { readonly at: "docket_entry"; readonly entry: number }
   | { readonly at: "publisher_says" };
 
-/** Nothing is held at the place named, or it is of a project the call may not see. */
+/** Nothing is held at the place named, or it is of a project, or is a flag, that the call may not see. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export type NothingThere = "nothing_there";
 /** Takes an imported case and its edition, `null` for what its publisher said beside its editions; what goes; the
@@ -1848,7 +1881,10 @@ export declare const acceptedFindings: (importing: Importing) => AcceptedFinding
  *  each has the member's words, or `null` where a later check found it and nobody has stated it yet, when the case
  *  waits for that. With it, whether the edition is shown to be that team's, which whatever rests on it discloses; the
  *  publisher's identity and declared stake as last read, `null` where they never were, which anything resting on the
- *  finding names. What the member said they checked is not here: it stays inside the team. */
+ *  finding names. `openIssues` is every flag open on the edition as a whole or on the finding that the call may see:
+ *  none is left out for whoever sees the work that rests on the finding, so a case discloses each. What the member said
+ *  they checked is not here: it stays inside the team. */
+// canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 // canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
@@ -1912,9 +1948,11 @@ export type ImportChange = {
  *  each written in the commit it tells of. Nothing here calls up: `slice/understanding` raises for re-evaluation, by
  *  it, what rests on an edition, telling the members whose work that is, and a held check that covered an acceptance or
  *  a flag is void by it. In the same commit as a move, this package also sets off the record's cascade, by the cause
- *  `upstream_retraction`, from each edition it reaches: those a withdrawal names, or every one older than a new
- *  edition; so no question resting on another is flagged. An acceptance withdrawn or suspended, a gap found and an
- *  expunging are no cause of a cascade: this feed alone tells of them. Internal: it applies no sight. */
+ *  `upstream_retraction`, from each edition it reaches: those a withdrawal names, the one a deletion names, or every one
+ *  older than a new edition; so no question resting on another is flagged. An acceptance withdrawn or suspended, a gap found and an
+ *  expunging are no cause of a cascade: this feed alone tells of them. Internal: it applies no sight, so whoever reads
+ *  it tells of a flag only those who may see it (`Flag`). */
+// canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
@@ -1972,7 +2010,9 @@ export type AcceptanceRaisedCode =
   | "newer_edition"
   /** Its publisher withdrew it. */
   | "withdrawn_by_publisher"
-  /** Either of these, by a key the publisher's page does not list. */
+  /** Its publisher deleted it, by a court's order or because its material is unlawful to hold: the item says which. */
+  | "deleted_by_publisher"
+  /** Any of these, by a key the publisher's page does not list. */
   | "key_not_listed"
   /** A later check says a finding accepted did not recreate. */
   | "no_longer_recreates"

@@ -158,7 +158,7 @@ export const Cases = casesObject({
     const w = await world(s, env, {
       name: "unready-new",
       readings: { ...PROBE_READINGS, tables },
-      rebuilds: () => [{ owner: PROBE, tables: ["body"], rebuild: () => null }],
+      rebuilds: () => [{ owner: PROBE, tables: ["body"], inPart: ["secret", "head"], rebuild: () => null }],
     });
     assert.deepEqual(
       restoreUnready(w.restoring).map(({ owner, table, fault }) => [owner, table, fault]),
@@ -166,6 +166,7 @@ export const Cases = casesObject({
         [PROBE, "bulk", "reading_unstated"],
         [PROBE, "cache", "rebuild_unstated"],
         [PROBE, "body", "rebuild_undeclared"],
+        [PROBE, "head", "rebuild_undeclared"],
       ],
     );
     refusedWith(await act(w, beginRestoration, begin(copy)), "restore_unready");

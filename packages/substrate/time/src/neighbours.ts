@@ -163,14 +163,17 @@ export function neighboursOf(
   }
   if (wanted(names.placed))
     for (const row of state.rows(
-      sql`SELECT seq, item, entity FROM ${PLACEMENT} WHERE item = ${node} OR entity = ${node}`,
+      sql`SELECT progression, stage, item, entity FROM ${PLACEMENT} WHERE item = ${node} OR entity = ${node}`,
     )) {
       const item = text(row.item);
       if (item.startsWith("EVT-") ? !eventSeen(state, ctx, item) : !state.sees(ctx, item)) continue;
       const grade: Grade = item.startsWith("EVT-")
         ? governingGrade(state, null, item as never)
         : { scale: "connection", letter: null };
-      add(names.placed, relationship(`pl-${text(row.seq)}`, item, text(row.entity), names.placed, grade, [], at));
+      // A placement is named by what it places and where, never by its number, which counts those of items not seen.
+      // canon:dcw5xt — An id carries no count and is never issued again
+      const id = `${item}>${text(row.entity)}:${text(row.progression)}:${text(row.stage)}`;
+      add(names.placed, relationship(id, item, text(row.entity), names.placed, grade, [], at));
     }
   const sizes = new Map<number, number>();
   for (const item of items) sizes.set(item.order, (sizes.get(item.order) ?? 0) + 1);

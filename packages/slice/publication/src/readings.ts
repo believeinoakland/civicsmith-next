@@ -12,6 +12,7 @@ import {
 import {
   ARCHIVED,
   ARCHIVES,
+  DESTROYED,
   EDITIONS,
   ENDS,
   ENTRIES,
@@ -105,6 +106,12 @@ export const PUBLICATION_READINGS: OwnerReadings = Object.freeze({
     [MOVES.name]: SAYS_NOTHING,
     [ARCHIVES.name]: namesOf(file("sha256", "bytes")),
     [ARCHIVED.name]: SAYS_NOTHING,
+    [DESTROYED.name]: SAYS_NOTHING,
   }),
-  accounts: () => ({ items: [], texts: [] }),
+  // A text goes only with an edition deleted for cause, and every row of it goes by its digest.
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  accounts: ({ table, key }) => {
+    const text = table === TEXTS.name ? digestOf(key["sha256"]) : null;
+    return { items: [], texts: text === null ? [] : [text] };
+  },
 });

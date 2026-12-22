@@ -395,7 +395,8 @@ export type SetFindingCode =
   | "pattern_uncited"
   /** A passage cited is in no document the member may see. */
   | "citation_unknown"
-  /** A passage newly cited is in a document not released for use. */
+  /** A passage newly cited is in a document not released for use, or one nothing can be cited from now: its first reading
+   *  has not ended, or it is an observation its author withdrew. */
   | "citation_not_in_use"
   /** A passage newly cited does not lie inside its document; the finding says what it is outside, with the figure. */
   // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
@@ -417,7 +418,7 @@ export type SetFindingCode =
 
 /** One thing wrong with a set: its code, and the position of the statement it concerns, from 0, or `null` for the set
  *  itself; and of a passage, its position among the statement's citations, from 0 (`cited`), and why its document is
- *  held out of use (`heldFor`) or what it lies outside (`outside`). */
+ *  held out of use or cannot be cited now (`heldFor`), or what it lies outside (`outside`). */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type SetFinding = {
   readonly code: SetFindingCode;
@@ -1085,8 +1086,10 @@ export type WorkProductKindTaken = "work_product_kind_taken";
 
 /** Takes the handle, a kind of work product and its source, and registers it, returning the kind; or refuses. Called at
  *  startup by the composition root, once for each kind: the assistant's runs, and findings made under a project's
- *  lens. Work of a kind nobody registers carries no debt. */
+ *  lens, each a project's own reading of a question. Work of a kind nobody registers carries no debt: a shared question
+ *  is none, nor is its own conclusion outside any project, which records its lens (`stampLens`) and owes nothing. */
 // canon:psnfrw — Work product
+// canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
 export const registerWorkProducts: (
   bias: Bias,
   kind: string,

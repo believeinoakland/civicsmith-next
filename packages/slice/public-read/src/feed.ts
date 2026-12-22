@@ -92,7 +92,11 @@ export const writeFeed: typeof Contract.writeFeed = (page, words) => {
       element("id", namedBy(page.firstEdition)),
       asText(
         "title",
-        typeof title === "string" ? say("feed.title", { title }) : say("feed.title_withheld", ordered(title.withheld)),
+        typeof title === "string"
+          ? say("feed.title", { title })
+          : "deleted" in title
+            ? say("feed.title_deleted", ordered(title.deleted))
+            : say("feed.title_withheld", ordered(title.withheld)),
       ),
       ...(stakes.length === 0 ? [] : [asText("subtitle", stakes.join("\n"))]),
       element("updated", page.updated),

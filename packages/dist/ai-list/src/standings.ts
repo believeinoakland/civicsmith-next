@@ -12,12 +12,12 @@ import {
   readAiList,
 } from "@civicsmith/slice-ai-accounts";
 import type * as C from "../contract.ts";
-import { areApart, isPass } from "./figures.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isSame, ownTests, teamsFigures } from "./results.ts";
-import { byPart, bytesOf, isObject, misshapen, oneOf, PARTS, type Reader, record, said } from "./shapes.ts";
+import { isSame, ownTests, teamsTests } from "./results.ts";
+import { byPart, bytesOf, isObject, misshapen, oneOf, type Reader, record, said } from "./shapes.ts";
 import { HOUR_MS, json, type Maker, type Put, type ServiceState, type Told } from "./state.ts";
 import { FACT, ISSUE, MOVE, SETTLED, UNTOLD } from "./tables.ts";
+import { apartFromTeams, failedParts, isPass, NOT_TESTED, ownVerdicts } from "./verdicts.ts";
 
 type Standing = ListedStanding["standing"];
 type Of = C.Entry["of"];
@@ -30,7 +30,7 @@ const LISTED: ListedStanding = { standing: "listed", from: "2026-01-01T00:00:00Z
 /** What the service adds to an entry's facts, so that a whole entry can be read by the list's one reader. */
 const UNTESTED = {
   standing: LISTED,
-  parts: byPart(() => ({ verdict: "not_tested", limits: [], tested: null })),
+  parts: NOT_TESTED,
   typical: byPart(() => null),
 } as const;
 const ADDED = { plans: ["standing"], ais: Object.keys(UNTESTED) } as const;
@@ -235,28 +235,16 @@ function findingsOn(state: ServiceState, ai: C.AiFacts): readonly Finding[] {
     if (answeredAs.some((name) => !names.includes(name)))
       found.push({ standing: "watch", because: "another_model_answered", evidence: `answered:${source}` });
 
-  const { judge } = state.given;
-  const passes = PARTS.map((part) => {
-    const [now, before] = tests.flatMap(({ source, parts }) => {
-      const figures = parts[part];
-      return figures === null ? [] : [{ source, isPassed: isPass(judge(part, figures)) }];
+  const { marks } = state.given;
+  const isAnyPassed = Object.values(ownVerdicts(tests, marks)).some(isPass);
+  for (const { part, by } of failedParts(tests, marks))
+    found.push({
+      standing: isAnyPassed ? "watch" : "lapsed",
+      because: "failed_retest",
+      evidence: `retest:${by.source}:${part}`,
     });
-    const isPassed = now?.isPassed === true;
-    return { part, isPassed, failedIn: !isPassed && before?.isPassed === true ? now?.source : undefined };
-  });
-  const failed = passes.some((part) => part.isPassed) ? "watch" : "lapsed";
-  for (const { part, failedIn } of passes)
-    if (failedIn !== undefined)
-      found.push({ standing: failed, because: "failed_retest", evidence: `retest:${failedIn}:${part}` });
-
-  const teams = teamsFigures(state, ai);
-  for (const part of PARTS) {
-    const own = tests.find((test) => test.parts[part] !== null);
-    if (own === undefined) continue;
-    const [mine, theirs] = [own.parts[part], teams(part, own.version)];
-    if (mine !== null && theirs !== null && areApart(mine, theirs))
-      found.push({ standing: "watch", because: "team_results_differ", evidence: `differ:${own.source}:${part}` });
-  }
+  for (const { part, by } of apartFromTeams(tests, teamsTests(state, ai), marks))
+    found.push({ standing: "watch", because: "team_results_differ", evidence: `differ:${by.source}:${part}` });
   return found;
 }
 

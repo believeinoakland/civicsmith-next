@@ -2,9 +2,11 @@
 // nothing; an attestation it may not see is no part of the event to it; and the order of two events and an instance's
 // stages are read from the dates the call may see.
 import assert from "node:assert/strict";
+import { neighbours } from "@civicsmith/kernel-dimension";
 import type { Id, ObjectTypeName } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, judge } from "@civicsmith/kernel-record";
+import { run, sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addParticipant,
@@ -14,7 +16,10 @@ import {
   correctParticipant,
   declareProgression,
   eventForAct,
+  expectedMeetings,
   holdEvent,
+  holdRecurrence,
+  instancesFor,
   mergeEvents,
   placeInStage,
   readEvent,
@@ -24,8 +29,12 @@ import {
   setStatus,
   setWhere,
   splitEvent,
+  TIME_PACKAGE,
   timeline,
+  withdrawEventRelation,
+  withdrawRecurrence,
 } from "../../contract.ts";
+import { PLACEMENT, RECURRENCE, RELATION } from "../../src/tables.ts";
 import {
   act,
   datedFact,
@@ -33,11 +42,13 @@ import {
   documentText,
   entity,
   event,
+  onPage,
   refusedWith,
   testimony,
   value,
   type World,
   world,
+  writing,
   wrote,
 } from "./support.ts";
 
@@ -332,6 +343,118 @@ export const Cases = casesObject({
       "an item Bo may not see is not placed to him, and no date or grade of it reaches him",
     );
   },
+  // canon:dcw5xt — An id carries no count and is never issued again
+  "an attestation, a relation, a recurrence and a placement are named by ids that tell nothing of those made before":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "City Council");
+      await wrote(w, declareProgression, MEETINGS);
+      const [meeting, other] = [await event(w, "meeting", "2026-11-02"), await event(w, "vote")];
+      const related = await wrote(w, relateEvents, {
+        from: other.id,
+        to: meeting.id,
+        kind: "within",
+        attestation: testimony("It was taken there."),
+      });
+      const recurring = await wrote(w, holdRecurrence, {
+        body: council,
+        rule: "FREQ=WEEKLY;BYDAY=TH",
+        start: "2026-01-08",
+        zone: "America/Los_Angeles",
+        from: { observed: onPage(document(w), 1) },
+      });
+      for (const id of [meeting.attestations[0]?.id, related.attestation, related.id, recurring.id])
+        assert.match(String(id), /^[A-Z]{3}-2026-[a-z0-9]{16}$/);
+      await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+      const hops = value(
+        neighbours(w.reader, w.ctx.ann, TIME_PACKAGE.name, {
+          node: council as Id<string>,
+          kinds: null,
+          at: null,
+          after: null,
+          limit: 10,
+        }),
+      );
+      assert.deepEqual(
+        hops.items.map((one) => one.id),
+        [`${meeting.id}>${council}:meetings:meeting`],
+      );
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "an instance in which only what the call may not see is placed is as one nothing was placed in": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "City Council");
+    await wrote(w, declareProgression, MEETINGS);
+    const secret = await hiddenEvent(w);
+    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: secret.id });
+    const page = async (ctx?: CallContext) =>
+      value(await act(w, instancesFor, { over: [council], after: null, limit: 10 }, ctx));
+    assert.equal((await page()).items.length, 1);
+    assert.deepEqual(await page(w.ctx.bo), { items: [], next: null });
+  },
+
+  // canon:y3v11t — A canonical id is assigned at creation and never changes
+  "a relation and a recurrence held under ids of the earlier form are read and withdrawn by them": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "City Council");
+    const [vote, meeting] = [await event(w, "vote", "2026-11-02"), await event(w, "meeting", "2026-11-02")];
+    const related = await wrote(w, relateEvents, {
+      from: vote.id,
+      to: meeting.id,
+      kind: "within",
+      attestation: testimony("It was taken there."),
+    });
+    const recurring = await wrote(w, holdRecurrence, {
+      body: council,
+      rule: "FREQ=WEEKLY;BYDAY=TH",
+      start: "2026-01-08",
+      zone: "America/Los_Angeles",
+      from: { observed: onPage(document(w), 1) },
+    });
+    writing(s, (tx) => {
+      value(run(tx, sql`UPDATE ${RELATION} SET id = ${"rel-7"} WHERE id = ${related.id}`));
+      value(run(tx, sql`UPDATE ${RECURRENCE} SET id = ${"rec-7"} WHERE id = ${recurring.id}`));
+    });
+    const within = async () => value(await act(w, readEvent, { event: vote.id })).within;
+    const asked = { body: council, from: "2026-11-01", to: "2026-11-30", sight: "own" };
+    const recurrences = async () => value(await act(w, expectedMeetings, asked)).recurrences;
+    assert.deepEqual([await within(), await recurrences()], [meeting.id, ["rec-7"]]);
+    const reason = "Held in error.";
+    assert.deepEqual(await wrote(w, withdrawEventRelation, { relation: "rel-7", reason }), { relation: "rel-7" });
+    assert.deepEqual(await wrote(w, withdrawRecurrence, { recurrence: "rec-7", reason }), { recurrence: "rec-7" });
+    assert.deepEqual([await within(), await recurrences()], [null, []]);
+  },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "an instance is answered once, a page at a time, where one entity's id goes on from another's": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "City Council");
+    await wrote(w, declareProgression, MEETINGS);
+    const meeting = await event(w, "meeting", "2026-11-02");
+    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+    const longer = `${council}0`;
+    writing(s, (tx) =>
+      value(
+        run(
+          tx,
+          sql`INSERT INTO ${PLACEMENT} (progression, entity, stage, item, author, made_at) SELECT progression, ${longer}, stage, item, author, made_at FROM ${PLACEMENT}`,
+        ),
+      ),
+    );
+    const page = async (after: string | null, limit: number) =>
+      value(await act(w, instancesFor, { over: [council, longer], after, limit }));
+    const whole = (await page(null, 10)).items.map((one) => one.entity);
+    assert.deepEqual(whole, [council, longer]);
+    const first = await page(null, 1);
+    const second = await page(first.next, 1);
+    assert.deepEqual(
+      [...first.items, ...second.items].map((one) => one.entity),
+      whole,
+    );
+    assert.equal(second.next, null);
+  },
+
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a document the call may not see is not placed to it, and its id does not reach it": async (s) => {
     const w = await world(s);

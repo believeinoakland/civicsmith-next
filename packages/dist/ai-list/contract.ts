@@ -3,11 +3,11 @@
 // people and programs that keep the list. The service is a program of its own; importing this contract brings in none
 // of it. The list's own format is `slice/ai-accounts`', read there by `readAiList`. A refusal is a returned code.
 
+import type { Measure } from "@civicsmith/found-ai-gate";
 import type { Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
   AiId,
   AiList,
-  AiPart,
   AiPlanId,
   Day,
   ListedAi,
@@ -158,12 +158,6 @@ export type Trigger = Exclude<ListedStanding["because"], null | "other">;
 
 // ---- results ----
 
-/** How an AI did in one of a part's groups of items: how many it was tried on and how many it passed. */
-export type GroupTried = { readonly group: string; readonly passed: number; readonly tried: number };
-
-/** How an AI did in one part: each group of items, with the limits the test found, as `found/ai-gate`'s codes. */
-export type PartFigures = { readonly groups: readonly GroupTried[]; readonly limits: readonly string[] };
-
 /** Where a result comes from: sealed results the service received, by their receipt and the challenge found inside; or
  *  a run of Civicsmith's own, by its name. */
 export type ResultSource =
@@ -172,9 +166,10 @@ export type ResultSource =
 
 /** One test's result as whoever opened and scored it states it: where it comes from; the AI, by one id for every test
  *  of it, listed or not, with its name; the provider, the host and the exact version tested, since another version is
- *  another AI and its results are never this one's; the day it was tested and the gate's version; the team's name, only
- *  where the sealed results say that the team agreed to be named; the names the AI answered under; and what was found,
- *  `null` for a part not tested. It holds no conversation. */
+ *  another AI and its results are never this one's; the day it was tested; the team's name, only where the sealed results
+ *  say that the team agreed to be named; the names the AI answered under; and what was measured, as `found/ai-gate`
+ *  measures it, with every answer held, on its own invented items or, for a run of Civicsmith's own alone, on real public
+ *  matters. It holds no conversation. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
 // canon:npzxaq — Results other teams sent
 export type ResultGiven = {
@@ -185,31 +180,12 @@ export type ResultGiven = {
   readonly host: ListedAi["host"];
   readonly model: string;
   readonly day: Day;
-  readonly version: string;
   readonly team: string | null;
   readonly answeredAs: readonly string[];
-  readonly parts: { readonly [P in AiPart]: PartFigures | null };
+  readonly measure: Measure;
   readonly jobs: SharedResult["jobs"];
   readonly typical: ListedAi["typical"];
 };
-
-/** One group's figures over the results combined, with the 95% Wilson interval of the share passed. Results of two
- *  versions of the gate are never added together or compared, since their items differ: a part's figures are of the
- *  version its newest test was made at, and an older result joins them once it is recorded again at that version. */
-export type GroupCombined = GroupTried & { readonly low: number; readonly high: number };
-
-/** The figures behind each part's verdict, empty for a part not tested. A reader that does not know them passes over
- *  them. */
-// canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
-export type PublishedFigures = {
-  readonly figures: { readonly [P in AiPart]: readonly GroupCombined[] };
-};
-/** A result as the list's text holds it: `slice/ai-accounts`' `SharedResult`, with the combined figures. It names its
- *  newest 5,000 tests. */
-export type PublishedResult = SharedResult & PublishedFigures;
-/** A listed AI as the list's text holds it: with the figures of Civicsmith's own newest test of each part, however
- *  old. */
-export type PublishedAi = ListedAi & PublishedFigures;
 
 /** The service holds no sealed results, or no result, under that receipt. */
 export type ReceiptUnknown = "receipt_unknown";
@@ -260,10 +236,11 @@ export type ServiceState = Published & {
  *
  *  Beside these acts, the service applies the standing rule by itself, at least once an hour and at each result
  *  recorded, from what it holds: an announced end marks an AI `watch`, and `retired` when the day comes; a part that
- *  passed Civicsmith's own last test and fails the new one, `watch`, or `lapsed` where no part passes any more; an
- *  answer in Civicsmith's own test under a name the list does not give the AI, `watch`; and teams' figures whose
- *  interval lies wholly apart from Civicsmith's own, `watch`. One piece of evidence marks an AI once, and what stood
- *  when Bob brought an AI back, whether or not it had made the mark, marks it no more. An AI admitted for the first time
+ *  passed Civicsmith's own last test that rated it and is not suitable by the new one, `watch`, or `lapsed` where no
+ *  part passes any more; an answer in Civicsmith's own test under a name the list does not give the AI, `watch`; and
+ *  teams' figures whose interval lies wholly apart from Civicsmith's own at the same version of the gate, `watch`. A
+ *  mark takes effect without anyone confirming it first. One piece of evidence marks an AI once, and what stood when
+ *  Bob brought an AI back, whether or not it had made the mark, marks it no more. An AI admitted for the first time
  *  is marked by what stands. Bob is told of every mark he did not make. */
 // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
@@ -290,11 +267,18 @@ export type ListActs = {
   readonly waitingResults: () => Acted<readonly SealedWaiting[]>;
   /** Answers sealed results exactly as they were received. */
   readonly takeSealed: (taken: { readonly receipt: Sha256Hex }) => Acted<string, ReceiptUnknown | FilesUnavailable>;
-  /** Keeps what was found in sealed results opened elsewhere, or in a run of Civicsmith's own. The same source recorded
+  /** Keeps what was found in sealed results opened elsewhere, or in a run of Civicsmith's own. The verdicts are not
+   *  taken from it but worked out from what was measured, by the pass marks in force whenever a list is made. The list's
+   *  results join what counting tests measured of an AI, part by part, within one version of the gate, the one the part's
+   *  newest test was made at; an older result joins once it is recorded again at that version. A set of items asked twice
+   *  counts once, as the newest test asked it, and a test that did not finish a part is joined only where none did. An
+   *  AI's own listing goes by the newest of Civicsmith's own tests that rated each part. The same source recorded
    *  again takes the place of what was recorded of it, as when a corrected scorer reads it again. A result counts for
-   *  six months from its day. Sealed results are kept as long as their result counts, and then removed; an AI's own
-   *  listing goes by Civicsmith's newest test of each part, however old. A challenge stays used even where its result
+   *  six months from its day, and in an AI's own listing however old it is. Sealed results are kept as long as their
+   *  result counts, and then removed. A challenge stays used even where its result
    *  is discarded or recorded again under another. */
+  // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
+  // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
   readonly recordResult: (
     result: ResultGiven,
   ) => Acted<

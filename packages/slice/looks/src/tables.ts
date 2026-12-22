@@ -1,6 +1,8 @@
 // Looks' tables, in the corpus scope. A row of the log is never changed and holds no words: those a described subject
 // was looked for in, a reference's own, and those a looker or a lead's author wrote stand in tables of their own, so
-// that expunging them removes no row of the log. No table names a bundle, so only a purge of the whole store clears any of them.
+// that expunging them removes no row of the log. An address is no such words: cut back, its row gives
+// way to one with the shorter address, of the same id. No table names a bundle, so only a purge of the whole store
+// clears any of them.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -39,13 +41,24 @@ const LOG_SHAPE: Migration["statements"] = (t) => [
   sql`CREATE INDEX ${t}_by_time ON ${t} (ms)`,
 ];
 
+/** Beside that shape, `first_order`: the place in the order rows were written that a row took when the look was
+ *  recorded, for one written again since with an address cut back; `null` for any other, whose `write_order` it is. Looks
+ *  are ordered by the one or the other, so a cut moves none. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+const KEEPS_PLACE: Migration["statements"] = (t) => [sql`ALTER TABLE ${t} ADD COLUMN first_order INTEGER`];
+
 /** Every look but those made on leads, and the rows that sum runs up. */
 // canon:5d3t3q — A log row is never updated, and only purging the whole store deletes from the log
-export const LOOK = table("look", "append-only", { key: ["id"] }, created(LOG_SHAPE));
+export const LOOK = table("look", "append-only", { key: ["id"] }, created(LOG_SHAPE, KEEPS_PLACE));
 
 /** The looks made on leads, in the log's one shape, apart so that the log can leave without them. */
 // canon:cntv9f — A lead is readable by its author and those it was shared with
-export const LEAD_LOOK = table("lead_look", "append-only", { key: ["id"], exportClass: "never" }, created(LOG_SHAPE));
+export const LEAD_LOOK = table(
+  "lead_look",
+  "append-only",
+  { key: ["id"], exportClass: "never" },
+  created(LOG_SHAPE, KEEPS_PLACE),
+);
 
 /** Beside each look at a subject: how many routine revisits repeated it and when the latest was made, and where it
  *  stands among its level's looks: the instant it was last made (`latest_ms`); the order in which rows and revisits were
@@ -85,16 +98,21 @@ export const LEAD_LOOK_WORDS = table(
   created((t) => [sql`CREATE TABLE ${t} (look TEXT NOT NULL, words TEXT NOT NULL)`]),
 );
 
-/** Each message a package handed a look over under: the digest of who looked and of the look without its words, the row
- *  it was recorded as or counted on, and the answer given. */
+/** Each message a package handed a look over under: the digest of who looked and of the look without its words (none once
+ *  an address of the look was cut back), the row
+ *  it was recorded as or counted on, the answer given, and the address a look counted on a row that says another found
+ *  its subject at, by which that digest is found when the address is cut back (`null` for any other). */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 export const MESSAGE = table(
   "message",
   "append-only",
   { key: ["sender", "message"] },
-  created((t) => [
-    sql`CREATE TABLE ${t} (sender TEXT NOT NULL, message TEXT NOT NULL, digest TEXT NOT NULL, look TEXT NOT NULL, answer TEXT NOT NULL, recorded_at TEXT NOT NULL)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (sender TEXT NOT NULL, message TEXT NOT NULL, digest TEXT NOT NULL, look TEXT NOT NULL, answer TEXT NOT NULL, recorded_at TEXT NOT NULL)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN found_at TEXT`],
+  ),
 );
 
 /** Each run that was summed up, with the answer given. */
@@ -105,12 +123,24 @@ export const RUN_END = table(
   created((t) => [sql`CREATE TABLE ${t} (run TEXT NOT NULL, answer TEXT NOT NULL, recorded_at TEXT NOT NULL)`]),
 );
 
-/** The one instant the log was first opened, which no purge clears. */
+/** The one instant the log was first opened, which no purge clears, written with the first row that leaves with an
+ *  export; the instant itself is `STARTED`'s. A copy is put back only where every table that travels is empty, so that
+ *  starting looks must write none. */
 // canon:kj10z9 — A hidden project's run never moves the earliest-look date
+// canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
 export const OPENING = table(
   "opening",
   "append-only",
   { key: ["first"], purge: "exempt" },
+  created((t) => [sql`CREATE TABLE ${t} (first TEXT NOT NULL)`]),
+);
+
+/** The one instant looks was first started here: when the log was opened, until `OPENING` holds it or a copy put back
+ *  brings another. No purge clears it. */
+export const STARTED = table(
+  "started",
+  "append-only",
+  { key: ["first"], purge: "exempt", exportClass: "never" },
   created((t) => [sql`CREATE TABLE ${t} (first TEXT NOT NULL)`]),
 );
 
@@ -135,12 +165,14 @@ export const LEAD_ANSWERED = table(
   created(ANSWERED_SHAPE),
 );
 
-/** The last position the feed of answered looks gave, over both tables. No purge clears it and it leaves with an
- *  export, so that a reader's own position never runs ahead of the feed. */
+/** The last position the feed of answered looks gave, over both tables; none in a copy just put back, where the rebuild
+ *  sets it again from the rows. A position is no count, since it follows the clock (`answer`), and this row never leaves,
+ *  so that no export tells that a look on a private lead was answered. No purge clears it. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
 export const FEED_PLACE = table(
   "feed_place",
   "mutable",
-  { key: ["feed"], purge: "exempt" },
+  { key: ["feed"], purge: "exempt", exportClass: "never" },
   created((t) => [sql`CREATE TABLE ${t} (feed TEXT PRIMARY KEY, position INTEGER NOT NULL)`]),
 );
 
@@ -184,6 +216,21 @@ export const SHARE_REASON = table(
   created((t) => [sql`CREATE TABLE ${t} (lead TEXT NOT NULL, project TEXT NOT NULL, reason TEXT NOT NULL)`]),
 );
 
+/** Everything held of each lead shared with a project, once more, for an export to take: each row of the tables above
+ *  that is of the lead, as JSON (`row`, by its columns), with which of them it is of (`part`), the lead, and what tells
+ *  it from the others of that part and lead (`id`). One table, so that what an export carries of a lead is settled at
+ *  one instant: a lead shared after that is in no page of the copy, by its words or its looks either. A later change to
+ *  the shape of one of those tables changes the rows held here too. */
+// canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+export const SHARED_LEAD = table(
+  "shared_lead",
+  "append-only",
+  { key: ["part", "id", "lead"] },
+  created((t) => [
+    sql`CREATE TABLE ${t} (part TEXT NOT NULL, id TEXT NOT NULL, lead TEXT NOT NULL, row TEXT NOT NULL)`,
+  ]),
+);
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LOOK,
   LEAD_LOOK,
@@ -193,6 +240,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   MESSAGE,
   RUN_END,
   OPENING,
+  STARTED,
   ANSWERED,
   LEAD_ANSWERED,
   FEED_PLACE,
@@ -200,4 +248,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LEAD_WORDS,
   LEAD_SHARE,
   SHARE_REASON,
+  SHARED_LEAD,
 ]);

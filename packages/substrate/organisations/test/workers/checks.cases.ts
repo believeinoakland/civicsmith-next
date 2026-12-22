@@ -1,6 +1,7 @@
 // Interest checks: data-defined, versioned, switched per project, gated by a measured false-alarm rate, run by the
 // machine over what the record holds, and reaching members only as "Noticed".
 import assert from "node:assert/strict";
+import { addParticipant, type Event, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type CheckNoticed,
@@ -15,9 +16,11 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  dated,
   days,
   document,
   entity,
+  event,
   fireOnce,
   line,
   looked,
@@ -39,6 +42,34 @@ const DOOR = {
 };
 
 type Page<T> = { readonly items: readonly T[]; readonly next: string | null };
+
+type World = Awaited<ReturnType<typeof world>>;
+
+/** Defines a check of the condition with its gate recorded, so that its results are shown; answers its id. */
+async function gated(w: World, condition: Record<string, unknown>): Promise<string> {
+  const { check } = await wrote(w, defineCheck, { check: null, name: "Check", condition, denominator: "people" });
+  await wrote(w, recordCheckGate, { check, version: 1, goldSet: "Known cases", falseAlarmRate: 0.1 }, w.ctx.admin);
+  return check;
+}
+
+/** What the checks noticed, as the context given reads it. */
+const noticed = async (w: World, ctx = w.ctx.ann, project: string = PROJECT_A) =>
+  (await looked<unknown, Page<CheckNoticed>, string>(w, checkResults, { project, after: null, limit: 10 }, ctx)).items;
+
+/** A participant's arguments, stated by the event's first attestation. */
+const taking = (held: Event, person: string, role: string) => ({
+  event: held.id,
+  entity: person,
+  role,
+  attestation: held.attestations[0]?.id,
+  vote: null,
+});
+
+/** Adds the person to the event as one who voted; answers the event. */
+async function voted(w: World, person: string, held: Event): Promise<Event> {
+  await wrote(w, addParticipant, taking(held, person, "voted"));
+  return held;
+}
 
 export const Cases = casesObject({
   // canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
@@ -235,6 +266,28 @@ export const Cases = casesObject({
       assert.ok(!JSON.stringify(shown).includes("conflict"));
     },
 
+  // canon:m3nb22 — A count is a disclosure
+  "how many people a check counted is told as the reader may see them": async (s) => {
+    const w = await world(s);
+    const [town, firm] = [await entity(w, "body", "Town of Harbor"), await entity(w, "institution", "Paving Co")];
+    await wrote(w, setSector, { entity: town, sector: "government", basis: null });
+    await line(w, town, firm, { kind: "contracts_with", capacity: null, valid: days(null, null) });
+    const pat = await entity(w, "person", "Pat Lee");
+    await line(w, pat, town, { valid: days("2018-01-01", "2020-12-31") });
+    await line(w, pat, firm, { valid: days("2021-06-01", null) });
+    const basis = { passage: onPage(document(w, true)) };
+    await line(w, await entity(w, "person", "Kim Ray"), town, { valid: days("2018-01-01", "2020-12-31"), basis });
+    const { check } = await wrote(w, defineCheck, { check: null, name: "Door", condition: DOOR, denominator: "posts" });
+    await wrote(w, recordCheckGate, { check, version: 1, goldSet: "Known cases", falseAlarmRate: 0.1 }, w.ctx.admin);
+    await fireOnce(w);
+    const counted = async (ctx: typeof w.ctx.ann, project: string) =>
+      (
+        await looked<unknown, Page<CheckNoticed>, string>(w, checkResults, { project, after: null, limit: 10 }, ctx)
+      ).items.map((one) => one.counted);
+    assert.deepEqual(await counted(w.ctx.ann, PROJECT_A), [2]);
+    assert.deepEqual(await counted(w.ctx.bo, PROJECT_B), [1], "a post only a document Bo may not see states");
+  },
+
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a result that holds only by a sector read from a document the reader may not see is withheld from them": async (
     s,
@@ -262,6 +315,101 @@ export const Cases = casesObject({
     await wrote(w, setSector, { entity: town, sector: "government", basis: null });
     await fireOnce(w);
     assert.equal((await read(w.ctx.bo, PROJECT_B)).length, 1, "on a member's word the sector rests on no document");
+  },
+
+  // canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a check with an event at an end matches by whom the event names, and one put off comes after nothing": async (s) => {
+    const w = await world(s);
+    const pat = await entity(w, "person", "Pat Lee");
+    const [firm, other] = [await entity(w, "institution", "Paving Co"), await entity(w, "institution", "Other Co")];
+    const post = await line(w, pat, firm, { valid: days("2018-01-01", "2020-12-31") });
+    const vote = await voted(w, pat, await event(w, "meeting", "2021-06-01", [firm]));
+    await voted(w, pat, await event(w, "meeting", "2021-07-01", [other]));
+    const holds = { line: "holds", sector: null };
+    const votes = { eventRole: "voted" };
+    const order = { after: true, withinDays: 730 };
+    const after = await gated(w, { from: holds, to: votes, join: null, order, hops: 0 });
+    const first = await gated(w, { from: votes, to: holds, join: null, order: null, hops: 0 });
+    await fireOnce(w);
+    const found = async () =>
+      new Map((await noticed(w)).map((one) => [one.check as string, [one.derivation, one.counted]]));
+    assert.deepEqual(
+      await found(),
+      new Map([
+        [after, [[post, vote.id], 1]],
+        [first, [[vote.id, post], 1]],
+      ]),
+    );
+    await wrote(w, setStatus, {
+      event: vote.id,
+      status: "postponed",
+      attestation: { testimony: { basis: "The notice says so.", date: null } },
+    });
+    w.clock.advance(3_600_000);
+    await fireOnce(w);
+    assert.deepEqual(await found(), new Map([[first, [[vote.id, post], 1]]]), "in no order while its day is not known");
+  },
+
+  // canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
+  "two events are one result however many they both name, and two that name different entities match by a line between them":
+    async (s) => {
+      const w = await world(s);
+      const pat = await entity(w, "person", "Pat Lee");
+      const [firm, town, board] = [
+        await entity(w, "institution", "Paving Co"),
+        await entity(w, "body", "Town of Harbor"),
+        await entity(w, "body", "Harbor Board"),
+      ];
+      const met = await event(w, "meeting", "2021-06-01", [firm, town]);
+      await wrote(w, addParticipant, taking(met, pat, "present"));
+      const vote = await voted(w, pat, await event(w, "meeting", "2021-07-01", [firm, town]));
+      const ends = { from: { eventRole: "present" }, to: { eventRole: "voted" }, order: null, hops: 0 };
+      const shared = await gated(w, { ...ends, join: null });
+      const contract = await line(w, board, firm, { kind: "contracts_with", capacity: null, valid: days(null, null) });
+      const joined = await gated(w, { ...ends, from: { eventRole: "speaker" }, join: ["contracts_with"] });
+      const spoke = await event(w, "meeting", "2021-05-01", [board]);
+      await wrote(w, addParticipant, taking(spoke, pat, "speaker"));
+      await fireOnce(w);
+      assert.deepEqual(
+        new Map((await noticed(w)).map((one) => [one.check as string, one.derivation])),
+        new Map([
+          [shared, [met.id, vote.id]],
+          [joined, [spoke.id, vote.id, contract]],
+        ]),
+      );
+      assert.equal((await noticed(w)).length, 2);
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:vehp3e — Each participant cites the attestation that states it
+  // canon:m3nb22 — A count is a disclosure
+  "a result resting on who took part in an event is withheld from a reader who may see the event and not that": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const hidden = document(w, true);
+    const pat = await entity(w, "person", "Pat Lee");
+    const firm = await entity(w, "institution", "Paving Co");
+    const post = await line(w, pat, firm, { valid: days("2018-01-01", "2020-12-31") });
+    const meeting = await event(w, "meeting", "2021-06-01", [firm]);
+    const told = await wrote(w, setStatus, {
+      event: meeting.id,
+      status: "scheduled",
+      attestation: { datedFact: (await dated(w, hidden, "2021-06-01")).id, passage: onPage(hidden) },
+    });
+    const secret = told.attestations.find((one) => "datedFact" in one.by)?.id;
+    await wrote(w, addParticipant, { ...taking(meeting, pat, "voted"), attestation: secret });
+    const votes = { eventRole: "voted" };
+    await gated(w, { from: votes, to: { line: "holds", sector: null }, join: null, order: null, hops: 0 });
+    await fireOnce(w);
+    assert.deepEqual(
+      (await noticed(w)).map((one) => one.derivation),
+      [[meeting.id, post]],
+    );
+    assert.deepEqual(await noticed(w, w.ctx.bo, PROJECT_B), []);
+    await voted(w, pat, meeting);
+    assert.equal((await noticed(w, w.ctx.bo, PROJECT_B))[0]?.counted, 1, "once testimony he may see says the same");
   },
 
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent

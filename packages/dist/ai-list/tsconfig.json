@@ -9,6 +9,9 @@
   "exclude": ["src/worker.ts"],
   "references": [
     {
+      "path": "../../found/ai-gate"
+    },
+    {
       "path": "../../found/calc"
     },
     {

@@ -6,13 +6,14 @@ import {
   type DocumentFormat,
   type DocumentRefusal,
   formatRows,
+  type StructurePiece,
   type UnreadCode,
 } from "@civicsmith/found-formats";
 import type { AnswerMismatch, PieceAnswer, ReadingAnswer, ReadingState, StepFailed } from "../../contract.ts";
 import { isElsewhere, openPdfFile, openPictureFile, overLimit, takePages, takePdfWorker } from "./pages.ts";
 import { takeCalibration, takeOcr, takeTranscript } from "./pictures.ts";
 import { failedWhy, finished, landed, noFacts, refusedWhole, settled } from "./settle.ts";
-import { type At, type Reading, readingOf, stateOf, storedFacts } from "./state.ts";
+import { type At, type Reading, readingOf, type StoredStructure, stateOf, storedFacts } from "./state.ts";
 
 // ---- the format ----
 
@@ -45,12 +46,10 @@ async function takeFormat(reading: Reading, answer: Detection | StepFailed): Pro
       detection: answer,
       title: null,
       head: null,
-      structure: null,
-      structureRefused: null,
       pageCount: null,
       notes: [],
     },
-    at: { at: "piece", cursor: null, through: 0, started: false },
+    at: { at: "piece", cursor: null, through: 0, started: false, beside: null },
   };
 }
 
@@ -86,6 +85,11 @@ const isAnotherPiece = (at: Extract<At, { readonly at: "piece" }>, answer: { rea
   "piece" in answer &&
   (at.started === (answer.head !== null) || (at.cursor !== null && answer.piece.next === at.cursor));
 
+/** A piece of a structure as it is stored. */
+function storedStructure({ lists, end }: StructurePiece): StoredStructure {
+  return { ok: true, lists, end: end && { ...end, facts: storedFacts(end.facts) } };
+}
+
 async function takePiece(
   reading: Reading,
   at: Extract<At, { readonly at: "piece" }>,
@@ -105,13 +109,12 @@ async function takePiece(
     return finished({ ...reading, tally: { ...tally, failed: tally.failed + 1 } }, failedWhy(failure));
   }
   const { head, structure, piece } = answer;
-  const whole = structure?.ok ? structure : null;
-  const structureRefused = structure !== null && !structure.ok ? structure : null;
   // The one refusal that may pass on a later try: the piece is asked for again, and its structure with it.
-  if (structureRefused?.code === "source-unreadable") return reading;
+  if (structure?.ok === false && structure.code === "source-unreadable") return reading;
+  const beside = structure?.ok ? storedStructure(structure) : structure;
   let known = reading;
   if (!at.started) {
-    const facts = whole && storedFacts(whole.facts);
+    const facts = beside?.ok ? (beside.end?.facts ?? null) : null;
     known = {
       ...reading,
       // A text's head is its decoded text: what this program reads as text is on no tier.
@@ -122,8 +125,6 @@ async function takePiece(
         ...reading.first,
         title: head?.title ?? null,
         head,
-        structure: whole && facts && { ...whole, facts },
-        structureRefused,
         pageCount: facts?.pages ?? null,
       },
     };
@@ -147,15 +148,48 @@ async function takePiece(
         owed,
         words: piece.units.reduce((n, unit) => n + unit.words, tally.words),
       },
-      at: { at: "piece", cursor: piece.next, through: piece.through, started: true },
+      at: {
+        at: "piece",
+        cursor: piece.next,
+        through: piece.through,
+        started: true,
+        beside: structure?.ok ? structure.next : at.beside,
+      },
     },
     {
       units: piece.units,
       unread: piece.unread,
+      structure: beside,
       progress: { of: "bytes", read: piece.through, total: piece.total },
       scope: from === 0 && piece.next === null ? null : { of: "units", from, to },
     },
   );
+}
+
+// ---- what a document holds beside its text ----
+
+/** Takes the next piece of a document's structure. Its text is read by now, so a refusal costs the rest of the structure
+ *  alone, and is landed in its place. */
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+function takeStructure(
+  reading: Reading,
+  at: Extract<At, { readonly at: "structure" }>,
+  answer: StructurePiece | DocumentRefusal | StepFailed,
+): Reading | Promise<Reading> {
+  const progress = { of: "bytes", read: at.total, total: at.total } as const;
+  if (answer.ok) {
+    const structure = storedStructure(answer);
+    return landed(
+      { ...reading, facts: structure.end?.facts ?? reading.facts, at: { ...at, cursor: answer.next } },
+      { units: [], structure, progress },
+    );
+  }
+  if ("again" in answer ? answer.again : answer.code === "source-unreadable") return reading;
+  const refusal: DocumentRefusal =
+    "again" in answer
+      ? { ok: false, code: "reader-failed", detail: answer.ended ? "reader-ended" : answer.code }
+      : answer;
+  return landed({ ...reading, at: { ...at, cursor: null } }, { units: [], structure: refusal, progress });
 }
 
 // ---- every answer ----
@@ -171,6 +205,10 @@ function taken(reading: Reading, answer: ReadingAnswer): Reading | Promise<Readi
       return at.at === "format" ? takeFormat(reading, answer.answer) : null;
     case "piece":
       return at.at === "piece" && !isAnotherPiece(at, answer.answer) ? takePiece(reading, at, answer.answer) : null;
+    case "structure":
+      return at.at === "structure" && !(answer.answer.ok && answer.answer.next === at.cursor)
+        ? takeStructure(reading, at, answer.answer)
+        : null;
     case "pages":
       return at.at === "pages" && !isElsewhere(at, answer.answer) ? takePages(reading, at, answer.answer) : null;
     case "pdf-worker":

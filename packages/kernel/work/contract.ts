@@ -313,8 +313,11 @@ export type Uptake<P extends JsonValue> = AsProposed | Edited<P> | OwnWords<P>;
  *  It is one shape, not one op: each package that receives a kind of proposal offers its own authored accepting op that
  *  takes these arguments, asks `judgeUptake` for its kind, writes in its own scope and records the uptake. A proposal is
  *  decided once, by being taken up or set aside (`SettingAside`), and only by a member who may see everything it names:
- *  any other is refused as one not held. An op of a project's scope takes the project beside these, since the proposal's
- *  id does not tell it. */
+ *  any other is refused as one not held. One that a hidden project took up stays open to everybody who may not learn of
+ *  it, where the receiving package's contract says so, since closing it would tell of the project: it is then decided
+ *  once more, by those outside. An op of a project's scope takes the project beside these, since the proposal's id does
+ *  not tell it. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type Acceptance<P extends JsonValue> = { readonly proposal: WorkProposalId; readonly taken: Uptake<P> };
 

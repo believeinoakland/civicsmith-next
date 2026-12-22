@@ -100,6 +100,7 @@ import {
   holdEvent,
   recordDatedFacts,
   registerHypothesisTest,
+  setStatus,
   startTime,
   TIME_PACKAGE,
   TIME_WORK_KIND,
@@ -187,6 +188,7 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: "s-2" as SessionId },
   ada: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
+  away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("bo"), session: null },
 };
 
@@ -197,7 +199,7 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   cy: { projects: [], skeleton: [], administers: false },
 };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "assistant", CallContext>>;
+export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "away" | "assistant", CallContext>>;
 
 // ---- the test layers ----
 
@@ -549,6 +551,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     bo: value(await admitCaller(ops, "bo")),
     ada: value(await admitCaller(ops, "ada")),
     sessionless: value(await admitCaller(ops, "sessionless")),
+    away: value(await admitCaller(ops, "away")),
     assistant: value(await admitCaller(ops, "assistant")),
   };
   return {
@@ -881,6 +884,16 @@ export async function event(
     where: null,
     concerns,
     within: null,
+  } as never);
+  return value(held).written;
+}
+
+/** States by testimony that the event has the status, dated only where told; answers the event. */
+export async function stated(w: World, id: string, status: string, date: string | null = null): Promise<Event> {
+  const held = await call(w.caller, w.ctx.ann, setStatus, {
+    event: id,
+    status,
+    attestation: { testimony: { basis: "The notice says so.", date } },
   } as never);
   return value(held).written;
 }

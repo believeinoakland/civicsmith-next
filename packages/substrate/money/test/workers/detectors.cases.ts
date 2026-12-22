@@ -19,6 +19,7 @@ import {
   looked,
   onPage,
   PROJECT_A,
+  PROJECT_B,
   party,
   refusedWith,
   valueOf,
@@ -275,6 +276,46 @@ export const Cases = casesObject({
     refusedWith(await act(w, detectorResults, { project: PROJECT_A, after: "x", limit: 10 }), "position_malformed");
     refusedWith(await act(w, detectorResults, { project: PROJECT_A, after: null, limit: 0 }), "arguments_malformed");
   },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a position among the results tells nothing of those withheld between, and one withheld is refused as never made":
+    async (s) => {
+      const w = await world(s);
+      // Each payee's result reads its own facts alone, so one is withheld without the others.
+      const own = {
+        ...PAYEE_SHARE,
+        inputs: PAYEE_SHARE.inputs.filter((one) => one.name !== "population"),
+        steps: PAYEE_SHARE.steps.map((step) => ("from" in step ? { ...step, from: "facts" } : step)),
+      };
+      const payees: string[] = [];
+      for (const [name, restricted] of [
+        ["Acme Paving", false],
+        ["Beta Supply", PROJECT_B],
+        ["Civic Works", false],
+      ] as const) {
+        const payee = await entity(w, "institution", name);
+        await fact(w, document(w, restricted), { payee: party(payee) }, w.ctx.admin);
+        payees.push(payee);
+      }
+      const { detector } = await wrote(w, defineDetector, definition({ condition: own }));
+      await wrote(w, recordDetectorGate, { detector, version: 1, goldSet: "g", falseAlarmRate: 0 }, w.ctx.admin);
+      await fireOnce(w);
+      const page = (after: string | null, ctx = w.ctx.ann) =>
+        looked(w, detectorResults, { project: PROJECT_A, after, limit: 1 }, ctx);
+      const [first, withheld] = [await page(null), await page((await page(null, w.ctx.admin)).next, w.ctx.admin)];
+      const second = await page(first.next);
+      assert.deepEqual(
+        [first, second, withheld].map((one) => one.items[0]?.subject),
+        [payees[0], payees[2], payees[1]],
+      );
+      assert.equal(second.next, null);
+      assert.match(String(first.next), /^[0-9a-f]{64}$/, "the digest of what the result says, and no number");
+      for (const after of [withheld.next, "0".repeat(64), "1"])
+        refusedWith(await act(w, detectorResults, { project: PROJECT_A, after, limit: 1 }), "position_malformed");
+      const elsewhere = { project: PROJECT_A, after: first.next, limit: 1 };
+      refusedWith(await act(w, detectorResults, elsewhere, w.ctx.bo), "position_malformed");
+    },
 
   // canon:qqdv3m — A detector's subject is never a person, and no result says "violation", "breach", "conflict" or "suspicious"
   "a payee that is a person is never a subject": async (s) => {

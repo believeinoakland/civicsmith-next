@@ -1,6 +1,6 @@
 // A contract's money as `substrate/contracts` reads it, a debt instrument's schedule, and the amount checks.
 import assert from "node:assert/strict";
-import { declareProgression, placeInStage } from "@civicsmith/substrate-time";
+import { chooseGoverning, declareProgression, placeInStage, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   actInSet,
@@ -8,6 +8,7 @@ import {
   contractMoneyReader,
   createSet,
   flowChecks,
+  moneyLane,
   stateCheckParameter,
 } from "../../contract.ts";
 import {
@@ -132,8 +133,14 @@ export const Cases = casesObject({
       const i1 = await debt("$10", "interest", july.id);
       const i2 = await debt("$9", "interest", january.id);
       const e2 = await debt("€1", "interest", january.id);
-      await fact(w, doc, { kind: "debt", phase: "adopted", stage: null, debtPart: "principal", concerns: [bond] });
-      const rows = value(contractMoneyReader(w.money).debtService(w.ctx.ann, bond as never));
+      const loose = await fact(w, doc, {
+        kind: "debt",
+        phase: "adopted",
+        stage: null,
+        debtPart: "principal",
+        concerns: [bond],
+      });
+      const { rows, undated } = value(contractMoneyReader(w.money).debtService(w.ctx.ann, bond as never));
       assert.deepEqual(rows, [
         {
           due: { value: "2026-07-01", precision: "day", zone: "America/Los_Angeles" },
@@ -148,7 +155,64 @@ export const Cases = casesObject({
           facts: [i2, e2].sort(),
         },
       ]);
+      assert.deepEqual(undated, [{ fact: loose, why: "no_dated_event" }]);
     },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
+  "a payment put off dates no amount: apart from the schedule's rows, and nowhere in the money lane, until its new day is known":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const bond = await entity(w, "contract", "2026 bonds");
+      const july = await event(w, "payment", "2026-07-01");
+      const owed = { kind: "debt", phase: "adopted", stage: null, debtPart: "principal" };
+      const id = await fact(w, doc, { ...owed, concerns: [bond, july.id] });
+      const due = () => {
+        const { rows, undated } = value(contractMoneyReader(w.money).debtService(w.ctx.ann, bond as never));
+        return [rows.map((row) => row.due.value), undated];
+      };
+      const placed = () =>
+        value(moneyLane(w.money)(w.ctx.ann, { over: [bond], from: null, to: null })).map((one) => [
+          one.id,
+          one.when?.value ?? null,
+        ]);
+      assert.deepEqual([due(), placed()], [[["2026-07-01"], []], [[id, "2026-07-01"]]]);
+      const said = (date: string | null) => ({ testimony: { basis: "The notice says so.", date } });
+      await wrote(w, setStatus, { event: july.id, status: "postponed", attestation: said(null) });
+      assert.deepEqual([due(), placed()], [[[], [{ fact: id, why: "event_put_off" }]], [[id, null]]]);
+      const moved = await wrote(w, setStatus, {
+        event: july.id,
+        status: "rescheduled",
+        attestation: said("2026-08-03"),
+      });
+      const governs = moved.attestations.at(-1)?.id;
+      await wrote(w, chooseGoverning, { event: july.id, attestation: governs, reason: "The later notice." });
+      assert.deepEqual([due(), placed()], [[["2026-08-03"], []], [[id, "2026-08-03"]]]);
+    },
+
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
+  "a payment put off leaves its amount undated, never dated by another event the fact concerns": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const bond = await entity(w, "contract", "2026 bonds");
+    const july = await event(w, "payment", "2026-07-01");
+    const signing = await event(w, "signing", "2020-01-15");
+    const owed = { kind: "debt", phase: "adopted", stage: null, debtPart: "principal" };
+    const id = await fact(w, doc, { ...owed, concerns: [bond, july.id, signing.id] });
+    const read = () => [
+      value(contractMoneyReader(w.money).debtService(w.ctx.ann, bond as never)).rows.map((row) => row.due.value),
+      value(moneyLane(w.money)(w.ctx.ann, { over: [bond], from: null, to: null })).map((one) => [
+        one.id,
+        one.when?.value ?? null,
+      ]),
+    ];
+    assert.deepEqual(read(), [["2026-07-01"], [[id, "2026-07-01"]]]);
+    const said = { testimony: { basis: "The notice says so.", date: null } };
+    await wrote(w, setStatus, { event: july.id, status: "postponed", attestation: said });
+    assert.deepEqual(read(), [[], [[id, null]]]);
+  },
 
   // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
   "a check's parameter is stated with its citation, for one contract or all, the contract's own governing": async (
@@ -342,7 +406,7 @@ export const Cases = casesObject({
       fact(w, doc, { kind: "debt", phase: "adopted", stage: null, debtPart: "principal", concerns });
     const late = await debt([bond, january.id, july.id]);
     const early = await debt([bond, july.id, january.id]);
-    const rows = value(contractMoneyReader(w.money).debtService(w.ctx.ann, bond as never));
+    const { rows } = value(contractMoneyReader(w.money).debtService(w.ctx.ann, bond as never));
     assert.deepEqual(
       rows.map((row) => [row.due.value, row.facts]),
       [

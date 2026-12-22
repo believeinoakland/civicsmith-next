@@ -15,7 +15,7 @@ import type {
   ProfileGuideRef,
   ProfileGuides,
 } from "../contract.ts";
-import { giveShown, giveTo, type Held, inOrder, type Listed, pageOf, sizeOf, type Viewer, viewerOf } from "./held.ts";
+import { giveShown, giveTo, type Held, inOrder, type Listed, pageOf, type Viewer, viewerOf } from "./held.ts";
 import { actionKey, withheld } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
 import type { GuidesState } from "./state.ts";
@@ -33,8 +33,10 @@ type Written = {
     readonly after?: readonly string[];
   }[];
   readonly status: ProfileGuide["status"];
+  readonly confirm_by?: string;
 };
 type Basis = ProfileGuide["bases"][number];
+type Giver = { readonly profile: Basis["profile"]; readonly basis: string; readonly confirm_by?: string };
 
 /** A profile's guide as it is shown, with every profile that gives it, the first of them naming it. */
 // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
@@ -105,7 +107,7 @@ function profilesFor(
     for (const { profile, value, basis } of conflict?.values ?? []) {
       const guide = written(value);
       const key = canonicalJson({ items: guide.items, status: guide.status } as JsonValue);
-      const giver: Basis = { profile, basis: String(basis) };
+      const giver: Basis = { profile, basis: String(basis), confirmBy: guide.confirm_by ?? null };
       const held = guides.get(key);
       if (held === undefined) guides.set(key, { guide, bases: [giver] });
       else held.bases.push(giver);
@@ -125,8 +127,10 @@ function profilesFor(
     if (stands === "missing") return { state: "missing" };
     throw new TypeError(`guides: the guide for ${action} reads ${stands}, and is neither in the view nor in conflict`);
   }
-  const givers = (entry as unknown as { readonly bases: readonly Basis[] }).bases;
-  const [first, ...rest] = givers.map(({ profile, basis }): Basis => ({ profile, basis }));
+  const givers = (entry as unknown as { readonly bases: readonly Giver[] }).bases;
+  const [first, ...rest] = givers.map(
+    ({ profile, basis, confirm_by }): Basis => ({ profile, basis, confirmBy: confirm_by ?? null }),
+  );
   if (first === undefined) throw new TypeError(`guides: the procedure guide for ${action} names no profile`);
   return { state: "held", guide: shownGuide(state, written(entry), [first, ...rest]) };
 }
@@ -206,7 +210,6 @@ function* listed(
     for (const one of inOrder(state, from.part === part ? from.after : 0, batch))
       yield {
         position: positionOf(state, one, kind, part),
-        size: sizeOf(one),
         item: () => giveShown(state, viewer, one),
       };
   };

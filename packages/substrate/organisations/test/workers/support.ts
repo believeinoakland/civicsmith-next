@@ -233,6 +233,8 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   admin: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
   invited: { caller: actor("ivy"), class: "interface", actsFor: actor("ivy"), session: "s-4" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
+  away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
+  adminAway: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
@@ -246,7 +248,10 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
 };
 
 export type Contexts = Readonly<
-  Record<"ann" | "bo" | "admin" | "invited" | "sessionless" | "assistant" | "scheduler", CallContext>
+  Record<
+    "ann" | "bo" | "admin" | "invited" | "sessionless" | "away" | "adminAway" | "assistant" | "scheduler",
+    CallContext
+  >
 >;
 
 /** Everything a case starts from. */
@@ -321,7 +326,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
-  value(registerProjectReader(record, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+  value(
+    registerProjectReader(record, (project) =>
+      project === PROJECT_A || project === PROJECT_B ? { owners: [actor("ada")] } : null,
+    ),
+  );
   const heldFor = new Map<string, string>();
   const inside = new Map<string, boolean | null>();
   value(
@@ -500,6 +509,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     admin: value(await admitCaller(ops, "admin")),
     invited: value(await admitCaller(ops, "invited")),
     sessionless: value(await admitCaller(ops, "sessionless")),
+    away: value(await admitCaller(ops, "away")),
+    adminAway: value(await admitCaller(ops, "adminAway")),
     assistant: value(await admitCaller(ops, "assistant")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
@@ -598,7 +609,7 @@ function bundleText(cites: readonly string[]): string {
 
 /** A captured document held in the corpus, restricted to project A where asked, citing the ids given; answers its
  *  id. */
-export function document(w: World, restricted = false, cites: readonly string[] = []): string {
+export function document(w: World, restricted: boolean | Id<string> = false, cites: readonly string[] = []): string {
   let made: string | null = null;
   value(
     transact(
@@ -610,7 +621,7 @@ export function document(w: World, restricted = false, cites: readonly string[] 
             create: "document" as ObjectTypeName,
             year: 2026,
             slug: null,
-            ...(restricted ? { restrictedTo: [PROJECT_A] } : {}),
+            ...(restricted === false ? {} : { restrictedTo: [restricted === true ? PROJECT_A : restricted] }),
           },
           writer: { writer: "authored" },
           files: [
@@ -705,27 +716,38 @@ export async function event(w: World, kind: string, date: string, concerns: read
 }
 
 /** Records a paid payment of $1,000.00 from the payer to the payee, read from the document; answers its id. */
-export async function payment(w: World, doc: string, payer: string, payee: string): Promise<MoneyFactId> {
+export async function payment(
+  w: World,
+  doc: string,
+  payer: string,
+  payee: string,
+  ctx: CallContext = w.ctx.ann,
+): Promise<MoneyFactId> {
   const side = (entity: string) => ({ stated: true, entity });
   return (
-    await wrote(w, recordFact, {
-      figure: "$1,000.00",
-      kind: "payment",
-      phase: "actual",
-      stage: "paid",
-      adjusts: null,
-      basis: "cash",
-      period: { period: { value: "2026-03-01", precision: "day", zone: ZONE }, fiscal: null },
-      debtPart: null,
-      payer: side(payer),
-      payee: side(payee),
-      balanceClass: null,
-      buys: null,
-      concerns: [],
-      source: { passage: onPage(doc) },
-      method: "typed",
-      inquiry: null,
-    })
+    await wrote(
+      w,
+      recordFact,
+      {
+        figure: "$1,000.00",
+        kind: "payment",
+        phase: "actual",
+        stage: "paid",
+        adjusts: null,
+        basis: "cash",
+        period: { period: { value: "2026-03-01", precision: "day", zone: ZONE }, fiscal: null },
+        debtPart: null,
+        payer: side(payer),
+        payee: side(payee),
+        balanceClass: null,
+        buys: null,
+        concerns: [],
+        source: { passage: onPage(doc) },
+        method: "typed",
+        inquiry: null,
+      },
+      ctx,
+    )
   ).fact;
 }
 

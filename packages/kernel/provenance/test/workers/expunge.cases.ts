@@ -94,7 +94,12 @@ export const Cases = casesObject({
           }),
         ),
       );
-      assert.deepEqual(done, { expunged: "document", bytes: [secret, digest("own part")].sort(), cutFrom: [] });
+      assert.deepEqual(done, {
+        expunged: "document",
+        bytes: [secret, digest("own part")].sort(),
+        cutFrom: [],
+        removals: [],
+      });
       assert.ok(!rowsHeld(w).includes("Dana Ortiz") && !rowsHeld(w).includes(secret));
       assert.deepEqual(homesOf(w.provenance, w.ctx.ann, secret), { home: "unregistered" });
       assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, secret), []);

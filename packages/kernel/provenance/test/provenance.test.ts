@@ -9,6 +9,8 @@ for (const cases of [
   "checks",
   "restriction",
   "expunge",
+  "removals",
+  "cut",
   "readings",
   "homes",
   "made",

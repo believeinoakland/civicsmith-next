@@ -58,20 +58,21 @@ export function pageOf<T>(
 /** The looks under an authority after a row, by when they were made. */
 export function* under(viewer: Viewer, authority: LookAuthority, after: Row | null): Generator<Look> {
   const key = keyOf(authority);
-  let [ms, order] = after === null ? [Number.MIN_SAFE_INTEGER, 0] : [Number(after.ms), Number(after.write_order)];
+  let [ms, order] =
+    after === null ? [Number.MIN_SAFE_INTEGER, 0] : [Number(after.ms), Number(after.first_order ?? after.write_order)];
   for (;;) {
     const rows =
       authority.kind === "lead"
         ? viewer.state.rows(
-            sql`SELECT l.* FROM ${LEAD_LOOK} AS l WHERE l.authority_key = ${key} AND (l.ms, l.write_order) > (${ms}, ${order}) ORDER BY l.ms, l.write_order LIMIT ${BATCH}`,
+            sql`SELECT l.* FROM ${LEAD_LOOK} AS l WHERE l.authority_key = ${key} AND (l.ms, coalesce(l.first_order, l.write_order)) > (${ms}, ${order}) ORDER BY l.ms, coalesce(l.first_order, l.write_order) LIMIT ${BATCH}`,
           )
         : viewer.state.rows(
-            sql`SELECT l.*, s.revisits, s.last_seen, w.words FROM ${LOOK} AS l LEFT JOIN ${SEEN} AS s ON s.look = l.id LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id WHERE l.authority_key = ${key} AND (l.ms, l.write_order) > (${ms}, ${order}) ORDER BY l.ms, l.write_order LIMIT ${BATCH}`,
+            sql`SELECT l.*, s.revisits, s.last_seen, w.words FROM ${LOOK} AS l LEFT JOIN ${SEEN} AS s ON s.look = l.id LEFT JOIN ${LOOK_WORDS} AS w ON w.look = l.id WHERE l.authority_key = ${key} AND (l.ms, coalesce(l.first_order, l.write_order)) > (${ms}, ${order}) ORDER BY l.ms, coalesce(l.first_order, l.write_order) LIMIT ${BATCH}`,
           );
     for (const row of rows) {
       const look = lookOf(viewer, row);
       if (look !== null) yield look;
-      [ms, order] = [Number(row.ms), Number(row.write_order)];
+      [ms, order] = [Number(row.ms), Number(row.first_order ?? row.write_order)];
     }
     if (rows.length < BATCH) return;
   }

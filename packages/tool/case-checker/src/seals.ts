@@ -1,6 +1,6 @@
 // An opened week beside the case it was opened for.
 
-import type { CaseDocument } from "@civicsmith/slice-case-document";
+import { type CaseDocument, recordsNamed } from "@civicsmith/slice-case-document";
 import { checkOpening, type Opening } from "@civicsmith/slice-seal-format";
 import type { SealCheck, SealLimits } from "../contract.ts";
 
@@ -14,57 +14,13 @@ const LIMITS: SealLimits = [
   "openings_not_compared",
 ];
 
-type Target = CaseDocument["chain"][number]["legs"][number]["target"];
-
-/** The ids a leg's target gives. A target of a new kind does not compile until it is judged here. */
-function idsOf(target: Target): readonly string[] {
-  switch (target.kind) {
-    case "content":
-      return [target.document];
-    case "inquiry":
-      return [target.inquiry];
-    case "published_case":
-      return [target.case, target.finding];
-    case "imported_finding":
-      return [target.imported];
-    case "standard":
-      return [target.norm];
-    case "calculation":
-      return [target.calculation];
-    case "occurrence":
-      return [target.obligation];
-    case "derived_connection":
-      return [target.from, target.to];
-  }
-}
-
-/** Every record the case names, by the fields that give an id. They are read one by one and not gathered from every
- *  text, since a title or a sentence may hold any id its writer typed. */
-// canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
-function recordsNamed({ case: of, project, chain, materials, calculations, previous }: CaseDocument): Set<string> {
-  const withheld = [
-    previous?.title,
-    ...(previous?.findings ?? []).flatMap((one) => [one.claim, one.role, one.strength]),
-  ];
-  const named = new Set<string>([
-    of,
-    ...chain.flatMap(({ inquiry, dividedFrom, legs }) => [
-      inquiry,
-      ...(dividedFrom === null ? [] : [dividedFrom.parent, ...dividedFrom.siblings]),
-      ...legs.flatMap(({ target }) => idsOf(target)),
-    ]),
-    ...materials.map(({ document }) => document),
-    ...calculations.map(({ calculation }) => calculation),
-    ...(previous?.findings ?? []).map(({ inquiry }) => inquiry),
-    ...withheld.flatMap((one) => (typeof one === "object" && "withheldBy" in one ? [one.withheldBy.case] : [])),
-  ]);
-  named.delete(project);
-  return named;
-}
+/** The records a line of a seal may name: those the case does, but for the project itself. */
+const recordsIn = (document: CaseDocument): ReadonlySet<string> =>
+  new Set(recordsNamed(document).flatMap(({ id, as }) => (as === "project" ? [] : [id])));
 
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 export function checkSeals(document: CaseDocument, openings: readonly Opening[]): readonly SealCheck[] {
-  const named = recordsNamed(document);
+  const named = recordsIn(document);
   return openings.map((opening, given) => {
     const { week, part, parts, work, timestamp } = opening;
     const isOfCase =

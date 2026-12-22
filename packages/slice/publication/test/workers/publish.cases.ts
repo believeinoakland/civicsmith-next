@@ -140,7 +140,7 @@ export const Cases = casesObject({
         displayName: "Harbor Watch of Oakland",
         document: "whole",
         links: [],
-        standing: { newest: null, withdrawn: false, stamps: [], withheld: [] },
+        standing: { newest: null, withdrawn: false, deletedBy: null, stamps: [], withheld: [] },
       },
     );
     assert.ok(read.document.shown === "whole");
@@ -525,6 +525,51 @@ export const Cases = casesObject({
         ],
       );
     },
+
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+  "a letter that held nothing to clean is carried as its own copy, in a case that gives its day alone": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const letter = file("a letter from somebody unnamed");
+    const token = file("a timestamp asked after the day had ended");
+    const withheld = { withheld: true, reason: "They fear for their job" } as const;
+    const on = (preparedAt: string) =>
+      caseOf(newCase(w), {
+        preparedAt: preparedAt as CaseDocument["preparedAt"],
+        // Evidence from a source not named counts a letter lower, and this project declares no bar.
+        bar: null,
+        chain: [
+          finding({ legs: [...finding().legs, contentLeg(letter, "INFO-2026-7h3k9m2x5q8d4w6r", "Skip the vote.")] }),
+        ],
+        materials: [
+          ...caseOf(newCase(w)).materials,
+          document(letter, "INFO-2026-7h3k9m2x5q8d4w6r", {
+            is: "member_document",
+            travels: { as: "cleaned_copy", copy: letter, nothingToClean: true },
+            custody: [{ who: withheld, did: "handed it over", day: "2026-12-18" }],
+            author: withheld,
+            source: { ...withheld, receipts: [{ fingerprint: sha256("a receipt"), day: "2026-12-18" }] },
+            origin: null,
+            attestations: [{ by: "timestamp", authority: "An authority", day: "2026-12-19", token }],
+            earlierTimestamp: "left_out",
+          }),
+        ].sort((one, other) => (one.sha256 < other.sha256 ? -1 : 1)),
+      });
+    refused(await clearing(w, on("2026-12-22")), "signing_misdated");
+    const doc = on("2026-12-21");
+    await publish(w, doc);
+    const path = `materials/${letter}/copy`;
+    assert.deepEqual(value(whereIs(w.publication, letter)), [{ at: at(doc.case), path }]);
+    assert.ok((await readPublishedFile(w.publication, letter, { offset: 0, length: 5 })).ok);
+    // An hour told is a fault of the case, and is refused before anything of it is stored.
+    const told = { ...on("2026-12-21"), preparedAt: "2026-12-18T14:05:00Z" as CaseDocument["preparedAt"] };
+    const verified = await verifyEdition(w.publication, w.ctx, await signed(w, told), ANA_M);
+    assert.ok(!verified.ok && verified.code === "case_checks_failed" && "faults" in verified);
+    assert.ok(verified.faults?.some(({ check }) => check === "hour_told"));
+  },
 
   "a file is carried in parts, taken up again from what was kept, and an upload can be dropped": async (state, env) => {
     const w = await world(state, env);

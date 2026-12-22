@@ -308,7 +308,7 @@ function keyOf(held: Holding | null): Position["key"] {
 }
 
 /** The order of two positions, those with no key last whichever way is asked, and equal keys by their tiebreak. */
-// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
 function inOrder(a: Position, b: Position, descending: boolean): number {
   if (a.key !== b.key) {
     if (a.key === null) return 1;
@@ -333,7 +333,7 @@ const page = <Item, Cursor extends string>(
   value: { items, next: next as Cursor | null, scanned: bounded ? "bounded" : "whole" },
 });
 
-// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
+// canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every field listed as sortable can be sorted on
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export function searchPage<Item, Cursor extends string>(
   source: SearchSource<Item>,

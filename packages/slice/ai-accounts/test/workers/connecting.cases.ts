@@ -91,6 +91,7 @@ export const Cases = casesObject({
           },
           exploring: "no",
           openedTo: { projects: false, members: false },
+          lentTo: [],
           limits: [],
           warningAccepted: null,
           stopped: null,

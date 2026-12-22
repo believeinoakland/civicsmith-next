@@ -49,9 +49,11 @@ function readArguments([does = "", folder, ...rest]: readonly string[]): Asked |
 async function check(session: Session, path: string, fingerprint: Sha256Hex | null): Promise<ProgramStatus> {
   const folder = await session.folder(path, false);
   const { readings, tables: expects } = session.own;
-  const checked = await verifyExport({ copy: copyIn(folder), readings, expects, fingerprint });
+  const copy = copyIn(folder);
+  const checked = await verifyExport({ copy, readings, expects, fingerprint });
   if (!checked.ok) return session.end(2, "program.copy_unreadable");
   session.verdict(checked.value);
+  await session.leftOut(copy);
   return checked.value.verdict === "not_verified" ? 1 : 0;
 }
 

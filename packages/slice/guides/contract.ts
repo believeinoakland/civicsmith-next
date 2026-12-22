@@ -260,19 +260,27 @@ export type GuideReview = {
   readonly at: Instant;
 };
 
+/** The last time a guide was taken out of the team's: by whom, when, and the reason they gave, as written, `null` once
+ *  expunged. Shown wherever the guide stands since, adopted again or retired included. */
+// canon:xq44j7 — Any contributing member may take a reading guide out of the team's, with a reason, and its author may adopt it again
+export type GuideWithdrawal = { readonly by: Actor; readonly at: Instant; readonly reason: string | null };
+
 /** Why the assistant is not given a guide: the rules check finds words in it that would loosen a rule; or no rules
  *  check is registered, or the one registered failed, so it cannot be told. */
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
 export type WithheldFromAssistant = "loosens_rules" | "rules_unread";
 
-/** A guide as it is shown: the guide; why the assistant would not be given it now, or `null` when it would; and its
- *  reviews, how many and the latest 20, in the order they were written. To the assistant's class `reviews` is `null`:
- *  they are members' words to each other, which no rules check has read. */
+/** A guide as it is shown: the guide; why the assistant would not be given it now, or `null` when it would; the last
+ *  time it was taken out of the team's, or `null` when it never was; and its reviews, how many and the latest 20, in the
+ *  order they were written. To the assistant's class `withdrawn` and `reviews` are `null`: they are members' words to
+ *  each other, which no rules check has read. */
 // canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
+// canon:xq44j7 — Any contributing member may take a reading guide out of the team's, with a reason, and its author may adopt it again
 // canon:28aawv — The append-only surfaces
 export type GuideShown = {
   readonly guide: Guide;
   readonly withheldFromAssistant: WithheldFromAssistant | null;
+  readonly withdrawn: GuideWithdrawal | null;
   readonly reviews: { readonly count: number; readonly latest: readonly GuideReview[] } | null;
 };
 
@@ -497,9 +505,9 @@ export type GuideWithdrawn = { readonly guide: Guide; readonly restores: GuideId
 /** Takes a guide of the team's and a reason, and takes it out of the team's: it is its author's own again, or a copy
  *  not adopted. It may be adopted again by whoever `adoptGuide` allows: an author's by its author alone, so where they
  *  have left the team by no one, and a member writes a new guide from it. Any member who contributes may withdraw one,
- *  the author included. It judges nothing of the author's work: they keep the guide and its use. Admitted to a member's
- *  session. */
-// canon:t27grc — A member's reading guide is the team's when its author adopts it; another member's review is shown beside it, not an approval
+ *  the author included, and the reason is shown beside the guide with their name (`GuideShown`). It judges nothing of
+ *  the author's work: they keep the guide and its use. Admitted to a member's session. */
+// canon:xq44j7 — Any contributing member may take a reading guide out of the team's, with a reason, and its author may adopt it again
 // canon:kd939c — Tools are advisory, transparent and optional
 export const withdrawGuide: Op<
   { readonly guide: string; readonly reason: string },
@@ -813,8 +821,9 @@ export type ProcedureLabel = "legal_information_not_legal_advice";
 
 /** A profile's procedure guide: what names it, by the first profile that gives it; its routes in the profile's order;
  *  whether it was researched or ruled; and each profile that gives it with the basis it states, as the profile writes
- *  it, which says when its source was read or that it has not yet been read again; and why the assistant would not be
- *  given it now, or `null`. */
+ *  it, which says when its source was read or that it has not yet been read again, and the date (`YYYY-MM-DD`) by which
+ *  that profile says the guide is to be confirmed again, or `null` where it names none; and why the assistant would not
+ *  be given it now, or `null`. */
 // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked
 // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
 // canon:wenq8a — A shipped fact shows that its source has not yet been re-read until someone actually reads it again
@@ -823,7 +832,11 @@ export type ProfileGuide = {
   readonly items: readonly ProcedureItem[];
   readonly status: "researched" | "ruled";
   readonly withheldFromAssistant: WithheldFromAssistant | null;
-  readonly bases: readonly { readonly profile: ProfileId; readonly basis: string }[];
+  readonly bases: readonly {
+    readonly profile: ProfileId;
+    readonly basis: string;
+    readonly confirmBy: string | null;
+  }[];
 };
 
 /** What one profile says of a kind of action: that it follows a procedure or none, and the basis it states. */

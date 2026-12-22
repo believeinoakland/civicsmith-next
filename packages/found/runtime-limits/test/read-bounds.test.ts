@@ -175,6 +175,7 @@ test("the rows the readers quote hold exactly their three figures, and boundOf a
     ["pdf", "reference_hops", 64, 64, 64],
     ["pdf", "cmap_ranges", 64, 64, 64],
     ["pdf", "image_placements", 65_536, 65_536, 65_536],
+    ["pdf", "range_links", 65_536, 65_536, 65_536],
     ["pdf", "info_string", 8192, 8192, 8192],
     ["reading", "page_tokens", 2_000_000, 2_000_000, 2_000_000],
     ["reading", "page_names", 4096, 4096, 4096],

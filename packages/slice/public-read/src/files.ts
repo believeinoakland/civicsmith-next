@@ -6,6 +6,7 @@ import { type CaseFormat, MANIFEST_PATH, readCaseFilePath } from "@civicsmith/sl
 import {
   caseFileOf,
   type EditionRef,
+  type EntryRef,
   type FilePlace,
   type OrderRef,
   publishedEdition,
@@ -20,11 +21,11 @@ import { logoBytes, logoOf } from "./face.ts";
 import type { Kernel } from "./kernel.ts";
 import { copiedSlug, teamKeys, writePublishedKeys } from "./keys.ts";
 import { accept, refuse } from "./outcome.ts";
-import { openingOf, openingOrder } from "./seals.ts";
+import { openingDeletedBy, openingOf, openingOrder } from "./seals.ts";
 import { pathJudge } from "./shown.ts";
 import { utf8 } from "./text.ts";
 
-type FileOutcome = Outcome<PublicFile, PublicRefusal, { readonly order?: OrderRef }>;
+type FileOutcome = Outcome<PublicFile, PublicRefusal, { readonly order?: EntryRef }>;
 type FileTarget = Exclude<PublicTarget, PageTarget>;
 
 const TEXT = "text/plain; charset=utf-8";
@@ -124,15 +125,18 @@ function published(kernel: Kernel, digest: Sha256Hex): FileOutcome {
 function opening(kernel: Kernel, digest: Sha256Hex): FileOutcome {
   const opened = openingOf(kernel, digest);
   if (opened === null) return refuse("file_unknown");
-  const order = openingOrder(kernel, opened);
-  if (order !== null) return refuse("file_withheld", { order });
+  const refusal = () => {
+    const gone = openingDeletedBy(kernel, opened);
+    if (gone !== null) return refuse("file_deleted", { order: gone });
+    const order = openingOrder(kernel, opened);
+    return order === null ? null : refuse("file_withheld", { order });
+  };
+  const refused = refusal();
+  if (refused !== null) return refused;
   const { at, shown } = opened;
   return accept({
     ...own(utf8(shown.text), `${at.case}-${at.edition}-seal-${shown.week}.json`, JSON_TEXT),
-    read: async (range) => {
-      const by = openingOrder(kernel, opened);
-      return by === null ? ranged(utf8(shown.text), range) : refuse("file_withheld", { order: by });
-    },
+    read: async (range) => refusal() ?? ranged(utf8(shown.text), range),
   });
 }
 
@@ -147,7 +151,11 @@ function completeEdition(kernel: Kernel, ref: EditionRef): FileOutcome {
   const { publication } = kernel.start;
   const caseFile = caseFileOf(publication, ref);
   if (caseFile.ok) return published(kernel, caseFile.value.completeEdition);
-  return publishedEdition(publication, { case: ref.case, edition: 1 }).ok ? caseFile : refuse("case_unknown");
+  if (caseFile.code === "edition_deleted")
+    return refuse("file_deleted", caseFile.order === undefined ? {} : { order: caseFile.order });
+  return publishedEdition(publication, { case: ref.case, edition: 1 }).ok
+    ? refuse("edition_unknown")
+    : refuse("case_unknown");
 }
 
 // ---- the team's, and Civicsmith's ----

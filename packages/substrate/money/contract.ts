@@ -135,7 +135,10 @@ export const MONEY_FACT_ID: IdKind<"MNY"> = MONEY_FACT_IDImpl;
 /** A money fact's id. */
 export type MoneyFactId = Id<"MNY">;
 
-/** A money set's id kind (a trail or an attribution): prefix `MSR`, sequential, the old record's form. */
+/** A money set's id kind (a trail or an attribution): prefix `MSR`, sequential, the old record's form. A set is a record
+ *  of the team, answered to every caller, only its focus and the acts on facts they may not see withheld, so a counter
+ *  tells nothing hidden. */
+// canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
 export const MONEY_SET_ID: IdKind<"MSR"> = MONEY_SET_IDImpl;
 
 /** A money set's id. */
@@ -301,14 +304,16 @@ export const registerHypothesisTest: (money: Money, test: HypothesisTest) => Out
 
 // ---- what money offers the slots of lower packages ----
 
-/** Takes the handle, and answers the reader `substrate/contracts`' `registerMoneyReader` is filled with: committed
- *  (the encumbered actual facts concerning the contract's award events and the change-order events that amend them)
- *  and paid (the paid actual facts concerning it, and those counted toward it by an attribution), each summed under
- *  the summation rule and never stored; and a debt instrument's schedule, its facts of kind debt grouped by the
- *  governing date of the event each concerns, principal and interest apart. Each reads with the call's sight. A
- *  date whose principal or interest the summation rule refuses is answered as that refusal on its row, with its facts,
- *  never as a figure, and the rest of the schedule is answered. A side with no fact the call may see, or whose events
- *  a hub or a bound cut from the walk, is answered as a refusal naming why, never as zero. */
+/** Takes the handle, and answers the reader `substrate/contracts`' `registerMoneyReader` is filled with: committed (the
+ *  encumbered actual facts concerning the contract's award events and the change-order events that amend them) and paid
+ *  (the paid actual facts concerning it, and those counted toward it by an attribution), each summed under the
+ *  summation rule and never stored; and a debt instrument's schedule, its facts of kind debt grouped by the governing
+ *  date of the first dated event each concerns, principal and interest apart. A fact concerning no dated event, or
+ *  whose event is put off with no new day known (`substrate/time`'s `Event.putOff`), is in no row and is answered
+ *  apart, with why (`DebtService.undated`). Each reads with the call's sight. A date whose principal or interest the
+ *  summation rule refuses is answered as that refusal on its row, with its facts, never as a figure, and the rest of
+ *  the schedule is answered. A side with no fact the call may see, or whose events a hub or a bound cut from the walk,
+ *  is answered as a refusal naming why, never as zero. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it
@@ -316,9 +321,10 @@ export const registerHypothesisTest: (money: Money, test: HypothesisTest) => Out
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 export const contractMoneyReader: (money: Money) => ContractMoneyReader = contractMoneyReaderImpl;
 
-/** Takes the handle, and answers the source `substrate/time`'s `registerTimelineSource` is filled with, under the
- *  name `money`: the standing facts concerning the set's events and entities, each placed at the governing when of the
- *  event it concerns (an amount's date is its event's, never its period), with its parties, in "what they did". */
+/** Takes the handle, and answers the source `substrate/time`'s `registerTimelineSource` is filled with, under the name
+ *  `money`: the standing facts concerning the set's events and entities, each placed at the governing when of the first
+ *  dated event it concerns (an amount's date is its event's, never its period), or nowhere while that event is put off
+ *  and its new day not known, with its parties, in "what they did". */
 // canon:w1n2k5 — The period is the accounting period only; the date a payment happened is the event's
 export const moneyLane: (money: Money) => TimelineSource = moneyLaneImpl;
 
@@ -564,10 +570,10 @@ export type BalanceClassRefused = "balance_class_refused";
 export type SourceNotOne = "source_not_one";
 /** A passage lies in no document the call's sight may see. */
 export type PassageUnknown = "passage_unknown";
-/** The passage lies in a document that is held and that the call may see, and that is not released for use, so nothing
- *  new is cited from it; the detail names the document (`items`) and why it is held (`heldFor`). It is asked again as
- *  the act writes, so a document put out of use while the act waited is refused too. A fact already held on it is still
- *  read. */
+/** The passage lies in a document that is held and that the call may see, and that is not released for use, or that no
+ *  passage can be cited from now, so nothing new is cited from it; the detail names the document (`items`) and says why
+ *  (`heldFor`). It is asked again as the act writes, so a document put out of use while the act waited is refused too.
+ *  A fact already held on it is still read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type DocumentNotInUse = "document_not_in_use";
@@ -972,7 +978,7 @@ export type MoneySet = {
   }[];
 };
 
-/** No set has that id, or the call's sight may not see it. */
+/** No set has that id. */
 export type SetUnknown = "set_unknown";
 /** An attribution names no contract, or one that is not of kind `contract`. */
 export type NotAContract = "not_a_contract";
@@ -1323,12 +1329,16 @@ export const detectors: Op<Record<never, never>, readonly Detector[], never, "lo
 /** Takes a project, a position and a limit (at most 500), and answers a page of what detectors switched on for it
  *  noticed, with the number of their evaluations that were undetermined (refused by the summation rule or unsettled by
  *  `found/calc`), counted apart: only from a version whose recorded false-alarm rate is at most 20%, only where the
- *  call may see every input cited; every other result withheld and not counted. A detector evaluates a subject's
+ *  call may see every input cited; every other result withheld and not counted. A position is the last result's key,
+ *  so it tells nothing of those withheld; one naming a result not shown to the call, or no longer raised, is refused as
+ *  one never made. A detector evaluates a subject's
  *  facts within one kind, phase or stage, basis, currency and period at a time, as a sum must. */
 // canon:9pp8x7 — A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+// canon:m3nb22 — A count is a disclosure
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const detectorResults: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   Page<Noticed> & { readonly undetermined: number },

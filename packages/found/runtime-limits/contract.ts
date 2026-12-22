@@ -179,6 +179,8 @@ export type BoundNames = {
     | "reference_hops"
     | "cmap_ranges"
     | "image_placements"
+    /** The links one range of a PDF gathers before it ends. */
+    | "range_links"
     | "info_string";
   readonly image:
     | "pixels"

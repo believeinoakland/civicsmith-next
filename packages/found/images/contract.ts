@@ -707,10 +707,12 @@ export interface Cleaned {
 /**
  * A member's document cleaned of its hidden details, its format judged from its bytes alone: a PDF's latest revision
  * rewritten whole without its document and object metadata, signatures or earlier revisions; an office or ODF package
- * copied part by part without its authors, dates, custom properties and printer settings; every embedded image
- * stripped or refused. HTML and text carry nothing to remove. The document's and each part's size are judged first.
+ * copied part by part without its authors, the dates its program recorded, custom properties, logs of who edited it and
+ * printer settings, a date its format requires being written as the first of January 1980 at midnight; every embedded
+ * image stripped or refused. HTML and text carry nothing to remove. The document's and each part's size are judged first.
  */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export const cleanDocument: (
   bytes: Uint8Array,
   options: CleanOptions,

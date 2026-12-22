@@ -17,7 +17,7 @@ const end = (j: Jurisdiction, space: string, value: string, address: string, fun
 const judge = (j: Jurisdiction, space: string, a: PairEnd, b: PairEnd, reading: ReferentReading | null = null): any =>
   judgePair(j, space as IdSpace, a, b, reading);
 
-// canon:s08k24 — The judgment runs in a fixed order: value, form, independence of the systems, referent
+// canon:s08k24 — The judgment runs in a fixed order: form, value, independence of the systems, referent
 test("the checks run form, value, independence, fund name, then referent, and no reading makes one source count", () => {
   assert.equal(
     judge(H, "project", end(H, "project", "C329142", A.budget), end(H, "project", "1000858", A.budget), "agrees")

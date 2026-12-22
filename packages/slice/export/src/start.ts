@@ -19,6 +19,7 @@ import {
   exportLog,
   exportNotices,
   exportProgress,
+  leftOutNotices,
   makeManifest,
   manifestPart,
   parserOf,
@@ -28,7 +29,7 @@ import {
   takeRendering,
 } from "./declare.ts";
 import { exportFilesRun, takeFileRun } from "./files.ts";
-import { beginExportRun, exportLogRun, exportNoticesRun } from "./log.ts";
+import { beginExportRun, exportLogRun, exportNoticesRun, leftOutNoticesRun } from "./log.ts";
 import { completeExportRun, exportProgressRun, makeManifestRun, manifestPartRun } from "./manifest.ts";
 import { accept } from "./outcome.ts";
 import { takeRenderingRun } from "./render.ts";
@@ -70,6 +71,7 @@ export function startExport(start: ExportStart): Outcome<Exporting, OpNotOwned |
     provide(manifestPart, (_ctx, args) => manifestPartRun(state, args)),
     provide(exportLog, (ctx, args) => exportLogRun(state, ctx, args)),
     provide(exportNotices, (ctx) => exportNoticesRun(state, ctx)),
+    provide(leftOutNotices, (ctx) => leftOutNoticesRun(state, ctx)),
     provide(takeRendering, (ctx, args) => takeRenderingRun(state, ctx, args)),
   ];
   for (const provided of provisions) {

@@ -16,10 +16,11 @@ import type {
   DocumentFormat,
   DocumentHead,
   DocumentRefusal,
-  DocumentStructure,
   DocumentTotals,
   FormatKey,
   PieceBudget,
+  StructureCursor,
+  StructurePiece,
   Unit,
   UnitsCursor,
   UnitsPiece,
@@ -280,14 +281,25 @@ export interface FormatStep {
   readonly declaredType: string | null;
 }
 
-/** Read the next piece of a document `found/formats` reads; with the first, how it opens and what it holds beside its
- *  text. */
+/** Read the next piece of a document `found/formats` reads; with the first, how it opens and the first piece of what it
+ *  holds beside its text. */
 export interface PieceStep {
   readonly ask: "piece";
   readonly needs: BytesNeeded;
   readonly format: DocumentFormat;
   readonly charset: string | null;
   readonly cursor: UnitsCursor | null;
+  readonly budget: PieceBudget;
+}
+
+/** Read the next piece of what a document holds beside its text, where the first did not hold it all. */
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+export interface StructureStep {
+  readonly ask: "structure";
+  readonly needs: BytesNeeded;
+  readonly format: DocumentFormat;
+  readonly charset: string | null;
+  readonly cursor: StructureCursor;
   readonly budget: PieceBudget;
 }
 
@@ -344,6 +356,7 @@ export interface FinishedStep {
 export type ReadingStep =
   | FormatStep
   | PieceStep
+  | StructureStep
   | PagesStep
   | PdfWorkerStep
   | OcrWorkerStep
@@ -354,7 +367,8 @@ export type ReadingStep =
 
 /** The step a reading needs next. Asked again before it is answered, it is the same step. The order: the format; the
  *  document's pieces, or a PDF's pages with the PDF worker's reading of those that need it, each landed before the next
- *  is read, so a document is searchable as it is read; then the pages that are pictures, one at a time, those asked for
+ *  is read, so a document is searchable as it is read; then the rest of what a document holds beside its text, in
+ *  pieces landed the same way; then the pages that are pictures, one at a time, those asked for
  *  first before the rest, each landed. A reading of some pages alone begins with those pages. */
 // canon:gfggbf — A reading promises no finishing time: it shows its progress, an estimate marked "about", and a notice when it finishes or stops
 export const nextStep: (state: ReadingState) => ReadingStep = nextStepImpl;
@@ -370,13 +384,13 @@ export interface StepFailed {
   readonly ended: boolean;
 }
 
-/** The first piece of a document, or a later one. `head` and `structure` come with the first, `null` after it; a
- *  structure that could not be read does not lose the text, and one refused because the source could not be read just
- *  then leaves the step pending. */
+/** The first piece of a document, or a later one. `head` and the first piece of the structure come with the first,
+ *  `null` after it; a structure that could not be read does not lose the text, and one refused because the source could
+ *  not be read just then leaves the step pending. */
 export interface PieceAnswer {
   readonly ok: true;
   readonly head: DocumentHead | null;
-  readonly structure: DocumentStructure | DocumentRefusal | null;
+  readonly structure: StructurePiece | DocumentRefusal | null;
   readonly piece: UnitsPiece;
 }
 
@@ -449,6 +463,7 @@ export type CalibrationAnswer = {
 export type ReadingAnswer =
   | { readonly to: "format"; readonly answer: Detection | StepFailed }
   | { readonly to: "piece"; readonly answer: PieceAnswer | DocumentRefusal | StepFailed }
+  | { readonly to: "structure"; readonly answer: StructurePiece | DocumentRefusal | StepFailed }
   | { readonly to: "pages"; readonly answer: PagesAnswer | NotAPdf | PdfUnreadable | StepFailed }
   | { readonly to: "pdf-worker"; readonly answer: PdfWorkerAnswer | StepFailed }
   | { readonly to: "ocr-worker"; readonly answer: OcrWorkerAnswer | OcrWorkerRefused | StepFailed }
@@ -459,7 +474,8 @@ export type ReadingAnswer =
 
 /** The answer is not to the step the reading is at: to another kind of step, of a piece of another number, a range of
  *  pages that begins elsewhere, or another piece of a document than the one asked for: a first piece where a later one
- *  is due or the reverse, as `head` tells them apart, or one whose `next` is the cursor asked with. */
+ *  is due or the reverse, as `head` tells them apart, or one whose `next` is the cursor asked with, as for a piece of
+ *  its structure. */
 export type AnswerMismatch = "answer-mismatch";
 
 /**
@@ -470,7 +486,8 @@ export type AnswerMismatch = "answer-mismatch";
  * asked for again in halves until one page alone is stated unread; a page the OCR worker cannot read is stated; the PDF
  * worker's failure leaves tier 1's text standing, and in an encrypted document, which it alone reads, is a range's
  * failure as any other; a calibration not read is none; a document's piece after the first
- * leaves what follows it unread, since only a piece says where the next begins. Only a document that cannot be opened,
+ * leaves what follows it unread, since only a piece says where the next begins; a piece of its structure leaves the rest
+ * of the structure unread, stated in its place, and the text whole. Only a document that cannot be opened,
  * as it is not where neither its first page nor its second can be read alone before any other, or whose reader refuses
  * it, ends its reading. An engine or a model that does not name itself and its version is not
  * believed: its answer is a failure. A page is never read into another's place: an answer about pages not asked for is dropped and its
@@ -485,7 +502,7 @@ export const answerStep: (
 > = answerStepImpl;
 
 /** The steps answered from the file alone. */
-export type LocalStep = FormatStep | PieceStep | PagesStep;
+export type LocalStep = FormatStep | PieceStep | StructureStep | PagesStep;
 
 /** A file read for a reading's own steps. It keeps the one document it has open for the next step, since opening a PDF
  *  costs more than reading a range of it; `release` lets it go, and it opens again when next asked. */
@@ -525,17 +542,19 @@ export interface Classifiable {
 }
 
 /** What the first piece says of the document whole: its format and variant, how it was told, its title, how it opened
- *  (`null` for a PDF or a picture), what it holds beside its text (`null` where it could not be read, with its reader's
- *  refusal), its pages where it has them, and the recoveries a PDF's reader made. */
+ *  (`null` for a PDF or a picture), its pages where it has them and they are known by then, and the recoveries a PDF's
+ *  reader made. */
 export interface FirstFacts {
   readonly detection: Extract<Detection, { readonly ok: true }>;
   readonly title: string | null;
   readonly head: DocumentHead | null;
-  readonly structure: DocumentStructure | null;
-  readonly structureRefused: DocumentRefusal | null;
   readonly pageCount: number | null;
   readonly notes: readonly Note[];
 }
+
+/** A piece of what a document holds beside its text, as `found/formats` gives it: the next items of its lists, and, with
+ *  the last, its facts and properties. */
+export type StructureRead = Omit<StructurePiece, "next">;
 
 /**
  * One piece to store: its number, from zero, which makes storing it twice one storing; its units; the pages it speaks
@@ -544,7 +563,9 @@ export interface FirstFacts {
  * lines an OCR engine read on those pages, each with the rectangle of the image
  * it came from; the document's chain through this piece; what its readers could not read; what a PDF's reader noted in
  * a range after the first, whose notes are among the document's facts (one about the document whole is noted again with
- * each range); the counts and progress so
+ * each range); a piece of what the document holds beside its text, or its reader's refusal of the rest of it, `null`
+ * where this piece has none: they come in order, the first with the document's first piece and the last with its `end`,
+ * and a document's reading that ends with neither an `end` nor a refusal was cut short (`cut`); the counts and progress so
  * far, `read` of `total` in pages or bytes; with the first piece, the document's facts, save in a reading of some pages
  * alone, whose document's facts stand; and, with the first piece that holds text, what a recognizer reads, since a
  * scan's first text comes only with its first page read.
@@ -562,6 +583,8 @@ export interface ReadingPiece {
   readonly unread: readonly Unread[];
   // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
   readonly notes: readonly Note[];
+  // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+  readonly structure: StructureRead | DocumentRefusal | null;
   readonly counters: Counters;
   readonly progress: { readonly of: "pages" | "bytes"; readonly read: number; readonly total: number };
   readonly first: FirstFacts | null;

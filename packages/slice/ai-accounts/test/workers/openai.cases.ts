@@ -79,10 +79,13 @@ export const Cases = casesObject({
     async (state) => {
       const w = await world(state, { list });
       const { account } = await w.account(w.fay, TEAM, { plan: API, told: [OPENAI] });
+      const requires = (required: boolean) =>
+        w.done(w.fay, requireCheck, { for: TEAM, check: "no_human_reading", required, acceptsExceptions: false });
+      await requires(true);
       assert.deepEqual(refusedWith(await w.choose(w.fay, w.asked("fay")), "no_ai_offered").notOffered, [
         { ai: SOL, why: [{ why: "check_unanswered", check: "no_human_reading" }] },
       ]);
-      await w.done(w.fay, requireCheck, { for: TEAM, check: "no_human_reading", required: false });
+      await requires(false);
       const act = "one act";
       const room = { tokens: 400_000, calls: 3 };
       const chosen = value(await w.choose(w.fay, w.asked("fay", { act, room })));
@@ -127,7 +130,6 @@ export const Cases = casesObject({
       limitsTold: [],
     });
     await w.done(w.fay, switchAccount, { account: account.account, on: true });
-    await w.done(w.fay, requireCheck, { for: TEAM, check: "no_human_reading", required: false });
     await w.done(w.fay, setLimits, {
       account: account.account,
       limits: [
