@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openPdfRange, readPdf, readPdfRange } from "./support/contract.ts";
 
-import { doc, flate } from "./support/pdf.ts";
+import { doc, flate, indexed, notesOf } from "./support/pdf.ts";
 
 const T = (s: any) => `BT /F1 12 Tf 40 700 Td (${s}) Tj ET`;
 const IMG = "/Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8";
@@ -42,6 +42,88 @@ test("every range answer carries the document's metadata and page boxes, the ima
   assert.equal(r.textGlyphs, "beta pagegamma page heredelta".replace(/\s/g, "").length);
   assert.equal(r.wordsTotal, 2 + 3 + 1);
   assert.ok(!("metadata" in r.text) && !("images" in r.text), "in their own members and not inside text");
+});
+
+test("every range says who made the text layer, as the whole reading does, on a range of no pages and an encrypted file too", async () => {
+  const made = (info: string, encrypted = false) =>
+    doc([{ content: T("one") }, { content: T("two") }], {
+      objs: { 91: info, ...(encrypted ? { 90: "<< /Filter /Standard /V 1 /R 2 >>" } : {}) },
+      trailer: `trailer\n<< /Root 1 0 R /Info 91 0 R ${encrypted ? "/Encrypt 90 0 R " : ""}>>\n`,
+    });
+  const cases: [string, Uint8Array, string | null, string | null][] = [
+    ["ocr", made("<< /Producer (Tesseract 5.3) >>"), "tesseract", null],
+    ["another writer", made("<< /Producer (Writer 2) >>"), null, "no-ocr-marker-in-producer-metadata"],
+    ["nothing stated", made("<< >>"), null, "no-producer-metadata"],
+    ["encrypted", made("<< /Producer (Tesseract 5.3) >>", true), null, "encrypted"],
+  ];
+  for (const [name, bytes, marker, why] of cases) {
+    const whole = (await readPdf(bytes)).text.producer;
+    assert.deepEqual([whole.ocr?.marker ?? null, whole.why], [marker, why], name);
+    const open = await openPdfRange(bytes);
+    for (const from of [0, 1, 9]) {
+      assert.deepEqual((await open.range({ from, count: 1 })).producer, whole, `${name}, opened, from ${from}`);
+      assert.deepEqual((await readPdfRange(bytes, { from, count: 1 })).producer, whole, `${name}, from ${from}`);
+    }
+  }
+});
+
+test("an information string longer than the reader reads is not stated, whole or by ranges, and the title says so", async () => {
+  const info = (n: number) =>
+    doc([{ content: T("one") }], {
+      objs: { 91: `<< /Producer (Tesseract ${"x".repeat(n - 10)}) /Title (${"y".repeat(n)}) >>` },
+      trailer: "trailer\n<< /Root 1 0 R /Info 91 0 R >>\n",
+    });
+  const kept = await readPdfRange(info(8192), { from: 0, count: 1 });
+  assert.equal(kept.producer.ocr.engine.length, 8192);
+  assert.equal(kept.metadata.title.length, 8192);
+  const long = info(8193);
+  const whole = await readPdf(long);
+  for (const [producer, r] of [
+    [whole.text.producer, whole],
+    ...[await readPdfRange(long, { from: 0, count: 1 })].map((x: any) => [x.producer, x]),
+  ] as [any, any][]) {
+    assert.deepEqual(producer, {
+      producer: null,
+      creator: null,
+      determination: "undetermined",
+      ocr: null,
+      why: "info-unreadable",
+    });
+    assert.deepEqual(r.metadata, { source: "/Info" });
+    assert.ok(notesOf(r).includes("title-undecodable"));
+  }
+});
+
+test("an /Info, or a producer in it, that is there and cannot be read is info-unreadable; one the file does not have names no producer", async () => {
+  const made = (objs: any, info = "91 0 R") =>
+    doc([{ content: T("one") }], { objs, trailer: `trailer\n<< /Root 1 0 R /Info ${info} >>\n` });
+  const junk = `(${"j".repeat(4 * 1024 * 1024 + 64)})`;
+  const objs = {
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [] /Count 0 >>",
+    91: `<< /Producer (Tesseract) /Junk ${junk} >>`,
+  };
+  const cases: [string, Uint8Array, string][] = [
+    ["over the object ceiling", made({ 91: objs[91] }), "info-unreadable"],
+    [
+      "over it in an object stream",
+      indexed(objs, { xref: "stream", packed: [1, 2, 91], trailer: "/Root 1 0 R /Info 91 0 R" }),
+      "info-unreadable",
+    ],
+    [
+      "in an object stream that does not decode",
+      made({ 92: { dict: "/Type /ObjStm /N 1 /First 5 /Filter /FlateDecode", data: "not deflate" } }),
+      "info-unreadable",
+    ],
+    ["not a dictionary", made({ 91: "[ /Producer (Tesseract) ]" }), "info-unreadable"],
+    ["not a reference", made({}, "<< /Producer (Tesseract) >>"), "info-unreadable"],
+    ["a producer over the ceiling", made({ 91: "<< /Producer 92 0 R >>", 92: junk }), "info-unreadable"],
+    ["an object the file does not have", made({}), "no-producer-metadata"],
+  ];
+  for (const [name, bytes, why] of cases) {
+    const { producer } = await readPdfRange(bytes, { from: 0, count: 1 });
+    assert.deepEqual([producer.why, producer.producer, producer.ocr], [why, null, null], name);
+  }
 });
 
 test("the union of a document's ranges equals the whole reading's metadata, page boxes, images and counts, for any partition", async () => {

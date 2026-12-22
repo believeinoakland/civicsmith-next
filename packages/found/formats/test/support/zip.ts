@@ -191,8 +191,11 @@ const ODF_NS = [
 ].join(" ");
 
 /** An ODS package whose `content.xml` holds `body` inside `office:spreadsheet`, with `styles` as its automatic styles
- * and `before` before the body. */
-export function ods(body: string, o: { styles?: string; before?: string; extra?: readonly Member[] } = {}): Uint8Array {
+ * and `before` before the body; or with that part or its manifest given whole. */
+export function ods(
+  body: string,
+  o: { styles?: string; before?: string; extra?: readonly Member[]; content?: string; manifest?: string } = {},
+): Uint8Array {
   const content =
     `<?xml version="1.0" encoding="UTF-8"?><office:document-content ${ODF_NS}>` +
     `<office:automatic-styles>${o.styles ?? ""}</office:automatic-styles>${o.before ?? ""}` +
@@ -203,8 +206,8 @@ export function ods(body: string, o: { styles?: string; before?: string; extra?:
     `<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>`;
   return zip([
     { name: "mimetype", data: ODS_TYPE, stored: true },
-    { name: "content.xml", data: content },
-    { name: "META-INF/manifest.xml", data: manifest },
+    { name: "content.xml", data: o.content ?? content },
+    { name: "META-INF/manifest.xml", data: o.manifest ?? manifest },
     ...(o.extra ?? []),
   ]);
 }

@@ -53,6 +53,9 @@
       "path": "packages/found/images/test"
     },
     {
+      "path": "packages/found/reading/test"
+    },
+    {
       "path": "packages/kernel/grammar/test"
     },
     {

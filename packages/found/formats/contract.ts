@@ -1,19 +1,39 @@
-// The contract of `found/formats`: the readers of spreadsheet and delimited formats, and the one place those formats
-// are known. It reads the cells of a delimited file or of a sheet's range of an XLSX or ODS workbook to their end, or
-// refuses; reads a workbook's formulas beside their cached values, its constants, its hidden parts, its macros and its
-// external links, none of them run or followed; and writes tables and named steps as an XLSX spreadsheet. Pure: no
-// storage, no clock, no words. Every refusal is a returned code; bytes are untrusted, and every size and count read
-// from them is bounded by a limit of `found/runtime-limits`, named in the refusal with its figure.
+// The contract of `found/formats`: the one place a format is known, and the readers of office, delimited and text
+// formats. It tells what a file is from its bytes and then its declared type, and names what has no reader. It reads
+// DOCX, PPTX, XLSX, ODT, ODS, ODP, delimited files, web pages, plain text, JSON and XML as units of text, one shape
+// for all, each with its kind and the place a citation names it by, a piece at a time; and says what a document holds
+// beside its text. PDF and pictures are named here and read by other packages. For analysis it reads the cells of a
+// delimited file or of a sheet's range of a workbook to their end, or refuses; reads a workbook's formulas beside
+// their cached values, its constants, its hidden parts, its macros and its external links, none of them run or
+// followed; and writes tables and named steps as an XLSX spreadsheet. Pure: no storage, no clock, no words. Every
+// refusal is a returned code; bytes are untrusted, and every size and count read from them is bounded by a limit of
+// `found/runtime-limits`, named in the refusal with its figure.
 
 import type {
+  ImageRef,
+  ImagesUnread,
   PartRefusal as MemberRefusal,
   NotAZipCode,
+  Sha256Hex,
+  Source,
   UndeterminedCode,
   VbaCode,
   VbaModuleCode,
 } from "@civicsmith/found-formats-container";
-import type { BoundKey } from "@civicsmith/found-runtime-limits";
+import type {
+  ContainerKind,
+  DocTableExtent,
+  DocumentFacts,
+  EnvelopeExtent,
+  Extent,
+  SheetRangeExtent,
+} from "@civicsmith/found-passages";
+import type { BoundKey, BoundRef } from "@civicsmith/found-runtime-limits";
 import { readCells as readCellsImpl } from "./src/cells.ts";
+import { detectFormat as detectFormatImpl } from "./src/detect.ts";
+import { openDocument as openDocumentImpl } from "./src/open.ts";
+import { formatRows as formatRowsImpl } from "./src/registry.ts";
+import { countWords as countWordsImpl, textRuns as textRunsImpl, unitKinds as unitKindsImpl } from "./src/units.ts";
 import { readWorkbook as readWorkbookImpl } from "./src/workbook.ts";
 import { writeSpreadsheet as writeSpreadsheetImpl } from "./src/write.ts";
 
@@ -373,3 +393,505 @@ export const writeSpreadsheet: (
   tables: readonly WriteTable[],
   steps: WriteSteps | null,
 ) => Written | WriteRefused | OverLimit = writeSpreadsheetImpl;
+
+// ---- the formats ----
+
+/** Every format known: the spreadsheet and delimited formats, the word-processing documents and decks, the texts, PDF,
+ * the pictures, and a plain ZIP archive. */
+// canon:jmb1aw — Format entry
+export type FormatKey =
+  SheetFormat | "docx" | "pptx" | "odt" | "odp" | "html" | "text" | "json" | "xml" | "pdf" | "jpeg" | "png" | "zip";
+
+/** The formats this package reads as units of text. */
+export type DocumentFormat = Exclude<FormatKey, "pdf" | "jpeg" | "png" | "zip">;
+
+/** The package that reads a format's bytes. A row only names it: this package imports neither `found/formats-pdf` nor
+ * `found/images`. A ZIP's members are cut by `found/formats-container` and read as documents of their own. */
+export type FormatReader = "found/formats" | "found/formats-pdf" | "found/images" | "found/formats-container";
+
+/** One format as it is known, and everything another package may ask of a format without naming one: the media type it
+ * is served as; the declared types that claim it, lower-case and without parameters; the kind of document its places
+ * are judged in (`null` for an archive); the package that reads it; the published ceiling on its whole file; and how
+ * its text is read, in byte windows, element by element, by pages, or not at all. */
+// canon:y8r3mz — A format is known in one place, its registry entry
+export type FormatRow = {
+  readonly format: FormatKey;
+  readonly mediaType: string;
+  readonly declaredTypes: readonly string[];
+  readonly container: ContainerKind;
+  readonly reader: FormatReader;
+  readonly limit: BoundRef;
+  readonly readBy: "windows" | "elements" | "pages" | null;
+};
+
+/** The registry: one row for each format, in the order `detectFormat` asks them. Pictures are asked before a web page
+ * and a PDF, so a picture carrying another format's words in a comment is a picture. */
+// canon:y8r3mz — A format is known in one place, its registry entry
+// canon:cbrvsx — Office and OpenDocument containers
+export const formatRows: readonly FormatRow[] = formatRowsImpl;
+
+/** A type that is recognized and has no reader. It is named so the record can say so; the file is held whole all the
+ * same. */
+// canon:xjdx5a — A format the system cannot read is still captured, and the record says its content could not be inspected
+export type UnreadFormat =
+  /** The compound file of Office before 2007, told Word, Excel or PowerPoint by its declared type alone. */
+  | "legacy-word"
+  | "legacy-excel"
+  | "legacy-powerpoint"
+  /** A compound file declared as none of them: an older office file, a mail message, or an encrypted office file. */
+  | "legacy-office"
+  | "rtf"
+  | "email"
+  | "gif"
+  | "tiff"
+  | "webp"
+  | "heic"
+  | "avif"
+  | "bmp"
+  | "jp2"
+  | "ico"
+  | "gzip"
+  | "rar"
+  | "seven-zip"
+  | "tar"
+  | "bzip2"
+  | "xz"
+  | "zstd"
+  | "sqlite"
+  /** Excel's binary workbook. */
+  | "xlsb";
+
+/** What a detection rests on. */
+export type DetectedBy =
+  /** The leading bytes. */
+  | "signature"
+  /** A container's own declaration and parts. */
+  | "parts"
+  /** The declared type, for bytes that carry no signature. */
+  // canon:k7fhyb — A format with no identifying bytes is claimed from its declared type alone, and a CSV with none is undetermined
+  | "declared-type"
+  /** The bytes decode as text throughout their head, carry no signature, and no type is declared that could be theirs
+   * (none, or one whose files do carry a signature). Never says more than `text`: a delimited file, JSON and XML without a prolog are claimed from their declared type. */
+  // canon:qxcxec — The beta reads the file standard's types and their close relatives, and holds rarer types whole and named
+  | "content";
+
+/** How the declared type stands to what was detected: the same format, another one, or nothing that names a format (no
+ * type, or one such as `application/octet-stream`). */
+export type DeclaredAgrees = "same" | "other" | "none";
+
+/** Why no format is named: a ZIP's flavour that cannot be told, a damaged container, or bytes that say nothing. */
+export type FormatUndeterminedDetail = UndeterminedCode | NotAZipCode | "no-evidence";
+
+/** What a file is: a known format, with its variant (`docm`, `xltx`; `null` for none); a recognized type with no
+ * reader; or neither, with why. The bytes are always believed over the declared type. `source-unreadable` is a source
+ * that did not give its bytes, which may be asked again. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type Detection =
+  | {
+      readonly ok: true;
+      readonly format: FormatKey;
+      readonly variant: string | null;
+      readonly by: DetectedBy;
+      readonly declared: DeclaredAgrees;
+    }
+  | {
+      readonly ok: true;
+      readonly format: null;
+      readonly unread: UnreadFormat;
+      readonly by: DetectedBy;
+      readonly declared: DeclaredAgrees;
+    }
+  | { readonly ok: false; readonly code: "format-undetermined"; readonly detail: FormatUndeterminedDetail }
+  | { readonly ok: false; readonly code: "empty" | "source-unreadable" };
+
+/** Tells what a file is from its head, its tail and, for a container, its directory and the few parts that declare it,
+ * whatever its size, then from its declared type. A file's name is not asked for: it is no evidence. Never throws. */
+// canon:4paph4 — A format is detected by its leading bytes first and its declared type second
+// canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
+// canon:3tzrdt — A file's name is not evidence of a document's kind
+export const detectFormat: (source: Source, declaredType: string | null) => Promise<Detection> = detectFormatImpl;
+
+// ---- a document's readable units ----
+
+/** What a unit of text is in its document. */
+export type UnitKind =
+  /** The document's own running text: a paragraph, a page, or a slide with its title and tables, outside its text
+   * boxes; and apart from it, `hidden`, the words of a shape the slide hides. */
+  | "body"
+  /** A paragraph the file makes a heading, by its style, element or outline level. Never by its looks. */
+  | "heading"
+  /** A paragraph inside a cell of a word-processing document's table; the unit names the cell. */
+  | "table-cell"
+  /** A web page's table row, its cells told apart by a tab. */
+  | "table-row"
+  /** Rows of a sheet or a delimited file, a line a row, its cells told apart by a tab. */
+  | "sheet-rows"
+  | "footnote"
+  | "endnote"
+  | "header"
+  | "footer"
+  /** The words of a text box, which are in no other unit. */
+  | "text-box"
+  /** The text of a slide, notes or handout master, a slide layout or an OpenDocument master page. */
+  | "master-text"
+  /** A reviewer's comment, or an annotation. */
+  | "comment"
+  /** Text deleted with changes tracked: in the file, and no longer what the document says. */
+  | "tracked-deletion"
+  | "speaker-note"
+  /** A comment on a sheet's cell. */
+  | "cell-note";
+
+/** What each kind of unit is, so that no rule tests a kind's name: whether its text is what the document says, or the
+ * envelope's, which is never presented as the document's own. */
+// canon:pzyr5w — Text from the envelope is never presented as the document's own text
+// canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
+export const unitKinds: { readonly [K in UnitKind]: { readonly says: "document" | "envelope" } } = unitKindsImpl;
+
+/**
+ * One unit of a document's text, the one shape every reader answers in.
+ *
+ * `place` is what a citation of the unit names: `doc-para` for a paragraph (of a word-processing document in body
+ * order, tables included; of a plain text; of a web page's visible text), `slide-shape` for a slide or a hidden shape
+ * on it, `sheet-range` for rows, `pdf-page` for a page, and `doc-part` for text outside the body, its `element` naming
+ * that piece alone within its part (`footnote 3`, `comment 12`), and for a slide the deck's order gives no number. No
+ * two units share a place.
+ *
+ * `seq` is the place of the unit's element in the document, from zero, the same however the document was cut into
+ * pieces. An element longer than `limit.reading.unit_chars` is several units with one `seq`, their places' `run`
+ * counting from zero, or, outside the body, their `element` naming the run from one (`footnote 3, part 2`); joined,
+ * their texts are the element's. A run that shows nothing, all white space, is no unit: the runs after it keep their
+ * numbers, so the gap tells it. Text is never cut and never left out for its length.
+ */
+// canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+// canon:vf3zdg — Every piece an entry emits carries a reference in the format's own terms, and an address outside the container is refused by name
+export type Unit = {
+  readonly seq: number;
+  readonly kind: UnitKind;
+  readonly place: Extent;
+  /** Its text, with at least one visible character. */
+  readonly text: string;
+  /** What stands before `text` and is not in it, for a search or a reader who needs it: the last words before the seam
+   * of a run after the first, or the sheet's first row before a later block of its rows, its first cells alone where it
+   * is longer than an eighth of a unit; empty otherwise. */
+  readonly lead: string;
+  /** The words the unit adds to the document's: a word a seam divides is counted once, and `lead` never. */
+  readonly words: number;
+  /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape or a
+   * hidden sheet. Its text is read all the same. */
+  readonly hidden: boolean;
+  /** A heading's level from 1, `null` where the file gives none and for every other kind. */
+  readonly level: number | null;
+  /** The table cell a `table-cell` stands in, else `null`. Its place stays its paragraph's. */
+  readonly cell: DocTableExtent | null;
+  /** Where in the body a unit outside it hangs: a footnote's mark, a comment's paragraph, a note's slide or cell;
+   * `null` for a body unit, and where the file ties it to no one place. */
+  readonly anchor: Extent | null;
+  /** For `sheet-rows`, the row number of each line of `text`, a line that a break inside a cell begins being its row's;
+   * else `null`. */
+  // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
+  readonly lineRows: readonly number[] | null;
+};
+
+/** A run of an element's text: its text, what stands before its seam, and the words it adds. */
+export type TextRun = { readonly text: string; readonly lead: string; readonly words: number };
+
+/** Cuts a text into runs of at most `limit.reading.unit_chars` characters, each ended at the last white space in the
+ * final eighth of its room, or at the limit where there is none, never inside a character. A text within the limit is
+ * one run. Every reader, of a page of a PDF too, divides a long element by this. */
+export const textRuns: (text: string) => readonly TextRun[] = textRunsImpl;
+
+/** A text's words: its runs of characters that are not white space. */
+export const countWords: (text: string) => number = countWordsImpl;
+
+// ---- what a reader could not read ----
+
+/** Why something in a document that was read is not in its units, or is there in part. */
+export type UnreadCode =
+  | PartCode
+  /** A part's text was decoded with more than 1 character in 200 replaced; `count` is how many. */
+  | "part-partly-decoded"
+  /** A part that may hold text and that this package does not open: a chart, a diagram, an embedded object. */
+  | "part-not-opened"
+  /** A tag longer than `limit.xml.tag`, read as no markup; or, in a web page, one longer than `limit.reading.page_tag`,
+   * read by its first characters to that limit, so that a role, class or id after them did not tell whether it is
+   * furniture. `count` is how many. */
+  | "tag-over-limit"
+  /** Markup that never closes, or a part cut short; what stands before it was read, less the one cell, string, note or
+   * shape it is cut in, which is not whole. In a delimited file, a quote that never closes: it was read as text that opens
+   * nothing, `at` the row it is in. */
+  | "markup-unterminated"
+  /** A web page of more tags and texts than are judged: it was read whole, its menus, banners and other furniture among
+   * its units. */
+  | "furniture-kept"
+  /** A place whose only content is a picture, a field such as a slide's number aside; its text, if it has any, is
+   * unread. */
+  | "picture-unread"
+  /** The deck's order could not be read, so its slides carry no numbers and each one's text is placed by its part. */
+  | "slide-order-unread"
+  /** Links may be missing: a relationships part or a manifest could not be read, or the document holds more links than
+   * `limit.office.retained_objects`, and then none of the part named is given. */
+  | "links-unread"
+  /** The file's own properties could not be read. */
+  | "properties-unread"
+  /** Cells whose text is undetermined; `count` is how many, and `detail` why the first is. */
+  | "cells-undetermined";
+
+/** One thing not read, stated and never left out silently: why, the container part it is in and the place it is at,
+ * each where known, the underlying code where there is one, and a count where one is meant. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:66ax1y — What an OpenDocument reader does not open, stated
+export type Unread = {
+  readonly code: UnreadCode;
+  readonly part: string | null;
+  readonly at: Extent | null;
+  readonly detail: PartDetail | CellUndeterminedCode | null;
+  readonly count: number | null;
+};
+
+/** Why a document could not be read, beyond a limit it is over and a part it cannot be read without. */
+export type DocumentCode =
+  /** No bytes at all. */
+  | "empty"
+  /** The source did not give its bytes. The one refusal that may pass on a later try. */
+  | "source-unreadable"
+  /** The bytes are not the format asked for; `detail` is what they are, or why that cannot be told. */
+  | "format-differs"
+  /** The text declares an encoding this package does not decode; `detail` is its name. It is never read as another. */
+  | "encoding-unsupported"
+  /** The cursor was not made from this file as this reader reads it. */
+  | "cursor-differs";
+
+/** A document refused for a reason of its own. */
+export type DocumentRefused = { readonly ok: false; readonly code: DocumentCode; readonly detail: string | null };
+
+/** Every refusal of a document's reading. A refusal is the whole document's: units already answered are of a file that
+ * then proved unreadable, and are not a reading of it. */
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+export type DocumentRefusal = DocumentRefused | OverLimit | PartRefused;
+
+// ---- reading a document in pieces ----
+
+/** What an opening is told: the charset its source declared, for a text that carries no mark of its own; and
+ * `yieldNow`, awaited between slices of long work so a host's other requests run. No answer depends on `yieldNow`, and
+ * one that throws is ignored. */
+export type DocumentOptions = { readonly charset?: string | null; readonly yieldNow?: () => unknown };
+
+declare const unitsCursorBrand: unique symbol;
+/** Where the next piece of a document begins: a text of at most 2,000 characters a caller stores and hands back, and
+ * reads nothing in. It holds the place in the file and what a reader must know there (an open quote, the grain of the
+ * lines, the numbers reached), so a later piece reads its own bytes and not the file from its start. What of a web page
+ * is its content is told by the whole of it, so a page opened again is gone over once more before its first piece. */
+export type UnitsCursor = string & { readonly [unitsCursorBrand]: true };
+
+/** The most one piece answers: units, and bytes of their text in UTF-8. Each absent is its ceiling in
+ * `limit.reading`; a figure above the ceiling is read as the ceiling. A piece holds at least one unit whatever the
+ * budget, unless no text is left. */
+export type PieceBudget = { readonly units?: number; readonly bytes?: number };
+
+/** What only the end of a document tells: its paragraphs, where the format counts them; the rows of a delimited file,
+ * empty ones included; its words; the words of a web page's furniture, which are in no unit; a delimited file's
+ * dialect over all its windows and fields, for no other format; and, for a plain text, JSON, XML and a web page, how the
+ * whole of it was decoded. The head tells that of the first window alone: a text that is ASCII so far, with nothing
+ * stating its encoding, is judged where it first is not. */
+export type DocumentTotals = {
+  readonly paragraphs: number | null;
+  readonly rows: number | null;
+  readonly words: number;
+  readonly setAside: number;
+  // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+  readonly dialect?: Dialect;
+  readonly encoding?: TextEncodingRead;
+};
+
+/** A piece of a document: its next units, in document order, the parts outside the body after the body and a slide's
+ * text boxes after the slide; where the next piece begins, `null` when this is the last; how far the reading has come
+ * of what there is to read, in the file's bytes; what this piece could not read; and, on the last piece, the totals.
+ * The units of all pieces are the units of one reading with no budget, each once. */
+export type UnitsPiece = {
+  readonly ok: true;
+  readonly units: readonly Unit[];
+  readonly next: UnitsCursor | null;
+  readonly through: number;
+  readonly total: number;
+  readonly unread: readonly Unread[];
+  readonly totals: DocumentTotals | null;
+};
+
+/** How a text was decoded: its encoding, whether that was assumed (nothing in the file or its declared charset stated
+ * it), and the characters replaced so far. */
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+export type TextEncodingRead = {
+  readonly encoding: string;
+  readonly assumed: boolean;
+  readonly replaced: number;
+};
+
+/**
+ * What is known of a document as it opens, before any unit is read: its format and variant; its title (a file's own
+ * property, a web page's `<title>` or else its first heading, within its first window, at most 200 characters; `null`
+ * for none); a delimited file's dialect as its first window gives it, no field read yet (the whole file's is in its
+ * totals); how a text was decoded (`null` for a container, whose parts each state their own); and `head`, the
+ * decoded text of a text format's first window with its markup, which a recognizer of web pages is given (`null` for a
+ * container and a delimited file).
+ */
+export type DocumentHead = {
+  readonly format: DocumentFormat;
+  readonly variant: string | null;
+  readonly title: string | null;
+  readonly dialect: Dialect | null;
+  readonly encoding: TextEncodingRead | null;
+  readonly head: string | null;
+};
+
+/** A document opened for reading. It keeps what its opening read (a container's directory, a body already inflated) for
+ * the pieces after it, so a caller keeps it between pieces where it can, and opens it again where it cannot: the pieces
+ * are the same. No method throws or rejects. */
+export interface OpenedDocument {
+  readonly ok: true;
+  readonly head: DocumentHead;
+  /** The piece at `cursor`, `null` for the first. */
+  units(cursor: UnitsCursor | null, budget?: PieceBudget): Promise<UnitsPiece | DocumentRefusal>;
+  /** What the document holds beside its text. Asked apart from the units, since neither needs the other. */
+  structure(): Promise<DocumentStructure | DocumentRefusal>;
+}
+
+/**
+ * Opens a file as the format it was detected to be. A file over its format's published ceiling is refused with its size
+ * and the limit before anything of it is read. The file is read through `source`: a plain text, JSON, XML, a web page
+ * and a delimited file in windows of `limit.reading.window_bytes`, never held whole; a container by its directory and
+ * the members a piece needs, each held to the office limits before it is inflated, a large body in pieces; a workbook's
+ * sheets to the archive limits then, to `limit.office.decoded_chars` in the text they give beyond the characters their
+ * own markup holds, and to `limit.office.piece_chars` in one row. Its strings and what stands beside its rows are held
+ * together, so `limit.office.decoded_chars` counts the bytes they take in memory.
+ *
+ * Per format:
+ * - `docx`, `odt`: every paragraph of the body, table cells' included, then each part outside it: footnotes, endnotes,
+ *   headers, footers, comments, tracked deletions, text boxes. Inserted text is body text. Where a file writes one
+ *   content twice for older programs, one branch is read, the producer's first.
+ * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
+ *   its text boxes and the words of its hidden shapes, before the next slide; then the speaker notes, the comments
+ *   made on them and the master text, each a unit of its own. A shape that groups others gives their text once.
+ * - `xlsx`, `ods`, `delimited`: each sheet's used range as `sheet-rows` in blocks of whole rows, dates as dates, a
+ *   formula as its cached value; then the notes on cells, the words of text boxes and the pages' headers and footers,
+ *   less what a program puts in as it prints. A delimited file is one sheet named `csv`.
+ * - `html`: the visible text of the page's `main`, else its `article`, else the page, with its furniture set aside.
+ *   A script, a style, a template and a comment are no text; an unresolved template token is no passage.
+ *   A page of more tags and texts than `limit.reading.page_tokens` is read whole, its furniture with it, and says so. Text that the
+ *   page hides by an attribute or a style is read as the rest and not told apart: whether it shows is its styles' and
+ *   its program's to say, and neither is run. A character reference by a name that is none of HTML 4's, `apos` or a
+ *   fraction's is left as written.
+ * - `text`, `json`, `xml`: paragraphs between blank lines; or, where the text has none, its non-empty lines.
+ */
+// canon:ggpyge — Every format entry answers the same questions
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+// canon:t6wzfm — A word-processing document is addressed by paragraph, never by page
+// canon:3jttbw — A deck's speaker notes are never merged into the slide's unit
+// canon:6zw72x — A document has three kinds of region: evidentiary, presentational and mechanical
+// canon:ctbwte — A paragraph of a captured web page is an indexed unit and can be cited
+// canon:m7p351 — A spreadsheet's date cells are read as dates, with the stored number kept beside
+export const openDocument: (
+  source: Source,
+  format: DocumentFormat,
+  options?: DocumentOptions,
+) => Promise<OpenedDocument | DocumentRefusal> = openDocumentImpl;
+
+// ---- what a document holds beside its text ----
+
+/** A table of a word-processing document: its place, and its grid (`null` where the file does not establish it). */
+// canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
+export type TableRead = {
+  readonly place: DocTableExtent;
+  readonly rows: number | null;
+  readonly columns: number | null;
+};
+
+/** Why a link could not be resolved. */
+export type LinkUnresolved =
+  /** It names a relationship or a manifest entry the file does not hold. */
+  | "target-absent"
+  /** It names a bookmark, a slide or a defined name the document does not hold. */
+  | "place-absent"
+  /** The embedded file it names could not be read. */
+  | "embedded-unreadable";
+
+/** A link a document makes, never followed: its partition, its target, and the place it is made from (`null` for a fact
+ * of the whole document). An `anchor` names a place inside the document, as the file writes it and as an extent where
+ * the reader can give one; `intra` an embedded file by its hash; `deferred` a web address, resolved against the store
+ * when read; `refused` an address that is not carried; and one that cannot be resolved says why. */
+// canon:2c79mb — Every link is put in one of four partitions
+// canon:kgrsqt — "We will not carry this address" is recorded apart from "the record holds nothing at this address"
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+export type DocumentLink = { readonly from: Extent | null } & (
+  | { readonly partition: "anchor"; readonly name: string; readonly to: Extent | null }
+  | { readonly partition: "intra"; readonly sha256: Sha256Hex; readonly part: string; readonly name: string }
+  | { readonly partition: "deferred" | "refused"; readonly url: string }
+  | { readonly partition: "undetermined"; readonly why: LinkUnresolved; readonly target: string | null }
+);
+
+/** The file's own statement about itself, each field as the file writes it and `null` where it states none. It is what
+ * the file says, never a fact about who wrote it or when. */
+// canon:k0f1cb — An office document a public body published is a public record, and its envelope is surfaced, not redacted
+export type DocumentProperties = {
+  readonly creator: string | null;
+  readonly lastModifiedBy: string | null;
+  readonly created: string | null;
+  readonly modified: string | null;
+  readonly title: string | null;
+  readonly revision: string | null;
+};
+
+/** One item of the envelope: a tracked change with its text, a comment, a hidden slide or shape, or a slide's notes.
+ * `place` is the item as a citation names it (`null` for a hidden slide or shape, which is cited as itself), `at` where
+ * in the body it is, and the author, date and initials as the file states them. Formulas and hidden rows, columns and
+ * sheets are `readWorkbook`'s. */
+// canon:vkfdk1 — What the envelope adds
+export type EnvelopeRead = {
+  readonly place: EnvelopeExtent | null;
+  readonly at: Extent | null;
+  readonly author: string | null;
+  readonly date: string | null;
+  readonly initials: string | null;
+  readonly text: string | null;
+} & (
+  | { readonly item: "tracked-change"; readonly change: "insertion" | "deletion" }
+  | { readonly item: "comment" | "speaker-note" | "hidden-slide" | "hidden-shape" }
+);
+
+/** A place an office file can act from when opened, found and never run. What it says is that the file can act, not
+ * that it is harmful. `unread` is a part not looked into, so the list may lack items. */
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+// canon:m378h9 — No macro in a workbook is run, and no external link is followed
+export type ActivePart =
+  | { readonly kind: "macros"; readonly part: string; readonly macros: Macros }
+  | { readonly kind: "control" | "object" | "embedded-file" | "macro-sheet" | "script-event"; readonly part: string }
+  | { readonly kind: "external"; readonly link: ExternalLink }
+  | {
+      readonly kind: "unread";
+      readonly part: string;
+      readonly code: PartDetail | Exclude<PartCode, "part-unreadable">;
+    };
+
+/**
+ * What a document holds beside its text. `facts` is what a citation's place is judged against, each fact the reader did
+ * not establish `null` and never zero; `images` every image the container holds, by its hash, or `null` with why;
+ * `named` a workbook's defined names, tables and database ranges that are one rectangle of one sheet. A web page's
+ * links, images and active content are `found/html-capture`'s, so its lists here are `null`; a text's are empty.
+ */
+// canon:2j973e — A container's extents have three states, and are never zero
+// canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
+export type DocumentStructure = {
+  readonly ok: true;
+  readonly facts: DocumentFacts;
+  readonly tables: readonly TableRead[] | null;
+  readonly named: readonly { readonly name: string; readonly place: SheetRangeExtent }[];
+  readonly images: readonly ImageRef[] | null;
+  readonly imagesWhy: ImagesUnread | null;
+  readonly links: readonly DocumentLink[] | null;
+  readonly properties: DocumentProperties | null;
+  readonly envelope: readonly EnvelopeRead[];
+  readonly active: readonly ActivePart[] | null;
+  readonly unread: readonly Unread[];
+};

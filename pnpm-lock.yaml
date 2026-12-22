@@ -175,6 +175,9 @@ importers:
       '@civicsmith/found-formats-container':
         specifier: workspace:*
         version: link:../formats-container
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../passages
       '@civicsmith/found-runtime-limits':
         specifier: workspace:*
         version: link:../runtime-limits
@@ -309,6 +312,37 @@ importers:
       '@civicsmith/found-runtime-limits':
         specifier: workspace:*
         version: link:../runtime-limits
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/found/reading:
+    dependencies:
+      '@civicsmith/found-formats':
+        specifier: workspace:*
+        version: link:../formats
+      '@civicsmith/found-formats-container':
+        specifier: workspace:*
+        version: link:../formats-container
+      '@civicsmith/found-formats-pdf':
+        specifier: workspace:*
+        version: link:../formats-pdf
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../passages
+      '@civicsmith/found-recognisers':
+        specifier: workspace:*
+        version: link:../recognisers
+      '@civicsmith/found-runtime-limits':
+        specifier: workspace:*
+        version: link:../runtime-limits
+      '@civicsmith/found-text-chain':
+        specifier: workspace:*
+        version: link:../text-chain
     devDependencies:
       '@types/node':
         specifier: ^22
