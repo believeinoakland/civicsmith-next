@@ -198,10 +198,9 @@ export const DETECTORS_DUE = table(
   created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), since TEXT NOT NULL)`]),
 );
 
-/** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it aside:
- *  the request it
- *  answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work, and when, and how it
- *  was taken up, by whom, when and what it made, or who set it aside, when and why. */
+/** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
+ *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
+ *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",

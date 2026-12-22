@@ -406,7 +406,8 @@ export type CaptureUnknown = "capture_unknown";
 export type PassageUnknown = "passage_unknown";
 /** A document newly cited is not released for use, whether for a passage, as the capture a table or workbook is read
  *  from or money facts are written from, as a visit's testimony or exhibit, or as an id frozen in a set; the detail
- *  names it, and where it names that one alone, says why it is held (`heldFor`). What rested on it before its release was withdrawn stays held and read. */
+ *  names it, and where it names that one alone, says why it is held (`heldFor`). What rested on it before its release
+ *  was withdrawn stays held and read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type DocumentNotInUse = "document_not_in_use";
 /** No passage can be judged yet: the record has no passage reader. */
@@ -1055,8 +1056,8 @@ export const gradeFactsOf: (
   CalculationUnknown
 > = gradeFactsOfImpl;
 
-/** An input exactly as a calculation was computed over it, by its name in the recipe: a table's fields and its rows, each
- *  row its cells by field as the evaluator was given them, or a figure. Money facts, a frozen set and a draw are
+/** An input exactly as a calculation was computed over it, by its name in the recipe: a table's fields and its rows,
+ *  each row its cells by field as the evaluator was given them, or a figure. Money facts, a frozen set and a draw are
  *  tables; another calculation is the figure it gave. The threshold is the input named `threshold`. */
 // canon:fp4kz9 — What the case file holds
 export type ComputedOver = { readonly name: string } & (
@@ -1790,8 +1791,8 @@ export const openAnalysisProposals: Op<
   "look"
 > = openAnalysisProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up or set aside, it names something the caller may not see, the caller's own
- *  suggestions are off, or another member sent it. */
+/** No proposal of that id is held, it is already taken up or set aside, it names something the caller may not see, the
+ *  caller's own suggestions are off, or another member sent it. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own (a recipe by
@@ -1832,9 +1833,10 @@ export const acceptAnalysisProposal: Op<
 > = acceptAnalysisProposalImpl;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
- *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
- *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
- *  aside, or names something the caller may not see, or where the caller could not take it up, their suggestions being off or it being another member's. */
+ *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept with
+ *  who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
+ *  aside, or names something the caller may not see, or where the caller could not take it up, their suggestions being
+ *  off or it being another member's. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideAnalysisProposal: Op<

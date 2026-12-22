@@ -1,6 +1,6 @@
-// What an evaluation reads besides its inputs, kept as data beside the calculation it was read for: the days that were not
-// working days, the identifier spaces a join ran through, and which inputs are people. Someone who has the inputs and
-// these can compute the results again without this team's profiles.
+// What an evaluation reads besides its inputs, kept as data beside the calculation it was read for: the days that were
+// not working days, the identifier spaces a join ran through, and which inputs are people. Someone who has the inputs
+// and these can compute the results again; for a join, with a program holding that version of its space.
 import { type Bindings, type Figure, type Recipe, type TableInput } from "@civicsmith/found-calc";
 import { bounds, type Jurisdiction, span, type Weekday } from "@civicsmith/found-civil-time";
 import { recognize } from "@civicsmith/found-id-spaces";

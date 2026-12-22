@@ -1,7 +1,8 @@
 // Trails and attributions, a fund's type, and what the assistant proposes.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { acceptMoneyProposal,
+import {
+  acceptMoneyProposal,
   actInSet,
   createSet,
   factsFromPassage,
@@ -10,8 +11,10 @@ import { acceptMoneyProposal,
   proposeToMoney,
   readFact,
   readSet,
+  setAsideMoneyProposal,
   setFundType,
-  setsOf, setAsideMoneyProposal } from "../../contract.ts";
+  setsOf,
+} from "../../contract.ts";
 import {
   act,
   document,
@@ -523,7 +526,10 @@ export const Cases = casesObject({
       refusedWith(await aside(third, " "), "arguments_malformed");
       const kept = value(await aside(second, " Read wrong. ")).written;
       assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason: "Read wrong." });
-      refusedWith(await act(w, acceptMoneyProposal, { proposal: second, taken: { uptake: "as_proposed" } }), "proposal_unknown");
+      refusedWith(
+        await act(w, acceptMoneyProposal, { proposal: second, taken: { uptake: "as_proposed" } }),
+        "proposal_unknown",
+      );
       for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
       assert.deepEqual(await ids(null), [[again, third], null], "one set aside is no longer open");
       const { set } = await wrote(w, createSet, { purpose: "trail", label: "Paving", concerns: null, focus: null });

@@ -51,8 +51,8 @@ type Join = {
   readonly document: DocumentId;
 };
 
-/** Of the rows given, the joins whose stating document the call may see. A join stated only by a document it may not see
- *  is as one not made: to the walk, to an act, and in what is counted. */
+/** Of the rows given, the joins whose stating document the call may see. A join stated only by a document it may not
+ *  see is as one not made: to the walk, to an act, and in what is counted. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:m3nb22 — A count is a disclosure
 function* joinsSeen(state: ContractsState, ctx: CallContext, rows: Iterable<Row>): Iterable<Join> {

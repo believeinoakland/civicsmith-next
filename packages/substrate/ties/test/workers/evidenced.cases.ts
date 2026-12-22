@@ -5,18 +5,21 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { declareRelation, type RelationId } from "@civicsmith/substrate-entities";
 import { walk } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { asserted,
+import {
+  asserted,
   attachStepSource,
   connectionKinds,
   connectionsOf,
   editSystemRule,
   judgeFileMembership,
   judgeSharedIdentifier,
+  markFileMembershipsStale,
   recordFileMemberships,
   registerTextReader,
   stepSourcesOf,
   systemRules,
-  withdrawStepSource, markFileMembershipsStale } from "../../contract.ts";
+  withdrawStepSource,
+} from "../../contract.ts";
 import { act, actor, capture, entity, onPage, refusedWith, value, type World, world } from "./support.ts";
 
 const B = { scale: "connection", letter: "B" };

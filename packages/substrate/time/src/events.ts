@@ -499,9 +499,9 @@ export function linkedEvents(
   return [...new Set(linked)].sort();
 }
 
-/** The larger event an event is within, as the call may see it: the one held with the event, where the call may see both
- *  that event and the attestation stating that this one lies in it; else the latest standing `within` relation whose
- *  attestation the call may see; `null` where neither is. */
+/** The larger event an event is within, as the call may see it: the one held with the event, where the call may see
+ *  both that event and the attestation stating that this one lies in it; else the latest standing `within` relation
+ *  whose attestation the call may see; `null` where neither is. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function withinSeen(state: TimeState, ctx: CallContext, id: EventId): EventId | null {
   const [own] = state

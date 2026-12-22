@@ -565,8 +565,9 @@ export type SourceNotOne = "source_not_one";
 /** A passage lies in no document the call's sight may see. */
 export type PassageUnknown = "passage_unknown";
 /** The passage lies in a document that is held and that the call may see, and that is not released for use, so nothing
- *  new is cited from it; the detail names the document (`items`) and why it is held (`heldFor`). It is asked again as the act writes, so a document put out of use while the act waited is refused too. A
- *  fact already held on it is still read. */
+ *  new is cited from it; the detail names the document (`items`) and why it is held (`heldFor`). It is asked again as
+ *  the act writes, so a document put out of use while the act waited is refused too. A fact already held on it is still
+ *  read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type DocumentNotInUse = "document_not_in_use";
@@ -1382,7 +1383,8 @@ export const openMoneyProposals: Op<
   "look"
 > = openMoneyProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not see. */
+/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not
+ *  see. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept: a fact

@@ -98,11 +98,12 @@ function pairOf(a: ConcernedDocument, b: ConcernedDocument): Pair {
   return { first, second, ends: { from, to, weaker: weakerGrade(from, to) } };
 }
 
-/** Derives the connections through the entity under the bound, one per pair of the documents the call sees, each
- *  graded by its weaker end's strongest resolution and asserted by the system on the pair rule's version. Pairs the
- *  call cannot see are left as they are, and so are pairs with a document not in use, of which none is made anew: one
- *  not held already is left out, the document kept as one to ask of again, and the answer says that the set is cut. A pair the call sees that no longer resolves
- *  to the entity is removed. The derivation is kept in the same transaction, whatever it found. */
+/** Derives the connections through the entity under the bound, one per pair of the documents the call sees, each graded
+ *  by its weaker end's strongest resolution and asserted by the system on the pair rule's version. Pairs the call
+ *  cannot see are left as they are, and so are pairs with a document not in use, of which none is made anew: one not
+ *  held already is left out, the document kept as one to ask of again, and the answer says that the set is cut. A pair
+ *  the call sees that no longer resolves to the entity is removed. The derivation is kept in the same transaction,
+ *  whatever it found. */
 // canon:arfq6z — What each level's looks record
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:zzsjev — Two captured documents that resolve to the same entity are connected
@@ -330,9 +331,9 @@ export function derivationDue(state: TiesState, now: Instant): Instant | null {
   return instantAt(Number(row.asked) + ASK_AGAIN_MS, "second");
 }
 
-/** The consumer's work: derives through each entity whose resolutions changed, at most a batch a firing, and records how
- *  far it read; then asks again of the documents waited for. A firing run again derives the same pairs again, under the
- *  same ids on the same day. */
+/** The consumer's work: derives through each entity whose resolutions changed, at most a batch a firing, and records
+ *  how far it read; then asks again of the documents waited for. A firing run again derives the same pairs again, under
+ *  the same ids on the same day. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
 export async function deriveChanged(state: TiesState, ctx: CallContext): Promise<ConsumerRun> {

@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { binds, relationsOf } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { incorporate, incorporatesKind } from "../../contract.ts";
-import { act,
+import {
+  act,
   captured,
   citedOver,
   entity,
@@ -14,10 +15,12 @@ import { act,
   portion,
   refusedWith,
   standard,
+  UNCHECKED,
   value,
   whole,
   world,
-  wrote, UNCHECKED } from "./support.ts";
+  wrote,
+} from "./support.ts";
 
 export const Cases = casesObject({
   // canon:7b2ck1 — Incorporation, of a standard

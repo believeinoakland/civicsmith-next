@@ -125,7 +125,8 @@ export function recognizeReference(context: RecognizerContext, tx: Transaction, 
   return named.size > 0 ? { method: "correspondence", hits: named } : null;
 }
 
-/** Keeps the reference as read in the document, once, no longer stale where it was, with the bound its passage went unchecked at when first cited. */
+/** Keeps the reference as read in the document, once, no longer stale where it was, with the bound its passage went
+ *  unchecked at when first cited. */
 function keepReference(
   tx: Transaction,
   document: DocumentId,

@@ -292,8 +292,8 @@ function membership(
 
 /** Holds each membership as a connection at C from the item to the file, asserted by the system on the containment
  *  rule, labeled machine work graded as inferred and citing the passage it was inferred from. A membership recorded
- *  again (the documents read again) is derived again in place, keeping its id and its judgments, and no longer stale where it was. With the rule turned
- *  off, it holds none. */
+ *  again (the documents read again) is derived again in place, keeping its id and its judgments, and no longer stale
+ *  where it was. With the rule turned off, it holds none. */
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
 export async function recordFilesRun(
   state: TiesState,

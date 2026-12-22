@@ -7,7 +7,8 @@ import { countIn, recordedAtIn } from "@civicsmith/kernel-dimension";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { walk } from "@civicsmith/substrate-traverse";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { addParticipant,
+import {
+  addParticipant,
   attest,
   datedFactsFor,
   eventDocuments,
@@ -15,6 +16,7 @@ import { addParticipant,
   eventOf,
   eventsFor,
   holdEvent,
+  markDatedFactsStale,
   readEvent,
   recordDatedFacts,
   registerTimelineSource,
@@ -23,7 +25,8 @@ import { addParticipant,
   statementsOf,
   TIME_PACKAGE,
   timeline,
-  whoWasSent, markDatedFactsStale } from "../../contract.ts";
+  whoWasSent,
+} from "../../contract.ts";
 import {
   act,
   datedFact,
@@ -136,10 +139,7 @@ export const Cases = casesObject({
       assert.equal((await read()).attestations[0]?.stale, undefined);
       refusedWith(await mark([4]), "arguments_malformed");
       const secret = document(w, true);
-      refusedWith(
-        await act(w, markDatedFactsStale, { document: secret, facts: [] }, w.ctx.bo),
-        "passage_unknown",
-      );
+      refusedWith(await act(w, markDatedFactsStale, { document: secret, facts: [] }, w.ctx.bo), "passage_unknown");
     },
 
   // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { type Norm, relationsAt } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { relateLaw } from "../../contract.ts";
-import { act,
+import {
+  act,
   captured,
   citedOver,
   event,
@@ -11,10 +12,12 @@ import { act,
   norm,
   portion,
   refusedWith,
+  UNCHECKED,
   value,
   type World,
   whole,
-  world, UNCHECKED } from "./support.ts";
+  world,
+} from "./support.ts";
 
 /** The first text passage of a norm. */
 const textOf = (n: Norm) => {

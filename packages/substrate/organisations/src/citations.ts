@@ -10,8 +10,8 @@ import type { CitationRefused, DocumentNotInUse, PassageUnknown } from "../contr
 import { accept, refuse } from "./outcome.ts";
 
 /** Takes a passage an act cites, and answers it as it is held, marked where the record cannot tell whether it lies
- *  inside its document, with the level and why; or refuses it, naming the document only once the call is known to see it. The act asks
- *  `documentsInUse` again as it writes. */
+ *  inside its document, with the level and why; or refuses it, naming the document only once the call is known to see
+ *  it. The act asks `documentsInUse` again as it writes. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape

@@ -38,8 +38,8 @@ export const DATED_FACT = table(
   ]),
 );
 
-/** Each dated fact that a later reading of its document no longer gave, and when that was marked; removed once a reading
- *  gives it again. */
+/** Each dated fact that a later reading of its document no longer gave, and when that was marked; removed once a
+ *  reading gives it again. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export const STALE = table(
   "stale_fact",
@@ -65,7 +65,8 @@ export const DRAWN_FOR = table(
 );
 
 /** Every event: its id, kind, the event it is within and the attestation that states it (both `null` for none), the
- *  event it was absorbed into (`null` while it stands), who held it and when. Its status and where are statements (`STATED`), its when derived. */
+ *  event it was absorbed into (`null` while it stands), who held it and when. Its status and where are statements
+ *  (`STATED`), its when derived. */
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 export const EVENT = table(
   "event",
@@ -250,7 +251,8 @@ export const PLACEMENT = table(
   ]),
 );
 
-/** Every exception document that discharges a stage's skip, with the bound its passage went unchecked at, or `null`, and its reason. */
+/** Every exception document that discharges a stage's skip, with the bound its passage went unchecked at, or `null`,
+ *  and its reason. */
 // canon:7t12ha — A skipped stage is a finding only without an exception document
 export const DISCHARGE = table(
   "discharge",
@@ -306,8 +308,9 @@ export const RECURRENCE = table(
   ]),
 );
 
-/** Every proposal received, held apart under its own id until a member takes it up or sets it aside; the request it answers (`null` for
- *  none); who proposed it and whether as machine work; its uptake; and who set it aside, when and why. */
+/** Every proposal received, held apart under its own id until a member takes it up or sets it aside; the request it
+ *  answers (`null` for none); who proposed it and whether as machine work; its uptake; and who set it aside, when and
+ *  why. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",

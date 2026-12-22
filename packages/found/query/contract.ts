@@ -1,9 +1,9 @@
 // The contract of `found/query`: the query language, from what a member typed to a parsed query. One grammar reads the
 // text into a tree of words, fields and arms, each name resolved against the vocabulary the caller gives, with a
 // warning for each part it could not read as typed. `slice/find` compiles the tree into the searches it runs; a
-// dimension is asked in the parsed words and conditions, through `kernel/dimension`, and judges its own records by the one
-// judge here: conditions, order, pages and counts. Pure: it holds no record, no clock and no words a person reads, and
-// searches nothing of its own accord.
+// dimension is asked in the parsed words and conditions, through `kernel/dimension`, and judges its own records by the
+// one judge here: conditions, order, pages and counts. Pure: it holds no record, no clock and no words a person reads,
+// and searches nothing of its own accord.
 
 import type { Validity, When } from "@civicsmith/found-civil-time";
 import {

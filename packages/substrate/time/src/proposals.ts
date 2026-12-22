@@ -171,8 +171,8 @@ export async function proposeToTimeRun(
 
 /** The attestation a passage of a captured document gives, through the document's dated fact, never as testimony: the
  *  fact drawn from that very passage (the passage then not repeated), else the document's one dated fact with the
- *  passage stating the happening; `part_unknown` where the document holds none the call may see, or several and none from the passage,
- *  so the member names the one by holding the event themselves. */
+ *  passage stating the happening; `part_unknown` where the document holds none the call may see, or several and none
+ *  from the passage, so the member names the one by holding the event themselves. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 // canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
 function documentAttestation(

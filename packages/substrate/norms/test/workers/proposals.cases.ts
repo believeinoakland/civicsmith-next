@@ -4,13 +4,16 @@
 import assert from "node:assert/strict";
 import { parseWorkProposalId } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { acceptNormsProposal,
+import {
+  acceptNormsProposal,
   normsIn,
   proposals,
   proposeToNorms,
   readNorm,
   readProposal,
-  roleKinds, setAsideNormsProposal } from "../../contract.ts";
+  roleKinds,
+  setAsideNormsProposal,
+} from "../../contract.ts";
 import {
   act,
   captured,

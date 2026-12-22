@@ -348,8 +348,8 @@ export type TimeField = "kind" | "status" | "role" | "when" | "grade" | "by" | "
  *  the label of each entity taking part (`participant`), of the entity it took place at and of each it concerns
  *  (`concern`), and the `basis` of each testimony attesting it, as of a relation; a relation's two events (`from`,
  *  `to`); a recurrence's body's label (`body`), `rule` and `start`; a progression's `name` and its `stage` names; and
- *  `unchecked`, the level at which a bound went unchecked, with `unchecked_why`; and a dated fact's `stale`, when a later reading no
- *  longer gave it. A search's words are matched against the place, the labels, the basis and the
+ *  `unchecked`, the level at which a bound went unchecked, with `unchecked_why`; and a dated fact's `stale`, when a
+ *  later reading no longer gave it. A search's words are matched against the place, the labels, the basis and the
  *  names, and never against a code, an id or a grade.
  *
  *  An event is answered as `readEvent` answers it: resting on the attestations the call may see, with nothing that
@@ -451,9 +451,9 @@ export type DocumentNotRequested = "document_not_requested";
  *  plainly in the jurisdiction's zone, how it was read, and the capture letter or `null`), and holds them as dated
  *  facts; one already held is answered, not held twice, and keeps each thing it was drawn for. What asked is something
  *  the call must see: a bundle other than the document with a standing edge to it, as a finding that cites it holds; or
- *  a row, as a member's request to interpret a part of it is, which the record can only say is held and seen, so that it
- *  is of this document is the caller's word. Drawn only for a document a member cites or requests, which is released for
- *  use. The scheduler is admitted, since that slice reads what a member asked for in the background. */
+ *  a row, as a member's request to interpret a part of it is, which the record can only say is held and seen, so that
+ *  it is of this document is the caller's word. Drawn only for a document a member cites or requests, which is released
+ *  for use. The scheduler is admitted, since that slice reads what a member asked for in the background. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
 export const recordDatedFacts: Op<
@@ -463,11 +463,11 @@ export const recordDatedFacts: Op<
   "authored"
 > = recordDatedFactsImpl;
 
-/** Takes a document and the ids of dated facts it holds (at most 500), and marks as stale those that a new reading of it no
- *  longer gives, saying how many it marked: one the document does not hold, the call may not see, or marked already, is
- *  passed over. Nothing is removed: each fact, and each event attested by it, still reads as it did, with the mark, until
- *  `recordDatedFacts` is given the same date at the same passage again. Called, as that is, by the slice that reads
- *  documents. It cites nothing new, so a document no longer in use does not refuse it. */
+/** Takes a document and the ids of dated facts it holds (at most 500), and marks as stale those that a new reading of
+ *  it no longer gives, saying how many it marked: one the document does not hold, the call may not see, or marked
+ *  already, is passed over. Nothing is removed: each fact, and each event attested by it, still reads as it did, with
+ *  the mark, until `recordDatedFacts` is given the same date at the same passage again. Called, as that is, by the
+ *  slice that reads documents. It cites nothing new, so a document no longer in use does not refuse it. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export const markDatedFactsStale: Op<
   { readonly document: string; readonly facts: readonly string[] },
@@ -622,12 +622,12 @@ export type EventRelation = {
   readonly attestation: AttestationId;
 };
 
-/** An event: its id, kind and status; its when, derived from its governing attestation with precision and zone
- *  (`null` when none states one); where, if known; its participants; what it concerns; the larger event it is
- *  within, as the call may see it (held with the event, where it sees that event and the attestation stating it, else
- *  by a `within` relation through an attestation it may see); its attestations; and the old identifiers of acts that are its aliases. Its status and
- *  where are the latest an attestation the call may see states: a status only hidden attestations state is `null`,
- *  undetermined, and such a where reads as not known. */
+/** An event: its id, kind and status; its when, derived from its governing attestation with precision and zone (`null`
+ *  when none states one); where, if known; its participants; what it concerns; the larger event it is within, as the
+ *  call may see it (held with the event, where it sees that event and the attestation stating it, else by a `within`
+ *  relation through an attestation it may see); its attestations; and the old identifiers of acts that are its aliases.
+ *  Its status and where are the latest an attestation the call may see states: a status only hidden attestations state
+ *  is `null`, undetermined, and such a where reads as not known. */
 // canon:gg86z4 — Event
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
@@ -662,9 +662,10 @@ export type SplitEmpty = "split_empty";
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 export type Where = { readonly entity: EntityId } | { readonly stated: string } | null;
 
-/** Takes a kind, a status, the first attestation (a dated fact, a source's row, or a member's testimony), where it
- *  took place (or `null`), what the event concerns and the event it is within (or `null`), all as that attestation
- *  states them, and holds the event as the member's act. No event is created only to join two readings or to stand for an aggregate. */
+/** Takes a kind, a status, the first attestation (a dated fact, a source's row, or a member's testimony), where it took
+ *  place (or `null`), what the event concerns and the event it is within (or `null`), all as that attestation states
+ *  them, and holds the event as the member's act. No event is created only to join two readings or to stand for an
+ *  aggregate. */
 // canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
 // canon:588ywb — No event is created only to join two readings or to stand for an aggregate
 export const holdEvent: Op<
@@ -1062,12 +1063,12 @@ export const EVENTS_CONCERNING_MAX: number = EVENTS_CONCERNING_MAXImpl;
 
 /** Takes the handle, the call's context, an entity's id from outside, the kinds wanted (or `null` for all), a limit (at
  *  most `EVENTS_CONCERNING_MAX`) and the window of days wanted (absent or `null` for any), and answers, synchronously,
- *  the events concerning the entity: those it takes part in through a participant the call may see, or that an attestation the call may see says concern it,
- *  each as the call may see it; an event the call may not see, or sees only through attestations that do not name the
- *  entity, is not answered. In a window, an event is answered where its when may lie in the days, and one with no when
- *  only where neither end is given, or where those with none are asked: the cut then falls within the window, so a
- *  caller reads past it by a later one.
- *  Read by `substrate/organisations`' party reader, which looks for a contract's signatories in its signing events. */
+ *  the events concerning the entity: those it takes part in through a participant the call may see, or that an
+ *  attestation the call may see says concern it, each as the call may see it; an event the call may not see, or sees
+ *  only through attestations that do not name the entity, is not answered. In a window, an event is answered where its
+ *  when may lie in the days, and one with no when only where neither end is given, or where those with none are asked:
+ *  the cut then falls within the window, so a caller reads past it by a later one. Read by `substrate/organisations`'
+ *  party reader, which looks for a contract's signatories in its signing events. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:vehp3e — Each participant cites the attestation that states it
 export const eventsConcerning: (
@@ -1213,10 +1214,10 @@ export const readProgression: Op<
 > = readProgressionImpl;
 
 /** Why a stage reads undetermined: `order_undetermined`, the dates do not settle the order of the stage and the one it
- *  presupposes; `anchor_undated`, the item it is timed from has no when; `anchor_postponed`, it was put off, and the day it
- *  holds may be the old one, so nothing is overdue for it; `calendar_undetermined`, the count on the
- *  calendar is undetermined; `basis_undetermined`, the definition's basis names a norm whose force is undetermined.
- *  Codes, whose words are bound at the edge. */
+ *  presupposes; `anchor_undated`, the item it is timed from has no when; `anchor_postponed`, it was put off, and the
+ *  day it holds may be the old one, so nothing is overdue for it; `calendar_undetermined`, the count on the calendar is
+ *  undetermined; `basis_undetermined`, the definition's basis names a norm whose force is undetermined. Codes, whose
+ *  words are bound at the edge. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:24qc73 — Where the dates do not settle the order of two stages, the pair is "order undetermined"
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -1402,28 +1403,26 @@ export type LateStageCount = { readonly holds: number; readonly of: number; read
 export type LateStageCase = { readonly item: Id<string>; readonly bears: "out" | "against" | "undetermined" };
 
 /** The measure of how often a stage was met late, such as a body's meetings whose minutes appeared more than 21 days
- *  after, read within the act that asks.
- *  - `judge` says whether what is asked can be counted: the progression's current version holds the stage, which
- *    presupposes exactly one other, and the entity, if named, is registered and of a kind the progression follows.
- *  - `measure` counts it as of an instant over what is held now, or answers `null` where it cannot: what `judge` answers
- *    false for, or more than 2,000 cases. It counts only what the whole team may see, whoever calls and whatever they
- *    see besides, so every caller is told one number and none tells of a restricted document: an event is dated by the
- *    attestation that governs among those open to the team, as though it held no other.
- *  - `observations` answers a page of the cases it counts now that the call may see, in the order of their ids; none
- *    where it could not be counted. The limit is 1 to 500, and any other is read as the nearer of the two.
+ *  after, read within the act that asks. - `judge` says whether what is asked can be counted: the progression's current
+ *  version holds the stage, which presupposes exactly one other, and the entity, if named, is registered and of a kind
+ *  the progression follows. - `measure` counts it as of an instant over what is held now, or answers `null` where it
+ *  cannot: what `judge` answers false for, or more than 2,000 cases. It counts only what the whole team may see,
+ *  whoever calls and whatever they see besides, so every caller is told one number and none tells of a restricted
+ *  document: an event is dated by the attestation that governs among those open to the team, as though it held no
+ *  other. - `observations` answers a page of the cases it counts now that the call may see, in the order of their ids;
+ *  none where it could not be counted. The limit is 1 to 500, and any other is read as the nearer of the two.
  *
  *  A case is each event or document placed in the stage presupposed, once however many instances hold it, but for an
  *  event canceled, or what is dated wholly after the instant or before the day counted from. What is placed in the late
  *  stage belongs to the cases it concerns or answers, or that it attests, being a document. Where it names no event at
  *  all, it belongs to the one item the team sees its instance hold in the stage presupposed, and to none where that is
- *  no case or there are several, those that are no case among them. An event is dated by its when, and a document by the
- *  day it states it was published, or by the whole span of those days where it states several, a date drawn for a request or a finding not
- *  open to the whole team being none of them. A case
- *  bears lateness out where everything belonging to it was met after the last day, on every reading of the dates; does
- *  not where anything was met by then; and otherwise cannot be told: where nothing belonging to it
- *  was placed, however long ago, since the team's placing nothing does not say that nothing appeared; where a date is
- *  missing or a band does not settle it; where the case is an event put off, whose day may be the old one; or where
- *  what was placed is dated before the case. */
+ *  no case or there are several, those that are no case among them. An event is dated by its when, and a document by
+ *  the day it states it was published, or by the whole span of those days where it states several, a date drawn for a
+ *  request or a finding not open to the whole team being none of them. A case bears lateness out where everything
+ *  belonging to it was met after the last day, on every reading of the dates; does not where anything was met by then;
+ *  and otherwise cannot be told: where nothing belonging to it was placed, however long ago, since the team's placing
+ *  nothing does not say that nothing appeared; where a date is missing or a band does not settle it; where the case is
+ *  an event put off, whose day may be the old one; or where what was placed is dated before the case. */
 // canon:jh23xx — A measured pattern: the legitimate form of what a verdict would be
 // canon:q38tsa — A measure is reported whichever way it cuts
 // canon:fb5vpr — Lateness and anomalies of sequence are calculations with a denominator from the registry, raised as "Noticed", never as violations
@@ -1733,8 +1732,8 @@ export const proposeToTime: Op<
 > = proposeToTimeImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided, oldest first, each labeled with who proposed it, whether it is machine work
- *  and the bound its passage was `unchecked` at when it was made; one that names anything the call may not see is neither
+ *  of the proposals not yet decided, oldest first, each labeled with who proposed it, whether it is machine work and
+ *  the bound its passage was `unchecked` at when it was made; one that names anything the call may not see is neither
  *  listed nor counted. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
@@ -1746,7 +1745,8 @@ export const openTimeProposals: Op<
   "look"
 > = openTimeProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not see. */
+/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not
+ *  see. */
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept. An event,

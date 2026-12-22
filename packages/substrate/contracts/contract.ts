@@ -259,8 +259,9 @@ export type KindUnknown = "kind_unknown";
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export type PassageUnknown = "passage_unknown";
 /** The passage lies in a document that is held and that the call may see, and that is not released for use, so nothing
- *  new is cited from it; the detail names the document (`items`) and why it is held (`heldFor`). It is asked again as the act writes, so a document put out of use while the act waited is refused too. A
- *  fact already held on it is still read. */
+ *  new is cited from it; the detail names the document (`items`) and why it is held (`heldFor`). It is asked again as
+ *  the act writes, so a document put out of use while the act waited is refused too. A fact already held on it is still
+ *  read. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export type DocumentNotInUse = "document_not_in_use";
@@ -384,9 +385,9 @@ export type SubcontractHeld = "subcontract_held";
 export type SubcontractAbsent = "subcontract_absent";
 
 /** Takes a subcontract and the contract it falls under, both contract entities, and the passage that states it, and
- *  joins them by `subcontract_of`, a relationship from contract to contract registered with `kernel/dimension`, as
- *  the caller's act. It is not a line. A join follows the sight of the document stating it: to a call that may not see
- *  that document it is as one not made, in the walk, in what is counted, and here, where it may state the join itself. */
+ *  joins them by `subcontract_of`, a relationship from contract to contract registered with `kernel/dimension`, as the
+ *  caller's act. It is not a line. A join follows the sight of the document stating it: to a call that may not see that
+ *  document it is as one not made, in the walk, in what is counted, and here, where it may state the join itself. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const joinSubcontract: Op<

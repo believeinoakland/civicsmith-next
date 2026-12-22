@@ -521,10 +521,11 @@ export type PassageUnknown = "passage_unknown";
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PassageOutsideDocument = "passage_outside_document";
 /** Why a passage newly cited is refused though the call sees its document: the document is not released for use, the
- *  detail naming it and why it is held (`items`, `heldFor`); the passage lies outside it; or no passage can be judged, no passage reader being registered. Every act and proposal
- *  here that takes a passage asks the record of each one it names, its detail's included, once the rest of it is judged
- *  but for whether a portion or a force is already held; the refusal of an unseen document comes first, in that act's
- *  own code. A fact already held is never refused or withheld for this. */
+ *  detail naming it and why it is held (`items`, `heldFor`); the passage lies outside it; or no passage can be judged,
+ *  no passage reader being registered. Every act and proposal here that takes a passage asks the record of each one it
+ *  names, its detail's included, once the rest of it is judged but for whether a portion or a force is already held;
+ *  the refusal of an unseen document comes first, in that act's own code. A fact already held is never refused or
+ *  withheld for this. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export type CitationRefused = DocumentNotInUse | PassageOutsideDocument | PassagesUnreadable;
@@ -551,9 +552,9 @@ export type FactWithdrawn = "fact_withdrawn";
 export type PlaceUndetermined = readonly (CitedPassage & UncheckedBound)[];
 
 /** Takes a layer's hold, the call's context and passages the layer's own act cites beside the core's, and judges each
- *  as the core's acts do: seen by the call, its document in use, and lying inside its live version. Answers those
- *  whose place cannot be told, for the layer to hold and state, or the first refusal, with why. It waits, so what the layer judged before it is
- *  judged again before the write. */
+ *  as the core's acts do: seen by the call, its document in use, and lying inside its live version. Answers those whose
+ *  place cannot be told, for the layer to hold and state, or the first refusal, with why. It waits, so what the layer
+ *  judged before it is judged again before the write. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export const judgeCited: (
@@ -1541,8 +1542,9 @@ export type NormsProposal =
     };
 
 /** A proposal as held: its id, the request it answers (`null` where it answers none), what it proposes, who proposed
- *  it, whether it is machine work, when, its passages whose place could not be told, what it was adopted as (`null` where
- *  it was not, or the viewer may not see what it made), and who set it aside, when and why (`null` where none did). */
+ *  it, whether it is machine work, when, its passages whose place could not be told, what it was adopted as (`null`
+ *  where it was not, or the viewer may not see what it made), and who set it aside, when and why (`null` where none
+ *  did). */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export type HeldProposal = {
   readonly id: ProposalId;
@@ -1663,9 +1665,9 @@ export const readProposal: Op<
   "look"
 > = readProposalImpl;
 
-/** Takes a project or `null` (proposals made for none), a state (`open`, `adopted`, `set_aside` or `all`), a position and a limit
- *  (at most 50 by default, 200 at most), and answers a page of proposals the viewer may see as `readProposal` does;
- *  any other is neither listed nor counted. */
+/** Takes a project or `null` (proposals made for none), a state (`open`, `adopted`, `set_aside` or `all`), a position
+ *  and a limit (at most 50 by default, 200 at most), and answers a page of proposals the viewer may see as
+ *  `readProposal` does; any other is neither listed nor counted. */
 // canon:s291f9 — A proposal may name the project it is made for, and is listed only to a viewer who may fully see that project
 export const proposals: Op<
   { readonly project: string | null; readonly state: string; readonly after: string | null; readonly limit: number },

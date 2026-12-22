@@ -32,8 +32,9 @@ const boundOf = ({ within, level, why }: UncheckedBound): UncheckedBound => ({ w
 const keyOf = (passage: CitedPassage): string => canonicalJson(passage as unknown as JsonValue);
 
 /** Judges the passages an act is about to cite, `null` standing for none, and answers whether each is one the record
- *  could not check, by that bound (`null` where it checked it); or refuses. Each distinct passage is asked about once. Whether their documents are in use is asked
- *  again once every passage is judged, since it may be withdrawn meanwhile. */
+ *  could not check, by that bound (`null` where it checked it); or refuses. Each distinct passage is asked about once.
+ *  Whether their documents are in use is asked again once every passage is judged, since it may be withdrawn
+ *  meanwhile. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape

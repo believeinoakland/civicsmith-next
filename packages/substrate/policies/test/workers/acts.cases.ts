@@ -5,7 +5,8 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { inForce, normsIn, relationsOf } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { readPolicy, recordImplements, recordOverride, releasePolicy } from "../../contract.ts";
-import { act,
+import {
+  act,
   captured,
   citedOver,
   event,
@@ -16,11 +17,13 @@ import { act,
   policy,
   portion,
   refusedWith,
+  UNCHECKED,
   value,
   type World,
   whole,
   world,
-  wrote, UNCHECKED } from "./support.ts";
+  wrote,
+} from "./support.ts";
 
 const period = (doc: string, start: string, end: string) => ({
   start: on(start, whole(doc)),

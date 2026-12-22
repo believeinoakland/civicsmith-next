@@ -1,9 +1,12 @@
 // The recognizer, testimony and reports that a resolution is wrong, seen through the ops a reading slice calls.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { addAlias,
+import {
+  addAlias,
   addIdentifier,
+  concerns,
   declareRelation,
+  markReferencesStale,
   type Resolution,
   reportWrongResolution,
   resolutionsFor,
@@ -11,7 +14,8 @@ import { addAlias,
   testify,
   type Unresolved,
   withdrawAlias,
-  withdrawIdentifier, markReferencesStale, concerns } from "../../contract.ts";
+  withdrawIdentifier,
+} from "../../contract.ts";
 import { act, entity, ref, refusedWith, value, world } from "./support.ts";
 
 const D1 = "DOC-2026-0001";
@@ -399,7 +403,10 @@ export const Cases = casesObject({
       ]);
       const many = { document: D1, references: Array.from({ length: 501 }, () => named) };
       refusedWith(await act(w, markReferencesStale, many), "references_over");
-      refusedWith(await act(w, markReferencesStale, { document: D1, references: [ref(D2, "x")] }), "arguments_malformed");
+      refusedWith(
+        await act(w, markReferencesStale, { document: D1, references: [ref(D2, "x")] }),
+        "arguments_malformed",
+      );
       refusedWith(await act(w, markReferencesStale, { document: "DOC-2026-9999", references: [] }), "document_unknown");
     },
 });

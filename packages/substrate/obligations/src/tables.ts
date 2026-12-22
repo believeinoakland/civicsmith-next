@@ -101,10 +101,10 @@ export const USE_LINK = table(
   ]),
 );
 
-/** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it aside: the request it
- *  answers (`null` for none), the proposal (as JSON), the passages it cites or was read from that the record could not
- *  place (as JSON), who proposed it, whether the machine did, and when; and how it was taken up, by
- *  whom, when and the obligation it made, or who set it aside, when and why. */
+/** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
+ *  aside: the request it answers (`null` for none), the proposal (as JSON), the passages it cites or was read from that
+ *  the record could not place (as JSON), who proposed it, whether the machine did, and when; and how it was taken up,
+ *  by whom, when and the obligation it made, or who set it aside, when and why. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",

@@ -174,7 +174,8 @@ class Look {
   // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
   // canon:m3nb22 — A count is a disclosure
   *records(ask: CountAsk, after: PagePlace | null): Iterable<FindRecord> {
-    // Rows are chosen by links the call may not see, so one that bears on the ask by none it sees is no part of the look.
+    // Rows are chosen by links the call may not see, so one that bears on the ask by none it sees is no part of the
+    // look.
     for (const record of this.#records(ask, after?.at ?? null)) if (bearsOn(record, ask)) yield record;
   }
 

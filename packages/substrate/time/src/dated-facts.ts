@@ -84,8 +84,8 @@ const factOf = (row: Readonly<Record<string, unknown>>): DatedFact => ({
   ...staleOf(row),
 });
 
-/** Whether something the call may see asked for the document: a bundle other than it whose standing edges include one to
- *  it, as a finding citing it holds; or a row, as a member's request to interpret a part of it is, which the record
+/** Whether something the call may see asked for the document: a bundle other than it whose standing edges include one
+ *  to it, as a finding citing it holds; or a row, as a member's request to interpret a part of it is, which the record
  *  answers only as held and seen, so that it is of this document is the word of the package that draws the dates. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:25zm7h — Extraction of facts is targeted, never a sweep of every reading
@@ -97,8 +97,8 @@ function requests(state: TimeState, ctx: CallContext, request: string, document:
   return read.ok && read.value.edges.some((edge) => edge.target === document && edge.status !== "severed");
 }
 
-/** Holds the dates the slice that reads documents drew from a document, for the member's request or finding it answers. A
- *  fact already held is answered, not held twice, and keeps this among what it was drawn for. */
+/** Holds the dates the slice that reads documents drew from a document, for the member's request or finding it answers.
+ *  A fact already held is answered, not held twice, and keeps this among what it was drawn for. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone

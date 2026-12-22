@@ -149,14 +149,15 @@ export type UncheckedBound = {
 };
 
 /** On a fact that cites a passage: `unchecked` is present exactly where the record could not tell, when the passage was
- *  first cited, whether it lies inside its document, and is the bound it could not check. Such a citation is admitted. Absent, the passage was found inside, or the fact shows none.
- *  `kernel/record`'s `readPassage` answers how the passage stands now. */
+ *  first cited, whether it lies inside its document, and is the bound it could not check. Such a citation is admitted.
+ *  Absent, the passage was found inside, or the fact shows none. `kernel/record`'s `readPassage` answers how the
+ *  passage stands now. */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export type Unchecked = { readonly unchecked?: UncheckedBound };
 
 /** On what a reading of a document gave: `stale` is present exactly where a later reading of the document no longer
- *  gives it, and is the instant that was marked. It stays where it was, still resolves, and says so here. Given again by
- *  a reading after, the mark is gone. */
+ *  gives it, and is the instant that was marked. It stays where it was, still resolves, and says so here. Given again
+ *  by a reading after, the mark is gone. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 // canon:syd3dk — A reading, its state and its first batch land together, and until the last batch its state says how far it has got
 export type Stale = { readonly stale?: Instant };
@@ -175,8 +176,9 @@ export type PassageJudge = (
   >
 >;
 
-/** Answers whether a document the call may see is released for use now, and while it is not, why. Asked of each document an act cites once every
- *  passage of the act is judged, since its use may be withdrawn while a passage is read; its answer is never kept. */
+/** Answers whether a document the call may see is released for use now, and while it is not, why. Asked of each
+ *  document an act cites once every passage of the act is judged, since its use may be withdrawn while a passage is
+ *  read; its answer is never kept. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type DocumentUse = (
   ctx: CallContext,
@@ -188,8 +190,8 @@ export type PassageJudgeRegistered = "passage_judge_registered";
 
 /** Takes the handle, the judge and what answers a document's use, and registers them; there is one of each. Filled once
  *  at startup by the composition root with `kernel/record`'s `readPassage`, asked of the live version, and the `inUse`
- *  and `heldFor` its `heldAndVisible` answers, which entities does not import. Every op that cites a passage asks them first; until
- *  they are filled, each refuses `passages_unreadable`, and an act citing none is done. */
+ *  and `heldFor` its `heldAndVisible` answers, which entities does not import. Every op that cites a passage asks them
+ *  first; until they are filled, each refuses `passages_unreadable`, and an act citing none is done. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export const registerPassageJudge: (
   entities: Entities,
@@ -441,9 +443,10 @@ export type Disputed = { readonly by: Actor; readonly at: Instant; readonly reas
 
 /** A resolution: the reference, the entity, the method, the grade it earns (the connection scale's A, B or C, or a
  *  testimony at D naming its author), the text that matched, when it was made, the basis the member stated (a
- *  testimony's; `null` for every other method), and the latest report that it is wrong (`null` for none). A grade
- *  only rises: a stronger method raises it in place, and an equal or weaker one is not kept, except that each member's
- *  testimony is held beside every other member's. It is `stale` where its reference is. A disputed resolution keeps its grade and is read with its report. */
+ *  testimony's; `null` for every other method), and the latest report that it is wrong (`null` for none). A grade only
+ *  rises: a stronger method raises it in place, and an equal or weaker one is not kept, except that each member's
+ *  testimony is held beside every other member's. It is `stale` where its reference is. A disputed resolution keeps its
+ *  grade and is read with its report. */
 // canon:xb8dz7 — Resolution
 // canon:dsh6w2 — An entity has an identity, references that resolve to it, and a grade on each resolution
 // canon:r5ex3z — Grade is improvable
@@ -484,11 +487,11 @@ export const resolve: Op<
   "authored"
 > = resolveImpl;
 
-/** Takes a document and references it held (at most 500), as they were given, and marks as stale those that a new reading
- *  of it no longer gives, saying how many it marked: one not held, or marked already, is passed over. Nothing is
- *  removed: each resolution still resolves, with its grade, and shows the mark until `resolve` or `testify` is given the
- *  reference again. Called, as `resolve` is, by the slice that reads documents. It cites nothing new, so a document no
- *  longer in use does not refuse it. */
+/** Takes a document and references it held (at most 500), as they were given, and marks as stale those that a new
+ *  reading of it no longer gives, saying how many it marked: one not held, or marked already, is passed over. Nothing
+ *  is removed: each resolution still resolves, with its grade, and shows the mark until `resolve` or `testify` is given
+ *  the reference again. Called, as `resolve` is, by the slice that reads documents. It cites nothing new, so a document
+ *  no longer in use does not refuse it. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export const markReferencesStale: Op<
   { readonly document: string; readonly references: readonly unknown[] },

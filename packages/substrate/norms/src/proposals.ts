@@ -259,7 +259,8 @@ function proposalSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
   );
 }
 
-/** A proposal as held, with who set it aside where one did, its adoption named only where the viewer may see what it made. */
+/** A proposal as held, with who set it aside where one did, its adoption named only where the viewer may see what it
+ *  made. */
 function proposalFrom(state: NormsState, ctx: CallContext, row: Row): C.HeldProposal {
   const made = textOrNull(row.adopted_as);
   const madeSeen = made !== null && (state.normRow(ctx, made) !== null || factSeen(state, ctx, made) !== null);

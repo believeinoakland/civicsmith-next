@@ -1,5 +1,5 @@
-// How a proposal is decided: set aside, or its uptake, marked in the transaction of the act that takes it up, so the act and the marking commit
-// together or not at all.
+// How a proposal is decided: set aside, or its uptake, marked in the transaction of the act that takes it up, so the
+// act and the marking commit together or not at all.
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";

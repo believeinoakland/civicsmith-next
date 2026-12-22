@@ -10,8 +10,8 @@ import { accept, refuse } from "./outcome.ts";
 import { keyOf, uncheckedBound } from "./shapes.ts";
 import type { TiesState } from "./state.ts";
 
-/** The refusal, saying why it is held where it is one alone, of the documents given that are not released for use, or `null`. An id that names none is passed over:
- *  whether the call sees it is the act's to ask. */
+/** The refusal, saying why it is held where it is one alone, of the documents given that are not released for use, or
+ *  `null`. An id that names none is passed over: whether the call sees it is the act's to ask. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export function notInUse(state: TiesState, ctx: CallContext, documents: readonly string[]) {
@@ -29,9 +29,9 @@ export function notInUse(state: TiesState, ctx: CallContext, documents: readonly
   });
 }
 
-/** Judges the passages an act is about to cite and the documents it names without one, and answers for each passage
- *  the bound the record could not check, or `null`; or refuses. Each distinct passage is read once. Whether the documents are in use
- *  is asked again once every passage is read, since it may be withdrawn meanwhile. */
+/** Judges the passages an act is about to cite and the documents it names without one, and answers for each passage the
+ *  bound the record could not check, or `null`; or refuses. Each distinct passage is read once. Whether the documents
+ *  are in use is asked again once every passage is read, since it may be withdrawn meanwhile. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export async function mayCite(
