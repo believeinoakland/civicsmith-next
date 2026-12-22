@@ -170,7 +170,14 @@ export type BoundNames = {
     | "tree_depth"
     | "bfrange_codes"
     | "xmp"
-    | "request_bytes";
+    | "request_bytes"
+    | "xref_links"
+    | "form_depth"
+    | "destination_hops"
+    | "reference_hops"
+    | "cmap_ranges"
+    | "image_placements"
+    | "info_string";
   readonly image:
     | "pixels"
     | "edge"
@@ -205,7 +212,13 @@ export type BoundNames = {
     | "answer_bytes"
     | "answer_cells";
   readonly render: "safe_view_bytes" | "safe_view_pages" | "dom_bytes";
-  readonly capture: "keep_bytes" | "profile_text_bytes";
+  readonly capture:
+    | "keep_bytes"
+    | "profile_text_bytes"
+    | "part_count"
+    | "part_budget_bytes"
+    | "stylesheet_depth"
+    | "reuse_age_ms";
   readonly document: "clean_bytes" | "part_bytes" | "pages";
   readonly file_safety: "grade_read" | "ods_declared";
   readonly content: "held_text_chars" | "kind_scan_pages";

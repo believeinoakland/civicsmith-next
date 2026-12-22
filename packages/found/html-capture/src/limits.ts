@@ -16,8 +16,8 @@ export const pageBounds: PageBounds = Object.freeze({
 // make an instance fetch them all; they are never the platform's own limit, which is observed (`platformCeiling`). One
 // part is read inline like any fetch, so its bound is the inline fetch's.
 export const captureLimits: CaptureLimits = Object.freeze({
-  count: 400,
+  count: readBounds.capture.part_count.standard,
   partBytes: readBounds.acquisition.large_fetch_bytes.standard,
-  budgetBytes: 64 * 1024 * 1024,
-  cssDepth: 2,
+  budgetBytes: readBounds.capture.part_budget_bytes.standard,
+  cssDepth: readBounds.capture.stylesheet_depth.standard,
 });

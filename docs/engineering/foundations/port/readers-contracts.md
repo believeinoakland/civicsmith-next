@@ -1,6 +1,6 @@
 # The document readers and the reading ladder: contracts, and the plan of their port
 
-22 December 2026, branch `claude/found-readers` (survey B §3 F1-F5, F7, §7 Q4 and Q12). Contracts only; no test was run. Type-check and Biome are clean.
+22 December 2026, branch `claude/found-readers` (survey B §3 F1-F5, F7, §7 Q4 and Q12). Written as contracts only; what is built since is stated under Units of work.
 
 ## What was written
 
@@ -44,6 +44,8 @@
 Kept exactly, since imported addresses hold them: paragraph, slide and page numbering, `doc-part` part and element strings (`footnote <id>`, `comment <id>`; old `office-readers` R38, `odf-reader` R53), the sheet name `csv`, HTML paragraph numbering. Test each against old fixtures.
 
 ## Units of work
+
+**State, 22 December 2026:** S, P, F and R are built and merged into `claude/found-readers` (`integration-found-readers.md`, with what each next unit owes). Next, each on its own branch: W `claude/readers-docx`, D `claude/readers-pptx`, O `claude/readers-odf`, T `claude/readers-rows`, H and X `claude/readers-web`, M `claude/readers-machine`. Questions 2 and 4 below are answered by F and P as recommended.
 
 S first, alone; then the rest at once, each from S's branch. Only the owner named edits a file, tests included (`test/<unit>*.test.ts`).
 

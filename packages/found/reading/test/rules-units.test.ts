@@ -1,15 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as formats from "@civicsmith/found-formats";
+import { pageUnits } from "../src/rules/units.ts";
 import { pg } from "./rules-support.ts";
-
-// `pageUnits` cuts by `found/formats`' `textRuns`; until that package binds it, importing the rule fails.
-const skip = "textRuns" in formats ? false : "found/formats declares textRuns and does not bind it yet";
 
 // canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
 // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
-test("a page is one unit at its page, and a page of white space none", { skip }, async () => {
-  const { pageUnits } = await import("../src/rules/units.ts");
+test("a page is one unit at its page, and a page of white space none", () => {
   assert.deepEqual(
     pageUnits([pg(0, "Item 3.1 heard"), pg(1, " \n"), pg(2, "last")]).map((u) => [u.seq, u.text]),
     [
@@ -35,10 +31,7 @@ test("a page is one unit at its page, and a page of white space none", { skip },
 });
 
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-test("a long page is several units of one page, their runs counted from zero and their text the page's", {
-  skip,
-}, async () => {
-  const { pageUnits } = await import("../src/rules/units.ts");
+test("a long page is several units of one page, their runs counted from zero and their text the page's", () => {
   const text = Array.from({ length: 60_000 }, (_, i) => `w${i}`).join(" ");
   const units = pageUnits([pg(7, text)]);
   assert.ok(units.length > 2);
@@ -54,8 +47,7 @@ test("a long page is several units of one page, their runs counted from zero and
 });
 
 // canon:brst8e — Text on a page is counted in glyphs, and a page of whitespace holds no text
-test("a run of white space alone is no unit, and the run after it keeps its number", { skip }, async () => {
-  const { pageUnits } = await import("../src/rules/units.ts");
+test("a run of white space alone is no unit, and the run after it keeps its number", () => {
   const units = pageUnits([pg(0, `first${" ".repeat(400_000)}last`)]);
   assert.deepEqual(
     units.map((u) => u.text.trim()),

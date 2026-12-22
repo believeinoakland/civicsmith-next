@@ -25,7 +25,7 @@ A level starts only when no notice is open on a package below it and their tests
 
 ## The old tests
 - Triage each one: keep it if it proves behaviour seen through the contract; drop it if it tests internals that do not port or old process.
-- Before relying on them, show that the kept tests pass on the old code.
+- They passed on the old code when they merged there: run one on it only if the ported test fails here and the cause is unclear.
 - Never weaken an assertion to make a port pass.
 
 ## Never brought

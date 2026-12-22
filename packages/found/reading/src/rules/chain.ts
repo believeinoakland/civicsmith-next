@@ -2,7 +2,7 @@
 // still held under the steps that read it, so that pages kept from an earlier reading and pages read now make one chain
 // in parts, and a second merge never stamps a stamped step.
 
-import type { FormatKey } from "@civicsmith/found-formats";
+import { type FormatKey, formatRows } from "@civicsmith/found-formats";
 import type { Producer } from "@civicsmith/found-formats-pdf";
 import {
   type Chain,
@@ -204,7 +204,9 @@ const sameConversion = (a: Step, b: Step): boolean =>
 
 /** The formats read by pages. A `layer` part of one that lists no page is a document with no text; of any other, a
  *  document without pages. */
-const readByPages: ReadonlySet<FormatKey> = new Set(["pdf", "jpeg", "png"]);
+const readByPages: ReadonlySet<FormatKey> = new Set(
+  formatRows.filter((row) => row.readBy === "pages").map((row) => row.format),
+);
 
 /** The one part's chain over its pages alone, for a document some page of which no step read. */
 // canon:nbsz1g — A step whose pages cannot be read off makes the cap undetermined

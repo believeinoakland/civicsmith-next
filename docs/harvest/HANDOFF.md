@@ -1,13 +1,38 @@
 # Civicsmith re-architecture: handoff
 
-Brought up to date late on 22 December 2026, with the substrate and the foundations complete; the next section records levels 0-4, the one after it levels 0 and 1; the section below it records the substrate's contracts; the earlier sections of 21 December record the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
+Brought up to date late on 22 December 2026, with the substrate complete and the foundations complete but for the fleet workers; the next section records levels 0-4, the one after it levels 0 and 1; the section below it records the substrate's contracts; the earlier sections of 21 December record the kernel; the section of 19 December records the canon's population (waves 0 to 7 done). The sections from "The situation" onward were written on 17 and 18 December and still hold, except where "Now" below says otherwise. Read it whole before anything else. The repository's `CLAUDE.md` holds Bob's standing approvals; it governs.
 
 
-## Now (22 December 2026, later): the substrate and the foundations are complete
+## Now (22 December 2026, last): intake and the slices surveyed; the changes below them under way
+
+**Read these, not the seven survey reports:** `../engineering/slices/SURVEY.md` (36 packages, levels, how the surveys' disagreements were settled), `BELOW.md` (what the kernel and substrate change first), `SUMMARY.md` (what members see; Bob has it). Decisions: §6 items 309 and 311; Bob's answers to the summary's questions are 310, the discussion session's to record. 312 is reserved for the fleet workers and the document readers.
+
+**Bob, 22 December, on how to work:** no test is run unnecessarily, ever (the building skill's "Tests"; CI now tests only what a pull request changed and what depends on it, and nothing after a merge); the coordinating session does its reading, joining and merging in workers, which write reports to files and return a few lines, so it never compacts.
+
+**Running when this was written (05:35 UTC, 22 December), in the porting session before yours** ("the runner"). Each is a workflow of its own; those marked * merge themselves through a worker. The runner stays open until they finish and messages you as each one merges. Do not start work on their branches while it runs; if it has gone silent for an hour, take over from the branches on origin.
+
+| Work | Branches | What is left |
+|---|---|---|
+| Kernel changes of `BELOW.md`, wave 1, then wave 2 * | `claude/below`, `claude/below2`, units `claude/below2-*` | pull requests, one for each wave |
+| Document readers and `found/reading` * | `claude/found-readers`, units `claude/readers-*` | one pull request |
+| Contracts of `slice/basis` and `slice/case-document` * | `claude/slices-contracts-a` | one pull request; then their code |
+| Fleet workers: pdf, ocr, sheet, file-scanner | `claude/fleet-*` | the runner starts a worker to integrate them on `claude/fleet` and merge; §6 item 312 to be written then |
+| Canon entries for the 36 packages (#129) * | `claude/canon-slices` | merging |
+
+**Next, yours to start:**
+1. **The slices' level 0 contracts,** as soon as `claude/below` has merged: `../engineering/slices/workflows/level0-contracts.json` holds the six units. Put your scratchpad path and your commit trailer in it, make the worktrees it names from `origin/main` (the units' and `contracts-l0`), then `python3 docs/engineering/substrate/workflows/mk.py docs/engineering/substrate/workflows/level.js <args.json> <scratchpad>/l0.js contracts-l0 "The slices' level 0 contracts"`, and run Workflow with that `scriptPath`.
+2. The code of `slice/basis` and `slice/case-document`; then levels 1 and 2 of `SURVEY.md` (contracts, then code), each batch by one workflow that merges itself (`level.js`: `units` or `stages`, `before`, `integrate`).
+3. `fleet/agent` and `fleet/ai-tester` after `slice/ai-accounts`' and `slice/assistant`'s contracts; `found/ai-gate`, `dist/ai-list` (canon `yjrk1d`, `fk82ka`).
+
+Every contract follows `../engineering/slices/contracts/RULES.md`: nothing the canon calls for is put off by a session (Bob, §6 item 313: "You don't say what get's built first, I do."), and all AI provider support goes in at once, subscription keys as well as API keys. Bob has been asked, in the discussion session, about files no scanner can clear (`57ccjg`), a released file's use (`f37tfh`), who takes over a paused sweep, a withheld source at grade D (`qbvmsv`), and the rest of `SUMMARY.md`. The next free §6 number is 314 (tell the discussion session first; 312 is the porting session's).
+
+**Lessons.** A pull request opened from a session subscribes it to notices: unsubscribe from those that merge themselves, since each notice costs context. Check "complete" against the canon's package list and each package's own notes, not the handoff: two foundations were reported complete that were not. New code has always been larger than the old, so size a package by that.
+
+## Now (22 December 2026, later): the substrate is complete; the foundations lack the fleet workers
 
 **Merged since the section below:** level 5, `substrate/analysis` with `found/calc`'s deferred points (#116, §6 item 301; `PORT-LEVELS.md`): all fourteen substrate packages are merged. Also #110 (Bob's "Author alone", item 304, and item 305 in ties), #113 (`found/readers-civic`, `text-chain`, `recognisers`, item 306), #114 (document vocabulary: offices' words in jurisdiction profiles, the language's words in one shared list keyed by language, item 306 (b)), #115 (`found/images`, item 306 (f): a PNG is never turned by its own data, Bob's K4831 (10)). No notice is open anywhere. 
 
-**Foundations complete:** the last two, `found/formats-pdf` and `found/html-capture`, are #118 (§6 item 308, with the discussion session's check that lazy-loaded images and addresses inside `noscript` are captured). Every foundation in harvest map §4 is ported. If #118 is still open when you start, check its CI and merge it. §6's next free item is 309 (tell the discussion session first). Owed from 308: `found/runtime-limits` rows for the ceilings formats-pdf and html-capture still name in code; lazy backgrounds and real-address placeholders in html-capture.
+**Foundations complete:** the last two, `found/formats-pdf` and `found/html-capture`, are #118 (§6 item 308, with the discussion session's check that lazy-loaded images and addresses inside `noscript` are captured). **Correction (22 December, the next session; Bob pointed it out):** the foundations are not complete. The five fleet workers, which the canon lists under Foundation packages (`9191zw`), were left out: `fleet/pdf-worker`, `ocr-worker`, `sheet-worker` and `file-scanner` are being ported on branches `claude/fleet-*`; `fleet/agent` waits for the assistant's survey, since it rests on what `slice/assistant` offers. Check a claim that a tier is complete against the canon's package list. If #118 is still open when you start, check its CI and merge it. §6's next free item is 309 (tell the discussion session first). Owed from 308: `found/runtime-limits` rows for the ceilings formats-pdf and html-capture still name in code; lazy backgrounds and real-address placeholders in html-capture.
 
 **Owed, each recorded:** a reader of a project's confidentiality from `slice/projects` for analysis' fence (`j5jjrt`, item 301); `kernel/record`'s per-file sight before a slice gives members a bundle's files (item 298); a window on time's event read past 500 (item 300).
 
