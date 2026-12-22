@@ -1321,10 +1321,15 @@ export const oaklandAlameda: Profile = {
     { kind: "controller_referral", label: "referral to the State Controller", tier: 1, basis: "entry 372vkk" },
 
     { kind: "public_comment", label: "public comment to a body", tier: 1, basis: "entry gjhe2c" },
-    { kind: "media", label: "media outreach", tier: 1, basis: "entry 372vkk" },
+    { kind: "media", label: "media outreach", tier: 1, procedure: "none", basis: "entry 372vkk" },
     { kind: "litigation_support", label: "support for litigation", basis: "UNMEASURED" },
-    { kind: "request_for_comment", label: "request for comment on specific claims", basis: "entry d8jx0s" },
-    { kind: "other", label: "other action", basis: "UNMEASURED" },
+    {
+      kind: "request_for_comment",
+      label: "request for comment on specific claims",
+      procedure: "none",
+      basis: "entry d8jx0s",
+    },
+    { kind: "other", label: "other action", procedure: "none", basis: "UNMEASURED" },
 
     {
       kind: "records_petition",
@@ -1925,7 +1930,7 @@ export const oaklandAlameda: Profile = {
   ],
 
   // Each route restates only what a law this profile cites says, with its citation. A kind whose routes no source here
-  // states has no guide, so what is missing reads as missing. The grand jury's guide and public comment's are partial for
+  // states has no guide, and the view says that it is missing, but for the kinds that follow no procedure. The grand jury's guide and public comment's are partial for
   // that reason: no source here says how to complain to the grand jury, or how to speak at a meeting. A route says in
   // its words where it also stands with no answer received, since `after` can name only the outcomes of a reply.
   // canon:vh1bas — Each profile carries a sourced procedure guide for each kind of action, listing replies and routes unranked

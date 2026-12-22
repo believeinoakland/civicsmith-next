@@ -1,14 +1,14 @@
 // A page's visible text as paragraphs, from any place one begins at. A block's tag ends a paragraph, two breaks in a
 // row do too, and a table's row is one, its cells told apart by a tab.
 
-import type { Unit, UnitKind } from "../../contract.ts";
+import type { Unit, UnitKind, Unread } from "../../contract.ts";
 import { type CursorState, isCount } from "../cursor.ts";
 import { NO_SEAM, runsOf, runUnit, type Seam } from "../text/runs.ts";
 import { type TextView, WINDOW, type Window } from "../text/view.ts";
-import { countWords, isVisible } from "../units.ts";
+import { countWords, isVisible, paraPlace, stating } from "../units.ts";
 import { readable } from "./entities.ts";
 import type { Plan } from "./furniture.ts";
-import { headingOf, isBlock, isCell, isRowPart } from "./names.ts";
+import { headingOf, holdsPicture, isBlock, isCell, isRowPart } from "./names.ts";
 import { Scan, type Tokens, textEnd } from "./scan.ts";
 
 /** Where a paragraph begins, and what must be known there: the cells of the row begun, how many are open, the heading
@@ -71,6 +71,12 @@ export class Paragraphs implements Tokens {
   private kindLevel: number | null = null;
   private seam: Seam = NO_SEAM;
   private made = 0;
+  // The pictures whose bytes the page holds, met since the paragraph in hand began: in it, and in what is set aside;
+  // and those of the paragraphs that ended, each by where its paragraph began, those between two paragraphs together.
+  private inHand = 0;
+  private besides = 0;
+  private pictures: { readonly from: number; readonly para: number | null; count: number }[] = [];
+  private between = false;
 
   constructor(view: TextView, plan: Plan, place: Place | null) {
     this.view = view;
@@ -112,6 +118,27 @@ export class Paragraphs implements Tokens {
   /** The page's paragraphs, its words and those set aside, once its end is reached. */
   get totals(): { readonly paragraphs: number; readonly words: number; readonly setAside: number } {
     return { paragraphs: this.para, words: this.words, setAside: this.aside };
+  }
+
+  /** The pictures the page holds itself that stand before the place `at`, or all that were met, each given once. A piece
+   * that goes on inside a paragraph begins at the paragraph, so what stands in that is given with its end. */
+  picturesTo(at: number = Number.POSITIVE_INFINITY): readonly Unread[] {
+    const [given, left] = [this.pictures.filter((p) => p.from < at), this.pictures.filter((p) => p.from >= at)];
+    this.pictures = left;
+    return stating(
+      "picture-unread",
+      given.map(({ para, count }) => ({
+        at: para === null ? null : paraPlace(para),
+        count: para === null || count > 1 ? count : null,
+      })),
+    );
+  }
+  private shows(para: number | null, count: number, from: number = this.begins.at): void {
+    if (count === 0) return;
+    const last = this.pictures.at(-1);
+    if (para === null && this.between && last?.para === null) last.count += count;
+    else this.pictures.push({ from, para, count });
+    this.between = para === null;
   }
 
   /** Goes over the next window. The page's head is passed over, and what follows a tag that never ends is text. */
@@ -180,8 +207,19 @@ export class Paragraphs implements Tokens {
   gap(from: number): void {
     if (!this.isAside(from)) this.space = true;
   }
-  start(name: string, _attributes: string, _closes: boolean, from: number, to: number): void {
-    if (this.isAside(from)) return;
+  start(name: string, attributes: string, _closes: boolean, from: number, to: number): void {
+    const picture = holdsPicture(attributes);
+    if (this.isAside(from)) {
+      if (picture) this.besides++;
+      return;
+    }
+    this.opens(name, to);
+    if (!picture) return;
+    // A block's own tag stands before what the block holds, so a picture behind a block is in no paragraph.
+    if (this.begins.at > from) this.shows(null, 1, from);
+    else this.inHand++;
+  }
+  private opens(name: string, to: number): void {
     const level = headingOf(name);
     // What a heading does not hold ends one that was not closed.
     if (level > 0) this.level = level;
@@ -264,6 +302,12 @@ export class Paragraphs implements Tokens {
   /** Ends the paragraph; the next begins at `at`. White space alone is no paragraph, and one that shows nothing is a
    * paragraph and no element. */
   private ends(at: number): void {
+    this.shows(null, this.besides + (this.shown ? 0 : this.inHand));
+    if (this.shown) {
+      this.shows(this.para, this.inHand);
+      this.between = false;
+    }
+    this.inHand = this.besides = 0;
     if (this.any) {
       this.cut(true);
       this.para++;

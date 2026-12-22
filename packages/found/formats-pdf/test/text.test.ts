@@ -170,8 +170,11 @@ test("a form nested past depth 8 or in a cycle is counted form-text-unread; an u
   assert.equal(eight.pages[0].text, "deep");
   const nine = await text(chain(9));
   assert.equal(nine.pages[0].text, "");
+  // What cannot be walked for its text cannot be for its images either.
+  const images = { page: 0, reason: "images-undetermined", font: null, codes: "", count: 0 };
   assert.deepEqual(nine.pages[0].undetermined, [
     { page: 0, reason: "form-text-unread", font: null, codes: "", count: 4 },
+    images,
   ]);
   const cyc = await text(
     doc([{ content: "/A Do", resources: "/XObject << /A 20 0 R >>" }], {
@@ -184,6 +187,7 @@ test("a form nested past depth 8 or in a cycle is counted form-text-unread; an u
   assert.equal(cyc.pages[0].text, "xy");
   assert.deepEqual(cyc.pages[0].undetermined, [
     { page: 0, reason: "form-text-unread", font: null, codes: "", count: 2 },
+    images,
   ]);
   const bad = await readPdf(
     doc([{ content: "/A Do", resources: "/XObject << /A 20 0 R >>" }], {
@@ -192,6 +196,7 @@ test("a form nested past depth 8 or in a cycle is counted form-text-unread; an u
   );
   assert.deepEqual(bad.text.pages[0].undetermined, [
     { page: 0, reason: "form-stream-undecodable", font: null, codes: "", count: 0 },
+    images,
   ]);
   assert.ok(notesOf(bad).includes("form-stream-undecodable"));
 });

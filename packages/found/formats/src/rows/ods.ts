@@ -9,6 +9,7 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { DocumentLink, DocumentRefusal, DocumentStructure, Unread } from "../../contract.ts";
 import { GRID_COLUMNS, GRID_ROWS } from "../address.ts";
 import { readObject } from "../odf/chart.ts";
+import { Backgrounds, HidingStyles } from "../odf/hidden.ts";
 import {
   activeOf,
   embeddedOf,
@@ -22,14 +23,14 @@ import {
   STYLES_PART,
 } from "../odf/package.ts";
 import { PREFIXES } from "../odf/tree.ts";
-import { Acts, leadsOut, memberOf } from "../odf/walk.ts";
+import { Acts, Frames, leadsOut, memberOf } from "../odf/walk.ts";
 import { cellOf, repeats, valueOf } from "../ods.ts";
 import { outsideLink } from "../office/links.ts";
 import { bytesInFile, hasPart, partNames, scanPart } from "../office/parts.ts";
 import { titleOf } from "../office/properties.ts";
 import type { Attributes, PartReader } from "../office/scan.ts";
 import type { OfficeFile, OfficeOpened, SectionRead } from "../reader.ts";
-import { type Element, isVisible, PartPlaces, unread } from "../units.ts";
+import { type Element, isVisible, PartPlaces, stating, unread } from "../units.ts";
 import { attr, qattr } from "../xml.ts";
 import type { SheetNote } from "./beside.ts";
 import { type Block, cellPlace, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
@@ -176,6 +177,10 @@ async function walkContent(
   // What is being said of a drawing, and a title that waits for its description.
   let saying: string | null = null;
   let titled: string | null = null;
+  const frames = new Frames();
+  const styles = new HidingStyles();
+  const backgrounds = new Backgrounds([styles]);
+  const pictures: Partial<Unread>[] = [];
   // A paragraph may hold a note or a shape, which has paragraphs of its own; each keeps its words and where they go.
   const paragraphs: { text: string; readonly to: string[] | null }[] = [];
 
@@ -196,6 +201,11 @@ async function walkContent(
   });
   const here = (on: Sheet): SheetNote["at"] =>
     cell === null || rowAt > GRID_ROWS || cell.column > GRID_COLUMNS ? null : cellPlace(on.name, rowAt, cell.column);
+  /** A picture is shown here. */
+  const shows = (on: Sheet): void => {
+    taken.keep();
+    pictures.push({ part, at: here(on) });
+  };
   const words = (kind: Beside["kind"], { author, date, lines }: Pick<Open, "author" | "date" | "lines">): void => {
     const text = kept(lines.join("\n"));
     if (sheet === null || !/\S/.test(text)) return;
@@ -265,6 +275,10 @@ async function walkContent(
       acts.see(name, attrs);
       if (titled !== null && name !== "svg:desc") says(null);
       if (shape !== null && local === shape.local && !empty) shape.depth++;
+      if (sheet === null) styles.see(name, attrs, (chars) => taken.text(chars));
+      const behind = backgrounds.behind(name, attrs);
+      if (!empty || name !== "draw:frame") frames.enter(name, behind);
+      if (behind && sheet !== null && name.startsWith("draw:") && (empty || name !== "draw:frame")) shows(sheet);
       const all = attrs.all();
       switch (name) {
         case "office:spreadsheet":
@@ -298,6 +312,7 @@ async function walkContent(
           const display = attr(all, "display") ?? (hiddenStyles.has(attr(all, "style-name") ?? "") ? "false" : "true");
           const hidden = display === "false";
           sheet = { name: stated ?? "", hidden, rows: new RowBlocks(stated ?? "", hidden, taken) };
+          if (behind) shows(sheet);
           sheets.push(sheet);
           const { key: limit, standard } = readBounds.sheet.sheets;
           if (sheets.length > standard)
@@ -332,6 +347,7 @@ async function walkContent(
             formula: attr(all, "formula"),
             paragraphs: [],
           };
+          if (behind) shows(sheet);
           if (empty) endCell();
           columnAt += n;
           return;
@@ -407,6 +423,7 @@ async function walkContent(
     },
     close(local) {
       if (skip.close(local) || !names.close(local)) return;
+      if (local === "frame" && frames.leave("draw:frame") && sheet !== null) shows(sheet);
       if (saying !== null) {
         if (local === "title") titled = saying;
         else says(saying);
@@ -485,6 +502,7 @@ async function walkContent(
   notes.push(...scan.unread);
   if (misplaced > 0) notes.push(unread("part-malformed", { part, count: misplaced }));
   if (changes > 0) notes.push(unread("part-not-opened", { part, count: changes }));
+  notes.push(...stating("picture-unread", pictures));
   return { sheets, beside, links, named, acts, objects, unread: notes };
 }
 
@@ -501,6 +519,11 @@ async function readHeaders(
   const printed = new Skip();
   const hand = new Hand(taken);
   let page = "";
+  // The pictures in the headers and footers, and behind the pages.
+  let pictures = 0;
+  const frames = new Frames();
+  const styles = new HidingStyles();
+  const backgrounds = new Backgrounds([styles]);
   let open: { readonly kind: "header" | "footer"; readonly local: string; readonly lines: string[] } | null = null;
   let line = "";
   const reader: PartReader = {
@@ -512,6 +535,10 @@ async function readHeaders(
       const name = names.open(local, attrs, empty);
       if (name === null) return;
       if (name === "style:master-page") page = attrs.get("name") ?? "";
+      if (open === null) styles.see(name, attrs, (chars) => taken.text(chars));
+      const behind = backgrounds.behind(name, attrs);
+      if (behind && (name === "style:master-page" || (open !== null && (empty || name !== "draw:frame")))) pictures++;
+      if (open !== null && !(empty && name === "draw:frame")) frames.enter(name, behind);
       const found = /^style:(header|footer)(?:-left|-first)?$/.exec(name)?.[1];
       if (found !== undefined && !empty && attrs.get("display") !== "false")
         open = { kind: found === "header" ? "header" : "footer", local, lines: [] };
@@ -525,6 +552,7 @@ async function readHeaders(
     },
     close(local) {
       if (printed.close(local) || !names.close(local) || open === null) return;
+      if (local === "frame" && frames.leave("draw:frame")) pictures++;
       if (local === "p" || local === "h") {
         hand.add();
         if (/[\p{L}\p{N}]/u.test(line)) open.lines.push(line.trim());
@@ -548,7 +576,10 @@ async function readHeaders(
   };
   if (!hasPart(file, STYLES_PART)) return { elements };
   const read = await scanSide(file, STYLES_PART, reader, notes, taken);
-  return typeof read !== "boolean" ? read : { elements: read ? elements : [] };
+  if (typeof read !== "boolean") return read;
+  if (!read) return { elements: [] };
+  if (pictures > 0) notes.push(unread("picture-unread", { part: STYLES_PART, count: pictures }));
+  return { elements };
 }
 
 /** Opens an ODS. */
