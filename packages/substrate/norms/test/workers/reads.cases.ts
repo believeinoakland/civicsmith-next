@@ -2,20 +2,17 @@
 // whether a newer capture holds it; the reads for the layers; a page of norms by filters and in force on a date; an
 // instrument's versions; and the sight every read applies, a restricted policy absent to whoever may not see it.
 import assert from "node:assert/strict";
-import { type Id, type ObjectTypeName, sha256, writeDocument } from "@civicsmith/kernel-grammar";
-import { promote, readBundle } from "@civicsmith/kernel-record";
-import { transact } from "@civicsmith/kernel-store";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { readBundle } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { normOf, normsIn, normsOfKinds, portionOf, readNorm, versionsOf } from "../../contract.ts";
 import {
   act,
-  actor,
   captured,
   norm,
   on,
   PROJECT_A,
   page,
-  pkg,
   portion,
   refusedWith,
   released,
@@ -26,45 +23,9 @@ import {
   world,
 } from "./support.ts";
 
-/** Captures the document anew: a revision of its bundle whose files changed. */
+/** Captures the document's address anew: a later document, its bytes changed. */
 function recapture(w: World, document: string): void {
-  const live = value(readBundle(w.intake.hold, w.ctx.ann, document as Id<string>));
-  const text = writeDocument(
-    {
-      id: document,
-      object_type: "document" as ObjectTypeName,
-      schema: "document@1",
-      title: "A captured document",
-      current_state: "captured",
-      prior_state: null,
-      created: "2020-01-01T00:00:00Z",
-      last_updated: "2020-01-01T00:00:00Z",
-      produced_by: "tester",
-      group: "ellery-team",
-      references: [],
-      state_history: [],
-      annotations_open: 0,
-      reeval_pending: false,
-      visuals: [],
-    } as Parameters<typeof writeDocument>[0],
-    "",
-  );
-  value(
-    transact(
-      w.intake.store,
-      { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ann") },
-      (tx) =>
-        promote(w.intake.hold, tx, w.ctx.ann, {
-          target: { bundle: document as Id<string>, base: live.version },
-          writer: { writer: "authored" },
-          files: [
-            { held: "inline", path: "bundle.md", text, sha256: null },
-            { held: "large", path: "capture.bin", sha256: sha256(`recaptured ${document}`), bytes: 1200 },
-          ],
-          resolves: [],
-        }),
-    ),
-  );
+  w.recaptures.set(document, [captured(w), ...(w.recaptures.get(document) ?? [])]);
 }
 
 const period = (doc: string, start: string | null, end: string | null) => ({

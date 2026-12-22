@@ -2,7 +2,7 @@
 // connection is; proposed as hunches apart from membership and taken up by a member; withdrawn or rejected with the act
 // kept; listed and read; and never the basis of a claim.
 import assert from "node:assert/strict";
-import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { askForWork, parseWorkProposalId } from "@civicsmith/kernel-work";
 import { walk } from "@civicsmith/substrate-traverse";
@@ -360,19 +360,24 @@ export const Cases = casesObject({
       ),
     );
     const kinds = connectionKinds(w.ties);
-    const walked = value(
-      walk(w.traverse, w.ctx.ann, {
-        from: theme.id,
-        to: null,
-        kinds: [kinds.theme_member, kinds.theme_hunch],
-        at: "2026-12-21T10:00:00Z" as Instant,
-        depth: 1,
-      }),
-    );
-    assert.deepEqual(
-      walked.paths.map((path) => [path.hops[0]?.reaches, path.hops[0]?.presented]),
-      [[member, { presented: "graded", grade: D("ann"), ends: null }]],
-    );
+    // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
+    for (const inquiry of [null, "QUES-2026-0001" as Id<string>]) {
+      const walked = value(
+        walk(w.traverse, w.ctx.ann, {
+          from: theme.id,
+          to: null,
+          kinds: [kinds.theme_member, kinds.theme_hunch],
+          at: "2026-12-21T10:00:00Z" as Instant,
+          depth: 1,
+          inquiry,
+        }),
+      );
+      assert.deepEqual(
+        walked.paths.map((path) => [path.hops[0]?.reaches, path.hops[0]?.presented]),
+        [[member, { presented: "graded", grade: D("ann"), ends: null }]],
+        `inquiry ${inquiry}`,
+      );
+    }
     assert.equal(heldAndVisible(w.captures.hold, w.ctx.ann, theme.id).ok, true);
   },
 

@@ -160,8 +160,9 @@ export type Nature = "referential" | "temporal";
  *  `asserted_referential` and `asserted_temporal`, a member's assertion on a stated basis, graded D as testimony;
  *  `step_source`, evidenced, a passage a member attached that states a declared relation; `file_member`, evidenced at
  *  C, an agenda item's membership in a file inferred from positional text; `theme_member`, a member's placement in a
- *  theme, graded; `theme_hunch`, a machine's proposed placement, registered as a hunch kind, ungraded, and walked only
- *  in an inquiry. Every kind but `asserted_temporal` is referential. */
+ *  theme, graded; `theme_hunch`, a machine's proposed placement, registered as a hunch kind, ungraded, and never
+ *  walked, since it belongs to no inquiry and a hunch is walked only in its own; `readTheme` shows it. Every kind but
+ *  `asserted_temporal` is referential. */
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
@@ -553,7 +554,7 @@ export type Theme = {
 
 /** A placement in a theme: its target (a document, or a passage of one), whether it is membership (a member's act,
  *  graded as any connection is, walked as `theme_member`) or a hunch (a machine's proposal, ungraded, shown apart and
- *  never membership, walked only as `theme_hunch`), the handle of whoever placed or proposed it, its note, when, and
+ *  never membership, never walked), the handle of whoever placed or proposed it, its note, when, and
  *  the proposal it was held as a hunch under (`null` where a member placed it with no hunch standing there). */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership

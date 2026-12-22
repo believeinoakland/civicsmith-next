@@ -168,8 +168,8 @@ export function normFrom(state: NormsState, ctx: CallContext, row: Row): C.Norm 
   };
 }
 
-/** The norm with, for each passage, whether the document's newest capture after the version the norm was declared
- *  from holds it, judged by the record's passage reader; `null` while none is newer or the reader cannot tell. */
+/** The norm with, for each passage, whether the newest later document of its document's address holds it, judged by the
+ *  record's passage reader; `null` while none is newer, the address's history was not read or the reader cannot tell. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export async function withNewer(state: NormsState, ctx: CallContext, row: Row, norm: C.Norm): Promise<C.Norm> {
   if (norm.held.state !== "text") return norm;

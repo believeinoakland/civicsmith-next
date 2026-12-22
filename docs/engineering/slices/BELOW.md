@@ -4,6 +4,15 @@ The changes the seven surveys (`survey/a-` to `g-`) ask of packages already merg
 
 Two rules hold for all of them: **a kernel change is additive unless the row says otherwise**, and **a slot that nobody has filled refuses or withholds; it never lets through**.
 
+## Where it stands (22 December 2026)
+
+- **Wave 1, U1 to U6: done**, merged to `main`. Report: `below/integration-below.md`, with what it left open.
+- **Wave 2, first four units: done** on `claude/below2`, not yet on `main`: find, the feed's items, projects and the record. Report: `below/integration-below2.md`.
+- **Wave 2, next four units: to do**, each on its branch from `claude/below2`: `ties-time`, `money-org`, `norms`, `obligations-analysis`.
+- **On `main` from other work:** the grade order in `kernel/grammar`, and the content address in `found/passages`. `claude/below2` does not hold them yet.
+
+Each row of wave 2 below says **done** or **to do**.
+
 ## Wave 1: the kernel
 
 ### U1 `kernel/record`
@@ -47,23 +56,28 @@ Two rules hold for all of them: **a kernel change is additive unless the row say
 
 ## Wave 2: after the last survey
 
-- `kernel/dimension`: find's read shape (C 3.1), with `found/query`; every dimension declares it.
-- A kernel home for the feed's item type (C 3.3, G C5).
-- `kernel/authority`: a project's counsel mark, kinds of work, stake (G C3); a reader of a project's owners and of who administers (C 3.4 #8); a project's confidentiality for analysis' fence (item 301).
-- The grading method and the content address as pure packages (E C2, C3).
+- **Done, but for the dimensions.** `kernel/dimension`: find's read shape (C 3.1), with `found/query`. *To do:* every dimension declares it (money, time, organisations, obligations, contracts, ties, analysis, and norms for its four layers).
+- **Done.** A kernel home for the feed's item type (C 3.3, G C5): `kernel/notice`.
+- **Done.** `kernel/authority`: a project's counsel mark, kinds of work, stake (G C3); a reader of a project's owners and of who administers (C 3.4 #8); a project's confidentiality for analysis' fence (item 301), which is `projectFence`.
+- **The content address and the grade order are on `main`**; the grading method is `slice/basis`'s contract (E C2, C3).
 
 ## Wave 2: the substrate
 
-- Every owner that accepts a citation asks `inUse` and `readPassage` at the write (A K1, B K1).
-- `ties`: a slot for a document's text (A K6, B S1). `entities.resolve`, `time.recordDatedFacts`, `ties.recordFileMemberships` admit the scheduler (B K3).
-- `obligations`: `TriggerAsk` gains `ref` (G C1). `time`: a due date asked at a venue (G C2); a window on its event read (item 300).
-- Comments that name a wrong filler: `policies`' `member_account` is `slice/content`'s (C T1); `analysis`' `CaptureReader` is `intake/file-safety`'s (A 3.1).
+- **To do.** Every owner that accepts a citation asks `inUse` and `readPassage` at the write (A K1, B K1). Ties asks `inUse` before it reads a document's text (wave 1).
+- **To do.** `ties`: a slot for a document's text (A K6, B S1). `entities.resolve`, `time.recordDatedFacts`, `ties.recordFileMemberships` admit the scheduler (B K3).
+- **To do.** `obligations`: `TriggerAsk` gains `ref` (G C1). `time`: a due date asked at a venue (G C2); a window on its event read (item 300).
+- **To do.** Comments that name a wrong filler: `policies`' `member_account` is `slice/content`'s (C T1); `analysis`' `CaptureReader` is `intake/file-safety`'s (A 3.1).
+- **To do.** `norms`: tell "no newer capture" from "history not read" (`historyRead`, `pr6j14`).
 
 ## Added by survey D (22 December 2026)
 
-- `kernel/authority`: `projectFence` (open or fenced, for a project a caller may or may not learn of), which answers item 301; `projectReader`, filling `kernel/record`'s slot, which today only tests fill, so every release is refused; a lister of all projects for the scheduler; `positionReader`, joined as participation and not as sight.
-- **A defect:** `substrate/money`, `organisations` and `analysis` read "joined participant" (`tzr9r5`) from sight, and an administrator's sight holds every discoverable project, so one who never joined can switch its detectors, patterns and checks. They ask `positionReader` instead.
-- `kernel/record`: a feed of every cascade set off in a scope, replayed by the owners of other scopes; time's own feed then retires. A reader of an address's newer documents (`SURVEY.md`).
-- `kernel/dimension`, `substrate/traverse`: an inquiry on the walk, so hunches are walked only in theirs.
-- `kernel/grammar`: the grade order (`gradeRank`, the weaker of two), so `slice/basis` is pure.
-- FOLLOW-UPS' table and six contract comments: the hypothesis test's filler is `slice/understanding`; `registerProjectConcerns` is `slice/projects`'.
+- **Done.** `kernel/authority`: `projectFence` (open or fenced, for a project a caller may or may not learn of), which answers item 301; `projectReader`, which the composition root is to register in `kernel/record`'s slot (until then every release is refused); a lister of all projects for the scheduler; `positionReader`, joined as participation and not as sight.
+- **To do: a defect.** `substrate/money`, `organisations` and `analysis` read "joined participant" (`tzr9r5`) from sight, and an administrator's sight holds every discoverable project, so one who never joined can switch its detectors, patterns and checks. They ask `positionReader` instead.
+- **Done.** `kernel/record`: a feed of every cascade set off in a scope, replayed by the owners of other scopes; time's own feed is retired. A reader of an address's newer documents (`SURVEY.md`). Expunging a document's history.
+- **Done.** `kernel/dimension`, `substrate/traverse`: an inquiry on the walk, so hunches are walked only in theirs. Ties answers no proposed placement to a walk.
+- **On `main`.** `kernel/grammar`: the grade order (`gradeRank`, the weaker of two), so `slice/basis` is pure.
+- **To do.** FOLLOW-UPS' table and six contract comments: the hypothesis test's filler is `slice/understanding`; `registerProjectConcerns` is `slice/projects`'.
+
+## Added by wave 2's first units
+
+- **To do, in no unit yet.** `kernel/store`: the litigation hold an expunging proceeded under, on the act and its tombstone (`5qbxm3`); the hold check's answer outside a purge; tombstones read by table and key. Before the op that expunges.

@@ -57,6 +57,7 @@ import {
   type RecordHold,
   readBundle,
   registerEdgeKind,
+  registerNewerDocumentsReader,
   registerPassageReader,
   registerProjectReader,
   registerTeamReader,
@@ -370,6 +371,8 @@ export type World = {
   readonly passages: { holds: boolean | null };
   /** The digests of captured files withdrawn from use. */
   readonly withdrawn: Set<string>;
+  /** The later captures of a document's address, newest first, by the document; one not named here has none. */
+  readonly recaptures: Map<string, readonly Id<string>[]>;
   readonly start: NormsStart;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
@@ -398,6 +401,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const passages = { holds: true as boolean | null };
   value(registerPassageReader(kernel, () => passages.holds));
   const withdrawn = new Set<string>();
+  const recaptures = new Map<string, readonly Id<string>[]>();
+  value(registerNewerDocumentsReader(kernel, (document) => recaptures.get(document) ?? []));
   value(
     registerUseReader(kernel, (_document, files) =>
       files.some((file) => withdrawn.has(file))
@@ -532,6 +537,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ctx,
     passages,
     withdrawn,
+    recaptures,
     start,
     setJurisdiction(j) {
       current = j;
