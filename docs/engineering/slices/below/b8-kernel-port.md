@@ -50,3 +50,28 @@ Authority `n472pcbkz`, `n5kbb27x2`, `n5x1v553s`, `nf6x596ck`; credentials `navgb
 
 ## Questions
 None, for Bob or technical.
+
+## Fixes
+After `b8-kernel-verify.md`. Record 193 and work 49 tests pass, run once; ops changed in a comment alone and was not run again. Biome is clean on the three.
+
+- **V1, fixed.** `cascade` refuses every source, as `bundle_unknown`, through a hold on a project the caller does not see. That now includes a row of the hold's own package's kind, which was let through before this branch too: the flag would still be written in the hidden project and its id answered (`yw3b6b`). New test.
+- **V2, fixed in the contract.** The record cannot tell an event repeated from a later one of the same cause and source, which must flag again (`a7tmjt`; an old test holds it to that). So `cascade` now says that each call is a new event, that an event some feed holds is replayed and never set off again, and that one no feed holds is set off once, in the transaction that marks it done. A new test holds both sides. A guard in code would need the event's own key as an argument: not made, no caller needing it yet.
+- **V3, real, not fixed here.** The four functions are in the sealed secrets, which another worker holds: listed below. `CallContext` no longer promises more than is enforced: it says that a package which keeps, changes or destroys something for a call must itself refuse one that is `away`.
+- **V4, fixed.** `askForWork` under such a context throws, as the record does, and reaches no route. It is the asking package's defect, so no code was added to the answer. New test.
+- **V5, real, not fixed here.** Checked by reading; `kernel/provenance` is held by others: listed below.
+- **V6, fixed.** The comment is reworded.
+
+**Contract changes**
+
+| Item | Change | Why | Users |
+|---|---|---|---|
+| record `cascade` | words; refuses more, with the code it had | V1, V2 | `substrate/time` calls it; `slice/content` and `slice/inquiry` describe it |
+| work `askForWork` | words; throws for a member away | V4 | `slice/bias` |
+| work `RunNotMembers` | words | V6 | none |
+| ops `CallContext` | words | V3, V5 | whoever takes a context; no type changed |
+
+**What others must do**
+- **Whoever holds the sealed secrets** (`kernel/credentials/src/sealed.ts`): `keepSecret`, `openSecret`, `replaceSecret` and `destroySecret` refuse, or throw for, a context that is `away`.
+- **Whoever holds `kernel/provenance`:** the same in `broughtInBy` (`register.ts`), `ownAct` and the `own_browser` case (`chain.ts`), and `expungeDocument` (`expunge.ts`).
+- **`substrate/ties`,** found while checking V5: its acts (`asserting.ts`, `evidenced.ts`, `themes.ts`, `rules.ts`, `derive.ts`) ask `ctx.class !== "interface"` and no session, where the other substrate packages ask both, and write to its own store. They must ask for the session.
+- **`slice/inquiry`:** `inquiry-cascades` sets off a cascade for an edition only while no feed holds that event, and marks it done in the same transaction. Should `slice/publication` come to set one off itself, inquiry only replays it.

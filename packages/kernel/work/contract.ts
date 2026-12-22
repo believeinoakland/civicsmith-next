@@ -228,8 +228,8 @@ export type WorkRequest = {
   readonly subject: Id<string> | null;
 };
 
-/** The call's class is not the interface's, or it was made for a member who is away: only a member's act starts a run.
- *  */
+/** The call is no member's act: its class is not the interface's, or it was made for a member who is away. Only a
+ *  member's act starts a run. */
 export type RunNotMembers = "run_not_members";
 /** No assistant's route is registered. */
 export type AssistantAbsent = "assistant_absent";
@@ -283,8 +283,11 @@ export type RouteAbsent = "route_absent";
 /** Takes a package's hold, the call's context, one of its kinds, what is asked and the bundle it concerns (or
  *  `null`), and hands the request, with the call's context, to the member's route, whether or not the assistant's is
  *  registered, returning the request's id; or refuses with work's code or the route's own. The asking
- *  package is not told who will do the work, and receives the result only through its receiving op. */
+ *  package is not told who will do the work, and receives the result only through its receiving op. A context made for a
+ *  member who is away only reads, and a request is kept: asking under one is a defect of the asking package, and throws,
+ *  reaching no route. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
 export const askForWork: <Q extends JsonValue, P extends JsonValue>(
   hold: WorkHold,
   ctx: CallContext,

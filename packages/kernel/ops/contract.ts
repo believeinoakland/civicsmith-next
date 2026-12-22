@@ -98,8 +98,10 @@ export type CallerRun = { readonly id: RunId; readonly context: RunSubject };
  *  interface's; `country` is where a caller with no credential came from, `null` for every class but the stranger's.
  *  `away` says that nobody made the call: the system looks again for the member named, who asked it to, as their
  *  standing question does. Such a context carries that member's own sight, as it stands, and only reads: it reaches no
- *  op and is offered none, `kernel/record` writes nothing under it, and it has no session, which whatever takes a
- *  member's own act must ask for. What it may ask of a package is a read the package offers as an item of its contract.
+ *  op and is offered none, `kernel/record` writes nothing under it, and `kernel/work` takes no request. Any other
+ *  package that keeps, changes or destroys something for a call must itself refuse one that is `away`, since nothing
+ *  here can; it has no session, which whatever takes a member's own act must ask for. What it may ask of a package is a
+ *  read the package offers as an item of its contract.
  *  A handler acts on the context it was given and no other: under the assistant's class that context says the gate was
  *  passed, so what the handler calls to answer is part of the call already judged. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data

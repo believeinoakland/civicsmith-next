@@ -218,6 +218,8 @@ export class Hold {
     subject: Id<string> | null,
   ): Promise<Outcome<{ readonly request: WorkRequestId }, KindNotAsked | RouteAbsent | ForeignCode>> {
     this.#kernel.close();
+    // canon:xrdpye — A member's standing question that runs without a member's act only reads
+    if (ctx.away) throw new TypeError("work: nothing is asked for in a call made for a member who is away");
     const own = this.#kinds.get(kind.name);
     if (own === undefined || !own.same(kind)) return refuse("kind_not_asked");
     const request = { kind: own.name, receiver: own.receiver.name, ask: frozenCopy(ask), subject };

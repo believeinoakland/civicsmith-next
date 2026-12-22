@@ -1823,9 +1823,17 @@ export type Cascaded = {
  *  it; a row of a row kind another package registered that its owner's resolver answers held and seen under the call's
  *  context; or any row of a kind the hold's own package registered, which its owner names whether or not the call sees
  *  it, since an act on what the caller sees, or a purge, can leave a moved row seen through nothing the caller sees.
- *  Otherwise it refuses and nothing is flagged. Set off in a team-wide scope, it is kept in that scope's feed of
- *  cascades in the same commit, wherever its source is held and whether or not anything was flagged. Which cause fits
- *  which source is the caller's to say: the record judges none. */
+ *  Otherwise it refuses and nothing is flagged; so it does, whatever the source, through a hold opened on a project the
+ *  caller does not see. Set off in a team-wide scope, it is kept in that scope's feed of cascades in the same commit,
+ *  wherever its source is held and whether or not anything was flagged. Which cause fits which source is the caller's to
+ *  say: the record judges none.
+ *
+ *  Each call is a new event, which the record cannot tell from one set off before: a bundle re-evaluated since is
+ *  flagged again, one still flagged keeps its flag, gains the event (`ReevaluationFlag`'s `later`) and is answered as
+ *  flagged, and the feed holds both. So an event is set off once, in one scope. One that some scope's feed holds already
+ *  is replayed elsewhere (`replayCascade`), never set off there again; one no feed holds, as when the source's owner
+ *  sets off none, is set off by the package that learns of it, in the transaction that marks it done, so that a run
+ *  repeated does not set it off twice. */
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:byg757 — A cascade goes one hop
 // canon:75741y — Severing an edge discharges support, never connection
@@ -1833,6 +1841,8 @@ export type Cascaded = {
 // canon:b6n2zv — Distributed copies are immutable
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
 // canon:39qx6c — A superseded case leaves everything that cited it needing re-evaluation
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:jhfs3f — The outbox is delivered at least once, and each projection is idempotent, keyed by the message's id
 export const cascade: (
   hold: RecordHold,
   tx: Transaction,

@@ -167,6 +167,14 @@ test("a request goes to the member's route with the asking call's context, even 
   assert.equal(assistant.taken.length, 0);
 });
 
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
+test("asking for work in a call made for a member who is away is a defect, and reaches no route", async () => {
+  const member = memberRoute();
+  const { kind, hold } = ready(member.route, assistantRoute().route);
+  await assert.rejects(askForWork(hold, ctxs.away, kind, { question: "q" }, SUBJECT), /away/);
+  assert.equal(member.taken.length, 0);
+});
+
 test("a request is answered by its id, which reads back as a request id, and each request has its own", async () => {
   const member = memberRoute();
   const { kind, hold } = ready(member.route);

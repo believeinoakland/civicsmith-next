@@ -163,6 +163,55 @@ export const Cases = casesObject({
       assert.deepEqual(value(from(caseStore(w), w.cases, edition.bundle, w.ctx.ann)).flagged, [kase.bundle]);
     },
 
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+  "through a hold on a project the caller does not see, a source they do see is refused and nothing is flagged": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const edition = value(writeNote(w)) as Promoted;
+    const kase = citing(w, caseStore(w), w.cases, "case", edition.bundle);
+    const from = (ctx: World["ctx"]["bo"]) =>
+      inTx(caseStore(w), (tx) => cascade(w.cases, tx, ctx, { cause: "source_status", source: edition.bundle }));
+    const refused = from(w.ctx.bo);
+    refusedWith(refused, "bundle_unknown", "a team-wide note bo sees, through project A, which bo does not");
+    assert.ok(!JSON.stringify(refused).includes(PROJECT_A), "the refusal names no project");
+    assert.deepEqual(flagsOf(w, w.cases), []);
+    assert.deepEqual(value(from(w.ctx.ann)), { flagged: [kase.bundle], unreached: [], projectsRead: [PROJECT_A] });
+  },
+
+  // canon:jhfs3f — The outbox is delivered at least once, and each projection is idempotent, keyed by the message's id
+  // canon:aef3q8 — What sets off a cascade
+  "a cascade set off again is a new event: it flags once more what was re-evaluated since, and stands in a feed of its own":
+    async (s) => {
+      const w = await world(s);
+      const terms = bindTerms(w);
+      const source = value(writeNote(w)) as Promoted;
+      const beside = value(writeNote(w, { fields: { references: [cites(source.bundle)] } })) as Promoted;
+      const term = citing(w, terms.store, terms.hold, "term", source.bundle);
+      setOff(w, source.bundle);
+      assert.deepEqual(replay(w, terms.store, terms.hold, feedOf(w)), [[term.bundle]]);
+      value(
+        inTx(terms.store, (tx) =>
+          recordReevaluation(terms.hold, tx, w.ctx.ann, term.bundle, term.version, "It still holds."),
+        ),
+      );
+      assert.deepEqual(replay(w, terms.store, terms.hold, feedOf(w)), [[]], "replayed, it is the event known already");
+      assert.deepEqual(flagsOf(w, terms.hold), []);
+      const again = () =>
+        value(
+          inTx(terms.store, (tx) =>
+            cascade(terms.hold, tx, w.ctx.ann, { cause: "source_status", source: source.bundle }),
+          ),
+        );
+      assert.deepEqual(again(), { flagged: [term.bundle], unreached: [beside.bundle], projectsRead: [] });
+      w.clock.advance(1);
+      assert.deepEqual(again().flagged, [term.bundle], "one still flagged is answered, and gains the event");
+      assert.equal(flagsOf(w, terms.hold)[0]?.later.length, 1);
+      assert.deepEqual([feedOf(w).length, feedOf(w, "meaning").length], [1, 2]);
+      assert.deepEqual(replay(w, w.notesStore, w.notes, feedOf(w, "meaning")), [[beside.bundle], [beside.bundle]]);
+    },
+
   // canon:xrdpye — A member's standing question that runs without a member's act only reads
   "a member away reads as their session does, and a write of any kind under their context throws and changes nothing":
     async (s) => {
