@@ -1,0 +1,93 @@
+# Contract of `slice/steps`
+
+Written 22 December 2026 (harvest map §6 items 200-202, 208, 243, 309, 311, 313, 339, 340; survey D §1 to §5 and §7; `SURVEY.md`; `inquiry.md`, `looks.md`, `find.md`, `network.md` for what each expects here). Contract only, type-checked; no test run. "Old" is the read-only repository.
+
+**In short.** A step is work done toward an answer. A member looks for one that already does the work, plans one, starts it, ends it, and says for each question whether it helped or was a dead end. It names what it looked for and what it brought in; it may wait for something, have a day and a cost. The assistant proposes steps, and does one that a member hands it. When something a step looked for in vain is found later, those who follow its questions are told once.
+
+**Against the survey.** The package does not use `slice/find` (structure 3), and takes one slot from `slice/action` in place of two (structure 6). A question's own waits are `slice/inquiry`'s, which has them.
+
+## What a member would meet
+
+### Settled, with the source
+1. A step on questions is seen by whoever sees one of them, one in a project by who sees that project's thinking, one for the team by every member. Nobody chooses (`ccqk4y`, `emcsgr`).
+2. A step on a question shows who planned and who does it, by handle, and the project it was taken in only if that is not hidden (`emcsgr`). The rule names no exception for a hidden project's own members, so they are not shown it either.
+3. A step is never a leg, evidence or an action (`g46wna`). What it brings becomes evidence when a member cites it.
+4. Before a step is planned, steps like it are looked for, and the question refers to one instead (`ddebj4`). See 12.
+5. Each question has its own outcome, judged by a member, "not yet judged" until then, the assistant's steps included (`e4s6q4`). A later find moves none; a member may (`jehs3j`).
+6. A step nobody worked on is deleted, from the one question where others refer to it; one that was worked on is set aside (`tq4y33`). Only a step that ended is done (`a796a9`, `psdvea`).
+7. A circle of waits is refused, and shown (`981gac`).
+8. A day that nears changes only how the step looks; a day that passed is reported once (`2227vx`), and by the action's clock where that holds the same day (`xenz0n`). A reminder is its asker's alone (`sfza3r`).
+9. A cost is the team's own figure, with no AI use in it (`np08vw`). Owners who share one are told the total and who shares, unless a hidden project does (`26b6nt`).
+10. An owner told of a shared cost may write to the others once told, under their handle, naming no project (the investigation document Bob approved, "Sharing a cost"; K2405, K2417). The canon entry left it out (T1).
+11. Everybody who has joined a project drawing on a question is told of finds, in the queue, once each; each member may stop, or start on any question they see (`n6g1rj`, `0ffgc0`). Nobody learns who follows.
+
+### Decided by the session, with the tradeoff
+12. **A step like another is held until the member says it is other work.** They are shown up to 50 that share at least half their words, and refer to one or go on. It never refuses for good. The old code planned it and showed the others afterwards. *Against:* one more act, sometimes over a step only alike in words; and two steps worded differently are missed.
+13. **A step can't serve a team question and one limited to a project** (`seen_apart`), nor can a project's own step serve a question. Otherwise a member's private work would show to the team. *Against:* the same work may be done twice, unless the question is opened first.
+14. **When a private question becomes the team's, its steps show with it,** notes and handles included, since a step is seen wherever its question is. *Against:* nothing of the work can be kept back. The screen that opens a question should say so.
+15. **A wait holds nothing back.** A waiting step can be started; the old code refused. *Against:* somebody may start too early, with the wait in view.
+16. **A wait for a step that was set aside is stuck, not met.** The old code counted it as met. A milestone reads it the same way (`psdvea`). *Against:* a member must take the wait off.
+17. **A wait for a document with no address ends when a member says it came.** *Against:* nobody else is asked. With an address, it is met by a document the reader may see, so two members can read it differently where the only copy is limited.
+18. **Nobody is told that a waiting step has become ready;** its page and lists show it. The canon names no such notice. *Against:* a member may find out late; a reminder is theirs to set.
+19. **A wait is refused where others would learn of what is awaited** (`awaited_narrower`): a team step can't wait for a hidden project's step. *Against:* the member keeps that in their own project.
+20. **Any member who sees a step on questions, or for the team, and contributes may act on it:** reword, end, set aside, delete, add a cost. In a project, those who joined. The history names each. *Against:* two members can undo each other.
+21. **Starting a step somebody is doing asks the member to take it over,** in so many words. *Against:* a step whose doer left waits until somebody does.
+22. **"Someone working on the question" is any contributing member who sees it.** *Against:* a colleague from elsewhere can judge a step. A narrower test would have to refuse by projects they may not know of.
+23. **A step for the team or in a project has no outcome** unless a question refers to it: an outcome is what it did for one question (`x75mph`). The old code gave one. What was learned goes in the note on ending. *Against:* "helped" can't be said of an interview.
+24. **An overdue step is told to who set the day and who does the step,** both once; to everybody who sees it where neither is active. *Against:* others see it only on the page.
+25. **A member's look is recorded only when they say so, on a step they have started,** and dated no earlier than the step. *Against:* one more act to have "looked, absent" on the record; without it a member's searching is not kept (`x2ecqv`).
+26. **A tie made by hand can be taken back; one made by a run or an action can't,** since it says where the thing came from. *Against:* a wrong one made by a run stays, and its find stays with it.
+27. **A reference made by mistake can be taken back** while nobody has judged the outcome, though the step was worked on, and never from the last question the member can see. *Against:* the history alone then says that the question once referred to it.
+28. **A step may be reworded at any time,** the earlier words kept. *Against:* others who refer to it are not told.
+29. **What the machine proposes is a step or a reference to one,** and a member takes it up. The assistant then does a step only when a member hands it over with a run. If the run is stopped, the step is set aside with why. *Against:* two acts to have one step done; the screen can offer both together.
+30. **A shared cost already told stays when a hidden project joins later;** no new one is told. A project hidden since is left out of what was told. *Against:* owners then see a total that has gone stale.
+31. **A search of the record finds the question, not its steps** (`aqb9q2`). Steps are found by `alikeSteps` and on the question. *Against:* words that stand only in a step's work find nothing.
+32. **No warning when a step's work names a private person.** `q7x94s` speaks of an objective and a question. *Against:* a name can show across the team with no pause. The screen may ask inquiry's `personsNamed`.
+33. **Limits:** 50 questions and 50 waits a step; 500 characters for the work, 2,000 for a note; seven days for "near", the old figure. *Against:* chosen, not measured.
+34. **What may not be held is expunged by the act that wrote it,** by any contributing member who sees it, for good. *Against:* a member can remove another's words, by name and on a ground.
+
+### Truly Bob's
+None found. One thing he should know rather than decide: by his own rule (D29, kept at K2418 (2)), an owner who can see that two projects share a costed step, and is told nothing, may guess that a hidden one shares it too (`26b6nt` against `m3nb22`). The contract gives no answer that says so, but the silence is there.
+
+`e686gm` (what members call a step) stays open; the code says `step`.
+
+## Choices of structure, with tradeoffs
+
+1. **A step is rows, not a bundle.** Who sees it follows its questions, and one of those opens to the team by inquiry's act; a bundle's restriction is lifted only by a member's own release, so its steps would stay hidden. A deleted bundle would also stay in history. *Against:* the record's history, the litigation hold's focus and find's team texts don't reach it; history and expunging are kept here, and network needs a feed (below).
+2. **Sight is worked out at each read,** by asking inquiry of each question. *Against:* up to 50 reads a step; a page of 200 needs them held for the call.
+3. **No use of `slice/find`.** Steps are matched among steps, by folded words. *Against:* a second, simpler matching beside the search's.
+4. **A member's look is given to the log by `carryLook` after the commit,** since the log is in the corpus. A run's looks stay under the run, which the log requires, and are read as the step's while it does it. *Against:* a look shows on the step a moment before the log has it.
+5. **Whom to tell is asked for one reader at a time** (`toldOfFinds`). *Against:* no package can list recipients; none needs to.
+6. **One slot for actions,** in place of a due-date holder and a source of arrivals. *Against:* `slice/action` fills all four answers at once.
+7. **Shared costs are worked out once a day by a consumer and kept,** not derived. A derived item would vanish the moment a hidden project joined, which tells more than silence. *Against:* up to a day late.
+8. **Every text is named by the act that wrote it,** so one expunging reaches all. *Against:* ids no member reads.
+9. **The run's end is told by `runLeft`,** with no member's act: it states that work stopped, and judges nothing. *Against:* a second writer beside members.
+10. **`was` carries what the member read of the one thing they replace,** never of the whole step: a token for the whole would move when an outcome they can't see did.
+
+## What other packages must offer or change
+
+**Must change first, for part of the code**
+- **`slice/network`**: a slot, or a read of `stepsChangedAfter`, to count weeks worked on steps. Its notes ask that such work be a write of the record; structure 1 says why it can't be. Until then a week of steps alone is not counted (`mdtadz`), and `network.md`'s row on this package is out of date.
+- **`slice/inquiry`** needs its code: `questionOf`, `projectsDrawing`. Nothing in its contract changes. Its comment on the opening of a private question should say that steps show too (14).
+
+**Smaller**
+- `slice/looks`: `registerAuthority("step", …)` fits. The comment on `ActAuthorityKind` says "a step of an inquiry"; a step may be a project's or the team's.
+- `find.md` expects `registerTeamText` from here: none (31).
+- `intake/capture`: `heldAt` serves a wait for an address. A capture made for a step is tied by the screen with `tieProduct`, or, in a run, by the assistant.
+
+**What the packages above do**
+- `slice/projects`: milestones by `stepsChangedAfter` and `stepOf`; `workLeft` for "nothing is left to try".
+- `slice/action`: fills `registerActionReader`; on a reply, `recordProduct`.
+- `slice/assistant`: `handToRun` at the member's start, `runLeft` at every end, `recordProduct`; `toldOfFinds` before it raises a find.
+- Whoever keeps the holds: `stepsExpungedUnderHold`.
+- The root: `STEP_WORK` to work, `STEPS_ITEMS` to items, `stepTimeline` to time, the work order it gives inquiry.
+- Beside it: nothing is expected of `slice/contradiction`, `slice/case-drafts`, `slice/import` or the registers' package. No step reaches a case.
+
+**What blocks the code:** inquiry's code, and the capture and looks code it stands on. Nothing else. `slice/action`'s slot may stay unfilled.
+
+## Technical questions
+
+- **T1. `26b6nt`** lacks the owners' messages Bob approved. *Recommend, and written:* add "Each owner may write a message, which is passed once to the others; it carries its writer's handle and names no project unless they write one."
+- **T2. `xy6e31`'s reason** says steps need search. *Recommend:* "Inquiry is already as large as a package is held to, and never reads a step."
+- **T3. `emcsgr`** is silent on a step for the team that a question refers to. *Recommend, and written:* it stays the team's.
+- **T4. `sfza3r`** is inquiry's for the wait and both packages' for the reminder. *Recommend:* leave the links.
