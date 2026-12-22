@@ -155,27 +155,36 @@ export type EngineIdentity = {
   readonly agreement: { readonly cells: string; readonly workbooks: string; readonly measuredOn: string } | null;
 };
 
-/** One formula cell as the engine computed it: its sheet and address, and its value, or the engine's code for why it
- *  could not compute it. */
+/** One formula cell as the engine computed it: its sheet and address; its value as text, a number as a plain decimal
+ *  and an error every spreadsheet program gives as that error's text, or the engine's code for why it could not compute
+ *  it; `doubt`, its code for why the value may not be the workbook's own though it gave one (`null` for none); and
+ *  whether the cell is volatile, by its own formula or by one it rests on. A doubted value that agrees agrees, and one
+ *  that differs is a cell the engine cannot compute. */
+// canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
 export type EngineCell = {
   readonly sheet: string;
   readonly cell: string;
   readonly value: string | null;
   readonly cannotCompute: ForeignCode | null;
+  readonly doubt: ForeignCode | null;
+  readonly volatile: boolean;
 };
 
-/** The spreadsheet worker: takes a workbook's bytes
- *  and the bound inputs' values by cell, and recomputes its formulas with its own pinned engine, or refuses with its
- *  own code. Given by the composition root, which binds it to the worker; `null` while the worker is absent or an
+/** What the spreadsheet worker answered: the engine that did, `null` when none did, and the workbook's formula cells, or
+ *  its own code for refusing it. */
+// canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
+export type EngineAnswer = {
+  readonly engine: EngineIdentity | null;
+  readonly cells: Outcome<readonly EngineCell[], ForeignCode>;
+};
+
+/** The spreadsheet worker: takes a captured workbook's digest, reads its bytes itself, and recomputes its formulas as
+ *  the file states them with its own pinned engine, or refuses with its own code. Given by the composition root, which binds it to the worker; `null` while the worker is absent or an
  *  administrator has not enabled it, and then every workbook is answered "not recomputed here", with why. */
 // canon:9gak8a — Without the spreadsheet worker, the instance answers that the workbook is not recomputed here, and why
 // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
 export type SheetEngine = {
-  readonly identity: EngineIdentity;
-  readonly recompute: (
-    bytes: Uint8Array,
-    inputs: readonly { readonly sheet: string; readonly cell: string; readonly value: string }[],
-  ) => Promise<Outcome<readonly EngineCell[], ForeignCode>>;
+  readonly recompute: (capture: Sha256Hex) => Promise<EngineAnswer>;
 };
 
 /** A capture as analysis reads it: its bytes, the document whose sight every record resting on it follows, and its
@@ -1293,10 +1302,9 @@ export type NotRecomputedWhy = "no_worker" | "worker_refused" | "over_bound";
 
 /** One recompute of a workbook: its outcome; its counts (formula cells that agree, differ, cannot be computed, are
  *  volatile and so listed and never compared, and stale caches, an error cached where the engine gives a value); the
- *  cells it could not compute, each with the engine's code; the volatile cells; why, when not recomputed here, with the worker's code
- *  when it refused; the engine and its measured
- *  agreement (`null` when no engine ran); who asked and when. Every statement of it carries the disclosure the
- *  interface words from these fields. */
+ *  cells it could not compute, each with the engine's code; the volatile cells; why, when not recomputed here, with the
+ *  worker's code when it refused; the engine that answered and its measured agreement (`null` when none did); who asked
+ *  and when. Every statement of it carries the disclosure the interface words from these fields. */
 // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
 // canon:pm595q — A cell whose cached value is an error while the engine gives a value is a stale cache, not a disagreement
 // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason

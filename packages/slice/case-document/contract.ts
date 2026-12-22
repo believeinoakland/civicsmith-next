@@ -837,7 +837,9 @@ export type CaseFormatUnknown = "case_format_unknown";
 export type CaseTooLarge = "case_too_large";
 /** The facts beneath the page are not a case document; the detail is the path of the first field that is not, or `null`
  *  where they are no facts at all. A field no such document has is one, and so is a key given to a second finding,
- *  material, calculation or bias statement of one list. */
+ *  material, calculation or bias statement of one list. The path is the names from the document down, joined by
+ *  periods, a place in a list in brackets, from zero, as in `findings[0].claim`. The form is fixed, since a court order
+ *  names a field by its path. */
 export type CaseMalformed = "case_malformed";
 /** The page a person reads is not the one these facts write, so what is read and what is checked could differ. */
 export type CasePageDiffers = "case_page_differs";
@@ -861,7 +863,10 @@ export const readCaseDocument: (
  *  grounds with their dates and statements. It holds nothing that one case says of the finding or that may move
  *  after: no role, no strength, no grading fact, no description of what a leg rests on, no origin shared, no bias
  *  statement applied, no parent or sibling, no credit, which is chosen for each case, and no key of the case's. The
- *  same version of a finding gives the same bytes in every case of one format it serves. */
+ *  same version of a finding gives the same bytes in every case of one format it serves. The signature is over
+ *  `ratifyStatement` of the question's id and this text's digest, as the case document's is over `caseRatifyStatement`
+ *  of the case, the edition and its text's digest, and a member's signed account over `captureAccountStatement` of the
+ *  document's digest and the account's words. */
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
 // canon:wk1jx6 — Publishing writes nothing on a finding; what a case says of it is stated once, in the case document
 // canon:md8pv8 — Nothing crosses to the public outside a signed case
@@ -1184,7 +1189,9 @@ export const caseFilePath: (entry: CaseFileEntry) => string = caseFilePathImpl;
 // canon:ndm7nh — The case file's format is published and versioned, under an open specification
 export const readCaseFilePath: (path: string) => CaseFileEntry | null = readCaseFilePathImpl;
 
-/** The path the manifest is carried at in every part. No entry has it. */
+/** The path the manifest is carried at in every part. No entry has it. A part is a ZIP archive with nothing in it
+ *  compressed, which holds the manifest here and each of the part's files at that file's path. */
+// canon:ndm7nh — The case file's format is published and versioned, under an open specification
 export const MANIFEST_PATH: string = MANIFEST_PATHImpl;
 
 /** One file as the manifest lists it: its path, its digest and size, and the part it is in, from one. */
@@ -1196,7 +1203,8 @@ export type ManifestFile = {
 };
 
 /** The case file's manifest, the same in every part: whose case it is, which edition and which signed text; the public
- *  keys its signatures are by; each part's digest and size; and every file, in path order. */
+ *  keys its signatures are by, those of members who signed an account included, and no other key; each part's digest
+ *  and size; and every file, in path order. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
 // canon:fp4kz9 — What the case file holds
 export type Manifest = {

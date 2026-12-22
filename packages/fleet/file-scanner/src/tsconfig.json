@@ -1,0 +1,21 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../dist",
+    "rootDir": "..",
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["**/*.ts", "../container/*.json"],
+  "exclude": ["client.ts", "limits.ts", "verdicts.ts", "wire.ts"],
+  "references": [
+    {
+      "path": ".."
+    },
+    {
+      "path": "../container"
+    },
+    {
+      "path": "../../../found/runtime-limits"
+    }
+  ]
+}

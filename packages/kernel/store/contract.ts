@@ -893,7 +893,8 @@ export type FileKind = CapturedFiles | PublishedFiles;
 export type FileStore = Branded<object, "FileStore">;
 
 /** Takes the name of a team's store, a kind and a digest, and returns the key the file is held under in its bucket.
- *  Every program that reads or writes a file composes its key here: the main program and the fleet's workers alike.
+ *  The main program composes every file's key here, and gives a worker of the fleet the key beside the digest: a worker
+ *  composes none.
  *  The name comes from the installed instance's bindings, never from a file. A digest that is not one is a defect and
  *  throws. */
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file

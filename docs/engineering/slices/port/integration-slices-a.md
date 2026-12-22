@@ -27,3 +27,40 @@ Neither is recorded in harvest map §6 yet.
 | Owners of the action, hypothesis and lead ids | Keep the prefixes `ACTN`, `HYP` and `LEAD`, or change the table in `slice/basis/src/targets.ts` |
 
 One question is for Bob: `FOR-BOB-slices-a.md`.
+
+# Integration: `slice/case-document`, the implementation
+
+22 December 2026, branch `claude/slices-a`. `claude/slice-case-document` (`3fd478c`) merged without a conflict, then `origin/main` (pull request 143). Only `packages/slice/case-document/contract.ts` conflicted, in three comments. Both sides are kept: the build's words on repeated keys and on one format, and `main`'s promises on the form of a field's path, what each signature is over, and what a part is. The code already gives paths in that form (`findings[0].claim`), and its tests hold it to that. `tsconfig.json` and `pnpm-lock.yaml` needed no change after `pnpm install`.
+
+## How it was checked
+
+- The whole tree type-checks (58 tasks), `tool/case-checker` against the changed contract among them. Biome is clean on the three packages changed.
+- `slice/basis`'s tests were run, since both branches changed it: 72 pass. `slice/case-document`'s were not run here, as only comments of it changed; `ci` runs them.
+
+## Closed from the first table above
+
+`readCaseDocument` refuses a grading fact that is missing or not of its type, with a test (V3 of `basis-verify.md`). `slice/basis` has `gradeChain`, which `slice/case-document` asked for.
+
+## Technical questions decided
+
+3. **A document no finding rests on** (`vby91z`): refused by the check `evidence_unreached`, a timeline's source included. *Tradeoff:* a publisher must rest a finding on it, or give the timeline item the team's own record.
+4. **A leg on a standard, a connection or a calculation taken from a withheld source's document** (`0ntazy`, `qbvmsv`): it is lowered like any other. *Tradeoff:* more legs are lowered, against a way for such a source to earn a named one's grade.
+
+Like the first two, these are not in harvest map §6 yet.
+
+## Left open: `slice/case-document`, before `slice/case-preparation` and `tool/case-checker` are built
+
+The twelve changes in `docs/engineering/slices/contracts/integration-contracts-pub.md` ("Left open: `slice/case-document` before its code") are still to be made. The code was written before that list reached `main`. They change the document's types and `tool/case-checker`'s contract with them, so they are a contract round of their own and were not made here. They must be done before the first case is published, since the format is permanent from then on. Items 1 to 4 block the checker's build.
+
+## Left for other packages
+
+| Package | Change |
+|---|---|
+| `slice/inquiry` | As in the first table above |
+| `slice/case-signing` | Shows a finding in words when it is signed: `writeFinding` gives data, not a page |
+| `slice/case-preparation` | Gives each finding a key of lower-case words and hyphens, at most 64 characters |
+| `tool/case-checker` | Makes the edition again and compares it: `checkManifest` does not judge its digest |
+
+Refusals a member meets that the canon does not state, to be placed with the others: a case document over 8 MB, over 20,000 files or nested past 32 levels; a sentence whose figure is rounded from its source; a sentence that cites a leg cutting against a finding as if it supported it; a document that only the timeline uses.
+
+No new question is for Bob. The one in `FOR-BOB-slices-a.md` stands.
