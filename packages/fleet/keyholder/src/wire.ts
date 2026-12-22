@@ -1,6 +1,6 @@
 // What the client and the keyholder's side of the binding agree on, whichever build each is.
 
-import type { ConnectionName } from "../contract.ts";
+import type { ConnectionName, StorePlace, TestName } from "../contract.ts";
 
 /** The header that says who an answer over the binding is from. The keyholder sets it on every answer, so an answer
  *  without it is the platform's. */
@@ -10,7 +10,23 @@ export const KEYHOLDER = "keyholder";
 /** The provider's answer to a call, given on: its status, its named headers and its body. */
 export const PROVIDER = "provider";
 
-export type RequestName = "version" | "begin" | "confirm" | "state" | "call" | "disconnect";
+export type RequestName =
+  | "version"
+  | "begin"
+  | "confirm"
+  | "state"
+  | "call"
+  | "disconnect"
+  | "begin-key"
+  | "key-held"
+  | "drop-key"
+  | "begin-test"
+  | "end-test";
+
+/** The tester's own requests name their test and what they ask in headers, since a call keeps its address and its body. */
+export const TEST = "x-keyholder-test";
+export const ASKS = "x-keyholder-asks";
+export type TesterAsks = "call" | "goes-on" | "end";
 
 export type Fields = Readonly<Record<string, unknown>>;
 
@@ -28,5 +44,9 @@ export function fieldsOf(text: string): Fields | null {
   }
 }
 
+export const isStorePlace = (value: unknown): value is StorePlace =>
+  typeof value === "string" && /^[a-z]{1,20}-[0-9a-f]{32}$/.test(value);
+export const isTestName = (value: unknown): value is TestName =>
+  typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 export const isConnectionName = (value: unknown): value is ConnectionName =>
   typeof value === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(value);

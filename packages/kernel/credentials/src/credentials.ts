@@ -27,6 +27,13 @@ export const DAY = 86_400_000;
 /** Who the caller of a call is, when it is a member's own signed-in session. */
 export type Session = { readonly member: Actor; readonly session: SessionId };
 
+/** Throws for a call made for a member who is away: it only reads, so under it no sealed secret is kept, opened,
+ *  replaced or destroyed and no attempt is counted, and a package that asks has a defect. */
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
+export function notAway(ctx: CallContext): void {
+  if (ctx.away) throw new TypeError("credentials: a call made for a member who is away only reads");
+}
+
 export class Credentials {
   readonly store: PackageStore;
   readonly ops: PackageOps;

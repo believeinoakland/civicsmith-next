@@ -53,6 +53,11 @@ const BY_OUR_PROGRAMS: readonly C.ConnectWay[] = Object.freeze(["key", "program"
 export const wayLimits = (way: C.ConnectWay): readonly KeyholderLimit[] =>
   BY_OUR_PROGRAMS.includes(way) ? keyholderLimits : [];
 
+/** Whether a caller was told all there is to tell of a way before giving anything by it. */
+// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+export const isTold = (way: C.ConnectWay, told: readonly KeyholderLimit[]): boolean =>
+  wayLimits(way).every((limit) => told.includes(limit));
+
 /** The longest id, name or address this package takes from outside where the contract states no limit of its own. */
 export const ID_MAX = 200;
 export const ADDRESS_MAX = 2000;

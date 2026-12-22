@@ -26,6 +26,7 @@ interface Read {
   readonly lines?: readonly OcrLine[];
   readonly unread?: readonly Unread[];
   readonly notes?: readonly Note[];
+  readonly structure?: StoredPiece["structure"];
   readonly progress?: StoredPiece["progress"];
   /** What of a document without pages the text is. */
   readonly scope?: Classifiable["scope"];
@@ -65,7 +66,7 @@ const digestOf = async (given: Classifiable | null): Promise<Digested> =>
 
 /** The reading with this piece waiting to be stored. The state is given as it stands with the piece read. */
 export async function landed(reading: Reading, read: Read): Promise<Reading> {
-  const { units, pages = [], lines = [], unread = [], notes = [] } = read;
+  const { units, pages = [], lines = [], unread = [], notes = [], structure = null } = read;
   const classify =
     reading.digested === null && holdsText(read)
       ? { scope: pages.length > 0 ? pagesScope(reading, pages) : (read.scope ?? null) }
@@ -85,6 +86,7 @@ export async function landed(reading: Reading, read: Read): Promise<Reading> {
       chain: chainOf(reading),
       unread,
       notes,
+      structure,
       counters: countersOf(reading),
       progress: read.progress ?? pagesProgress(reading),
       first: reading.first,
@@ -195,8 +197,12 @@ export async function finished(reading: Reading, cut: FinishedReading["cut"] = n
 export function settled(reading: Reading): Reading | Promise<Reading> {
   if (reading.landing !== null) return reading;
   const { at } = reading;
+  const textRead = at.at === "piece" && at.started && at.cursor === null;
+  if (textRead && at.beside !== null)
+    return { ...reading, at: { at: "structure", cursor: at.beside, total: at.through } };
   const done =
-    (at.at === "piece" && at.started && at.cursor === null) ||
+    textRead ||
+    (at.at === "structure" && at.cursor === null) ||
     ((at.at === "pictures" || at.at === "transcriber") && reading.pictures.length === 0);
   return done ? finished(reading) : reading;
 }

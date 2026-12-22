@@ -3,6 +3,7 @@
 // from the sealing key, so nothing made for one can serve another.
 
 import type { ConnectionName } from "../contract.ts";
+import { type Fields, fieldsOf } from "./wire.ts";
 
 const text = new TextEncoder();
 const FORM = "1";
@@ -28,17 +29,24 @@ export function bytesOf(encoded: string): Bytes | null {
 export const digestOf = async (value: string): Promise<string> =>
   base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", text.encode(value))));
 
-/** Which of a connection's secrets a sealed one is. It opens only as the same one of the same connection. */
-export type Sealed = "access" | "rest" | "verifier";
+/** Which secret a sealed one is: one of a connection's, or a test's key. It opens only as the same one of the same
+ *  connection or test. */
+export type Sealed = "access" | "rest" | "verifier" | "test-key";
+/** What a slip lets a browser give: a key for the gateway's store, or a test's. */
+export type SlipFor = "store" | "test";
 
 export type Sealer = {
-  readonly seal: (connection: ConnectionName, what: Sealed, secret: string) => Promise<string>;
+  readonly seal: (owner: string, what: Sealed, secret: string) => Promise<string>;
   /** Returns the secret, or `null` where it does not open: sealed under another key, altered, or moved. */
-  readonly open: (connection: ConnectionName, what: Sealed, sealed: string) => Promise<string | null>;
+  readonly open: (owner: string, what: Sealed, sealed: string) => Promise<string | null>;
   /** A ticket for a connection, which names it and which only this keyholder could have made. */
   readonly ticket: (connection: ConnectionName) => Promise<string>;
   /** Returns the connection a ticket names, or `null` for one this keyholder did not make. */
   readonly ticketFor: (ticket: string) => Promise<ConnectionName | null>;
+  /** A ticket that is for no connection: it carries what it says of itself, and only this keyholder could have made it. */
+  readonly slip: (use: SlipFor, says: Fields) => Promise<string>;
+  /** Returns what a slip of that use says, or `null` for one this keyholder did not make. */
+  readonly slipSays: (use: SlipFor, slip: string) => Promise<Fields | null>;
   /** This installation's own id, always the same: a random UUID as a URN. */
   readonly host: () => Promise<string>;
 };
@@ -49,33 +57,33 @@ export function sealer(sealingKey: string, random: (length: number) => Bytes): S
     material: await crypto.subtle.importKey("raw", text.encode(sealingKey), "HKDF", false, ["deriveKey", "deriveBits"]),
     how: { name: "HKDF", hash: "SHA-256", salt: new Uint8Array(0), info: text.encode(`civicsmith keyholder ${use}`) },
   });
-  const sealKey = async (connection: ConnectionName) => {
-    const { material, how } = await from(`seal ${connection}`);
+  const sealKey = async (owner: string) => {
+    const { material, how } = await from(`seal ${owner}`);
     return crypto.subtle.deriveKey(how, material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   };
-  const markKey = async () => {
-    const { material, how } = await from("ticket");
+  const markKey = async (use: "ticket" | `slip ${SlipFor}` = "ticket") => {
+    const { material, how } = await from(use);
     const hmac = { name: "HMAC", hash: "SHA-256", length: 256 };
     return crypto.subtle.deriveKey(how, material, hmac, false, ["sign", "verify"]);
   };
-  const about = (connection: ConnectionName, what: Sealed) => text.encode(`${FORM} ${what} ${connection}`);
+  const about = (owner: string, what: Sealed) => text.encode(`${FORM} ${what} ${owner}`);
 
   return {
-    async seal(connection, what, secret) {
+    async seal(owner, what, secret) {
       const iv = random(12);
-      const key = await sealKey(connection);
-      const cipher = { name: "AES-GCM", iv, additionalData: about(connection, what) };
+      const key = await sealKey(owner);
+      const cipher = { name: "AES-GCM", iv, additionalData: about(owner, what) };
       const closed = await crypto.subtle.encrypt(cipher, key, text.encode(secret));
       return `${FORM}.${base64url(iv)}.${base64url(new Uint8Array(closed))}`;
     },
-    async open(connection, what, sealed) {
+    async open(owner, what, sealed) {
       const [form, ivText, closedText] = sealed.split(".");
       const iv = bytesOf(ivText ?? "");
       const closed = bytesOf(closedText ?? "");
       if (form !== FORM || iv === null || closed === null) return null;
       try {
-        const cipher = { name: "AES-GCM", iv, additionalData: about(connection, what) };
-        return new TextDecoder().decode(await crypto.subtle.decrypt(cipher, await sealKey(connection), closed));
+        const cipher = { name: "AES-GCM", iv, additionalData: about(owner, what) };
+        return new TextDecoder().decode(await crypto.subtle.decrypt(cipher, await sealKey(owner), closed));
       } catch {
         return null;
       }
@@ -91,6 +99,19 @@ export function sealer(sealingKey: string, random: (length: number) => Bytes): S
       if (!connection || !once || mark === null || more.length > 0) return null;
       const named = text.encode(`${connection}.${once}`);
       return (await crypto.subtle.verify("HMAC", await markKey(), mark, named)) ? (connection as ConnectionName) : null;
+    },
+    async slip(use, says) {
+      const named = base64url(text.encode(JSON.stringify({ ...says, once: base64url(random(24)) })));
+      const mark = await crypto.subtle.sign("HMAC", await markKey(`slip ${use}`), text.encode(named));
+      return `${named}.${base64url(new Uint8Array(mark))}`;
+    },
+    async slipSays(use, slip) {
+      const [named = "", markText = "", ...more] = slip.split(".");
+      const says = bytesOf(named);
+      const mark = bytesOf(markText);
+      if (says === null || mark === null || more.length > 0) return null;
+      const isOurs = await crypto.subtle.verify("HMAC", await markKey(`slip ${use}`), mark, text.encode(named));
+      return isOurs ? fieldsOf(new TextDecoder().decode(says)) : null;
     },
     async host() {
       const { material, how } = await from("host");

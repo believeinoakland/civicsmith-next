@@ -8,6 +8,8 @@ Written 22 December 2026 (harvest map §6 items 7, 309-311, 313; survey A §1.3,
 
 *Brought to harvest map §6 items 322 to 329 by `claude/s-b6-intake` (`../below/b6-intake-port.md`): a warning places a hold (limit 2; T2); the safe view of a file that waits in the inbox (`waitingView`; Q2); nothing is provisional about a file from a listed address (T1); a log tool is not held back. T3 to T6 are folded. Q1 is with Bob (`qgzx0xvt7`).*
 
+*Brought on 22 December 2026 to item 351 (d) by `claude/s-intake-next` (`intake-next.md`): Q1 is answered B by Bob, so limits 20 and 21 hold only for material open to the team; anyone else who sees limited material is told whom to ask.*
+
 ## Refusals and limits a member would meet that the canon does not state
 
 For the coordinator to bring to Bob. Those marked * are the likeliest to surprise.
@@ -40,7 +42,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 **Deeper checks and safe copies**
 19. A deeper check is refused when no outside scanner or sandbox is on, or each has spent its month's budget, since it could not then end clean.
 20. * Any member who can see a file can ask for a deeper check or a safe copy, contribute capability or not. The member is shown which outside tools will receive it and how each treats it, and nothing is sent if that has changed since. A tool switched on after they asked gets nothing.
-21. * That includes material limited to named projects: any member of one of those projects can send it to an outside company the administrators enabled (Q1).
+21. * That includes material limited to named projects: any member of one of those projects can send it to an outside company the administrators enabled (Q1). **Overturned by Bob (item 351 (d), `f36f29`):** only the member who could open it to the team.
 22. * A safe copy is offered only for a file that has a verdict. One that is encrypted, could not be scanned whole or is too large has none (`h5ts2y`), so it never has a safe copy while that lasts. A copy is scanned each week, opens only on a clean scan of the last week, and is kept back otherwise.
 
 **Administrators**

@@ -11,15 +11,23 @@ import {
   type Registration,
   type Returned,
   type RouteName,
+  type TestName,
+  testCalls,
 } from "../../contract.ts";
 import { answerBrowser } from "../../src/browser.ts";
 import { connectionOver } from "../../src/connection.ts";
 import type { Deps } from "../../src/deps.ts";
+import { placeOver } from "../../src/key-store.ts";
 import { answerMainProgram } from "../../src/main-program.ts";
 import { type Bytes, base64url } from "../../src/seal.ts";
 import { settingsOf } from "../../src/settings.ts";
+import { testKeyOver } from "../../src/test-key.ts";
+import { answerTester } from "../../src/tester.ts";
 
 export const NAME = "connection-1" as ConnectionName;
+export const TEST = "AITEST-1" as TestName;
+export const STORE_AT = { account: "acc0", gateway: "team-gateway", store: "store0" } as const;
+export const STORE_TOKEN = "the-stand-in-of-a-token";
 /** Far ahead of the runtime's own clock, by which it would run an alarm set in the past at once. */
 export const START = Date.parse("2046-01-01T12:00:00Z");
 export const MINUTE = 60_000;
@@ -63,7 +71,7 @@ const newKeys = (kind: typeof RSA | typeof EC) =>
 export async function worldOf(
   state: DurableObjectState,
   registrations: Readonly<Record<string, Registration>> = {},
-  given: { readonly secrets?: Record<string, string>; readonly sealingKey?: string } = {},
+  given: { readonly secrets?: Record<string, string>; readonly hasStore?: boolean } = {},
 ) {
   let clock = START;
   let issued = 0;
@@ -163,6 +171,7 @@ export async function worldOf(
         RETURN_TO,
         REGISTRATIONS: JSON.stringify(registrations),
         CLIENT_SECRETS: JSON.stringify(given.secrets ?? {}),
+        ...(given.hasStore ? { KEY_STORE: JSON.stringify(STORE_AT), KEY_STORE_TOKEN: STORE_TOKEN } : {}),
       },
       random,
     );
@@ -171,19 +180,24 @@ export async function worldOf(
   function run(sealingKey = "s".repeat(32)) {
     const settled = installed(sealingKey);
     assert.ok(settled.ok);
-    const kept = connectionOver(state.storage, {
-      providers,
-      settings: settled.settings,
-      random,
+    const outside = {
       fetch,
-      limit: (ms) => {
+      limit: (ms: number) => {
         const controller = new AbortController();
         waits.push({ ms, end: () => controller.abort() });
         return controller.signal;
       },
       now: () => clock,
+    };
+    const testKey = testKeyOver(state.storage, { sealer: settled.settings.sealer, now: () => clock });
+    const kept = connectionOver(state.storage, {
+      providers,
+      settings: settled.settings,
+      random,
+      ...outside,
       later: (promise) => work.push(promise),
     });
+    const places = new Map<string, ReturnType<typeof placeOver>>();
     const deps: Deps = {
       providers,
       installed: settled,
@@ -192,11 +206,22 @@ export async function worldOf(
         assert.equal(name, NAME);
         return kept;
       },
-      fetch,
+      testKey: (name) => {
+        assert.equal(name, TEST);
+        return testKey;
+      },
+      place: (name) => {
+        const place = places.get(name) ?? placeOver(outside, settled.settings.keyStore);
+        places.set(name, place);
+        return place;
+      },
+      ...outside,
     };
-    return { deps, kept, main: keyholder({ fetch: (url, init) => answerMainProgram(deps, new Request(url, init)) }) };
+    const main = keyholder({ fetch: (url, init) => answerMainProgram(deps, new Request(url, init)) });
+    const tester = testCalls({ fetch: (request) => answerTester(deps, request) });
+    return { deps, kept, testKey, main, tester };
   }
-  const { deps, kept, main } = run();
+  const { deps, kept, testKey, main, tester } = run();
 
   /** Sends the browser to the keyholder, and returns what it then brings the main program. */
   async function browse(
@@ -214,7 +239,9 @@ export async function worldOf(
 
   const world = {
     main,
+    tester,
     kept,
+    testKey,
     deps,
     run,
     seen,

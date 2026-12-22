@@ -1,5 +1,5 @@
-// The image's program: a small HTTP server that is handed one test, runs it, and says how far it is. It holds the key in
-// memory alone, and writes nothing to disk or to its log but codes.
+// The image's program: a small HTTP server that is handed one test, runs it, and says how far it is. It is given no
+// key, holds the test in memory alone, and writes nothing to disk or to its log but codes.
 
 import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -80,7 +80,7 @@ server.listen(Number(process.env.PORT), () => {
 
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // The platform gives this signal a quarter of an hour before it stops the container. A test goes on for as much of that as
-// leaves time for what it found to be fetched, since it cannot be taken up again without the key. The program stays until
+// leaves time for what it found to be fetched, since it cannot be taken up again. The program stays until
 // then: once its last word was fetched, the Worker ends the container.
 process.on("SIGTERM", () => {
   if (test === null) process.exit(0);
