@@ -57,6 +57,7 @@ import type {
   CaseFormatUnknown,
   CaseMalformed,
   CaseMethodUnknown,
+  CaseMoment,
   OrderRef as CaseOrderRef,
   CasePageDiffers,
   CaseTooLarge,
@@ -413,10 +414,13 @@ export const verifyEdition: (
 // ---- an edition, cleared ----
 
 /** When the edition was signed, as the ceremony recorded it, and whose session delivered it: the caller's word, under no
- *  signature. The instant it was published is this package's own to state. */
+ *  signature. It is given by its day alone, by UTC, where the hour would tell when an unnamed source's material was in,
+ *  which is the caller's to judge, and is shown as it is given. The instant it was published is this package's own to
+ *  state. */
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
-export type SignedAct = { readonly signedAt: Instant; readonly delivered: Delivered };
+export type SignedAct = { readonly signedAt: CaseMoment; readonly delivered: Delivered };
 
 /** An edition of that number is already published with another text or under another key. */
 // canon:krb8v7 — A published case is revised only as a new edition
@@ -446,8 +450,8 @@ export type MaterialUnderOrder = "material_under_order";
  *  of the first field that does, and the order. Words are matched as `OrderedPart` says. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type WordsUnderOrder = "words_under_order";
-/** The signing instant is later than the present, earlier than the text says it was prepared, or earlier than the edition
- *  before was published. */
+/** The signing is later than the present, earlier than the text says it was prepared, or earlier than the edition before
+ *  was published; one given by its day alone is judged by the days of these. */
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
 export type SigningMisdated = "signing_misdated";
 
@@ -1208,7 +1212,7 @@ export type ShownDocument =
   | { readonly shown: "deleted"; readonly by: EntryRef };
 
 /** A published edition: which; its project, by its opaque id; the digest of its signed text; the key it is signed by;
- *  when it was signed and when it was published; whether its signer's own session delivered it; what the team called
+ *  when it was signed, by its day alone where it was given so, and when it was published; whether its signer's own session delivered it; what the team called
  *  itself when it was published, `null` where it had no display name, which is no part of what was signed and is said
  *  to be so wherever it is shown; what may be shown of its text; what was linked to it since, a link that an order
  *  withholds said to be withheld in its place, and none for an edition deleted; and how it stands. A case has no strength
@@ -1222,7 +1226,7 @@ export type PublishedEdition = EditionRef & {
   readonly project: Id<string>;
   readonly sha256: Sha256Hex;
   readonly key: SshPublicKey;
-  readonly signedAt: Instant;
+  readonly signedAt: CaseMoment;
   readonly publishedAt: Instant;
   readonly delivered: Delivered;
   readonly displayName: string | null;

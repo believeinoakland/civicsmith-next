@@ -1,16 +1,24 @@
 import assert from "node:assert/strict";
-import { type ProgramSignIns, programDoor, type Unanswered } from "@civicsmith/fleet-keyholder";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { programsConfiguration } from "../../contract.ts";
-import { answerOf, type HoldRequest, handle } from "../../src/handler.ts";
-import { Hold, type HoldDeps, type Machine } from "../../src/hold.ts";
+import {
+  answerPrograms,
+  type ContainerDoor,
+  type KeepingCode,
+  type Machine,
+  programDoor,
+  programRun,
+  type Refused,
+  type SignInId,
+  type SignInKeeping,
+} from "../../contract.ts";
+import { answerOf, type HoldRequest } from "../../src/handler.ts";
+import { Hold, type HoldDeps } from "../../src/hold.ts";
 import { programLimits, rowOf } from "../../src/programs.ts";
 import { HOST, HOST_KEY_HEADER, isFields, PATHS } from "../../src/wire.ts";
-import worker, { type Env, SignIn } from "../../src/worker.ts";
 
 const COPILOT = rowOf("copilot")?.version ?? "";
 const MEMBER = "member-1";
-const SIGN_IN = "sign-in-1";
+const SIGN_IN = "sign-in-1" as SignInId;
 const GIVE = { action: "https://k.test/give-code", ticket: "t", ticketField: "ticket", givenField: "given" };
 
 type Asked = Readonly<Record<string, unknown>>;
@@ -73,10 +81,10 @@ function standInMachine() {
         runs = false;
         broke(new Error("destroyed"));
       },
-      async interceptOutboundHttps(host) {
+      async interceptOutboundHttps(host: string) {
         at.intercepted.push(host);
       },
-      async interceptOutboundHttp(host) {
+      async interceptOutboundHttp(host: string) {
         at.intercepted.push(host);
       },
       async setInactivityTimeout() {},
@@ -105,7 +113,7 @@ function standInMachine() {
             })().catch(() => {});
             return new Response(readable);
           },
-        }) as unknown as Fetcher,
+        }) as ReturnType<Machine["getTcpPort"]>,
     } as Machine,
   };
   return at;
@@ -113,13 +121,13 @@ function standInMachine() {
 
 /** A keyholder that keeps nothing, and takes down what it was asked. */
 interface StandInKeyholder {
-  begun: Parameters<ProgramSignIns["begin"]>[0][];
+  begun: Parameters<SignInKeeping["begin"]>[0][];
   ended: string[];
   codeGiven: boolean;
   filesKept: boolean;
   /** What it answers in place of anything else. */
-  down: Unanswered | null;
-  signIns: ProgramSignIns;
+  down: Refused<KeepingCode> | null;
+  signIns: SignInKeeping;
 }
 function standInKeyholder(): StandInKeyholder {
   const at: StandInKeyholder = {
@@ -147,7 +155,7 @@ function standInKeyholder(): StandInKeyholder {
   };
   return at;
 }
-const DOWN = { ok: false, code: "keyholder-unreachable", status: null } as const;
+const DOWN = { ok: false, code: "container-unavailable" } as const;
 
 /** A sign-in's object on this case's own storage, with a clock and a container to hand. */
 function set(state: DurableObjectState, change: Partial<HoldDeps> = {}) {
@@ -160,8 +168,8 @@ function set(state: DurableObjectState, change: Partial<HoldDeps> = {}) {
   const deps: HoldDeps = {
     storage: state.storage,
     machine: box.machine,
-    door: () => ({}) as Fetcher,
-    keyholder: keyholder.signIns,
+    door: () => ({}) as ContainerDoor,
+    keeping: keyholder.signIns,
     installed: (program) => (program === "claude-code" ? null : (rowOf(program)?.version ?? null)),
     now: () => clock.now,
     wait: (ms, over) =>
@@ -268,7 +276,7 @@ export const Cases = casesObject({
     assert.equal(await code("claude-code", () => {}), "program-not-installed");
     assert.equal(await code("grok-build", () => {}), "program-not-installed");
     assert.equal(await code("copilot", () => {}, { door: () => null }), "keyholder-missing");
-    const notInstalled = { ok: false, code: "not-installed", setting: "SEALING_KEY" } as const;
+    const notInstalled = { ok: false, code: "keyholder-missing" } as const;
     assert.equal(await code("copilot", ({ keyholder }) => (keyholder.down = notInstalled)), "keyholder-missing");
     assert.equal(await code("copilot", ({ keyholder }) => (keyholder.down = DOWN)), "container-unavailable");
     assert.equal(await code("copilot", ({ box }) => (box.version = "0.0.1")), "version-differs");
@@ -672,7 +680,7 @@ export const Cases = casesObject({
     assert.equal(box.starts.length, 1);
     assert.deepEqual(await hold.update(ref, COPILOT), { ok: true, version: COPILOT });
     assert.equal(box.starts.length, 1);
-    // The next build of the worker, with another image, finds the old container still up.
+    // The next build of the keyholder, with another image, finds the old container still up.
     const next = new Hold({ ...deps, installed: () => "2.0.0" });
     box.next = "2.0.0";
     box.images = { copilot: "image-of-the-next" };
@@ -801,7 +809,7 @@ export const Cases = casesObject({
     const { held, go } = latch();
     let asked = false;
     const { signIns } = at.keyholder;
-    const slow: ProgramSignIns = {
+    const slow: SignInKeeping = {
       ...signIns,
       async end(signIn) {
         asked = true;
@@ -809,7 +817,7 @@ export const Cases = casesObject({
         return signIns.end(signIn);
       },
     };
-    const hold = new Hold({ ...at.deps, keyholder: slow });
+    const hold = new Hold({ ...at.deps, keeping: slow });
     const leaving = hold.signOut(at.ref);
     await until(() => asked);
     // The runtime takes an alarm away as it fires.
@@ -849,21 +857,26 @@ export const Cases = casesObject({
     assert.equal(await stored(state), "[]");
   },
 
-  "the worker checks what it is asked before it reaches an object": async () => {
+  "what is asked is checked before it reaches an object": async () => {
     const reached: HoldRequest[] = [];
     const deps = {
       build: "b1",
-      keyholder: true,
-      installed: (program: string) => (program === "copilot" ? COPILOT : null),
+      whole: async () => true,
+      programs: JSON.stringify({ copilot: COPILOT }),
       random: (n: number) => new Uint8Array(n),
-      async reach(_signIn: string, asked: HoldRequest) {
-        reached.push(asked);
+      async reach(_signIn: string, request: Request) {
+        reached.push(await request.json());
         return Response.json({ ok: true, holder: "h" });
       },
     };
-    const send = async (path: string, body: unknown, method = "POST") => {
-      const response = await handle(
-        deps,
+    const send = async (
+      path: string,
+      body: unknown,
+      method = "POST",
+      at: Parameters<typeof answerPrograms>[0] = deps,
+    ) => {
+      const response = await answerPrograms(
+        at,
         new Request(`https://w${path}`, method === "GET" ? {} : { method, body: JSON.stringify(body) }),
       );
       return (await response.json()) as Asked;
@@ -900,6 +913,12 @@ export const Cases = casesObject({
     assert.deepEqual(await send(PATHS.standing, { ...ref, signIn: "../x" }), { ok: false, code: "sign-in-unknown" });
     // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
     assert.deepEqual(await send(PATHS.finish, { ...ref, code: "a-code" }), { ok: false, code: "code-by-form" });
+    const bare = { ...deps, whole: async () => false, reach: null };
+    for (const [path, body] of [
+      [PATHS.open, { program: "copilot", member: MEMBER }],
+      [PATHS.standing, ref],
+    ] as const)
+      assert.deepEqual(await send(path, body, "POST", bare), { ok: false, code: "keyholder-missing" });
     assert.deepEqual(reached, []);
     assert.deepEqual(await send(PATHS.open, { program: "copilot", member: MEMBER }), { ok: true, holder: "h", signIn });
     assert.deepEqual(reached, [{ act: "open", signIn, program: "copilot", member: MEMBER }]);
@@ -909,15 +928,34 @@ export const Cases = casesObject({
     assert.deepEqual(reached.at(-1), { act: "ask", member: MEMBER, holder: "h", ask });
   },
 
-  "the worker runs a program only at the version its row states, or at the one stated where it states none": async (
-    _state,
-    env,
-  ) => {
-    const version = async (PROGRAMS: string | undefined, doors: object, keyholder: boolean): Promise<unknown> => {
-      const its = { SIGN_INS: env.CASES, PROGRAMS, ...doors } as unknown as Env;
-      const response = await worker.fetch(new Request(`https://w${PATHS.version}`) as never, its);
-      const said: unknown = await response.json();
-      assert.ok(isFields(said) && said.keyholder === keyholder && said.build === null);
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "an object that was given no container refuses with a code, and still ends and forgets a sign-in": async (state) => {
+    const missing = { ok: false, code: "keyholder-missing" } as const;
+    const { ref, keyholder, deps } = await signedIn(state);
+    const bare = new Hold({ ...deps, machine: undefined });
+    assert.deepEqual(await bare.open(SIGN_IN, "copilot", MEMBER), missing);
+    assert.deepEqual(await bare.finish(ref), missing);
+    assert.deepEqual(await bare.ask(ref, ASK), missing);
+    assert.deepEqual(await bare.update(ref, COPILOT), missing);
+    const standing = await bare.standing(ref);
+    assert.ok(standing.ok && standing.running === null);
+    await bare.tick();
+    assert.deepEqual(await bare.signOut(ref), { ok: true, programSignedOut: false });
+    assert.deepEqual(keyholder.ended, [SIGN_IN]);
+    assert.equal(await stored(state), "[]");
+  },
+
+  "a program runs only at the version its row states, or at the one stated where it states none": async () => {
+    const version = async (programs: string | undefined, whole: boolean): Promise<unknown> => {
+      const deps = {
+        build: null,
+        whole: async () => whole,
+        programs,
+        random: (n: number) => new Uint8Array(n),
+        reach: null,
+      };
+      const said: unknown = await (await answerPrograms(deps, new Request(`https://w${PATHS.version}`))).json();
+      assert.ok(isFields(said) && said.keyholder === whole && said.build === null);
       return said.installed;
     };
     const programs = `{"copilot":"${COPILOT}","mmx":"0.0.1","muse":"0.3.0","other":"1"}`;
@@ -925,46 +963,38 @@ export const Cases = casesObject({
       { program: "copilot", version: COPILOT },
       { program: "muse", version: "0.3.0" },
     ];
-    assert.deepEqual(await version(programs, {}, false), two);
-    assert.deepEqual(await version(programs, { KEYHOLDER: {}, KEYHOLDER_COPILOT: {} }, false), two);
-    const doors = { KEYHOLDER: {}, KEYHOLDER_COPILOT: {}, KEYHOLDER_MUSE: {} };
-    assert.deepEqual(await version(programs, doors, true), two);
+    assert.deepEqual(await version(programs, true), two);
+    assert.deepEqual(await version(programs, false), two);
     // An installation that names no program offers none.
-    assert.deepEqual(await version(undefined, doors, true), []);
-    assert.deepEqual(await version("not json", doors, true), []);
+    assert.deepEqual(await version(undefined, true), []);
+    assert.deepEqual(await version("not json", true), []);
   },
 
-  "the object of a sign-in runs it with its own storage, container and door, and wakes for its alarm": async (
-    state,
-  ) => {
-    const { box, keyholder } = set(state);
-    // The runtime's own state, given what it has none of here.
-    Object.defineProperty(state, "container", { value: box.machine });
-    const doors: unknown[] = [];
-    box.machine.interceptOutboundHttps = async (_host, door) => void doors.push(door);
-    const asked: string[] = [];
-    const KEYHOLDER = {
-      async fetch(url: string, init: { body: string }) {
-        asked.push(new URL(url).pathname);
-        const { ok } = await keyholder.signIns.begin(JSON.parse(init.body));
-        return Response.json({ ok, give: null }, { headers: { "x-keyholder-answer": "keyholder" } });
-      },
+  "the object of a sign-in answers what the door sends it, and wakes for its alarm": async (state) => {
+    const { box, keyholder, deps } = set(state);
+    const run = () => programRun({ ...deps, programs: JSON.stringify({ copilot: COPILOT }) });
+    let its = run();
+    const door = async (path: string, body: object): Promise<Asked> => {
+      const reach = (_signIn: string, request: Request) => its.fetch(request);
+      const to = { build: null, whole: async () => true, programs: undefined, random: deps.random, reach };
+      const asked = new Request(`https://w${path}`, { method: "POST", body: JSON.stringify(body) });
+      return (await answerPrograms(to, asked)).json();
     };
-    const door = {};
-    const names = programsConfiguration.doors.find((one) => one.program === "copilot")?.binding ?? "";
-    const PROGRAMS = JSON.stringify({ copilot: COPILOT });
-    const signIn = new SignIn(state, { PROGRAMS, KEYHOLDER, [names]: door } as unknown as Env);
-    const ask = async (asked: HoldRequest): Promise<Asked> =>
-      (await signIn.fetch(new Request("https://sign-in/", { method: "POST", body: JSON.stringify(asked) }))).json();
-    const opened = await ask({ act: "open", signIn: SIGN_IN, program: "copilot", member: MEMBER });
+    const opened = await door(PATHS.open, { program: "copilot", member: MEMBER });
     assert.equal(opened.ok, true);
-    assert.ok(doors.length === 1 && doors[0] === door);
-    assert.deepEqual(asked, ["/begin"]);
-    const ref = { member: MEMBER, holder: String(opened.holder) };
-    assert.deepEqual(await ask({ act: "finish", ...ref }), { ok: true });
-    await signIn.alarm();
+    assert.equal(keyholder.begun[0]?.signIn, opened.signIn);
+    const ref = { signIn: opened.signIn, member: MEMBER, holder: opened.holder };
+    // Another instance of the object finds the container up, with the sign-in in it, and has it stay.
+    const stays: number[] = [];
+    box.machine.setInactivityTimeout = async (ms) => void stays.push(ms);
+    its = run();
+    assert.deepEqual(stays, [programLimits.idleMs]);
+    assert.deepEqual(await door(PATHS.finish, ref), { ok: true });
+    await its.alarm();
     assert.equal(box.machine.running, false);
-    assert.deepEqual(await ask({ act: "standing", ...ref }), {
+    run();
+    assert.equal(stays.length, 1);
+    assert.deepEqual(await door(PATHS.standing, ref), {
       ok: true,
       program: "copilot",
       state: "signed-in",

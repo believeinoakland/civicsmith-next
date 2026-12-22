@@ -1,6 +1,7 @@
 // A page as a visitor's browser shows it: what the browser is let send, whom it presents, where the page may take
-// itself, what is handed over of its loads, and how much the team's copy renders.
+// itself, and what is handed over of its loads. How the browser itself holds a page is `fleet/browser`'s to show.
 import assert from "node:assert/strict";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   askHost,
@@ -9,10 +10,10 @@ import {
   type Order,
   type RenderLoad,
   renderPage,
-  supplySourceLogin,
   type Visit,
 } from "../../contract.ts";
-import { type BrowserMode, type BrowserPage, fakeBrowser } from "./browser.ts";
+import { KNOWN_BY, type Shown } from "./browser.ts";
+import { headerIn, type Page } from "./internet.ts";
 import {
   at,
   BROWSERS,
@@ -24,6 +25,7 @@ import {
   refusedWith,
   SECOND,
   START,
+  signedInAt,
   stand,
   under,
   value,
@@ -32,44 +34,42 @@ import {
   world,
 } from "./support.ts";
 
-type Pages = Readonly<Record<string, BrowserPage>>;
-
 /** How many times each object was started: each start is an hour after the one before, when no host is held. */
 const starts = new WeakMap<DurableObjectState, number>();
 
-/** The copy started over a browser that shows the pages given. */
-async function begun(state: DurableObjectState, pages: Pages, mode: BrowserMode = {}, options: Options = {}) {
-  const browser = fakeBrowser(pages, mode);
+/** The copy started over an internet that serves the page, which its browser shows as given. */
+async function begun(
+  state: DurableObjectState,
+  shown: Shown = {},
+  serves: Page = { body: "<html><body><p>Rendered</p></body></html>" },
+  options: Options = {},
+) {
   const started = starts.get(state) ?? 0;
   starts.set(state, started + 1);
-  const w = await world(state, { browser: browser.binding, startedAt: START + started * HOUR, ...options });
-  w.net.on(PAGE, { body: "<html><script src=/app.js></script>" });
-  return { w, log: browser.log };
+  const w = await world(state, { startedAt: START + started * HOUR, ...options });
+  w.net.on(/./, { body: "x" });
+  w.net.on(PAGE, { body: "<html>" });
+  const visit = await visited(w);
+  w.net.on(PAGE, serves);
+  w.net.sent.length = 0;
+  w.team.shown.set(PAGE, shown);
+  return { w, visit };
 }
 
 async function visited(w: World, order: Order = named()): Promise<Visit> {
   const page = value(await fetchAddress(w.fetching, await w.as("ann"), order, bounds()));
   if (page.answer !== "served") assert.fail("nothing was served");
+  await page.body.stop();
   return page.visit;
 }
 
-async function render(w: World, order: Order = named(), visit?: Visit) {
+async function render(w: World, visit: Visit, order: Order = named()) {
   const loads: RenderLoad[] = [];
-  const answer = await renderPage(
-    w.fetching,
-    await w.as("ann"),
-    order,
-    visit ?? (await visited(w, order)),
-    async (load) => {
-      loads.push(load);
-    },
-  );
+  const answer = await renderPage(w.fetching, await w.as("ann"), order, visit, async (load) => void loads.push(load));
   return { answer, loads };
 }
 
 const text = (bytes: Uint8Array | null) => (bytes === null ? null : new TextDecoder().decode(bytes));
-const told = (loads: readonly RenderLoad[]) =>
-  loads.map(({ address, kind, outcome, status, bytes }) => [address, kind, outcome, status, text(bytes)]);
 
 export const Cases = casesObject({
   // canon:rfv6pz — Capture a page as a visitor saw it, from a web archive, or from a Drive link
@@ -77,463 +77,384 @@ export const Cases = casesObject({
   "a page is answered as the browser shows it once it is at rest, with the browser's own account of itself": async (
     state,
   ) => {
-    const { w, log } = await begun(
-      state,
-      {
-        [PAGE]: {
-          requests: [
-            { url: "https://records.example.gov/rows.json", body: '["row"]', headers: { "content-type": "x" } },
-            { url: "https://records.example.gov/a.png", type: "Image", body: btoa("png"), base64: true },
-            { url: "https://records.example.gov/gone", end: "failed" },
-          ],
-          scripts: [PAGE, ""],
-        },
-      },
-      {},
-      { locale: "es-MX" },
-    );
-    const { answer, loads } = await render(w);
+    const parts = [
+      { url: "https://records.example.gov/rows.json", kind: "fetch" },
+      { url: "https://records.example.gov/gone", kind: "image" },
+      { url: "https://records.example.gov/live", kind: "fetch", open: true },
+    ] as const;
+    const { w, visit } = await begun(state, { parts, ended: "settled-with-open-requests" }, undefined, {
+      locale: "es-MX",
+    });
+    w.net.on("https://records.example.gov/rows.json", { body: '["row"]' });
+    w.net.on("https://records.example.gov/gone", "unreachable");
+    const { answer, loads } = await render(w, visit);
     const { document, at: when, ...rendered } = value(answer);
-    assert.equal(text(document), "<!DOCTYPE html>\n<html><body><p>Rendered</p></body></html>");
+    assert.equal(text(document), "<html><body><p>Rendered</p></body></html>");
     assert.ok(Date.parse(when) >= START);
     assert.deepEqual(rendered, {
       servedFrom: PAGE,
-      ended: "settled",
-      engine: "HeadlessChrome/140.0.1",
+      ended: "settled_with_open_requests",
+      engine: "Chromium/159.0.1",
       viewport: { width: 1280, height: 800 },
       locale: "es-MX",
       timeZone: "UTC",
       hostAlone: true,
       otherOrigins: [],
+      asksPassword: false,
+      unprotected: false,
       made: { retrievedFrom: PAGE, onBehalfOf: "ann", directedBy: { directed: "none" }, signedInAs: null },
     });
-    assert.deepEqual(told(loads).slice(1).sort(), [
-      ["https://records.example.gov/a.png", "image", "completed", 200, "png"],
-      ["https://records.example.gov/gone", "fetch", "failed", null, null],
-      ["https://records.example.gov/rows.json", "fetch", "completed", 200, '["row"]'],
-    ]);
-    assert.deepEqual([log.sessions, log.ended, log.closed], [1, 1, 1]);
+    assert.deepEqual(
+      loads.map(({ bytes, ...load }) => ({ ...load, bytes: text(bytes) })),
+      [
+        {
+          address: parts[0].url,
+          addressSha256: null,
+          kind: "fetch",
+          outcome: "completed",
+          status: 200,
+          bytes: '["row"]',
+        },
+        { address: parts[1].url, addressSha256: null, kind: "image", outcome: "failed", status: null, bytes: null },
+        { address: parts[2].url, addressSha256: null, kind: "fetch", outcome: "still_open", status: 200, bytes: null },
+      ],
+    );
     // It rides the visit: only the page's own fetch was admitted, and a rendering is no attempt.
     assert.equal(attemptsAfter(w.fetching, null, 9).attempts.length, 1);
+    for (const [ended, expected] of [
+      ["settled", "settled"],
+      ["timed-out", "timed_out"],
+    ] as const) {
+      w.team.shown.set(PAGE, { ended });
+      assert.equal(value((await render(w, visit)).answer).ended, expected);
+    }
   },
 
   // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
-  "every request presents the member's browser and none of the engine's own hints, a frame's among them": async (
-    state,
-  ) => {
-    const { w, log } = await begun(state, {
-      [PAGE]: {
-        requests: [{ url: "https://data.example.org/rows" }],
-        frame: [{ url: "https://frames.example.org/x" }],
-      },
-    });
-    value((await render(w)).answer);
-    assert.deepEqual(
-      log.sent.map(({ url }) => url),
-      [PAGE, "https://data.example.org/rows", "https://frames.example.org/x"],
-    );
-    for (const { headers } of log.sent) assert.deepEqual(headers, { accept: "*/*", "user-agent": BROWSERS.ann });
-    for (const target of ["page", "frame"])
-      assert.deepEqual(log.settings[`${target} Emulation.setUserAgentOverride`], { userAgent: BROWSERS.ann });
-  },
-
-  "a browser that will not hold a page's requests, or present as asked, shows none": async (state) => {
-    for (const refuses of [
-      "Fetch.enable",
-      "Network.enable",
-      "Emulation.setUserAgentOverride",
-      "Network.setBlockedURLs",
-      "Page.addScriptToEvaluateOnNewDocument",
-      "Target.createBrowserContext",
-      "browser Fetch.enable",
-    ]) {
-      const { w, log } = await begun(state, { [PAGE]: {} }, { refuses: [refuses] });
-      refusedWith((await render(w)).answer, "source_failed", { reason: "no_answer" });
-      assert.deepEqual([log.sent, log.ended, log.closed], [[], 1, 1], refuses);
-    }
-    // A frame that cannot be held is left waiting, and the page is still shown.
-    const { w, log } = await begun(
-      state,
-      { [PAGE]: { frame: [{ url: "https://frames.example.org/x" }] } },
-      { refuses: ["frame Fetch.enable"] },
-    );
-    value((await render(w)).answer);
-    assert.deepEqual(
-      log.sent.map(({ url }) => url),
-      [PAGE],
-    );
-  },
-
   // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
-  "for a member whose browser presents nothing, an empty name goes out and never the engine's own": async (state) => {
-    const { w, log } = await begun(state, { [PAGE]: { requests: [{ url: "https://data.example.org/rows" }] } });
-    const ctx = await w.as("ann", null);
-    const page = value(await fetchAddress(w.fetching, ctx, named(), bounds()));
-    assert.ok(page.answer === "served");
-    value(await renderPage(w.fetching, ctx, named(), page.visit, async () => {}));
-    assert.equal(log.sent.length, 2);
-    for (const { headers } of log.sent) assert.deepEqual(headers, { accept: "*/*", "user-agent": "" });
-    // An empty text is no word to the browser, whose pages would then be told the engine's own name.
-    assert.deepEqual(log.settings["page Emulation.setUserAgentOverride"], { userAgent: " " });
-  },
-
-  // canon:f79d4s — Fetches are of public hosts over https only
-  "what a page would reach without a request the browser holds for it is kept from it": async (state) => {
-    const { w, log } = await begun(state, {
-      [PAGE]: {
-        calls: ["stun:127.0.0.1:3478"],
-        frame: [],
-        sockets: ["wss://live.example.org/x?room=1"],
-        strays: ["https://records.example.gov/worker.js", "https://10.0.0.1/x"],
-        requests: [{ url: "https://records.example.gov/ahead.json", type: "Other" }],
-      },
+  "the browser is given what the member's own presents, with its hints, or that it presents nothing": async (state) => {
+    const { w, visit } = await begun(state);
+    value((await render(w, visit)).answer);
+    assert.deepEqual(w.team.visits.at(-1)?.presenting, { identification: BROWSERS.ann, hints: [] });
+    assert.equal(headerIn(w.net.sent[0]?.headers ?? [], "user-agent"), BROWSERS.ann);
+    const none = await w.as("ann", null);
+    value(await renderPage(w.fetching, none, named(), visit, async () => {}));
+    assert.deepEqual(w.team.visits.at(-1)?.presenting, { identification: null, hints: [] });
+    const hinted = await w.as("ann", "Mozilla/5.0 (x)", { "sec-ch-ua": '"Chromium"' });
+    value(await renderPage(w.fetching, hinted, named(), visit, async () => {}));
+    assert.deepEqual(w.team.visits.at(-1)?.presenting, {
+      identification: "Mozilla/5.0 (x)",
+      hints: [{ name: "sec-ch-ua", value: '"Chromium"' }],
     });
-    const { answer, loads } = await render(w);
-    value(answer);
-    assert.deepEqual(log.reached, []);
-    assert.deepEqual(
-      log.sent.map(({ url }) => url),
-      [PAGE],
-    );
-    assert.deepEqual(
-      loads.filter(({ outcome }) => outcome === "blocked").map(({ address }) => address),
-      ["wss://live.example.org/x?room=1", "https://records.example.gov/ahead.json"],
-    );
-    assert.deepEqual(log.settings.target, { url: "about:blank", browserContextId: "C" });
+    for (const { as, headers } of w.team.visits) assert.deepEqual([as, headers], [null, []]);
   },
 
-  // canon:f79d4s — Fetches are of public hosts over https only
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
   "what a page asks of an address that is not public, or of the team's own hosts, is blocked and told": async (
     state,
   ) => {
     const blocked = [
-      "http://records.example.gov/a",
       "https://10.0.0.1/a",
+      "http://10.0.0.1/a",
       "https://team.example.org/a",
       "https://a.workers.example.org/a",
+      "https://files.example.org/a",
     ];
-    const { w, log } = await begun(state, {
-      [PAGE]: {
-        requests: [
-          ...blocked.map((url) => ({ url })),
-          { url: "https://files.example.org/a", leads: "https://team.example.org/b" },
-        ],
-        sockets: ["wss://live.example.org/x"],
-      },
-    });
-    const { answer, loads } = await render(w);
-    assert.equal(value(answer).ended, "settled");
+    const { w, visit } = await begun(state, { parts: blocked.map((url) => ({ url })) });
+    w.net.on("https://files.example.org/a", { status: 302, headers: { location: "https://team.example.org/b" } });
+    const { answer, loads } = await render(w, visit);
+    value(answer);
+    assert.deepEqual(w.net.asked(), [PAGE, "https://files.example.org/a"]);
     assert.deepEqual(
-      log.sent.map(({ url }) => url),
-      [PAGE, "https://files.example.org/a"],
+      loads.map(({ address, outcome }) => [address, outcome]),
+      blocked.map((address) => [address, "blocked"]),
     );
-    const stopped = loads.filter(({ outcome }) => outcome === "blocked").map(({ address }) => address);
-    assert.deepEqual(stopped.sort(), [...blocked, "https://team.example.org/b", "wss://live.example.org/x"].sort());
-    assert.deepEqual(log.settings["page Network.setBlockedURLs"], { urls: ["ws://*", "wss://*"] });
+  },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "a page that came over https is shown over it, its http parts too, and one that came over http says so": async (
+    state,
+  ) => {
+    const part = "http://files.example.org/a.js";
+    const { w, visit } = await begun(state, { parts: [{ url: part, kind: "script" }] });
+    const over = await render(w, visit);
+    assert.equal(value(over.answer).unprotected, false);
+    assert.equal(over.loads[0]?.outcome, "completed");
+    assert.deepEqual(w.net.asked(), [PAGE, "https://files.example.org/a.js"]);
+
+    const page = "http://old.example.gov/index";
+    w.net.on(/^https:\/\/old/, "unreachable");
+    const old = await visited(w, named(page));
+    w.net.sent.length = 0;
+    const plain = value((await render(w, old, named(page))).answer);
+    assert.deepEqual([plain.unprotected, plain.servedFrom, plain.hostAlone], [true, page, true]);
+    assert.deepEqual(w.net.asked(), [page]);
+    // A page over https led to by one over http, and one whose part alone came so.
+    w.net.on(page, { status: 302, headers: { location: PAGE } });
+    assert.equal(value((await render(w, old, named(page))).answer).unprotected, true);
+    w.net.on(page, { body: "<p>x" });
+    w.team.shown.set(page, { parts: [{ url: part, kind: "script" }] });
+    assert.deepEqual(value((await render(w, old, named(page))).answer).otherOrigins, ["http://files.example.org"]);
+    assert.equal(w.net.asked().at(-1), "https://files.example.org/a.js", "a site that offers https is asked over it");
+  },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  "what a page over http names at another host goes over https unless that host offers none, asked once of each":
+    async (state) => {
+      const { w } = await begun(state);
+      const page = "http://old.example.gov/index";
+      const files = ["http://files.example.org/a", "http://files.example.org/b"];
+      const back = "http://back.example.org/a";
+      w.net.on(/^https:\/\/(?:old|files)/, "unreachable");
+      w.net.on("https://back.example.org/a", { status: 301, headers: { location: back } });
+      const visit = await visited(w, named(page));
+      const parts = ["http://data.example.org/a", ...files, back, "http://old.example.gov/b"];
+      w.team.shown.set(page, { parts: parts.map((url) => ({ url })), movesTo: "http://data.example.org/next" });
+      w.net.sent.length = 0;
+      const { answer, loads } = await render(w, visit, named(page));
+      assert.ok(loads.every(({ outcome }) => outcome === "completed"));
+      assert.deepEqual(
+        w.net.sent.map(({ by, address }) => [by, address]),
+        [
+          ["visit", page],
+          ["send", "https://data.example.org/a"],
+          ["visit", "https://data.example.org/a"],
+          ["send", "https://files.example.org/a"],
+          ["visit", files[0]],
+          ["visit", files[1]],
+          ["send", "https://back.example.org/a"],
+          ["visit", back],
+          ["visit", "http://old.example.gov/b"],
+          ["visit", "https://data.example.org/next"],
+        ],
+      );
+      const moved = value(answer);
+      assert.deepEqual([moved.servedFrom, moved.unprotected], ["https://data.example.org/next", true]);
+      // A host that is held is not asked even that.
+      w.net.on("https://data.example.org/a", { status: 429 });
+      const again = await render(w, visit, named(page));
+      refusedWith(again.answer, "host_held", { host: "data.example.org" });
+      assert.equal(again.loads[0]?.outcome, "blocked");
+    },
+
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  // canon:rfv6pz — Capture a page as a visitor saw it, from a web archive, or from a Drive link
+  "a page led to from an address over http is shown from there, and says where it truly came from": async (state) => {
+    const { w } = await begun(state);
+    const [first, second, last] = ["http://old.example.gov/a", "http://old.example.gov/b", "https://new.example.gov/a"];
+    w.net.on(/^https:\/\/old/, "unreachable");
+    w.net.on(first, { status: 301, headers: { location: second } });
+    w.net.on(second, { status: 301, headers: { location: last } });
+    const visit = await visited(w, named(first));
+    w.net.sent.length = 0;
+    const page = value((await render(w, visit, named(first))).answer);
+    assert.deepEqual(w.net.asked(), [first, second, last]);
+    assert.deepEqual([page.servedFrom, page.made.retrievedFrom, page.unprotected], [last, last, true]);
+
+    // One led to over http whose site offers https was never asked over http.
+    w.net.on(PAGE, { status: 302, headers: { location: last.replace("https:", "http:") } });
+    const led = await visited(w);
+    w.net.sent.length = 0;
+    const over = value((await render(w, led)).answer);
+    assert.deepEqual(w.net.asked(), [PAGE, last]);
+    assert.deepEqual([over.servedFrom, over.made.retrievedFrom, over.unprotected], [last, last, false]);
   },
 
   // canon:3z3f4w — A rendered capture's authority is the host only when the host alone supplied it
   // canon:mfgg9y — Authority follows the data, not the code that rendered it
-  "every other origin that supplied data or ran code is named, and none that only laid the page out": async (state) => {
-    const { w } = await begun(state, {
-      [PAGE]: {
-        requests: [
-          { url: "https://data.example.org/rows" },
-          { url: "https://fonts.example.org/a.woff", type: "Font" },
-          { url: "https://styles.example.org/a.css", type: "Stylesheet" },
-          { url: "https://failed.example.org/x", end: "failed" },
-        ],
-        scripts: ["https://code.example.org/app.js", `${PAGE}/own.js`],
-      },
-    });
-    const { hostAlone, otherOrigins } = value((await render(w)).answer);
-    assert.deepEqual([hostAlone, otherOrigins], [false, ["https://code.example.org", "https://data.example.org"]]);
-    const blind = await begun(state, { [PAGE]: {} }, { refuses: ["Debugger.enable"] });
-    const unseen = value((await render(blind.w)).answer);
-    assert.deepEqual([unseen.hostAlone, unseen.otherOrigins], [null, []]);
-  },
-
-  "how the wait ended is told: at rest, at rest but for requests held open, or out of time": async (state) => {
-    for (const [page, ended, still] of [
-      [{ requests: [{ url: "https://records.example.gov/slow", lastsMs: 3000 }] }, "settled", 0],
-      [{ requests: [{ url: "https://records.example.gov/live", end: "open" }] }, "settled_with_open_requests", 1],
-      [{ hangs: true, frame: [] }, "timed_out", 0],
-      [
-        {
-          requests: Array.from({ length: 200 }, (_, n) => ({
-            url: `https://records.example.gov/poll?${n}`,
-            afterMs: n * 100,
-            lastsMs: 200,
-          })),
-        },
-        "timed_out",
-        3,
+  "every other origin that supplied data or ran code is named, and what the browser cannot say is not": async (
+    state,
+  ) => {
+    const { w, visit } = await begun(state, {
+      parts: [
+        { url: "https://data.example.org/rows" },
+        { url: "https://fonts.example.org/a.woff", kind: "font" },
+        { url: "https://code.example.org/app.js", kind: "script" },
       ],
-    ] as const satisfies readonly (readonly [BrowserPage, string, number])[]) {
-      const { w } = await begun(state, { [PAGE]: page });
-      const { answer, loads } = await render(w);
-      assert.equal(value(answer).ended, ended);
-      const open = loads.filter(({ outcome }) => outcome === "still_open").length;
-      assert.ok(still === 0 ? open === 0 : open >= 1 && open <= still, `${open} still open`);
-    }
-  },
-
-  "a dialog the page opens is dismissed, so that it is shown all the same": async (state) => {
-    const { w, log } = await begun(state, { [PAGE]: { dialog: true } });
-    value((await render(w)).answer);
-    assert.equal(log.dialogs, 1);
+    });
+    const { hostAlone, otherOrigins } = value((await render(w, visit)).answer);
+    assert.deepEqual([hostAlone, otherOrigins], [false, ["https://code.example.org", "https://data.example.org"]]);
+    w.team.shown.set(PAGE, { blind: true });
+    const unseen = value((await render(w, visit)).answer);
+    assert.deepEqual([unseen.hostAlone, unseen.otherOrigins], [null, []]);
   },
 
   // ---- where the page takes itself ----
 
   // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
   "a page that moves itself is held to all that a redirect is": async (state) => {
-    const steps = [
+    const order = under("request", "REQ-1");
+    for (const [target, why] of [
       ["https://files.example.org/x", "address_not_covered"],
       ["https://team.example.org/x", "own_host"],
-      ["http://records.example.gov/x", "address_not_https"],
       ["https://10.0.0.1/x", "address_not_public"],
-    ] as const;
-    for (const [target, why] of steps)
-      for (const page of [{ leads: target }, { movesTo: { url: target, afterMs: 100 } }]) {
-        const { w, log } = await begun(state, { [PAGE]: page });
+    ] as const)
+      for (const by of ["redirect", "page"] as const) {
+        const redirects = { status: 302, headers: { location: target } };
+        const { w } = await begun(state, by === "page" ? { movesTo: target } : {});
         stand(w, "request", "REQ-1", "ann", "https://records.example.gov/");
-        const order = under("request", "REQ-1");
-        refusedWith((await render(w, order)).answer, "redirect_refused", { target, why });
-        assert.deepEqual(
-          log.sent.map(({ url }) => url),
-          [PAGE],
-        );
+        const visit = await visited(w, order);
+        if (by === "redirect") w.net.on(PAGE, redirects);
+        w.net.sent.length = 0;
+        refusedWith((await render(w, visit, order)).answer, "redirect_refused", { target, why });
+        assert.deepEqual(w.net.asked(), [PAGE]);
       }
     const moved = "https://records.example.gov/moved";
-    const { w } = await begun(state, { [PAGE]: { movesTo: { url: moved, afterMs: 100 } }, [moved]: {} });
+    const { w } = await begun(state, { movesTo: moved });
     stand(w, "request", "REQ-1", "ann", "https://records.example.gov/");
-    assert.equal(value((await render(w, under("request", "REQ-1"))).answer).servedFrom, moved);
-  },
-
-  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
-  "a render refused hands nothing over once it has answered, and hides no fault of what takes the loads": async (
-    state,
-  ) => {
-    const page = {
-      requests: Array.from({ length: 8 }, (_, n) => ({ url: `https://records.example.gov/${n}`, body: "x" })),
-      movesTo: { url: "https://team.example.org/x", afterMs: 100 },
-    };
-    const wait = (ms: number) => new Promise((settle) => setTimeout(settle, ms));
-    for (const fails of [false, true]) {
-      const { w } = await begun(state, { [PAGE]: page });
-      const visit = await visited(w);
-      let [open, begun_] = [0, 0];
-      const rendering = renderPage(w.fetching, await w.as("ann"), named(), visit, async () => {
-        begun_++;
-        open++;
-        await wait(3000);
-        open--;
-        if (fails) throw new Error("the store is full");
-      });
-      if (fails) await assert.rejects(rendering, /the store is full/);
-      else refusedWith(await rendering, "redirect_refused", { why: "own_host" });
-      assert.deepEqual([open, begun_], [0, 1]);
-      await wait(30_000);
-      assert.equal(begun_, 1);
-    }
-  },
-
-  "a body the browser is slow to give is handed over without it, and before the answer": async (state) => {
-    const { w } = await begun(
-      state,
-      { [PAGE]: { requests: [{ url: "https://records.example.gov/a", body: "x" }] } },
-      { refuses: [], silent: ["Network.getResponseBody"] },
-    );
-    const { answer, loads } = await render(w);
-    value(answer);
-    assert.deepEqual(told(loads).at(-1), ["https://records.example.gov/a", "fetch", "completed", 200, null]);
-  },
-
-  // canon:9y77tq — During a cool-off the instance sends that host nothing, whatever appetite is configured
-  "a host's own word that its refusal is an archived one excuses it nothing": async (state) => {
-    const headers = { "memento-datetime": "Thu, 02 Jan 2020 03:04:05 GMT", "retry-after": "3600" };
-    const { w } = await begun(state, { [PAGE]: { status: 429, headers } });
-    refusedWith((await render(w)).answer, "source_refused", { reason: "too_many" });
-    const pace = askHost(w.fetching, web(PAGE));
-    assert.ok(!pace.admitted && pace.why === "cooling_off");
+    assert.equal(value((await render(w, await visited(w, order), order)).answer).servedFrom, moved);
+    w.team.privately.add("inside.example.org");
+    w.team.shown.set(PAGE, { movesTo: "https://inside.example.org/x" });
+    refusedWith((await render(w, await visited(w))).answer, "redirect_refused", {
+      target: "https://inside.example.org/x",
+      why: "private_address",
+    });
   },
 
   "a page that never stops moving is given up": async (state) => {
     const hop = (n: number) => `https://records.example.gov/hop-${n}`;
-    const pages = Object.fromEntries(Array.from({ length: 20 }, (_, n) => [hop(n), { leads: hop(n + 1) }]));
-    const { w } = await begun(state, { ...pages, [PAGE]: { leads: hop(0) } });
-    refusedWith((await render(w)).answer, "redirect_refused", { why: "too_many", target: hop(10) });
+    const { w, visit } = await begun(state, { movesTo: hop(0) });
+    for (let n = 0; n < 20; n++) w.team.shown.set(hop(n), { movesTo: hop(n + 1) });
+    refusedWith((await render(w, visit)).answer, "redirect_refused", { why: "too_many", target: hop(10) });
   },
 
-  "the address a page writes for itself is taken only on its own host": async (state) => {
-    for (const [shows, expected] of [
-      ["https://records.example.gov/minutes/2026-03/item-4", "https://records.example.gov/minutes/2026-03/item-4"],
-      ["https://elsewhere.example.org/", PAGE],
-      ["about:blank", PAGE],
-    ] as const) {
-      const { w } = await begun(state, { [PAGE]: { shows } });
-      assert.equal(value((await render(w)).answer).servedFrom, expected);
-    }
-  },
-
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
   "a page that is an error, that cannot be reached or that shows nothing is none": async (state) => {
-    for (const [page, code, detail] of [
-      [{ status: 404 }, "source_refused", { reason: "not_found", status: 404 }],
-      [{ status: 429, headers: { "Retry-After": "600" } }, "source_refused", { reason: "too_many" }],
-      [{ status: 500 }, "source_failed", { reason: "source_error", status: 500 }],
-      [{ unreachable: true }, "source_failed", { reason: "unreachable" }],
-      [{ shows: "chrome-error://chromewebdata/" }, "source_failed", { reason: "unreachable" }],
-      [{ html: null }, "render_empty", {}],
+    for (const [serves, shown, code, detail] of [
+      [{ status: 404 }, {}, "source_refused", { reason: "not_found", status: 404 }],
+      // A host's own word that its refusal is an archived one excuses it nothing.
       [
-        { html: "<html><head><title>x</title></head><body><div id=app> &nbsp;</div><script>1</script></body></html>" },
+        { status: 429, headers: { "Retry-After": "600", "memento-datetime": "Thu, 02 Jan 2020 03:04:05 GMT" } },
+        {},
+        "source_refused",
+        { reason: "too_many" },
+      ],
+      [{ status: 500 }, {}, "source_failed", { reason: "source_error", status: 500 }],
+      ["unreachable", {}, "source_failed", { reason: "unreachable" }],
+      ["no_answer", {}, "source_failed", { reason: "no_answer" }],
+      [{ body: "PK" }, { html: null }, "render_empty", {}],
+      [
+        { body: "<html><head><title>x</title></head><body><div id=app> &nbsp;</div><script>1</script></body></html>" },
+        {},
         "render_empty",
         {},
       ],
-      [{ html: `<html><body>${"é".repeat(14_000_000)}</body></html>` }, "body_too_large", { limitBytes: 26_214_400 }],
-    ] as const satisfies readonly (readonly [BrowserPage, string, object])[]) {
-      const { w, log } = await begun(state, { [PAGE]: page });
-      refusedWith((await render(w)).answer, code, detail);
-      assert.equal(log.closed, 1);
-      if (code === "source_refused" && "headers" in page) assert.equal(askHost(w.fetching, web(PAGE)).admitted, false);
+      [{ body: "x" }, { html: `<p>${"é".repeat(14_000_000)}` }, "body_too_large", { limitBytes: 26_214_400 }],
+    ] as const) {
+      const { w, visit } = await begun(state, shown);
+      w.net.on(PAGE, serves);
+      refusedWith((await render(w, visit)).answer, code, detail);
+      if (typeof serves === "object" && "headers" in serves) {
+        const pace = askHost(w.fetching, web(PAGE));
+        assert.deepEqual([pace.admitted, !pace.admitted && pace.until], [false, at(w.clock.now() + 600 * SECOND)]);
+      }
     }
+    const { w, visit } = await begun(state);
+    w.team.down = { ok: false, code: "browser-absent" };
+    refusedWith((await render(w, visit)).answer, "browser_down", { fault: "absent" });
+    w.team.down = { ok: false, code: "browser-full", until: at(START + 9 * HOUR) };
+    refusedWith((await render(w, visit)).answer, "browser_full", { until: at(START + 9 * HOUR) });
+    w.team.down = null;
+    w.team.unruled = true;
+    refusedWith((await render(w, visit)).answer, "browser_down", { fault: "stopped" });
   },
 
   "a host that is held is asked nothing by a page, and one that refuses a page's request is held": async (state) => {
-    const { w, log } = await begun(state, {
-      [PAGE]: {
-        requests: [
-          { url: "https://data.example.org/1", status: 503 },
-          { url: "https://data.example.org/2", afterMs: 100 },
-        ],
-      },
+    const { w, visit } = await begun(state, {
+      parts: [{ url: "https://data.example.org/1" }, { url: "https://data.example.org/2" }],
     });
-    const visit = await visited(w);
-    const { answer, loads } = await render(w, named(), visit);
+    w.net.on("https://data.example.org/1", { status: 503 });
+    const { answer, loads } = await render(w, visit);
     value(answer);
-    assert.ok(!log.sent.some(({ url }) => url.endsWith("/2")));
-    assert.equal(loads.find(({ address }) => address.endsWith("/2"))?.outcome, "blocked");
+    assert.deepEqual(w.net.asked(), [PAGE, "https://data.example.org/1"]);
+    assert.equal(loads[1]?.outcome, "blocked");
     w.net.on(PAGE, { status: 429 });
     w.clock.advance(SECOND);
-    await fetchAddress(w.fetching, await w.as("ann"), named(), bounds());
-    refusedWith((await render(w, named(), visit)).answer, "host_held", { why: "cooling_off" });
-    assert.equal(log.sessions, 1);
+    refusedWith((await render(w, visit)).answer, "source_refused", { reason: "too_many" });
+    const seen = w.team.visits.length;
+    refusedWith((await render(w, visit)).answer, "host_held", { why: "cooling_off" });
+    assert.equal(w.team.visits.length, seen, "the browser is not woken for it");
   },
 
+  // canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included
   // canon:drdgpk — Supply your own source login so a refused capture can succeed
-  "a page's login goes with requests to its own host alone": async (state) => {
-    const { w, log } = await begun(state, {
-      [PAGE]: { requests: [{ url: "https://records.example.gov/rows" }, { url: "https://data.example.org/rows" }] },
-    });
-    const { ann } = await w.members("ann");
-    const ctx = await w.as(ann);
-    const login = await w.done(ctx, supplySourceLogin, {
-      host: "records.example.gov",
-      whose: "own",
-      login: { kind: "key", header: "X-Key", key: "k-1" },
-      charge: null,
-    });
-    const order: Order = { ...named(), signIn: { login: login.id, chargeShown: null } };
-    const page = value(await fetchAddress(w.fetching, ctx, order, bounds()));
-    assert.ok(page.answer === "served");
-    const answer = value(await renderPage(w.fetching, ctx, order, page.visit, async () => {}));
-    assert.equal(answer.made.signedInAs, "member");
-    assert.deepEqual(
-      log.sent.map(({ url, headers }) => [url, headers["x-key"]]),
-      [
-        [PAGE, "k-1"],
-        ["https://records.example.gov/rows", "k-1"],
-        ["https://data.example.org/rows", undefined],
-      ],
-    );
-  },
+  "a page signed in to is shown in the member's browser at that place, its loads told without what may hold a key":
+    async (state) => {
+      const part = "https://records.example.gov/rows?session=k1";
+      const { w } = await begun(state, { parts: [{ url: part }, { url: "https://data.example.org/x?t=k2" }] });
+      const ctx = await w.as("ann");
+      const order = named(PAGE, await signedInAt(w, ctx));
+      const visit = await visited(w, order);
+      w.net.sent.length = 0;
+      const { answer, loads } = await render(w, visit, order);
+      const page = value(answer);
+      assert.deepEqual([page.made.signedInAs, page.servedFrom, page.unprotected], ["member", PAGE, false]);
+      assert.deepEqual(
+        w.net.sent.map(({ headers }) => headerIn(headers, "cookie")),
+        [KNOWN_BY.page, KNOWN_BY.page, undefined],
+      );
+      assert.deepEqual(
+        loads.map(({ address, addressSha256 }) => [address, addressSha256]),
+        [
+          ["https://records.example.gov/rows", sha256(part)],
+          ["https://data.example.org/x", sha256("https://data.example.org/x?t=k2")],
+        ],
+      );
+      assert.equal(w.team.closed.length, 2, "each call closes what it opened");
+      w.team.shown.set(PAGE, { asksPassword: true });
+      assert.equal(value((await render(w, visit, order)).answer).asksPassword, true);
+      w.net.on(PAGE, { status: 401 });
+      refusedWith((await render(w, visit, order)).answer, "sign_in_asked");
+      assert.equal(w.team.closed.length, 4);
+    },
 
   // canon:hq1y65 — An archive's copy is delegated attestation, and the chain says so
   "a page an archive served is shown from that archive's copies alone": async (state) => {
+    const { w } = await begun(state);
     const WEB = "https://web.archive.org/web";
     const raw = `${WEB}/20200102030405id_`;
     const original = "http://records.example.gov/old";
-    const nearest = `${WEB}/20200301000000id_/https://data.example.org/rows`;
-    const { w, log } = await begun(state, {
-      [`${raw}/${original}`]: {
-        headers: { "memento-datetime": "Thu, 02 Jan 2020 03:04:05 GMT" },
-        requests: [
-          { url: "http://records.example.gov/a.js", type: "Script" },
-          { url: "https://data.example.org/rows", leads: nearest, headers: { "memento-datetime": "x" }, status: 403 },
-        ],
-      },
-    });
+    const memento = { "memento-datetime": "Thu, 02 Jan 2020 03:04:05 GMT" };
     const order = named(`${raw}/${original}`);
     w.net.on(order.address, {
-      headers: { "memento-datetime": "Thu, 02 Jan 2020 03:04:05 GMT", link: `<${original}>; rel="original"` },
-      body: "<html>",
+      headers: { ...memento, link: `<${original}>; rel="original"` },
+      body: "<html><p>old</p>",
     });
-    const answer = value((await render(w, order)).answer);
-    assert.deepEqual(
-      log.sent.map(({ url }) => url),
-      [`${raw}/${original}`, `${raw}/http://records.example.gov/a.js`, `${raw}/https://data.example.org/rows`, nearest],
-    );
-    assert.equal(answer.servedFrom, order.address);
+    const rows = `${raw}/https://data.example.org/rows`;
+    const nearest = `${WEB}/20200301000000id_/https://data.example.org/rows`;
+    w.net.on(rows, { status: 302, headers: { location: nearest } });
+    w.net.on(`${raw}/http://records.example.gov/gone`, { status: 403, headers: memento });
+    w.team.shown.set(original, {
+      parts: [
+        { url: "http://records.example.gov/a.js", kind: "script" },
+        { url: "http://records.example.gov/gone" },
+        { url: "https://data.example.org/rows" },
+        { url: "https://web.archive.org/_static/toolbar.js", kind: "script" },
+      ],
+    });
+    const visit = await visited(w, order);
+    w.net.sent.length = 0;
+    const answer = value((await render(w, visit, order)).answer);
+    assert.deepEqual(w.net.asked(), [
+      `${raw}/${original}`,
+      `${raw}/http://records.example.gov/a.js`,
+      `${raw}/http://records.example.gov/gone`,
+      rows,
+      nearest,
+    ]);
+    assert.deepEqual([answer.servedFrom, answer.unprotected], [order.address, false]);
     assert.deepEqual(answer.otherOrigins, ["https://data.example.org"]);
-    // A copy of a refusal says nothing of what the archive will bear.
-    assert.notEqual(w.net.sent.length, 0);
-    const pace = askHost(w.fetching, order.address);
-    assert.ok(pace.admitted || pace.why === "allowance_spent");
+    // A copy of a refusal says nothing of what the archive will bear, and what it says for itself does.
+    const pace = () => askHost(w.fetching, order.address);
+    assert.ok(pace().admitted || (pace() as { why?: string }).why === "allowance_spent");
+    w.net.on(order.address, { status: 503 });
+    refusedWith((await render(w, visit, order)).answer, "source_refused", { reason: "unavailable" });
+    refusedWith((await render(w, visit, order)).answer, "host_held", { why: "cooling_off" });
   },
 
-  // ---- how much is rendered ----
-
-  "ten pages are rendered at once, and the next is told when to ask again": async (state) => {
-    const { w, log } = await begun(state, { [PAGE]: {} });
-    const visit = await visited(w);
-    const answers = await Promise.all(Array.from({ length: 12 }, () => render(w, named(), visit)));
-    const refused = answers.filter(({ answer }) => !answer.ok).map(({ answer }) => answer);
-    assert.equal(refused.length, 2);
-    for (const answer of refused) refusedWith(answer, "render_waits");
-    assert.equal(log.sessions, 10);
-    value((await render(w, named(), visit)).answer);
-  },
-
-  "twenty minutes are rendered in a day, by the time each took, and the next day begins again": async (state) => {
-    const { w } = await begun(state, { [PAGE]: { hangs: true } });
-    let shown = 0;
-    for (;;) {
-      const { answer } = await render(w);
-      if (!answer.ok) {
-        refusedWith(answer, "render_waits", { until: at(Date.UTC(2026, 11, 23)) });
-        break;
-      }
-      shown++;
-      w.clock.advance(10 * SECOND);
-      if (shown > 100) assert.fail("no end to the day's allowance");
-    }
-    // Each took a little over fifteen seconds, the whole of the time a page is given to come to rest.
-    assert.ok(shown >= 70 && shown <= 80, `${shown} shown`);
-    w.clock.advance(Date.UTC(2026, 11, 23) - w.clock.now());
-    value((await render(w)).answer);
-  },
-
-  "without a browser nothing is rendered, and one that gives no session now is asked again later": async (state) => {
-    const none = await world(state, { startedAt: START - HOUR });
-    none.net.on(PAGE, { body: "x" });
-    refusedWith((await render(none)).answer, "render_unavailable");
-    for (const [mode, code] of [
-      [{ acquire: 404 }, "render_unavailable"],
-      [{ upgrade: 400 }, "render_unavailable"],
-      [{ acquire: 429 }, "render_waits"],
-      [{ upgrade: 503 }, "render_waits"],
-    ] as const) {
-      const { w } = await begun(state, { [PAGE]: {} }, mode);
-      refusedWith((await render(w)).answer, code);
-    }
-    const { w, log } = await begun(state, { [PAGE]: {} }, { slowMs: 11_000 });
-    refusedWith((await render(w)).answer, "source_failed", { reason: "no_answer" });
-    assert.deepEqual([log.ended, log.closed], [1, 1]);
-  },
-
+  // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
   "what takes the loads may fail, which ends the rendering and is not hidden": async (state) => {
-    const { w, log } = await begun(state, { [PAGE]: {} });
-    const visit = await visited(w);
+    const { w, visit } = await begun(state, { parts: [{ url: "https://records.example.gov/a" }] });
     const ctx = await w.as("ann");
     await assert.rejects(
       renderPage(w.fetching, ctx, named(), visit, async () => {
@@ -541,7 +462,6 @@ export const Cases = casesObject({
       }),
       /the store is full/,
     );
-    assert.deepEqual([log.ended, log.closed], [1, 1]);
     refusedWith(await renderPage(w.fetching, ctx, named(), "none" as Visit, async () => {}), "visit_over");
   },
 });

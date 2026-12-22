@@ -55,7 +55,7 @@ async function finished(tester: ReturnType<typeof testerOver>) {
 }
 const given: TestAsked = { ...asked("openai-responses"), own: small() };
 
-// canon:sppjdb — The ten fleet members: what each does, what it reads, and how it runs
+// canon:sppjdb — The nine fleet members: what each does, what it reads, and how it runs
 test("the image runs a test from its start to what it found, and its log holds nothing of it", async (t) => {
   const ai = provider("openai-responses");
   const image = await startImage(ai, 1000);

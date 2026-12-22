@@ -126,9 +126,11 @@ export type PrivateAddress = "private-address";
  *  refused so is `blocked`. */
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 export type NotHttps = "not-https";
-/** The host could not be reached, its certificate did not hold, or the connection failed before an answer began. */
+/** The host could not be reached, its certificate did not hold, or the connection failed before an answer began; or, of
+ *  a plain request, no connection was made within the time allowed. */
 export type Unreachable = "unreachable";
-/** No answer began within the time allowed, counted from when the request left and never from when a container woke. */
+/** No answer began within the time allowed, counted from when the request left and never from when a container woke. Of
+ *  a plain request it says that the host was connected to. */
 export type NoAnswer = "no-answer";
 
 // ---- a plain request, with no browser ----
@@ -143,9 +145,14 @@ export type PlainRequest = {
   readonly answerWithinMs: number;
 };
 
+/** Why a body ended early, which the error it ends in carries as its `cause`: what the source sent `broke-off`, or
+ *  passed the bound; or the browser stopped at its work, a fact about the team's copy and never about the source. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export type BodyEnd = "broke-off" | "browser-stopped";
+
 /** What a source answered: its status; its headers, in the order received; its body as it arrives, any compression the
- *  transfer used undone, `null` for none; and when the request left. A body that breaks off ends in an error, never
- *  short. */
+ *  transfer used undone, `null` for none; and when the request left. A body that ends early ends in an error, whose
+ *  `cause` is a `BodyEnd`, never short. */
 export type PlainAnswer = {
   readonly ok: true;
   readonly status: number;
@@ -264,8 +271,8 @@ export type Observed = {
   readonly at: string;
 };
 
-/** A document or a part, whatever its status, a refusal of the source's among them. A body that breaks off, or passes
- *  `mostBytes` on the way, ends in an error, never short; but where a source states no length and says that it closes
+/** A document or a part, whatever its status, a refusal of the source's among them. A body that ends early, or passes
+ *  `mostBytes` on the way, ends in an error whose `cause` is a `BodyEnd`, never short; but where a source states no length and says that it closes
  *  its connection to end an answer, or ends one in no other way, a break and an end are the same to every browser. */
 export type Fetched = {
   readonly ok: true;

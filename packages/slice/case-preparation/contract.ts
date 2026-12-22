@@ -75,6 +75,8 @@ import type {
   CheckFault,
   DocumentCheck,
   FindingRole,
+  HourToldBy,
+  HowTheyKnow,
   MachineDraft,
   OutwardAct,
   RecordCheck,
@@ -460,10 +462,6 @@ export declare const leaveOutOfCase: Op<
   "authored"
 >;
 
-/** What a case says of how a source it does not name knows what they told: that, as far as it is safe to say; or that it
- *  is not safe to say anything of it, which the case then says. */
-// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
-export type HowTheyKnow = { readonly words: string } | { readonly notSafeToSay: true };
 /** The case withholds the source of no such document or observation. */
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
 export type SourceNotWithheld = "source_not_withheld";
@@ -533,28 +531,6 @@ export declare const acknowledgeForCase: Op<
 
 // ---- the checks ----
 
-/** What in the case tells the hour an unnamed source's material came in, by what is to be done of it:
- *  - `timestamp`, `archived_copy`: another document's, dated on such a day. It is left out (`leaveOutOfCase`), or the
- *    finding does without the document;
- *  - `signed_account`: a signed account that gives the time. It is left out, or signed anew without it;
- *  - `older_id`: the material is held under an id that tells its place among what came in. It is captured again;
- *  - `no_day`: the record doesn't say on which day the material came in, so nobody could judge. A member states it;
- *  - `receipt_id`: a receipt's id stands in some words, from which the hour could be worked out;
- *  - `draft_words`: the draft's own words give a time of that day. They are written again;
- *  - `record_words`: words the record holds do, such as a title, what a hop did, an act or an outcome. Whoever keeps them
- *    changes them, or the case does without. */
-// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
-export type HourToldBy =
-  | "timestamp"
-  | "archived_copy"
-  | "signed_account"
-  | "older_id"
-  | "no_day"
-  | "receipt_id"
-  | "draft_words"
-  | "record_words";
-
 /** Where a fault is, as `slice/case-document` says it. */
 type FaultPlace = Omit<CheckFault, "check" | "hour">;
 /** One fault: the check, of either kind, and where; for a person named without a recorded basis, or a name that would
@@ -562,6 +538,17 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
  *  copy, the members who have joined, or the owners alone, where why would tell of a person, a source or a tie. A fault
  *  is stated by its codes and what the case itself holds, and never says who a source or an unnamed member is. Of a
  *  withdrawal that waits, that one waits is all that is said, and never at which document, though the owner may see it.
+ *
+ *  What is to be done of each thing that tells the hour (`HourToldBy`):
+ *  - `timestamp`, `archived_copy`: it is left out (`leaveOutOfCase`), or the finding does without the document;
+ *  - `signed_account`: it is left out, or signed anew without the time;
+ *  - `older_id`: the material is captured again;
+ *  - `no_day`: a member states the day the material came in;
+ *  - `receipt_id`: the words it stands in are written again, or the case does without them;
+ *  - `draft_words`: they are written again;
+ *  - `record_words`: whoever keeps them changes them, or the case does without;
+ *  - `instant`, `order`: nothing by a member. Preparing states each such moment by its day and lists the material in the
+ *    order of the digests, so one of these is a fault of ours.
  *
  *  In a member's own matter, a person named as a private party, or on their consent alone, is one named without a basis
  *  (`person_without_basis`). */
@@ -662,7 +649,8 @@ export type Wanted =
   | { readonly want: "team_address" };
 
 /** Something the case needs and does not have yet, for want of which part of it cannot be stated; and who may be told that
- *  it is wanted. A word for a document, which tells that it came off the record, a conflict, a part out of the owner's
+ *  it is wanted. A word for a document, which tells that it came off the record, how a source the case withholds knows,
+ *  which tells that somebody unnamed gave it, a conflict, a part out of the owner's
  *  sight, a document nothing confirms and a member's own matter are told to the owners alone; an observation with no
  *  level chosen, to the members who have joined at most. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
@@ -671,9 +659,14 @@ export type CaseWant = {
   readonly told: MissingToldTo;
 } & Wanted;
 
-/** The check each thing wanted would fail were the case published without it, by which a review copy lists it. */
+/** The check each thing wanted would fail were the case published without it, by which a review copy lists it. How a
+ *  withheld source knows has a check of its own. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
-export declare const WANTED_AS: Readonly<Record<Exclude<CaseWant["want"], "readable">, DocumentCheck | RecordCheck>>;
+export declare const WANTED_AS: Readonly<
+  Record<Exclude<CaseWant["want"], "readable" | "how_they_know">, DocumentCheck | RecordCheck> & {
+    readonly how_they_know: "withheld_source_unexplained";
+  }
+>;
 /** The same for a part that could not be read: the check that holds a case to that part. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -1379,6 +1372,22 @@ export declare const heldMovedAfter: (
   }[];
   readonly next: PreparationPosition | null;
 };
+
+// ---- for the package that keeps litigation holds ----
+
+/** Takes the handle, the call's context, and a project and a case's id from outside, and returns the case with its
+ *  project where an edition of it was prepared there, void or published since included, and the caller has joined the
+ *  project; `null` for anything else, alike. A case not yet published can then be held by its id. Whoever has not joined
+ *  cannot see it, and holds the project. */
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+// canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export declare const preparedCaseSeen: (
+  preparing: Preparing,
+  ctx: CallContext,
+  project: unknown,
+  id: unknown,
+) => { readonly case: Id<"CASE">; readonly project: Id<string> } | null;
 
 // ---- the slot a higher package fills ----
 

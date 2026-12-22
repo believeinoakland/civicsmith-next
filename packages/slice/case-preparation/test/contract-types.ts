@@ -2,7 +2,7 @@
 // test: a line below that starts to compile fails the type-check, and so does one that must compile and stops to.
 
 import type { ForeignCode, Op } from "@civicsmith/kernel-ops";
-import type { CaseDocument, RecordCheck } from "@civicsmith/slice-case-document";
+import type { CaseDocument, HowTheyKnow, RecordCheck } from "@civicsmith/slice-case-document";
 import type { Composed, Missing } from "@civicsmith/slice-case-drafts";
 import type { OwedFile } from "@civicsmith/slice-publication";
 import type {
@@ -17,7 +17,6 @@ import type {
   creditAsked,
   ExpungedPlace,
   HeldState,
-  HowTheyKnow,
   heldFindings,
   LateDisclosureCode,
   lastLook,

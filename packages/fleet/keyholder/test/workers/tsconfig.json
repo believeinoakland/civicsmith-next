@@ -14,6 +14,9 @@
       "path": "../../src"
     },
     {
+      "path": "../../../provider-programs"
+    },
+    {
       "path": "../../../../../tools/workers-test/test/workers"
     }
   ]

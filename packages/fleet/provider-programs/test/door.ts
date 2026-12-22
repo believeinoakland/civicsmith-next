@@ -3,8 +3,8 @@
 
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { programDoor } from "@civicsmith/fleet-keyholder";
 import type { Door } from "../container/keeping.mts";
+import { programDoor } from "../contract.ts";
 import type { HostRef } from "../src/wire.ts";
 
 export interface StandInDoor {

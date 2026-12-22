@@ -763,9 +763,9 @@ export const askHold: <T>(
  *  whose bundle column names it; giving it for any other row is a defect and throws, and rows of no bundle need the
  *  answer asked of the whole store. It tells no one: when the ground is that the material is unlawful to hold and a
  *  hold stood, whoever placed the hold and the administrators are owed word of it, which is given by the package that
- *  keeps the holds, since only it knows who placed one; it finds such acts among the tombstones. The key names some of
- *  the table's declared key columns and its bundle column, and no other, so the tombstone never holds content; a table
- *  that declares neither cannot be expunged. In the published scope an edition stands, and its tables are unreachable,
+ *  keeps the holds, since only it knows who placed one; each package that removes tells it of such acts by a feed of
+ *  its own. The key names some of the table's declared key columns and its bundle column, and no other, so the
+ *  tombstone never holds content; a table that declares neither cannot be expunged. In the published scope an edition stands, and its tables are unreachable,
  *  but on the two grounds an edition may be deleted for: that a court orders it, or that its material is unlawful to
  *  hold. The tombstone is append-only and outlives every purge and every later expunging. The act is
  *  admitted as a member's before it reaches here. */

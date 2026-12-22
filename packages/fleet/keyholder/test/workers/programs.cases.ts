@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
+import {
+  type Holder,
+  type ProgramId,
+  programDoor,
+  type SignInId,
+  type SignInKept,
+} from "@civicsmith/fleet-provider-programs";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type ProgramSignInName, type ProgramSignInRef, programDoor } from "../../contract.ts";
+import { keepingOver } from "../../src/program-door.ts";
 import { MINUTE, worldOf } from "./world.ts";
 
 type World = Awaited<ReturnType<typeof worldOf>>;
 
-const SIGN_IN = "program-1" as ProgramSignInName;
-const REF: ProgramSignInRef = { signIn: SIGN_IN, member: "member-digest", holder: "the-members-own-secret" };
+const SIGN_IN = "program-1" as SignInId;
+const COPILOT = "copilot" as ProgramId;
+const REF: SignInKept = { signIn: SIGN_IN, member: "member-digest", holder: "the-members-own-secret" as Holder };
 const FILE = ".copilot/config.json";
 const TOKEN = "gho_a-token-of-no-one";
 
@@ -19,7 +27,7 @@ const asks = (
     program = "copilot",
     method = "GET",
     body,
-  }: Partial<{ ref: ProgramSignInRef; program: string; method: string; body: FormData }> = {},
+  }: Partial<{ ref: SignInKept; program: string; method: string; body: FormData }> = {},
 ): Promise<Response> => {
   const { headers, host } = programDoor;
   const parts = { [headers.signIn]: ref.signIn, [headers.member]: ref.member, [headers.holder]: ref.holder };
@@ -46,7 +54,7 @@ const file = async (world: Pick<World, "out">, place: string): Promise<string | 
 };
 
 async function begun(world: World, code = false) {
-  const answer = await world.host.begin({ ...REF, program: "copilot", code });
+  const answer = await world.host.begin({ ...REF, program: COPILOT, code });
   assert.ok(answer.ok, JSON.stringify(answer));
   return answer.give;
 }
@@ -87,10 +95,10 @@ export const Cases = casesObject({
     await kept(world, { [FILE]: "{}" });
     for (const of of [
       { ref: { ...REF, member: "another" } },
-      { ref: { ...REF, holder: "another" } },
-      { ref: { ...REF, signIn: "program-2" as ProgramSignInName } },
-      { ref: { ...REF, holder: "" } },
-      { ref: { ...REF, signIn: "../x" as ProgramSignInName } },
+      { ref: { ...REF, holder: "another" as Holder } },
+      { ref: { ...REF, signIn: "program-2" as SignInId } },
+      { ref: { ...REF, holder: "" as Holder } },
+      { ref: { ...REF, signIn: "../x" as SignInId } },
       { program: "vibe" },
     ]) {
       const label = JSON.stringify(of);
@@ -138,7 +146,7 @@ export const Cases = casesObject({
     assert.equal(await stored(state), "[]");
     assert.equal((await put(world, { [FILE]: "{}" })).status, 404);
     assert.equal(await stored(state), "[]");
-    assert.deepEqual(await world.host.state(SIGN_IN), { ok: false, code: "program-sign-in-absent" });
+    assert.deepEqual(await world.host.state(SIGN_IN), { ok: false, code: "sign-in-absent" });
     assert.deepEqual(await world.host.end(SIGN_IN), { ok: true });
   },
 
@@ -176,18 +184,26 @@ export const Cases = casesObject({
     assert.deepEqual(await world.give(late ?? give, "code"), { signIn: SIGN_IN, refused: "ticket-lapsed" });
   },
 
-  "says what of a request to begin it does not take": async (state) => {
-    const { host } = await worldOf(state);
-    const malformed = { ok: false, code: "program-sign-in-malformed" };
-    const begin = (more: object) => host.begin({ ...REF, program: "copilot", code: false, ...more });
-    assert.deepEqual(await begin({ signIn: "a b" }), malformed);
-    assert.deepEqual(await begin({ holder: "" }), malformed);
-    assert.deepEqual(await begin({ member: "m".repeat(513) }), malformed);
-    assert.deepEqual(await begin({ program: "nobody's" }), { ok: false, code: "program-unknown" });
-    assert.deepEqual(await begin({ program: "constructor" }), { ok: false, code: "program-unknown" });
-    assert.deepEqual(await begin({ code: 1 }), { ok: false, code: "request-unknown", field: "code", build: "1.2.3" });
-    assert.deepEqual(await host.state("" as ProgramSignInName), malformed);
-    assert.deepEqual(await host.end("" as ProgramSignInName), malformed);
+  "a keyholder not installed whole keeps nothing, and one whose object does not answer may keep it later": async (
+    state,
+  ) => {
+    const { deps } = await worldOf(state);
+    const codes = async (keeping: ReturnType<typeof keepingOver>): Promise<unknown[]> => {
+      const answers = [
+        await keeping.begin({ ...REF, program: COPILOT, code: false }),
+        await keeping.state(SIGN_IN),
+        await keeping.end(SIGN_IN),
+      ];
+      return answers.map((answer) => (answer.ok ? "ok" : answer.code));
+    };
+    const lacking = { ok: false, code: "not-installed", setting: "SEALING_KEY" } as const;
+    const missing = "keyholder-missing";
+    assert.deepEqual(await codes(keepingOver({ ...deps, installed: lacking })), [missing, missing, missing]);
+    const fails = () => Promise.reject(new Error("the object was reset"));
+    const broken = { ...deps.programSignIn(SIGN_IN as never), begin: fails, state: fails, end: fails };
+    const later = "container-unavailable";
+    assert.deepEqual(await codes(keepingOver({ ...deps, programSignIn: () => broken })), [later, later, later]);
+    assert.equal(await stored(state), "[]");
   },
 
   // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder

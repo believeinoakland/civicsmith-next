@@ -10,12 +10,12 @@ import {
   type PartRecord,
   planJson,
   readPlan,
-  resumeCapture,
   reuseDecision,
   settleFetch,
 } from "@civicsmith/found-html-capture";
 import {
   type Body,
+  type BrowserFault,
   fenceOf,
   fetchPart,
   type Order,
@@ -31,13 +31,15 @@ import type { Completeness, FilesUnavailable, PagePart, PartNotHeld } from "../c
 import { keyOf } from "./address.ts";
 import { fileFor, hold, keep, loosen, type Piece, readHeld, spare } from "./keep.ts";
 import { pageText } from "./kinds.ts";
-import { type CaptureState, runIn } from "./state.ts";
-import { COMPANION, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
+import { browserAgain, type CaptureState, runIn } from "./state.ts";
+import { ARRIVAL, COMPANION, DOCUMENT, PAGE_PLAN, PART, REQUEST } from "./tables.ts";
 import { json, jsonOrNull, written } from "./values.ts";
 
 /** One thing a page loaded as it was rendered. */
 export type Loaded = {
   readonly address: string;
+  /** The digest of the whole address, where the page was signed in to and the address is given without its query. */
+  readonly addressSha256: Sha256Hex | null;
   readonly kind: PagePart["kind"];
   readonly outcome: RenderLoad["outcome"];
   readonly status: number | null;
@@ -61,9 +63,17 @@ export type PartsWork = {
   readonly plan: unknown;
   /** How many times in a row a host's hold was waited out. */
   readonly waited: number;
-  /** Whether the platform refused the last run another request, which holds back parts for this one. */
-  readonly spent?: true;
+  /** How many times in a row the team's browser stopped at the part it was asked for. */
+  readonly stops?: number;
 };
+
+/** Whether what a page loaded is of an address: by its digest, where the page was signed in to. */
+// canon:drdgpk — Supply your own source login so a refused capture can succeed
+export const isLoadOf = (load: Pick<Loaded, "address" | "addressSha256">, address: string): boolean =>
+  load.addressSha256 === null ? keyOf(load.address) === keyOf(address) : load.addressSha256 === askedDigest(address);
+
+/** The digest of an address as a browser asks it: whole, but for its fragment. */
+const askedDigest = (address: string): Sha256Hex => sha256(address.replace(/#.*$/s, ""));
 
 /** How a part came, kept beside it, so that one filed on its own says so. */
 export type PartServedAs = {
@@ -77,6 +87,8 @@ export type PartServedAs = {
 
 /** How many times in a row a hold on a part's host is waited out before the part is given up. */
 const HOLDS_MAX = 3;
+/** How many times in a row the team's browser may stop at a part before the part is given up. */
+const STOPS_MAX = 3;
 /** How often a page's parts are written down as they come. */
 const WRITTEN_EVERY = 10;
 /** The places of what a page loaded and names nowhere, after every part it names. */
@@ -134,7 +146,6 @@ export async function startParts(state: CaptureState, work: PartsWork): Promise<
 export function isPlanned(state: CaptureState, work: PartsWork): boolean {
   const read = work.plan === null || work.plan === false ? null : readPlan(work.plan);
   if (read === null || !read.ok) return false;
-  if (work.spent === true) resumeCapture(read.plan);
   return nextFetch(read.plan, { fence: fenceOf(state.given.fetching), at: state.instant() }) !== null;
 }
 
@@ -143,6 +154,8 @@ type PartsEnd = {
   readonly work: PartsWork;
   readonly outstanding: number;
   readonly wait: number | null;
+  /** What the team's browser said, where they wait for it. */
+  readonly browser?: "browser_down" | "browser_full";
   readonly refused?: OrderCode;
 };
 
@@ -167,11 +180,9 @@ export async function takeParts(
   const { plan } = read;
   const html = await htmlOf(state, given);
   if (html === null) return { work: given, outstanding: 1, wait: state.now() + 60_000 };
-  if (given.spent === true) resumeCapture(plan);
   const fence = fenceOf(fetching);
   const served = new Map<string, PartServedAs>();
-  const { spent: _, ...rest } = given;
-  let work: PartsWork = rest;
+  let work: PartsWork = given;
   let since = 0;
 
   const note = (): number => {
@@ -184,6 +195,17 @@ export async function takeParts(
     const outstanding = note();
     return { work, outstanding, wait };
   };
+  const noBrowser = (said: { readonly fault: BrowserFault } | { readonly until: Instant }): PartsEnd =>
+    "fault" in said
+      ? { ...stopped(browserAgain(state, said.fault, work.stops ?? 0)), browser: "browser_down" }
+      : { ...stopped(Date.parse(said.until)), browser: "browser_full" };
+  /** Counts a stop of the browser at a part, and says whether the part is given up for it. */
+  const stopsAlways = ({ fault }: { readonly fault: BrowserFault }): boolean => {
+    if (fault !== "stopped") return false;
+    const stops = (work.stops ?? 0) + 1;
+    work = { ...work, stops: stops < STOPS_MAX ? stops : 0 };
+    return stops >= STOPS_MAX;
+  };
   const refused = (code: OrderCode): PartsEnd => ({ ...stopped(null), refused: code });
   const failed = (reason: string, status: number | null = null) =>
     settleFetch(plan, { outcome: "failed", status, reason, fetchedAt: state.instant() });
@@ -192,7 +214,7 @@ export async function takeParts(
     const step = nextFetch(plan, { fence, at: state.instant() });
     if (step === null) break;
     if (state.now() >= until) return stopped(null);
-    const loaded = work.loads.find(({ address, held }) => held !== null && keyOf(address) === keyOf(step.url));
+    const loaded = work.loads.find((load) => load.held !== null && isLoadOf(load, step.url));
     if (loaded?.held) {
       const bytes = await readHeld(state, loaded.held.capture, 0, loaded.held.bytes);
       if (bytes === null) return stopped(state.now() + 60_000);
@@ -234,7 +256,8 @@ export async function takeParts(
             work = { ...work, waited: work.waited + 1 };
             return stopped(Date.parse(visit.until));
           }
-          if (visit.code === "requests_spent") return stopped(null);
+          if (visit.code === "browser_down" || visit.code === "browser_full") return noBrowser(visit);
+          if (visit.code === "sign_in_asked") return stopped(null);
           if (visit.code === "visit_over" || visit.code === "host_held") {
             failed("visit_over");
             break;
@@ -248,9 +271,14 @@ export async function takeParts(
           }
           failed(part.why);
           break;
-        case "requests_spent":
-          settleFetch(plan, { outcome: "platform_limit" });
-          work = { ...work, spent: true };
+        case "browser_down":
+          if (!stopsAlways(part)) return noBrowser(part);
+          failed("browser_stopped");
+          break;
+        case "browser_full":
+          return noBrowser(part);
+        case "sign_in_asked":
+          // What is left waits for the member to sign in anew.
           return stopped(null);
         case "source_refused":
           settleFetch(plan, { outcome: "failed", status: part.status, fetchedAt: state.instant() });
@@ -267,6 +295,7 @@ export async function takeParts(
         case "address_malformed":
         case "address_not_https":
         case "address_not_public":
+        case "private_address":
           failed(part.code);
           break;
         case "no_part_left":
@@ -276,7 +305,9 @@ export async function takeParts(
       }
     } else {
       const { observed, through, body } = part.value;
-      const bytes = await wholeOf(body);
+      const read = await wholeOf(body);
+      if (typeof read === "object" && "fault" in read && !stopsAlways(read)) return noBrowser(read);
+      const bytes = typeof read === "object" && "fault" in read ? "browser_stopped" : read;
       if (typeof bytes === "string") failed(bytes, observed.status);
       else {
         const digest = sha256(bytes);
@@ -296,7 +327,7 @@ export async function takeParts(
           const archivedAt = through.route === "archive" ? through.archivedAt : null;
           served.set(step.url, servedAs(work, observed.servedFrom, observed.at, archivedAt, observed.servedBy));
         }
-        work = { ...work, waited: 0 };
+        work = { ...work, waited: 0, stops: 0 };
       }
     }
     since += 1;
@@ -316,12 +347,17 @@ const servedAs = (
 const hostIn = (address: string): string => /^[a-z]+:\/\/([^/?#:]+)/i.exec(address)?.[1]?.toLowerCase() ?? address;
 
 /** Reads a part whole: it is held to a size that fits in memory. */
-async function wholeOf(body: Body): Promise<Uint8Array | "too_large" | "interrupted"> {
+async function wholeOf(
+  body: Body,
+): Promise<Uint8Array | "too_large" | "interrupted" | { readonly fault: BrowserFault }> {
   const pieces: Uint8Array[] = [];
   let size = 0;
   for (;;) {
     const next = await body.next();
-    if (!next.ok) return next.code === "body_too_large" ? "too_large" : "interrupted";
+    if (!next.ok) {
+      if (next.code === "browser_down") return { fault: next.fault };
+      return next.code === "body_too_large" ? "too_large" : "interrupted";
+    }
     if (next.value === null) break;
     pieces.push(next.value);
     size += next.value.length;
@@ -335,10 +371,12 @@ async function wholeOf(body: Body): Promise<Uint8Array | "too_large" | "interrup
   return whole;
 }
 
-/** What earlier captures hold of a part's address, by which one of them may stand in for a fetch now. */
+/** What earlier captures hold of a part's address, by which one of them may stand in for a fetch now. What came with a
+ *  page that was signed in to stands in for nothing: the source may serve it to that member alone. */
+// canon:bm1s5j — The system's own capture works signed in, on a site with a sign-in form on its page included
 function knownPart(state: CaptureState, address: string): KnownAsset | null {
   const rows = state.rows(
-    sql`SELECT document, capture, bytes, media_type, served FROM ${PART} WHERE address_key = ${keyOf(address)} AND capture IS NOT NULL AND served IS NOT NULL ORDER BY rowid DESC LIMIT 200`,
+    sql`SELECT document, capture, bytes, media_type, served FROM ${PART} WHERE address_key = ${keyOf(address)} AND capture IS NOT NULL AND served IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ${ARRIVAL} a WHERE a.document = ${PART}.document AND a.at = ${PART}.served ->> '$.pageAt' AND a.by_member = ${PART}.served ->> '$.by' AND a.signed_in = 1) ORDER BY rowid DESC LIMIT 200`,
   );
   const [latest] = rows;
   if (latest === undefined) return null;
@@ -402,7 +440,6 @@ export function giveUpParts(
   }
   const { plan } = read;
   const at = state.instant();
-  if (work.spent === true) resumeCapture(plan);
   while (nextFetch(plan, { fence: fenceOf(state.given.fetching), at }) !== null)
     settleFetch(plan, { outcome: "failed", reason: why, fetchedAt: at });
   writeParts(state, tx, work, { plan, html: "", served: new Map() });
@@ -422,7 +459,12 @@ function writeParts(state: CaptureState, tx: Transaction, work: PartsWork, taken
         });
   const records = result?.records ?? [];
   const named = new Set(records.map(({ addressNorm }) => addressNorm));
-  const others = work.loads.filter(({ address }) => !named.has(keyOf(address)));
+  const digests = new Set(
+    work.loads.some(({ addressSha256 }) => addressSha256 !== null) ? records.map(({ url }) => askedDigest(url)) : [],
+  );
+  const others = work.loads.filter(({ address, addressSha256 }) =>
+    addressSha256 === null ? !named.has(keyOf(address)) : !digests.has(addressSha256),
+  );
   const [alive] = runIn(tx, sql`SELECT document FROM ${DOCUMENT} WHERE document = ${document}`);
   if (alive === undefined) return 0;
   const put = (place: number, part: Omit<PagePart, "document" | "heldFrom">, served: PartServedAs | null) => {

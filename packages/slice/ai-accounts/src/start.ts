@@ -146,7 +146,7 @@ export function accountsForWork(root: C.AiAccountsRoot): C.AccountsForWork {
     chooseToExplore: (ctx, asked) => chooseToExplore(state, ctx, asked),
     chooseToTest: (ctx, account) => chooseToTest(state, ctx, account),
     estimate: (ctx, steps) => estimate(state, ctx, steps),
-    credential: (ctx, hold) => credential(state, ctx, hold),
+    credential: (ctx, hold, present) => credential(state, ctx, hold, present),
     count: (made) => count(state, made),
     trouble: (hold, connecting, what) => trouble(state, hold, connecting, what),
     end: (hold) => end(state, hold),

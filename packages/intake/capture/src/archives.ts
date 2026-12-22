@@ -10,7 +10,7 @@ import {
   type RangeSource,
   streamMember,
 } from "@civicsmith/found-formats-container";
-import { armAttestations } from "@civicsmith/intake-fetch";
+import { armAttestations, type SourcePlace } from "@civicsmith/intake-fetch";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -21,7 +21,7 @@ import { readHeld, TERM_MS, unname } from "./keep.ts";
 import { CAPTURE_LIMITS, type Opened } from "./kinds.ts";
 import { limitedTo } from "./sight.ts";
 import { type CaptureState, idOf, runIn } from "./state.ts";
-import { ARCHIVE, ARRIVAL, DOCUMENT, ENTRY, FILE, HELD_FILE } from "./tables.ts";
+import { ARCHIVE, ARRIVAL, ARRIVAL_PLACE, DOCUMENT, ENTRY, FILE, HELD_FILE } from "./tables.ts";
 import { piecesOf, type Taken, takeIn } from "./take.ts";
 import { json, written } from "./values.ts";
 
@@ -318,11 +318,15 @@ function fileEntry(state: CaptureState, ctx: CallContext, given: Cutting, row: L
       standIn(tx, document, row.index, { state: "already_held", filed: known, capture: taken.capture });
       return unname(tx, entriesOf(document));
     }
-    const { letter, by } = strongest(state, document);
+    const { letter, by, unprotected } = strongest(state, document);
     const [arrival] = runIn(
       tx,
-      sql`SELECT at, signed_in FROM ${ARRIVAL} WHERE document = ${document} AND receipt = 1 ORDER BY turn LIMIT 1`,
+      sql`SELECT turn, signed_in FROM ${ARRIVAL} WHERE document = ${document} AND receipt = 1 ORDER BY turn LIMIT 1`,
     );
+    const [place = null] = runIn(
+      tx,
+      sql`SELECT site, whose FROM ${ARRIVAL_PLACE} WHERE document = ${document} AND turn = ${Number(arrival?.turn ?? 0)}`,
+    ) as readonly SourcePlace[];
     const [file] = runIn(tx, sql`SELECT fetched FROM ${HELD_FILE} WHERE document = ${document} AND holds = 'document'`);
     const filing: Filing = {
       taken,
@@ -341,6 +345,9 @@ function fileEntry(state: CaptureState, ctx: CallContext, given: Cutting, row: L
       came: "unpacked",
       parent: { document: document as InformationId, made: "container", at: null, limits: true },
       signedIn: arrival === undefined || arrival.signed_in === null ? null : Number(arrival.signed_in) === 1,
+      // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+      place,
+      unprotected,
       member,
       evidence: "document",
       letter: { letter, by, rests: "container" },

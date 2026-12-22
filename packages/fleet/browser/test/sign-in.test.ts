@@ -673,6 +673,26 @@ test("where a signed-in document was led is told without its query, and no heade
   assert.ok(JSON.stringify(loads).includes(`"address":"${AT}/rows","addressSha256":"${digest}"`));
 });
 
+test("a document led away and back to the very address given is told of that address whole", async () => {
+  assert.ok((await signedIn(browser)).ok);
+  let came = 0;
+  net.sites.set(SITE, (_, response, { path }) => {
+    if (path === "/doc?id=5" && came++ > 0) page(response, "the document");
+    else response.writeHead(302, { location: path === "/hop?k=1" ? "/doc?id=5" : "/hop?k=1" }).end();
+  });
+  const oversight = overseen();
+  const got = await browser.visit(documentAt(`${AT}/doc?id=5`, { as: await openingOf(browser) }), oversight);
+  assert.ok(got.ok);
+  assert.deepEqual(
+    oversight.asked.map(({ address, given }) => [address, given]),
+    [
+      [`${AT}/doc?id=5`, "whole"],
+      [`${AT}/hop`, "no-query"],
+      [`${AT}/doc?id=5`, "whole"],
+    ],
+  );
+});
+
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
 test("nothing of a sign-in goes to an address that is not https, whether told, redirected or led to by a page", async () => {
   assert.ok((await signedIn(browser)).ok);

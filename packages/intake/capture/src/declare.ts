@@ -101,7 +101,10 @@ const plain =
 
 const paged = { after: orNull(text), limit };
 const pageAs = oneOf("as_served", "as_seen");
-const signIn = orNull(fields({ login: text, chargeShown: orNull(text) }));
+const sourcePlace = fields({ site: text, whose: oneOf("own", "team") });
+/** How a member's own call is signed in, and how a run's is: neither takes what the other is opened by. */
+const signIn = orNull(fields({ place: sourcePlace, secret: text, chargeShown: orNull(text) }));
+const runSignIn = orNull(fields({ place: sourcePlace, opening: text }));
 const weighing = fields({
   classification: oneOf("fact", "analysis", "judgment"),
   criticality: oneOf("crucial", "supporting"),
@@ -287,7 +290,7 @@ export const askForCapture: typeof C.askForCapture = authoredOp({
 export const requestCapture: typeof C.requestCapture = proposeOp(
   {
     name: "request_capture",
-    args: { address: any, page: pageAs, signIn },
+    args: { address: any, page: pageAs, signIn: runSignIn },
     model: uses.REQUEST_CAPTURE_USE,
   },
   ["assistant"],
