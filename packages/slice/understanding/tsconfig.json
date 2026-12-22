@@ -73,6 +73,9 @@
       "path": "../../substrate/money"
     },
     {
+      "path": "../../substrate/norms"
+    },
+    {
       "path": "../../substrate/obligations"
     },
     {

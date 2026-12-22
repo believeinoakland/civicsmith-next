@@ -2461,6 +2461,9 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../../substrate/norms
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../../substrate/obligations

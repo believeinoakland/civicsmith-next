@@ -51,6 +51,14 @@ Written 22 December 2026 (harvest map §6 items 200-202, 208, 243, 309-358; surv
 38. **What may not be held is expunged by any contributing member who sees it,** for good. With a document goes every hypothesis that names it. *Against:* a hypothesis that never repeated it is lost.
 39. **Limits:** 50 things a hypothesis is about, 20 side by side, 50 entries and 50 progressions an aspiration names; 4,000 characters for a statement (the old figure), 2,000 for a reason.
 
+40. **A hypothesis the assistant worked out over a hidden project stays there** until a member opens it, by an act of its own, with a reason and for good, as a question is (`wtjztg`, `3b8zze`). *Against:* a second button.
+41. **A proposal the whole team sees, taken up for a hidden project, stays open to everybody else.** *Against:* two members may take up the same one. Closing it would tell of the project.
+42. **A hypothesis is seen by those who see everything it ever named,** in any form. *Against:* dropping a hidden thing from it opens it to nobody; they hold it anew. A history with a hole would tell that something was hidden.
+43. **Two projects that ask about the same thing noticed get two questions.** *Against:* near-alike questions stand side by side. One would tell each of the other. Within a project the first is answered.
+44. **A decision on something noticed stays readable for good,** with what was noticed then, though the check no longer finds it (`bwp4zd`). *Against:* a copy is kept. It isn't shown while the check may not be.
+45. **A finding resting on a question that got weaker is told once somebody has acted on that question** (`zj8j2j`, `byg757`). *Against:* later news, as 23.
+46. **The tool doesn't say that a note is a member's first,** since a deleted one leaves no sign. Whoever tells a member what a court can reach keeps that they did. *Against:* no package offers that yet.
+
 ### Truly Bob's
 None found. The nearest are 27, which the requirements he approved had (K102; the rule on who reads was the old session's, K239), and 36, which follows his DEC-136. Neither blocks.
 
@@ -61,10 +69,10 @@ None found. The nearest are 27, which the requirements he approved had (K102; th
 3. **A project's decisions and hypotheses live in the team's scope, fenced by this package's reads,** as inquiry keeps the project a question was asked in. In the project's scope, one list would need two packages and two writes. *Against:* sight rests on this code, not on the scope.
 4. **A cause has an id made from what moved,** so closing it needs no copy of the thing's state. *Against:* inquiry must say when each condition came about (below).
 5. **`isHypothesis` takes an id and nothing else** (survey D T10). *Against:* it can't tell a real one from a made-up one, which no caller needs.
-6. **One reader, `workServes`, for six orders of work,** wrapped by the root in each one's shape. A watch or a follow serves an aspiration only through what it is over, so by its own id it serves none. *Against:* standing fetches are ordered by gaps and waiting alone.
-7. **Expunging names acts, one op for everything.** *Against:* ids no member reads.
+6. **One reader, `workServes`, for six orders of work,** wrapped by the root in each one's shape. A watch or a follow serves an aspiration only through what it is over, so by its own id it serves none. An asker who names no project is answered for any that draws on the question. *Against:* standing fetches are ordered by gaps and waiting alone.
+7. **Expunging names acts, one op for everything,** and one read, `wordsKept`, gives every text with its act. *Against:* ids no member reads.
 8. **A note's name is no record id,** so nothing can cite it by construction. *Against:* one more shape.
-9. **What was noticed is read from its owners at each asking,** and only decisions are kept. *Against:* four reads a page; an owner that fails is named.
+9. **What was noticed is read from its owners at each asking,** and only decisions are kept. What a decided one said is kept with the decision (44). *Against:* four reads a page; an owner that fails is named.
 
 ## What other packages must change
 
@@ -75,6 +83,7 @@ None found. The nearest are 27, which the requirements he approved had (K102; th
 | `slice/inquiry` | each `LegCondition` says when it came about, and tells one move from the next; and a condition for a question concluded anew | `Cause`, `CauseId` |
 | `slice/inquiry` | an item by which this package, in one transaction, clears the record's flag on a question, and reads the events that set it: `kernel/record` lets only a type's owner do so | `recordReevaluation`; `date_moved`, `participant_corrected`, `source_moved`, `annotated` |
 | `slice/inquiry` | the read of accepted versions with their legs for a call of the scheduler's, which `contradiction.md` asks for too | `understanding-moves` |
+| `slice/inquiry` | a leg on a question keeps the strength that question had when the leg was cited | `rests_on_weaker` |
 | `slice/projects` | fills `registerOpenGaps` and `registerPursuitSource` | `pnt2q9`, `z0917b` |
 | `slice/assistant`, `found/ai-gate` | fills `registerFalseAlarms`; items that test proposing a hypothesis | every hypothesis of the assistant's |
 
@@ -83,6 +92,12 @@ None found. The nearest are 27, which the requirements he approved had (K102; th
 | Package | Change |
 |---|---|
 | `substrate/money`, `organisations`, `analysis` | `Noticed`, `CheckNoticed` and `PatternResult` say when each was found, and money's its version. Until then an item says that the date isn't known |
+| `slice/inquiry` | `LegCondition` for a norm superseded, an obligation revised or withdrawn, and an occurrence that stands otherwise, so that the question's page says it too |
+| `substrate/norms`, `substrate/obligations` | a feed of what was superseded, revised or withdrawn. Until then `understanding-moves` reads the legs on them again in turn |
+| `substrate/money`, `organisations`, `analysis`, `obligations` | what one check found, by the check, a page of instances at a time, for `readNoticed` |
+| `substrate/organisations` | the item for a member's own tie that matched (`g14nxg`): to that member and administrators. It is not among what is noticed here |
+| `slice/operations`, `slice/following` | `WorkOrder` and `FollowOrder` say what the act or follow is over; until then an aspiration orders none of theirs |
+| whoever keeps a member's settings, with `ui/screens` | that the member was told what a court can reach, for each kind of act (`6skcb0`) |
 | `slice/publication` or `slice/case-document` | a read of the credit levels an edition gives each account, so that "reads weaker" compares like with like |
 | `slice/network` | counts a week's work from `understandingChangedAfter`, as from steps |
 | `slice/publication` | the entry for a deleted edition (`mtb4xp`) becomes a cause here when it comes |
@@ -93,9 +108,9 @@ None found. The nearest are 27, which the requirements he approved had (K102; th
 - `slice/action`: a pursuit source for requests. `slice/case-preparation`: `causesOn`. `slice/determinations`: the feed.
 - Whoever keeps the holds: `understandingExpungedUnderHold`. Whoever orders a member's list: `servesMine`.
 - The root: `isHypothesis` to the six; `workServes` to acquisition, bias, operations, following, inquiry and steps; this package in `CaptureStart.forgetters`; `HYPOTHESIS_WORK`, `UNDERSTANDING_ITEMS`, `bindQuestionOpener`.
-- The screens: the matrix from `weighSideBySide`; what a court can reach, from `writeNote`'s `first` (`6skcb0`).
+- The screens: the matrix from `weighSideBySide`; beside "nothing moved", what `slice/inquiry` says of newer copies and readings.
 
-**What blocks the code:** the three changes to inquiry; the code of `slice/inquiry`, `contradiction`, `steps`, `import` and the intake below them. Aspirations, goals and notes wait on none of these but inquiry's `personsNamedIn`.
+**What blocks the code:** the first four changes to inquiry; the code of `slice/inquiry`, `contradiction`, `steps`, `import` and the intake below them. Aspirations, goals and notes wait on none of these but inquiry's `personsNamedIn`.
 
 ## Technical questions, each with the recommendation followed
 

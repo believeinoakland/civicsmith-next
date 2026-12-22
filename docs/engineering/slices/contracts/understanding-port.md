@@ -27,3 +27,44 @@
 **Not read.** The old sources but for a search of `hypotheses`' limits and refusals, and the old tests. The old requirements of `hypotheses` and `intent` whole, `reevaluation`'s to the start of its private part. Bob's old rulings by search. Harvest map items 309 to 358 by search and openings, cut short; `case-drafts.md` by search, `import.md` nearly whole. Of the contracts it rests on, the parts used here. Many cited entries outside the package's own groups by title alone.
 
 **For the blind check, where a fault is likeliest:** what `NotTheHolder`, `HypothesisWithdrawn` or `already` tell of something hidden; `reevaluations` where only a hidden project has concluded; `found_wrong_unseen` and `conflict_found` for the assistant; the origin a question shows when made from something noticed; `Goal.under` and the pursuit record around hidden projects; whether `CauseId` can be kept without inquiry's change; citations whose entry was read by title only.
+
+## Fixes
+
+After the blind check (`understanding-verify.md`), 22 December 2026. 27 findings: 27 fixed, none rejected (V5 but for two reasons, named). Each was read against the canon and the contracts first. No code exists, so no behavior could be tested; where a type can hold a fix, `test/contract-types.ts` does, and the type-check fails if it is undone (V1 to V6, V9, V12, V14 to V19, V22, V26, V27). The rest are promises in words, for the code's tests. The type-check passes and `biome check` is clean. Where this section and the text above differ, this section holds.
+
+| Id | | Why, and how |
+|---|---|---|
+| V1 | fixed | `conflict_found_unseen`, with the member's own project alone. Both `_unseen` causes are a session's only, told as `slice/contradiction` tells them |
+| V2 | fixed | `proposal_kept` refuses it; `takeUpHypothesisForTeam` opens it, with a reason and for good |
+| V3 | fixed | Four causes: `norm_superseded`, `obligation_revised`, `obligation_withdrawn`, `occurrence_moved`; `norms` passed in; inquiry's condition asked for in the notes |
+| V4 | fixed | `noticedDecisions` answers every decision with what was found then and whether it is noticed now. `adoptedInto` answers the same. What was found is not shown while its check may not be (`4ehffh`) |
+| V5 | fixed | `Wording` is a text with its mark, one for each text of every act. `setHypothesisAside` and `expungeWords` keep a bare reason: the first is `kernel/work`'s shape, the second is shown nowhere |
+| V6 | fixed | A question is found again within one project alone, and what `already` drops is stated. The origin's name tells of no project |
+| V7 | fixed | Such an entry goes only to who may read the project's thinking, else is left out whole; `project: null` never means withheld |
+| V8 | fixed | A link moves no date of the goal's. A hypothesis is seen by who sees everything any form of it named, so its history has no hole |
+| V9 | fixed | `wordsKept` gives every text, replaced or taken back, with its act; decisions' are in `noticedDecisions`, a proposal's in `readHypothesisProposal` |
+| V10 | fixed | The order is promised, and what never moves a row |
+| V11 | fixed | The promise says what it leaves to `slice/inquiry`, and that whoever says "unaffected" asks there too |
+| V12 | fixed | `rests_on_weaker`, once a member has acted on the weaker question, so that a move goes one hop (`byg757`) |
+| V13 | fixed | A project's list holds what it decided of things of no project; when the item leaves is stated |
+| V14 | fixed | `for_another_project`; `asked` is the named project's decision, or one outside any |
+| V15 | fixed | `readNoticed`, by the key or by a question's origin, with every instance paged; a registered source offers the same |
+| V16 | fixed | `readGoal`, `readAspiration`; a goal's earlier words by `wordsKept` |
+| V17 | fixed | `readHypothesisProposal`, open or decided; the hypothesis names its proposal. One taken up for a hidden project stays open to others |
+| V18 | fixed | `HypothesisProposal.project`, which also gives `PositionCode` its cause |
+| V19 | fixed | What is taken up edited is a `HypothesisTaken`, which has no question |
+| V20 | fixed | The promise says what each asker gets, and `null` is any project; the change to operations and following is in the notes |
+| V21 | fixed | What has no date comes first in every dated list, in a steady order |
+| V22 | fixed | `first` is gone: whoever tells the member keeps that they did |
+| V23 | fixed | Said to be left out, and why; the item is asked of `substrate/organisations` |
+| V24 | fixed | Reasons of decisions go too, with what was found; an open proposal whose words went closes, and reads as `null` |
+| V25 | fixed | `ends_missing` covers a flow; money to somebody from an unknown source is `other` |
+| V26 | fixed | `adoptedInto` takes the project from outside and refuses by code |
+| V27 | fixed | `project_absent`; an overdue obligation's `check` is its id, with no version; `outside_a_run` |
+
+**Contract changes,** all in `packages/slice/understanding/contract.ts`; no other package's contract uses any item of it.
+- New ops: `readHypothesisProposal`, `takeUpHypothesisForTeam`, `readAspiration`, `readGoal`, `readNoticed`, `noticedDecisions`, `wordsKept`.
+- New types: `Wording`, `HypothesisTaken`, `ProposalDecided`, `NoticedDecided`, `WordsKept`; new codes `proposal_kept`, `proposal_not_kept`, `noticed_unread`, `outside_a_run`, `thing_unknown`; six causes. Gone: `NoticedAsked`, `writeNote`'s `first`.
+- Changed: every text given is a `Wording`; `HypothesisProposal.project`; `Hypothesis.fromSystem`; `HypothesisProposed.keptTo`; `takeUpHypothesis`, `askOfNoticed`, `surfaceNoticed`, `reevaluations`, `adoptedInto`, `NoticedReader`; `UnderstandingStart.norms`, with the dependency on `substrate/norms`.
+
+**For the coordinator.** V17: `kernel/work` says a proposal "is decided once". Here one taken up for a hidden project is decided once for each side of the fence (point 41 of the notes); its comment should allow that. Points 40 to 46 are new decisions. Other packages' changes are in the notes' tables. For Bob: none.

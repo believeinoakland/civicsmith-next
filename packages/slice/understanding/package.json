@@ -32,6 +32,7 @@
     "@civicsmith/substrate-analysis": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
+    "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-obligations": "workspace:*",
     "@civicsmith/substrate-organisations": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*"
