@@ -95,7 +95,7 @@ export type UnknownCause =
 /** Why a file was not scanned. */
 export type NotScannedReason =
   | TargetCode
-  | CallCode
+  | Exclude<CallCode, "private-mode-not-honored">
   /** The targets before it filled what one run holds; sent again, in another call, it is scanned. */
   | "batch-budget"
   /** No signatures are mirrored in the team's file store. */
@@ -219,13 +219,20 @@ export type RenderFailedCause =
   /** The pages could not be drawn, or the renderer's answer could not be read. */
   | "drawing-failed";
 
+/** The route asked for is not a `SafeViewRoute`. */
+export type RouteCode = "bad-route";
+
 /** A safe view refused. `again` says whether the same call may succeed later. */
 export type SafeViewRefused =
-  | Refused<BindingCode | StoreCode | TargetCode | "bad-route">
+  | Refused<BindingCode | StoreCode | TargetCode | RouteCode>
+  /** The document needs a password. */
   // canon:nwtrhw — An encrypted original is never opened as safe, and no password prompt is built
   | { readonly ok: false; readonly code: "encrypted"; readonly again: false }
+  /** The document cannot be drawn. */
   | { readonly ok: false; readonly code: "not-renderable"; readonly cause: NotRenderableCause; readonly again: false }
+  /** Drawing did not end in the time it has. */
   | { readonly ok: false; readonly code: "time-limit"; readonly again: true }
+  /** Drawing failed on a document that may be sound. */
   | { readonly ok: false; readonly code: "render-failed"; readonly cause: RenderFailedCause; readonly again: boolean };
 
 // ---- the signature mirror ----
@@ -653,7 +660,8 @@ export interface ToolEntry {
   /** The maker's and the product's own names; both null for a generic tool. */
   readonly company: string | null;
   readonly product: string | null;
-  /** True for any server that speaks a protocol, whose administrator states its handling. */
+  /** True for any server that speaks a protocol. Its administrator states its engines and its handling, which until
+   * then the entry gives as `not-stated`. */
   readonly generic: boolean;
   readonly kinds: readonly ToolKind[];
   readonly transport: ToolTransport;
@@ -807,6 +815,12 @@ export interface Submitted {
   readonly pollAfterMs: number;
 }
 
+/** The reference is empty, or `submittedAt` is not an ISO 8601 instant. */
+export type ResultCode = "bad-result-request";
+
+/** The tool does not take files of this type. */
+export type RebuildCode = "rebuild-unsupported";
+
 /** A sandbox's result: still running, or one verdict per engine. */
 export type SandboxResult =
   | { readonly ok: true; readonly state: "running"; readonly pollAfterMs: number }
@@ -854,6 +868,9 @@ export type ListErrorCode =
   | "list-unreadable"
   /** The list does not hold to the checksum its maker states. */
   | "list-checksum-mismatch";
+
+/** The tool looks addresses up without a list of its own. */
+export type NoListCode = "no-local-list";
 
 /** A failed fetch of a list: its code, and the HTTP status when the maker refused. */
 export interface ListError {
@@ -919,8 +936,8 @@ export type TestPassed =
 export type TestFailed =
   | CallCode
   | ListErrorCode
-  | "rebuild-unsupported"
-  | "store-not-bound"
+  | RebuildCode
+  | StoreCode
   /** The EICAR test file was not found. */
   | "test-file-missed"
   /** The sandbox had not finished in the time a call has. */
@@ -987,13 +1004,13 @@ export interface FileScanner {
     readonly tool: ToolCall;
     readonly reference: string;
     readonly submittedAt: string;
-  }): Promise<SandboxResult | ToolCallRefused | Refused<"bad-result-request">>;
+  }): Promise<SandboxResult | ToolCallRefused | Refused<ResultCode>>;
 
   /** Has the named tool rebuild the file without its active parts. */
   rebuild(request: {
     readonly target: Target;
     readonly tool: ToolCall;
-  }): Promise<Rebuilt | ToolCallRefused | Refused<StoreCode | TargetCode | "rebuild-unsupported">>;
+  }): Promise<Rebuilt | ToolCallRefused | Refused<StoreCode | TargetCode | RebuildCode>>;
 
   /** Looks a web address up with the named tool. */
   checkAddress(request: {
@@ -1005,10 +1022,7 @@ export interface FileScanner {
   refreshList(
     tool: ToolCall,
   ): Promise<
-    | ListRefreshed
-    | Refused<BindingCode | StoreCode | "no-local-list">
-    | ToolRefused
-    | (ListError & { readonly ok: false })
+    ListRefreshed | Refused<BindingCode | StoreCode | NoListCode> | ToolRefused | (ListError & { readonly ok: false })
   >;
 
   /** Sends the counts, and nothing else, to the named log tool. */

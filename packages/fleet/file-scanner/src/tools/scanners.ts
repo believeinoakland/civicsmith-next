@@ -1,7 +1,6 @@
 // The outside scanners, but for MetaDefender and ICAP, which are files of their own. Where a maker's page leaves a
 // field unconfirmed the field read here is an assumption, held by the test's stand-in for the tool. An answer that does
 // not say the file is clean is never read as clean.
-// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 
 import { isTexts } from "../wire.ts";
 import { type Call, type EngineAnswer, named, type ScanAdapter, undecided } from "./adapter.ts";
@@ -23,6 +22,7 @@ import {
   whole,
 } from "./net.ts";
 
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 /** Scanii: one call, one list of findings, of which a malicious one says so in its name. */
 const scanii: ScanAdapter = {
   async scan({ deps, tool, net }, file) {

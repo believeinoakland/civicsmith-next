@@ -1,7 +1,6 @@
 // The sandboxes: a file is submitted in one call and its result asked for in others, by the tool's own reference; the
 // scanner keeps nothing between them. Where a maker's page leaves a field unconfirmed the field read here is an
 // assumption, held by the test's stand-in for the tool. Only a verdict the maker calls clean is read as clean.
-// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 
 import { type Call, type EngineAnswer, named, type SandboxAdapter, undecided } from "./adapter.ts";
 import {
@@ -21,6 +20,7 @@ import {
 } from "./net.ts";
 import { intelixAnswer, intelixFailed, intelixReport, intelixSubmit, intelixToken } from "./scanners.ts";
 
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 /** A maker's word for its verdict, read by its own words for each. */
 function verdictOf(word: unknown, clean: readonly string[], names: readonly string[]): EngineAnswer {
   const said = textOf(word)?.toLowerCase() ?? "no verdict";

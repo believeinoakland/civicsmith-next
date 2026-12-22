@@ -1,5 +1,4 @@
 // The log tools: each is sent the checked counts record in the form it takes, and nothing beside it.
-// canon:a13q0z — Security figures forwarded to a team's log tool are counts only, and an unread figure is sent as absent
 
 import type { CountsRecord } from "../../contract.ts";
 import type { Call, LogAdapter } from "./adapter.ts";
@@ -142,6 +141,7 @@ const webhook: LogAdapter = {
   },
 };
 
+// canon:a13q0z — Security figures forwarded to a team's log tool are counts only, and an unread figure is sent as absent
 export const logs = {
   "splunk-hec": splunk,
   sentinel,

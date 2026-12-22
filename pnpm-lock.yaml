@@ -30,6 +30,9 @@ importers:
         specifier: 0.3.7
         version: 0.3.7
     devDependencies:
+      '@civicsmith/found-formats-container':
+        specifier: workspace:*
+        version: link:../../found/formats-container
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

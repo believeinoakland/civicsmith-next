@@ -1,6 +1,5 @@
 // The calls to outside tools. In each the tool is cleared first, then the file read and checked against its digest,
 // then the tool's private mode confirmed; only then does anything leave, through the tool's own adapter.
-// canon:w8k4kq — The file scanner reads a duplicate of the stored bytes, never changes a capture, and sends only to the tool named for the call
 
 import type {
   AddressChecked,
@@ -103,6 +102,7 @@ async function inMode(call: Call, confirm: ConfirmMode | undefined): Promise<boo
   return (await answerOf(confirm(call))) === true;
 }
 
+// canon:w8k4kq — The file scanner reads a duplicate of the stored bytes, never changes a capture, and sends only to the tool named for the call
 /** A stored file read, checked and cleared to be sent. `changed` says, once it was sent, what was wrong with the bytes
  *  then read, which are read anew each time. */
 interface Outgoing {

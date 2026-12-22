@@ -6,6 +6,6 @@
     "types": ["@cloudflare/workers-types", "node"]
   },
   "include": ["."],
-  "references": [{ "path": ".." }, { "path": "../container" }],
+  "references": [{ "path": ".." }, { "path": "../container" }, { "path": "../../../found/formats-container" }],
   "exclude": ["workers"]
 }

@@ -75,9 +75,10 @@ const SCAN: Table<Exclude<ScanCode, BindingCode | StoreCode>> = { "bad-batch": t
 const ADDRESS: Table<AddressCode> = { ...STORE, "bad-address": true, "list-absent": true, "list-stale": true };
 const LIST: Table<ListErrorCode> = { ...CALL, "list-unreadable": true, "list-checksum-mismatch": true };
 const COUNTS: Table<CountsInvalid["code"]> = { "counts-invalid": true };
+const { "private-mode-not-honored": _, ...UNSCANNED } = CALL;
 const REASONS: Table<NotScannedReason> = {
   ...TARGET,
-  ...CALL,
+  ...UNSCANNED,
   "batch-budget": true,
   "signatures-absent": true,
   "signatures-stale": true,

@@ -1,7 +1,6 @@
 // Web reputation. Two lookups exist: Cloudflare's, which is told the address in the team's own account, and Google Web
 // Risk's, which keeps lists of hash prefixes in the team's file store, looks the address up in them there, and sends
 // the maker a matching prefix, never the address, to confirm it.
-// canon:nnpd3w — Web reputation is looked up without the address leaving the team
 
 import { createHash } from "node:crypto";
 import type { ListError, ListRefreshed, ListState } from "../../contract.ts";
@@ -198,6 +197,7 @@ const webRisk: ReputationAdapter = {
   },
 };
 
+// canon:nnpd3w — Web reputation is looked up without the address leaving the team
 export const reputations = {
   "cloudflare-intel": cloudflare,
   "google-web-risk": webRisk,
