@@ -72,6 +72,12 @@ Written by the coordinating session from `round2/POINTS-TO-SETTLE.md` (the numbe
 - S30. For Q8, an approval asked for something FACTS.md doesn't mention at all is `not-addressed`, with a note. One asked for something FACTS.md shows only part of the work may involve is `conflict` (S7).
 - S31. Where the packet says that a document it doesn't hold governs the account, and nothing read answers the point, the verdict is `not-read`, for Q1 too.
 
+**Added after the third reader, by a fresh reader who saw the clauses alone, without names or packet numbers**
+The coordinating session found three kinds of clause that the third reader's workers had placed differently, and asked a reader who did not know whose words they were. Its rules, and the answers they change, are in `round2/corrections.json`.
+- S32. An example counts as words of its clause, within any limit the clause's heading states. If the heading ties the violation to law, so is the example. If it is unclear whether the heading limits the example, `conflict`. (Narrows S22.)
+- S33. Words that ban only the practice or advice for which the law requires a licence are `conditions-met` by F8, their examples included. A review the provider itself demands is not: S27 stands. Words forbidding use "as a basis" for legal decisions are a limit with two meanings: `conflict`. (Narrows S27.)
+- S34. A limit on production, trial or evaluation use is judged at Q1. (Completes S10.)
+
 ## What the third reader does in round 2
 Each docket lists the open answers of a packet, with both readings and the words of every quotation either of them cites, and then the answers both readers gave alike. Settle every open one by all the rules above. Then look over the agreed ones, and list under `changed` any that a rule from F8 or S10 to S31 alters; leave the rest. Open the packet itself wherever nearby words may bear on the point.
 
