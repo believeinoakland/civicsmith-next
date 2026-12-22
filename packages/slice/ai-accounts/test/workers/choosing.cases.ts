@@ -293,7 +293,7 @@ export const Cases = casesObject({
       const { hold } = value(await w.choose(ann, ask()));
       refusedWith(await w.choose(ann, { ...ask(), instead: own.account }), "pick_not_open");
       assert.deepEqual(await w.seam.others(await w.admit(ann), ask()), []);
-      value(w.seam.trouble(hold, { what: "down" }));
+      value(w.trouble(hold, { what: "down" }));
       assert.equal(refusedWith(await w.choose(ann, ask()), "provider_down").account, projects.account);
       const others = await w.seam.others(await w.admit(ann), ask());
       assert.deepEqual(
@@ -326,7 +326,7 @@ export const Cases = casesObject({
     await atLimit(w, w.fay, first.account, "fay");
     const { hold, account } = value(await w.choose(w.fay, w.asked("fay")));
     assert.equal(account, second.account);
-    value(w.seam.trouble(hold, { what: "down" }));
+    value(w.trouble(hold, { what: "down" }));
     const chosen = value(await w.choose(w.fay, w.asked("fay", { instead: third.account })));
     assert.deepEqual([chosen.account, chosen.movedFrom], [third.account, { account: first.account, why: "limit" }]);
   },
@@ -348,16 +348,16 @@ export const Cases = casesObject({
     await w.account(w.fay, OWN);
     const choose = () => w.choose(w.fay, w.asked("fay"));
     const { hold } = value(await choose());
-    value(w.seam.trouble(hold, { what: "limit", until: null }));
+    value(w.trouble(hold, { what: "limit", until: null }));
     assert.equal(refusedWith(await choose(), "limit_reached").until, null);
     w.pass(HOUR);
     const later = value(await choose()).hold;
     const until = from<never>("2026-12-22T19:10:00.000Z");
-    value(w.seam.trouble(later, { what: "limit", until }));
+    value(w.trouble(later, { what: "limit", until }));
     assert.equal(refusedWith(await choose(), "limit_reached").until, until);
     value(w.seam.count(w.made(later)));
     value(await choose());
-    refusedWith(w.seam.trouble(from("hold-none"), { what: "down" }), "hold_absent");
+    refusedWith(w.trouble(from("hold-none"), { what: "down" }), "hold_absent");
   },
 
   // canon:50n2r8 — Keep-away binds every account

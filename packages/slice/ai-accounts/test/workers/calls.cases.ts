@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type AiAccount,
   agreeToRecipient,
   aiAttention,
   aiChanges,
@@ -27,6 +28,16 @@ const OWN: OwnerGiven = { kind: "own" };
 const choose = (w: World) => w.choose(w.fay, w.asked("fay"));
 const credential = async (w: World, hold: Parameters<World["seam"]["credential"]>[1], who: unknown = w.fay) =>
   w.seam.credential(await w.admit(who), hold);
+
+/** Connects an account again by a key. */
+async function anew(w: World, { account }: Pick<AiAccount, "account">, session = w.fay) {
+  const given = { way: "key" } as const;
+  const args = { account, password: PASSWORD, given, limitsTold: LIMITS };
+  const { account: due } = await w.done(session, reconnectAccount, args);
+  w.keys.set(due.keyDue as string, "new");
+  return w.done(session, confirmKeyEntered, { account });
+}
+const mine = async (w: World) => (await w.look(w.fay, myAi, { project: null })).accounts[0];
 
 export const Cases = casesObject({
   // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
@@ -172,7 +183,8 @@ export const Cases = casesObject({
       const { account } = await w.account(w.fay, OWN);
       const { hold } = value(await choose(w));
       const old = value(await choose(w)).hold;
-      value(w.seam.trouble(hold, { what: "credential_refused" }));
+      const { connecting } = value(await credential(w, old));
+      value(w.trouble(hold, { what: "credential_refused" }));
       refusedWith(await choose(w), "not_connected");
       refusedWith(await credential(w, hold), "not_connected");
       refusedWith(await w.act(w.fay, switchAccount, { account, on: true }), "not_connected");
@@ -183,7 +195,7 @@ export const Cases = casesObject({
       w.keys.set(due.keyDue as string, "new");
       refusedWith(await choose(w), "not_connected");
       await w.done(w.fay, confirmKeyEntered, { account });
-      value(w.seam.trouble(old, { what: "credential_refused" }));
+      value(w.seam.trouble(old, connecting, { what: "credential_refused" }));
       value(await choose(w));
     },
 
@@ -242,11 +254,15 @@ export const Cases = casesObject({
       }
       for (const whom of ["one_member", "group_of_members"] as const)
         for (const name of ["ann", "fay", "Harbor", "oakland"]) assert.ok(!openingStatement(whom).includes(name), name);
+      // Every use an account may pay for is said: asked for, unasked, exploring, and with nobody present.
+      for (const whom of ["one_member", "group_of_members"] as const)
+        for (const use of [/work they ask for/, /suggest things they did not ask for/, /explore questions/, /while/])
+          assert.match(openingStatement(whom), use);
       assert.notEqual(openingStatement("one_member"), openingStatement("group_of_members"));
       const none = { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD] } as const;
       const built = await w.account(w.fay, TEAM, none);
       const { hold } = value(await w.seam.chooseToTest(await w.admit(w.fay), built.account));
-      assert.deepEqual(value(await credential(w, hold)), { presents: { by: "built_in" }, opening: null });
+      assert.deepEqual(value(await credential(w, hold)), { presents: { by: "built_in" }, connecting: 1, opening: null });
     },
 
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
@@ -284,7 +300,7 @@ export const Cases = casesObject({
     const w = await world(state);
     const { account } = await w.account(w.fay, OWN);
     const { hold } = value(await choose(w));
-    value(w.seam.trouble(hold, { what: "no_credit" }));
+    value(w.trouble(hold, { what: "no_credit" }));
     const since = at(w.now());
     assert.equal(refusedWith(await choose(w), "no_credit").account, account);
     assert.deepEqual(await w.look(w.fay, aiAttention, {}), [{ about: "no_credit", account, since }]);
@@ -299,7 +315,7 @@ export const Cases = casesObject({
     assert.deepEqual(await w.look(w.fay, aiAttention, {}), []);
     // With another account to go on with, the work does not wait.
     const second = await w.account(w.fay, OWN, { name: "Second" });
-    value(w.seam.trouble(value(await choose(w)).hold, { what: "no_credit" }));
+    value(w.trouble(value(await choose(w)).hold, { what: "no_credit" }));
     const next = value(await choose(w));
     assert.deepEqual([next.account, next.movedFrom], [second.account, { account, why: "no_credit" }]);
   },
@@ -367,5 +383,98 @@ export const Cases = casesObject({
       refusedWith(await w.seam.chooseToTest(await w.admit(w.fay), waiting.account), "not_connected");
       const { account } = await w.account(w.fay, OWN);
       refusedWith(await w.seam.chooseToTest(await w.admit(w.fay), account), "no_ai_offered");
+    },
+
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "what comes of a call is taken of the connecting it presented, though its step asked again after the account was connected again":
+    async (state) => {
+      const w = await world(state);
+      const made = await w.account(w.fay, OWN);
+      const { hold } = value(await choose(w));
+      const old = value(await credential(w, hold)).connecting;
+      await anew(w, made);
+      const now = value(await credential(w, hold));
+      assert.ok(now.connecting > old && now.opening !== null);
+      for (const what of ["credential_refused", "no_credit", "down"] as const)
+        value(w.seam.trouble(hold, old, { what }));
+      value(w.seam.trouble(hold, old, { what: "limit", until: null }));
+      assert.deepEqual([(await mine(w))?.connection, (await mine(w))?.health], ["held", { state: "answering" }]);
+      // Said to the AI of the old key, the statement is still to be said to the new one's.
+      const opening = { reply: "Understood.", objected: false };
+      value(w.seam.count(w.made(hold, { connecting: old, opening })));
+      assert.deepEqual([value(await credential(w, hold)).opening, (await mine(w))?.opening], [now.opening, null]);
+      value(w.seam.trouble(hold, now.connecting, { what: "no_credit" }));
+      // An answer the old key had says nothing of the new one's credit.
+      value(w.seam.count(w.made(hold, { connecting: old })));
+      assert.equal((await mine(w))?.health.state, "no_credit");
+      value(w.seam.trouble(hold, now.connecting, { what: "credential_refused" }));
+      assert.equal((await mine(w))?.connection, "refused");
+      refusedWith(w.seam.count(w.made(hold, { connecting: now.connecting + 1 })), "arguments_malformed");
+      assert.throws(() => w.seam.trouble(hold, -1, { what: "down" }), TypeError);
+    },
+
+  // canon:7gsw18 — Connect an AI
+  "a connection's test is of what the account presented then: connected again, it was not tested": async (state) => {
+    const w = await world(state);
+    const made = await w.account(w.fay, OWN);
+    const test = async () => value(await w.seam.chooseToTest(await w.admit(w.fay), made.account)).hold;
+    value(w.seam.count(w.made(await test())));
+    assert.equal((await mine(w))?.tested?.worked, true);
+    const late = await test();
+    const { connecting } = value(await credential(w, late));
+    await anew(w, made);
+    assert.equal((await mine(w))?.tested, null);
+    value(w.seam.count(w.made(late, { connecting })));
+    assert.equal((await mine(w))?.tested, null);
+  },
+
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "of calls that each carried the statement, an objection is shown with its own words, whichever is reported first":
+    async (state) => {
+      const w = await world(state);
+      await w.account(w.fay, OWN);
+      const { hold } = value(await choose(w));
+      const said = (reply: string | null, objected: boolean) => ({ opening: { reply, objected } });
+      const first = w.made(hold, said("Understood.", false));
+      value(w.seam.count(first));
+      assert.equal((await mine(w))?.opening?.reply, "Understood.");
+      w.pass(1);
+      const second = w.made(hold, said(null, true));
+      value(w.seam.count(second));
+      const told = async () => {
+        const [one] = await w.look(w.fay, aiAttention, {});
+        return one?.about === "objection" ? [one.opening.reply, one.opening.sent] : null;
+      };
+      assert.deepEqual(await told(), [null, second.at]);
+      value(w.seam.count({ ...second, ...said("I object to this.", true) }));
+      value(w.seam.count(w.made(hold, said("Fine by me.", false))));
+      assert.deepEqual(await told(), ["I object to this.", second.at]);
+    },
+
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "an objection waits to be seen though its account was connected again or removed, before it was reported or after":
+    async (state) => {
+      const w = await world(state);
+      const made = await w.account(w.fay, OWN);
+      const { hold } = value(await choose(w));
+      const objects = async (reply: string) => {
+        const { connecting } = value(await credential(w, hold));
+        return () => value(w.seam.count(w.made(hold, { connecting, opening: { reply, objected: true } })));
+      };
+      const told = async () =>
+        (await w.look(w.fay, aiAttention, {})).map((one) => one.about === "objection" && one.opening.reply);
+      (await objects("Before."))();
+      await anew(w, made);
+      assert.deepEqual(await told(), ["Before."]);
+      const late = await objects("After.");
+      await anew(w, made);
+      late();
+      const gone = await objects("Gone.");
+      await w.done(w.fay, removeAccount, { account: made.account });
+      gone();
+      assert.deepEqual((await told()).sort(), ["After.", "Before.", "Gone."]);
+      const items = (await w.look(w.fay, aiAttention, {})).flatMap((one) => ("item" in one ? [one.item] : []));
+      await w.done(w.fay, markAttentionSeen, { items });
+      assert.deepEqual(await told(), []);
     },
 });

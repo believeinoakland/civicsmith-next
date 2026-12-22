@@ -609,7 +609,11 @@ export type AiAccountsStart = {
  *  deactivated or whose project was purged, of a connecting that was cut short, and of what an account presented before
  *  it was connected again; it drops sign-ins that lapsed; it gives back the room of holds that lapsed, and keeps the
  *  holds, so a late call still finds its account; and it reads tests that are running. Each is found from the rows as
- *  they stand, and repeated or cut short leaves the same state. Called once, at startup. */
+ *  they stand, and repeated or cut short leaves the same state. A place whose form may still bring a key is emptied
+ *  again once it lapsed. Once a day it asks the keyholder how the connections it holds stand, and an account whose
+ *  sign-in ended is `refused` from then, though no call was made. One thing it cannot end: a deactivated member's
+ *  sign-in in a provider's program. What opens it is destroyed as they are deactivated, so it stays with that program,
+ *  sealed and closed to everyone, until the member ends it with the provider. Called once, at startup. */
 // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
 // canon:k2bt7h — A copy that cannot fetch the list keeps the last one, and says after two weeks that it is old
 // canon:6j100t — A team connects an AI by a pasted key, the provider's own sign-in, or the built-in Cloudflare AI, always guided
@@ -736,7 +740,8 @@ export type RemovedAccount = {
 
 /** What the AI of an account was told first and what came of it: when; whom the account was said to serve; the
  *  statement; the AI's reply, cut at 10,000 characters, `null` where it gave none; and whether it objected. A reply is
- *  the AI's words and never its provider's approval, and an objection stops nothing. */
+ *  the AI's words and never its provider's approval, and an objection stops nothing. Where several calls carried the
+ *  statement, it is of the first that brought an objection, or else of the first that brought a reply. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export type OpeningGiven = Opening & {
   readonly sent: Instant;
@@ -748,12 +753,15 @@ export type OpeningGiven = Opening & {
  *  be entered, by the form or in the gateway's own dashboard, which while an account is connected again is not the
  *  place it serves from. `federated` is the name of the account the deployment calls it by. `opening` is what its AI
  *  was told since it was last connected, `null` until a call was made. `connectedBy` is `null` for the built-in AI's
- *  account that a team is given. It never holds a key, a token, any part of one, its length or a digest of it. */
+ *  account that a team is given. `endsAt` is when a sign-in or a token that the keyholder holds ends by itself, `null`
+ *  where it is renewed or nobody said; from then the account is `refused`. `tested` is of what it presents now, `null`
+ *  until that was tested. It never holds a key, a token, any part of one, its length or a digest of it. */
 // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 export type AiAccount = AccountLine & {
   readonly way: ConnectWay;
   readonly reference: SecretReference | null;
   readonly federated: string | null;
+  readonly endsAt: Instant | null;
   readonly place: KeyPlace | null;
   readonly keyDue: KeyPlace | null;
   readonly connection: Connection;
@@ -1185,8 +1193,9 @@ export type TeamBeforeProject = "team_before_project";
  *  own, the team's, and those of any project they have joined, which count in that project's work alone. It stands for
  *  every act until it is changed, and nobody is asked of it again. A member's own go anywhere, in the order given; the
  *  accounts of one project, or of the team, keep the order their owner declared, whatever is given. One left out, or
- *  connected later, stands where the usual order has it: a project's and their own before the team's. A session's
- *  act. */
+ *  connected later, stands where the usual order has it: a project's right after the last of that project's given, or
+ *  first of all where none was, so a member who orders their own alone still has the project pay first; and their own
+ *  before the team's. A session's act. */
 // canon:mpg6yx — A member can rank the AI accounts available to them
 // canon:g9d4dd — A member's own subscription serves only that member
 export const rankAccounts: Op<
@@ -1632,11 +1641,13 @@ export type AttentionItem = Branded<string, "AttentionItem">;
 
 /** Something that waits for the caller, or that they are told once. What waits has no `item` and is answered at every
  *  look until it is dealt with or passes: exploring to answer today, with what it would cost; a limit reached, by
- *  `member` where it is each member's; a limit in money that can no longer be measured; an account to connect again;
+ *  `member` where it is each member's; a limit in money that can no longer be measured; an account to connect again,
+ *  `since` it was found to be so, for a federated one the start at which the deployment named it no more;
  *  one with no credit left at its provider; an account stopped; a warning that changed, or that a plan gained after the
  *  account was turned on, `since` the list that says so was taken; the list grown old, or no usable list at all; or
  *  re-testing switched off. What is told once has an `item` and is answered until the caller marks it seen: an alert
- *  reached; that an account's AI objected when told how the account is used, while use goes on; an AI or a plan that
+ *  reached; that an account's AI objected when told how the account is used, while use goes on, though the account was
+ *  connected again or removed since; an AI or a plan that
  *  lapsed or ends on a day, among those an account of theirs serves; another model that answered than the one listed; a
  *  term that takes effect soon; an opened account that left a list of theirs; an account removed with the team's own AI
  *  it served; or a team test finished. Of an account that left a list neither which it was nor why or when is said, so
@@ -2119,10 +2130,15 @@ export type CallCredential =
   | { readonly by: "reference"; readonly reference: SecretReference }
   | { readonly by: "built_in" };
 
-/** What one call goes out with: what the account presents, and, until a call has been reported to carry it, what its AI
- *  is told first. Calls that go out together may each carry it. */
+/** What one call goes out with: what the account presents; `connecting`, the number of the connecting that is, which is
+ *  handed back with whatever comes of the call, since the account may be connected again while it is out; and, until a
+ *  call has been reported to carry it, what its AI is told first. Calls that go out together may each carry it. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
-export type CallAllowed = { readonly presents: CallCredential; readonly opening: Opening | null };
+export type CallAllowed = {
+  readonly presents: CallCredential;
+  readonly connecting: number;
+  readonly opening: Opening | null;
+};
 
 /** That a call carried the statement, with what the AI said to it, `null` where it said nothing, and whether that was
  *  an objection. */
@@ -2130,7 +2146,7 @@ export type CallAllowed = { readonly presents: CallCredential; readonly opening:
 export type OpeningSent = { readonly reply: string | null; readonly objected: boolean };
 
 /** One call as its worker reports it: the hold it was made under; the call's own id, by which a later report is known
- *  for the same call; when; what was metered, each `null` where the provider did not say; the cost the provider or
+ *  for the same call; the `connecting` that `credential` answered for it; when; what was metered, each `null` where the provider did not say; the cost the provider or
  *  gateway stated, or `null`; the name that answered; whether it was answered, answered and cut short, refused by the
  *  AI or failed; who was charged, as the gateway tells it, which for a call that does not pass it is the account; and
  *  that it carried the statement `credential` answered, `null` where it did not. */
@@ -2140,6 +2156,7 @@ export type OpeningSent = { readonly reply: string | null; readonly objected: bo
 export type CallMade = {
   readonly hold: UseHoldId;
   readonly call: string;
+  readonly connecting: number;
   readonly at: Instant;
   readonly metered: { readonly [M in Metered]: number | null };
   readonly cost: Money | null;
@@ -2161,8 +2178,9 @@ export type ProviderTrouble =
 export type HoldAbsent = "hold_absent";
 
 /** What `slice/assistant`'s one seam asks before, during and after AI work. It judges the work it is told of and the
- *  record as it stands, not who asks: that the run is live, and its member's, is its holder's to judge first. In the
- *  assistant's and the scheduler's calls, which name no member, the holder answers for whose work it is. The team's
+ *  record as it stands, not who asks: that the run is live, and its member's, is its holder's to judge first, and in the
+ *  scheduler's calls, which act for no member, whose work it is. `credential` alone judges that too: a session and a run
+ *  are given nothing for the step of a member they do not act for. The team's
  *  days are asked of `kernel/instance` under the context given, so in the assistant's class that is the one an op's
  *  handler was given, whose gate has passed; one its gate would refuse is a defect and throws. No op answers any of
  *  this. */
@@ -2269,9 +2287,11 @@ export type AccountsForWork = {
   /** Takes the call's context and an open hold, and answers what its account presents for one call, and what its AI is
    *  to be told first. It judges again what may have changed since the hold was given: a stop, the team's or the
    *  project's keeping away and the account's removal each refuse the very next call, save that a connection's test,
-   *  which sends no material, is not refused for keeping away. Its holder passes it to the assistant's worker and to
+   *  which sends no material, is not refused for keeping away. A member's step answers `hold_absent` to a session or a
+   *  run that does not act for that member. Its holder passes it to the assistant's worker and to
    *  nothing else. */
   // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
+  // canon:g9d4dd — A member's own subscription serves only that member
   // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
   // canon:50n2r8 — Keep-away binds every account
   // canon:hjk254 — The assistant never reads material under a keep-away limit
@@ -2298,8 +2318,9 @@ export type AccountsForWork = {
    *  report fills in what the earlier left unsaid: its cost, what was metered, who was charged. One found charged to
    *  the gateway's credits, by whichever report, stops the account from its next call on, once for that call, and its
    *  answer is kept. One answered by a name that is none of its AI's counts, is kept and is answered `otherModel`;
-   *  administrators are told, and the counts a team shares hold it. That a call carried the statement is recorded once
-   *  for each connecting of an account, with the reply, and an objection is told to its owners. */
+   *  administrators are told, and the counts a team shares hold it. That a call carried the statement is recorded of
+   *  the connecting it presented, with the reply, though the account was connected again or removed since, and an
+   *  objection is told to its owners. A `connecting` the account has not had is malformed. */
   // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
   // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
   // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
@@ -2308,7 +2329,9 @@ export type AccountsForWork = {
     made: CallMade,
   ) => Outcome<{ readonly stopped: boolean; readonly otherModel: boolean }, ArgumentsMalformed | HoldAbsent>;
 
-  /** Takes an open hold and what went wrong, and marks the account, so the next choice goes by it. A refused credential
+  /** Takes an open hold, the `connecting` that `credential` answered for the call, and what went wrong, and marks the
+   *  account, so the next choice goes by it; what is said of an earlier connecting than the present is not taken of it,
+   *  a model gone aside. A refused credential
    *  is told to the owners, and serves nothing until connected again; a limit ends at its instant, or after an hour
    *  where none was stated; an empty credit is told to the owners and lasts until a call is answered, as a connection's
    *  test is once they added some; a provider down is tried again after a minute; a model gone is not offered by any
@@ -2316,7 +2339,7 @@ export type AccountsForWork = {
    *  it again. A call answered since clears a limit or a fall. */
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
   // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
-  readonly trouble: (hold: UseHoldId, trouble: ProviderTrouble) => Outcome<true, HoldAbsent>;
+  readonly trouble: (hold: UseHoldId, connecting: number, trouble: ProviderTrouble) => Outcome<true, HoldAbsent>;
 
   /** Takes a hold and ends it, giving back the room it did not use. One ended or lapsed already changes nothing, and
    *  calls still count to it. */

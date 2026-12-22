@@ -2,6 +2,7 @@
 // kept here of it, that no token ever is, and what ends it.
 import assert from "node:assert/strict";
 import type { ConnectionName, Receipt } from "@civicsmith/fleet-keyholder";
+import { signOut } from "@civicsmith/kernel-credentials";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiAccount,
@@ -11,6 +12,7 @@ import {
   finishSignIn,
   myAi,
   type OwnerGiven,
+  reconnectAccount,
   removeAccount,
   type SignInShown,
   type SignInWay,
@@ -18,7 +20,7 @@ import {
   switchAccount,
 } from "../../contract.ts";
 import { byProgram, from, HELD, KEYS, NORTH, PASS, programEnding, SEAT, withPlan } from "./lists.ts";
-import { DAY, HOUR, LIMITS, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
+import { at, DAY, HOUR, LIMITS, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
@@ -90,6 +92,7 @@ export const Cases = casesObject({
       assert.ok(!JSON.stringify(given).includes(PLANTED));
       const { hold } = value(await w.choose(ann, w.asked("ann")));
       refusedWith(await w.seam.credential(await w.admit(w.fay), hold), "hold_absent");
+      refusedWith(await w.seam.credential(await w.admit(await w.assistant(w.fay)), hold), "hold_absent");
       assert.equal((await presents(w, ann, "ann", await w.assistant(ann))).by, "program");
     },
 
@@ -133,6 +136,12 @@ export const Cases = casesObject({
         connection: receipt.connection,
       });
       assert.equal(JSON.stringify(account).includes(receipt.connection), false);
+      // canon:g9d4dd — A member's own subscription serves only that member
+      const { hold } = value(await w.choose(ann, w.asked("ann")));
+      for (const other of [w.fay, await w.assistant(w.fay)])
+        refusedWith(await w.seam.credential(await w.admit(other), hold), "hold_absent");
+      assert.equal((await presents(w, ann, "ann", await w.assistant(ann))).by, "keyholder");
+      assert.equal((await presents(w, ann, "ann", w.scheduler)).by, "keyholder");
     },
 
   // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
@@ -255,9 +264,17 @@ export const Cases = casesObject({
     for (const [code, as] of [
       ["not-registered", "route_not_installed"],
       ["keyholder-absent", "route_not_installed"],
+      ["answer-unreadable", "route_not_installed"],
     ] as const) {
       w.holder.does.begins = { ok: false, code };
       refusedWith(await begin({}, { plan: PASS }, "keyholder"), as, code);
+    }
+    for (const unlike of [
+      { code: "not-installed", setting: "SEALING_KEY" },
+      { code: "request-unknown", field: null, build: null },
+    ] as const) {
+      w.holder.does.begins = { ok: false, ...unlike };
+      refusedWith(await begin({}, { plan: PASS }, "keyholder"), "route_not_installed", unlike.code);
     }
     w.holder.does.begins = { ok: false, code: "keyholder-unreachable", status: 503 };
     refusedWith(await begin({}, { plan: PASS }, "keyholder"), "provider_unavailable");
@@ -305,6 +322,7 @@ export const Cases = casesObject({
     w.published.list = await w.key.sign({ ...withPlan(SEAT, { standing: retired }), number: 2 });
     await w.fire();
     refusedWith(await w.act(w.fay, finishSignIn, { signIn: anew.signIn, code: "c" }), "plan_not_offered");
+    refusedWith(await w.act(w.fay, beginSignIn, asked(seat(), "program")), "plan_not_offered");
     const back = await w.done(w.fay, finishSignIn, { signIn: again.signIn, code: "c" });
     assert.equal(back.account.account, account);
   },
@@ -367,16 +385,19 @@ export const Cases = casesObject({
     },
 
   // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-  "a member who left has their connection undone, and on return connects the account again": async (state) => {
-    const w = await world(state);
-    const ann = await w.member("ann");
-    await turnOn(w, ann, (await passed(w, ann)).account);
-    await turnOn(w, ann, (await seated(w, ann)).account);
-    await w.leave("ann");
-    await w.fire(DAY);
-    await w.fire(HOUR);
-    assert.deepEqual([w.holder.connections.size, w.sealed()], [0, []]);
-  },
+  "a member who left has their connection undone and nothing of theirs opened again, their sign-in staying in its program, closed":
+    async (state) => {
+      const w = await world(state);
+      const ann = await w.member("ann");
+      await turnOn(w, ann, (await passed(w, ann)).account);
+      await turnOn(w, ann, (await seated(w, ann)).account);
+      await w.leave("ann");
+      await w.fire(DAY);
+      await w.fire(HOUR);
+      assert.deepEqual([w.holder.connections.size, w.sealed()], [0, []]);
+      // What opens it was destroyed as she was deactivated, so nothing here can end it.
+      assert.equal(w.programs.signIns.size, 1);
+    },
 
   // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
   "a member's own subscription serves their standing question with no session of theirs, once they switched it on":
@@ -401,14 +422,14 @@ export const Cases = casesObject({
     const { account } = await passed(w, w.fay);
     await turnOn(w, w.fay, account);
     const { hold } = value(await w.choose(w.fay, w.asked("fay")));
-    value(w.seam.trouble(hold, { what: "credential_refused" }));
+    value(w.trouble(hold, { what: "credential_refused" }));
     refusedWith(await w.choose(w.fay, w.asked("fay")), "not_connected");
     assert.equal((await w.look(w.fay, aiAttention, {}))[0]?.about, "reconnect");
     await passed(w, w.fay, { account: account.account });
     value(await w.choose(w.fay, w.asked("fay")));
   },
 
-  "a team's subscription is signed in to for the team, and any of its administrators' work opens it": async (state) => {
+  "a team's subscription is signed in to for the team, and any member's work it pays for opens it": async (state) => {
     const w = await world(state);
     const ann = await w.member("ann");
     await turnOn(w, w.fay, (await seated(w, w.fay, seat(TEAM))).account);
@@ -423,5 +444,114 @@ export const Cases = casesObject({
       await w.act(w.fay, finishSignIn, { connection: strange, receipt: "receipt-1" as Receipt }),
       "sign_in_absent",
     );
+  },
+
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "of two finishing one sign-in at once, one connects the account and the other is told that it waits": async (
+    state,
+  ) => {
+    const w = await world(state);
+    await begun(w, w.fay, pass(), "keyholder");
+    const receipt = w.receiptFor(connection(w));
+    w.holder.does.meanwhile = async () => {
+      w.holder.does.meanwhile = async () => {};
+      refusedWith(await w.act(w.fay, finishSignIn, receipt), "sign_in_waiting");
+    };
+    value(await w.act(w.fay, finishSignIn, receipt));
+    assert.equal((await w.look(w.fay, myAi, { project: null })).accounts.length, 1);
+  },
+
+  "an account removed while its sign-in is being finished stays removed, and what the sign-in brought is undone":
+    async (state) => {
+      const w = await world(state);
+      const { account } = (await passed(w, w.fay)).account;
+      await begun(w, w.fay, { account }, "keyholder");
+      const receipt = w.receiptFor(connection(w));
+      w.holder.does.meanwhile = async () => {
+        // The keyholder does not answer, so that what is confirmed after stands.
+        w.holder.does.undoes = { ok: false, code: "keyholder-unreachable", status: null };
+        await w.done(w.fay, removeAccount, { account });
+      };
+      refusedWith(await w.act(w.fay, finishSignIn, receipt), "account_absent");
+      w.holder.does.undoes = null;
+      assert.deepEqual((await w.look(w.fay, myAi, { project: null })).accounts, []);
+      await w.fire(HOUR);
+      await w.fire(HOUR);
+      assert.equal(w.holder.connections.size, 0);
+    },
+
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "a sign-in that ended with the keyholder while nobody worked is found within a day, for a member's account and the team's":
+    async (state) => {
+      const w = await world(state);
+      const ann = await w.member("ann");
+      await turnOn(w, ann, (await passed(w, ann)).account);
+      await turnOn(w, w.fay, (await passed(w, w.fay, pass(TEAM))).account);
+      const about = async (who: string) => (await w.look(who, aiAttention, {})).map((one) => one.about);
+      // One that does not answer says nothing of any account.
+      w.holder.does.stands = { ok: false, code: "keyholder-unreachable", status: null };
+      w.pass(DAY);
+      await w.fire();
+      let session = await w.signedIn("ann");
+      await w.later(0);
+      assert.deepEqual([await about(session), await about(w.fay)], [[], []]);
+      w.holder.does.stands = { ok: true, state: "ended", provider: HELD, why: "sign-in-ended" };
+      w.pass(DAY);
+      await w.fire();
+      session = await w.signedIn("ann");
+      await w.later(0);
+      assert.deepEqual([await about(session), await about(w.fay)], [["reconnect"], ["reconnect"]]);
+      refusedWith(await w.choose(session, w.asked("ann")), "not_connected");
+    },
+
+  "a team's account alone with the keyholder is asked after too": async (state) => {
+    const w = await world(state);
+    await passed(w, w.fay, pass(TEAM));
+    w.holder.does.stands = { ok: true, state: "absent" };
+    await w.fire(DAY);
+    await w.later(0);
+    assert.deepEqual(
+      (await w.look(w.fay, aiAttention, {})).map((one) => one.about),
+      ["reconnect"],
+    );
+  },
+
+  "a token entered that ends on a day says when, and serves nothing from then until another is entered": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const ends = at(w.now() + HOUR);
+    w.holder.does.endsAt = ends;
+    const { account } = await passed(w, w.fay, pass(), "keyholder_token");
+    assert.deepEqual([account.endsAt, account.connection], [ends, "held"]);
+    await turnOn(w, w.fay, account);
+    w.pass(HOUR);
+    refusedWith(await w.choose(w.fay, w.asked("fay")), "not_connected");
+    assert.deepEqual(await w.look(w.fay, aiAttention, {}), [
+      { about: "reconnect", account: account.account, since: ends },
+    ]);
+    w.holder.does.endsAt = null;
+    const again = await passed(w, w.fay, { account: account.account }, "keyholder_token");
+    assert.deepEqual([again.account.endsAt, again.account.connection], [null, "held"]);
+  },
+
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "a sign-in in a program is ended by the upkeep where the session that removed its account ended meanwhile": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const ann = await w.member("ann");
+    const { account } = (await seated(w, ann)).account;
+    // A key still due has the store asked first, and the session ends while it is.
+    const given = { way: "key" } as const;
+    await w.done(ann, reconnectAccount, { account, password: PASSWORD, given, limitsTold: LIMITS });
+    w.gateway.meanwhile = async () => {
+      await w.done(ann, signOut, {});
+    };
+    assert.equal((await w.done(ann, removeAccount, { account })).gone, false);
+    w.gateway.meanwhile = async () => {};
+    assert.deepEqual([w.programs.signIns.size, w.sealed().length], [1, 1]);
+    await w.fire(HOUR);
+    assert.deepEqual([w.programs.signIns.size, w.sealed()], [0, []]);
   },
 });

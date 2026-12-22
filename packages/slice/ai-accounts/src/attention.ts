@@ -10,7 +10,7 @@ import { askedToday } from "./acts.ts";
 import { type Catalog, catalogNow, hasEnded } from "./catalog.ts";
 import { DAY_MS, type Days, daysFor, instantOf } from "./days.ts";
 import { isReached, limitKey, standingsOf } from "./limits.ts";
-import { openingGiven } from "./openings.ts";
+import { objectionsTo } from "./openings.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSession, keyOf, ownerOf, ownersNow, TEAM } from "./owners.ts";
 import { setting } from "./settings.ts";
@@ -65,10 +65,6 @@ function* ofAccount(state: AiState, catalog: Catalog, days: Days, held: Account)
   }
   if (held.connection === "refused") yield { about: "reconnect", account, since: held.refusedAt ?? held.connected };
   if (held.health?.state === "no_credit") yield { about: "no_credit", account, since: held.health.since };
-  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
-  const opening = openingGiven(state, held);
-  if (opening?.objected === true)
-    yield { about: "objection", item: itemOf(["objection", account, held.generation]), account, opening };
   const warning = catalog.plan(held.plan)?.trainsOnContent ?? null;
   // One never turned on asks for its warning when it is; one that was serves nothing until the warning is accepted.
   // canon:jvp2r2 — A free tier that lets the provider read and train on a team's content is allowed only after a plain warning is accepted
@@ -117,8 +113,11 @@ function* ofList(state: AiState, catalog: Catalog, accounts: readonly Account[])
   }
 }
 
-/** What an owner's list and removed accounts leave to tell. */
+/** What an owner's list, removed accounts and AIs' objections leave to tell. */
 function* ofOwner(state: AiState, owner: C.AccountOwner): Generator<C.AiAttention> {
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  for (const { account, generation, opening } of objectionsTo(state, owner))
+    yield { about: "objection", item: itemOf(["objection", account, generation]), account, opening };
   // Neither which account left, why nor when is said, and its name here is a digest.
   // canon:m8v6tg — A refusal never names a project the caller cannot see
   for (const left of ownersList(state, owner).left)

@@ -94,6 +94,7 @@ import {
   type KeyPlace,
   keepAwayReader,
   type OwnerGiven,
+  type ProviderTrouble,
   type Recipient,
   type SendToService,
   type SignedList,
@@ -143,6 +144,8 @@ export async function world(
     readonly list?: object | string | null;
     readonly signedBy?: ListKey;
     readonly reach?: Partial<AiAccountsReach>;
+    /** When the copy starts, where it is not when every case does. */
+    readonly now?: number;
     readonly sealKey?: unknown;
     /** The purposes this package kept secrets for, where a case is of an earlier release. */
     readonly purposes?: readonly SecretPurpose[];
@@ -150,7 +153,7 @@ export async function world(
     readonly session?: string;
   } = {},
 ) {
-  let now = Date.UTC(2026, 11, 22, 18, 0);
+  let now = options.now ?? Date.UTC(2026, 11, 22, 18, 0);
   const clock = { now: () => now };
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const name = value(parseStoreName("oakland-team"));
@@ -207,7 +210,12 @@ export async function world(
 
   // ---- what reaches outside ----
   const keys = new Map<string, string>();
-  const gateway = { answers: true, removed: [] as string[] };
+  const gateway = {
+    answers: true,
+    removed: [] as string[],
+    /** Done while a place is being emptied. */
+    meanwhile: async () => {},
+  };
   const formLapses = () => at(now + 10 * MINUTE);
   const programs = fakePrograms(clock);
   const holder = fakeKeyholder(clock);
@@ -240,6 +248,7 @@ export async function world(
       held: async (place) => (gateway.answers ? keys.has(place) : null),
       remove: async (place) => {
         if (!gateway.answers) return { ok: false, code: "key_store_unavailable" };
+        await gateway.meanwhile();
         gateway.removed.push(place);
         keys.delete(place);
         return { ok: true, value: true };
@@ -447,6 +456,23 @@ export async function world(
   };
   const choose = async (session: unknown, ask: UseAsked) => seam.choose(await admit(session), ask);
 
+  /** The connecting a call under a hold would present now, as `credential` answers it. */
+  function connecting(hold: UseHoldId): number {
+    const [holds, accounts] = ["use_hold", "account"].map((name) =>
+      AI_ACCOUNTS_PACKAGE.tables.find((one) => String(one.name) === name),
+    );
+    assert.ok(holds !== undefined && accounts !== undefined);
+    const [row] = value(
+      read(
+        own,
+        sql`SELECT generation FROM ${accounts} WHERE account = (SELECT account FROM ${holds} WHERE hold = ${hold})`,
+      ),
+    );
+    return Number(row?.generation ?? 0);
+  }
+  /** Reports a provider's trouble under a hold, of what its account presents now. */
+  const trouble = (hold: UseHoldId, what: ProviderTrouble) => seam.trouble(hold, connecting(hold), what);
+
   let calls = 0;
   /** A call reported under a hold, changed as a case says. */
   const made = (hold: UseHoldId, change: Partial<CallMade> = {}): CallMade => {
@@ -454,6 +480,7 @@ export async function world(
     return {
       hold,
       call: `call-${calls}`,
+      connecting: connecting(hold),
       at: at(now),
       metered: { input: 100, output: 50, cache_read: null, cache_write: null, cache_write_long: null, search: null },
       cost: null,
@@ -541,6 +568,7 @@ export async function world(
     asked,
     choose,
     made,
+    trouble,
     used,
     everything,
     suggests: suggestionsReader(root),

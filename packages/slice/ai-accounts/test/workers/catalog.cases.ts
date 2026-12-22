@@ -249,7 +249,7 @@ export const Cases = casesObject({
       await w.account(w.fay, TEAM);
       const own = await w.account(ann, { kind: "own" });
       const { hold } = value(await w.choose(ann, w.asked("ann")));
-      value(w.seam.trouble(hold, { what: "model_gone" }));
+      value(w.trouble(hold, { what: "model_gone" }));
       assert.equal(refusedWith(await w.choose(ann, w.asked("ann")), "no_ai_offered").account, own.account);
       refusedWith(await w.choose(w.fay, w.asked("fay")), "no_ai_offered");
       assert.deepEqual(await why(LARGE), []);

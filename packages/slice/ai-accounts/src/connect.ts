@@ -2,7 +2,7 @@
 // the provider's own program or with the keyholder, a reference, or nothing; connecting it again; and removing it. No
 // key and no provider's token comes here. What an act makes outside the tables is recorded before it is made, or sealed
 // as soon as it is, so an act cut short leaves nothing that the upkeep does not find.
-import type { ConnectionName, KeyholderLimit, ProviderId, Receipt } from "@civicsmith/fleet-keyholder";
+import type { ConnectionName, Held, KeyholderLimit, ProviderId, Receipt } from "@civicsmith/fleet-keyholder";
 import { type ProgramId, programCatalog, programLimits } from "@civicsmith/fleet-provider-programs";
 import type { PasswordWrong, SignInPaused } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
@@ -24,6 +24,7 @@ import {
   sealSignIn,
   secretId,
   WITHDRAWN,
+  worse,
 } from "./outside.ts";
 import { keyOf, maySet } from "./owners.ts";
 import { emptyPlace, keepPlace, keyForm, newPlace } from "./places.ts";
@@ -517,20 +518,24 @@ async function finishWithKeyholder(
   connection: ConnectionName,
   receipt: Receipt,
 ): Promise<Outcome<Finished, FinishCode>> {
-  const presents: Presents = {
+  const presents = {
     way: row.way as Extract<C.SignInWay, "keyholder" | "keyholder_token">,
     route: String(row.route),
     connectionName: connection,
-  };
+  } as const;
+  const after = (held: Held): Presents => ({
+    ...presents,
+    endsAt: held.endsAt === null ? null : instantOf(Date.parse(held.endsAt)),
+  });
   const keyholder = keyholderOf(state);
   const confirmed = await keyholder.confirm({ connection, receipt });
-  if (confirmed.ok) return accept({ presents, before: WITHDRAWN[confirmed.replaced] });
+  if (confirmed.ok) return accept({ presents: after(confirmed.held), before: WITHDRAWN[confirmed.replaced] });
   if (confirmed.code === "connection-malformed")
     throw new TypeError("ai-accounts: the keyholder did not take a connection of this package's");
   if (confirmed.code !== "receipt-unknown") return refuse(unanswered(confirmed));
   const now = await keyholder.state(connection);
   return now.ok && now.state === "held" && Date.parse(now.held.connectedAt) >= Number(row.begun_ms)
-    ? accept({ presents, before: null })
+    ? accept({ presents: after(now.held), before: null })
     : refuse("sign_in_absent");
 }
 
@@ -610,7 +615,7 @@ async function connected(
     const done = await replaced(state, ctx, now.value, presents, from.told, over);
     // The keyholder has said what became of a token of the same connection; of anything else, whoever kept it.
     const isSame = "connectionName" in presents && presents.connectionName === now.value.connectionName;
-    return accept({ account: done.account, before: isSame ? (before ?? "may_stay") : done.before });
+    return accept({ account: done.account, before: isSame ? worse(before ?? "may_stay", done.before) : done.before });
   }
   const name = "name" in made ? made.name : "";
   const account = connectNew(state, ctx, { owner: now.value, name, plan, presents, told: from.told }, over);

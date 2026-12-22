@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiAccountId,
+  aiAttention,
   aiChanges,
   aiUse,
   type ConnectionGiven,
@@ -20,7 +21,7 @@ import {
   wayLimits,
 } from "../../contract.ts";
 import { BUILT_IN, CLOUD, FREE, from, KEYS, NORTH, PASS, SOUTHERN, withPlan } from "./lists.ts";
-import { at, DAY, HOUR, LIMITS, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
+import { at, DAY, HOUR, LIMITS, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
@@ -68,6 +69,7 @@ export const Cases = casesObject({
           way: "key",
           reference: null,
           federated: null,
+          endsAt: null,
           place: null,
           keyDue: null,
           connection: "held",
@@ -232,9 +234,21 @@ export const Cases = casesObject({
 
       // The deployment names it no more.
       const later = await world(state, { session: w.fay });
-      const [now] = (await later.look(w.fay, ownersAi, { of: TEAM })).accounts;
-      assert.equal(now !== undefined && "connection" in now && now.connection, "refused");
+      const connectionOf = async (one: World) => {
+        const [now] = (await one.look(w.fay, ownersAi, { of: TEAM })).accounts;
+        return now !== undefined && "connection" in now && now.connection;
+      };
+      assert.equal(await connectionOf(later), "refused");
       refusedWith(await later.seam.chooseToTest(await later.admit(w.fay), id), "not_connected");
+      // It worked until that start, and is told as broken since then.
+      const since = w.now() + HOUR;
+      const last = await world(state, { session: w.fay, now: since, reach: { federated } });
+      assert.equal(await connectionOf(last), "held");
+      const unnamed = await world(state, { session: w.fay, now: since });
+      await world(state, { session: w.fay, now: since + HOUR });
+      assert.deepEqual(await unnamed.look(w.fay, aiAttention, {}), [
+        { about: "reconnect", account: id, since: at(since) },
+      ]);
       const gone = await later.done(w.fay, removeAccount, { account: id });
       assert.deepEqual([gone.gone, gone.atProvider], [true, "nothing"]);
     },
@@ -428,4 +442,73 @@ export const Cases = casesObject({
       assert.deepEqual([rest.changes.map(({ what }) => what), rest.next], [["key_entered", "connected"], null]);
       refusedWith(await w.act(w.fay, aiChanges, { of: TEAM, after: next, limit: 1 }), "arguments_malformed");
     },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "a key sent by a form whose place was given up is taken out of the store once the form lapsed": async (state) => {
+    const w = await world(state);
+    const connect = async () => {
+      const { account } = await w.done(w.fay, connectAccount, args());
+      return { account: account.account, place: account.keyDue as string };
+    };
+    const [one, two] = [await connect(), await connect()];
+    await w.done(w.fay, removeAccount, { account: one.account });
+    const again = { account: two.account, password: PASSWORD, given: { way: "key" }, limitsTold: LIMITS } as const;
+    const { account: due } = await w.done(w.fay, reconnectAccount, again);
+    // Each of the first forms is still open in some browser, and is sent.
+    w.pass(9 * MINUTE);
+    for (const place of [one.place, two.place, due.keyDue as string]) w.keys.set(place, PLANTED);
+    w.pass(11 * MINUTE);
+    await w.fire();
+    assert.deepEqual([...w.keys.keys()], [due.keyDue]);
+    await w.done(w.fay, removeAccount, { account: two.account });
+    await w.fire(HOUR);
+    assert.ok(!(await w.fire(HOUR)).includes("ai-accounts-upkeep"));
+  },
+
+  // canon:0aedg9 — You can disconnect at any time, here: your subscription, or your API key
+  "removing an account whose key was entered and not confirmed says the key may still be good, and one with none entered that nothing is":
+    async (state) => {
+      const w = await world(state);
+      for (const [entered, answers, atProvider] of [
+        [false, true, "nothing"],
+        [true, true, "may_stay"],
+        // The store cannot say whether it has one.
+        [false, false, "may_stay"],
+      ] as const) {
+        const { account } = await w.done(w.fay, connectAccount, args());
+        if (entered) w.keys.set(account.keyDue as string, PLANTED);
+        w.gateway.answers = answers;
+        const gone = await w.done(w.fay, removeAccount, { account: account.account });
+        assert.deepEqual([gone.gone, gone.atProvider], [answers, atProvider]);
+      }
+    },
+
+  "connecting again refuses what connecting does, by the same codes, and leaves the account as it was": async (
+    state,
+  ) => {
+    const team = { name: "NORTH_ORG", provider: NORTH.provider, owner: { kind: "team" } } as const;
+    const w = await world(state, { reach: { federated: [team] } });
+    const { account } = await w.account(w.fay, TEAM);
+    const reconnect = (given: ConnectionGiven) =>
+      w.act(w.fay, reconnectAccount, { account, password: PASSWORD, given, limitsTold: LIMITS });
+    await w.done(w.fay, connectAccount, args({ owner: TEAM, given: { way: "federated", name: "NORTH_ORG" } }));
+    refusedWith(await reconnect({ way: "built_in" }), "way_not_offered");
+    refusedWith(
+      await reconnect({ way: "reference", reference: { store: "attic", name: "key" } }),
+      "reference_unreachable",
+    );
+    refusedWith(await reconnect({ way: "federated", name: "nobody's" }), "federation_absent");
+    refusedWith(await reconnect({ way: "federated", name: "NORTH_ORG" }), "federation_taken");
+    w.gateway.answers = false;
+    refusedWith(await reconnect({ way: "key" }), "key_store_unavailable");
+    assert.equal((await presents(w, account)).by, "gateway");
+  },
+
+  "a key waited for in a copy whose store was taken away since is refused as the store's to mend": async (state) => {
+    const w = await world(state);
+    const { account } = await w.done(w.fay, connectAccount, args());
+    const later = await world(state, { session: w.fay, reach: { keys: null } });
+    refusedWith(await later.act(w.fay, confirmKeyEntered, { account: account.account }), "key_store_unavailable");
+  },
 });

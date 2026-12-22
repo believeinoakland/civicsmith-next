@@ -41,10 +41,16 @@ export function sequenceFor(state: AiState, { member, project }: For): readonly 
   type Turn = { readonly level: number; readonly held: Account };
   const all = groups.flatMap((accounts, level) => accounts.map((held): Turn => ({ level, held })));
   const turns = ranking.flatMap((account) => all.find(({ held }) => held.account === account) ?? []);
+  /** Where the usual order has one left out: before the team's; and, for a project's, before the member's own too, so
+   *  after the last of the project's there is or first of all, for ranking their own moves no cost to them unsaid. */
+  const placeFor = (level: number): number => {
+    const beforeTeam = turns.findIndex((turn) => turn.level === team);
+    const end = level === team || beforeTeam === -1 ? turns.length : beforeTeam;
+    return level < mine ? Math.min(end, turns.findLastIndex((turn) => turn.level === level) + 1) : end;
+  };
   for (const turn of all) {
     if (ranking.includes(turn.held.account)) continue;
-    const before = turn.level === team ? -1 : turns.findIndex(({ level }) => level === team);
-    turns.splice(before === -1 ? turns.length : before, 0, turn);
+    turns.splice(placeFor(turn.level), 0, turn);
   }
   // Taken in the usual order, the team's stand after the project's wherever the ranking has a turn of either.
   const others = all.filter(({ level }) => level !== mine)[Symbol.iterator]();

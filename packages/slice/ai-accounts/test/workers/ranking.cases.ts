@@ -57,7 +57,7 @@ export const Cases = casesObject({
       assert.equal(await used(null), "A1 A2 T1 T2");
       value(await rank([a2, h1, a1]));
       // What is left out stands where the usual order has it.
-      assert.equal(await used(), "A2 H1 A1 H2 T1 T2");
+      assert.equal(await used(), "A2 H1 H2 A1 T1 T2");
       const page = await w.look(ann, myAi, { project });
       assert.deepEqual(
         [page.ranking, page.order.accounts],
@@ -68,6 +68,11 @@ export const Cases = casesObject({
       );
       const chosen = value(await w.choose(ann, w.asked("ann", { project })));
       assert.equal(chosen.account, a2);
+      // Ordering their own alone moves no project work to them, and neither does a project's account connected later.
+      value(await rank([a2, a1]));
+      assert.equal(await used(), "H1 H2 A2 A1 T1 T2");
+      value(await rank([h1, a1]));
+      assert.equal(await used(), "H1 H2 A1 A2 T1 T2");
       value(await rank([t1, a1]));
       assert.equal(await used(), "H1 H2 A2 T1 A1 T2");
       value(await rank(null));

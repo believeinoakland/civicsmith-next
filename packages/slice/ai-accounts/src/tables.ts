@@ -47,9 +47,10 @@ export const MEMBER_SETTING = table("member_setting", {}, SETTING_SHAPE);
  *  `removed_with` the name of the team's own AI it was removed with, each `NULL` where there is none.
  *
  *  What it presents is one of: `place`, where the gateway holds its key, with `key_due` and `due_way` a key still to
- *  come and how; `reference`; `federated`, the deployment's name for the account; `route`, a provider's program, with
- *  `secret` the sealed secret that opens the sign-in there; or `route`, a provider of the keyholder's, with
- *  `connection_name`. */
+ *  come and how; `reference`; `federated`, the deployment's name for the account, with `unnamed_at` the start that
+ *  first found it named no more; `route`, a provider's program, with `secret` the sealed secret that opens the sign-in
+ *  there; or `route`, a provider of the keyholder's, with `connection_name` and `ends_at`, when what the keyholder
+ *  holds ends by itself. */
 // canon:1gp92p — Account
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 export const ACCOUNT = table(
@@ -67,6 +68,8 @@ export const ACCOUNT = table(
     sql`ALTER TABLE ${t} ADD COLUMN connection_name TEXT`,
     sql`ALTER TABLE ${t} ADD COLUMN federated TEXT`,
     sql`ALTER TABLE ${t} ADD COLUMN due_way TEXT`,
+    sql`ALTER TABLE ${t} ADD COLUMN ends_at TEXT`,
+    sql`ALTER TABLE ${t} ADD COLUMN unnamed_at TEXT`,
     sql`ALTER TABLE ${t} DROP COLUMN secret_ends`,
     sql`UPDATE ${t} SET due_way = 'key_at_gateway' WHERE key_due IS NOT NULL`,
     sql`UPDATE ${t} SET way = 'key' WHERE way = 'sign_in' AND secret IS NULL`,
@@ -89,11 +92,15 @@ export const ORDER_RULE = table(
   (t) => [sql`ALTER TABLE ${t} DROP COLUMN carries_on`],
 );
 
-/** Every place in the gateway's store a key was or is to be put in, recorded before it is, until it is emptied. */
+/** Every place in the gateway's store a key was or is to be put in, recorded before it is, until it is emptied for
+ *  good; `lapses_ms` is when the form that puts a key there lapses, 0 where none was given. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export const KEY_PLACE = table("key_place", {}, (t) => [
-  sql`CREATE TABLE ${t} (place TEXT PRIMARY KEY, made_ms INTEGER NOT NULL)`,
-]);
+export const KEY_PLACE = table(
+  "key_place",
+  {},
+  (t) => [sql`CREATE TABLE ${t} (place TEXT PRIMARY KEY, made_ms INTEGER NOT NULL)`],
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN lapses_ms INTEGER NOT NULL DEFAULT 0`],
+);
 
 /** Every connection the keyholder was or is to be asked for, by its name, recorded before it is, until it is undone. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -122,11 +129,11 @@ export const SIGN_IN = table(
   ],
 );
 
-/** What each account's AI was told first, once for each connecting: whom the account was said to serve, the statement
- *  whole, the reply and whether it objected. */
+/** What each account's AI was told first, a row for each call that carried it, by the connecting it presented: whom the
+ *  account was said to serve, the statement whole, the reply and whether it objected. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export const OPENING = table("opening", {}, (t) => [
-  sql`CREATE TABLE ${t} (account TEXT NOT NULL, generation INTEGER NOT NULL, whom TEXT NOT NULL, statement TEXT NOT NULL, sent_at TEXT NOT NULL, reply TEXT, objected INTEGER NOT NULL, PRIMARY KEY (account, generation))`,
+  sql`CREATE TABLE ${t} (account TEXT NOT NULL, generation INTEGER NOT NULL, hold TEXT NOT NULL, call TEXT NOT NULL, whom TEXT NOT NULL, statement TEXT NOT NULL, sent_at TEXT NOT NULL, reply TEXT, objected INTEGER NOT NULL, PRIMARY KEY (account, generation, hold, call))`,
 ]);
 
 /** The name each member goes by with each provider, drawn at random. */
@@ -148,13 +155,19 @@ export const SEEN = table("seen", {}, (t) => [
 /** Each step's room on an account: whose work, the AI with the names it answers under and the prices then, and the room
  *  held. Kept after it ends, so that a late call is still counted to it. */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
-export const USE_HOLD = table("use_hold", {}, (t) => [
-  sql`CREATE TABLE ${t} (hold TEXT PRIMARY KEY, account TEXT NOT NULL, generation INTEGER NOT NULL, owner TEXT NOT NULL, member TEXT, made_by TEXT NOT NULL, act TEXT NOT NULL, part TEXT NOT NULL, use TEXT NOT NULL, project TEXT, ai TEXT NOT NULL, plan TEXT NOT NULL, names TEXT NOT NULL, prices TEXT, made_ms INTEGER NOT NULL, lapses_ms INTEGER NOT NULL, tokens INTEGER NOT NULL, calls INTEGER NOT NULL, money TEXT, currency TEXT, ended_at TEXT)`,
-  sql`CREATE INDEX ${t}_by_act ON ${t} (act, made_ms)`,
-  sql`CREATE INDEX ${t}_by_account ON ${t} (account, lapses_ms)`,
-  sql`CREATE INDEX ${t}_by_work ON ${t} (part, ai, plan, made_ms)`,
-  sql`CREATE INDEX ${t}_by_project ON ${t} (project) WHERE project IS NOT NULL`,
-]);
+export const USE_HOLD = table(
+  "use_hold",
+  {},
+  (t) => [
+    sql`CREATE TABLE ${t} (hold TEXT PRIMARY KEY, account TEXT NOT NULL, generation INTEGER NOT NULL, owner TEXT NOT NULL, member TEXT, made_by TEXT NOT NULL, act TEXT NOT NULL, part TEXT NOT NULL, use TEXT NOT NULL, project TEXT, ai TEXT NOT NULL, plan TEXT NOT NULL, names TEXT NOT NULL, prices TEXT, made_ms INTEGER NOT NULL, lapses_ms INTEGER NOT NULL, tokens INTEGER NOT NULL, calls INTEGER NOT NULL, money TEXT, currency TEXT, ended_at TEXT)`,
+    sql`CREATE INDEX ${t}_by_act ON ${t} (act, made_ms)`,
+    sql`CREATE INDEX ${t}_by_account ON ${t} (account, lapses_ms)`,
+    sql`CREATE INDEX ${t}_by_work ON ${t} (part, ai, plan, made_ms)`,
+    sql`CREATE INDEX ${t}_by_project ON ${t} (project) WHERE project IS NOT NULL`,
+  ],
+  // Which connecting a call presented is the call's to say, since a step may outlast one.
+  (t) => [sql`ALTER TABLE ${t} DROP COLUMN generation`],
+);
 
 /** Each call made. `tokens` and `cost` are `NULL` where nobody has said; `cost_by` says whether the cost was stated or
  *  worked out from the prices. It says nothing of what the work was or of the project it was in. */

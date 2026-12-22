@@ -376,8 +376,8 @@ export function hold(
     typicalCost(state, catalog, view, held.plan, work.part, null);
   const user = state.write(ctx.caller, (put) => {
     put(
-      sql`INSERT INTO ${USE_HOLD} (hold, account, generation, owner, member, made_by, act, part, use, project, ai, plan, names, prices, made_ms, lapses_ms, tokens, calls, money, currency)
-        VALUES (${id}, ${held.account}, ${held.generation}, ${keyOf(held.owner)}, ${work.member}, ${ctx.caller}, ${work.act}, ${work.part}, ${work.use}, ${work.project}, ${view.ai}, ${held.plan},
+      sql`INSERT INTO ${USE_HOLD} (hold, account, owner, member, made_by, act, part, use, project, ai, plan, names, prices, made_ms, lapses_ms, tokens, calls, money, currency)
+        VALUES (${id}, ${held.account}, ${keyOf(held.owner)}, ${work.member}, ${ctx.caller}, ${work.act}, ${work.part}, ${work.use}, ${work.project}, ${view.ai}, ${held.plan},
           ${JSON.stringify(view.names)}, ${prices === null ? null : JSON.stringify(prices)}, ${now}, ${now + HOLD_MS}, ${room.tokens}, ${room.calls}, ${money?.amount ?? null}, ${money?.currency ?? null})`,
     );
     also(put);

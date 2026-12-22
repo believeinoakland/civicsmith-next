@@ -106,7 +106,7 @@ export const Cases = casesObject({
       value(w.seam.count(w.made(chosen.hold, metered(LONG + 1, 1000))));
       assert.deepEqual(w.seam.costOf(act)[0]?.totals.money, [dollars("1.657004")]);
       // An empty credit is no limit that ends by itself.
-      value(w.seam.trouble(chosen.hold, { what: "no_credit" }));
+      value(w.trouble(chosen.hold, { what: "no_credit" }));
       await w.later(5 * HOUR);
       assert.equal(refusedWith(await w.choose(w.fay, w.asked("fay")), "no_credit").account, account);
     },

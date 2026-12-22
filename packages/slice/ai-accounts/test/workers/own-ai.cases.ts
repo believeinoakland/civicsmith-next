@@ -204,7 +204,7 @@ export const Cases = casesObject({
       );
       const test = async () => w.seam.chooseToTest(await w.admit(w.fay), account);
       const { hold } = value(await test());
-      value(w.seam.trouble(hold, { what: "credential_refused" }));
+      value(w.trouble(hold, { what: "credential_refused" }));
       refusedWith(await test(), "not_connected");
       const told = await w.look(w.fay, aiAttention, {});
       assert.deepEqual(told, [{ about: "reconnect", account, since: at(w.now()) }]);
@@ -223,11 +223,11 @@ export const Cases = casesObject({
       const { account } = await w.account(w.fay, { kind: "team" }, { plan: own.plan, told: [own.recipient] });
       const test = async () => w.seam.chooseToTest(await w.admit(w.fay), account);
       const { hold } = value(await test());
-      value(w.seam.trouble(hold, { what: "model_gone" }));
+      value(w.trouble(hold, { what: "model_gone" }));
       refusedWith(await test(), "no_ai_offered");
       await saved(w, { model: "local-8" }, own.ai);
       assert.equal(value(await test()).model, "local-8");
-      value(w.seam.trouble(hold, { what: "model_gone" }));
+      value(w.trouble(hold, { what: "model_gone" }));
       value(await test());
     },
 

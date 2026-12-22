@@ -13,7 +13,7 @@ import { costBy, METERED, type MeteredUse, money, tokensOf } from "./money.ts";
 import { openingDue, putOpening } from "./openings.ts";
 import { accept, refuse } from "./outcome.ts";
 import { openSignIn, secretId } from "./outside.ts";
-import { ownerOf } from "./owners.ts";
+import { actsFor, ownerOf } from "./owners.ts";
 import { keptNow, putChange } from "./settings.ts";
 import { either, flag, oneOf, orNull, type Read, record, said, text, whole } from "./shapes.ts";
 import { type AiState, json, jsonOrNull, MACHINE, type Put, textOrNull } from "./state.ts";
@@ -31,7 +31,6 @@ const UNTIL_ANSWERED = Number.MAX_SAFE_INTEGER;
 type Hold = {
   readonly id: C.UseHoldId;
   readonly account: C.AiAccountId;
-  readonly generation: number;
   readonly member: Actor | null;
   readonly madeBy: Actor;
   readonly use: C.AiUse;
@@ -49,7 +48,6 @@ function holdOf(state: AiState, id: unknown): Hold | null {
     : {
         id: row.hold as C.UseHoldId,
         account: row.account as C.AiAccountId,
-        generation: Number(row.generation),
         member: textOrNull<Actor>(row.member),
         madeBy: row.made_by as Actor,
         use: row.use as C.AiUse,
@@ -82,11 +80,15 @@ type CredentialCode =
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
 // canon:50n2r8 — Keep-away binds every account
 // canon:hjk254 — The assistant never reads material under a keep-away limit
-function stillServes(state: AiState, ctx: CallContext, id: C.UseHoldId): Outcome<Account, CredentialCode> {
+// canon:g9d4dd — A member's own subscription serves only that member
+function stillServes(
+  state: AiState,
+  by: Actor | "scheduler" | null,
+  id: C.UseHoldId,
+): Outcome<Account, CredentialCode> {
   const held = openHold(state, id);
-  // A member's session is given nothing for a step that is not theirs.
-  if (held === null || (ctx.class === "interface" && held.member !== null && held.member !== ctx.caller))
-    return refuse("hold_absent");
+  // A session and a run are given nothing for the step of a member they do not act for; the scheduler acts for no one.
+  if (held === null || (by !== "scheduler" && held.member !== null && held.member !== by)) return refuse("hold_absent");
   const account = heldAccount(state, held.account);
   if (account === null || account.removed !== null) return refuse("account_absent");
   if (account.stop !== null) return refuse("account_stopped");
@@ -109,12 +111,13 @@ export async function credential(
   ctx: CallContext,
   id: C.UseHoldId,
 ): Promise<Outcome<C.CallAllowed, CredentialCode>> {
-  const first = stillServes(state, ctx, id);
+  const by = ctx.class === "scheduler" ? "scheduler" : await actsFor(state, ctx);
+  const first = stillServes(state, by, id);
   if (!first.ok) return first;
-  if (first.value.secret === null) return allowed(state, id, first.value, null);
+  if (first.value.secret === null) return allowed(state, first.value, null);
   const opened = await openSignIn(state, ctx, secretId(first.value.secret));
   // What was waited for may have taken long enough for the account to be stopped, kept from, removed or connected again.
-  const now = stillServes(state, ctx, id);
+  const now = stillServes(state, by, id);
   if (!now.ok) return now;
   if (now.value.generation !== first.value.generation) return credential(state, ctx, id);
   if (!opened.ok)
@@ -129,21 +132,20 @@ export async function credential(
         return refuse("not_connected");
     }
   const { value: ref } = opened;
-  return allowed(state, id, now.value, { reveal: () => ref });
+  return allowed(state, now.value, { reveal: () => ref });
 }
 
-/** What a call goes out with, and that its step presents this connecting of the account. */
+/** What a call goes out with, and which connecting of the account that is, so that what comes of it is taken of what the
+ *  provider was shown: the account may be connected again while the call is out. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 function allowed(
   state: AiState,
-  id: C.UseHoldId,
   account: Account,
   signIn: C.OpenedSignIn | null,
 ): Outcome<C.CallAllowed, C.NotConnected> {
   const presents = presentedBy(account, signIn);
   if (presents === null) return refuse("not_connected");
-  putPresented(state, id, account);
-  return accept({ presents, opening: openingDue(state, account) });
+  return accept({ presents, connecting: account.generation, opening: openingDue(state, account) });
 }
 
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
@@ -156,16 +158,6 @@ function presentedBy(account: Account, signIn: C.OpenedSignIn | null): C.CallCre
   if (federated !== null) return { by: "federated", name: federated };
   if (reference !== null) return { by: "reference", reference };
   return account.connection === "not_needed" ? { by: "built_in" } : null;
-}
-
-/** Records which connecting of its account a step presents from now on, so that the trouble it reports is taken of what
- *  the provider was shown: the account may have been connected again since the step began. */
-function putPresented(state: AiState, id: C.UseHoldId, { generation }: Account): void {
-  const held = openHold(state, id);
-  if (held !== null && held.generation !== generation)
-    state.write(held.member ?? held.madeBy, (put) =>
-      put(sql`UPDATE ${USE_HOLD} SET generation = ${generation} WHERE hold = ${id}`),
-    );
 }
 
 // ---- a call made ----
@@ -186,6 +178,7 @@ const opening: Read<C.OpeningSent> = record<C.OpeningSent>({ reply: orNull(text)
 const callMade: Read<C.CallMade> = record<C.CallMade>({
   hold: id as Read<C.UseHoldId>,
   call: id,
+  connecting: whole(0),
   at: instant,
   metered,
   cost: orNull(money),
@@ -208,6 +201,8 @@ export function count(
   if (made === undefined) return refuse("arguments_malformed");
   const held = holdOf(state, made.hold);
   if (held === null) return refuse("hold_absent");
+  const paid = heldAccount(state, held.account);
+  if (paid !== null && made.connecting > paid.generation) return refuse("arguments_malformed");
   const before = state.row(sql`SELECT * FROM ${AI_CALL} WHERE hold = ${made.hold} AND call = ${made.call}`);
   const use = before === null ? made.metered : filled(json(before.metered), made.metered);
   const wasStated = before !== null && before.cost_by === "stated";
@@ -233,10 +228,12 @@ export function count(
           cost_by = excluded.cost_by, answered_by = excluded.answered_by, other_model = excluded.other_model, charged = excluded.charged`,
     );
     const account = heldAccount(state, held.account);
-    if (account === null || account.removed !== null) return;
+    if (account === null) return;
+    if (made.opening !== null) putOpening(state, put, account, made, made.opening);
+    if (account.removed !== null) return;
     if (stopped) stop(state, put, account, held, cost);
-    if (made.opening !== null) putOpening(state, put, account, held.generation, { ...made.opening, sent: made.at });
-    if (before !== null) return;
+    // What came of a call on an earlier connecting says nothing of the present one.
+    if (before !== null || made.connecting !== account.generation) return;
     if (held.use === "connection_test")
       put(
         sql`UPDATE ${ACCOUNT} SET tested = ${JSON.stringify({ at, worked: made.ended === "answered" || made.ended === "cut_short" })} WHERE account = ${account.account}`,
@@ -260,7 +257,7 @@ function stop(state: AiState, put: Put, account: Account, held: Hold, charged: C
 
 /** Marks an account whose provider refused what it presents, or that it presents nothing, unless it was connected again
  *  since. */
-function refusedBy(state: AiState, account: Pick<Account, "account" | "generation" | "owner">, by: Actor): void {
+export function refusedBy(state: AiState, account: Pick<Account, "account" | "generation" | "owner">, by: Actor): void {
   const now = heldAccount(state, account.account);
   if (now === null || now.removed !== null || now.generation !== account.generation) return;
   if (now.connection !== "held" && now.connection !== "not_needed") return;
@@ -281,11 +278,18 @@ const troubled: Read<C.ProviderTrouble> = either<C.ProviderTrouble>(
 
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
-export function trouble(state: AiState, hold: C.UseHoldId, given: C.ProviderTrouble): Outcome<true, C.HoldAbsent> {
+export function trouble(
+  state: AiState,
+  hold: C.UseHoldId,
+  connecting: number,
+  given: C.ProviderTrouble,
+): Outcome<true, C.HoldAbsent> {
   const held = openHold(state, hold);
   if (held === null) return refuse("hold_absent");
   const told = troubled(given);
   if (told === undefined) throw new TypeError("ai-accounts: a provider's trouble is not one the contract names");
+  if (whole(0)(connecting) === undefined)
+    throw new TypeError("ai-accounts: a provider's trouble is of no connecting of an account's");
   const by = held.member ?? held.madeBy;
   if (told.what === "model_gone") {
     // The model a step asked for may have been corrected since; what is asked for now is not the one that went.
@@ -297,7 +301,7 @@ export function trouble(state: AiState, hold: C.UseHoldId, given: C.ProviderTrou
         ),
       );
   } else if (told.what === "credential_refused")
-    refusedBy(state, { ...held, owner: ownerOf(String(held.row.owner)) }, by);
+    refusedBy(state, { account: held.account, generation: connecting, owner: ownerOf(String(held.row.owner)) }, by);
   else {
     const account = heldAccount(state, held.account);
     const now = state.nowMs();
@@ -310,7 +314,7 @@ export function trouble(state: AiState, hold: C.UseHoldId, given: C.ProviderTrou
     const health: HealthHeld = { state: kind, since, until, over };
     state.write(by, (put) =>
       put(
-        sql`UPDATE ${ACCOUNT} SET health = ${JSON.stringify(health)} WHERE account = ${held.account} AND generation = ${held.generation}`,
+        sql`UPDATE ${ACCOUNT} SET health = ${JSON.stringify(health)} WHERE account = ${held.account} AND generation = ${connecting}`,
       ),
     );
   }

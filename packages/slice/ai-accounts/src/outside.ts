@@ -101,11 +101,13 @@ function refIn(text: string): SignInRef | null {
  *  provider. */
 export type Ended = { readonly gone: boolean; readonly atProvider: C.AtProvider };
 
-/** Ends a sign-in in a provider's program and destroys what opens it. Where the program's host does not answer, what
- *  opens it is kept, so that it is ended later; where it cannot be opened, nothing here can end it any more. */
+/** Ends a sign-in in a provider's program and destroys what opens it. What opens it is kept, for the upkeep to end it by,
+ *  where the program's host does not answer, where the seal's key is missing, and where the session of this call ended
+ *  meanwhile. What no longer opens at all is destroyed, and its sign-in stays with the program, closed to everyone. */
 async function endInProgram(state: AiState, ctx: CallContext, secret: SealedSecretId): Promise<Ended> {
   const opened = await openSignIn(state, ctx, secret);
-  if (!opened.ok && opened.code === "seal_key_missing") return { gone: false, atProvider: "may_stay" };
+  if (!opened.ok && (opened.code === "seal_key_missing" || opened.code === "not_the_calls"))
+    return { gone: false, atProvider: "may_stay" };
   let atProvider: C.AtProvider = "may_stay";
   if (opened.ok) {
     const out = await programsOf(state).signOut(opened.value);
@@ -124,6 +126,20 @@ export const WITHDRAWN: { readonly [W in Withdrawal | "left"]: C.AtProvider } = 
   left: "lapses",
 };
 
+const FROM_BEST: readonly C.AtProvider[] = ["nothing", "withdrawn", "lapses", "may_stay"];
+/** Of what became of two things, what leaves its owner more to see to. */
+export const worse = (one: C.AtProvider, other: C.AtProvider): C.AtProvider =>
+  FROM_BEST.indexOf(one) > FROM_BEST.indexOf(other) ? one : other;
+
+/** Empties the place a key is still due in. One entered there and never confirmed may be good with its provider, as any
+ *  key is, and so may one of which the store cannot say. */
+// canon:0aedg9 — You can disconnect at any time, here: your subscription, or your API key
+async function giveUpDue(state: AiState, place: C.KeyPlace | null): Promise<Ended> {
+  if (place === null) return { gone: true, atProvider: "nothing" };
+  const isEntered = (await state.given.reach.keys?.held(place)) ?? null;
+  return { gone: await emptyPlace(state, place), atProvider: isEntered === false ? "nothing" : "may_stay" };
+}
+
 /** Has the keyholder undo a connection, and forgets its name once it has. */
 async function undo(state: AiState, connection: ConnectionName): Promise<Ended> {
   const undone = await keyholderOf(state).disconnect(connection);
@@ -133,26 +149,30 @@ async function undo(state: AiState, connection: ConnectionName): Promise<Ended> 
   return { gone: true, atProvider: undone.ok ? WITHDRAWN[undone.withdrawn] : "may_stay" };
 }
 
-/** Does away with what an account presented, `but` a connection that it still presents, and answers what became of
- *  it. */
+/** Does away with what an account presented, `but` a connection that it still presents, and with a key still due, and
+ *  answers what became of them. */
 export async function forgotten(
   state: AiState,
   ctx: CallContext,
   held: Account,
   but: ConnectionName | null = null,
 ): Promise<Ended> {
-  const isDueGone = await emptyPlace(state, held.keyDue);
-  if (held.secret !== null) {
-    const ended = await endInProgram(state, ctx, secretId(held.secret));
-    return { ...ended, gone: ended.gone && isDueGone };
-  }
-  if (held.connectionName !== null && held.connectionName !== but) {
-    const ended = await undo(state, held.connectionName);
-    return { ...ended, gone: ended.gone && isDueGone };
-  }
+  const due = await giveUpDue(state, held.keyDue);
+  const ended = await endPresented(state, ctx, held, but);
+  return { gone: ended.gone && due.gone, atProvider: worse(ended.atProvider, due.atProvider) };
+}
+
+async function endPresented(
+  state: AiState,
+  ctx: CallContext,
+  { secret, connectionName, place }: Account,
+  but: ConnectionName | null,
+): Promise<Ended> {
+  if (secret !== null) return endInProgram(state, ctx, secretId(secret));
+  if (connectionName !== null && connectionName !== but) return undo(state, connectionName);
   // A key taken out of the store is good with its provider until its owner withdraws it there.
-  if (held.place !== null) return { gone: (await emptyPlace(state, held.place)) && isDueGone, atProvider: "may_stay" };
-  return { gone: isDueGone, atProvider: "nothing" };
+  if (place !== null) return { gone: await emptyPlace(state, place), atProvider: "may_stay" };
+  return { gone: true, atProvider: "nothing" };
 }
 
 /** Records a connection's name before the keyholder is asked for it, and has the alarm set for undoing it should

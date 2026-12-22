@@ -61,6 +61,7 @@ What a contributor must keep:
 - No argument, answer, row or log holds a key or a provider's token. A new way of connecting hands its secret from the browser to whoever keeps it.
 - A connection of the keyholder's is kept when its account signs in again, since only the keyholder knows whether the old token can be withdrawn beside the new.
 - An account another member or a hidden project owns answers as one that is not there, and an account that left a list is told of without its name, cause or time.
+- What comes of a call is taken of the connecting that call presented (`connecting`), never of the one the account has now: what a provider said of an old key says nothing of a new one.
 - A cost, a token count or a fact nobody stated is never taken as zero or no.
 
 ## Dependencies

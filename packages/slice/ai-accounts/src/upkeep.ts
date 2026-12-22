@@ -6,12 +6,13 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { accountsBeyondTeam } from "./account.ts";
+import { accountsBeyondTeam, liveAccount } from "./account.ts";
+import { refusedBy } from "./calls.ts";
 import { Catalog, judgeShipped, takeList } from "./catalog.ts";
 import { DAY_MS, instantOf, utcDay } from "./days.ts";
 import { type MarkName, mark, setMark } from "./marks.ts";
 import { must } from "./outcome.ts";
-import { endConnection, endSecret, strayConnections, straySecrets } from "./outside.ts";
+import { endConnection, endSecret, keyholderOf, strayConnections, straySecrets } from "./outside.ts";
 import { readTest } from "./own-ai.ts";
 import { keyOf, memberOf, TEAM } from "./owners.ts";
 import { emptyPlace, PLACE_GRACE, strayPlaces } from "./places.ts";
@@ -137,7 +138,7 @@ function nextUpkeep(state: AiState, ran: number | null): number | null {
   const again = (after: number): number => (ran === null ? 0 : ran + after);
   const wants: number[] = [];
   if (state.given.reach.keys !== null)
-    for (const { made } of strayPlaces(state)) wants.push(Math.max(made + PLACE_GRACE, again(RETRY)));
+    for (const { due } of strayPlaces(state)) wants.push(Math.max(due, again(RETRY)));
   for (const { made } of [...straySecrets(state), ...strayConnections(state)])
     wants.push(Math.max(made + SIGN_IN_GRACE, again(RETRY)));
   const lapses = state.row(sql`SELECT MIN(lapses) AS first FROM ${SIGN_IN}`)?.first ?? null;
@@ -149,6 +150,8 @@ function nextUpkeep(state: AiState, ran: number | null): number | null {
     wants.push(again(READ_TESTS));
   const isBeyondTeam =
     state.row(sql`SELECT 1 AS held FROM ${ACCOUNT} WHERE owner <> ${"team"} AND removed_at IS NULL LIMIT 1`) !== null;
+  const asks = nextAsking(state);
+  if (asks !== null) wants.push(asks);
   if (isBeyondTeam || projectsNamed(state).length > 0) wants.push(again(DAY_MS));
   return wants.length === 0 ? null : Math.min(...wants);
 }
@@ -160,15 +163,39 @@ export const upkeepConsumer = (state: AiState): ConsumerSpec =>
     // Room is held only until its instant, so a step cut short gives its room back with nothing written here.
     endLeft(state);
     dropLapsed(state);
-    for (const { place, made } of strayPlaces(state))
-      if (made + PLACE_GRACE <= state.nowMs()) await emptyPlace(state, place);
+    for (const { place, due } of strayPlaces(state)) if (due <= state.nowMs()) await emptyPlace(state, place);
     for (const { secret, made } of straySecrets(state))
       if (made + SIGN_IN_GRACE <= state.nowMs()) await endSecret(state, ctx, secret);
     for (const { name, made } of strayConnections(state))
       if (made + SIGN_IN_GRACE <= state.nowMs()) await endConnection(state, name);
     for (const row of state.rows(sql`SELECT test FROM ${OWN_AI_TEST} WHERE state = ${"running"} ORDER BY made_ms`))
       await readTest(state, row.test as C.AiTestId);
+    const asks = nextAsking(state);
+    if (asks !== null && asks <= state.nowMs()) await askKeyholder(state);
   });
+
+const HELD_THERE = sql`SELECT account, connected_at FROM ${ACCOUNT} WHERE connection_name IS NOT NULL AND connection = ${"held"} AND removed_at IS NULL ORDER BY connected_at, account`;
+
+/** When the keyholder is next asked how the connections it holds stand: a day after it last was, or after the first of
+ *  them was connected; `null` where there is none. */
+function nextAsking(state: AiState): number | null {
+  const first = state.row(HELD_THERE);
+  return first === null
+    ? null
+    : Math.max(ranAt(state, "keyholder_asked") ?? 0, Date.parse(String(first.connected_at))) + DAY_MS;
+}
+
+/** Marks each account whose sign-in the keyholder says has ended while no call was made that would have told. */
+// canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+async function askKeyholder(state: AiState): Promise<void> {
+  setMark(state, "keyholder_asked", String(state.nowMs()));
+  for (const { account } of state.rows(HELD_THERE)) {
+    const held = liveAccount(state, String(account));
+    if (held === null || held.connectionName === null) continue;
+    const found = await keyholderOf(state).state(held.connectionName);
+    if (found.ok && found.state !== "held") refusedBy(state, held, MACHINE);
+  }
+}
 
 /** Ends what the accounts of members who left present, and does away with those of projects that were purged. */
 // canon:szpcqh — A member is never deleted

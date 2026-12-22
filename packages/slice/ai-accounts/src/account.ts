@@ -9,7 +9,7 @@ import { AI_ACCOUNT_ID } from "./declare.ts";
 import { openingGiven } from "./openings.ts";
 import { keyOf, memberOf, type OwnerKey, ownerOf, sameOwner } from "./owners.ts";
 import { byName } from "./shapes.ts";
-import { type AiState, json, jsonOrNull, type Put, textOrNull } from "./state.ts";
+import { type AiState, json, jsonOrNull, MACHINE, type Put, textOrNull } from "./state.ts";
 import { ACCOUNT, LISTED, ORDER_RULE } from "./tables.ts";
 import { PAID_USES } from "./words.ts";
 
@@ -39,6 +39,8 @@ export type Account = {
   readonly secret: string | null;
   readonly connectionName: ConnectionName | null;
   readonly federated: string | null;
+  /** When what the keyholder holds for it ends by itself, where it said. */
+  readonly endsAt: Instant | null;
   readonly connection: C.Connection;
   readonly refusedAt: Instant | null;
   readonly generation: number;
@@ -70,6 +72,15 @@ function accountOf(state: AiState, row: Row): Account {
   // A federated account is there for as long as the deployment names it for this owner.
   const isUnnamed =
     row.federated !== null && row.connection === "held" && federatedAs(state, owner, String(row.federated)) === null;
+  const endsAt = textOrNull<Instant>(row.ends_at);
+  const hasEnded = endsAt !== null && row.connection === "held" && Date.parse(endsAt) <= state.nowMs();
+  const brokenAt = hasLeft
+    ? (left as Instant)
+    : isUnnamed
+      ? (textOrNull<Instant>(row.unnamed_at) ?? connected)
+      : hasEnded
+        ? endsAt
+        : null;
   return {
     account: row.account as C.AiAccountId,
     owner,
@@ -84,8 +95,9 @@ function accountOf(state: AiState, row: Row): Account {
     route: textOrNull(row.route),
     connectionName: textOrNull(row.connection_name),
     federated: textOrNull(row.federated),
-    connection: hasLeft || isUnnamed ? "refused" : (row.connection as C.Connection),
-    refusedAt: hasLeft ? (left as Instant) : isUnnamed ? connected : textOrNull(row.refused_at),
+    endsAt,
+    connection: brokenAt !== null ? "refused" : (row.connection as C.Connection),
+    refusedAt: brokenAt ?? textOrNull(row.refused_at),
     generation: Number(row.generation),
     connectedBy: textOrNull(row.connected_by),
     connected,
@@ -109,6 +121,22 @@ function accountOf(state: AiState, row: Row): Account {
 /** The federated account the deployment names so for an owner, or `null`. */
 export const federatedAs = (state: AiState, owner: C.AccountOwner, name: string): C.FederatedAccount | null =>
   state.given.reach.federated.find((one) => one.name === name && sameOwner(one.owner, owner)) ?? null;
+
+/** Keeps, at a start, since when each federated account is named no more, and forgets it of one named again: what the
+ *  deployment names changes with nothing but a start. */
+export function noteUnnamed(state: AiState): void {
+  for (const row of state.rows(
+    sql`SELECT account, owner, federated, unnamed_at FROM ${ACCOUNT} WHERE federated IS NOT NULL AND removed_at IS NULL`,
+  )) {
+    const isNamed = federatedAs(state, ownerOf(String(row.owner)), String(row.federated)) !== null;
+    if (isNamed !== (row.unnamed_at === null))
+      state.write(MACHINE, (put) =>
+        put(
+          sql`UPDATE ${ACCOUNT} SET unnamed_at = ${isNamed ? null : state.now()} WHERE account = ${row.account ?? null}`,
+        ),
+      );
+  }
+}
 
 /** The account of the id, a removed one among them; `null` where there is none. */
 export function heldAccount(state: AiState, id: string): Account | null {
@@ -230,6 +258,7 @@ export type Presents =
       readonly way: "keyholder" | "keyholder_token";
       readonly route: string;
       readonly connectionName: ConnectionName;
+      readonly endsAt: Instant | null;
     }
   | { readonly way: "federated"; readonly federated: string }
   | { readonly way: "reference"; readonly reference: C.SecretReference }
@@ -274,12 +303,13 @@ export function putPresents(state: AiState, put: Put, account: C.AiAccountId, pr
   const route = "route" in presents ? presents.route : null;
   const secret = "secret" in presents ? presents.secret : null;
   const connection = "connectionName" in presents ? presents.connectionName : null;
+  const endsAt = "endsAt" in presents ? presents.endsAt : null;
   const federated = "federated" in presents ? presents.federated : null;
   const reference = "reference" in presents ? JSON.stringify(presents.reference) : null;
   put(
-    sql`UPDATE ${ACCOUNT} SET way = ${presents.way}, place = ${place}, key_due = NULL, due_way = NULL, route = ${route}, secret = ${secret}, connection_name = ${connection}, federated = ${federated}, reference = ${reference},
+    sql`UPDATE ${ACCOUNT} SET way = ${presents.way}, place = ${place}, key_due = NULL, due_way = NULL, route = ${route}, secret = ${secret}, connection_name = ${connection}, ends_at = ${endsAt}, federated = ${federated}, unnamed_at = NULL, reference = ${reference},
         connection = ${presents.way === "built_in" ? "not_needed" : "held"}, refused_at = NULL, generation = generation + 1,
-        connected_by = ${by}, connected_at = ${state.now()}, health = NULL
+        connected_by = ${by}, connected_at = ${state.now()}, health = NULL, tested = NULL
       WHERE account = ${account}`,
   );
 }
@@ -319,6 +349,7 @@ export const wholeOf = (
   way: held.way,
   reference: held.reference,
   federated: held.federated,
+  endsAt: held.endsAt,
   place: held.place,
   keyDue: held.keyDue,
   connection: held.connection,

@@ -13,6 +13,7 @@ import {
 } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
+import { noteUnnamed } from "./account.ts";
 import * as acts from "./acts.ts";
 import { aiAttention, markAttentionSeen } from "./attention.ts";
 import { costOf, count, credential, end, trouble } from "./calls.ts";
@@ -103,6 +104,7 @@ export function startAiAccounts(
   }
   for (const consumer of [listConsumer(state), upkeepConsumer(state)])
     must(registerConsumer(start.scheduler, consumer), `the consumer ${consumer.name}`);
+  noteUnnamed(state);
   const held: object = state;
   return accept(held as C.AiAccountsRoot);
 }
@@ -137,7 +139,7 @@ export function accountsForWork(root: C.AiAccountsRoot): C.AccountsForWork {
     estimate: (ctx, steps) => estimate(state, ctx, steps),
     credential: (ctx, hold) => credential(state, ctx, hold),
     count: (made) => count(state, made),
-    trouble: (hold, what) => trouble(state, hold, what),
+    trouble: (hold, connecting, what) => trouble(state, hold, connecting, what),
     end: (hold) => end(state, hold),
     costOf: (act) => costOf(state, act),
   } satisfies C.AccountsForWork);

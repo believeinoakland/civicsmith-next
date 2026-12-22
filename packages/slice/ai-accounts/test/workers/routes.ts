@@ -82,6 +82,11 @@ export function fakeKeyholder(clock: Clock) {
   const does = {
     begins: null as BeginCode | null,
     confirms: null as ConfirmCode | null,
+    /** What the keyholder says of every connection it holds, where not that it is held; and when a token ends. */
+    stands: null as Awaited<ReturnType<Keyholder["state"]>> | null,
+    endsAt: null as string | null,
+    /** Done while a receipt is being confirmed. */
+    meanwhile: async () => {},
     undoes: null as UndoCode | null,
     withdrawn: "confirmed" as "confirmed" | "not-confirmed" | "not-offered",
     replaced: "left" as "confirmed" | "not-confirmed" | "left",
@@ -110,6 +115,7 @@ export function fakeKeyholder(clock: Clock) {
     },
     confirm: async ({ connection, receipt }) => {
       if (does.confirms !== null) return does.confirms;
+      await does.meanwhile();
       const held = connections.get(connection);
       if (held === undefined || held.waiting !== receipt) return { ok: false, code: "receipt-unknown" };
       const replaced = held.connectedAt === null ? "nothing-held" : does.replaced;
@@ -118,6 +124,7 @@ export function fakeKeyholder(clock: Clock) {
       return { ok: true, held: heldOf(held), replaced };
     },
     state: async (connection) => {
+      if (does.stands !== null) return does.stands;
       const held = connections.get(connection);
       if (held === undefined) return { ok: true, state: "absent" };
       return held.connectedAt === null
@@ -137,7 +144,7 @@ export function fakeKeyholder(clock: Clock) {
     way: held.way,
     connectedAt: iso(held.connectedAt ?? 0),
     renewedAt: null,
-    endsAt: null,
+    endsAt: does.endsAt,
   });
   return {
     client,

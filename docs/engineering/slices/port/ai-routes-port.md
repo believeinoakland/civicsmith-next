@@ -57,3 +57,39 @@ On `origin/main` one package uses this contract: `dist/ai-list`. Only its test f
 2. `avjdqm` (technical): is the team's account available past a project's limit without the team opening it? *Recommend* yes: `mpg6yx` counts it among a member's accounts. Built so.
 3. `b0zwn2` (technical): it has a reference "read at each call", and a key "passed" by the application. *Recommend* it say who reads and who passes, after `mwzw51`.
 4. `pc2n6f` (to tell Bob, not to ask): the statement's words are in `src/openings.ts`; he may change them.
+
+## Fixes
+After the verify report (`ai-routes-verify.md`): 17 findings, 17 fixed, none rejected; V9's stated evidence was partly wrong. Where this section differs from the text above, this section holds.
+
+| Finding | Outcome | Why |
+|---|---|---|
+| V1 | Fixed | The form's lapse is kept with its place. A place given up is emptied at once, and again ten minutes after its form lapsed, and only then forgotten. A key a person enters late in the gateway's own dashboard has no lapse to go by, so it is not covered. |
+| V2 | Fixed | `credential` answers `connecting`, which connecting it presents, and `count` and `trouble` take it back. A step no longer keeps one. |
+| V3 | Fixed | The statement is recorded for the connecting its call presented, so the new one's AI is still told. |
+| V4 | Fixed | Each call that carried the statement keeps its own reply. The one that objected is shown, with its own words. |
+| V5 | Fixed | Every objection of an owner's accounts is told until seen, of an account connected again or removed too. |
+| V6 | Fixed | The statement and its reply are recorded before the account's removal is looked at. |
+| V7 | Fixed in words | The contract says that a deactivated member's sign-in stays in the program, closed to everyone, and the test shows it. The mend is `fleet/provider-programs`', as listed above. |
+| V8 | Fixed | A project's account left out of a ranking stands right after the last of that project's ranked, or first of all. One existing expected order changed with it: `A2 H1 A1 H2` is now `A2 H1 H2 A1`, since the usual order has H2 before A1. |
+| V9 | Fixed | A run is given nothing for the step of a member it does not act for, by whichever route. The assistant's context names only its credential, so the member is asked of `kernel/credentials` (`runOf`). |
+| V10 | Fixed | The upkeep asks the keyholder once a day how its connections stand, and one that ended is `refused`. `AiAccount.endsAt` says when an entered token ends, and the account is `refused` from then. A program's `standing` does not say that a sign-in ended, so there a failed call still tells it. |
+| V11 | Fixed | Connecting again clears `tested`, and a call on an earlier connecting changes neither `tested` nor the account's health. |
+| V12 | Fixed | The store is asked whether a key was entered before its place is emptied: `may_stay` if so, or if it cannot say. |
+| V13 | Fixed | What the deployment names changes only with a start, so the start that finds an account named no more keeps the instant, and forgets it if it is named again. |
+| V14 | Fixed | The statement now also says suggestions and exploring. The words are still Bob's to change (question 4). |
+| V15 | Fixed | (a) to (f) each have a test; all the code was right. |
+| V16 | Fixed | Both tests are named for what they show. |
+| V17 | Fixed | Both comments are true now. A session that ended meanwhile no longer destroys what opens a sign-in: the upkeep ends it, and a test shows it. |
+
+**Contract changes.** No other package's `contract.ts` uses this package, and only `slice/assistant` and `fleet/agent`, not yet built on it, will meet the first two.
+
+| Item | Change | Reason |
+|---|---|---|
+| `CallAllowed`, `CallMade` | `connecting: number` | V2, V3, V11: a hold may outlast one connecting, so only the call can say which it presented |
+| `AccountsForWork.trouble` | Takes `connecting` second | V2 |
+| `AiAccount` | `endsAt: Instant \| null` | V10 |
+| `rankAccounts`, `startAiAccounts`, `aiAttention`, `OpeningGiven`, `credential`, `AccountsForWork` | Words | V4 to V9, V13 |
+
+**Tables.** `key_place` gains `lapses_ms`, `account` gains `ends_at` and `unnamed_at`, `use_hold` loses `generation`, and `opening` has a row for each call.
+
+**For others.** `slice/assistant` and `fleet/agent` hand `connecting` back with each call's count and trouble.
