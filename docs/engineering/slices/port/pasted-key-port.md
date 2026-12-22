@@ -11,12 +11,12 @@
 A token of the account's own with `Individual AI Gateway Write` for one gateway, and `Secrets Store Write`. The first is new and names one gateway; **the second covers every secret in the account's store, and Cloudflare offers nothing narrower.** It reads no secret, makes no call through the gateway and deploys nothing. *Whoever took it could replace or delete any secret in the store, change or delete that gateway, and read its logs.* So the keyholder alone has it, only a place drawn at random can be named through it, and content must stay out of the gateway's logs. *The other choices:* a key that passes through the main program, or one entered in Cloudflare's dashboard, which stays open to a team that gives no token. No installation needs to give one.
 
 ## Tests
-Old tests kept: 0 (the old repository never stored a key or tested an AI). `fleet/keyholder`: 18 cases added, 5 extended. `fleet/ai-tester`: 13 added; 1 rewritten into two; 3 dropped, as nothing there holds a key (one it repeats, one too short, one with a line's end), and the first is now the keyholder's. `slice/ai-accounts`: 7 added, 1 rewritten into two. `dist/ai-list`: one fixture. **Not proved:** that the platform refuses a name leading to a private address (`compatibilityFlags` and its own rule); that its container's calls reach the keyholder; that taking a key out of the gateway leaves its secret, which is why both are removed.
+Old tests kept: 0 (the old repository never stored a key or tested an AI). `fleet/keyholder`: 18 cases added, 5 extended. `fleet/ai-tester`: 13 added; 1 rewritten into two; 3 dropped, as nothing there holds a key (one it repeats, one too short, one with a line's end), and the first is now the keyholder's. `slice/ai-accounts`: 7 added, 1 rewritten into two. `dist/ai-list`: one fixture. **Not proved:** that the platform refuses a name leading to a private address (`compatibilityFlags` and its own rule); that its container's calls reach the keyholder; what Cloudflare answers a second key under one alias, which is why a place is given one key at a time.
 
 ## Contract changes (tell each user)
 | Item | Change | Users |
 |---|---|---|
-| `Keyholder`, `KeyholderVersion`, `SettingName`, `WorkerConfiguration` | New calls and settings; a second Durable Object and entrypoint; `compatibilityFlags` | `slice/ai-accounts`; distribution |
+| `Keyholder`, `KeyholderVersion`, `SettingName`, `WorkerConfiguration` | New calls and settings; two more Durable Objects and an entrypoint; `compatibilityFlags` | `slice/ai-accounts`; distribution |
 | `testCalls`, `KeyReturned` and their types | New | `fleet/ai-tester`; the page at `RETURN_TO` |
 | `TestAsked`, `Started`, `aiTester`, `EndedEarly`, `TesterVersion` | `withKey` for `key`; a form in answer; the keyholder as second argument; `key_absent`, `keyholder_unreachable`, `key_route_unavailable`; `keyholder` | none yet; `slice/ai-accounts` in its next unit, `app/plane` |
 | `startTest` | `limitsTold`, `limits_not_told` with a key | screens |
@@ -47,9 +47,37 @@ Old tests kept: 0 (the old repository never stored a key or tested an AI). `flee
 
 ## For others
 - **`app/plane`:** `reach.keys` is `gatewayKeys(keyholder, named)`, `named` giving Cloudflare's name of a plan's provider; `reach.tester` is `aiTester(binding, keyholder)` once `slice/ai-accounts` takes the tester's types. The page at `RETURN_TO` reads `place` or `test`, with `given` or `refused`. `form-action` allows the keyholder.
-- **Distribution:** `TEST_KEYS`, `KEY_STORE`, `KEY_STORE_TOKEN`, the flag; the tester's `KEYHOLDER`.
+- **Distribution:** `TEST_KEYS`, `PLACES` (the class `Place`), `KEY_STORE`, `KEY_STORE_TOKEN`, the flag; the tester's `KEYHOLDER`.
 - **`dist/ai-scorer`:** posts its own key to the form's address, as a browser would.
 - **Whoever writes the list:** the built-in plan states `freeEachDay` with its page.
 
 ## Questions
 None new. `mwzw51`, open with Bob, bears on a test's key too: the keyholder opens it in memory.
+
+## Fixes
+After the blind verification (`pasted-key-verify.md`). 11 findings: 11 fixed, V8 in part, 0 rejected. A line names the test where there is a new one.
+
+| Id | Outcome | Why |
+|---|---|---|
+| V1 | Fixed | The body is read whole before the key is lent. What is left is the moment between lending and sending: a call that began before the end. Test: a body still coming when the test ends. |
+| V2 | Fixed | The reason phrase is cleaned as the headers are. Test: the case in which the AI repeats the key. |
+| V3 | Fixed | Keys for one place are given one after another by a Durable Object of the place, `Place`, which stores nothing. Test: three forms at once, two of one ticket. |
+| V4 | Fixed, in the tester | The tester alone remembers a test that ended (30 days), so it now says `over` to a start; the client then ends the wait at the keyholder and answers `null`. The keyholder goes on keeping nothing of an ended test, and its contract now says so: a memory there would refuse a start that failed and is tried again, and would have to be kept. Test: started again, with the answer lost too. |
+| V5 | Fixed | The tester refuses the same private names as the keyholder, with a key or without. Test: `printer.local` with no key. |
+| V6 | Fixed | A key bound to another address, or a name none can be held under, is told as `absent`; a body too long as `too_long`. None is tried again or counted. Test: all three. |
+| V7 | Fixed | Both statements now say that the key is destroyed and that an encrypted copy may stay for 30 days. No test: it would check English (`jfr22y`). |
+| V8 | Fixed for 530 | 530 is the platform's own and is told as `provider-unavailable`, with a test. A 409 is given on: an AI answers 409 too, and nothing documented tells them apart. The tester treats it as busy and ends as `provider_unreachable`. The contract says so. |
+| V9 | Fixed | Tests for each: the two at the tester's door, `answer-unreadable` from `testCalls`, and 1,000 keys. The code was right. |
+| V10 | Fixed | The comment, the stand-in and "Not proved" above. The second step stays, for what an act cut short leaves. |
+| V11 | Fixed | The date is gone. |
+
+Contract items changed by the fixes. No package's contract but the two themselves uses them; `slice/ai-accounts` uses `AiTester`'s shape by its own types and type-checks.
+
+| Item | Change | Reason |
+|---|---|---|
+| `WorkerConfiguration`, `SettingName` | `places`, `placeClass`; `PLACES` | V3: only an object of its own can put two requests in turn |
+| `Keyholder.endTest`, `TestCalls.end` | Words: what an end closes, and that nothing is remembered | V4 |
+| `TestCallCode` `provider-unavailable` | Words: a name that leads nowhere or to a private address; the 409 | V8 |
+| `Started`, `EndedEarly` `key_absent` | Words: `null` for a test that ended; a key bound to another address | V4, V6 |
+
+The cost of V3: a third class to install, and forms for one place wait for each other.

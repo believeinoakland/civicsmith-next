@@ -75,6 +75,7 @@ const SETTINGS: Table<SettingName> = {
   CONNECTIONS: true,
   KEY_STORE: true,
   KEY_STORE_TOKEN: true,
+  PLACES: true,
   REGISTRATIONS: true,
   RETURN_TO: true,
   SEALING_KEY: true,

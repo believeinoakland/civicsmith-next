@@ -10,6 +10,8 @@ export const workerConfiguration = Object.freeze({
   testerEntrypoint: "Tester",
   testKeys: "TEST_KEYS",
   testKeyClass: "TestKey",
+  places: "PLACES",
+  placeClass: "Place",
   sealingKey: "SEALING_KEY",
   clientSecrets: "CLIENT_SECRETS",
   address: "ADDRESS",

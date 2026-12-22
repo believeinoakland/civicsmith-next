@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type GatewayProvider,
   type KeyholderBinding,
   keyholder,
   type ProviderId,
   type Receipt,
+  type StorePlace,
   type TestName,
   testCalls,
   workerConfiguration,
@@ -26,13 +28,16 @@ function deployed(state: DurableObjectState, settings: Partial<Record<keyof Env,
     REGISTRATIONS: JSON.stringify({ "openai-chatgpt": { by: "client", client: "oaiapp_team" } }),
     CONNECTIONS: { idFromName: (name: string) => name, get: () => object },
     TEST_KEYS: { idFromName: (name: string) => name, get: () => testKey },
+    PLACES: { idFromName: (name: string) => name, get: () => place },
     ...settings,
   } as unknown as Env;
   const exported = program as unknown as Record<string, { prototype: { fetch(request: Request): Promise<Response> } }>;
   const Connection = program[workerConfiguration.connectionClass as "Connection"];
   const TestKey = program[workerConfiguration.testKeyClass as "TestKey"];
+  const Place = program[workerConfiguration.placeClass as "Place"];
   const object = "SEALING_KEY" in settings ? null : new Connection(state, env);
   const testKey = "SEALING_KEY" in settings ? null : new TestKey(state, env);
+  const place = "SEALING_KEY" in settings ? null : new Place(state, env);
   const door = exported[workerConfiguration.entrypoint]?.prototype;
   assert.ok(door);
   const binding: KeyholderBinding = {
@@ -40,10 +45,11 @@ function deployed(state: DurableObjectState, settings: Partial<Record<keyof Env,
   };
   const testers = exported[workerConfiguration.testerEntrypoint]?.prototype;
   assert.ok(testers);
-  const tester = testCalls({ fetch: (request) => testers.fetch.call({ env }, request) });
+  const testerDoor = (request: Request) => testers.fetch.call({ env }, request);
+  const tester = testCalls({ fetch: testerDoor });
   const browser = async (request: Request) =>
     program.default.fetch(request as Parameters<typeof program.default.fetch>[0], env);
-  return { main: keyholder(binding), binding, browser, tester };
+  return { main: keyholder(binding), binding, browser, tester, testerDoor };
 }
 
 export const Cases = casesObject({
@@ -118,6 +124,33 @@ export const Cases = casesObject({
     assert.equal((await state.storage.list()).size, 0);
   },
 
+  // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+  "a key for the gateway's store goes from the public address to Cloudflare, by the object of its place": async (
+    state,
+  ) => {
+    const { main, browser } = deployed(state, { KEY_STORE, KEY_STORE_TOKEN: "t" });
+    const place = `key-${"0a".repeat(16)}` as StorePlace;
+    const begun = await main.beginKey({ place, provider: "openai" as GatewayProvider });
+    assert.ok(begun.ok);
+    const { action, ticket, ticketField, givenField } = begun.give;
+    const body = new URLSearchParams({ [ticketField]: ticket, [givenField]: "sk-made-up-0123" });
+    const sent: string[] = [];
+    const real = globalThis.fetch;
+    globalThis.fetch = (async (request: Request) => {
+      sent.push(request.method);
+      return Response.json({ success: true, result: request.method === "GET" ? [] : {} });
+    }) as typeof fetch;
+    try {
+      const answered = await browser(new Request(action, { method: "POST", body }));
+      const query = new URL(answered.headers.get("location") ?? "").searchParams;
+      assert.deepEqual([query.get("place"), query.get("given")], [place, "true"]);
+    } finally {
+      globalThis.fetch = real;
+    }
+    assert.deepEqual(sent, ["GET", "POST"]);
+    assert.equal((await state.storage.list()).size, 0);
+  },
+
   // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
   "the public address answers nothing the main program may ask, and serves no page": async (state) => {
     const { browser } = deployed(state);
@@ -140,6 +173,7 @@ export const Cases = casesObject({
     const wrong: readonly [keyof Env, unknown][] = [
       ["CONNECTIONS", undefined],
       ["TEST_KEYS", undefined],
+      ["PLACES", undefined],
       ["KEY_STORE", "{"],
       ["KEY_STORE", JSON.stringify({ account: "a/b", gateway: "g", store: "s" })],
       ["SEALING_KEY", undefined],
@@ -155,8 +189,9 @@ export const Cases = casesObject({
     ];
     for (const [setting, value] of wrong) {
       const settings = { SEALING_KEY: "s".repeat(32), [setting]: value };
-      const { main, browser } = deployed(state, settings);
+      const { main, browser, tester } = deployed(state, settings);
       assert.deepEqual(await main.version(), { ok: false, code: "not-installed", setting });
+      assert.deepEqual(await tester.goesOn("AITEST-1" as TestName), { ok: false, code: "not-installed", setting });
       assert.equal((await browser(new Request(`${ADDRESS}/return/openrouter?code=c`))).status, 503);
     }
     const sealed = { SEALING_KEY: "s".repeat(32) };
@@ -172,7 +207,7 @@ export const Cases = casesObject({
 
   // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
   "a request this build does not know is refused by its first part found wrong": async (state) => {
-    const { main, binding } = deployed(state);
+    const { main, binding, testerDoor } = deployed(state);
     const ask = async (name: string, body: string) =>
       (await binding.fetch(`https://keyholder/${name}`, { method: "POST", headers: {}, body })).json();
     const unknown = (field: string | null) => ({ ok: false, code: "request-unknown", field, build: "1.2.3" });
@@ -187,6 +222,9 @@ export const Cases = casesObject({
     );
     const tested = { test: "AITEST-1", address: "https://ai.example/", credential: "basic" };
     assert.deepEqual(await ask("begin-test", JSON.stringify(tested)), unknown("credential"));
+    const asks = { "x-keyholder-asks": "look", "x-keyholder-test": "AITEST-1" };
+    const said = await testerDoor(new Request("https://keyholder/look", { method: "POST", headers: asks }));
+    assert.deepEqual(await said.json(), unknown(null));
     assert.deepEqual(await ask("begin-key", JSON.stringify({ place: "p" })), unknown("provider"));
     assert.deepEqual(await ask("call", JSON.stringify({ connection: NAME, route: "models" })), unknown("body"));
   },

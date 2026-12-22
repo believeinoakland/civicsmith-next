@@ -76,6 +76,10 @@ test("an answer of another build that this one does not know is given as unreada
     body: null,
   });
   assert.deepEqual(await call, unreadable);
+  const other = (answer: object) => testCalls({ fetch: async () => Response.json(answer, OWN) });
+  assert.deepEqual(await other({ ok: false, code: "new-code" }).call(named, asked()), unreadable);
+  assert.deepEqual(await other({ ok: true }).call(named, asked()), unreadable);
+  assert.deepEqual(await other({ ok: true, key: "lent" }).goesOn(named), unreadable);
 });
 
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder

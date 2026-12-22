@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type { GatewayProvider, KeyBegun, StorePlace, TestName } from "../../contract.ts";
-import { type Behaviour, HOUR, MINUTE, STORE_AT, STORE_TOKEN, TEST, worldOf } from "./world.ts";
+import { type Behaviour, event, HOUR, MINUTE, STORE_AT, STORE_TOKEN, TEST, worldOf } from "./world.ts";
 
 const PLACE = `key-${"0a".repeat(16)}` as StorePlace;
 const OTHER = `key-${"0b".repeat(16)}` as StorePlace;
@@ -13,8 +13,8 @@ const CALLED = "https://ai.provider.example/v1/chat/completions";
 
 type Entry = Readonly<Record<string, unknown>> & { readonly id: string };
 
-/** Cloudflare's gateway and store, as their reference has them: a key stored with the gateway makes a secret, and one
- *  taken out of the gateway leaves its secret behind. */
+/** Cloudflare's gateway and store, as their reference has them: a key stored with the gateway makes a secret, which is
+ *  deleted with it. What it would say of a second key under one alias it does not state, so the stand-in takes one. */
 function cloudflare(keys: Entry[] = [], secrets: Entry[] = []) {
   const said = (result: unknown, status = 200) => Response.json({ success: status < 300, result }, { status });
   const answer: Behaviour = ({ url, method, headers, body }) => {
@@ -41,7 +41,11 @@ function cloudflare(keys: Entry[] = [], secrets: Entry[] = []) {
       [secrets, SECRETS],
     ] as const) {
       const index = list.findIndex(({ id }) => base === `${of}/${id}`);
-      if (method === "DELETE" && index >= 0) return said({ id: list.splice(index, 1)[0]?.id });
+      if (method !== "DELETE" || index < 0) continue;
+      const [gone] = list.splice(index, 1);
+      const its = secrets.findIndex(({ id }) => id === `s-${gone?.id}`);
+      if (of === KEYS && its >= 0) secrets.splice(its, 1);
+      return said({ id: gone?.id });
     }
     return said(null, 404);
   };
@@ -111,6 +115,32 @@ export const Cases = casesObject({
     assert.deepEqual(await give(late.give, KEY), { place: OTHER, refused: "ticket-lapsed" });
   },
 
+  "a form sent twice at once stores one key, and the second is told that the place is taken": async (state) => {
+    const { give, store, begin } = await stored(state);
+    const [first, second] = [await begin(), await begin()];
+    const came = await Promise.all([
+      give(first.give, KEY),
+      give(first.give, "sk-another-key"),
+      give(second.give, "sk-a-third-key"),
+    ]);
+    assert.deepEqual(came, [
+      { place: PLACE, given: "true" },
+      { place: PLACE, refused: "place-taken" },
+      { place: PLACE, refused: "place-taken" },
+    ]);
+    assert.deepEqual([store.keys.length, store.secrets.map(({ value }) => value)], [1, [KEY]]);
+  },
+
+  "a gateway with more keys than are read is never said to have none at a place, and is given none": async (state) => {
+    const many = Array.from({ length: 1000 }, (_, n) => ({ id: `k${n}`, alias: `team-${n}` }));
+    const { main, give, begin, next, store } = await stored(state, cloudflare(many));
+    next(...Array.from({ length: 20 }, () => store.answer));
+    assert.deepEqual(await main.keyHeld(PLACE), refusal("store-unavailable"));
+    assert.deepEqual(await give((await begin()).give, KEY), { place: PLACE, refused: "store-unavailable" });
+    assert.deepEqual(await main.dropKey(PLACE), refusal("store-unavailable"));
+    assert.equal(store.secrets.length, 0);
+  },
+
   "a ticket altered, another installation's, or made for something else opens nothing": async (state) => {
     const { main, run, give, begin, seen } = await stored(state);
     const { give: form } = await begin();
@@ -145,7 +175,7 @@ export const Cases = casesObject({
     );
     assert.deepEqual(await main.dropKey(PLACE), { ok: true });
 
-    // One stopped between the two is ended by the next.
+    // A secret that an act cut short left without its key goes too.
     store.secrets.push({ id: "left", name: `cf-aig-1f-openai-${PLACE}` });
     assert.deepEqual(await main.dropKey(PLACE), { ok: true });
     assert.deepEqual(
@@ -245,12 +275,16 @@ export const Cases = casesObject({
     next(({ headers }) => {
       const key = headers.get("x-api-key") ?? "";
       const body = JSON.stringify({ heard: key }).replace("/", "\\/");
-      return new Response(`${key} ${body}`, { headers: { "x-echo": `was ${key}`, "content-length": "99" } });
+      return new Response(`${key} ${body}`, {
+        statusText: `No such key ${key}`,
+        headers: { "x-echo": `was ${key}`, "content-length": "99" },
+      });
     });
     const answer = await call();
     assert.ok(answer.ok);
     assert.equal(await answer.response.text(), '*** {"heard":"***"}');
     assert.equal(answer.response.headers.get("x-echo"), "was ***");
+    assert.equal(answer.response.statusText, "No such key ***");
     assert.ok(!JSON.stringify([...(await state.storage.list())]).includes(KEY));
   },
 
@@ -342,6 +376,27 @@ export const Cases = casesObject({
     }
   },
 
+  // canon:rkzt3a — `fleet/keyholder`: the one program that can open an AI account's token
+  "a call whose body is still coming when its test ends is not sent": async (state) => {
+    const { main, call, seen } = await tested(state);
+    const reading = event();
+    const rest = event();
+    const body = new ReadableStream({
+      async pull(controller) {
+        reading.happen();
+        await rest.happened;
+        controller.enqueue(new TextEncoder().encode("{}"));
+        controller.close();
+      },
+    });
+    const called = call(CALLED, { body });
+    await reading.happened;
+    assert.deepEqual(await main.endTest(TEST), { ok: true });
+    rest.happen();
+    assert.deepEqual(await called, refusal("key-absent"));
+    assert.equal(seen.length, 0);
+  },
+
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   "the key of a test whose tester fell silent goes by itself, and no test keeps one past the longest": async (
     state,
@@ -379,6 +434,9 @@ export const Cases = casesObject({
     assert.equal(await code(CALLED, { body: new Uint8Array(32 * 1024 * 1024 + 1) }), "body-too-large");
     assert.equal(seen.length, 0);
     next(() => Promise.reject(new Error("refused")));
+    assert.equal(await code(), "provider-unavailable");
+    // As the platform answers for a name that leads to a private address.
+    next(() => new Response("error code: 1016", { status: 530 }));
     assert.equal(await code(), "provider-unavailable");
     const wrong = "a test" as TestName;
     const no = refusal("test-malformed");

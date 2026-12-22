@@ -17,6 +17,11 @@ const REFUSED: readonly (readonly [says: string, code: Code, given: unknown])[] 
   ["an address with a sign-in", "address_refused", at("https://me:secret@ai.provider.example/")],
   ["an address of numbers", "address_refused", at("https://10.0.0.7/v1")],
   ["the machine itself", "address_refused", at("https://localhost/v1")],
+  [
+    "a name of a private network, with no key",
+    "address_refused",
+    { ...at("https://printer.local/v1"), withKey: false },
+  ],
   ["a host that is a pattern of hosts", "address_refused", at("https://*.example/v1")],
   ["prices not known", "prices_unstated", priced({ known: false })],
   ["no price for what is written", "prices_unstated", priced({ known: true, value: [input] })],

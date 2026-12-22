@@ -97,7 +97,8 @@ export type EndedEarly =
   | "key_refused"
   /** The provider says that the account has no credit left. */
   | "credit_spent"
-  /** The keyholder holds no key for the test: none was given in the time there was, or it was destroyed. */
+  /** The keyholder holds no key for the test: none was given in the time there was, it was destroyed, or
+   *  the one there is goes to another address. */
   | "key_absent"
   /** The keyholder, through which every call under a key goes, did not answer, however long it was tried. */
   | "keyholder_unreachable"
@@ -244,7 +245,8 @@ export type PricesUnstated = "prices_unstated";
 /** The request is not in the form `TestAsked` states, or adds a setting that is not taken. */
 export type TestMalformed = "test_malformed";
 
-/** Whether a test was started, with the form its key is given by: `null` where it needs none, or was given it already. */
+/** Whether a test was started, with the form its key is given by: `null` where it needs none, was given it already,
+ *  or has ended. */
 export type Started =
   | { readonly ok: true; readonly value: KeyForm | null }
   | {

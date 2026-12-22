@@ -6,7 +6,9 @@ import { SEALING_KEY_MIN } from "./limits.ts";
 import { type Bytes, sealer } from "./seal.ts";
 import { type Fields, fieldsOf, isFields } from "./wire.ts";
 
-export type GivenSettings = { readonly [Name in Exclude<SettingName, "CONNECTIONS" | "TEST_KEYS">]?: string };
+export type GivenSettings = {
+  readonly [Name in Exclude<SettingName, "CONNECTIONS" | "PLACES" | "TEST_KEYS">]?: string;
+};
 
 /** Takes text and returns the `https` address it is, or `null`. */
 function secureUrl(value: string | undefined): URL | null {

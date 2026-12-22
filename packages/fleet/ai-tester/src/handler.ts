@@ -75,7 +75,10 @@ export async function answerFor(holder: Holder, request: Request): Promise<Respo
   const { pathname } = new URL(request.url);
   if (pathname === PATHS.start) {
     const { given, hosts } = (await request.json()) as Start;
-    return json((await holder.start(given, hosts)) ? { ok: true } : { ok: false, code: "tester_unavailable" });
+    const came = await holder.start(given, hosts);
+    return json(
+      came === "not_started" ? { ok: false, code: "tester_unavailable" } : { ok: true, over: came === "over" },
+    );
   }
   if (pathname === PATHS.read) return new Response(await holder.read(), { headers: HEADERS });
   await holder.stop();

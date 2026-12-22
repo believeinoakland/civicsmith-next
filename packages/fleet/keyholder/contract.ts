@@ -338,7 +338,8 @@ export type TestCallCode =
   | "address-refused"
   /** The body is over 32 MiB. */
   | "body-too-large"
-  /** The AI's address could not be reached, or broke off before it answered. */
+  /** The AI's address could not be reached, or broke off before it answered; or its name leads nowhere, or to a private
+   *  address. For a name that leads to an address of Cloudflare's own, the platform's 409 is given on as an answer. */
   | "provider-unavailable";
 
 /** The AI tester's door to the keyholder, by which its Worker sends the calls of one test. It reaches no connection,
@@ -362,7 +363,7 @@ export type TestCalls = {
   ) => Promise<
     { readonly ok: true; readonly key: "held" | "awaited" } | Refused<TestMalformed | "key-absent"> | Unanswered
   >;
-  /** Destroys the test's key, and lets none be given for it. */
+  /** Destroys the test's key, and closes the form open for it, as `endTest` does. */
   readonly end: (test: TestName) => Promise<{ readonly ok: true } | Refused<TestMalformed> | Unanswered>;
 };
 
@@ -419,6 +420,7 @@ export type SettingName =
   | "CONNECTIONS"
   | "KEY_STORE"
   | "KEY_STORE_TOKEN"
+  | "PLACES"
   | "REGISTRATIONS"
   | "RETURN_TO"
   | "SEALING_KEY"
@@ -549,7 +551,8 @@ export type Keyholder = {
     readonly credential: TestCredential;
   }) => Promise<KeyBegun | Refused<TestMalformed | AddressNotPublic | TestTaken> | Unanswered>;
 
-  /** Destroys a test's key, and lets none be given for it. */
+  /** Destroys a test's key, and closes the form open for it, so that none is given by it. It keeps no memory of the test:
+   *  `beginTest` asked afterwards begins it anew, as a start that failed and is tried again needs. */
   readonly endTest: (test: TestName) => Promise<{ readonly ok: true } | Refused<TestMalformed> | Unanswered>;
 };
 
@@ -580,11 +583,12 @@ export type KeyStoreAt = { readonly account: string; readonly gateway: string; r
  *  `version`, the build. `keyStore` and `keyStoreToken` are given both or neither: with neither, no key is put in the
  *  gateway's store and all else works.
  *
- *  `connections` binds the Durable Object class `connectionClass`, and `testKeys` the class `testKeyClass`. The main
- *  program's binding names the entrypoint `entrypoint`, and the AI tester's `testerEntrypoint`; nothing outside the
- *  account can reach either, and the public address reaches only what a browser brings. `invocationLogs` is off, since
- *  the platform's own log of requests would keep the addresses browsers return to. `compatibilityFlags` are set, so that
- *  a name in the team's own zone is called as anyone would call it, and not at the server behind it.
+ *  `connections` binds the Durable Object class `connectionClass`, `testKeys` the class `testKeyClass`, and `places`
+ *  the class `placeClass`, which stores nothing and sees that a place is given one key at a time. The main program's
+ *  binding names the entrypoint `entrypoint`, and the AI tester's `testerEntrypoint`; nothing outside the account can
+ *  reach either, and the public address reaches only what a browser brings. `invocationLogs` is off, since the
+ *  platform's own log of requests would keep the addresses browsers return to. `compatibilityFlags` are set, so that a
+ *  name in the team's own zone is called as anyone would call it, and not at the server behind it.
  *
  *  `keyStoreToken` is a token of the account's own (not a person's) with two permissions, the least Cloudflare has for
  *  this: `Individual AI Gateway Write` for the one gateway `keyStore` names, and `Secrets Store Write`, which cannot be
@@ -601,7 +605,7 @@ export type KeyStoreAt = { readonly account: string; readonly gateway: string; r
  *  So each is kept sealed under that key in the keyholder's own storage, and is in the open only in its memory, while it
  *  is used. Whoever can deploy to the account could deploy a program that is given the key: that is the second of
  *  `keyholderLimits`. With the key changed or lost no token opens, and each account is connected again. An erased token
- *  stays, still sealed, in the platform's own recovery copies of the storage for up to 30 days. */
+ *  or test's key stays, still sealed, in the platform's own recovery copies of the storage for up to 30 days. */
 export type WorkerConfiguration = {
   readonly entrypoint: string;
   readonly connections: "CONNECTIONS";
@@ -609,6 +613,8 @@ export type WorkerConfiguration = {
   readonly testerEntrypoint: string;
   readonly testKeys: "TEST_KEYS";
   readonly testKeyClass: string;
+  readonly places: "PLACES";
+  readonly placeClass: string;
   readonly sealingKey: "SEALING_KEY";
   readonly clientSecrets: "CLIENT_SECRETS";
   readonly address: "ADDRESS";

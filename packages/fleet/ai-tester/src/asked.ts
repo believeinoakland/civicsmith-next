@@ -63,14 +63,18 @@ function isWellFormed(v: unknown): v is TestAsked {
   );
 }
 
-/** The address, or `null` where nothing may be sent to it. The host is a plain name: the platform's gate takes a
- *  pattern where it takes a host, and `*` is a host to the address's own rules. */
+/** The ends of names that a network keeps for itself, which the keyholder binds no key to either. */
+const PRIVATE = /(^|\.)(localhost|local|internal|home\.arpa)$/;
+
+/** The address, or `null` where nothing may be sent to it: only a public host by name is taken. It is a plain name, since
+ *  the platform's gate takes a pattern where it takes a host, and `*` is a host to the address's own rules. */
 export function addressOf(given: string): URL | null {
   if (!URL.canParse(given)) return null;
   const url = new URL(given);
   const { protocol, hostname, username, password, hash } = url;
   const isName = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*$/.test(hostname);
-  return protocol === "https:" && isName && username === "" && password === "" && hash === "" ? url : null;
+  const isOpen = isName && !PRIVATE.test(hostname);
+  return protocol === "https:" && isOpen && username === "" && password === "" && hash === "" ? url : null;
 }
 
 /** The one address every call of a test goes to: the AI's, and after it the form's own path where that is not its end

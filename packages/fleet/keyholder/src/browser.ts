@@ -4,7 +4,6 @@
 import type { GiveCode, KeyGiveCode, KeyReturned, ProviderRow, Returned } from "../contract.ts";
 import { workerConfiguration } from "./configuration.ts";
 import type { Brought, Deps, Settings } from "./deps.ts";
-import { giveToStore } from "./key-store.ts";
 import { FORM_MAX_BYTES } from "./limits.ts";
 import { isStorePlace, isTestName } from "./wire.ts";
 
@@ -91,7 +90,7 @@ async function finish(deps: Deps, settings: Settings, ticket: string, brought: B
 async function keyToStore(deps: Deps, settings: Settings, ticket: string, key: string): Promise<Response> {
   const says = await settings.sealer.slipSays("store", ticket);
   if (says === null || !isStorePlace(says.place)) return onward(settings, { refused: "ticket-unknown" });
-  const given = await giveToStore(deps, settings.keyStore, says, key);
+  const given = await deps.place(says.place).give(says, key);
   return onward(settings, { place: says.place, ...keyGiven(given) });
 }
 

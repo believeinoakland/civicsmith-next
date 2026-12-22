@@ -104,6 +104,39 @@ test("a keyholder that does not answer is tried for minutes, and what may have b
   assert.deepEqual([state.because, state.spent.calls, state.spent.callsWithoutMoney], ["keyholder_unreachable", 8, 8]);
 });
 
+test("a call the keyholder will not send is not tried again, and is not counted as charged", async () => {
+  for (const code of ["address-refused", "test-malformed"] as const) {
+    const made = world(provider("openai-chat"));
+    made.keyholder.refuses = code;
+    await made.tester.start(given);
+    const state = await made.over();
+    assert.ok(state?.state === "failed");
+    assert.deepEqual([state.because, state.spent.calls, made.pauses], ["key_absent", 0, []]);
+  }
+  const ai = provider("openai-chat", (heard, call) => {
+    long.keyholder.refuses = "body-too-large";
+    return plain(heard, call);
+  });
+  const long = world(ai);
+  await long.tester.start(given);
+  const { spent, holds, endedEarly } = await long.found();
+  assert.deepEqual([spent.calls, ai.heard.length, long.pauses, endedEarly], [1, 1, [], null]);
+  assert.ok(holds?.runs.every(({ cut }) => cut === "too_long"));
+});
+
+test("a test that has ended is given no form and holds no key when it is started again", async () => {
+  const isLost = { start: false };
+  const made = world(provider("openai-chat"), { isLost: (path) => isLost.start && path === "/start" });
+  await made.tester.start(given);
+  await made.found();
+  for (const lost of [false, true]) {
+    isLost.start = lost;
+    assert.deepEqual(await made.tester.start(given), { ok: true, value: null });
+    assert.equal(made.keyholder.tests.size, 0);
+  }
+  assert.equal((await made.tester.read("AITEST-1"))?.state, "found");
+});
+
 test("the AI itself not answering is told as that, with the keyholder up", async () => {
   const made = world(provider("openai-chat", () => Promise.reject(new Error("refused"))));
   await made.tester.start(given);

@@ -95,11 +95,13 @@ export class Holder {
     await this.#deps.tendIn(KEEP_SECONDS);
   }
 
-  /** Starts the test, and answers whether it was. One stopped before it began was started all the same. */
+  /** Starts the test, and answers whether it was, or that it was `over` before this start. One stopped before it began was
+   *  started all the same. */
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
-  async start(given: Given, hosts: Hosts): Promise<boolean> {
+  async start(given: Given, hosts: Hosts): Promise<"started" | "over" | "not_started"> {
     const { machine, tendIn } = this.#deps;
-    if ((await this.#kept()) !== null) return true;
+    const before = await this.#kept();
+    if (before !== null) return before.over ? "over" : "started";
     this.#isStarting = true;
     let isHanded = false;
     try {
@@ -125,12 +127,12 @@ export class Holder {
       this.#isStarting = false;
     }
     const isStopped = (await this.#kept())?.over === true;
-    if (isHanded && !isStopped) return true;
+    if (isHanded && !isStopped) return "started";
     await machine.destroy();
-    if (isStopped) return true;
+    if (isStopped) return "started";
     await this.#dropKey();
     await this.#forget();
-    return false;
+    return "not_started";
   }
 
   /** Hands the container its test, and answers `false` only where it did not take it: where its answer was lost it may

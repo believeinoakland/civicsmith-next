@@ -18,6 +18,11 @@ const asks = (value: string | null): value is TesterAsks => value === "call" || 
  *  answer may be compressed, which the platform settles, so that what comes back can be read for the key. */
 const KEPT_BACK = [TEST, ASKS, "authorization", "x-api-key", "accept-encoding"];
 
+/** What the platform answers in the AI's place where its name leads nowhere, or to a private address. Where the name leads
+ *  to an address of Cloudflare's own it answers 409, which an AI answers too, so that one is given on.
+ *  https://developers.cloudflare.com/workers/runtime-apis/fetch/#outbound-fetch-ip-protections */
+const UNREACHED = 530;
+
 /** Answers one request of the tester's. */
 // canon:6444ny — `fleet/ai-tester`: the locked container in which a team tests an AI that is not listed
 export async function answerTester(deps: Deps, request: Request): Promise<Response> {
@@ -34,10 +39,11 @@ export async function answerTester(deps: Deps, request: Request): Promise<Respon
     return answer({ ok: true });
   }
 
-  const lent = await key.lend(request.method, request.url);
-  if (!lent.ok) return refused(lent.code);
+  // Before the key is lent, since the test may end for as long as the body takes to come.
   const body = await bodyOf(request);
   if (body === null) return refused("body-too-large");
+  const lent = await key.lend(request.method, request.url);
+  if (!lent.ok) return refused(lent.code);
   const secret = await deps.installed.settings.sealer.open(test, "test-key", lent.sealed);
   if (secret === null) {
     // The sealing key was changed, so it never opens again.
@@ -53,6 +59,10 @@ export async function answerTester(deps: Deps, request: Request): Promise<Respon
     const { url, method, signal } = request;
     response = await deps.fetch(new Request(url, { method, headers, body, redirect: "manual", signal }));
   } catch {
+    return refused("provider-unavailable");
+  }
+  if (response.status === UNREACHED) {
+    await response.body?.cancel();
     return refused("provider-unavailable");
   }
   return givenOn(response, secret);
@@ -84,6 +94,7 @@ function givenOn(response: Response, secret: string): Response {
   // What is kept out changes the length.
   headers.delete("content-length");
   headers.set(ANSWERED_BY, PROVIDER);
-  const { status, statusText } = response;
+  const { status } = response;
+  const statusText = withheld(secret, response.statusText);
   return new Response(response.body?.pipeThrough(withhold(secret)) ?? null, { status, statusText, headers });
 }

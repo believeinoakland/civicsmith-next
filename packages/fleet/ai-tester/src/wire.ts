@@ -31,9 +31,11 @@ export const KEY_SAYS = "x-key-says";
 export type KeySays =
   /** The key is still to be given. */
   | "awaited"
-  /** No key is held for the test any more. */
+  /** No key is held for the test and the address it calls. */
   | "absent"
-  /** The keyholder did not answer, or takes no such request. */
+  /** The request is longer than the keyholder takes, and was not sent. */
+  | "too_long"
+  /** The keyholder did not answer, or takes no request of this form. */
   | "unreachable"
   /** The keyholder answered, and the AI did not. */
   | "unanswered";

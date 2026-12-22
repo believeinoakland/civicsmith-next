@@ -1,11 +1,11 @@
 // The gateway's store of keys, at Cloudflare's own service: a key is stored with a gateway under an alias, which is its
-// place, and the gateway adds it to each call that names the alias. Read on 22 December 2026 at
+// place, and the gateway adds it to each call that names the alias. It is described at
 // https://developers.cloudflare.com/ai-gateway/configuration/bring-your-own-keys/ and in the reference of
 // `ai-gateway/gateways/{gateway}/provider_configs` and `secrets_store`. What Cloudflare says of a failure is dropped: it
 // may quote what it was sent.
 
 import type { GatewayProvider, KeyGiveCode, Refused, StoreCode, StorePlace } from "../contract.ts";
-import type { Outside, Settings } from "./deps.ts";
+import type { Outside, PlaceObject, Settings } from "./deps.ts";
 import { STORE_WAIT_MS } from "./limits.ts";
 import { isToken } from "./sign-in.ts";
 import { type Fields, fieldsOf, isFields, isStorePlace } from "./wire.ts";
@@ -83,7 +83,7 @@ export async function holdsKey(outside: Outside, at: At, place: StorePlace) {
 
 /** Puts the key a browser sent at the place its ticket names. */
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
-export async function giveToStore(
+async function giveToStore(
   outside: Outside,
   at: At | null,
   { place, provider, lapsesAt }: Fields,
@@ -103,8 +103,21 @@ export async function giveToStore(
   return put.ok ? { ok: true } : put;
 }
 
-/** Takes a key out of the gateway, and its secret out of the store, where the documentation does not say that the first
- *  does the second. A secret is known by its name, which ends in the alias, so one whose key is gone from the gateway
+/** Returns the one place at which keys are given to it, one after another: two forms sent at once would each find the
+ *  place empty, and Cloudflare is not known to refuse the second. */
+export function placeOver(outside: Outside, at: At | null): PlaceObject {
+  let last: Promise<unknown> = Promise.resolve();
+  return {
+    give(ticket, key) {
+      const given = last.then(() => giveToStore(outside, at, ticket, key));
+      last = given.catch(() => undefined);
+      return given;
+    },
+  };
+}
+
+/** Takes a key out of the gateway, which deletes its secret from the store too, and then any secret of the place that an
+ *  act cut short left there. A secret is known by its name, which ends in the alias, so one whose key is gone from the gateway
  *  already is found too, and no other than a place's ever is. */
 export async function emptyPlace(outside: Outside, at: At, place: StorePlace) {
   const keys = await keysAt(outside, at, place);

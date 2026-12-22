@@ -17,6 +17,7 @@ import {
 import { answerBrowser } from "../../src/browser.ts";
 import { connectionOver } from "../../src/connection.ts";
 import type { Deps } from "../../src/deps.ts";
+import { placeOver } from "../../src/key-store.ts";
 import { answerMainProgram } from "../../src/main-program.ts";
 import { type Bytes, base64url } from "../../src/seal.ts";
 import { settingsOf } from "../../src/settings.ts";
@@ -196,6 +197,7 @@ export async function worldOf(
       ...outside,
       later: (promise) => work.push(promise),
     });
+    const places = new Map<string, ReturnType<typeof placeOver>>();
     const deps: Deps = {
       providers,
       installed: settled,
@@ -207,6 +209,11 @@ export async function worldOf(
       testKey: (name) => {
         assert.equal(name, TEST);
         return testKey;
+      },
+      place: (name) => {
+        const place = places.get(name) ?? placeOver(outside, settled.settings.keyStore);
+        places.set(name, place);
+        return place;
       },
       ...outside,
     };

@@ -137,14 +137,16 @@ export function aiTester(binding: TesterBinding | null, keyholder: KeyRoute | nu
     }
   }
 
-  async function started(test: TestAsked): Promise<Refused | null> {
+  /** Starts the test, and answers whether it was, or is over already. */
+  async function started(test: TestAsked): Promise<Refused | "started" | "over"> {
     const answer = await ask(PATHS.start, "POST", test);
-    if (isFields(answer) && answer.ok === true) return null;
+    if (isFields(answer) && answer.ok === true) return answer.over === true ? "over" : "started";
     if (isFields(answer) && isIn(REFUSED, answer.code)) return answer.code as Refused;
     // The request may have come through, and only its answer been lost.
     const state = await read(test?.test);
     if (state === null) return "tester_unavailable";
-    return state.state === "unreachable" ? "start_unknown" : null;
+    if (state.state === "unreachable") return "start_unknown";
+    return state.state === "running" ? "started" : "over";
   }
 
   return Object.freeze({
@@ -152,11 +154,12 @@ export function aiTester(binding: TesterBinding | null, keyholder: KeyRoute | nu
       if (binding === null) return { ok: false, code: "tester_unavailable" };
       const form: Started = test?.withKey === true ? await formFor(test) : { ok: true, value: null };
       if (!form.ok) return form;
-      const code = await started(test);
-      if (code === null) return form;
-      // One that may have begun goes on waiting for its key, until the form lapses.
-      if (test?.withKey === true && code !== "start_unknown") await keyholder?.endTest(test.test as TestName);
-      return { ok: false, code };
+      const came = await started(test);
+      if (came === "started") return form;
+      // One that may have begun goes on waiting for its key, until the form lapses. No other has a use for one: the
+      // keyholder remembers no test that ended, and only the tester can say that this one did.
+      if (test?.withKey === true && came !== "start_unknown") await keyholder?.endTest(test.test as TestName);
+      return came === "over" ? { ok: true, value: null } : { ok: false, code: came };
     },
     read,
     stop: async (test) => {

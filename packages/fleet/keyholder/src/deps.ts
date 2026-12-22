@@ -8,6 +8,7 @@ import type {
   Disconnected,
   GiveCode,
   Held,
+  KeyGiveCode,
   KeyStoreAt,
   NotRegistered,
   OtherProvider,
@@ -21,6 +22,7 @@ import type {
   Registration,
   RegistrationRefused,
   SettingName,
+  StorePlace,
   TestCallCode,
   TestCredential,
   TestName,
@@ -30,6 +32,7 @@ import type {
   Withdrawal,
 } from "../contract.ts";
 import type { Bytes, Sealer } from "./seal.ts";
+import type { Fields } from "./wire.ts";
 
 /** A provider's registration, with the secret it was issued, where it was. */
 export type Registered = Registration & { readonly secret: string | null };
@@ -126,6 +129,11 @@ export type TestKeyObject = {
   end(): Promise<void>;
 };
 
+/** One place in the gateway's store, as keys are given to it. It keeps nothing. `ticket` is what the form's ticket says. */
+export type PlaceObject = {
+  give(ticket: Fields, key: string): Promise<{ readonly ok: true } | Refused<KeyGiveCode>>;
+};
+
 /** What reaching anything outside takes. */
 export type Outside = {
   readonly fetch: (request: Request) => Promise<Response>;
@@ -150,4 +158,5 @@ export type Deps = {
   readonly build: string | null;
   readonly connection: (name: ConnectionName) => ConnectionObject;
   readonly testKey: (name: TestName) => TestKeyObject;
+  readonly place: (name: StorePlace) => PlaceObject;
 } & Outside;

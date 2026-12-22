@@ -1,24 +1,27 @@
 // The program's entry, read by the bundler alone. It has three doors. The main program reaches `MainProgram` through its
 // binding and the AI tester `Tester` through its own, and nothing outside the account can reach either. The public
 // address reaches the default export, which takes only what a browser brings. `Connection` is each connection's own
-// object, and `TestKey` that of each test's key.
+// object, `TestKey` that of each test's key, and `Place` that of each place in the gateway's store.
 
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import type { ConnectionName, ProviderId, Receipt, TestCredential, TestName, TokenWay } from "../contract.ts";
 import { answerBrowser } from "./browser.ts";
 import { connectionOver } from "./connection.ts";
-import type { Brought, ConnectionObject, Deps, Installed, Outside, TestKeyObject } from "./deps.ts";
+import type { Brought, ConnectionObject, Deps, Installed, Outside, PlaceObject, TestKeyObject } from "./deps.ts";
+import { placeOver } from "./key-store.ts";
 import { answerMainProgram } from "./main-program.ts";
 import { providers } from "./providers.ts";
 import type { Bytes } from "./seal.ts";
 import { type GivenSettings, settingsOf } from "./settings.ts";
 import { testKeyOver } from "./test-key.ts";
 import { answerTester } from "./tester.ts";
+import type { Fields } from "./wire.ts";
 
 /** What the keyholder is deployed with, under the names `workerConfiguration` gives. */
 export type Env = GivenSettings & {
   readonly CONNECTIONS?: DurableObjectNamespace<Connection>;
   readonly TEST_KEYS?: DurableObjectNamespace<TestKey>;
+  readonly PLACES?: DurableObjectNamespace<Place>;
   readonly VERSION?: string;
 };
 
@@ -31,10 +34,10 @@ const outside: Outside = {
 };
 
 function depsOf(env: Env): Deps {
-  const { CONNECTIONS, TEST_KEYS } = env;
-  const lacking = CONNECTIONS === undefined ? "CONNECTIONS" : TEST_KEYS === undefined ? "TEST_KEYS" : null;
+  const { CONNECTIONS, TEST_KEYS, PLACES } = env;
+  const lacking = (["CONNECTIONS", "TEST_KEYS", "PLACES"] as const).find((name) => env[name] === undefined);
   const installed: Installed =
-    lacking === null ? settingsOf(env, random) : { ok: false, code: "not-installed", setting: lacking };
+    lacking === undefined ? settingsOf(env, random) : { ok: false, code: "not-installed", setting: lacking };
   return {
     providers,
     installed,
@@ -46,6 +49,10 @@ function depsOf(env: Env): Deps {
     testKey(name) {
       if (TEST_KEYS === undefined) throw new Error("no test's key is reached before the settings are checked");
       return TEST_KEYS.get(TEST_KEYS.idFromName(name)) as unknown as TestKeyObject;
+    },
+    place(name) {
+      if (PLACES === undefined) throw new Error("no place is reached before the settings are checked");
+      return PLACES.get(PLACES.idFromName(name)) as unknown as PlaceObject;
     },
     ...outside,
   };
@@ -134,6 +141,22 @@ export class TestKey extends DurableObject<Env> implements TestKeyObject {
   }
   override alarm(): Promise<void> {
     return this.#kept.alarm();
+  }
+}
+
+/** The object of one place in the gateway's store, by which one key at a time is given to it. It stores nothing. */
+export class Place extends DurableObject<Env> implements PlaceObject {
+  readonly #place: PlaceObject;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    const installed = settingsOf(env, random);
+    if (!installed.ok) throw new Error(`a place was reached without ${installed.setting}`);
+    this.#place = placeOver(outside, installed.settings.keyStore);
+  }
+
+  give(ticket: Fields, key: string) {
+    return this.#place.give(ticket, key);
   }
 }
 

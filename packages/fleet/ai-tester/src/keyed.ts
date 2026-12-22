@@ -22,7 +22,12 @@ function saysOf(code: Extract<Awaited<ReturnType<TestCalls["call"]>>, { readonly
     case "key-awaited":
       return "awaited";
     case "key-absent":
+    // No key is held under such a name, nor for any address but the one bound.
+    case "test-malformed":
+    case "address-refused":
       return "absent";
+    case "body-too-large":
+      return "too_long";
     case "provider-unavailable":
       return "unanswered";
     default:

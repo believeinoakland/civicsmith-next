@@ -42,6 +42,9 @@ const ANSWER_DEEPEST = 200;
 /** What a gateway says when it gave up on an answer that may have been written. */
 const GATEWAY = new Set([502, 504, 520, 524]);
 
+/** What the keyholder says of a call it did not send. */
+const KEPT_BACK: ReadonlySet<KeySays> = new Set(["awaited", "absent", "too_long"]);
+
 /** Failures that come before a request was sent, so that nothing was charged. */
 const UNSENT = new Set([
   "ECONNREFUSED",
@@ -72,7 +75,11 @@ const isDeeper = (value: JsonValue, most: number): boolean =>
   (most === 0 || Object.values(value).some((within: JsonValue) => isDeeper(within, most - 1)));
 
 const isKeySays = (given: string | null): given is KeySays =>
-  given === "awaited" || given === "absent" || given === "unreachable" || given === "unanswered";
+  given === "awaited" ||
+  given === "absent" ||
+  given === "too_long" ||
+  given === "unreachable" ||
+  given === "unanswered";
 
 /** How long the provider asks to be left alone, or `null` where it does not say. */
 function waitOf(headers: Headers, now: number): number | null {
@@ -169,6 +176,7 @@ export class Caller {
       }
       if ("key" in got) {
         if (got.key === "absent") return { ok: false, why: "key_absent" };
+        if (got.key === "too_long") return { ok: false, why: "too_long" };
         if (got.key === "awaited") {
           await this.#deps.pause(KEY_ASKED_MS, this.#deps.closing);
           continue;
@@ -249,7 +257,7 @@ export class Caller {
       const says = headers.get(KEY_SAYS);
       if (this.#withKey && isKeySays(says)) {
         // Only of a call whose key was held can the AI have been reached.
-        this.#purse.settle(held, says === "awaited" || says === "absent" ? "not_charged" : "unknown");
+        this.#purse.settle(held, KEPT_BACK.has(says) ? "not_charged" : "unknown");
         return { key: says };
       }
       const given = shortened(await jsonOf(response), ANSWER_DEEPEST);

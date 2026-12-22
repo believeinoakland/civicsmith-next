@@ -1,7 +1,15 @@
 // A stand-in for the keyholder, by its contract: it holds the key of one test once the test's owner has sent the form, and
 // adds it to that test's calls.
 
-import type { GiveForm, Keyholder, TestCalls, TestName, Unanswered } from "@civicsmith/fleet-keyholder";
+import type {
+  GiveForm,
+  Keyholder,
+  TestCallCode,
+  TestCalls,
+  TestMalformed,
+  TestName,
+  Unanswered,
+} from "@civicsmith/fleet-keyholder";
 import { KEY } from "./provider.ts";
 
 type Test = {
@@ -27,6 +35,8 @@ export function keyholderOf(outside: (request: Request) => Promise<Response>, gi
     /** What was asked of it, in order. */
     asked: [] as string[],
     isUp: true,
+    /** What it answers every call with, in place of making it. */
+    refuses: null as TestCallCode | TestMalformed | null,
     give: (key = KEY) => {
       for (const test of tests.values()) test.key ??= key;
     },
@@ -48,6 +58,7 @@ export function keyholderOf(outside: (request: Request) => Promise<Response>, gi
   const tester: TestCalls = {
     async call(test, request) {
       if (!made.isUp) return UNREACHABLE;
+      if (made.refuses !== null) return { ok: false, code: made.refuses };
       const held = tests.get(test);
       if (held === undefined) return { ok: false, code: "key-absent" };
       if (request.method !== "POST" || request.url !== held.address) return { ok: false, code: "address-refused" };
