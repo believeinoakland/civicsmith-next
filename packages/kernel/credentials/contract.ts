@@ -187,17 +187,6 @@ export type ArgumentsMalformed = "arguments_malformed";
 export type SignInRefused = "sign_in_refused";
 /** The password given is not the caller's. */
 export type PasswordWrong = "password_wrong";
-
-/** Confirms, for another package's act, that whoever holds the caller's session knows the member's password: takes the
- *  call's context and the password as presented. It answers for the caller alone, for this once, and keeps nothing, so
- *  an act that asks for it asks at every call. Given by the composition root to the packages that need it; a package
- *  not given it refuses the act. */
-// canon:7gsw18 — Connect an AI
-// canon:5fms5n — Choose when it becomes public, enter your password again, and sign
-export type PasswordConfirmer = (
-  ctx: CallContext,
-  password: unknown,
-) => Promise<Outcome<true, NotASession | PasswordWrong>>;
 /** The reset link was used already. */
 // canon:91cyry — Choose a new password
 export type ResetUsed = "reset_used";
@@ -334,6 +323,21 @@ export const recover: Op<
   ArgumentsMalformed | RecoveryRefused | PasswordWeak | SignInPaused,
   "authored"
 > = recoverImpl;
+
+/** Confirms, for another package's act, that whoever holds the caller's session knows the member's password: takes the
+ *  call's context and the password as presented. It answers for the caller alone, for this once, and keeps nothing, so
+ *  an act that asks for it asks at every call. A session ended since the call was admitted, by signing out or by its
+ *  member's deactivation, confirms nothing (`not_a_session`), and neither does a password replaced meanwhile. A wrong
+ *  password here is not counted among the refused attempts, and a pause of signing in does not stop a confirmation: the
+ *  cap covers signing in, recovery and reset links alone, so whoever holds an open session may try without limit. Given
+ *  by the composition root to the packages that need it; a package not given it refuses the act. */
+// canon:7gsw18 — Connect an AI
+// canon:5fms5n — Choose when it becomes public, enter your password again, and sign
+// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+export type PasswordConfirmer = (
+  ctx: CallContext,
+  password: unknown,
+) => Promise<Outcome<true, NotASession | PasswordWrong>>;
 
 // ---- signing keys ----
 
@@ -556,7 +560,8 @@ export type SecretPurpose = Branded<
   "SecretPurpose"
 >;
 
-/** The purpose's name is not lower-case words of `[a-z0-9]` joined by underscores, or no class is named. */
+/** The purpose's name is not lower-case words of `[a-z0-9]` joined by underscores, no class is named, or one
+ *  named is no class of caller. */
 export type SecretPurposeMalformed = "secret_purpose_malformed";
 
 /** Takes the owning package's name, the purpose's name and the classes of caller whose calls may open its secrets, and
@@ -579,7 +584,9 @@ export type SecretPurposeNotOwned = "secret_purpose_not_owned";
 export type SecretPurposeDuplicated = "secret_purpose_duplicated";
 
 /** Takes the sealed secrets, the keeping package's name and its purposes, and returns its hold, or refuses. Called
- *  once per package by the composition root, at startup. */
+ *  once per package by the composition root, at startup. A purpose not made by `declareSecretPurpose` is a defect: it
+ *  throws. Secrets of a purpose the package kept under before and no longer names stay listed and may be destroyed, and
+ *  open to no one. */
 export const bindSecretsPackage: (
   sealed: SealedSecrets,
   owner: PackageName,
@@ -599,7 +606,9 @@ export const parseSealedSecretId: (value: unknown) => Outcome<SealedSecretId, Se
 
 /** A sealed secret as it is listed, never the secret, any part of it, its length or its digest: its id; its purpose's
  *  name; the member whose own it is, or `null` for the team's; what it is for, as its owner states it (a source's
- *  host, a tool's name); who kept it and when; and when it was destroyed, or `null` while it is held. */
+ *  host, a tool's name); who kept it and when; and when it was destroyed and by whom, both `null` while it is held, and
+ *  the second `null` too where no one's act but its member's deactivation destroyed it. */
+// canon:xx89t3 — Every authored act is attributed
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 export type SealedSecret = {
   readonly id: SealedSecretId;
@@ -609,18 +618,21 @@ export type SealedSecret = {
   readonly keptBy: Actor;
   readonly kept: Instant;
   readonly destroyed: Instant | null;
+  readonly destroyedBy: Actor | null;
 };
 
 /** No live key to seal under is set, so nothing is sealed or opened. */
 export type SealKeyMissing = "seal_key_missing";
-/** The secret given is not text of 1 to 16,384 characters. */
+/** The secret given is not text of 1 to 16,384 characters (Unicode code points), or holds half of a surrogate pair. */
 export type SecretMalformed = "secret_malformed";
 /** The secret is, or would be, a member's own, and the call is not that member's: another member's session, an AI
- *  credential of another principal, or a caller who can act for no member. */
+ *  credential of another principal, a caller who can act for no member, or a session or AI credential that has ended
+ *  since the call was admitted. */
 export type SecretNotCallers = "secret_not_callers";
 
 /** What a package gives to be sealed: its purpose, the member whose own it is or `null` for the team's, what it is for
- *  (1 to 500 characters, listed in the clear, so never itself secret), and the secret as presented. */
+ *  (1 to 500 characters, counted and judged as the secret's are, and listed in the clear, so never itself secret), and
+ *  the secret as presented. */
 export type SecretToKeep = {
   readonly purpose: SecretPurpose;
   readonly member: Actor | null;
@@ -645,8 +657,8 @@ export const keepSecret: (
   >
 > = keepSecretImpl;
 
-/** Takes a package's hold, and answers every secret of its purposes, held and destroyed, in the order kept. Who may
- *  see which its owner judges. Not called inside a transaction. */
+/** Takes a package's hold, and answers every secret it keeps, held and destroyed, in the order kept, those of a
+ *  purpose it no longer names included. Who may see which its owner judges. Not called inside a transaction. */
 export const sealedSecrets: (hold: SecretsHold) => readonly SealedSecret[] = sealedSecretsImpl;
 
 /** A secret opened, for the one call it was opened in: `reveal` answers it. The value shows nothing when it is logged
@@ -655,9 +667,9 @@ export interface OpenedSecret {
   reveal(): string;
 }
 
-/** No secret of the package's purposes has the id; another package's is answered alike. */
+/** The package keeps no secret of the id; another package's is answered alike. */
 export type SecretAbsent = "secret_absent";
-/** The purpose does not open its secrets in a call of this class of caller. */
+/** The purpose does not open its secrets in a call of this class of caller, or the package no longer names it. */
 export type SecretClassRefused = "secret_class_refused";
 /** The secret was destroyed: by its owner, or because its member was deactivated. */
 export type SecretDestroyed = "secret_destroyed";

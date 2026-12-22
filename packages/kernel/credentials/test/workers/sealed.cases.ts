@@ -1,9 +1,10 @@
 // Outside secrets kept sealed: what is held of one, who may open it and when, what ends it, and what no key refuses.
 import assert from "node:assert/strict";
+import { inspect } from "node:util";
 import { deactivateMember, reactivateMember } from "@civicsmith/kernel-authority";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { bindOpsPackage, type CallerClass, createOps } from "@civicsmith/kernel-ops";
-import { type PackageName, parsePackageName, run, sql, transact } from "@civicsmith/kernel-store";
+import { type PackageName, parsePackageName, sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   bindSecretsPackage,
@@ -15,14 +16,15 @@ import {
   mintAiCredential,
   openSecret,
   parseSealedSecretId,
+  revokeAiCredential,
   type SealedSecretId,
   type SecretPurpose,
   type SecretsHold,
   sealedSecrets,
 } from "../../contract.ts";
 import { startJudgingTokens } from "../../src/start.ts";
-import { PRODUCED_BY, SEALED_SECRETS } from "../../src/tables.ts";
-import { actor, OPERATOR_TOKEN, refusedWith, SEAL_KEY, value, world } from "./support.ts";
+import { SEALED_SECRETS, SESSIONS } from "../../src/tables.ts";
+import { actor, DAY, OPERATOR_TOKEN, refusedWith, SEAL_KEY, tamper, value, world } from "./support.ts";
 
 type W = ReturnType<typeof world>;
 
@@ -66,16 +68,6 @@ const revealed = async (w: W, hold: SecretsHold, credential: unknown, id: Sealed
 const held = (w: W, id: SealedSecretId) =>
   w.rows(sql`SELECT nonce, sealed FROM ${SEALED_SECRETS} WHERE secret = ${id}`)[0];
 
-/** Changes a sealed secret's row as only someone past the contract could. */
-function tamper(w: W, statement: Parameters<W["rows"]>[0]): void {
-  value(
-    transact(w.own, { producedBy: PRODUCED_BY, actor: actor("intruder") }, (tx) => {
-      value(run(tx, statement));
-      return { ok: true, value: true } as const;
-    }),
-  );
-}
-
 const hexOf = (text: string) =>
   [...new TextEncoder().encode(text)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
@@ -93,16 +85,32 @@ export const Cases = casesObject({
         keptBy: "ann",
         kept: new Date(w.clock.now()).toISOString(),
         destroyed: null,
+        destroyedBy: null,
       },
     );
     assert.deepEqual(sealedSecrets(hold), [entry]);
-    const rows = w.everything();
+    const rows = wholeObject(state);
+    assert.ok(rows.includes("records.example.gov"), "the scan reaches the entry's own row");
     for (const form of ["planted", hexOf(SECRET), btoa("planted"), sha256(SECRET), SEAL_KEY])
       assert.ok(!rows.includes(form), `no row holds ${form}`);
     const opened = value(await openSecret(hold, await w.admit(ann), entry.id));
     assert.equal(opened.reveal(), SECRET);
     assert.equal(JSON.stringify({ opened }), '{"opened":{}}');
     assert.ok(!String(opened).includes("planted"));
+    // No inspection shows the secret or the key, hidden properties included.
+    for (const shown of [opened, entry, hold, w.started])
+      for (const form of ["planted", SEAL_KEY])
+        assert.ok(!inspect(shown, { showHidden: true, depth: null }).includes(form), `nothing shown holds ${form}`);
+  },
+
+  "a package's hold shows it nothing of credentials, of the key or of another package's hold": async (state) => {
+    const { w, hold } = await kept(state);
+    for (const held of [hold, w.started.sealed] as object[]) {
+      assert.deepEqual(Reflect.ownKeys(held), []);
+      assert.deepEqual(Reflect.ownKeys(Reflect.get(held, "constructor")).sort(), ["length", "name", "prototype"]);
+    }
+    const forged = Object.create(Object.getPrototypeOf(hold)) as SecretsHold;
+    assert.throws(() => sealedSecrets(forged), TypeError);
   },
 
   "the same secret kept twice is held as two unlike encryptions, each under its own nonce": async (state) => {
@@ -137,6 +145,11 @@ export const Cases = casesObject({
     refusedWith(
       await keepSecret(hold, ctx, { ...given, purpose: purpose(FETCH, "undeclared", "interface") }),
       "secret_purpose_not_owned",
+    );
+    refusedWith(
+      await keepSecret(hold, ctx, { ...given, purpose: purpose(FETCH, "source_login", "interface", "stranger") }),
+      "secret_purpose_not_owned",
+      "a wider purpose of a name the hold has",
     );
     refusedWith(await openSecret(hold, ctx, `sealed_${"0".repeat(32)}` as SealedSecretId), "secret_absent");
     assert.equal(await revealed(w, hold, ann, entry.id), SECRET, "nothing of it was touched");
@@ -178,6 +191,14 @@ export const Cases = casesObject({
     assert.equal(drawn.keptBy, "class:stranger");
     for (const credential of [undefined, OPERATOR_TOKEN, w.started.scheduler, fay])
       assert.equal(await revealed(w, hold, credential, drawn.id), SECRET);
+
+    const members = purpose(SAFETY, "members_only", "interface");
+    const safety = value(bindSecretsPackage(w.started.sealed, SAFETY, [members]));
+    const own = value(
+      await keepSecret(safety, await w.admit(fay), { ...given, purpose: members, member: actor("fay") }),
+    );
+    const { secret } = await w.done(fay, mintAiCredential, { principal: "self", scope: "look", days: 1 });
+    refusedWith(await openSecret(safety, await w.admit(secret), own.id), "secret_class_refused");
   },
 
   // canon:drdgpk — Supply your own source login so a refused capture can succeed
@@ -186,12 +207,37 @@ export const Cases = casesObject({
     w.clock.advance(5000);
     const ctx = await w.admit(ann);
     const destroyed = value(destroySecret(hold, ctx, entry.id));
-    assert.deepEqual(destroyed, { ...entry, destroyed: new Date(w.clock.now()).toISOString() });
+    assert.deepEqual(destroyed, {
+      ...entry,
+      destroyed: new Date(w.clock.now()).toISOString(),
+      destroyedBy: "ann",
+    });
     assert.deepEqual(held(w, entry.id), { nonce: null, sealed: null });
     refusedWith(await openSecret(hold, ctx, entry.id), "secret_destroyed");
     w.clock.advance(5000);
     assert.deepEqual(value(destroySecret(hold, ctx, entry.id)), destroyed, "a second destruction changes nothing");
     assert.deepEqual(sealedSecrets(hold), [destroyed]);
+  },
+
+  // canon:xx89t3 — Every authored act is attributed
+  "whose call destroyed a secret is stated, whoever's own it was": async (state) => {
+    const { w, fay, hold, entry } = await kept(state);
+    const destroyed = value(destroySecret(hold, await w.admit(fay), entry.id));
+    assert.deepEqual([destroyed.keptBy, destroyed.destroyedBy], ["ann", "fay"]);
+  },
+
+  // canon:drdgpk — Supply your own source login so a refused capture can succeed
+  "secrets of a purpose the package no longer names open to no one, and are still listed and destroyed": async (
+    state,
+  ) => {
+    const { w, ann, entry } = await kept(state);
+    const ctx = await w.admit(ann);
+    const later = purpose(FETCH, "renamed_login", "interface", "assistant");
+    const hold = value(bindSecretsPackage(restarted(w, SEAL_KEY).started.sealed, FETCH, [later]));
+    assert.deepEqual(sealedSecrets(hold), [entry]);
+    refusedWith(await openSecret(hold, ctx, entry.id), "secret_class_refused");
+    assert.notEqual(value(destroySecret(hold, ctx, entry.id)).destroyed, null);
+    assert.deepEqual(held(w, entry.id), { nonce: null, sealed: null });
   },
 
   "a secret destroyed while it is being opened is not handed over": async (state) => {
@@ -201,6 +247,32 @@ export const Cases = casesObject({
     value(destroySecret(hold, ctx, entry.id));
     refusedWith(await opening, "secret_destroyed");
   },
+
+  // canon:szpcqh — A member is never deleted
+  "a member's own secret is neither opened nor kept in a call whose session or AI credential ended since it began":
+    async (state) => {
+      const { w, ann, hold, login, entry } = await kept(state);
+      const own = { principal: "self", scope: "look", days: 1 } as const;
+      const first = await w.done(ann, mintAiCredential, own);
+      const second = await w.done(ann, mintAiCredential, own);
+      const asFirst = await w.admit(first.secret);
+      await w.done(ann, revokeAiCredential, { credential: first.credential.id });
+      refusedWith(await openSecret(hold, asFirst, entry.id), "secret_not_callers");
+
+      const asSecond = await w.admit(second.secret);
+
+      const ctx = await w.admit(ann);
+      const given = { purpose: login, member: actor("ann"), subject: "x", secret: SECRET };
+      const begun = [openSecret(hold, ctx, entry.id), keepSecret(hold, ctx, given)];
+      // Her session ends while each awaits its cryptography.
+      tamper(w.own, sql`UPDATE ${SESSIONS} SET ended_at = ${entry.kept} WHERE member = 'ann'`);
+      for (const outcome of await Promise.all(begun))
+        refusedWith<unknown, string, object>(outcome, "secret_not_callers");
+      refusedWith(await openSecret(hold, ctx, entry.id), "secret_not_callers");
+      assert.deepEqual(sealedSecrets(hold), [entry], "the entry itself is untouched");
+      w.clock.advance(DAY);
+      refusedWith(await openSecret(hold, asSecond, entry.id), "secret_not_callers", "its term over");
+    },
 
   // canon:szpcqh — A member is never deleted
   "a deactivated member's own secrets are destroyed and stay so once they return; the team's stay": async (state) => {
@@ -216,6 +288,8 @@ export const Cases = casesObject({
     const again = await w.signedIn("ann");
     refusedWith(await openSecret(hold, await w.admit(again), entry.id), "secret_destroyed");
     assert.deepEqual(held(w, entry.id), { nonce: null, sealed: null });
+    const ended = sealedSecrets(hold)[0];
+    assert.deepEqual([ended?.destroyed !== null, ended?.destroyedBy], [true, null], "by no one's act");
     assert.equal(await revealed(w, hold, again, teams.id), SECRET);
 
     const fresh = value(await keepSecret(hold, await w.admit(again), { ...given, member: actor("ann") }));
@@ -223,6 +297,9 @@ export const Cases = casesObject({
     await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
     const listed = sealedSecrets(hold).find((secret) => secret.id === fresh.id);
     assert.notEqual(listed?.destroyed, null, "listing meets it while she is away");
+    assert.equal(listed?.destroyedBy, null);
+    // canon:mva30j — A write names its author: the deciding member, or the mechanical writer
+    assert.ok(wholeObject(state).includes('"actor":"package:credentials"'), "the write is credentials' own, not ann's");
     assert.deepEqual(held(w, fresh.id), { nonce: null, sealed: null });
   },
 
@@ -256,6 +333,11 @@ export const Cases = casesObject({
     const { hold } = keeper(restarted(w, undefined, live));
     assert.notEqual(value(destroySecret(hold, ctx, entry.id)).destroyed, null);
     assert.deepEqual(held(w, entry.id), { nonce: null, sealed: null });
+
+    const least = keeper(restarted(w, SEAL_KEY.slice(0, 32), live));
+    const given = { purpose: least.login, member: null, subject: "x", secret: SECRET };
+    const own = value(await keepSecret(least.hold, ctx, given));
+    assert.equal(value(await openSecret(least.hold, ctx, own.id)).reveal(), SECRET, "32 characters are enough");
   },
 
   // canon:49xw68 — An update never restates a held key that seals members' account references
@@ -279,14 +361,14 @@ export const Cases = casesObject({
 
     // Ann's encryption in fay's row, and in another package's.
     for (const id of [fays.id, theirs.id])
-      tamper(w, sql`UPDATE ${SEALED_SECRETS} SET nonce = ${nonce}, sealed = ${sealed} WHERE secret = ${id}`);
+      tamper(w.own, sql`UPDATE ${SEALED_SECRETS} SET nonce = ${nonce}, sealed = ${sealed} WHERE secret = ${id}`);
     refusedWith(await openSecret(hold, asFay, fays.id), "secret_unreadable");
     refusedWith(await openSecret(other.hold, asAnn, theirs.id), "secret_unreadable");
 
     const whole = async (change: Parameters<W["rows"]>[0], back: Parameters<W["rows"]>[0], ctx = asAnn) => {
-      tamper(w, change);
+      tamper(w.own, change);
       refusedWith(await openSecret(hold, ctx, entry.id), "secret_unreadable");
-      tamper(w, back);
+      tamper(w.own, back);
       assert.equal(value(await openSecret(hold, asAnn, entry.id)).reveal(), SECRET);
     };
     const flipped = `${sealed.slice(0, -1)}${sealed.endsWith("0") ? "1" : "0"}`;
@@ -295,12 +377,16 @@ export const Cases = casesObject({
       member: (name: string) => sql`UPDATE ${SEALED_SECRETS} SET member = ${name} WHERE secret = ${id}`,
       subject: (text: string) => sql`UPDATE ${SEALED_SECRETS} SET subject = ${text} WHERE secret = ${id}`,
       purpose: (name: string) => sql`UPDATE ${SEALED_SECRETS} SET purpose = ${name} WHERE secret = ${id}`,
+      keptBy: (name: string) => sql`UPDATE ${SEALED_SECRETS} SET kept_by = ${name} WHERE secret = ${id}`,
+      kept: (at: string) => sql`UPDATE ${SEALED_SECRETS} SET kept_at = ${at} WHERE secret = ${id}`,
     });
     const row = at(entry.id);
     await whole(row.sealed(flipped), row.sealed(sealed));
     await whole(row.member("fay"), row.member("ann"), asFay);
     await whole(row.subject("evil.example"), row.subject(entry.subject));
     await whole(row.purpose("tool_key"), row.purpose("source_login"));
+    await whole(row.keptBy("fay"), row.keptBy("ann"));
+    await whole(row.kept("2026-12-21T09:29:59.000Z"), row.kept(entry.kept));
   },
 
   "a secret, or what it is for, that is no text within its bounds is refused and nothing is kept": async (state) => {
@@ -309,16 +395,20 @@ export const Cases = casesObject({
     const { hold, login } = keeper(w);
     const ctx = await w.admit(fay);
     const given = { purpose: login, member: null, subject: "x", secret: SECRET as unknown };
-    for (const secret of [undefined, null, 7, "", {}, "\ud800", "s".repeat(16_385)])
+    for (const secret of [undefined, null, 7, "", {}, "\ud800", "s".repeat(16_385), "🗝".repeat(16_385)])
       refusedWith(await keepSecret(hold, ctx, { ...given, secret }), "secret_malformed");
-    for (const subject of [undefined, 7, "", "s".repeat(501)])
+    for (const subject of [undefined, 7, "", "s".repeat(501), "🗝".repeat(501)])
       refusedWith(await keepSecret(hold, ctx, { ...given, subject: subject as string }), "arguments_malformed");
     const { member: _unsaid, ...noMember } = given;
     refusedWith(await keepSecret(hold, ctx, noMember as unknown as typeof given), "arguments_malformed");
     assert.deepEqual(sealedSecrets(hold), []);
-    const longest = "s".repeat(16_384);
-    const entry = value(await keepSecret(hold, ctx, { ...given, secret: longest }));
-    assert.equal(await revealed(w, hold, fay, entry.id), longest);
+    // Characters are counted, not the units a text is held in: a key emoji is two.
+    for (const letter of ["s", "🗝"]) {
+      const [subject, longest] = [letter.repeat(500), letter.repeat(16_384)];
+      const entry = value(await keepSecret(hold, ctx, { ...given, subject, secret: longest }));
+      assert.equal(entry.subject, subject);
+      assert.equal(await revealed(w, hold, fay, entry.id), longest);
+    }
   },
 
   "a package is bound once, with purposes of its own, each named once and well": async (state) => {
@@ -332,7 +422,11 @@ export const Cases = casesObject({
     refusedWith(bind(FETCH, login), "secrets_package_bound");
     for (const name of ["", "Source", "source login", "source__login", "_x"])
       refusedWith(declareSecretPurpose(FETCH, name, ["interface"]), "secret_purpose_malformed", name);
-    refusedWith(declareSecretPurpose(FETCH, "source_login", []), "secret_purpose_malformed");
+    for (const classes of [[], ["wizard"], ["interface", "toString"]])
+      refusedWith(declareSecretPurpose(FETCH, "source_login", classes as CallerClass[]), "secret_purpose_malformed");
+    const made = { owner: SAFETY, name: "Bad Name", opensFor: ["stranger"] } as unknown as SecretPurpose;
+    for (const forged of [made, Object.assign(Object.create(Object.getPrototypeOf(login)), made)])
+      assert.throws(() => bind(SAFETY, forged), TypeError, "a purpose declareSecretPurpose did not make");
   },
 
   "a secret's id is read back from outside in the form it was made, and in no other": async (state) => {
@@ -342,6 +436,13 @@ export const Cases = casesObject({
       refusedWith(parseSealedSecretId(id), "sealed_secret_id_malformed", String(id));
   },
 });
+
+/** Everything any table of the case's object holds, every package's and the store's own, as text. */
+function wholeObject(state: DurableObjectState): string {
+  const { sql } = state.storage;
+  const names = [...sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT GLOB '_cf_*'")];
+  return JSON.stringify(names.map(({ name }) => [name, [...sql.exec(`SELECT * FROM "${name}"`)]]));
+}
 
 /** The world with credentials started again over the same tables, under the seal key given. */
 function restarted(w: W, sealKey: unknown, live = liveToken): W {

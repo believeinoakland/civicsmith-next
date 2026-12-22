@@ -43,12 +43,14 @@ import {
   parsePackageName,
   parseStoreName,
   read,
+  run,
   type Statement,
   sql,
   type TableDeclaration,
+  transact,
 } from "@civicsmith/kernel-store";
 import { CREDENTIALS_PACKAGE, type ResolveCode, type SigningKey, signIn, startCredentials } from "../../contract.ts";
-import { ATTEMPT_KEY, ATTEMPTS } from "../../src/tables.ts";
+import { ATTEMPT_KEY, ATTEMPTS, PRODUCED_BY } from "../../src/tables.ts";
 
 export function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {
   if (!outcome.ok) assert.fail(`refused with ${outcome.code}`);
@@ -64,6 +66,17 @@ export function refusedWith<T, C extends string, D extends object>(
 }
 
 export const actor = (name: string): Actor => value(parseActor(name));
+
+/** Changes credentials' own rows at once, as no call through the contract does: as someone past the contract could, or
+ *  as another call's write lands while one is awaited. */
+export function tamper(own: PackageStore, statement: Statement): void {
+  value(
+    transact(own, { producedBy: PRODUCED_BY, actor: actor("intruder") }, (tx) => {
+      value(run(tx, statement));
+      return { ok: true, value: true } as const;
+    }),
+  );
+}
 
 export const DAY = 86_400_000;
 export const HOUR = 3_600_000;

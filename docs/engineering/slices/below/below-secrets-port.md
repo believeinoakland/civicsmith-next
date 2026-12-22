@@ -54,3 +54,24 @@ The hosting platform's and MDN's documentation could not be read (`developers.cl
 
 - **`f1tz9m`, for Bob** (it changes what a member is refused): should wrong passwords given at a confirmation count towards the pause? The entry names only signing in, recovery and reset links, so confirmation, like `changePassword` and authority's confirmation today, is not capped: someone holding an open session can try passwords without limit. Recommend counting all three under the same cap. Not done, because it needs the canon changed and a new refusal code.
 - **`1yvbjm` against `b0zwn2`, technical**: the step says the account is kept sealed; the later rule says a provider key is never kept by the application. Recommend, as survey F Q4 does, that only a sign-in token is sealed here and the step is reworded. The contract names a sign-in token, not a provider key.
+
+## Fixes
+
+From the blind verifier's findings (`below-secrets-verify.md`): 10 fixed, 0 rejected. `pnpm turbo run typecheck test --filter=@civicsmith/kernel-credentials`: 94 pass, 0 fail.
+
+- **V1, fixed as far as the canon allows.** The contract now says that a confirmation is neither counted nor stopped by the pause, and a case shows both. Counting it needs `f1tz9m` changed (see Questions above).
+- **V2, fixed.** What the sealed secrets and a hold carry is private at run time and read only inside `src/sealed.ts`; a forged hold throws.
+- **V3, fixed.** Binding a purpose that `declareSecretPurpose` did not make throws, as forged sealed secrets do; a class that is no class of caller is refused `secret_purpose_malformed`.
+- **V4, fixed.** Secrets of a purpose the package no longer names are still listed and can be destroyed; they open to no one (`secret_class_refused`).
+- **V5, fixed.** The entry and its row state `destroyedBy`, `null` where the member's deactivation destroyed it. What credentials ends for a deactivation (sessions, AI credentials and reset links too) is now written as `package:credentials`, not under the member's name (`mva30j`).
+- **V6, fixed.** Confirming, keeping and opening a member's own ask, after their last wait, whether the session or AI credential still stands; confirming also asks whether the password was replaced.
+- **V7, fixed.** The bounds count characters (code points), and the contract says that half of a surrogate pair is refused.
+- **V8, fixed.** Cases added for (a) to (f); (a) now scans every table of the object, and inspects with hidden properties shown.
+- **V9, fixed.** The four comments say what is now so.
+- **V10, fixed.** `PasswordConfirmer` stands at the end of the sessions and passwords section.
+
+Contract items changed (no package imports this contract today): `SealedSecret` gains `destroyedBy`; `sealedSecrets`, `destroySecret` and `openSecret` treat a dropped purpose as V4 says; `declareSecretPurpose` and `bindSecretsPackage` judge as V3 says; the bounds of `SecretToKeep` are counted as V7 says; `PasswordConfirmer` moved and answers as V6 says. Statements only: `SecretMalformed`, `SecretNotCallers`, `SecretAbsent`, `SecretClassRefused`, `SecretPurposeMalformed`.
+
+For the merge with U3 (`claude/below-run`), whichever comes second: minting there answers no secret, so the cases in `test/workers/sealed.cases.ts` and `confirm.cases.ts` that present a minted credential must take a run's bearer; and `callersOwn` in `src/sealed.ts` can use the `live` test that branch adds to `src/ai.ts`.
+
+Seen and left, as it was there before this change: `changePassword` does not ask again, after its derivations, whether the session still stands.

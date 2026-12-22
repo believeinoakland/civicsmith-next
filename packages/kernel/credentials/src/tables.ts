@@ -21,7 +21,8 @@ function must<T, C extends string>(outcome: Outcome<T, C>, what: string): T {
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
-// A credential is who may act, never the record's content, so purge keeps every one of these tables.
+// Purge clears the record's content. These tables hold who may act and the outside secrets a team or member acts with,
+// which end by revocation, deactivation or destruction, so purge keeps every one of them.
 const table = (name: string, key: readonly string[], statements: Migration["statements"]): TableDeclaration =>
   must(
     declareTable({ name, mode: "mutable", key, purge: "exempt", bundleColumn: null, migrations: created(statements) }),
@@ -94,17 +95,18 @@ export const ATTEMPTS = table("attempts", ["attempt"], (t) => [
 
 /** Outside secrets sealed for the packages that keep them: the owning package, its purpose, the member whose own each
  *  is (or `NULL` for the team's), what it is for, who kept it and when, and its nonce and encryption, both cleared when
- *  it is destroyed. `position` is the order kept. The key they are sealed under is never held here. */
+ *  it is destroyed; then when, and by whom, or `NULL` where its member's deactivation destroyed it. `position` is the
+ *  order kept. The key they are sealed under is never held here. */
 export const SEALED_SECRETS = table("sealed_secrets", ["secret"], (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, secret TEXT NOT NULL UNIQUE, owner TEXT NOT NULL,
     purpose TEXT NOT NULL, member TEXT, subject TEXT NOT NULL, kept_by TEXT NOT NULL, kept_at TEXT NOT NULL,
-    nonce TEXT, sealed TEXT, destroyed_at TEXT)`,
+    nonce TEXT, sealed TEXT, destroyed_at TEXT, destroyed_by TEXT)`,
   sql`CREATE INDEX ${t}_by_owner ON ${t} (owner, position)`,
   sql`CREATE INDEX ${t}_by_member ON ${t} (member, destroyed_at)`,
 ]);
 
-/** The key the attempts' digests are made under: drawn once, kept in one row, answered by no op. The one secret held
- *  that no one was issued. */
+/** The key the attempts' digests are made under: drawn once, kept in one row, answered by no op. Unlike the key
+ *  outside secrets are sealed under, it is held here in the clear. */
 export const ATTEMPT_KEY = table("attempt_key", ["slot"], (t) => [
   sql`CREATE TABLE ${t} (slot INTEGER PRIMARY KEY, secret TEXT NOT NULL)`,
 ]);

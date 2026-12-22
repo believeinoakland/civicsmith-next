@@ -3,7 +3,7 @@
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { Randomness } from "@civicsmith/kernel-store";
 
-// The platform's WebCrypto and text encoder, typed for the one derivation this package makes; Workers and Node both
+// The platform's WebCrypto and text encoder, typed for deriving a password's hash; Workers and Node both
 // provide them on `globalThis`, read at each call.
 interface Subtle {
   importKey(

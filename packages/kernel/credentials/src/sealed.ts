@@ -12,13 +12,14 @@ import type {
   SealedSecrets,
   SecretPurpose,
   SecretsHold,
+  SessionId,
 } from "../contract.ts";
 import { type Credentials, exec } from "./credentials.ts";
-import { aiCredentialOf } from "./names.ts";
+import { aiCredentialOf, CREDENTIALS } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { Seal } from "./seal.ts";
 import { drawHex, matches } from "./secrets.ts";
-import { AI_CREDENTIALS, SEALED_SECRETS } from "./tables.ts";
+import { AI_CREDENTIALS, SEALED_SECRETS, SESSIONS } from "./tables.ts";
 
 /** The fewest characters the key outside secrets are sealed under may have. */
 export const SEAL_KEY_LEAST = 32;
@@ -28,21 +29,65 @@ const SUBJECT_MOST = 500;
 const PURPOSE_NAME = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 const SECRET_ID = /^sealed_[0-9a-f]{32}$/;
 
+/** Every class of caller, by the compiler's own reckoning: one added to the type and not here does not build. */
+const CALLER_CLASSES: Readonly<Record<CallerClass, true>> = {
+  interface: true,
+  assistant: true,
+  stranger: true,
+  scheduler: true,
+  operator: true,
+};
+
 /** The sealed secrets at run time: credentials' hold on its rows, the seal, or `null` where no key is set, and the
  *  packages bound. */
-class Sealed {
-  readonly cr: Credentials;
-  readonly seal: Seal | null;
-  readonly bound = new Set<PackageName>();
+type SealedParts = { readonly cr: Credentials; readonly seal: Seal | null; readonly bound: Set<PackageName> };
 
-  constructor(cr: Credentials, seal: Seal | null) {
-    this.cr = cr;
-    this.seal = seal;
+/** One package's hold at run time: the sealed secrets, the package's name and its purposes by name. */
+type HoldParts = {
+  readonly sealed: SealedParts;
+  readonly owner: PackageName;
+  readonly purposes: ReadonlyMap<string, SecretPurpose>;
+};
+
+// What each object below holds is private at run time too, and read only by the functions their static blocks give this
+// module: a package that casts its hold still reaches neither credentials' rows nor another package's secrets.
+let sealedParts: (value: unknown) => SealedParts;
+let holdParts: (value: unknown) => HoldParts;
+let declaredHere: (value: unknown) => boolean;
+
+class Sealed {
+  readonly #parts: SealedParts;
+
+  constructor(parts: SealedParts) {
+    this.#parts = parts;
+  }
+
+  static {
+    sealedParts = (value) => {
+      if (value instanceof Sealed && #parts in value) return value.#parts;
+      throw new TypeError("credentials: sealed secrets are made only by startCredentials");
+    };
+  }
+}
+
+class Hold {
+  readonly #parts: HoldParts;
+
+  constructor(parts: HoldParts) {
+    this.#parts = parts;
+  }
+
+  static {
+    holdParts = (value) => {
+      if (value instanceof Hold && #parts in value) return value.#parts;
+      throw new TypeError("credentials: a hold on sealed secrets is made only by bindSecretsPackage");
+    };
   }
 }
 
 /** A purpose made by `declareSecretPurpose`. */
 class Purpose {
+  readonly #declared = true;
   readonly owner: PackageName;
   readonly name: string;
   readonly opensFor: readonly CallerClass[];
@@ -53,30 +98,15 @@ class Purpose {
     this.opensFor = Object.freeze([...opensFor]);
     Object.freeze(this);
   }
-}
 
-/** One package's hold: the sealed secrets, the package's name and its purposes by name. */
-class Hold {
-  readonly sealed: Sealed;
-  readonly owner: PackageName;
-  readonly purposes: ReadonlyMap<string, SecretPurpose>;
-
-  constructor(sealed: Sealed, owner: PackageName, purposes: ReadonlyMap<string, SecretPurpose>) {
-    this.sealed = sealed;
-    this.owner = owner;
-    this.purposes = purposes;
-  }
-
-  /** Returns the value as a package's hold, or throws: one not made by `bindSecretsPackage` is a defect. */
-  static of(value: unknown): Hold {
-    if (value instanceof Hold) return value;
-    throw new TypeError("credentials: a hold on sealed secrets is made only by bindSecretsPackage");
+  static {
+    declaredHere = (value) => value instanceof Purpose && #declared in value && value.#declared;
   }
 }
 
 /** Takes credentials at run time and the live key, or `null` when none is set, and returns the sealed secrets. */
 export const sealedSecretsUnder = (cr: Credentials, key: string | null): SealedSecrets =>
-  new Sealed(cr, key === null ? null : new Seal(key)) as unknown as SealedSecrets;
+  new Sealed({ cr, seal: key === null ? null : new Seal(key), bound: new Set() }) as unknown as SealedSecrets;
 
 export function declareSecretPurpose(
   owner: PackageName,
@@ -84,6 +114,7 @@ export function declareSecretPurpose(
   opensFor: readonly CallerClass[],
 ): Outcome<SecretPurpose, C.SecretPurposeMalformed> {
   if (!PURPOSE_NAME.test(name) || opensFor.length === 0) return refuse("secret_purpose_malformed");
+  if (!opensFor.every((named) => Object.hasOwn(CALLER_CLASSES, named))) return refuse("secret_purpose_malformed");
   return accept(new Purpose(owner, name, opensFor) as unknown as SecretPurpose);
 }
 
@@ -92,14 +123,15 @@ export function bindSecretsPackage(
   owner: PackageName,
   purposes: readonly SecretPurpose[],
 ): Outcome<SecretsHold, C.SecretsPackageBound | C.SecretPurposeNotOwned | C.SecretPurposeDuplicated> {
-  const sealed: unknown = secrets;
-  if (!(sealed instanceof Sealed)) throw new TypeError("credentials: sealed secrets are made only by startCredentials");
+  const sealed = sealedParts(secrets);
+  if (!purposes.every(declaredHere))
+    throw new TypeError("credentials: a secret's purpose is made only by declareSecretPurpose");
   if (sealed.bound.has(owner)) return refuse("secrets_package_bound");
   if (purposes.some((purpose) => purpose.owner !== owner)) return refuse("secret_purpose_not_owned");
   const byName = new Map(purposes.map((purpose) => [purpose.name, purpose]));
   if (byName.size !== purposes.length) return refuse("secret_purpose_duplicated");
   sealed.bound.add(owner);
-  return accept(new Hold(sealed, owner, byName) as unknown as SecretsHold);
+  return accept(new Hold({ sealed, owner, purposes: byName }) as unknown as SecretsHold);
 }
 
 export function parseSealedSecretId(value: unknown): Outcome<SealedSecretId, C.SealedSecretIdMalformed> {
@@ -119,61 +151,82 @@ function entryOf(row: Row): SealedSecret {
     keptBy: row.kept_by as Actor,
     kept: row.kept_at as SealedSecret["kept"],
     destroyed: (row.destroyed_at ?? null) as SealedSecret["destroyed"],
+    destroyedBy: (row.destroyed_by ?? null) as Actor | null,
   };
 }
 
-/** What a sealed text is bound to: everything its entry states but whether it is destroyed. A text moved to another
+/** What a sealed text is bound to: everything its entry states but its destruction. A text moved to another
  *  row, or whose row was altered, does not open. */
 const identityOf = (owner: PackageName, entry: SealedSecret): string =>
   JSON.stringify([entry.id, owner, entry.purpose, entry.member, entry.subject, entry.keptBy, entry.kept]);
 
-/** Whether the call may use the member's own secret: it is that member's session, or an AI credential minted for them
- *  delivers it. The scheduler acts for no one, so the purpose that names it answers for that use. */
+/** Whether the session a call was admitted under is still open: signing out, or its member's deactivation, may have
+ *  ended it since. Not for use inside a transaction. */
+// canon:szpcqh — A member is never deleted
+function sessionOpen(cr: Credentials, session: SessionId): boolean {
+  const row = cr.one(sql`SELECT member, issued_at, ended_at FROM ${SESSIONS} WHERE session = ${session}`);
+  if (row === null || row.ended_at !== null) return false;
+  const member = String(row.member);
+  return cr.stillActive(member) && !cr.issuedBefore(member, row.issued_at);
+}
+
+/** Whether the call may use the member's own secret now: it is that member's session, or an AI credential minted for
+ *  them delivers it, and neither has ended since the call was admitted. The scheduler acts for no one, so the purpose
+ *  that names it answers for that use. Not for use inside a transaction. */
 // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+// canon:szpcqh — A member is never deleted
 function callersOwn(cr: Credentials, ctx: CallContext, member: Actor): boolean {
-  if (ctx.class === "interface") return ctx.caller === member;
+  if (ctx.class === "interface") return ctx.caller === member && ctx.session !== null && sessionOpen(cr, ctx.session);
   if (ctx.class === "scheduler") return true;
   const credential = aiCredentialOf(ctx);
   if (credential === null) return false;
-  const row = cr.one(sql`SELECT principal FROM ${AI_CREDENTIALS} WHERE credential = ${credential}`);
-  return row !== null && row.principal === member;
+  const row = cr.one(
+    sql`SELECT principal, minted_at, expires_at, revoked_at FROM ${AI_CREDENTIALS} WHERE credential = ${credential}`,
+  );
+  if (row === null || row.principal !== member || row.revoked_at !== null || cr.past(row.expires_at)) return false;
+  return cr.stillActive(member) && !cr.issuedBefore(member, row.minted_at);
 }
 
-const destroyRow = (cr: Credentials, actor: Actor, secret: string): void => {
-  cr.write(actor, (tx) => {
+/** Destroys what is held of a secret, by the caller whose act it is, or by `null` where a deactivation ended it. */
+// canon:mva30j — A write names its author: the deciding member, or the mechanical writer
+const destroyRow = (cr: Credentials, by: Actor | null, secret: string): void => {
+  cr.write(by ?? CREDENTIALS, (tx) => {
     exec(
       tx,
-      sql`UPDATE ${SEALED_SECRETS} SET nonce = NULL, sealed = NULL, destroyed_at = ${cr.now()} WHERE secret = ${secret}
-        AND destroyed_at IS NULL`,
+      sql`UPDATE ${SEALED_SECRETS} SET nonce = NULL, sealed = NULL, destroyed_at = ${cr.now()}, destroyed_by = ${by}
+        WHERE secret = ${secret} AND destroyed_at IS NULL`,
     );
     return accept(true);
   });
 };
 
-/** Destroys a member's own secrets that their deactivation ended and nothing has destroyed yet: those of a member who
- *  is not active, or who came back since the secret was kept. */
+/** Destroys a member's own secret that their deactivation ended and nothing has destroyed yet: that of a member who is
+ *  not active, or who came back since the secret was kept. */
 // canon:szpcqh — A member is never deleted
 function settle(cr: Credentials, row: Row): boolean {
   if (row.member === null || row.destroyed_at !== null) return false;
   const member = row.member as Actor;
   if (cr.stillActive(member) && !cr.issuedBefore(member, row.kept_at)) return false;
-  destroyRow(cr, member, String(row.secret));
+  destroyRow(cr, null, String(row.secret));
   return true;
 }
 
 /** The package's row of the id as it stands, a deactivated member's own destroyed first, or `null`. */
-function rowOf(hold: Hold, secret: string): Row | null {
-  const { cr } = hold.sealed;
+function rowOf({ sealed: { cr }, owner }: HoldParts, secret: string): Row | null {
   const read = (): Row | null =>
-    cr.one(sql`SELECT * FROM ${SEALED_SECRETS} WHERE secret = ${secret} AND owner = ${hold.owner}`);
+    cr.one(sql`SELECT * FROM ${SEALED_SECRETS} WHERE secret = ${secret} AND owner = ${owner}`);
   const row = read();
-  if (row === null || !hold.purposes.has(String(row.purpose))) return null;
-  return settle(cr, row) ? read() : row;
+  return row !== null && settle(cr, row) ? read() : row;
 }
 
 const wellFormed = (text: unknown, most: number): text is string =>
-  // A lone surrogate has no UTF-8 form, so what was opened would differ from what was kept.
-  typeof text === "string" && text.length > 0 && text.length <= most && !/\p{Surrogate}/u.test(text);
+  // A lone surrogate has no UTF-8 form, so what was opened would differ from what was kept. A character is a code
+  // point, of two units at most: longer text is refused before its characters are counted.
+  typeof text === "string" &&
+  text.length > 0 &&
+  text.length <= most * 2 &&
+  [...text].length <= most &&
+  !/\p{Surrogate}/u.test(text);
 
 export async function keepSecret(
   secrets: SecretsHold,
@@ -185,7 +238,7 @@ export async function keepSecret(
     C.ArgumentsMalformed | C.SecretPurposeNotOwned | C.SecretNotCallers | C.SecretMalformed | C.SealKeyMissing
   >
 > {
-  const hold = Hold.of(secrets);
+  const hold = holdParts(secrets);
   const { cr, seal } = hold.sealed;
   const { purpose, member, subject, secret } = given;
   if (hold.purposes.get(purpose.name) !== purpose) return refuse("secret_purpose_not_owned");
@@ -202,11 +255,12 @@ export async function keepSecret(
     keptBy: ctx.caller,
     kept: cr.now(),
     destroyed: null,
+    destroyedBy: null,
   };
   const { nonce, sealed } = await seal.close(cr.randomness, hold.owner, identityOf(hold.owner, entry), secret);
+  // Asked after the encryption was awaited: a member deactivated or signed out meanwhile keeps nothing.
+  if (member !== null && !callersOwn(cr, ctx, member)) return refuse("secret_not_callers");
   return cr.write(ctx.caller, (tx) => {
-    // Asked again after the encryption was awaited: a member deactivated meanwhile keeps nothing.
-    if (member !== null && !cr.active(member)) return refuse("secret_not_callers");
     exec(
       tx,
       sql`INSERT INTO ${SEALED_SECRETS} (secret, owner, purpose, member, subject, kept_by, kept_at, nonce, sealed)
@@ -218,13 +272,13 @@ export async function keepSecret(
 }
 
 export function sealedSecrets(secrets: SecretsHold): readonly SealedSecret[] {
-  const hold = Hold.of(secrets);
+  const hold = holdParts(secrets);
   const { cr } = hold.sealed;
   const read = (): readonly Row[] =>
     cr.rows(sql`SELECT * FROM ${SEALED_SECRETS} WHERE owner = ${hold.owner} ORDER BY position`);
   let rows = read();
   if (rows.filter((row) => settle(cr, row)).length > 0) rows = read();
-  return rows.filter((row) => hold.purposes.has(String(row.purpose))).map(entryOf);
+  return rows.map(entryOf);
 }
 
 /** A secret opened. Its text is private at run time too, so logging it or turning it into JSON shows nothing. */
@@ -256,19 +310,26 @@ export async function openSecret(
     | C.SecretUnreadable
   >
 > {
-  const hold = Hold.of(secrets);
+  const hold = holdParts(secrets);
   const { cr, seal } = hold.sealed;
-  const row = rowOf(hold, secret);
-  if (row === null) return refuse("secret_absent");
-  const entry = entryOf(row);
-  if (!hold.purposes.get(entry.purpose)?.opensFor.includes(ctx.class)) return refuse("secret_class_refused");
-  if (entry.member !== null && !callersOwn(cr, ctx, entry.member)) return refuse("secret_not_callers");
-  if (entry.destroyed !== null) return refuse("secret_destroyed");
+  const judged = (): Outcome<Row, C.SecretAbsent | C.SecretClassRefused | C.SecretNotCallers | C.SecretDestroyed> => {
+    const row = rowOf(hold, secret);
+    if (row === null) return refuse("secret_absent");
+    const { purpose, member, destroyed } = entryOf(row);
+    // A purpose the package no longer declares names no class.
+    if (!hold.purposes.get(purpose)?.opensFor.includes(ctx.class)) return refuse("secret_class_refused");
+    if (member !== null && !callersOwn(cr, ctx, member)) return refuse("secret_not_callers");
+    return destroyed === null ? accept(row) : refuse("secret_destroyed");
+  };
+  const row = judged();
+  if (!row.ok) return row;
   if (seal === null) return refuse("seal_key_missing");
-  const kept = { nonce: String(row.nonce), sealed: String(row.sealed) };
-  const text = await seal.open(hold.owner, identityOf(hold.owner, entry), kept);
-  // Read again after the decryption was awaited: a secret destroyed meanwhile is not handed over.
-  if (rowOf(hold, secret)?.destroyed_at !== null) return refuse("secret_destroyed");
+  const kept = { nonce: String(row.value.nonce), sealed: String(row.value.sealed) };
+  const text = await seal.open(hold.owner, identityOf(hold.owner, entryOf(row.value)), kept);
+  // Judged again after the decryption was awaited: a secret destroyed meanwhile, or whose caller's session or
+  // credential ended, is not handed over.
+  const still = judged();
+  if (!still.ok) return still;
   return text === null ? refuse("secret_unreadable") : accept(new Opened(text));
 }
 
@@ -277,7 +338,7 @@ export function destroySecret(
   ctx: CallContext,
   secret: SealedSecretId,
 ): Outcome<SealedSecret, C.SecretAbsent> {
-  const hold = Hold.of(secrets);
+  const hold = holdParts(secrets);
   const row = rowOf(hold, secret);
   if (row === null) return refuse("secret_absent");
   if (row.destroyed_at === null) destroyRow(hold.sealed.cr, ctx.caller, secret);
@@ -290,5 +351,10 @@ export const passwordConfirmer =
   async (ctx, password) => {
     const session = cr.session(ctx);
     if (!session.ok) return session;
-    return (await matches(cr.password(session.value.member), password)) ? accept(true) : refuse("password_wrong");
+    const { member, session: id } = session.value;
+    const kept = cr.password(member);
+    const right = await matches(kept, password);
+    // Asked after the derivation was awaited: a session ended, or a password replaced, meanwhile confirms nothing.
+    if (!sessionOpen(cr, id)) return refuse("not_a_session");
+    return right && cr.password(member)?.hash === kept?.hash ? accept(true) : refuse("password_wrong");
   };

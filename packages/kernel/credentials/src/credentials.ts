@@ -17,6 +17,7 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import type { SessionId } from "../contract.ts";
+import { CREDENTIALS } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type KeptPassword, prepare } from "./secrets.ts";
 import { AI_CREDENTIALS, PASSWORDS, PRODUCED_BY, RESET_LINKS, SEALED_SECRETS, SESSIONS } from "./tables.ts";
@@ -77,15 +78,16 @@ export class Credentials {
 
   /** Whether the member is active. Where a member holds the handle and is not, it first ends what their credentials
    *  still hold open: their sessions, the AI credentials minted to act for them, their open reset links, and the
-   *  outside secrets sealed as their own, none of them named for an actor's act. Deactivation ends access, and no
-   *  contract item tells credentials of a deactivation when it happens, so this runs wherever credentials finds the
-   *  member inactive, and what it ends stays ended once they are reactivated. Not for use inside a transaction. */
+   *  outside secrets sealed as their own, credentials the writer and none of them named for an actor's act.
+   *  Deactivation ends access, and no contract item tells credentials of a deactivation when it happens, so this runs
+   *  wherever credentials finds the member inactive, and what it ends stays ended once they are reactivated. Not for
+   *  use inside a transaction. */
   // canon:szpcqh — A member is never deleted
   stillActive(member: string): boolean {
     if (this.active(member)) return true;
     if (!this.held(member)) return false;
     const now = this.now();
-    this.write(member as Actor, (tx) => {
+    this.write(CREDENTIALS, (tx) => {
       exec(tx, sql`UPDATE ${SESSIONS} SET ended_at = ${now} WHERE member = ${member} AND ended_at IS NULL`);
       exec(
         tx,
@@ -106,10 +108,11 @@ export class Credentials {
     return false;
   }
 
-  /** Whether what was issued to a member at the instant given came before their latest deactivation, which authority
-   *  exposes: at that instant or earlier, as nothing is issued to a member while they are inactive, so one issued in
-   *  the very millisecond came before it. Such a session, AI credential or reset link is refused once the member is
-   *  active again, whether or not it was presented while they were not. */
+  /** Whether what was issued to a member, or kept as their own, at the instant given came before their latest
+   *  deactivation, which authority exposes: at that instant or earlier, as nothing is issued to a member, or kept as
+   *  theirs, while they are inactive, so one of the very millisecond came before it. Such a session, AI credential or
+   *  reset link is refused, and such a sealed secret destroyed, once the member is active again, whether or not it was
+   *  presented while they were not. */
   // canon:szpcqh — A member is never deleted
   issuedBefore(member: string, issued: unknown): boolean {
     const row = this.one(sql`SELECT deactivated_at FROM ${MEMBERS_EXPOSURE} WHERE member = ${member}`);
