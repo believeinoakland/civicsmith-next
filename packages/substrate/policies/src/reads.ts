@@ -68,9 +68,9 @@ const KINDS_PAGE_MAX = 500;
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export const SCAN_MAX = 1000 as const;
 
-/** Reads the policies and commitments the call may see, in id order after a position, keeping those `keep` admits,
- *  until `limit` and one past it are found, none is left, or `SCAN_MAX` are read; `next` is the position to go on
- *  from, or `null` at the end. */
+/** Reads the policies and commitments the call may see, in the order they were declared after a position, keeping those
+ *  `keep` admits, until `limit` and one past it are found, none is left, or `SCAN_MAX` are read; `next` is the position
+ *  to go on from, or `null` at the end. */
 function listed(
   state: PoliciesState,
   ctx: CallContext,

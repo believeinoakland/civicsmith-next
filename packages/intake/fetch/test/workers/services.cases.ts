@@ -26,6 +26,16 @@ const request = (address = API, headers: readonly Header[] = []): OutgoingReques
 
 const ask = (w: World, service: Service, given = request()) => callService(w.fetching, service, given, LIMITS);
 
+/** Asks the service, and where it is held for its allowance asks once more at the instant it is told. */
+async function askWhenAllowed(w: World, service: Service): Promise<void> {
+  const first = await ask(w, service);
+  if (first.ok) return;
+  refusedWith(first, "host_held", { why: "allowance_spent" });
+  assert.ok(first.code === "host_held");
+  w.clock.advance(Date.parse(first.until) - w.clock.now());
+  value(await ask(w, service));
+}
+
 export const Cases = casesObject({
   "a service's answer is given whatever its status, with nothing of how it was fetched": async (state) => {
     const w = await world(state);
@@ -90,7 +100,9 @@ export const Cases = casesObject({
     const w = await world(state);
     const service = value(declareService(w.fetching, "api.example.com", 600, "outside"));
     w.net.on(/api/, { body: "x" });
-    for (let n = 0; n < 20; n++) value(await ask(w, service));
+    // Where chance draws many short gaps in a row, the allowance runs out for a moment.
+    for (let n = 0; n < 20; n++) await askWhenAllowed(w, service);
+    assert.equal(w.net.sent.length, 20);
     const quick = w.net.sent.map(({ at }) => at);
     assert.ok(Number(quick.at(-1)) - Number(quick[0]) <= 19 * 150, "at ten a second, and its jitter");
     const document = named("https://api.example.com/docs");

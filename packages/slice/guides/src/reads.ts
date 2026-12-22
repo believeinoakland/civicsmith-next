@@ -29,6 +29,7 @@ import {
   type Listed,
   pageOf,
   reviewOf,
+  reviewRows,
   shownOf,
   sizeOf,
   told,
@@ -37,8 +38,9 @@ import {
 } from "./held.ts";
 import { actionKey, DOCUMENT_KINDS, documentKey, faultsIn, kindKey } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
+import { textOrNull } from "./shapes.ts";
 import type { GuidesState } from "./state.ts";
-import { ACT, REVIEW, STANDING } from "./tables.ts";
+import { ACT, ACT_REASON, STANDING } from "./tables.ts";
 
 export const checkGuideRun = async (
   state: GuidesState,
@@ -125,14 +127,17 @@ export async function listGuidesRun(
   /** Whether a guide could ever pass the filter: all but which of the team's states it is in, which may change. */
   const listable = (found: Found): boolean => {
     const body = bodyOf(found);
+    // A text expunged leaves neither a purpose nor a kind to be asked for by.
     return (
-      (filter.purpose === null || filter.purpose === body.purpose) &&
+      (filter.purpose === null || filter.purpose === body?.purpose) &&
       (filter.state === null || (filter.state === "library") === "library" in found) &&
-      kinds.every((kind) => kind === kindKey(body))
+      kinds.every((kind) => body !== null && kind === kindKey(body))
     );
   };
+  // A guide whose text was expunged since the page it ended keeps its place, so the reader goes on.
   const from = after === null ? null : find(state, after);
-  if (after !== null && (from === null || !listable(from))) return refuse("position_malformed");
+  if (after !== null && (from === null || !(bodyOf(from) === null || listable(from))))
+    return refuse("position_malformed");
   const viewer: Viewer = await viewerOf(state, ctx);
   const library = state.library
     .slice(from === null ? 0 : "library" in from ? state.library.indexOf(from.library) + 1 : state.library.length)
@@ -183,26 +188,21 @@ export const guideReviewsRun = async (
   _ctx: CallContext,
   asked: PageAsked,
 ): Promise<Outcome<Page<GuideReview>, PositionMalformed | GuideUnknown>> =>
-  numbered(
-    state,
-    asked,
-    (after, most) =>
-      sql`SELECT * FROM ${REVIEW} WHERE guide = ${asked.guide} AND n > ${after} ORDER BY n LIMIT ${most}`,
-    reviewOf,
-  );
+  numbered(state, asked, (after, most) => reviewRows(asked.guide, after, most), reviewOf);
 
 function actOf(row: Row): GuideAct {
-  const who = { by: String(row.by) as Actor, at: String(row.at) as Instant };
+  const who = { n: Number(row.n), by: String(row.by) as Actor, at: String(row.at) as Instant };
   switch (row.did) {
     case "written":
     case "taken_in":
     case "adopted":
+    case "text_expunged":
       return { ...who, did: row.did };
     case "withdrawn":
     case "retired":
-      return { ...who, did: row.did, reason: String(row.reason) };
+      return { ...who, did: row.did, reason: textOrNull(row.reason) };
     case "shared":
-      return { ...who, did: "shared", for: String(row.shared_for) as SharedFor, reason: String(row.reason) };
+      return { ...who, did: "shared", for: String(row.shared_for) as SharedFor, reason: textOrNull(row.reason) };
     default:
       throw new TypeError(`guides: an act is written as ${String(row.did)}`);
   }
@@ -217,6 +217,7 @@ export const guideHistoryRun = async (
   numbered(
     state,
     asked,
-    (after, most) => sql`SELECT * FROM ${ACT} WHERE guide = ${asked.guide} AND n > ${after} ORDER BY n LIMIT ${most}`,
+    (after, most) =>
+      sql`SELECT a.*, r.reason FROM ${ACT} AS a LEFT JOIN ${ACT_REASON} AS r ON r.guide = a.guide AND r.n = a.n WHERE a.guide = ${asked.guide} AND a.n > ${after} ORDER BY a.n LIMIT ${most}`,
     actOf,
   );

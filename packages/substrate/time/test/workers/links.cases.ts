@@ -157,7 +157,7 @@ export const Cases = casesObject({
     const met = await hiddenlyConcerning(w, "meeting", council, "2026-11-10");
     const extra = await hiddenlyNaming(w, "meeting", council, "present", "2026-11-20");
     const read = async (ctx: typeof w.ctx.bo) =>
-      value(await act(w, expectedMeetings, { body: council, from: "2026-11-01", to: "2026-11-30" }, ctx));
+      value(await act(w, expectedMeetings, { body: council, from: "2026-11-01", to: "2026-11-30", sight: "own" }, ctx));
     const ann = await read(w.ctx.ann);
     assert.deepEqual([ann.expected.map((x) => x.meeting), ann.unexpected], [[met.id], [extra.id]]);
     const bo = await read(w.ctx.bo);

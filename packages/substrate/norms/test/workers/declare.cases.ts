@@ -41,7 +41,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const doc = captured(w);
     const n = await wrote(w, declareNorm, declaration(whole(doc)));
-    assert.match(n.id, /^STD-2026-\d+$/);
+    assert.match(n.id, /^STD-2026-[a-z0-9]{16}$/);
     assert.equal(n.kind, "ordinance");
     assert.equal(n.citation, "P.E.B.L. § 12");
     assert.deepEqual(n.issuer, { name: "Port Ellery Selectboard" });

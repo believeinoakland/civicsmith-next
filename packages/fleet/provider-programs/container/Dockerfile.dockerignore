@@ -1,0 +1,6 @@
+**
+!src/programs.ts
+!src/wire.ts
+!container/*.mts
+!container/programs
+!container/locks

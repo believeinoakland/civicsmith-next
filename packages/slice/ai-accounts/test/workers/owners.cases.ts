@@ -31,7 +31,7 @@ const TEAM = { kind: "team" } as const;
 const OWN: OwnerGiven = { kind: "own" };
 
 export const Cases = casesObject({
-  // canon:avjdqm — An account at its limit refuses, unless its owner declared an ordered list of accounts
+  // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
   "an owner's list holds every account of theirs once, and others' only while their owners open them": async (
     state,
   ) => {
@@ -39,13 +39,10 @@ export const Cases = casesObject({
     const ann = await w.member("ann");
     const mine = await w.account(ann, OWN);
     const team = await w.account(w.fay, TEAM);
-    const order = (accounts: AiAccountId[]) => w.act(ann, orderAccounts, { owner: OWN, accounts, carriesOn: false });
+    const order = (accounts: AiAccountId[]) => w.act(ann, orderAccounts, { owner: OWN, accounts });
     for (const accounts of [[], [mine.account, mine.account], [mine.account, team.account], [mine.account, from("x")]])
       refusedWith(await order(accounts as AiAccountId[]), "list_mismatched");
-    refusedWith(
-      await w.act(ann, orderAccounts, { owner: TEAM, accounts: [team.account], carriesOn: true }),
-      "not_an_administrator",
-    );
+    refusedWith(await w.act(ann, orderAccounts, { owner: TEAM, accounts: [team.account] }), "not_an_administrator");
     await w.done(w.fay, openAccount, { account: team.account, to: { projects: false, members: true } });
     const page = await w.look(ann, myAi, { project: null });
     assert.deepEqual(
@@ -78,7 +75,7 @@ export const Cases = casesObject({
       w.pass(MINUTE);
       await sight("discoverable");
       value(await open());
-      const add = () => w.act(bob, orderAccounts, { owner: OWN, accounts: [harbor.account], carriesOn: false });
+      const add = () => w.act(bob, orderAccounts, { owner: OWN, accounts: [harbor.account] });
       value(await add());
       await w.done(bob, agreeToRecipient, NORTH);
       value(await w.choose(bob, w.asked("bob")));
@@ -240,7 +237,8 @@ export const Cases = casesObject({
       ["fay", "retests_switched", { on: false }],
       ["fay", "switched", { on: true }],
     ]);
-    assert.equal(changes.length, 4);
+    // Connected, then its key entered, then switched on.
+    assert.equal(changes.length, 5);
     refusedWith(await w.act(ann, aiChanges, { of: TEAM, after: null, limit: 5 }), "not_an_administrator");
     refusedWith(await w.act(ann, aiChanges, { of: OWN, after: null, limit: 0 }), "arguments_malformed");
   },

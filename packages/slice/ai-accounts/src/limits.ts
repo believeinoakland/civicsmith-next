@@ -182,8 +182,29 @@ export function against(
   return { isReached: atLeast(counted, top), free: lessOrZero(lessOrZero(top, counted), used.heldRoom) };
 }
 
-/** A limit with what is used of it in the period now, the most any one member has where each is counted apart. */
+/** What is used of a limit in a period, by one member or by everyone, as it is answered. */
+function usedAs(
+  state: AiState,
+  held: Account,
+  limit: C.AccountLimit,
+  period: Stretch,
+  member: Actor | null,
+): { readonly used: C.LimitUsed; readonly total: Decimal } {
+  const unit = unitOf(limit.amount);
+  const { known, unstated, unstatedRoom } = usedOf(state, held.account, limit, period, member);
+  return {
+    used: {
+      used: amountOf(known, unit),
+      unstated: unstated === 0 ? null : { calls: unstated, counted: amountOf(unstatedRoom, unit) },
+    },
+    total: plus(known, unstatedRoom),
+  };
+}
+
+/** A limit with what is used of it in the period now: by everyone, or by each member who used the account, with the
+ *  most any one has. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+// canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
 function standingOf(
   state: AiState,
   catalog: Catalog,
@@ -193,40 +214,63 @@ function standingOf(
 ): C.LimitStanding {
   const period = days.around(state.nowMs(), limit.per);
   const unit = unitOf(limit.amount);
-  const members: readonly (Actor | null)[] =
-    limit.counts === "everyone"
-      ? [null]
-      : state
-          .rows(
-            sql`SELECT DISTINCT member FROM ${AI_CALL} WHERE account = ${held.account} AND member IS NOT NULL AND ms >= ${period.begins} AND ms < ${period.ends}`,
-          )
-          .map((row) => row.member as Actor);
-  let top = { known: ZERO, unstated: 0, room: ZERO, total: ZERO };
-  for (const member of members) {
-    const used = usedOf(state, held.account, limit, period, member);
-    const total = plus(used.known, used.unstatedRoom);
-    if (isAbove(total, top.total) || (used.unstated > top.unstated && !isAbove(top.total, total)))
-      top = { known: used.known, unstated: used.unstated, room: used.unstatedRoom, total };
-  }
-  return {
+  const common = {
     ...limit,
-    used: amountOf(top.known, unit),
-    unstated: top.unstated === 0 ? null : { calls: top.unstated, counted: amountOf(top.room, unit) },
     measurable: isMeasurable(catalog, held, unit),
     begins: instantOf(period.begins) as Instant,
     ends: instantOf(period.ends) as Instant,
   };
+  if (limit.counts === "everyone")
+    return { ...common, ...usedAs(state, held, limit, period, null).used, byMember: null };
+  const each = state
+    .rows(
+      sql`SELECT DISTINCT member FROM ${AI_CALL} WHERE account = ${held.account} AND member IS NOT NULL AND ms >= ${period.begins} AND ms < ${period.ends} ORDER BY member`,
+    )
+    .map((row) => ({ member: row.member as Actor, ...usedAs(state, held, limit, period, row.member as Actor) }));
+  const nobodys: C.LimitUsed = { used: amountOf(ZERO, unit), unstated: null };
+  const top = each.reduce<{ readonly used: C.LimitUsed; readonly total: Decimal }>(
+    (most, one) => {
+      const isUntold = (one.used.unstated?.calls ?? 0) > (most.used.unstated?.calls ?? 0);
+      return isAbove(one.total, most.total) || (isUntold && !isAbove(most.total, one.total)) ? one : most;
+    },
+    { used: nobodys, total: ZERO },
+  );
+  return { ...common, ...top.used, byMember: each.map(({ member, used }) => ({ member, ...used })) };
 }
 
 export const standingsOf = (state: AiState, catalog: Catalog, held: Account, days: Days): readonly C.LimitStanding[] =>
   held.limits.map((limit) => standingOf(state, catalog, held, limit, days));
 
-/** Whether a standing has reached its limit. */
-export const isReached = (standing: C.LimitStanding): boolean =>
-  atLeast(
-    plus(mostOf(standing.used), standing.unstated === null ? ZERO : mostOf(standing.unstated.counted)),
-    mostOf(standing.amount),
-  );
+/** A member's budgets on an account: the limits on each member's use that stop it, with what is left of each to
+ *  them. */
+// canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+export const budgetsOf = (
+  state: AiState,
+  catalog: Catalog,
+  held: Account,
+  days: Days,
+  member: Actor,
+): readonly C.MyBudget[] =>
+  held.limits
+    .filter((limit) => limit.counts === "each_member" && limit.does === "stop")
+    .map((limit) => {
+      const unit = unitOf(limit.amount);
+      const period = days.around(state.nowMs(), limit.per);
+      const { used, total } = usedAs(state, held, limit, period, member);
+      // Where nothing can measure a budget any more it lets nothing through, so nothing of it is left.
+      const left = isMeasurable(catalog, held, unit) ? lessOrZero(mostOf(limit.amount), total) : ZERO;
+      return {
+        account: held.account,
+        limit,
+        ...used,
+        left: amountOf(left, unit),
+        ends: instantOf(period.ends) as Instant,
+      };
+    });
+
+/** Whether what is used of a limit reaches it. */
+export const isReached = ({ amount }: C.AccountLimit, { used, unstated }: C.LimitUsed): boolean =>
+  atLeast(plus(mostOf(used), unstated === null ? ZERO : mostOf(unstated.counted)), mostOf(amount));
 
 /** What tells an account's limits apart. */
 export const limitKey = (limit: C.AccountLimit): string =>

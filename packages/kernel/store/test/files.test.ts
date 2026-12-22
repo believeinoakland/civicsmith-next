@@ -2,30 +2,37 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
-import { FILE_PART_MIN, fileKey, parseFileUpload, parseStoreName } from "../contract.ts";
+import { FILE_PART_MIN, fileKey, parseFileUpload, parsePackageName, parseStoreName } from "../contract.ts";
 import { refusedWith, value } from "./support.ts";
 
 const team = value(parseStoreName("oakland-team"));
 const digest = sha256("a budget");
+const capture = value(parsePackageName("@civicsmith/intake-capture"));
 
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
 // canon:ye16js — No instance shares another's file stores
-test("a file's key is told apart by the team, by captured or published, and by the digest", () => {
+test("a file's key is told apart by the team, by its kind, by the digest and, derived, by the package that keeps it", () => {
   const other = value(parseStoreName("another-team"));
   const keys = [
     fileKey(team, "captured", digest),
     fileKey(team, "published", digest),
     fileKey(other, "captured", digest),
     fileKey(team, "captured", sha256("another budget")),
+    fileKey(team, "derived", digest, capture),
+    fileKey(team, "derived", digest, value(parsePackageName("@civicsmith/slice-content"))),
   ];
+  assert.equal(keys[4], `oakland-team/derived/intake-capture/${digest}`);
   assert.equal(keys[0], `oakland-team/captured/${digest}`);
   assert.equal(new Set(keys).size, keys.length);
 });
 
-test("a key is never made of a value that is no store's name, no kind or no digest", () => {
+test("a key is never made of a value that is no store's name, no kind, no digest or no package, nor a derived file's without one", () => {
   assert.throws(() => fileKey(team, "captured", "../published/x" as Sha256Hex), TypeError);
   assert.throws(() => fileKey(team, "drafts" as never, digest), TypeError);
   assert.throws(() => fileKey("a/b" as never, "captured", digest), TypeError);
+  assert.throws(() => fileKey(team, "derived", digest, undefined as never), TypeError);
+  assert.throws(() => fileKey(team, "derived", digest, "../captured" as never), TypeError);
+  assert.throws(() => (fileKey as (...given: unknown[]) => string)(team, "captured", digest, capture), TypeError);
 });
 
 // The snapshot of the bytes an upload of this size would have been fed.

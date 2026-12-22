@@ -506,11 +506,16 @@ export const withdrawRecurrence: typeof C.withdrawRecurrence = authoredOp(
 );
 
 export const parseExpectedMeetings = parser<Args<typeof C.expectedMeetings>>({
+  sight: "text",
   body: "text",
   from: "text",
   to: "text",
 });
-export const expectedMeetings: typeof C.expectedMeetings = lookOp("expected_meetings", parseExpectedMeetings);
+export const expectedMeetings: typeof C.expectedMeetings = lookOp("expected_meetings", parseExpectedMeetings, [
+  "interface",
+  "assistant",
+  "scheduler",
+]);
 
 // ---- what the assistant proposes ----
 

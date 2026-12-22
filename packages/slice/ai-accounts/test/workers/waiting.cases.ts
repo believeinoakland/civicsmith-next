@@ -116,7 +116,7 @@ export const Cases = casesObject({
     refusedWith(await answer(w.fay, { question: OTHER_QUESTION, day: "2026-12-23" }), "nothing_asked");
   },
 
-  // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+  // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
   // canon:m8v6tg — A refusal never names a project the caller cannot see
   "each account explores only what is its owner's, and a hidden project's question is never put before administrators":
     async (state) => {

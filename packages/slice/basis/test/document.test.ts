@@ -66,8 +66,11 @@ const whole: QuestionBasis = {
         leg({
           target: target({ kind: "imported_finding", imported: "IMP-2026-0001", edition: 1, finding: "their: 'own'" }),
         }),
-        leg({ target: target({ kind: "standard", norm: "STD-2026-0001", portion: "2.29.010 (a)" }) }),
-        leg({ target: target({ kind: "standard", norm: "STD-2026-0001", portion: null }), role: "cuts_against" }),
+        leg({ target: target({ kind: "standard", norm: "STD-2026-a1b2c3d4e5f6a7b8", portion: "2.29.010 (a)" }) }),
+        leg({
+          target: target({ kind: "standard", norm: "STD-2026-a1b2c3d4e5f6a7b8", portion: null }),
+          role: "cuts_against",
+        }),
       ],
       grounds: [ground("a")],
     }),

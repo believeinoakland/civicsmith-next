@@ -50,25 +50,28 @@ export const pkg = (name: string): Owner => `@civicsmith/${name}` as Owner;
 
 const CLASSES: readonly CallerClass[] = ["interface", "assistant", "stranger", "scheduler", "operator"];
 
-/** A context of each class, admitted by an ops kernel whose resolver reads the class from what is presented. */
-export async function contexts(): Promise<Readonly<Record<CallerClass, CallContext>>> {
+/** A context of each class, and a member's who is away, admitted by an ops kernel whose resolver reads the class from
+ *  what is presented. */
+export async function contexts(): Promise<Readonly<Record<CallerClass | "away", CallContext>>> {
   const ops = createOps<never, never>({ now: () => Date.UTC(2026, 11, 21) });
   value(
     registerClassResolver(ops, async (presented) => {
       const resolved = {
         caller: String(presented) as ResolvedCaller["caller"],
-        class: presented as CallerClass,
+        class: (presented === "away" ? "interface" : presented) as CallerClass,
         actsFor: null,
         session: null,
+        away: presented === "away",
       };
       return { ok: true, value: resolved };
     }),
   );
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(registerSightProducer(ops, () => ({ ok: true, value: { projects: [], skeleton: [], administers: false } })));
-  const made: Partial<Record<CallerClass, CallContext>> = {};
-  for (const callerClass of CLASSES) made[callerClass] = value(await admitCaller(ops, callerClass));
-  return made as Record<CallerClass, CallContext>;
+  const made: Partial<Record<CallerClass | "away", CallContext>> = {};
+  for (const callerClass of [...CLASSES, "away"] as const)
+    made[callerClass] = value(await admitCaller(ops, callerClass));
+  return made as Record<CallerClass | "away", CallContext>;
 }
 
 // ---- kinds ----

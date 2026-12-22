@@ -70,6 +70,17 @@ These rows are from a table headed "Owner", "Use for", "When you leave the team"
 
 Covers personal and team-owned keys, and rotation.
 
+**Team and Enterprise**
+
+> “Create API keys from your team account to use the team’s shared balance. […] Team admins and members can create either type. On Enterprise plans, only admins can create team-owned keys.”
+
+— Docs, Team API keys, https://docs.ollama.com/teams/api-keys, undated page, read 22 December 2026.
+
+**Team and Enterprise**
+
+> “In the Ollama app or CLI, sign in and select your team account. The Device keys tab lists connected installations and their owners. Admins can revoke a device key to remove that installation’s access.”
+
+— Docs, Team API keys, https://docs.ollama.com/teams/api-keys, undated page, read 22 December 2026.
 ## C. Use through other software
 
 **Local server**
@@ -98,6 +109,27 @@ Covers use by other programs and over a network.
 
 The last two are items in a list opened by "You may not:". The documentation index lists setup guides for outside agents and editors, among them n8n, VS Code and JetBrains; those guides were not opened. A rule on use from a server as distinct from the user's own machine: not addressed in the Terms of Service.
 
+**Local server (Local FAQ)**
+
+> "Ollama can be accessed using a range of tunneling apps."
+> — Docs, Local FAQ, <https://docs.ollama.com/faq>, undated page, read 22 December 2026.
+
+> "Ollama allows cross-origin requests from `127.0.0.1` and `0.0.0.0` by default. Additional origins can be configured with `OLLAMA_ORIGINS`."
+> — Docs, Local FAQ, <https://docs.ollama.com/faq>, undated page, read 22 December 2026.
+
+Covers reaching the local server from outside the machine, and from other web origins.
+
+**cloud, all plans**
+
+> “Direct cloud inference at https://ollama.com/api and https://ollama.com/v1 requires an API key. No Ollama installation or local server is required.”
+
+— Docs, Authentication, https://docs.ollama.com/api/authentication, undated page, read 22 December 2026.
+
+**local server**
+
+> “The Ollama Docker container can be configured with GPU acceleration in Linux or Windows (with WSL2).”
+
+— Docs, Local FAQ, https://docs.ollama.com/faq, undated page, read 22 December 2026.
 ## D. Who may use it
 
 **Cloud, individual**
@@ -180,6 +212,11 @@ The first is an item in the list opened by "You may not:"; the second describes 
 
 Covers volume on the user's own hardware.
 
+**Local server (Local FAQ)**
+
+> "Ollama supports two levels of concurrent processing. If your system has sufficient available memory (system memory when using CPU inference, or VRAM for GPU inference) then multiple models can be loaded at the same time."
+> — Docs, Local FAQ, <https://docs.ollama.com/faq>, undated page, read 22 December 2026.
+
 ## G. Output and subject matter
 
 **All accounts under the Terms of Service**
@@ -216,6 +253,11 @@ Covers decisions based on output.
 
 Naming or evaluating real people, public officials, public records, journalism, research, public-interest work, political or advocacy work, lobbying, legal matters, surveillance and biometrics: not addressed in the Terms of Service.
 
+**all accounts under the Terms of Service**
+
+> “Our services may integrate with or link to third-party services. We are not responsible for third-party services, and your use of them may be subject to their terms and policies.”
+
+— Ollama Terms of Service, https://ollama.com/terms, last updated August 2026, read 22 December 2026.
 ## H. Data
 
 **Local server**
@@ -263,6 +305,16 @@ Covers training, retention, metadata, location, hosting partners and governing l
 
 Covers what an admin ("Yes") and a member ("No") can see of team usage.
 
+**Local server and cloud (Local FAQ)**
+
+> "Ollama runs locally. We don't see your prompts or data when you run locally. When using cloud-hosted models, we process your prompts and responses to provide the service but do not store or log that content and never train on it. We collect basic account info and limited usage metadata to provide the service that does not include prompt or response content. We don't sell your data. You can delete your account anytime."
+> — Docs, Local FAQ, <https://docs.ollama.com/faq>, undated page, read 22 December 2026.
+
+**cloud, all plans**
+
+> “We may process or share information on the following bases: Consent: We may process your data if you have given us specific consent to use your personal information in a specific purpose. To provide you the Service: Third parties who help us operate (e.g., Stripe for payments, cloud infrastructure providers, model inference providers). […] Legal requirements: When required by law, a legal process, or to protect our rights. Vital interests: We may disclose your information where we believe it is necessary to investigate, prevent, or act regarding potential violations of our policies, suspected fraud, situations involving potential threats to the safety of any person and illegal activities, or as evidence in litigation in which we are involved.”
+
+— Ollama Privacy Policy, https://ollama.com/privacy, last updated March 2026, read 22 December 2026.
 ## I. Registration or approval
 
 > "To access certain features, you may need to create an account."
@@ -306,7 +358,7 @@ Covers local use without a fee, open-source software, the pay-as-you-go plan, an
 
 ## L. Documents not read, and why
 
-- Read in part: Local FAQ (word search). The other pages listed in A were read whole or nearly so.
+- Read in part: Local FAQ (all but the last answers on concurrency). The other pages listed in A were read whole or nearly so.
 - Integration guides for each outside agent and editor (docs.ollama.com/integrations/…): not opened.
 - Documentation on usage rates, model lifecycle and the API reference: not opened, except the pages listed in A.
 - Licences of the individual models in the library: not opened.

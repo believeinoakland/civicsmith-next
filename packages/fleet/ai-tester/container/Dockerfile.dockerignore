@@ -1,0 +1,16 @@
+# The folder the image is built from holds every package; only what the Dockerfile copies is sent.
+**
+!found/ai-gate/package.json
+!found/ai-gate/contract.ts
+!found/ai-gate/src
+!found/civil-time/package.json
+!found/civil-time/contract.ts
+!found/civil-time/src
+!found/calc/package.json
+!found/calc/contract.ts
+!found/calc/src
+!fleet/ai-tester/package.json
+!fleet/ai-tester/src/adapters.ts
+!fleet/ai-tester/src/asked.ts
+!fleet/ai-tester/src/wire.ts
+!fleet/ai-tester/container

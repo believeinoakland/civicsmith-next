@@ -465,7 +465,7 @@ function judge(state: NormsState, ctx: CallContext, given: unknown): Judged<Decl
 function documentOf(citation: string): string {
   return writeDocument(
     {
-      id: "STD-2026-0000",
+      id: "STD-2026-0000000000000000",
       object_type: NORM_TYPE,
       schema: `${NORM_TYPE}@1`,
       title: citation,

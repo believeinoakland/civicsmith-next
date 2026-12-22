@@ -115,8 +115,8 @@ export declare const CONTENT_PACKAGE: PackageDeclaration<CorpusScope>;
 /** Content's handle, given by the composition root to the packages that depend on it. */
 export type Contents = Branded<object, "Contents">;
 
-/** What content is given at startup: its store handle; the files the system derives (`kernel/store`'s `derived`), where
- *  the copies are kept; the handles of capture, file safety, acquisition and provenance; its holds on ops, on the
+/** What content is given at startup: its store handle; its own space of the files the system derives (`kernel/store`'s
+ *  `derived`), where the copies are kept; the handles of capture, file safety, acquisition and provenance; its holds on ops, on the
  *  record, bound with `OBSERVATION`, and on the scheduler; the readers of the contribute capability, of a member's
  *  place in a project, of active members and of a project's owners; the team's jurisdiction, in whose zone a member's
  *  dates are read; the clock and the randomness. It reaches ties through ops alone. */
@@ -1521,9 +1521,10 @@ export declare const observationText: (contents: Contents) => ObservationText;
 
 /** Takes the handle, and returns the reader `kernel/record` asks whether a passage lies within a document
  *  (`registerPassageReader`): the one check that an extent resolves. A captured document is judged by the facts its
- *  reading gave (`citedFacts`), and an observation by its own words. The whole of anything held is within it. A part of
- *  a document that is not read yet, or whose reading was refused, is undetermined, `not_held`; so is a part of a bundle
- *  that is neither. It is given no caller and applies no sight, which the record did before it asked. */
+ *  reading gave (`citedFacts`), and an observation by its own words. The whole of anything held is within it. Of a
+ *  document whose first reading has not ended, nothing is citable yet, and of an observation withdrawn, nothing is
+ *  citable (`NotCitable`). A part of a document whose reading was refused is undetermined, `not_held`; so is a part of a
+ *  bundle that is neither. It is given no caller and applies no sight, which the record did before it asked. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:fq1zhh — An extent inside its document is accepted, including a cell that exists and is empty
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape

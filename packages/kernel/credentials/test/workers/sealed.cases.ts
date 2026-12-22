@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { inspect } from "node:util";
 import { deactivateMember, reactivateMember } from "@civicsmith/kernel-authority";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { bindOpsPackage, type CallerClass, createOps } from "@civicsmith/kernel-ops";
+import { admitPackageCaller, bindOpsPackage, type CallerClass, createOps } from "@civicsmith/kernel-ops";
 import { type PackageName, parsePackageName, sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  awayCredentials,
   bindSecretsPackage,
   CREDENTIALS_PACKAGE,
   closeRun,
@@ -158,7 +159,7 @@ export const Cases = casesObject({
     assert.equal(await revealed(w, hold, ann, entry.id), SECRET, "nothing of it was touched");
   },
 
-  // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+  // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
   "a member's own secret opens only for that member: their session, or an AI credential minted for them": async (
     state,
   ) => {
@@ -202,6 +203,24 @@ export const Cases = casesObject({
     );
     const { bearer } = await w.assistant(fay);
     refusedWith(await openSecret(safety, await w.admit(bearer), own.id), "secret_class_refused");
+  },
+
+  // canon:xrdpye — A member's standing question that runs without a member's act only reads
+  "a call made for a member who is away keeps, opens, replaces and destroys no secret, the team's included": async (
+    state,
+  ) => {
+    const { w, ann, fay, hold, login } = await kept(state);
+    const team = { purpose: login, member: null, subject: "records.example.gov", secret: SECRET };
+    const { id } = value(await keepSecret(hold, await w.admit(fay), team));
+    const opened = value(await openSecret(hold, await w.admit(ann), id));
+    const before = sealedSecrets(hold);
+    const away = value(await admitPackageCaller(w.desk, awayCredentials(w.started.root)(actor("ann"))));
+    await assert.rejects(keepSecret(hold, away, team), /away/);
+    await assert.rejects(openSecret(hold, away, id), /away/);
+    await assert.rejects(replaceSecret(hold, away, opened, "another"), /away/);
+    assert.throws(() => destroySecret(hold, away, id), /away/);
+    assert.deepEqual(sealedSecrets(hold), before);
+    assert.equal(await revealed(w, hold, ann, id), SECRET);
   },
 
   // canon:drdgpk — Supply your own source login so a refused capture can succeed
@@ -322,7 +341,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+  // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
   // canon:xx89t3 — Every authored act is attributed
   "a member's own secret is replaced in their assistant's call or the scheduler's, and stays theirs under the same id":
     async (state) => {
@@ -354,7 +373,7 @@ export const Cases = casesObject({
       assert.ok(!rows.includes(String(before?.sealed)), "nothing is kept of the one replaced");
     },
 
-  // canon:1yvbjm — Civicsmith keeps the member's account sealed and uses it only for their own questions
+  // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
   "a secret is replaced only by the package and in the calls that may open it": async (state) => {
     const { w, fay, ann, hold, entry } = await kept(state);
     const other = keeper(w, SAFETY);

@@ -6,7 +6,9 @@ Kinds of account covered: free account and PRO (individual); Team; Enterprise; a
 
 - Hugging Face Terms of Service, <https://huggingface.co/terms-of-service>, effective September 15, 2022, read 22 December 2026.
 - Hugging Face Content Policy, <https://huggingface.co/content-policy>, effective April 10, 2025, read 22 December 2026.
-- Hugging Face Code of Conduct, <https://huggingface.co/code-of-conduct>, no effective date recorded, read 22 December 2026.
+- Hugging Face Code of Conduct, <https://huggingface.co/code-of-conduct>, effective June 10, 2025, read 22 December 2026.
+- Hugging Face DMCA Policy, <https://huggingface.co/dmca-policy>, effective December 16, 2026, read 22 December 2026.
+- Docs, Hub security, <https://huggingface.co/docs/hub/security>, undated page, read 22 December 2026.
 - Hugging Face Privacy Policy, <https://huggingface.co/privacy>, effective March 28, 2023, read 22 December 2026.
 - Hugging Face pricing, <https://huggingface.co/pricing>, no effective date shown, read 22 December 2026.
 - Docs, Inference Providers, <https://huggingface.co/docs/inference-providers/index>, no date shown, read 22 December 2026.
@@ -73,6 +75,17 @@ Covers a token made by a sign-in.
 
 Covers an organization's control of tokens.
 
+**all accounts**
+
+> “We recommend you create one access token per app or usage. For instance, you could have a separate token for: A local machine. A Colab notebook. An awesome custom inference server. This way, you can invalidate one token without impacting your other usages.”
+
+— Docs, User access tokens, https://huggingface.co/docs/hub/security-tokens, undated page, read 22 December 2026.
+
+**all accounts**
+
+> “For example, if your production application needs read access to a gated model, a member of your organization can request access to the model and then create a fine-grained token with read access to that model. This token can then be used in your production application without giving it access to all your private models.”
+
+— Docs, User access tokens, https://huggingface.co/docs/hub/security-tokens, undated page, read 22 December 2026.
 ## C. Use through other software
 
 **All accounts, Inference Providers**
@@ -102,6 +115,29 @@ Covers outside agents, the customer's own applications in production, and apps t
 
 These are items under "Abuse or interference with Hugging Face services, including:" in the Restricted Content list of the Content Policy.
 
+**all accounts, Inference Providers**
+
+> “"Inference Providers" refers to hosted services available on https://huggingface.co that let you, individuals, companies or organizations, run inference via application programming interface on machine learning models publicly or privately hosted on Hugging Face's model hub.”
+
+— Hugging Face Terms of Service, https://huggingface.co/terms-of-service, effective September 15, 2022, read 22 December 2026.
+
+**all accounts, Inference Providers**
+
+> “This section demonstrates how to perform chat completions using DeepSeek V4.1 Flash, showcasing the different ways you can integrate Inference Providers into your applications.”
+
+— Docs, Inference Providers, https://huggingface.co/docs/inference-providers/index, undated page, read 22 December 2026.
+
+**all accounts, Inference Providers**
+
+> “This endpoint can also be requested through direct HTTP access, making it suitable for integration with various HTTP clients and applications that need to interact with the chat completion service directly.”
+
+— Docs, Inference Providers, https://huggingface.co/docs/inference-providers/index, undated page, read 22 December 2026.
+
+**all accounts**
+
+> “You can use the HF OAuth / OpenID connect flow to create a “Sign in with HF” flow in any website or App.”
+
+— Docs, Sign in with HF (OAuth), https://huggingface.co/docs/hub/oauth, undated page, read 22 December 2026.
 ## D. Who may use it
 
 **All accounts**
@@ -132,6 +168,17 @@ Covers several people in one organization, each with a token.
 
 End users of an application: the OAuth and Inference Providers passages quoted in C speak to them. Volunteers: not addressed in the Terms of Service or the documentation pages listed in A.
 
+**all accounts, opened for an organization**
+
+> “If you decide to create an Account for your Organization, you represent that you have the authority to act on behalf of your Organization and bind your Organization to these Terms.”
+
+— Hugging Face Terms of Service, https://huggingface.co/terms-of-service, effective September 15, 2022, read 22 December 2026.
+
+**all accounts**
+
+> “In this regard, you agree to indemnify, defend and hold harmless us and Related Parties from all claims, liability, and expenses, including attorney's fees, arising out or in connection with your use of (or inability to use) the Services, including but not limited to your violation of these Terms, applicable law or regulation, any Content or data posted or used by you, or any other party's use of any Service with your credentials,”
+
+— Hugging Face Terms of Service, https://huggingface.co/terms-of-service, effective September 15, 2022, read 22 December 2026.
 ## E. Serving others
 
 > "This is particularly useful for building internal tools, automation pipelines, and enterprise integrations that need to access Hugging Face resources on behalf of organization members."
@@ -148,6 +195,11 @@ End users of an application: the OAuth and Inference Providers passages quoted i
 
 Covers acting for members and for signed-in users, and the provider's own materials. Resale and proxying of Inference Providers, and offering it to third parties: not addressed in the Terms of Service or the Inference Providers pages listed in A in other words than those quoted here and in C.
 
+**organizations with Token Exchange**
+
+> “Build internal platforms: Create dashboards or portals that access Hugging Face resources on behalf of your team members, without requiring each user to manually authenticate. […] Your backend service authenticates with this OAuth app using client credentials. Your service requests an access token for a specific organization member (identified by email). Hugging Face verifies the user is a member of your organization and issues a scoped token.”
+
+— Docs, Sign in with HF (OAuth), https://huggingface.co/docs/hub/oauth, undated page, read 22 December 2026.
 ## F. Automation
 
 > "If you only need access from a CI/CD workflow (GitHub Actions, GitLab CI, CircleCI, …), you can avoid storing an access token as a CI secret entirely."
@@ -164,6 +216,11 @@ Covers acting for members and for signed-in users, and the provider's own materi
 
 Covers pipelines, rate limits, and automated activity on the platform, for all accounts. A limit on unattended inference requests: not addressed in the Terms of Service or the Inference Providers pages listed in A.
 
+**all accounts**
+
+> “If you, your organization, or your application need higher rate limits, we encourage you to upgrade your account to PRO, Team, or Enterprise.”
+
+— Docs, Hub rate limits, https://huggingface.co/docs/hub/rate-limits, undated page, read 22 December 2026.
 ## G. Output and subject matter
 
 All kinds of account.
@@ -194,7 +251,7 @@ Covers ownership of content and what the word means.
 The last four are items in the Restricted Content list. They cover statements about people, privacy, harassment and legal practice.
 
 > "Trolling, insulting or derogatory comments, and personal or political attacks;"
-> — Hugging Face Code of Conduct, <https://huggingface.co/code-of-conduct>, no effective date recorded, read 22 December 2026.
+> — Hugging Face Code of Conduct, <https://huggingface.co/code-of-conduct>, effective June 10, 2025, read 22 December 2026.
 
 This is an item in the Code of Conduct's examples of behaviour that is not acceptable in the community; it covers political attacks.
 
@@ -249,6 +306,55 @@ Covers location, retention, use of usage data, private content, a published sub-
 
 Covers storage location and which outside companies an organization's requests may reach. A zero-retention offer as such: not addressed in the pages listed in A.
 
+**All accounts: sharing, access and sub-processors (Privacy Policy, read in full)**
+
+> "The Company also reserves the right to access this information with your consent, or without your consent only for the purposes of pursuing legitimate interests such as maintaining security on its Services or complying with any legal or regulatory obligations."
+> — Hugging Face Privacy Policy, <https://huggingface.co/privacy>, effective March 28, 2023, read 22 December 2026.
+
+> "The Company will not sell, rent or lease your Personal Information except as provided for by this Policy."
+> — Hugging Face Privacy Policy, <https://huggingface.co/privacy>, effective March 28, 2023, read 22 December 2026.
+
+> "The Company may occasionally hire other companies to provide limited services on its behalf, such as providing customer support, hosting websites, processing transactions, or performing statistical analysis of its Services. Those companies will be permitted to obtain only the Personal Information they need to deliver the relevant service. They will be required to maintain the confidentiality of the information and are prohibited from using it for any other purpose."
+> — Hugging Face Privacy Policy, <https://huggingface.co/privacy>, effective March 28, 2023, read 22 December 2026.
+
+> "We also reserve the right to disclose your information without your consent to comply with any applicable law, regulation, legal process or governmental requests."
+> — Hugging Face Privacy Policy, <https://huggingface.co/privacy>, effective March 28, 2023, read 22 December 2026.
+
+> "performing research and analysis aimed at improving the Services, or other products and technologies of the Company; automatically updating the Services; diagnosing or fixing problems with the Services,"
+> — Hugging Face Privacy Policy, <https://huggingface.co/privacy>, effective March 28, 2023, read 22 December 2026.
+
+An item in the list of purposes for which the Company may use information from users.
+
+> "Personal Information collected by the Services may be stored and processed in the United States or any other country in which the Company or its affiliates, subsidiaries or agents maintain facilities. By using the Services, you consent to any such transfer of information outside of your country."
+> — Hugging Face Privacy Policy, <https://huggingface.co/privacy>, effective March 28, 2023, read 22 December 2026.
+
+> "Discourse | Forum | United States AWS SES | Emails | United States Amazon Web Services, Inc. | Hosting/Infrastructure | United States Metronome | Billing | United States Stripe | Payment | United States MongoDB Atlas | Hosting/Infrastructure | United States Google Cloud Platform | Hosting/Infrastructure | United States/EMEA GitHub | Hosting code | United States OVHCloud | Hosting/Infrastructure | France Slack Technologies | Communication | United States Hugging Face SAS | All of the above | France"
+> — Hugging Face Privacy Policy, <https://huggingface.co/privacy>, effective March 28, 2023, read 22 December 2026.
+
+The list of third-party service providers.
+
+**Enterprise: data processing agreement**
+
+> "Hugging Face can also offer Business Associate Addendums or GDPR data processing agreements through an Enterprise Plan."
+> — Docs, Hub security, <https://huggingface.co/docs/hub/security>, undated page, read 22 December 2026.
+
+**all accounts**
+
+> “The Company may share User Information and Personal information collected by the Services with businesses that are legally part of the same group as the Company, or that become part of that group in the event of a change of control, merger, acquisition or sale (“Affiliates”).”
+
+— Hugging Face Privacy Policy, https://huggingface.co/privacy, effective March 28, 2023, read 22 December 2026.
+
+**all accounts**
+
+> “In the event of any fraud, security threats or incidents, we reserve the right to disclose your information without your consent for the purposes of ensuring and maintaining security on our Website and for all of our Users, and detecting, preventing, investigating or otherwise addressing fraud or security issues. Similarly, we reserve the right to disclose your information without your consent for the purpose of protecting against harm to the rights, property or safety of the Company, our Users, yourself or the public.”
+
+— Hugging Face Privacy Policy, https://huggingface.co/privacy, effective March 28, 2023, read 22 December 2026.
+
+**all accounts**
+
+> “The Company may use Anonymous Information (as defined below) or disclose it to third party service providers, to provide and improve the Services and other products or technologies of the Company. The Company may disclose Anonymous Information (with or without compensation) to third parties, including advertisers and partners, for purposes including, but not limited to, targeting advertisements. "Anonymous Information" means information which does not enable identification of an individual User, such as aggregated information about use of the Services.”
+
+— Hugging Face Privacy Policy, https://huggingface.co/privacy, effective March 28, 2023, read 22 December 2026.
 ## I. Registration or approval
 
 > "You can create your application in your [settings](https://huggingface.co/settings/applications/new):"
@@ -267,6 +373,29 @@ Covers a client id for apps that sign users in; the user makes the registration 
 
 Covers permissions beyond those listed. Approval of an app or a use: not addressed in the pages listed in A.
 
+**all accounts**
+
+> “You can create or use OAuth apps without a client secret. This is useful for native apps, CLIs, or other contexts where keeping a secret is impractical. At app creation: When creating a new OAuth app, you can choose to create it without a secret.”
+
+— Docs, Sign in with HF (OAuth), https://huggingface.co/docs/hub/oauth, undated page, read 22 December 2026.
+
+**Team and Enterprise**
+
+> “Organizations on a Team or Enterprise plan can require admin approval before an OAuth app accesses their resources. Until your app is approved, its tokens have no member rights in that organization, and the userinfo and whoami responses list oauth-app-policy in securityRestrictions. Users can request access from the consent screen.”
+
+— Docs, Sign in with HF (OAuth), https://huggingface.co/docs/hub/oauth, undated page, read 22 December 2026.
+
+**Team and Enterprise**
+
+> “When you create a fine-grained token scoped to an organization that requires administrator approval, the token enters a Pending state automatically. This includes tokens scoped to the organization’s repositories or Resource Groups. It cannot access that organization’s resources until an administrator approves it.”
+
+— Docs, User access tokens, https://huggingface.co/docs/hub/security-tokens, undated page, read 22 December 2026.
+
+**organizations with Token Exchange**
+
+> “To use Token Exchange, you need an organization-bound OAuth application with the token-exchange privilege. Contact Hugging Face support to set up an eligible OAuth app for your organization.”
+
+— Docs, Sign in with HF (OAuth), https://huggingface.co/docs/hub/oauth, undated page, read 22 December 2026.
 ## J. Enforcement
 
 All kinds of account.
@@ -287,6 +416,11 @@ All kinds of account.
 > — Hugging Face Terms of Service, <https://huggingface.co/terms-of-service>, effective September 15, 2022, read 22 December 2026.
 
 Covers suspension, removal, the route to contest, and changes.
+
+**Code of Conduct**
+
+> "Instances of abusive, harassing, or otherwise unacceptable behavior or content defined in our Content Policy may be reported to the Hugging Face team at safety@huggingface.co or through the dedicated channels. All complaints will be reviewed and investigated promptly and fairly."
+> — Hugging Face Code of Conduct, <https://huggingface.co/code-of-conduct>, effective June 10, 2025, read 22 December 2026.
 
 ## K. Openings
 
@@ -318,10 +452,27 @@ These rows are from a table headed "Account Type", "Monthly Credits", "Can be sp
 
 Covers credits included in plans, hardware grants, storage grants under a heading that names non-profits, and a university programme.
 
+> "While several of our compute services have a free tier, users and organizations can pay to access more powerful hardware accelerators."
+> — Docs, Billing, <https://huggingface.co/docs/hub/billing>, undated page, read 22 December 2026.
+
+> "If you have a PRO, Team, or Enterprise subscription, the credits included with your subscription are credited every month and count towards the same services. They are applied automatically before any pay-as-you-go usage is billed."
+> — Docs, Billing, <https://huggingface.co/docs/hub/billing>, undated page, read 22 December 2026.
+
+> "Yes. Purchased and granted credits have an expiry date, and any unused amount is removed from your balance when they expire."
+> — Docs, Billing, <https://huggingface.co/docs/hub/billing>, undated page, read 22 December 2026.
+
+Covers the free tier of compute services, and the use and expiry of included credits.
+
+**academic and research institutions**
+
+> “We recommend that academic and research institutions upgrade to Team, Enterprise, or Academia Hub for guaranteed storage limits.”
+
+— Docs, Storage limits, https://huggingface.co/docs/hub/storage-limits, undated page, read 22 December 2026.
 ## L. Documents not read, and why
 
-- Read in part: Privacy Policy, Code of Conduct, OAuth, Rate limits, Billing, Spaces GPU upgrades and Storage limits pages (beginnings and word search).
-- Supplemental Terms: the address tried returned HTTP 404; the terms themselves were not found.
+- Read in full in this pass: Privacy Policy, Code of Conduct, Hub security page.
+- Read in part: DMCA Policy (guide to a takedown notice), Billing (all but the last answers), OAuth, Rate limits, Spaces GPU upgrades and Storage limits pages (beginnings and word search).
+- Supplemental Terms, linked from the Terms of Service at https://cdn-media.huggingface.co/landing/assets/Supplemental+Terms.pdf: cdn-media.huggingface.co is blocked by our network settings.
 - Terms and data policies of each outside company behind Inference Providers: not opened; they belong to other providers.
-- DMCA policy and the Data Processing Addendum: not opened.
+- Data Processing Addendum: no public copy found; the Hub security page says it is offered through an Enterprise plan.
 - Setup guides for each outside agent: not opened.

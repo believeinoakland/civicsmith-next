@@ -152,6 +152,8 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-1" as SessionId },
   bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: "s-2" as SessionId },
   cy: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: "s-3" as SessionId },
+  // Ann, while she is away.
+  away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
   // An assistant whose run is over Ann's project, while Bo's keeps its material from AI.
   run: { caller: actor("ai-2"), class: "assistant", actsFor: actor("run"), session: null },
@@ -167,7 +169,7 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
 };
 
 export type Contexts = Readonly<
-  Record<"ann" | "bo" | "cy" | "assistant" | "run" | "scheduler" | "operator", CallContext>
+  Record<"ann" | "bo" | "cy" | "away" | "assistant" | "run" | "scheduler" | "operator", CallContext>
 >;
 
 /** Everything a case starts from. */

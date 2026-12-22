@@ -7,6 +7,8 @@ export type MarkName =
   /** When each consumer last began, in milliseconds. */
   | "list_ran"
   | "upkeep_ran"
+  /** When the keyholder was last asked how its connections stand, in milliseconds. */
+  | "keyholder_asked"
   /** The digest of the shipped list already judged, with the keys it was judged by. */
   | "shipped_judged"
   /** The team was given the built-in AI's account, or had one of its own when it would have been. */

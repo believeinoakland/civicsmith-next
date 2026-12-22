@@ -2,8 +2,8 @@
 // hub size of the neighbours read, the events a fact names, a reading-room text's portions and forces, and a portion's
 // existence; each answered as if what the call may not see were not held.
 import assert from "node:assert/strict";
-import { neighbours } from "@civicsmith/kernel-dimension";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type NeighboursCursor, neighbours } from "@civicsmith/kernel-dimension";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -158,6 +158,61 @@ export const Cases = casesObject({
     });
     assert.deepEqual(value(neighbours(w.reader, w.ctx.ann, NORMS_PACKAGE.name, ask)).hub, { setSize: 3 });
   },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "the pages of a norm's relations tell nothing of a hidden one between them, and refuse its id as one never made":
+    async (s) => {
+      const w = await world(s);
+      const secret = captured(w, { restrictedTo: [PROJECT_A] });
+      const law = await norm(w, { kind: "statute", citation: "Harbour Act s. 4" });
+      const open: string[] = [];
+      const hidden: string[] = [];
+      const implement = async (policy: Norm) => (await relate(w, w.layers.policies, "implements", policy, law)).id;
+      for (const n of [1, 2, 3]) {
+        open.push(await implement(await norm(w, { kind: "policy", citation: `HSO ${n}/21` })));
+        const over = { kind: "policy", citation: `HSO ${n}/22`, restrictedTo: [PROJECT_A] };
+        hidden.push(await implement(await norm(w, over, secret)));
+      }
+      const never = "NRF-2026-aaaaaaaaaaaaaaaa";
+      const near = (after: string | null, limit = 1, ctx = w.ctx.bo) =>
+        neighbours(w.reader, ctx, NORMS_PACKAGE.name, {
+          node: law.id as Id<string>,
+          kinds: null,
+          at: null,
+          after: after as NeighboursCursor | null,
+          limit,
+        });
+      const listed = (after: string | null, limit = 1, ctx = w.ctx.bo) =>
+        act(w, relationsOf, { norm: law.id, set: "referential", side: "both", withdrawn: false, after, limit }, ctx);
+      type Listing = { readonly items: readonly { readonly id: string }[]; readonly next: string | null };
+      type Read = (after: string | null, limit?: number, ctx?: typeof w.ctx.bo) => Promise<Outcome<Listing, string>>;
+      const reads: readonly (readonly [string, Read])[] = [
+        ["neighbours", async (...asked) => near(...asked)],
+        ["relationsOf", listed],
+      ];
+      for (const [name, read] of reads) {
+        const pages: unknown[] = [];
+        for (let after: string | null = null, n = 0; n === 0 || after !== null; n += 1) {
+          const page: Listing = value(await read(after));
+          pages.push([page.items.map((one) => one.id), page.next]);
+          after = page.next;
+        }
+        const [a, b, c] = open;
+        assert.deepEqual(pages, [
+          [[a], a],
+          [[b], b],
+          [[c], null],
+        ]);
+        for (const id of [...hidden, never, "1", "nowhere"])
+          refusedWith(await read(id), "position_malformed", `${name} ${id}`);
+        const rest = value(await read(hidden[0] ?? null, 10, w.ctx.ann));
+        assert.deepEqual(
+          rest.items.map((one) => one.id),
+          [open[1], hidden[1], open[2], hidden[2]],
+        );
+      }
+    },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a fact resting on an event the viewer may not see is not held to them, read or withdrawn by them": async (s) => {

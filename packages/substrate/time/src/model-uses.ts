@@ -89,6 +89,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
       body: text("The body's entity id."),
       from: day("The first day"),
       to: day("The last day"),
+      sight: word("own for what the member may see; team for only what every member may see.", ["own", "team"]),
     }),
   },
   propose_deadline: {

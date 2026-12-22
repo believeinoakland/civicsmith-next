@@ -33,8 +33,8 @@ import { addsNoWords, textRefusals } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
 import { guideProposal, json, textOrNull } from "./shapes.ts";
 import { basisRefusals, first, keepsBasis, mayContribute, type Refusals } from "./standing.ts";
-import { type GuidesState, runIn } from "./state.ts";
-import { PROPOSAL } from "./tables.ts";
+import { add, type GuidesState, runIn } from "./state.ts";
+import { ASIDE_REASON, PROPOSAL, PROPOSAL_TEXT } from "./tables.ts";
 
 /** The proposals a call may see: one sent in a run over a project only where that project is in its sight; and to the
  *  assistant, only those of its own run. */
@@ -45,8 +45,11 @@ function seen(ctx: CallContext, row: Row): boolean {
   return ctx.class !== "assistant" || (ctx.run !== null && row.run === ctx.run.id);
 }
 
-const proposalRow = (state: GuidesState, ctx: CallContext, id: string): Row | null => {
-  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`);
+/** A proposal the call may see, with its text (`body`, `NULL` once expunged), or `null`. */
+export const proposalRow = (state: GuidesState, ctx: CallContext, id: string): Row | null => {
+  const [row] = state.rows(
+    sql`SELECT p.*, x.body FROM ${PROPOSAL} AS p LEFT JOIN ${PROPOSAL_TEXT} AS x ON x.proposal = p.id WHERE p.id = ${id}`,
+  );
   return row !== undefined && seen(ctx, row) ? row : null;
 };
 
@@ -70,8 +73,9 @@ export async function proposeGuideRun(
     if (refused !== null) return refuse(refused);
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, run, project, made_at) VALUES (${id}, ${request}, ${canonicalJson(proposal as JsonValue)}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${run}, ${project}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposer, machine, run, project, made_at) VALUES (${id}, ${request}, ${ctx.caller}, ${ctx.class === "interface" ? 0 : 1}, ${run}, ${project}, ${state.now()})`,
     );
+    add(tx, PROPOSAL_TEXT, { proposal: id, project, body: canonicalJson(proposal as JsonValue) });
     return accept({ proposal: id });
   });
 }
@@ -89,12 +93,12 @@ function* open(
 ): Generator<Listed<OpenProposal<GuideProposal>>> {
   for (let from = after; ; ) {
     const rows = state.rows(
-      sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND seq > ${from} AND (${request} IS NULL OR request = ${request}) ORDER BY seq LIMIT ${BATCH}`,
+      sql`SELECT p.*, x.body FROM ${PROPOSAL} AS p JOIN ${PROPOSAL_TEXT} AS x ON x.proposal = p.id WHERE p.uptake IS NULL AND p.aside_by IS NULL AND p.seq > ${from} AND (${request} IS NULL OR p.request = ${request}) ORDER BY p.seq LIMIT ${BATCH}`,
     );
     for (const row of rows) {
       if (!seen(ctx, row)) continue;
       const id = String(row.id) as WorkProposalId;
-      const held = String(row.proposal);
+      const held = String(row.body);
       yield {
         position: id,
         size: held.length,
@@ -127,10 +131,11 @@ export async function openGuideProposalsRun(
 
 // ---- deciding one ----
 
-/** A proposal still to be decided that the call may see, or `null`. */
+/** A proposal still to be decided that the call may see, or `null`; one whose text is expunged is decided no more. */
 function undecided(state: GuidesState, ctx: CallContext, id: string): GuideProposal | null {
   const row = proposalRow(state, ctx, id);
-  return row === null || row.uptake !== null || row.aside_by !== null ? null : json<GuideProposal>(row.proposal);
+  if (row === null || row.uptake !== null || row.aside_by !== null || row.body === null) return null;
+  return json<GuideProposal>(row.body);
 }
 
 /** What an acceptance would write: what was proposed, or the member's own content; `null` for content of no such type. */
@@ -203,9 +208,8 @@ export const setAsideGuideProposalRun = (
     if (refused !== null) return refuse(refused);
     const { proposal, reason } = args;
     const at = state.now();
-    runIn(
-      tx,
-      sql`UPDATE ${PROPOSAL} SET aside_by = ${ctx.caller}, aside_at = ${at}, aside_reason = ${reason} WHERE id = ${proposal}`,
-    );
+    const project = proposalRow(state, ctx, proposal)?.project ?? null;
+    runIn(tx, sql`UPDATE ${PROPOSAL} SET aside_by = ${ctx.caller}, aside_at = ${at} WHERE id = ${proposal}`);
+    if (reason !== null) add(tx, ASIDE_REASON, { proposal, project, reason });
     return accept({ proposal, by: ctx.caller, at, reason });
   });
