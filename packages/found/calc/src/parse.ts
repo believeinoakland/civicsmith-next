@@ -1,7 +1,8 @@
 // Reading a figure as printed. A figure is held exactly, as digits: `$4.2 million` is `4200000`, never a float of it.
 import type { Figure, FigureFault, FigureInvalid, RangeFigure, SingleFigure } from "../contract.ts";
 import { compareDecimals, decimalText, negDecimal, parseDecimal } from "./decimal.ts";
-import { figureInvalid } from "./figures.ts";
+
+const figureInvalid = (fault: FigureFault): FigureInvalid => ({ ok: false, code: "figure_invalid", fault });
 
 const SCALES: { readonly [word: string]: number } = {
   thousand: 3,
@@ -23,7 +24,7 @@ const SCALES: { readonly [word: string]: number } = {
 const SIGNS: { readonly [mark: string]: string } = { $: "USD", "€": "EUR", "£": "GBP", "¥": "JPY" };
 const QUALIFIER = /^(?:(?:about|approximately|approx\.|nearly|over)\s+|~\s*)/i;
 const FIGURE =
-  /^(-|\()?\s*(?:([$€£¥])|([A-Z]{3})\s)?\s*(-|\()?\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)\s*([A-Za-z]+)?\s*(%)?\s*(?:([$€£¥])|([A-Z]{3}))?\s*(\))?$/;
+  /^(-|\()?\s*(?:([$€£¥])|([A-Z]{3})\s)?\s*(-|\()?\s*([1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)\s*([A-Za-z]+)?\s*(%)?\s*(?:([$€£¥])|([A-Z]{3}))?\s*(\))?$/;
 const CODE = /^[A-Z]{3}$/;
 // The codes of ISO 4217 a figure's currency may be (its list of current codes, the funds and metals with them; the
 // test code XTS and "no currency" XXX left out): three capital letters that are none of these are a word, not a
@@ -119,15 +120,29 @@ function figureOf(p: Part, asRead: string, approximate: boolean): SingleFigure {
   };
 }
 
-// Two figures joined by a dash or "to": a scale word, currency or percent stated on one side only is read on both.
-function rangeOf(left: Part, right: Part, asRead: string, approximate: boolean): RangeFigure | FigureFault {
+// A figure as read, with the printed unit of each of its parts (one, or a range's two bounds) as a power of ten.
+interface Read {
+  readonly figure: Figure;
+  readonly units: readonly number[];
+}
+
+// A part's printed unit as a power of ten: "4.2 million" is printed to 10^5, "20 million" to 10^6, "1.50" to 10^-2.
+const unitOf = (p: Part) => p.exp - (p.digits.split(".")[1] ?? "").length;
+
+// Whether a part's whole digits as printed already reach ten to `exp`: "3,250,000" reaches a million.
+const reaches = (p: Part, exp: number) => (p.digits.split(".")[0] as string).replace(/^0+/, "").length > exp;
+
+// Two figures joined by a dash or "to": a scale word, currency or percent stated on one side only is read on both,
+// and each bound is then read by itself. A bound whose digits already reach the other's scale states its own
+// magnitude ("2 million to 3,250,000") and is read as printed, never scaled twice.
+function rangeOf(left: Part, right: Part, asRead: string, approximate: boolean): Read | FigureFault {
   const l = { ...left };
   const r = { ...right };
-  if (!l.word && r.word) {
+  if (!l.word && r.word && !reaches(l, r.exp)) {
     l.word = r.word;
     l.exp = r.exp;
   }
-  if (!r.word && l.word) {
+  if (!r.word && l.word && !reaches(r, l.exp)) {
     r.word = l.word;
     r.exp = l.exp;
   }
@@ -144,16 +159,21 @@ function rangeOf(left: Part, right: Part, asRead: string, approximate: boolean):
   const hi = signed(r);
   if (!lo || !hi) return "not_a_figure";
   if (compareDecimals(lo, hi) > 0) return "range_inverted";
-  return {
+  // Each bound keeps its own precision: one whose scale word outran its printed places is rounded.
+  const rounded = (p: Part) => scaled(p.digits, p.exp).rounded;
+  const figure: RangeFigure = {
     low: decimalText(lo),
     high: decimalText(hi),
     sign: lo.n < 0n ? "-" : "+",
     precision: "range",
+    ...(rounded(l) && { lowPrecision: "rounded" as const }),
+    ...(rounded(r) && { highPrecision: "rounded" as const }),
     ...(approximate && { approximate: true }),
     ...(percent && { unit: "percent" }),
     ...(currency && { currency }),
     asRead,
   };
+  return { figure, units: [unitOf(l), unitOf(r)] };
 }
 
 function splitRange(t: string): [Part, Part] | null {
@@ -169,17 +189,40 @@ function splitRange(t: string): [Part, Part] | null {
   return null;
 }
 
-// canon:tgmwsy — A figure is kept as read, with an explicit sign, its unit, its currency and its precision
-export function parseFigure(text: string): ({ readonly ok: true } & Figure) | FigureInvalid {
-  if (typeof text !== "string") return figureInvalid("not_a_figure");
+function read(text: string): Read | FigureFault {
   let t = fold(text);
-  if (!t) return figureInvalid("empty");
+  if (!t) return "empty";
   const q = QUALIFIER.exec(t);
   if (q) t = t.slice(q[0].length).trim();
   const one = single(t);
-  if (typeof one !== "string") return { ok: true, ...figureOf(one, text, q !== null) };
+  if (typeof one !== "string") return { figure: figureOf(one, text, q !== null), units: [unitOf(one)] };
   const pair = splitRange(t);
-  if (!pair) return figureInvalid(one);
-  const f = rangeOf(pair[0], pair[1], text, q !== null);
-  return typeof f === "string" ? figureInvalid(f) : { ok: true, ...f };
+  if (!pair) return one;
+  return rangeOf(pair[0], pair[1], text, q !== null);
+}
+
+// canon:tgmwsy — A figure is kept as read, with an explicit sign, its unit, its currency and its precision
+export function parseFigure(text: string): ({ readonly ok: true } & Figure) | FigureInvalid {
+  if (typeof text !== "string") return figureInvalid("not_a_figure");
+  const r = read(text);
+  return typeof r === "string" ? figureInvalid(r) : { ok: true, ...r.figure };
+}
+
+/** The printed unit, as a power of ten, of a figure's value or of each of a range's bounds, read again from the text
+ *  it was read from: `null` when it carries none, or the text does not read as the same figure (one made or changed
+ *  by hand). */
+export function printedUnits(f: Figure): readonly number[] | null {
+  if (typeof f.asRead !== "string") return null;
+  const r = read(f.asRead);
+  if (typeof r === "string") return null;
+  const g = r.figure;
+  const same =
+    g.precision === "range" && f.precision === "range"
+      ? g.low === f.low && g.high === f.high && g.lowPrecision === f.lowPrecision && g.highPrecision === f.highPrecision
+      : g.precision !== "range" &&
+        f.precision !== "range" &&
+        g.value === f.value &&
+        g.sign === f.sign &&
+        g.precision === f.precision;
+  return same ? r.units : null;
 }

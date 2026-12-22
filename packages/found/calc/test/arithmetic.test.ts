@@ -145,12 +145,19 @@ test("division by zero is undetermined, never zero or infinity; so is a divisor 
 });
 
 // canon:cmyks7 — Operands of different currencies, or of different units where the step needs one, are refused, naming both
-test("different currencies, or different units where the operation needs one, are refused unit_mismatch; a product or quotient keeps the one unit", () => {
+test("different currencies, or different units where the operation needs one, are refused unit_mismatch naming both operands' unit and currency; a product or quotient keeps the one unit", () => {
   const usd = fig("10", { currency: "USD" });
   const eur = fig("10", { currency: "EUR" });
   const pct = fig("10", { unit: "percent" });
   const bare = fig("10");
   const fte = fig("2", { unit: "FTE" });
+  const usdOnly = { currency: "USD" };
+  const eurOnly = { currency: "EUR" };
+  // An operand's unit and currency as a refusal names them: only those it has ("no unit or currency" is empty).
+  const units = (f: { unit?: string; currency?: string }) => ({
+    ...(f.unit !== undefined && { unit: f.unit }),
+    ...(f.currency !== undefined && { currency: f.currency }),
+  });
   for (const [a, b] of [
     [usd, eur],
     [usd, bare],
@@ -158,12 +165,21 @@ test("different currencies, or different units where the operation needs one, ar
     [usd, pct],
     [fte, pct],
   ])
-    for (const op of [add, subtract, relate]) assert.deepEqual(op(a, b), { ok: false, code: "unit_mismatch" });
-  assert.equal(multiply(usd, eur).code, "unit_mismatch");
-  assert.equal(multiply(usd, pct).code, "unit_mismatch");
+    for (const op of [add, subtract, relate])
+      assert.deepEqual(op(a, b), { ok: false, code: "unit_mismatch", operands: [units(a), units(b)] });
+  assert.deepEqual(multiply(usd, eur), { ok: false, code: "unit_mismatch", operands: [usdOnly, eurOnly] });
+  assert.deepEqual(multiply(usd, pct), { ok: false, code: "unit_mismatch", operands: [usdOnly, { unit: "percent" }] });
   assert.deepEqual(multiply(usd, fig("3")), fig("30", { currency: "USD" }));
-  assert.equal(divide(bare, usd, { places: 0, mode: "down" }).code, "unit_mismatch");
-  assert.equal(divide(eur, usd, { places: 0, mode: "down" }).code, "unit_mismatch");
+  assert.deepEqual(divide(bare, usd, { places: 0, mode: "down" }), {
+    ok: false,
+    code: "unit_mismatch",
+    operands: [{}, usdOnly],
+  });
+  assert.deepEqual(divide(eur, usd, { places: 0, mode: "down" }), {
+    ok: false,
+    code: "unit_mismatch",
+    operands: [eurOnly, usdOnly],
+  });
   assert.deepEqual(divide(usd, fig("4"), { places: 1, mode: "down" }), fig("2.5", { currency: "USD" }));
   assert.deepEqual(divide(usd, fig("4", { currency: "USD" }), { places: 1, mode: "down" }), fig("2.5"));
   assert.equal(add(usd, fig("5", { currency: "USD" })).currency, "USD");
