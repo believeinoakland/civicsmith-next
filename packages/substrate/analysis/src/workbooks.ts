@@ -12,7 +12,7 @@ import {
 import { readWorkbook as readEnvelope } from "@civicsmith/found-formats";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { Grade } from "@civicsmith/kernel-dimension";
-import { canonicalJson, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
@@ -59,7 +59,8 @@ const DIFFERING_LISTED = 20;
 // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
 const AGREE_WITHIN = 1e-9;
 
-/** A workbook as captured, as analysis keeps it. */
+/** A workbook as captured, as analysis keeps it. A formula's `stored` is the number behind a cached date, `null` for any
+ *  other value. */
 type Envelope = {
   readonly sheets: readonly string[];
   readonly formulas: readonly {
@@ -67,6 +68,7 @@ type Envelope = {
     readonly cell: string;
     readonly formula: string;
     readonly cached: string | null;
+    readonly stored: string | null;
     readonly volatile: boolean;
   }[];
   readonly constants: readonly { readonly sheet: string; readonly cell: string; readonly value: string }[];
@@ -459,11 +461,12 @@ export async function addWorkbookRun(
   if (cells > bound) return refuse("workbook_over", { size: cells, bound });
   const envelope: Envelope = {
     sheets: read.sheets.map((sheet) => sheet.name),
-    formulas: read.formulas.map(({ sheet, cell, formula, cached, volatile }) => ({
+    formulas: read.formulas.map(({ sheet, cell, formula, cached, cachedKind, cachedStored, volatile }) => ({
       sheet,
       cell,
       formula,
       cached,
+      stored: cachedKind === "date" ? cachedStored : null,
       volatile,
     })),
     constants: read.constants.map(({ sheet, cell, value }) => ({ sheet, cell, value })),
@@ -669,36 +672,31 @@ export async function recomputeRun(
   } else {
     const captured = await state.captures(ctx, text(held.book.capture) as never, boundOf("workbook", "bytes"));
     if (!captured.ok) return refuse("port_refused", { portCode: captured.code });
+    // The capture is read for the caller's sight of it and its size; the worker reads its bytes for itself.
     const over = captured.value.bytes.byteLength > boundOf("sheet_worker", "bytes");
-    const inputs = bindingsOf(state, calculation)
-      .filter((one) => one.withdrawn === null)
-      .flatMap((binding) => {
-        const rect = rectOf(binding.range);
-        if (rect === null) return [];
-        const cells = cellsOf(rect);
-        const values = sourceValues(state, binding.source, cells.length);
-        return cells.map((cell, i) => ({ sheet: binding.sheet, cell: addressOf(cell), value: values[i] ?? "" }));
-      });
-    const answer = over ? null : await engine.recompute(captured.value.bytes, inputs);
-    if (answer === null || !answer.ok) {
+    const answer = over ? null : await engine.recompute(text(held.book.capture) as Sha256Hex);
+    const cells = answer?.cells ?? null;
+    if (cells === null || !cells.ok) {
       recompute = {
         outcome: "not_recomputed_here",
         counts,
         cannotCompute: [],
         volatile,
-        why: answer === null ? { why: "over_bound", code: null } : { why: "worker_refused", code: answer.code },
-        engine: engine.identity,
+        why: cells === null ? { why: "over_bound", code: null } : { why: "worker_refused", code: cells.code },
+        engine: answer?.engine ?? null,
         ...base,
       };
     } else {
-      const computed = new Map(answer.value.map((one) => [`${one.sheet}!${one.cell}`, one]));
+      const computed = new Map(cells.value.map((one) => [`${one.sheet}!${one.cell}`, one]));
       const cannot: { sheet: string; cell: string; cause: ForeignCode }[] = [];
+      const found: { sheet: string; cell: string }[] = [];
       for (const formula of envelope.formulas) {
-        if (formula.volatile) {
+        const one = computed.get(`${formula.sheet}!${formula.cell}`);
+        if (formula.volatile || one?.volatile === true) {
           counts.volatile++;
+          found.push({ sheet: formula.sheet, cell: formula.cell });
           continue;
         }
-        const one = computed.get(`${formula.sheet}!${formula.cell}`);
         if (one === undefined || one.cannotCompute !== null || one.value === null) {
           counts.cannotCompute++;
           cannot.push({
@@ -708,18 +706,26 @@ export async function recomputeRun(
           });
           continue;
         }
-        if (formula.cached !== null && ERROR_VALUE.test(formula.cached.trim()) && !ERROR_VALUE.test(one.value.trim()))
+        // The engine gives a date as the number the file stores, which the cached text is a reading of.
+        if (formula.cached !== null && agrees(formula.stored ?? formula.cached, one.value)) counts.agree++;
+        else if (one.doubt !== null) {
+          counts.cannotCompute++;
+          cannot.push({ sheet: formula.sheet, cell: formula.cell, cause: one.doubt });
+        } else if (
+          formula.cached !== null &&
+          ERROR_VALUE.test(formula.cached.trim()) &&
+          !ERROR_VALUE.test(one.value.trim())
+        )
           counts.staleCache++;
-        else if (formula.cached !== null && agrees(formula.cached, one.value)) counts.agree++;
         else counts.differ++;
       }
       recompute = {
         outcome: counts.differ > 0 ? "differs" : counts.cannotCompute > 0 ? "partial" : "agrees",
         counts,
         cannotCompute: cannot,
-        volatile,
+        volatile: found,
         why: null,
-        engine: engine.identity,
+        engine: answer?.engine ?? null,
         ...base,
       };
     }

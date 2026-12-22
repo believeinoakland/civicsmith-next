@@ -1,0 +1,20 @@
+{
+  "extends": "../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../dist/test",
+    "rootDir": ".",
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["*.ts", "workers/xlsx.ts"],
+  "references": [
+    {
+      "path": ".."
+    },
+    {
+      "path": "../src"
+    },
+    {
+      "path": "../../../found/formats"
+    }
+  ]
+}
