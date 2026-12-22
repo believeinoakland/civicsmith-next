@@ -103,9 +103,12 @@ function seenByAllWhoSee(state: SourcesState, document: string, entry: string): 
 
 // ---- what a document stands on ----
 
+const byKey = ([a]: readonly [string, unknown], [b]: readonly [string, unknown]): number => (a < b ? -1 : 1);
+
 /** What is told of a document's sources, on everything held whatever a call may see. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 function attributed(state: SourcesState, document: string, audience: Audience): Attribution {
   const view = new View(state, null);
   const { arrivals } = originOf(state, document);
@@ -113,11 +116,14 @@ function attributed(state: SourcesState, document: string, audience: Audience): 
   for (const arrival of arrivals)
     if (typeof arrival.gave === "object")
       sources.set(arrival.gave.by, [...(sources.get(arrival.gave.by) ?? []), arrival]);
-  const told = [...sources].map(([source, from]): SourceTold => {
+  // In an order that tells nothing of which came first, since a list may be published as it is given.
+  const told = [...sources].sort(byKey).map(([source, from]): SourceTold => {
     const shown = shownOf(view, source, audience, (entry) => seenByAllWhoSee(state, document, entry));
     return {
       source: idOf<"SRC">(source),
-      receipts: from.flatMap(({ item }) => (item === null ? [] : [receiptOf(item)])),
+      receipts: from
+        .flatMap(({ item }) => (item === null ? [] : [receiptOf(item)]))
+        .sort((a, b) => (a.fingerprint < b.fingerprint ? -1 : 1)),
       shown,
       withheld: shown.some(({ is }) => is === "name") ? null : "nothing_allows_naming",
     };

@@ -1,0 +1,61 @@
+# `intake/sources`: the port
+
+22 December 2026, branch `claude/s-sources`, with `main` merged in (pull request 224). Every item of the contract is bound. Not run: any other package's tests. For the coordinator: the contract changes below, and a fault found in `intake/capture`.
+
+## What was done
+
+| File (`src/`) | Holds |
+|---|---|
+| `view.ts` | The one place that says what a call sees of items, sources and entries, and what stands whoever looks |
+| `arriving.ts`, `bounds.ts`, `secret.ts`, `words.ts` | A knock and other kinds' items; the published bounds; a secret's digest and pseudonym |
+| `inbox.ts` | The list, pulling, discarding, returning, filing for another package, the gatekeeper |
+| `history.ts`, `disclose.ts`, `evidence.ts`, `consent.ts` | Entries, what stands, the ladder, readings and their log, consents |
+| `origin.ts`, `givers.ts`, `attribution.ts`, `telling.ts` | Who gave each arrival; what may be told of them; what follows a change |
+| `paid.ts`, `removing.ts`, `notices.ts`, `consumers.ts` | Paid marks; expunging; what members are told; the three consumers |
+
+23 tables, none exported, none cleared by a purge.
+
+## Tests
+The old modules hold 158 tests (`doorbell` 98, `sources` 47, the control plane's `doorbell` 13), triaged by title; I read the old code and few tests whole, so the split is an estimate.
+- **Kept, by behaviour (about 60):** the bounds, over two stretches and in a race; receipts; the secret; turned-away totals; pulling, discarding, sorting, paging; the hold on clearing; disclosures, readers and their log; the ladder; hostile claims; consent by secret with one answer to every failure; paid marks.
+- **Dropped (about 100):** refusal numbers and served sentences, declared-field checks, migrations, the inline store, listeners, reads at a stated instant, the country tally, knock text types (capture's now).
+- **Now in the suite: 97.** 93 in workerd: `door` 16, `inbox` 15, `history` 16, `consent` 10, `told` 13, `removing` 17, `refusals` 6; and 4 in Node. They run over the real capture, fetch, record, provenance and scheduler. The owner of another kind of item is a stand-in.
+
+## Contract changes
+No package's code uses any of them. Contracts that import this one: `slice/case-drafts`, `slice/docket`, `slice/inquiry`.
+
+| Item | Change | Reason | Users to tell |
+|---|---|---|---|
+| `receiveItem` | takes `counted: Counted \| null` last | an owner names what an item is counted by, so a flood on one link or case closes no other (asked by `case-drafts.md`, `docket.md`) | case-drafts (`READING_BOUNDS`), docket |
+| `boundOfKind`, `Counted` | new | an owner tells a sender the bound in effect (`docket.md`) | docket (`docketDoor`), case-drafts |
+| `fileItem`, `ItemFiled`, `FileItemCode`, `PullStated` | new | the file of another kind's item becomes a document, once (`docket.md`) | docket (`fileToDocket`) |
+| `expungeItem`, `expungeDetail`; `SourcesStart.demandKnown` | refuse `demand_kind_unlisted` | `9vk4q9`; owed in `BELOW.md` | the root, the edge |
+| `SourcesStart.owners` | new | `SOURCES_ITEMS` addresses a project's owners, as capture's does | the root |
+| `startSources` | its refusal's detail is `packageCode`, not `code` | a detail named `code` overwrites the refusal's own | the root |
+| Words of `EntryUnknown`, `NotGiven`, `markPaidResult` | a replaced entry is still read and expunged; an item filed by `fileItem` has a giver; an address cited here is cut too | the text refused more than it meant; `pv4be6` | none |
+
+## Notices taken
+`n1wgxk7kc` (`72kdx3`), `nzqsayywj` (`trshaz`), `ny1epaqdg` (`m7q03v`): nothing to change; sight follows the record's own. `nnbxwh26j` (`pv4be6`): evidence, a public citation or a reason that is the marked address and nothing more is cut with it. `n3t17c3ff` (`tk2hrm`): a document's sources and receipts are given in an order that doesn't say which came first.
+
+## Decisions, with tradeoffs
+1. **A pseudonym is five plain words** (40 bits of the digest). *Cost:* a list of 256 words that can never change.
+2. **All files are dropped by the consumer,** never in the call; each is named here first. *Cost:* bytes stay until its next run.
+3. **After a hold stops the clearing it is tried again hourly.** *Cost:* up to an hour's delay once it is released.
+4. **An item whose document was expunged is emptied by plain deletion,** a team-wide hold or not: the document's own act asked the hold and left the tombstones. *Cost:* the item's row alone says it.
+5. **Only a change of rung flags findings,** or a giver stated or replaced who is known. *Cost:* a second name at the same rung flags nothing.
+6. **What was made from a document is read from capture's feed of files,** and only once something is to be told. *Cost:* the first telling in an old copy reads the whole feed, in batches.
+7. **Of a document made from one that is gone,** the givers known here are kept, and with none it is `undetermined`. *Cost:* a file cut from a public archive since expunged is treated as withheld.
+8. **A link once expunged is seen by its recorder and readers alone,** since whether others may see the other source can't be told.
+9. **A hostile claim that two sources are one person doesn't make them one** in `sameGiver`. *Cost:* the finding's judge isn't warned of it.
+10. **A knock refused because the files can't be reached isn't counted as turned away,** as before. *Cost:* an outage shows nowhere in the totals.
+11. **An answer whose arguments can't be read is counted and refused as any other not recognized.**
+
+## Found elsewhere
+- **`intake/capture`, a fault:** a purge clears `waiting_file` (its table states no `purge`), and with it the bytes, while the inbox is exempt. A knock not yet pulled then shows a file that can't be pulled (`file_not_waiting`). It should be exempt. Read in the code, not run.
+- **`intake/capture`:** a feed of second sightings (asked in `intake-next.md`, 9). Until then `attributionsChanged` doesn't say that a later public arrival changed what a document stands on; `attributionOf`, asked last, does.
+- **The composition root:** the knockers' key as a binding; counts `bound_reached_*` at the door as `rate`; `sourceReader`, `waitingFile`, `forgetWaiting`.
+- **The edge:** words for the codes; that a mark cuts the address in a member's evidence too.
+- **Limits a member would newly meet:** an item filed for the docket can't be discarded before its filing is done.
+
+## Questions
+None. `qbvmsv`, `m99y27` and `eamk94` are provisional and followed as the contract states.

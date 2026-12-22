@@ -1521,10 +1521,10 @@ export type PaidMark = {
  *
  *  In the same commit the address is cut back to where its path ends, or to the one given, in every place that kept it
  *  for them or for whoever was signed in, with what was observed of those fetches (`intake/capture`'s
- *  `cutPaidAddress`). It stays whole only where another captured it as a public page. The screen shows the member the
- *  path that stays, before and after, and says that the rest is destroyed. A mark made again may cut it further; one
- *  taken back brings nothing back. What was searched for is not asked, and is not to be written: so no reason is taken
- *  but the service.
+ *  `cutPaidAddress`), and where a member gave it here as evidence, a citation or a reason and wrote nothing more. It
+ *  stays whole only where another captured it as a public page. The screen shows the member the path that stays, before
+ *  and after, and says that the rest is destroyed. A mark made again may cut it further; one taken back brings nothing
+ *  back. What was searched for is not asked, and is not to be written: so no reason is taken but the service.
  *
  *  While any litigation hold stands in the team, or none can be asked about, no service can be named, since that
  *  destroys what a hold keeps, and the arrival, where it was signed in, stays lowered as it is; a mark can be taken

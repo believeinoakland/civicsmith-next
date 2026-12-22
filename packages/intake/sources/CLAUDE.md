@@ -25,8 +25,8 @@ Seven rules a change must keep. No op admits the assistant or the operator; `res
 
 Export class: never, for every table. Purge: exempt, every table.
 
-What a person said of themselves, or is known of them, stands only in the tables `content`, `detail` and `consent_evidence`, which an expunging empties: a new field of that kind goes there, never beside the row that stays. A file is named in this package's rows before it is put, and only the consumer `sources-clear` drops one.
+What a person said of themselves, or is known of them, stands only in the tables `content`, `detail` and `consent_evidence`, which an expunging empties: a new field of that kind goes there, never beside the row that stays. A new field that a member may fill with a web address is cut with a paid result's (`cutCited` in `paid.ts`). A file is named in this package's rows before it is put, and only the consumer `sources-clear` drops one.
 
 ## Dependencies
 
-`kernel/grammar`, `store`, `ops`, `record` (the re-evaluation flag), `provenance` (how a document arrived), `scheduler`, `notice` (the kind of item it raises), `authority` (codes and the contribute reader); `intake/capture` (the files that wait, the pull, the paid reader's slot, the address of a paid result, what was removed). No third-party dependency.
+`kernel/grammar`, `store`, `ops`, `record` (the re-evaluation flag), `provenance` (how a document arrived), `scheduler`, `notice` (the kind of item it raises), `authority` (codes, the contribute reader and a project's owners); `intake/capture` (the files that wait, the pull, the paid reader's slot, the address of a paid result, what was removed, the feed of files, by which what was made from a document is known). No third-party dependency.

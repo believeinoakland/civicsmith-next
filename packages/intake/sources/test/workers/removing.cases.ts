@@ -10,6 +10,7 @@ import {
   expungeDetail,
   expungedUnderHold,
   expungeItem,
+  giversStated,
   type InboxId,
   markPaidResult,
   mayBeShown,
@@ -18,6 +19,7 @@ import {
   readConsentEvidence,
   readDetail,
   recordConsent,
+  recordGiver,
   returnItem,
   source,
   waitingFile,
@@ -416,6 +418,39 @@ export const Cases = casesObject({
     });
     assert.deepEqual(await w.done("cy", paidMarks, { document }), []);
     assert.deepEqual(await letter(), ["B", false]);
+  },
+
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "an address cut back is cut where a member cited it or gave it for a reason, and a sentence holding it stays": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const one = await w.sourceBy((await w.knocked("a memo")).receipt);
+    const document = await w.fetched("ann", PAGE, "Rosa Diaz, 41");
+    const cited = await w.disclosed("ann", one, { evidence: { words: PAGE, cites: { address: PAGE } } });
+    const sentence = { words: `I found her at ${PAGE}`, cites: null };
+    const written = await w.disclosed("ann", one, { evidence: sentence });
+    const letter = await w.bring("ann", "a letter");
+    const arrived = arrivedAt(w, letter);
+    for (const [giver, reason] of [
+      [{ source: one }, PAGE],
+      ["no_one", "I was wrong"],
+    ] as const)
+      await w.done("ann", recordGiver, { document: letter, arrived, giver, reason });
+    value(await mark(w, document));
+    const cut = "https://people.example.com/search/rosa";
+    const evidenceOf = async (entry: string) => (await w.done("ann", readDetail, { source: one, entry })).evidence;
+    assert.deepEqual(await evidenceOf(cited.entry), { words: cut, cites: { address: cut } });
+    assert.deepEqual(await evidenceOf(written.entry), sentence);
+    const { items } = await w.done("ann", giversStated, { document: letter, after: null, limit: 9 });
+    assert.deepEqual(
+      items.map(({ reason, source: by }) => [reason, by]),
+      [
+        ["I was wrong", null],
+        [cut, one],
+      ],
+    );
   },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
