@@ -214,7 +214,8 @@ export async function world(
     if (answer === "held") return { ok: false, code: "document_not_in_use" };
     return { ok: true, value: { holds: answer === "outside" ? false : answer === "untold" ? null : true } };
   };
-  if (options.passageJudge !== false) value(registerPassageJudge(entities, judge));
+  if (options.passageJudge !== false)
+    value(registerPassageJudge(entities, judge, (_ctx, document) => judged.get(document) !== "held"));
   const ctx: Contexts = {
     ann: value(await admitCaller(ops, "ann")),
     bo: value(await admitCaller(ops, "bo")),

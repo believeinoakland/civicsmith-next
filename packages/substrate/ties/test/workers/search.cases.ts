@@ -22,6 +22,7 @@ import {
   attachStepSource,
   declareTheme,
   deriveThrough,
+  judgeFileMembership,
   placeInTheme,
   proposeForTheme,
   recordFileMemberships,
@@ -157,6 +158,22 @@ export const Cases = casesObject({
     value(await act(w, withdrawFromTheme, { theme, target: onPage(doc, 6), reason: "not so" }));
     value(await act(w, withdrawFromTheme, { theme, target: onPage(doc, 7), reason: "not so" }));
     assert.equal(counted(w, {}).n, 4);
+  },
+
+  // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
+  "an inferred membership shows a member's latest verdict on it, and none before one is given": async (state) => {
+    const w = await world(state);
+    const { member } = await everything(w);
+    const verdict = () =>
+      shown(
+        found(w, {}).find((item) => item.record === member),
+        "verdict",
+      );
+    assert.deepEqual(verdict(), []);
+    for (const given of ["confirmed", "rejected"]) {
+      value(await act(w, judgeFileMembership, { connection: member, verdict: given, reason: "I read the agenda." }));
+      assert.deepEqual(verdict(), [given]);
+    }
   },
 
   "words are matched against the words a record shows, never its codes; the rest against what it bears": async (

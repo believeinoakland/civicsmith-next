@@ -351,8 +351,14 @@ export async function world(
     ),
   );
   value(
-    registerPassageJudge(entities, (ctx, { document, extent }) =>
-      readPassage(captures.hold, ctx, { document: document as Id<string>, extent: extent as never }, null),
+    registerPassageJudge(
+      entities,
+      (ctx, { document, extent }) =>
+        readPassage(captures.hold, ctx, { document: document as Id<string>, extent: extent as never }, null),
+      (ctx, document) => {
+        const found = heldAndVisible(captures.hold, ctx, document);
+        return found.ok && found.value.held === "bundle" && found.value.inUse;
+      },
     ),
   );
   const traverse = value(startTraverse(value(bindOpsPackage(ops, TRAVERSE_PACKAGE)), reader));

@@ -2,7 +2,7 @@
 // participants, merging and splitting, relating two events, and aliasing an old act's identifier. Each is a member's
 // act in their own session, writes in one transaction, and rebuilds every when it touches there.
 import type { DateTime } from "@civicsmith/found-civil-time";
-import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { CitationRefused } from "@civicsmith/substrate-entities";
@@ -47,6 +47,7 @@ import {
   givenWhere,
   holdAttestation,
   holdEventRow,
+  holdStated,
   hypothesisFence,
   isEventKind,
   isEventStatus,
@@ -64,12 +65,12 @@ import { accept, must, refuse } from "./outcome.ts";
 import { relationOf } from "./relations.ts";
 import { idText, isObject, LIST_MAX, memberText, text } from "./shapes.ts";
 import { rowsIn, runIn, type TimeState } from "./state.ts";
-import { ALIAS, ATTESTATION, CHANGE, CHOICE, CONCERN, EVENT, PARTICIPANT, RELATION, WHEN } from "./tables.ts";
+import { ALIAS, ATTESTATION, CHANGE, CHOICE, CONCERN, EVENT, PARTICIPANT, RELATION, STATED, WHEN } from "./tables.ts";
 import { type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
-/** Judges what the attestation an act was given cites, and then runs the act, which waits on nothing. */
+/** Judges what the attestation an act was given or named cites, and then runs the act, which waits on nothing. */
 async function attested<T, C extends string>(
   state: TimeState,
   ctx: CallContext,
@@ -193,8 +194,10 @@ export function holdEventNow(
   if (fence !== null) return fence;
   const id = inTransaction(state, ctx, (tx) => {
     const id = newEventId(state, tx);
-    holdEventRow(state, tx, ctx, { kind, status, where, within }, id);
-    addConcerns(tx, id, holdAttestation(state, tx, ctx, id, attestation, unchecked), concerns);
+    holdEventRow(state, tx, ctx, { kind, within }, id);
+    const first = holdAttestation(state, tx, ctx, id, attestation, unchecked);
+    holdStated(state, tx, ctx, id, first, { status, place: where });
+    addConcerns(tx, id, first, concerns);
     rebuildWhen(state, tx, id);
     if (taking !== null) must(takeUp(state, tx, ctx, taking, id), "a proposal's uptake");
     return accept(id);
@@ -240,10 +243,7 @@ function attestNow(
   const fence = hypothesisFence(state, [attestation.passage?.document ?? null]);
   if (fence !== null) return fence;
   const done = inTransaction(state, ctx, (tx) => {
-    if (sameAttestation(tx, event, attestation) === null) {
-      holdAttestation(state, tx, ctx, event, attestation, unchecked);
-      rebuildWhen(state, tx, event);
-    }
+    attestOnce(state, tx, ctx, event, attestation, unchecked);
     return accept(true);
   });
   return done.ok ? accept(readBack(state, ctx, event)) : done;
@@ -251,6 +251,23 @@ function attestNow(
 
 export const attestRun = (state: TimeState, ctx: CallContext, given: unknown) =>
   attested(state, ctx, given, (unchecked) => attestNow(state, ctx, given, unchecked));
+
+/** Holds an attestation of the event in the transaction, rebuilding its when, unless the event holds the same; returns
+ *  the id of the one held. */
+function attestOnce(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  event: EventId,
+  given: GivenAttestation,
+  unchecked: boolean,
+): AttestationId {
+  const same = sameAttestation(tx, event, given);
+  if (same !== null) return same;
+  const id = holdAttestation(state, tx, ctx, event, given, unchecked);
+  rebuildWhen(state, tx, event);
+  return id;
+}
 
 /** An attestation named or given: an id of one the event holds, or one given from outside, held in the transaction. */
 function namedOrGiven(
@@ -300,11 +317,8 @@ function setWhereNow(
   ]);
   if (fence !== null) return fence;
   const done = inTransaction(state, ctx, (tx) => {
-    if ("form" in attestation && sameAttestation(tx, event, attestation) === null) {
-      holdAttestation(state, tx, ctx, event, attestation, unchecked);
-      rebuildWhen(state, tx, event);
-    }
-    runIn(tx, sql`UPDATE ${EVENT} SET place = ${canonicalJson(where as unknown as JsonValue)} WHERE id = ${event}`);
+    const stating = "form" in attestation ? attestOnce(state, tx, ctx, event, attestation, unchecked) : attestation.id;
+    holdStated(state, tx, ctx, event, stating, { place: where });
     return accept(true);
   });
   return done.ok ? accept(readBack(state, ctx, event)) : done;
@@ -346,11 +360,7 @@ function setStatusNow(
   if (fence !== null) return fence;
   const status = args.value.status;
   const done = inTransaction(state, ctx, (tx) => {
-    if (sameAttestation(tx, event, attestation) === null) {
-      holdAttestation(state, tx, ctx, event, attestation, unchecked);
-      rebuildWhen(state, tx, event);
-    }
-    runIn(tx, sql`UPDATE ${EVENT} SET status = ${status} WHERE id = ${event}`);
+    holdStated(state, tx, ctx, event, attestOnce(state, tx, ctx, event, attestation, unchecked), { status });
     return accept(true);
   });
   return done.ok ? accept(readBack(state, ctx, event)) : done;
@@ -363,13 +373,14 @@ export const setStatusRun = (state: TimeState, ctx: CallContext, given: unknown)
  *  the cascade is set off over the event's direct dependents. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
-export async function chooseGoverningRun(
+function chooseGoverningNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-): Answer<
+): Outcome<
   { readonly event: Event; readonly cascade: CascadeReach },
-  "arguments_malformed" | "not_a_member" | "event_unknown" | "part_unknown" | "text_malformed" | "when_stale"
+  "arguments_malformed" | "not_a_member" | "event_unknown" | "part_unknown" | "text_malformed" | "when_stale",
+  OffendingItems
 > {
   const args = parseChooseGoverning(given);
   if (!args.ok) return args;
@@ -395,19 +406,23 @@ export async function chooseGoverningRun(
   return reached.ok ? accept({ event: readBack(state, ctx, event), cascade: reached.value }) : reached;
 }
 
+export const chooseGoverningRun = (state: TimeState, ctx: CallContext, given: unknown) =>
+  attested(state, ctx, given, () => chooseGoverningNow(state, ctx, given));
+
 // ---- participants ----
 
 /** Adds a participant, an entity in a role, citing an attestation the event holds; a vote's value where stated. */
 // canon:369ryw — A participant is an entity with a role, as a document states it, never text
 // canon:vehp3e — Each participant cites the attestation that states it
 // canon:j67j3p — A participant is never filled in from who held the office on the date
-export async function addParticipantRun(
+function addParticipantNow(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-): Answer<
+): Outcome<
   Participant,
-  "arguments_malformed" | "not_a_member" | "event_unknown" | "entity_unknown" | "vocabulary_unknown" | "part_unknown"
+  "arguments_malformed" | "not_a_member" | "event_unknown" | "entity_unknown" | "vocabulary_unknown" | "part_unknown",
+  OffendingItems
 > {
   const args = parseAddParticipant(given);
   if (!args.ok) return args;
@@ -431,6 +446,9 @@ export async function addParticipantRun(
     return accept(participantOf(row ?? {}));
   });
 }
+
+export const addParticipantRun = (state: TimeState, ctx: CallContext, given: unknown) =>
+  attested(state, ctx, given, () => addParticipantNow(state, ctx, given));
 
 /** Holds a participant in the transaction, or finds the standing one that is the same; returns its id. */
 function participantIn(
@@ -459,11 +477,7 @@ export function attestParticipant(
   taking: Taking,
 ): ParticipantId {
   const held = inTransaction(state, ctx, (tx) => {
-    let attestation = sameAttestation(tx, part.event, given);
-    if (attestation === null) {
-      attestation = holdAttestation(state, tx, ctx, part.event, given, unchecked);
-      rebuildWhen(state, tx, part.event);
-    }
+    const attestation = attestOnce(state, tx, ctx, part.event, given, unchecked);
     const id = participantIn(state, tx, ctx, { ...part, attestation, vote: null });
     must(takeUp(state, tx, ctx, taking, id), "a proposal's uptake");
     return accept(id);
@@ -529,7 +543,8 @@ function heldWhenIn(tx: Transaction, event: EventId): string | null {
 
 /** Merges the absorbed event into the kept one: its attestations, participants, choices, concerns, relations and
  *  aliases move, and its id becomes an alias of the kept event. The kept event's governing attestation stays
- *  governing. Where a date moves, for the kept event or for what rested on the absorbed one's, the cascade is set off. */
+ *  governing. Where a date moves, for the kept event or for what rested on the absorbed one's, the cascade is set
+ *  off. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export async function mergeEventsRun(
@@ -561,6 +576,11 @@ export async function mergeEventsRun(
     runIn(tx, sql`UPDATE ${ATTESTATION} SET event = ${keep} WHERE event = ${absorb}`);
     runIn(tx, sql`UPDATE ${PARTICIPANT} SET event = ${keep} WHERE event = ${absorb}`);
     runIn(tx, sql`UPDATE ${CHOICE} SET event = ${keep} WHERE event = ${absorb}`);
+    // The kept event's statements are numbered after the absorbed one's, so that its status and where stay as they
+    // were.
+    for (const { seq } of runIn(tx, sql`SELECT seq FROM ${STATED} WHERE event = ${keep} ORDER BY seq`))
+      runIn(tx, sql`UPDATE ${STATED} SET seq = ${nextSeq(tx, STATED)} WHERE seq = ${Number(seq)}`);
+    runIn(tx, sql`UPDATE ${STATED} SET event = ${keep} WHERE event = ${absorb}`);
     runIn(
       tx,
       sql`INSERT INTO ${CONCERN} (event, target, attestation) SELECT ${keep}, target, attestation FROM ${CONCERN} WHERE event = ${absorb} AND target <> ${keep} ON CONFLICT DO NOTHING`,
@@ -631,11 +651,15 @@ export async function splitEventRun(
     const now = state.now();
     runIn(
       tx,
-      sql`INSERT INTO ${EVENT} (id, kind, status, place, within, absorbed_into, author, made_at) SELECT ${id}, kind, status, place, within, NULL, ${ctx.caller}, ${now} FROM ${EVENT} WHERE id = ${event}`,
+      sql`INSERT INTO ${EVENT} (id, kind, within, absorbed_into, author, made_at) SELECT ${id}, kind, within, NULL, ${ctx.caller}, ${now} FROM ${EVENT} WHERE id = ${event}`,
     );
     runIn(
       tx,
       sql`INSERT INTO ${CONCERN} (event, target, attestation) SELECT ${id}, target, attestation FROM ${CONCERN} WHERE event = ${event}`,
+    );
+    runIn(
+      tx,
+      sql`INSERT INTO ${STATED} (event, part, value, attestation, author, made_at) SELECT ${id}, part, value, attestation, author, made_at FROM ${STATED} WHERE event = ${event} ORDER BY seq`,
     );
     runIn(tx, sql`UPDATE ${ATTESTATION} SET event = ${id} WHERE id IN (SELECT value FROM json_each(${list}))`);
     runIn(tx, sql`UPDATE ${PARTICIPANT} SET event = ${id} WHERE attestation IN (SELECT value FROM json_each(${list}))`);

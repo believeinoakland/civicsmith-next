@@ -9,9 +9,9 @@ import type { CitationRefused, CitedPassage } from "@civicsmith/substrate-entiti
 import type { DocumentNotInUse } from "../contract.ts";
 import { isMember } from "./events.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isObject, passage, text } from "./shapes.ts";
+import { isObject, json, passage, text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
-import { DATED_FACT } from "./tables.ts";
+import { ATTESTATION, DATED_FACT } from "./tables.ts";
 
 type Answer<T> = Promise<Outcome<T, CitationRefused, OffendingItems>>;
 
@@ -67,13 +67,23 @@ export async function mayCite(
   return notInUse(state, ctx, named) ?? accept(keys.map((key) => key !== null && unchecked.has(key)));
 }
 
-/** Judges what an attestation from outside cites: its dated fact's document, and the passage stating the happening;
- *  answers whether that passage went unchecked. A caller who is no member, whose act is refused, has nothing judged. */
-export async function mayAttest(state: TimeState, ctx: CallContext, value: unknown): Answer<boolean> {
+/** Judges what an attestation cites, given from outside or named by the id of one held, which the act then rests on
+ *  anew: its dated fact's document, and the passage stating the happening; answers whether that passage went unchecked.
+ *  A caller who is no member, whose act is refused, has nothing judged. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export async function mayAttest(state: TimeState, ctx: CallContext, given: unknown): Answer<boolean> {
+  const value = typeof given === "string" ? held(state, given) : given;
   if (!isMember(ctx) || !isObject(value) || typeof value.datedFact !== "string") return accept(false);
   const documents = state
     .rows(sql`SELECT document FROM ${DATED_FACT} WHERE id = ${value.datedFact}`)
     .map((row) => text(row.document));
   const judged = await mayCite(state, ctx, [passage(value.passage)], documents);
   return judged.ok ? accept(judged.value[0] === true) : judged;
+}
+
+/** What the attestation of that id cites, as it would be given from outside; `null` where none is held. */
+function held(state: TimeState, id: string): { readonly datedFact: unknown; readonly passage: unknown } | null {
+  const [row] = state.rows(sql`SELECT dated_fact, passage FROM ${ATTESTATION} WHERE id = ${id}`);
+  if (row === undefined) return null;
+  return { datedFact: row.dated_fact, passage: row.passage === null ? null : json(row.passage) };
 }

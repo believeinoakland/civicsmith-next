@@ -31,7 +31,7 @@ import {
   seenStanding,
 } from "./events.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { isObject, json, keysAre, LIST_MAX, passage, text, textOrNull, uncheckedIf } from "./shapes.ts";
+import { isObject, json, keysAre, LIST_MAX, passage, text, textOrNull, uncheckedIf, uncheckedOf } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
 import { DATED_FACT, PROPOSAL } from "./tables.ts";
 import { type Taking, takeUp } from "./uptake.ts";
@@ -40,7 +40,8 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 type Judged = "arguments_malformed" | "event_unknown" | "entity_unknown" | "passage_unknown" | "date_malformed";
 
-/** A proposal from outside, judged: of one of the five shapes, every event, entity and passage it names held and seen. */
+/** A proposal from outside, judged: of one of the five shapes, every event, entity and passage it names held and
+ *  seen. */
 function judged(state: TimeState, ctx: CallContext, value: unknown): TimeProposal | Judged {
   if (!isObject(value) || Object.keys(value).length !== 1) return "arguments_malformed";
   const seen = (at: unknown): CitedPassage | "arguments_malformed" | "passage_unknown" => {
@@ -148,7 +149,7 @@ export async function proposeToTimeRun(
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, unchecked, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${cited.value[0] === true ? 1 : 0}, ${state.now()})`,
     );
     return accept({ proposal: id, ...uncheckedIf(cited.value[0] === true) });
   });
@@ -181,7 +182,7 @@ export async function openTimeProposalsRun(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<OpenProposal<TimeProposal>>, "arguments_malformed" | "position_malformed"> {
+): Answer<Page<OpenProposal<TimeProposal> & Unchecked>, "arguments_malformed" | "position_malformed"> {
   const args = parseOpenProposalsAsked(given);
   if (!args.ok) return args;
   const { request, after, limit } = args.value;
@@ -194,7 +195,7 @@ export async function openTimeProposalsRun(
   const rows = state.rows(
     sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
   );
-  const items: OpenProposal<TimeProposal>[] = [];
+  const items: (OpenProposal<TimeProposal> & Unchecked)[] = [];
   for (const row of rows) {
     const held = json<TimeProposal>(row.proposal);
     if (!seen(state, ctx, held)) continue;
@@ -206,6 +207,7 @@ export async function openTimeProposalsRun(
       by: text(row.proposer) as OpenProposal<TimeProposal>["by"],
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
+      ...uncheckedOf(row),
     });
   }
   return accept({ items, next: null });

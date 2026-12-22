@@ -25,6 +25,8 @@ import {
   mergeEvents,
   recordDatedFacts,
   relateEvents,
+  setStatus,
+  setWhere,
   TIME_PACKAGE,
   withdrawEventRelation,
   withdrawRecurrence,
@@ -433,6 +435,44 @@ export const Cases = casesObject({
       assert.deepEqual(counted(w, { entities: ids(council) }, bo), { n: 0, undetermined: 0, bounded: false });
       assert.deepEqual(records(w, { documents: ids(hidden) }, bo), []);
     },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:m3nb22 — A count is a disclosure
+  "a place and a status stated only by a document the call may not see are neither shown, matched nor counted": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const quay = await entity(w, "parcel", "Quay 9");
+    const secret = await datedFact(w, document(w, true), "2026-12-01");
+    const attestation = { datedFact: secret.id, passage: null };
+    const held = await event(w, "meeting", "2026-12-01");
+    const bo = w.ctx.bo;
+    const before = found(w, {}, bo);
+    await wrote(w, setWhere, { event: held.id, where: { entity: quay }, attestation });
+    await wrote(w, setStatus, { event: held.id, status: "canceled", attestation });
+    assert.deepEqual(found(w, {}, bo), before);
+    const canceled = { fields: [{ field: "status", is: "=", value: "canceled" } as const] };
+    const none = { n: 0, undetermined: 0, bounded: false };
+    for (const ask of [{ entities: ids(quay) }, canceled]) assert.deepEqual(counted(w, ask, bo), none);
+    for (const ask of [{ entities: ids(quay) }, canceled]) assert.equal(counted(w, ask).n, 1);
+    await wrote(w, setWhere, { event: held.id, where: { stated: "Pier shed" }, attestation });
+    assert.deepEqual([records(w, { terms: word("shed") }, bo), records(w, { terms: word("shed") })], [[], [held.id]]);
+    // An event whose status only a hidden document states has none Bo may see, which settles no condition on it.
+    const veiled = await wrote(w, holdEvent, {
+      kind: "vote",
+      status: "canceled",
+      attestation,
+      where: null,
+      concerns: [],
+      within: null,
+    });
+    await wrote(w, attest, { event: veiled.id, attestation: testimony("I was there.") });
+    assert.deepEqual(counted(w, canceled, bo), { ...none, undetermined: 1 });
+    assert.deepEqual(
+      found(w, canceled, bo).map((item) => [shown(item, "status"), item.undetermined]),
+      [[[null], ["status"]]],
+    );
+  },
 
   // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
   "pages take up where the last stopped, in time's own order and in one asked for, undetermined last either way":

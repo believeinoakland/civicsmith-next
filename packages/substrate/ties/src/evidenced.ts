@@ -293,7 +293,9 @@ export async function recordFilesRun(
     const { code, items = [] } = judged;
     return refuse(code === "passage_unknown" ? "end_unknown" : code, { items });
   }
+  // Read again, since a member may have turned the rule off while the passages were read.
   const rule = currentRule(state, "file_containment");
+  if (!rule.enabled) return accept([]);
   return transact(state.store, state.attribution(ctx), (tx) => {
     const at = state.now();
     const out: Connection[] = [];

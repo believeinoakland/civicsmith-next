@@ -192,9 +192,9 @@ function hold(
   changed(tx, made.entity);
 }
 
-/** The resolutions of the rows given (each a resolution row with its reference's `body` and `unchecked`), with the latest report on
- *  each: a report stands until the resolution is made again by a stronger method, or a member testifies after it
- *  that the reference names another entity. */
+/** The resolutions of the rows given (each a resolution row with its reference's `body` and `unchecked`), with the
+ *  latest report on each: a report stands until the resolution is made again by a stronger method, or a member
+ *  testifies after it that the reference names another entity. */
 // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
 export function resolutionsOfRows(
   read: (statement: Statement) => readonly Row[],

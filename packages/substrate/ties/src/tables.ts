@@ -20,8 +20,9 @@ const table = (
 /** Every connection ties holds: its id, kind and two ends; who asserted it (the author's kind, the member, or the rule
  *  and its version); its grade (as JSON) and that grade's rank; for one through an entity, the entity, each end's grade
  *  (as JSON) and the reference that determined each side; the member's basis; the passages it cites (as JSON), and
- *  whether the one of a step source or a file membership went unchecked; whether it is machine work graded as inferred; a derived one's method and as-of date; the declared relation a step source
- *  backs; the key the act that writes it again finds it by; whose call wrote it; when it was made; and its withdrawal. */
+ *  whether one of them went unchecked; whether it is machine work graded as inferred; a derived one's method and as-of
+ *  date; the declared relation a step source backs; the key the act that writes it again finds it by; whose call wrote
+ *  it; when it was made; and its withdrawal. */
 // canon:8va9ez — Entities, resolutions and connections belong to the shared record, not to a project
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 // canon:9rb81p — A connection keeps the reference that determined it on each side
@@ -41,8 +42,9 @@ export const CONNECTION = table(
   ]),
 );
 
-/** Every member's choice of the mention on one end of a derived connection, named by the connection's pair, with who
- *  chose it and when; a later choice on that end supersedes it, and both are kept. */
+/** Every member's choice of the mention on one end of a derived connection, named by the connection's pair, with
+ *  whether its passage went unchecked, who chose it and when; a later choice on that end supersedes it, and both are
+ *  kept. */
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
 export const CHOICE = table(
   "choice",
@@ -51,7 +53,7 @@ export const CHOICE = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, pair_key TEXT NOT NULL, side TEXT NOT NULL, reference TEXT NOT NULL, grade TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, superseded_at TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, pair_key TEXT NOT NULL, side TEXT NOT NULL, reference TEXT NOT NULL, grade TEXT NOT NULL, unchecked INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, superseded_at TEXT)`,
     sql`CREATE INDEX ${t}_by_pair ON ${t} (pair_key, side)`,
   ]),
 );
@@ -111,11 +113,11 @@ export const THEME = table(
   ]),
 );
 
-/** Every placement in a theme: its target (as JSON, with its key and document, and whether it went unchecked), whether it stands as membership or a
- *  hunch, who placed it and who proposed it with their notes, the proposal it was held as a hunch under with the
- *  request that answered (both `null` where there was none) and how it was taken up, and how it ended (withdrawn,
- *  rejected, or, for a hunch whose content a member placed elsewhere, taken up) with who, when and, for the first two,
- *  why. At most one stands per theme and target. */
+/** Every placement in a theme: its target (as JSON, with its key and document, and whether it went unchecked), whether
+ *  it stands as membership or a hunch, who placed it and who proposed it with their notes, the proposal it was held as
+ *  a hunch under with the request that answered (both `null` where there was none) and how it was taken up, and how it
+ *  ended (withdrawn, rejected, or, for a hunch whose content a member placed elsewhere, taken up) with who, when and,
+ *  for the first two, why. At most one stands per theme and target. */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const PLACEMENT = table(

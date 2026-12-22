@@ -134,15 +134,24 @@ export type PassageJudge = (
   Outcome<{ readonly holds: boolean | null }, "passage_unknown" | DocumentNotInUse | PassagesUnreadable, object>
 >;
 
+/** Answers whether a document the call may see is released for use now. Asked of each document an act cites once every
+ *  passage of the act is judged, since its use may be withdrawn while a passage is read; its answer is never kept. */
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+export type DocumentUse = (ctx: CallContext, document: DocumentId) => boolean;
+
 /** A passage judge is already registered. */
 export type PassageJudgeRegistered = "passage_judge_registered";
 
-/** Takes the handle and the judge, and registers it; there is one. Filled once at startup by the composition root with
- *  `kernel/record`'s `readPassage`, asked of the live version, which entities does not import. Every op that cites a
- *  passage asks it first; until it is filled, each refuses `passages_unreadable`, and an act citing none is done. */
+/** Takes the handle, the judge and what answers a document's use, and registers them; there is one of each. Filled once
+ *  at startup by the composition root with `kernel/record`'s `readPassage`, asked of the live version, and the `inUse`
+ *  its `heldAndVisible` answers, which entities does not import. Every op that cites a passage asks them first; until
+ *  they are filled, each refuses `passages_unreadable`, and an act citing none is done. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-export const registerPassageJudge: (entities: Entities, judge: PassageJudge) => Outcome<true, PassageJudgeRegistered> =
-  registerPassageJudgeImpl;
+export const registerPassageJudge: (
+  entities: Entities,
+  judge: PassageJudge,
+  inUse: DocumentUse,
+) => Outcome<true, PassageJudgeRegistered> = registerPassageJudgeImpl;
 
 /** The relationship kinds could not be registered with `kernel/dimension`; the detail carries its code. */
 export type KindsUnregistered = "kinds_unregistered";

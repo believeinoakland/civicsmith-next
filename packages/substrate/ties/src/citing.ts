@@ -1,6 +1,6 @@
 // Whether what an act is about to cite may be cited: each document released for use, and each passage inside its
-// document. It is asked before an act reads what it decides on, or that is read again after, so that no answer it waited
-// for is out of date in its transaction.
+// document. It is asked before an act reads what it decides on, or that is read again after, so that no answer it
+// waited for is out of date in its transaction.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible, readPassage } from "@civicsmith/kernel-record";

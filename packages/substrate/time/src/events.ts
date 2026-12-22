@@ -37,7 +37,18 @@ import {
   uncheckedOf,
 } from "./shapes.ts";
 import { rowsIn, runIn, type TimeState } from "./state.ts";
-import { ALIAS, ATTESTATION, CHOICE, CONCERN, DATED_FACT, EVENT, PARTICIPANT, RELATION, WHEN } from "./tables.ts";
+import {
+  ALIAS,
+  ATTESTATION,
+  CHOICE,
+  CONCERN,
+  DATED_FACT,
+  EVENT,
+  PARTICIPANT,
+  RELATION,
+  STATED,
+  WHEN,
+} from "./tables.ts";
 
 // ---- ids and lookups ----
 
@@ -408,6 +419,18 @@ export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): r
     .map((row) => text(row.target));
 }
 
+/** The latest statement of an event's status or where that the call may see, as JSON, or `null` where it may see none:
+ *  one stated only by a document it may not see, or by a purged one, tells it nothing. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function statedSeen(state: TimeState, ctx: CallContext, id: EventId, part: "status" | "place"): string | null {
+  const latest = state
+    .rows(
+      sql`SELECT s.value, a.form, a.passage, f.document AS fact_document FROM ${STATED} s JOIN ${ATTESTATION} a ON a.id = s.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE s.event = ${id} AND s.part = ${part} ORDER BY s.seq DESC`,
+    )
+    .find((row) => attestationSeen(state, ctx, row));
+  return latest === undefined ? null : text(latest.value);
+}
+
 /** The standing events of the kinds asked (all where `null`) linked to a target through an attestation the call may
  *  see stating the link: a participant naming it, in one of the roles asked (any where `null`), and, where no roles
  *  are asked, a concern naming it; each once, in id order. A link stated only by a document the call may not see, or
@@ -522,6 +545,8 @@ export function eventView(
     .map(participantOf);
   const concerns = concernsSeen(state, ctx, id) as Id<string>[];
   const within = withinSeen(state, ctx, id, textOrNull(row.within));
+  const status = statedSeen(state, ctx, id, "status");
+  const where = statedSeen(state, ctx, id, "place");
   const aliases = [
     ...state.rows(sql`SELECT act FROM ${ALIAS} WHERE event = ${id} ORDER BY act`).map((a) => text(a.act)),
     ...state.rows(sql`SELECT id FROM ${EVENT} WHERE absorbed_into = ${id} ORDER BY id`).map((a) => text(a.id)),
@@ -529,9 +554,9 @@ export function eventView(
   return {
     id,
     kind: text(row.kind) as EventKind,
-    status: text(row.status) as EventStatus,
+    status: status === null ? null : json<EventStatus>(status),
     when: place.when,
-    where: json<Where>(row.place),
+    where: where === null ? null : json<Where>(where),
     participants,
     concerns,
     within: within === null ? null : (within as EventId),
@@ -552,18 +577,30 @@ export function holdEventRow(
   state: TimeState,
   tx: Transaction,
   ctx: CallContext,
-  event: {
-    readonly kind: EventKind;
-    readonly status: EventStatus;
-    readonly where: Where;
-    readonly within: EventId | null;
-  },
+  event: { readonly kind: EventKind; readonly within: EventId | null },
   id: EventId,
 ): void {
   runIn(
     tx,
-    sql`INSERT INTO ${EVENT} (id, kind, status, place, within, absorbed_into, author, made_at) VALUES (${id}, ${event.kind}, ${event.status}, ${canonicalJson(event.where as unknown as JsonValue)}, ${event.within}, ${null}, ${ctx.caller}, ${state.now()})`,
+    sql`INSERT INTO ${EVENT} (id, kind, within, absorbed_into, author, made_at) VALUES (${id}, ${event.kind}, ${event.within}, ${null}, ${ctx.caller}, ${state.now()})`,
   );
+}
+
+/** Records what an attestation states of an event, its status, its where or both, as the latest statement of each. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function holdStated(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  event: EventId,
+  attestation: AttestationId,
+  stated: { readonly status?: EventStatus; readonly place?: Where },
+): void {
+  for (const [part, value] of Object.entries(stated))
+    runIn(
+      tx,
+      sql`INSERT INTO ${STATED} (event, part, value, attestation, author, made_at) VALUES (${event}, ${part}, ${canonicalJson(value as unknown as JsonValue)}, ${attestation}, ${ctx.caller}, ${state.now()})`,
+    );
 }
 
 /** Adds what the event concerns, each once, citing the attestation that states it. */

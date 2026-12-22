@@ -171,8 +171,8 @@ export async function eventsForRun(
 /** The events concerning an entity, read synchronously for the packages above: those it takes part in through a
  *  participant the call may see, or that are said to concern it by an attestation the call may see, of the kinds
  *  asked, each as the call may see it, in the order of their whens (undated last), the limit's first, and whether
- *  more were cut; in a window, those whose when may lie in its days. Every candidate is placed in time, its attestations and when, so the order is exact; only the
- *  limit's first are read in full. */
+ *  more were cut; in a window, those whose when may lie in its days. Every candidate is placed in time, its
+ *  attestations and when, so the order is exact; only the limit's first are read in full. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:vehp3e — Each participant cites the attestation that states it
 export function eventsConcerningRun(

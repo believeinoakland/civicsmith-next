@@ -23,7 +23,8 @@ const table = (
   );
 
 /** Every dated fact: its id, the document and the passage (as JSON), its kind, its value with precision and zone, how
- *  it was read, its grade (as JSON), whether its passage went unchecked, what asked for it (a request, or the proposal taken up), who drew it and when. */
+ *  it was read, its grade (as JSON), whether its passage went unchecked, what asked for it (a request, or the proposal
+ *  taken up), who drew it and when. */
 // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
 export const DATED_FACT = table(
   "dated_fact",
@@ -37,8 +38,8 @@ export const DATED_FACT = table(
   ]),
 );
 
-/** Every event: its id, kind, status, where (as JSON), the event it is within, the event it was absorbed into (`null`
- *  while it stands), who held it and when. */
+/** Every event: its id, kind, the event it is within, the event it was absorbed into (`null` while it stands), who held
+ *  it and when. Its status and where are statements (`STATED`), its when derived. */
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 export const EVENT = table(
   "event",
@@ -47,7 +48,7 @@ export const EVENT = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, kind TEXT NOT NULL, status TEXT NOT NULL, place TEXT NOT NULL, within TEXT, absorbed_into TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, kind TEXT NOT NULL, within TEXT, absorbed_into TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_within ON ${t} (within)`,
   ]),
 );
@@ -117,6 +118,23 @@ export const CONCERN = table(
       sql`UPDATE ${t} SET attestation = (SELECT a.id FROM ${ATTESTATION} a WHERE a.event = ${t}.event ORDER BY a.seq LIMIT 1)`,
     ],
   }),
+);
+
+/** Every statement of an event's status or where, numbered in the order made: which of the two (`status` or `place`),
+ *  its value (as JSON, `null` for a where not known), the attestation stating it, whose sight it keeps, who recorded it
+ *  and when. The latest a call may see is what it reads. A source's row states one status, brought to what it now
+ *  states. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const STATED = table(
+  "event_stated",
+  "exported",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, event TEXT NOT NULL, part TEXT NOT NULL, value TEXT NOT NULL, attestation TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_event ON ${t} (event, part, seq)`,
+  ]),
 );
 
 /** Every participant: its id, event, entity, role, the attestation stating it, a vote's value, who added it and when,
@@ -272,7 +290,7 @@ export const PROPOSAL = table(
   [],
   null,
   created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, unchecked INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT)`,
   ]),
 );
 
@@ -307,6 +325,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CHOICE,
   WHEN,
   CONCERN,
+  STATED,
   PARTICIPANT,
   RELATION,
   ALIAS,

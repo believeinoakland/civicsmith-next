@@ -129,8 +129,8 @@ export async function recordDatedFactsRun(
   return holdFacts(state, ctx, document, request, held);
 }
 
-/** Holds the facts drawn from a document for the request given, each once, answering them in the order given; where they
- *  take a proposal up, it is marked so in the same transaction. */
+/** Holds the facts drawn from a document for the request given, each once, answering them in the order given; where
+ *  they take a proposal up, it is marked so in the same transaction. */
 export function holdFacts(
   state: TimeState,
   ctx: CallContext,

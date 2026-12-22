@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptTimeProposal,
+  addParticipant,
   attest,
+  chooseGoverning,
   type DatedFactId,
   datedFactsFor,
   declareProgression,
@@ -303,6 +305,48 @@ export const Cases = casesObject({
         w.ctx.scheduler,
       ),
       "class_refused",
+    );
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "no act rests anew on an attestation, named by its id, of a document held out of use": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const { council, a, passages } = await citing(w, doc);
+    const held = value(await (passages.attest as () => Answered)()) as {
+      readonly written: { readonly attestations: readonly { readonly id: string }[] };
+    };
+    const attestation = held.written.attestations[1]?.id;
+    const named: readonly (() => Answered)[] = [
+      () => act(w, setWhere, { event: a.id, where: { stated: "Town Hall" }, attestation }),
+      () => act(w, addParticipant, { event: a.id, entity: council, role: "present", attestation, vote: null }),
+      () => act(w, chooseGoverning, { event: a.id, attestation, reason: "The minutes say so." }),
+    ];
+    w.outOfUse.add(doc);
+    const before = value(await act(w, readEvent, { event: a.id }));
+    for (const cite of named) {
+      const outcome = await cite();
+      refusedWith(outcome, "document_not_in_use");
+      assert.deepEqual(itemsOf(outcome), [doc]);
+    }
+    assert.deepEqual(value(await act(w, readEvent, { event: a.id })), before);
+    w.outOfUse.clear();
+    for (const cite of named) value(await cite());
+  },
+
+  // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  "a proposal whose passage the record could not check says so where a member finds it": async (s) => {
+    const w = await world(s);
+    const doc = document(w);
+    const { passages } = await citing(w, doc);
+    value(await (passages.proposeToTime as () => Answered)());
+    w.passages.set(doc, "untold");
+    value(await (passages.proposeToTime as () => Answered)());
+    w.passages.clear();
+    const { items } = value(await act(w, openTimeProposals, { request: null, after: null, limit: 10 }));
+    assert.deepEqual(
+      items.map((one) => one.unchecked),
+      [undefined, true],
     );
   },
 });

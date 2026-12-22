@@ -64,8 +64,8 @@ export const RELATION = table(
 );
 
 /** Every scheme identifier an entity was given: its space and form, the value as written and in normal form, the
- *  period (as JSON, or `null`), the passage it was read from (as JSON, or `null`, with whether it went unchecked), and its
- *  withdrawal. */
+ *  period (as JSON, or `null`), the passage it was read from (as JSON, or `null`, with whether it went unchecked), and
+ *  its withdrawal. */
 export const IDENTIFIER = table(
   "identifier",
   "exported",

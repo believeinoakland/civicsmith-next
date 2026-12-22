@@ -157,9 +157,10 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what time is given (its work hold already bound with `TIME_WORK_KIND`); registers its event id kind as a row
  *  kind with `kernel/record` (an event is held while time holds it, standing or absorbed), its relationship kinds, its
- *  read and what it answers to a search (`TimeRecordType`, `TimeField`) with `kernel/dimension`, and the consumer `overdue-scan` with `kernel/scheduler` (it raises, once each, the
- *  stages and expected documents that came overdue on the local day since its last firing, idempotently); provides
- *  every op below; and returns the handle, or refuses. Called once, at startup. */
+ *  read and what it answers to a search (`TimeRecordType`, `TimeField`) with `kernel/dimension`, and the consumer
+ *  `overdue-scan` with `kernel/scheduler` (it raises, once each, the stages and expected documents that came overdue on
+ *  the local day since its last firing, idempotently); provides every op below; and returns the handle, or refuses.
+ *  Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const startTime: (
   start: TimeStart,
@@ -253,8 +254,9 @@ export const registerGoverningLines: (time: Time, kinds: readonly RelationshipKi
 export type HypothesisTest = (id: Id<string>) => boolean;
 
 /** Takes the handle and the test, and registers it; there is one. Filled once at startup by the composition root with
- *  `slice/understanding`'s test. Every act that writes a world fact (an attestation, a participant, a relation, a placement)
- *  refuses one citing a hypothesis; until the test is filled, such acts are refused `hypotheses_unreadable`. */
+ *  `slice/understanding`'s test. Every act that writes a world fact (an attestation, a participant, a relation, a
+ *  placement) refuses one citing a hypothesis; until the test is filled, such acts are refused
+ *  `hypotheses_unreadable`. */
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 export const registerHypothesisTest: (time: Time, test: HypothesisTest) => Outcome<true, SlotClosed> =
   registerHypothesisTestImpl;
@@ -312,8 +314,8 @@ export type TimeRecordType = "event" | "event_relation" | "dated_fact" | "recurr
  *  attestation's, a relation's assertion's or a dated fact's. `by`: who held or wrote it, and of an event, who held the
  *  first attestation the call may see. `recorded`: when. Each but `role` may order an answer.
  *
- *  A when is compared as the band it is: a comparison its band does not settle, and any on an event with none the call
- *  may see, is undetermined. */
+ *  A when is compared as the band it is: a comparison its band does not settle, and any on an event's when or status
+ *  where the call may see none, is undetermined. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 // canon:t144kd — Every sort ends in a stable tiebreak on the item's id, and every listed field can be sorted on
 // canon:25jh66 — Comparison is three-valued: before, after or undetermined
@@ -321,10 +323,10 @@ export type TimeField = "kind" | "status" | "role" | "when" | "grade" | "by" | "
 
 /** The parts time's records show, beside the fields above: a date's `precision` and `zone`; an event's stated `place`,
  *  the label of each entity taking part (`participant`), of the entity it took place at and of each it concerns
- *  (`concern`), and the `basis` of each testimony attesting it, as of a relation; a relation's two events (`from`, `to`); a recurrence's
- *  body's label (`body`), `rule` and `start`; a progression's `name` and its `stage` names; and `unchecked`, as
- *  `Unchecked` says. A search's words are matched against the place, the labels, the basis and the names, and never
- *  against a code, an id or a grade.
+ *  (`concern`), and the `basis` of each testimony attesting it, as of a relation; a relation's two events (`from`,
+ *  `to`); a recurrence's body's label (`body`), `rule` and `start`; a progression's `name` and its `stage` names; and
+ *  `unchecked`, as `Unchecked` says. A search's words are matched against the place, the labels, the basis and the
+ *  names, and never against a code, an id or a grade.
  *
  *  An event is answered as `readEvent` answers it: resting on the attestations the call may see, with nothing that
  *  tells of any other, and left out where it may see none. Every other record is answered only where the call may see
@@ -418,11 +420,12 @@ export type DatedFact = {
 export type DocumentNotRequested = "document_not_requested";
 
 /** Takes a document, the member's request it answers (a bundle the call must see, other than the document, with a
- *  standing edge to it: a finding that cites it, or a member's request for it), and the dates the slice that reads documents drew from it (each `{ passage, kind, value, method, grade }`:
- *  a passage of the document, the kind, the date with its precision and zone or written plainly in the jurisdiction's
- *  zone, how it was read, and the capture letter or `null`), and holds them as dated facts; one already held is
- *  answered, not held twice. Drawn only for a document a member cites or requests, which is released for use. The
- *  scheduler is admitted, since that slice reads what a member asked for in the background. */
+ *  standing edge to it: a finding that cites it, or a member's request for it), and the dates the slice that reads
+ *  documents drew from it (each `{ passage, kind, value, method, grade }`: a passage of the document, the kind, the
+ *  date with its precision and zone or written plainly in the jurisdiction's zone, how it was read, and the capture
+ *  letter or `null`), and holds them as dated facts; one already held is answered, not held twice. Drawn only for a
+ *  document a member cites or requests, which is released for use. The scheduler is admitted, since that slice reads
+ *  what a member asked for in the background. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
 export const recordDatedFacts: Op<
@@ -574,15 +577,18 @@ export type EventRelation = {
 /** An event: its id, kind and status; its when, derived from its governing attestation with precision and zone
  *  (`null` when none states one); where, if known; its participants; what it concerns; the larger event it is
  *  within, as the call may see it (held with the event where it sees that event, else by a `within` relation through
- *  an attestation it may see); its attestations; and the old identifiers of acts that are its aliases. */
+ *  an attestation it may see); its attestations; and the old identifiers of acts that are its aliases. Its status and
+ *  where are the latest an attestation the call may see states: a status only hidden attestations state is `null`,
+ *  undetermined, and such a where reads as not known. */
 // canon:gg86z4 — Event
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 // canon:dbfx2f — An event never holds an amount; the amount is a money fact
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 export type Event = {
   readonly id: EventId;
   readonly kind: EventKind;
-  readonly status: EventStatus;
+  readonly status: EventStatus | null;
   readonly when: AsJson<DateTime> | null;
   readonly where: Where;
   readonly participants: readonly Participant[];
@@ -707,7 +713,7 @@ export const setWhere: Op<
 export const chooseGoverning: Op<
   { readonly event: string; readonly attestation: string; readonly reason: string },
   { readonly event: Event; readonly cascade: CascadeReach },
-  ArgumentsMalformed | NotAMember | EventUnknown | PartUnknown | TextMalformed | WhenStale,
+  ArgumentsMalformed | CitationRefused | NotAMember | EventUnknown | PartUnknown | TextMalformed | WhenStale,
   "authored"
 > = chooseGoverningImpl;
 
@@ -741,7 +747,7 @@ export const addParticipant: Op<
     readonly vote: string | null;
   },
   Participant,
-  ArgumentsMalformed | NotAMember | EventUnknown | EntityUnknown | VocabularyUnknown | PartUnknown,
+  ArgumentsMalformed | CitationRefused | NotAMember | EventUnknown | EntityUnknown | VocabularyUnknown | PartUnknown,
   "authored"
 > = addParticipantImpl;
 
@@ -827,9 +833,9 @@ export type FollowsUnreadable = "follows_unreadable";
  *  (`{ system, key, kind, date, status, where, within, participants }`: the identifier, the event's kind, the date
  *  the row states or `null`, its status, the words of where, the key of the row of the larger event, and each
  *  participant's entity, role and vote), and writes the events they state, attested by those rows, each concerning the
- *  body; a row dated outside the period is refused as not followed; a row already imported is matched by its identifier, and
- *  where its date moved, the cascade is set off over the event's direct dependents, and what it could not reach is
- *  answered. The only way the machine writes an event by itself. */
+ *  body; a row dated outside the period is refused as not followed; a row already imported is matched by its
+ *  identifier, and where its date moved, the cascade is set off over the event's direct dependents, and what it could
+ *  not reach is answered. The only way the machine writes an event by itself. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export const importSourceRows: Op<
@@ -943,8 +949,8 @@ export type Timeline = {
 
 /** Takes a set of entities or events (at most 500), inclusive local days (or `null` at an open end) and a limit per
  *  lane, and answers the timeline. An entity's events, and the events said to concern an event or by a relation to be
- *  within it, are read only through an attestation the call may see stating the link. Lateness and anomalies of sequence are calculations, never part
- *  of it. */
+ *  within it, are read only through an attestation the call may see stating the link. Lateness and anomalies of
+ *  sequence are calculations, never part of it. */
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
 // canon:fb5vpr — Lateness and anomalies of sequence are calculations with a denominator from the registry, raised as "Noticed", never as violations
 export const timeline: Op<
@@ -1589,14 +1595,15 @@ export const proposeToTime: Op<
 > = proposeToTimeImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work; one
- *  that names anything the call may not see is neither listed nor counted. */
+ *  of the proposals not yet decided, oldest first, each labeled with who proposed it, whether it is machine work
+ *  and whether its passage was `unchecked` when it was made; one that names anything the call may not see is neither
+ *  listed nor counted. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const openTimeProposals: Op<
   OpenProposalsAsked,
-  Page<OpenProposal<TimeProposal>>,
+  Page<OpenProposal<TimeProposal> & Unchecked>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openTimeProposalsImpl;

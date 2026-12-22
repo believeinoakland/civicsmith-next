@@ -58,3 +58,35 @@ None dropped. One assertion moved because the promise changed: a document out of
 - `v2aghh`: should the shared search file move to `kernel/dimension` or `found/query`? Recommend yes, once the other units show what they wrote; every dimension needs the same rules.
 - `gkb9v6`, `v2aghh`: "left out whole" against an event with several attestations (decision 5). Recommend the entry say that an event rests on each attestation by itself.
 - `t144kd`: a field of several values (`role`, `end`) cannot order an answer. Recommend as find's report does: "every field listed as sortable".
+
+## Fixes
+From `below2-ties-time-verify.md`: nine fixed; two rejected here, since another package must change first (V9, V10).
+
+- **V1 fixed.** An event's status and where are now statements (`event_stated`), each kept with its attestation; a call reads the latest it may see, in a search, its count and `readEvent`. A status only hidden attestations state is `null`, and settles no condition. Merge, split and re-import keep what they did before.
+- **V2 fixed.** An attestation named by its id is judged as one given is: `setWhere`, `addParticipant` and, beyond the finding, `chooseGoverning`, whose choice makes the document's date the event's. `correctParticipant` still asks nothing: it names no attestation, and carries on the one already held.
+- **V3 fixed.** The rule is tested again after the wait. The new case fails without it.
+- **V4 fixed.** The choice keeps the mark, and a derived connection keeps its two references'; the connection and its search hit say `unchecked` where any passage they cite or a member chose is.
+- **V5 fixed.** The proposal keeps the mark, and `openTimeProposals` shows it.
+- **V6 fixed.** `registerPassageJudge` takes a second function, whether a document is in use, asked once every passage is judged.
+- **V7 fixed.** A new part, `verdict`: a member's latest on an inferred membership.
+- **V8 fixed.** `81qzj2` has no exception for a derivation, so none makes a new pair with a document out of use. A pair held already stays as it was, and the answer says it is cut where a pair is left out.
+- **V9 rejected here.** Real, but `kernel/record`'s `PassageRead.holds` carries neither the figure nor the level and reason, so nothing in these packages can say them. `PassageOutside` and `Unchecked` take them when it does.
+- **V10 rejected here.** Real as upkeep, but no entry forbids it, and the file belongs in a package below both that this task may not change; `substrate/entities` is below both and is no place for it.
+- **V11 fixed.** Every comment named is wrapped, with the others found past 120 columns in the three packages' source.
+
+### Contract changes
+| Item | Change | Reason | Contracts using it |
+|---|---|---|---|
+| time `Event.status` | may be `null` | V1 | none; no dependent's code reads it |
+| time `addParticipant`, `chooseGoverning` | refuse `CitationRefused` | V2 | none |
+| time `openTimeProposals` | each may carry `unchecked` | V5 | none |
+| entities `registerPassageJudge`, `DocumentUse` | a third argument; new type | V6 | none (ties' test set-up) |
+| ties `TiesPart` | gains `verdict` | V7 | none |
+| ties `Connection`, `Derived`, `deriveThrough` | promises only | V4, V8 | none |
+
+All dependents type-check. Tests: ties 83, time 134, entities 63, all pass; ten cases added, none dropped or weakened.
+
+### For others
+- **Composition root:** `registerPassageJudge` also takes `(ctx, document)` answering the `inUse` of `kernel/record`'s `heldAndVisible`.
+- **After a release:** nothing tells ties that a document is back in use, so a pair left out waits for its entity's next changed resolution or a member's `deriveThrough`; until then reads say the set is cut.
+- **Seen beside the findings, not changed:** the larger event an event is held `within` is not kept with the attestation that states it, so `readEvent` shows it to a call that sees the larger event but not that attestation. A search does not show it.

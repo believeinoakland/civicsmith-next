@@ -2,6 +2,7 @@
 // that takes a citation asks the record first and admits what the record cannot tell as unchecked; what is held already
 // is read whatever became of its document since.
 import assert from "node:assert/strict";
+import { findIn } from "@civicsmith/kernel-dimension";
 import { declareRelation, resolve } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -13,11 +14,13 @@ import {
   connectionsOf,
   declareTheme,
   deriveThrough,
+  editSystemRule,
   placeInTheme,
   proposeForTheme,
   readTheme,
   recordFileMemberships,
   stepSourcesOf,
+  TIES_PACKAGE,
   withdrawFromTheme,
 } from "../../contract.ts";
 import { act, capture, entity, onPage, ref, refusedWith, value, type World, world } from "./support.ts";
@@ -184,5 +187,85 @@ export const Cases = casesObject({
     const theme = value(await act(w, declareTheme, { name: "Water", test: "It is about water." })).written.id;
     const target = { document: capture(w), extent: { kind: "pdf-page", ref: "page 1" } };
     refusedWith(await act(w, placeInTheme, { theme, target, note: null }), "arguments_malformed");
+  },
+
+  // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+  // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
+  "a derived connection says it is unchecked where a reference it was made on is, or the mention a member chose":
+    async (state) => {
+      const w = await world(state);
+      const { doc, item, person, acts } = await citing(w);
+      const read = async () => value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).items;
+      const found = () =>
+        value(
+          findIn(w.reader, w.ctx.ann, TIES_PACKAGE.name, {
+            types: null,
+            terms: null,
+            entities: null,
+            documents: null,
+            fields: [{ field: "kind", is: "=", value: "mentioned_together" }],
+            on: null,
+            order: null,
+            after: null,
+            limit: 10,
+          }),
+        ).items.map((one) => one.shown.some(({ part }) => part === "unchecked"));
+      assert.deepEqual([(await read()).map((one) => "unchecked" in one), found()], [[false], [false]]);
+      w.passages.set(doc, "untold");
+      const chosen = value(await (acts.chooseMention as () => Answered)()) as { readonly written: object };
+      w.passages.clear();
+      assert.equal("unchecked" in chosen.written, true);
+      assert.deepEqual([(await read()).map((one) => one.unchecked), found()], [[true], [true]]);
+      value(await (acts.chooseMention as () => Answered)());
+      assert.deepEqual([(await read()).map((one) => "unchecked" in one), found()], [[false], [false]]);
+      const other = await entity(w, "Cal Reyes", "person", ["Cal Reyes"]);
+      w.passages.set(item, "untold");
+      for (const document of [doc, item])
+        value(await act(w, resolve, { document, references: [ref(document, "Cal Reyes", 5)] }));
+      w.passages.clear();
+      value(await act(w, deriveThrough, { entity: other, bound: null }));
+      const [derived] = value(await act(w, connectionsOf, { of: other, after: null, limit: 10 })).items;
+      assert.equal(derived?.unchecked, true);
+    },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a derivation makes no new pair with a document out of use, says the set is cut, and leaves one held as it was":
+    async (state) => {
+      const w = await world(state);
+      const { doc, item, person } = await citing(w);
+      const late = capture(w, { original: true });
+      value(await act(w, resolve, { document: late, references: [ref(late, "Pat Lee")] }));
+      const read = async () => value(await act(w, connectionsOf, { of: person, after: null, limit: 10 }));
+      const before = (await read()).items;
+      w.outOfUse.add(doc);
+      w.clock.advance(86_400_000);
+      const cut = value(await act(w, deriveThrough, { entity: person, bound: null })).written;
+      assert.deepEqual([cut.documents, cut.pairs, cut.truncated], [3, 1, true]);
+      const page = await read();
+      assert.equal(page.truncated, true);
+      const ends = (one: { readonly from: string; readonly to: string }) => [one.from, one.to].sort().join();
+      assert.deepEqual(page.items.map(ends).sort(), [[doc, item].sort().join(), [item, late].sort().join()].sort());
+      assert.deepEqual(
+        page.items.filter((one) => ends(one) === [doc, item].sort().join()),
+        before,
+        "the pair held already is as it was",
+      );
+      w.outOfUse.clear();
+      const whole = value(await act(w, deriveThrough, { entity: person, bound: null })).written;
+      assert.deepEqual([whole.pairs, whole.truncated, (await read()).truncated], [3, false, false]);
+    },
+
+  // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
+  "a rule turned off while a membership's passage is read holds none": async (state) => {
+    const w = await world(state);
+    const { item, acts } = await citing(w);
+    const off = { rule: "file_containment", enabled: false, pairBound: null, revises: 1, reason: "Too often wrong." };
+    const [recorded, edited] = await Promise.all([
+      (acts.recordFileMemberships as () => Answered)(),
+      act(w, editSystemRule, off),
+    ]);
+    assert.equal(edited.ok, true);
+    assert.deepEqual((value(recorded) as { readonly written: unknown }).written, []);
+    assert.deepEqual(value(await act(w, asserted, { document: item, limit: 10 })).containment, []);
   },
 });

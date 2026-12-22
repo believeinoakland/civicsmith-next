@@ -1,5 +1,5 @@
-// What the composition root and the packages above reach through ties' handle: the names its kinds were given, its three
-// slots, and the sources attached to a declared relation.
+// What the composition root and the packages above reach through ties' handle: the names its kinds were given, its
+// three slots, and the sources attached to a declared relation.
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

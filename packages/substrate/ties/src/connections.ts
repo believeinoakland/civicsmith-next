@@ -93,24 +93,25 @@ function assertedByOf(row: Row): AssertedBy {
   return { by: "source" };
 }
 
+/** A mention a member chose: the reference, its grade, and whether its passage went unchecked. */
+type Chosen = { readonly reference: Reference; readonly grade: Grade; readonly unchecked: boolean };
+
 /** A member's standing choice of mention on each end of a derived connection's pair, if any. */
 function choicesOf(
   state: TiesState,
   pairKey: string,
 ): {
-  readonly from: { reference: Reference; grade: Grade } | null;
-  readonly to: { reference: Reference; grade: Grade } | null;
+  readonly from: Chosen | null;
+  readonly to: Chosen | null;
 } {
-  const out: {
-    from: { reference: Reference; grade: Grade } | null;
-    to: { reference: Reference; grade: Grade } | null;
-  } = { from: null, to: null };
+  const out: { from: Chosen | null; to: Chosen | null } = { from: null, to: null };
   for (const row of state.rows(
-    sql`SELECT side, reference, grade FROM ${CHOICE} WHERE pair_key = ${pairKey} AND superseded_at IS NULL ORDER BY seq`,
+    sql`SELECT side, reference, grade, unchecked FROM ${CHOICE} WHERE pair_key = ${pairKey} AND superseded_at IS NULL ORDER BY seq`,
   )) {
     const chosen = {
       reference: JSON.parse(text(row.reference)) as Reference,
       grade: JSON.parse(text(row.grade)) as Grade,
+      unchecked: Number(row.unchecked) === 1,
     };
     if (row.side === "from") out.from = chosen;
     else out.to = chosen;
@@ -136,9 +137,10 @@ function judgmentOf(state: TiesState, connection: string): MembershipJudgment | 
 
 /** A held connection as the contract presents it. On a derived connection a member's standing choice of mention on an
  *  end answers in place of the machine's, and that end's grade is the chosen mention's; the connection's own letter is
- *  then the weaker of the two ends. */
+ *  then the weaker of the two ends. It is unchecked where any passage it cites or shows as a reference is. */
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
 // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
+// canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export function connectionOf(state: TiesState, row: Row): Connection {
   const kind = text(row.kind) as ConnectionKind;
   let grade = JSON.parse(text(row.grade)) as Grade;
@@ -147,6 +149,7 @@ export function connectionOf(state: TiesState, row: Row): Connection {
     from: jsonOrNull<Reference>(row.ref_from),
     to: jsonOrNull<Reference>(row.ref_to),
   };
+  let unchecked = Number(row.unchecked) === 1;
   if (kind === "mentioned_together" && ends !== null && row.pair_key !== null) {
     const chosen = choicesOf(state, text(row.pair_key));
     if (chosen.from !== null || chosen.to !== null) {
@@ -155,6 +158,7 @@ export function connectionOf(state: TiesState, row: Row): Connection {
       const weaker = weakerGrade(from, to);
       ends = { from, to, weaker };
       grade = weaker;
+      unchecked ||= chosen.from?.unchecked === true || chosen.to?.unchecked === true;
       references = {
         from: chosen.from?.reference ?? references.from,
         to: chosen.to?.reference ?? references.to,
@@ -180,7 +184,7 @@ export function connectionOf(state: TiesState, row: Row): Connection {
     derivation: method === null || asOf === null ? null : { method, asOf },
     judgment: kind === "file_member" ? judgmentOf(state, text(row.id)) : null,
     at: text(row.made_at) as Instant,
-    ...uncheckedIf(Number(row.unchecked) === 1),
+    ...uncheckedIf(unchecked),
   };
 }
 

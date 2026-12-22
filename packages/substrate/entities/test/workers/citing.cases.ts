@@ -108,10 +108,20 @@ export const Cases = casesObject({
       refusedWith<unknown, string, object>(await cite(), "passages_unreadable");
     value(await acts.relation(null));
     value(await acts.identifier(null));
-    value(registerPassageJudge(w.entities, async () => ({ ok: true, value: { holds: true } })));
+    value(
+      registerPassageJudge(
+        w.entities,
+        async () => ({ ok: true, value: { holds: true } }),
+        () => true,
+      ),
+    );
     value(await acts.resolved());
     assert.deepEqual(
-      registerPassageJudge(w.entities, async () => ({ ok: true, value: { holds: true } })),
+      registerPassageJudge(
+        w.entities,
+        async () => ({ ok: true, value: { holds: true } }),
+        () => true,
+      ),
       { ok: false, code: "passage_judge_registered" },
     );
   },
@@ -163,5 +173,27 @@ export const Cases = casesObject({
       { kind: "document", ref: " " },
     ])
       refusedWith(await acts.relation({ document: DOC, extent }), "arguments_malformed");
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  "a document withdrawn from use while its passages are read is not cited": async (state) => {
+    const w = await world(state, { passageJudge: false });
+    const acts = await citing(w);
+    const withdrawn = new Set<string>();
+    value(
+      registerPassageJudge(
+        w.entities,
+        async (_ctx, { document }) => {
+          withdrawn.add(document);
+          return { ok: true, value: { holds: true } };
+        },
+        (_ctx, document) => !withdrawn.has(document),
+      ),
+    );
+    for (const cite of [acts.relation, acts.identifier, acts.resolved, acts.testified])
+      refusedWith<unknown, string, object>(await cite(), "document_not_in_use", [DOC]);
+    assert.deepEqual(value(await act(w, relationsOf, { entity: acts.person })), []);
+    assert.deepEqual(value(await act(w, readEntity, { entity: acts.person })).identifiers, []);
+    assert.deepEqual(value(await act(w, resolutionsFor, { document: DOC })), []);
   },
 });

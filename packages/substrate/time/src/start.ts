@@ -1,6 +1,6 @@
 // Starting time: its row kinds (events and participants) registered with `kernel/record`, its kinds, its read and
-// what it answers to a search with `kernel/dimension`, the overdue scan and the rebuild of stale whens with `kernel/scheduler`, every op provided, and
-// its handle made.
+// what it answers to a search with `kernel/dimension`, the overdue scan and the rebuild of stale whens with
+// `kernel/scheduler`, every op provided, and its handle made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {

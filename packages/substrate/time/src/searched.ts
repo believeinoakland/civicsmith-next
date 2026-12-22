@@ -33,7 +33,17 @@ import { accept, must } from "./outcome.ts";
 import { countOf, type Fit, type Held, inDays, pageOf, type Records, type Searched } from "./search.ts";
 import { json, text } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
-import { ATTESTATION, CONCERN, DATED_FACT, DEFINITION, EVENT, PARTICIPANT, RECURRENCE, RELATION } from "./tables.ts";
+import {
+  ATTESTATION,
+  CONCERN,
+  DATED_FACT,
+  DEFINITION,
+  EVENT,
+  PARTICIPANT,
+  RECURRENCE,
+  RELATION,
+  STATED,
+} from "./tables.ts";
 
 /** Time's record types in its own order, which a position numbers. */
 const TYPES: readonly TimeRecordType[] = ["event", "event_relation", "dated_fact", "recurrence", "progression"];
@@ -186,7 +196,7 @@ class Look {
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   *#events(after: string | null, entities: string | null, documents: string | null): Iterable<Searched> {
     const statement = (from: string) =>
-      sql`SELECT e.id AS key FROM ${EVENT} e WHERE e.absorbed_into IS NULL AND e.id > ${from} AND (${entities} IS NULL OR json_extract(e.place, '$.entity') IN (SELECT value FROM json_each(${entities})) OR EXISTS (SELECT 1 FROM ${PARTICIPANT} p WHERE p.event = e.id AND p.entity IN (SELECT value FROM json_each(${entities}))) OR EXISTS (SELECT 1 FROM ${CONCERN} c WHERE c.event = e.id AND c.target IN (SELECT value FROM json_each(${entities})))) AND (${documents} IS NULL OR EXISTS (SELECT 1 FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = e.id AND (f.document IN (SELECT value FROM json_each(${documents})) OR json_extract(a.passage, '$.document') IN (SELECT value FROM json_each(${documents}))))) ORDER BY e.id LIMIT ${BATCH}`;
+      sql`SELECT e.id AS key FROM ${EVENT} e WHERE e.absorbed_into IS NULL AND e.id > ${from} AND (${entities} IS NULL OR EXISTS (SELECT 1 FROM ${STATED} s WHERE s.event = e.id AND s.part = 'place' AND json_extract(s.value, '$.entity') IN (SELECT value FROM json_each(${entities}))) OR EXISTS (SELECT 1 FROM ${PARTICIPANT} p WHERE p.event = e.id AND p.entity IN (SELECT value FROM json_each(${entities}))) OR EXISTS (SELECT 1 FROM ${CONCERN} c WHERE c.event = e.id AND c.target IN (SELECT value FROM json_each(${entities})))) AND (${documents} IS NULL OR EXISTS (SELECT 1 FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = e.id AND (f.document IN (SELECT value FROM json_each(${documents})) OR json_extract(a.passage, '$.document') IN (SELECT value FROM json_each(${documents}))))) ORDER BY e.id LIMIT ${BATCH}`;
     for (const { key } of this.#rows(after, statement)) {
       const event = eventView(this.#state, this.#ctx, text(key) as EventId, true);
       if (typeof event === "string") continue;
@@ -204,7 +214,7 @@ class Look {
       yield this.#searched("event", event.id, {
         fields: {
           kind: { words: [event.kind] },
-          status: { words: [event.status] },
+          status: event.status === null ? { letter: null } : { words: [event.status] },
           role: { words: [...new Set(event.participants.map((one) => one.role))] },
           when: { date: event.when as DateTime | null },
           grade: { letter: governing?.letter ?? null },

@@ -171,7 +171,7 @@ class Look {
     for (const row of this.#rows(after, statement)) {
       const connection = connectionOf(this.#state, row);
       if (!seen(this.#state, this.#ctx, connection, this.#seen)) continue;
-      const { from, to, through, assertedBy, grade, ends, basis } = connection;
+      const { from, to, through, assertedBy, grade, ends, basis, judgment } = connection;
       const labelled = [...new Set([from, to, ...(through === null ? [] : [through])] as string[])].flatMap((id) => {
         const label = this.#label(id);
         return label === null ? [] : [{ id, label }];
@@ -194,6 +194,7 @@ class Look {
           ...labels.map((label) => part("label", label)),
           ...(basis === null ? [] : [part("basis", basis)]),
           part("inferred", connection.inferred),
+          ...(judgment === null ? [] : [part("verdict", judgment.verdict)]),
         ],
         texts: basis === null ? labels : [...labels, basis],
         concerns: labelled.map((one) => one.id),

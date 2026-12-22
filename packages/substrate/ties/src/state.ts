@@ -1,5 +1,6 @@
 // Ties' state, which its handle is: what the composition root gave it, the names `kernel/dimension` and
-// `kernel/record` gave its kinds, and its three slots. It holds nothing read from storage, so nothing outlives a request.
+// `kernel/record` gave its kinds, and its three slots. It holds nothing read from storage, so nothing outlives a
+// request.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome, parseId } from "@civicsmith/kernel-grammar";
