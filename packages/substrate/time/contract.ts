@@ -794,7 +794,9 @@ export const readEvent: Op<{ readonly event: string }, Event, ArgumentsMalformed
 
 /** Takes an entity, the kinds wanted (or `null`), inclusive local days (or `null` at an open end), a position and a
  *  limit (at most 500), and answers a page of the events it took part in or that concern it, with the days read and
- *  the record time the answer is as of. */
+ *  the record time the answer is as of. An event is answered only where an attestation the call may see states its
+ *  participant or concern naming the entity, as `eventsConcerning` reads it. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export const eventsFor: Op<
   {
@@ -828,7 +830,8 @@ export const whoWasSent: Op<
 > = whoWasSentImpl;
 
 /** Takes an entity, inclusive local days and a limit, and answers its statements and communications in order, with
- *  the days read and the record time the answer is as of. */
+ *  the days read and the record time the answer is as of: those naming it in a stating role through an attestation
+ *  the call may see. */
 // canon:aat24v — How far events reach: six rungs
 // canon:z04062 — A query's date range is in inclusive local days and carries a note of its "as of"
 export const statementsOf: Op<
@@ -886,7 +889,9 @@ export type Timeline = {
 };
 
 /** Takes a set of entities or events (at most 500), inclusive local days (or `null` at an open end) and a limit per
- *  lane, and answers the timeline. Lateness and anomalies of sequence are calculations, never part of it. */
+ *  lane, and answers the timeline. An entity's events, and the events said to concern an event, are read only through
+ *  an attestation the call may see stating the link. Lateness and anomalies of sequence are calculations, never part
+ *  of it. */
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
 // canon:fb5vpr — Lateness and anomalies of sequence are calculations with a denominator from the registry, raised as "Noticed", never as violations
 export const timeline: Op<
@@ -1430,8 +1435,9 @@ export type ExpectedMeetings = {
   readonly asOf: Instant;
 };
 
-/** Takes a body and inclusive local days, and answers its expected meetings against the meeting events held,
- *  expanded by `found/civil-time` within its bounds. Derived on read; never stored. */
+/** Takes a body and inclusive local days, and answers its expected meetings against the meeting events held that an
+ *  attestation the call may see links to the body, expanded by `found/civil-time` within its bounds. Derived on read;
+ *  never stored. */
 // canon:r87r8y — How far time reaches: six rungs
 export const expectedMeetings: Op<
   { readonly body: string; readonly from: string; readonly to: string },

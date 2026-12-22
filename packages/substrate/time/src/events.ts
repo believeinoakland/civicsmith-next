@@ -391,6 +391,39 @@ export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): r
     .map((row) => text(row.target));
 }
 
+/** The standing events of the kinds asked (all where `null`) linked to a target through an attestation the call may
+ *  see stating the link: a participant naming it, in one of the roles asked (any where `null`), and, where no roles
+ *  are asked, a concern naming it; each once, in id order. A link stated only by a document the call may not see, or
+ *  only by a purged one, links nothing for it, though the event is otherwise seen. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:vehp3e — Each participant cites the attestation that states it
+export function linkedEvents(
+  state: TimeState,
+  ctx: CallContext,
+  target: string,
+  kinds: readonly string[] | null,
+  roles: readonly string[] | null,
+): readonly EventId[] {
+  // A participant's attestation is one of its own event's, as the event's view requires; a concern's may be another
+  // event's after a split, as `concernsSeen` reads it.
+  const parts = state
+    .rows(
+      sql`SELECT p.event, p.role, e.kind, a.form, a.passage, f.document AS fact_document FROM ${PARTICIPANT} p JOIN ${EVENT} e ON e.id = p.event JOIN ${ATTESTATION} a ON a.id = p.attestation AND a.event = p.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE p.entity = ${target} AND p.replaced_by IS NULL AND e.absorbed_into IS NULL`,
+    )
+    .filter((row) => roles === null || roles.includes(text(row.role)));
+  const concerns =
+    roles === null
+      ? state.rows(
+          sql`SELECT c.event, e.kind, a.form, a.passage, f.document AS fact_document FROM ${CONCERN} c JOIN ${EVENT} e ON e.id = c.event JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.target = ${target} AND e.absorbed_into IS NULL`,
+        )
+      : [];
+  const linked = [...parts, ...concerns]
+    .filter((row) => kinds === null || kinds.includes(text(row.kind)))
+    .filter((row) => attestationSeen(state, ctx, row))
+    .map((row) => text(row.event) as EventId);
+  return [...new Set(linked)].sort();
+}
+
 /** An attestation row as the contract's `Attestation`. */
 function attestationOf(row: Readonly<Record<string, unknown>>, governing: AttestationId | null): Attestation {
   const by: AttestedBy =
