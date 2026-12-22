@@ -1,82 +1,87 @@
-# Access: what the slices' level 0 needs of authority, credentials, instance and notice
+# Access, second pass: what the published record and the level 0 settlements ask of authority, credentials and work
 
-Branch `claude/below3-access`. Rows of `contracts/integration-contracts-l0.md`, "Left open".
+Branch `claude/below4-access`. The first pass is `below3-access-port.md` (renamed with its verification, because this report was to have their name; the one reference to them is updated).
 
-## Done
+## Rows
 
-| Row | Item |
+| Row | Where |
 |---|---|
-| authority: is a member active, whoever calls | `activeMemberReader`. Fits fetch's `FetchStart.activeMember` and bias's `BiasStart.active` as they stand. |
-| authority: is a project hidden, and since when | `hiddenReader`: `{ hidden, lastHidden }`, `null` for an id that names no project. Fits ai-accounts' `HiddenReader`. |
-| authority: **not in the table, added** | `joinedReader(project, member)`. The integration report says `positionReader` fills ai-accounts' `JoinedReader`; it does not: it takes a call's context and answers for the caller alone, while ai-accounts asks about a named member with no session. |
-| credentials: replace a sealed secret | `replaceSecret`: same id, purpose, member and subject, in any call that may open it. |
-| instance: who the team is | `setTeamDescription`, `teamDescription`, `teamDescriptionReader`. |
-| notice: kinds | **Already met; no code changed.** See below. |
+| authority: does this member contribute, whoever calls | **Added:** `memberContributesReader`. Fits fetch's `memberContributes` |
+| authority: a project's owners | **Already met:** `projectReader` (below2) fits `kernel/record`'s slot and `PublicationStart.projects`. "Until then every signature is refused" is over once the composition root gives it |
+| authority: every project's id without a context | **Added:** `everyProjectReader`. Fits network's `ProjectsReader` |
+| authority with credentials: owners' accepted keys, no names; whether a key is revoked | **Added:** `ownerKeyReader(root, projectReader)` in credentials. Fits public-read's `OwnerKeyReader` |
+| credentials: is this session live | **Added:** `sessionReader`, for `slice/assistant`'s `directsLogin` |
+| credentials: a wrong password at any confirmation counts towards the pause | **Done** for all three places: the password confirmer, `changePassword`, and authority's three acts that change administrators |
+| work: one act to set any proposal aside | **Added:** `SettingAside`, `ProposalSetAside`, `parseSettingAside`. The receiving packages must each offer it (below) |
 
-**Why `kernel/notice` needs no kinds.** Its contract has each package declare its own kinds as items of its own contract (`declareItemKind`), and a To-do kind names the ops that resolve it, which are the slices': the kernel cannot import them. Read against the item type and the judge, every item asked for can be stated:
+Each fit was type-checked against the slices' contracts in a throwaway file.
 
-- **Bias debt** (`slice/bias`): To-do, resolved by `resolveBiasDebt`; addressed to each member of `BiasDebt.to`, or `nobody_yet`.
-- **Fallen measure** (`slice/bias`): Noticed, `setAside: false`, since `keepStatement` is the act that quiets it, offered as an option.
-- **Export** (`slice/export`): Noticed, `setAside: false`, case `installation`, addressed to `administrators`. Its producer pages `exportNotices` and says the bound in the item's words (`ztvy8h`).
-- **`aiAttention`** (`slice/ai-accounts`): exploring is a To-do resolved by `answerExploring`; what an owner can act on (limit, reconnect, stopped, re-tests off) is Status with that act; what is told once is Noticed, keyed by its `item`. Two cautions. A stopped account of another owner takes the stop itself as its subject, because `title: null` may not stand for a title withheld. `list_old` and `no_list` have no act, so by `13278s` they are shown in place and are not items.
+Also closed, from `integration-below.md`: `changePassword` asks again, after its derivations, whether the session stands and the password is the one confirmed. A reset link used meanwhile is no longer overwritten. The same is done for authority: an administrator removed while their password was being confirmed is refused.
 
 ## Tests
 
-No old test on these subjects ran here: the old description's two (`member-roster/t34-settings`, R44 and R45) were ported as cases, less its history read, which no entry asks for. The old code had no replaceable sealed secret and no such readers.
+The old tests on these rows, in `test/m/credentials`: the two on asking a password again (R66, R71) prove a five-minute window after a confirmation and a session's lock, neither of which the canon asks for, so they are dropped. What they and the change of password (R3) show of the count (a wrong password refused, and paused under the sign-in window) is in the new cases. The other rows had no old counterpart. No case of this package was dropped.
 
-Added 11 cases, dropped none: authority 3, credentials 4, instance 4. Extended 7 of the existing ones for the new fields, table and ops. Run once when finished: authority 105, credentials 105, instance 44, all pass. The dependents of credentials type-check. Biome is clean.
+Added 9: authority 3 (two readers; the seam's pause, and a voter removed meanwhile), credentials 4 net (one case that showed a confirmation was *not* counted is replaced by two showing it is; a change of password overtaken; a session's life; owners' keys), work 2. The case on the seam's `confirm` follows its new signature. Run once when finished: authority 109, credentials 111, work 48, all pass. Every dependent type-checks; Biome is clean. A doc comment was rewrapped after the run.
 
 ## Contract changes
 
-All additive for callers.
+| Item | Change | Users |
+|---|---|---|
+| authority `MemberSecrets.confirm` | Takes the call's context, not a member, and answers an outcome, not a boolean: the caller's source is needed for the count, and a pause is not a wrong password | credentials alone (changed here) |
+| authority `endorseAdministrator`, `voteAdministratorRemoval`, `stepDown` | May answer `sign_in_paused` (`SignInPaused`) | none yet; the edge words the code |
+| credentials `PasswordConfirmer` | May answer `sign_in_paused` | **`slice/ai-accounts`**: its three ops that answer `PasswordWrong` must add `SignInPaused` before its code |
+| credentials `changePassword` | May answer `sign_in_paused` | none yet |
+| authority `EveryProjectReader`, `MemberContributesReader`; credentials `SessionReader`, `OwnerKeyReader`; and their makers | Added | network, fetch, the assistant, public-read, through the composition root |
+| work `SettingAside`, `ProposalSetAside`, `parseSettingAside`; `Acceptance` (comment) | Added | the receivers |
 
-- `kernel/authority`: `ActiveMemberReader`, `JoinedReader`, `HiddenReader`, `ProjectHiding` and their three makers. No users yet; for fetch, bias and ai-accounts.
-- `kernel/credentials`: `replaceSecret`, `SecretReplaced`; `SealedSecret` gains `replaced` and `replacedBy`; `keepSecret`'s comment no longer says a secret changes only by a destruction and a new keeping. Users of the sealed secrets: fetch and ai-accounts, neither of which reads `SealedSecret`.
-- `kernel/instance`: the description's types, bounds, codes, two ops and reader. No users yet; for bias.
+**What receivers owe.** An authored op in work's shape, beside each accepting op: money, time, ties, organisations, obligations, analysis and norms, whose code exists, and the contracts of bias and guides. It means columns beside the uptake (who, when, why), the open read leaving it out, and the accepting op refusing it. In ties, which holds one proposal of the same thing, ties must say whether a placement set aside may be proposed again; I recommend not, or each run brings it back. Not done here: they are other packages.
 
-Tables: `projects.hidden_at`; `sealed_secrets.replaced_at` and `replaced_by`, in their first step since nothing is installed; a new table `team_descriptions`.
-
-**`slice/bias` must change its own type before its code.** Its `TeamDescription.kind` is one text or `null`; the canon lets a team pick several kinds and describe its own (`v74v0c`). It should take instance's shape. Done since: see V3 under Fixes.
-
-## Notices
-
-Four are open on `kernel/authority`: nc78gwx87 (`wtjztg`), nqt6y0q30 (`72kdx3`), n52rm1mm2 (`ec0aqr`), n6tb7mb4y (`kj10z9`). `below2-projects-port.md` already took them. None is cited in the package or changes its code, and I agree. They still want closing with the pull request. None is open on the other three.
+No table changed. No notice is open on the three packages, so none was taken.
 
 ## Decisions
 
-1. **When a project was last hidden is a column, not read from the history.** A project hidden because its creation gave no setting has no entry there. *Tradeoff:* one more column. Its creation counts as making it hidden.
-2. **`joinedReader` answers false for a deactivated member**, so work never goes on for one who has left. *Tradeoff:* it cannot tell "left the project" from "left the team"; `activeMemberReader` can.
-3. **`replaceSecret` takes the opened secret, not its id.** Of two calls that opened one token, the first to replace it stands and the other gets `secret_replaced` and opens it again. *Tradeoff:* the token must be opened in the same isolate as it is replaced, which trading it requires anyway.
-4. **The entry says when it was replaced and in whose call**, and the encryption is bound to both. `kept` and `keptBy` stay the first keeping's.
-5. **The scheduler may replace a member's own where the purpose names its class**, as it may open it; the owning package answers for whose work it serves.
-6. **The warning before a description goes public is enforced:** the op refuses `public_unwarned` unless the screen says it was shown, at each save of a public one. *Tradeoff:* the old op left it to the screen. Members only is the default.
-7. **A stranger is told `null` for a members-only description**, the same as for none.
-8. **Bounds:** own kind 120 characters, as before; focus 100 things of 200 each, a list where it was one text; purpose 100,000, where it was 4,000. Earlier descriptions are kept, and no op reads them.
+1. **Confirmations share the sign-in counts whole:** counted under the member and the caller, and refused while either is full, at one derivation. *Tradeoff:* see Q1.
+2. **A right password takes its count back; a paused one is not judged; the session stays open.** Only acts that ask for the password are refused.
+3. **Setting aside is one shape, not one op,** as accepting is (item 231), since work holds no table. *Tradeoff:* each receiver writes its own.
+4. **It is final,** and the proposal is kept. *Tradeoff:* a member who changes their mind writes their own or has it proposed again.
+5. **A reason is optional but must be stated,** `null` for none; at most 2,000 characters, as authority's remarks.
+6. **Owners' keys come in the order of the keys' text,** so the order tells nothing. `revoked` answers `null` for a key nobody registered; a deactivated member's key is not accepted, and is not "revoked".
+7. **`everyProjectReader` answers all ids at once,** as network's slot asks. *Tradeoff:* one row read for each project at each use, against pages.
+8. **`sessionReader` answers for a session's id alone,** renews nothing and writes nothing. Whoever keeps the id with the member answers for their belonging together.
 
 ## Questions
 
-All technical, each to be followed by a fold; the code follows the recommendation.
-
-- **`y830vm`** says "nothing else is an administrator's" and omits saying who the team is, which `v74v0c`, `58segb`, `8b7npp` and `n304vg` give to administrators. *Recommend* adding it to the list.
-- **`vkm3zt`** does not name the description among what `kernel/instance` owns. *Recommend* adding it and linking `3yw02d`.
-- **`58segb`** says "as long or short as it likes", and a row has a limit. *Recommend* leaving the entry: 100,000 characters is a technical bound no one should meet.
+- **Q1, `f1tz9m`** (its words change what members are refused, so Bob should be told; the coordinator decided the row). It names signing in, recovery and reset links only. *Recommend* the fold: "and giving a password again to confirm an act or to change it". The rule it was drawn from (the old credentials R38) already covered a change of password. *What to tell him:* ten wrong sign-ins on a member's handle, by anyone, now also stop that member from confirming for ten minutes, and whoever repeats them every ten minutes stops it for as long as they like, from one address. While it lasts the member cannot publish, change administrators or their password, or get recovery codes, and an administrator cannot issue a reset link. The other way gives confirmations a count of their own, which an outsider cannot fill, at twice the guesses for someone at an open session. I recommend the shared count, as the old code had it.
+- **Q2, `b386fv`** (technical). No entry says that a member may set a proposal aside. *Recommend* adding it there or beside it: an act of the member's, one shape for every kind, final, the proposal kept.
+- **Q3, `f1tz9m`** (technical). The old window also covered the founder's claim, by its one-time password; here the claim is not capped and no entry asks for it. *Recommend* adding the claim to the same fold, then the code.
 
 ## Fixes
 
-From `access-verify.md`: five fixed, one not a fault of the code and left to a fold.
+After the verification (`access-verify.md`): 7 fixed, 2 not changed here (V2, V5), both for the coordinator.
 
-- **V1, fixed.** `openSecret` compares the nonce after the decryption, and opens what stands where the secret was replaced meanwhile. The new case opens a secret during its replacement; it failed before the fix.
-- **V2, fixed.** Setting a hidden project hidden again keeps the instant, as `ProjectHiding` says. The case on hiding now does so; it failed before the fix. `slice/ai-accounts` still words it "last set hidden"; its shape fits and it needs no change.
-- **V3, fixed in `slice/bias`.** Its `TeamDescription` takes `kinds` and `ownKind` in place of `kind` (`v74v0c`). `teamDescriptionReader` now type-checks as its `TeamDescriptionReader`, tried in a throwaway file. Instance's answer also carries `seenBy`, which bias does not declare: its builder should pick the fields its op answers.
-- **V4, rejected as a fault of the code.** `v74v0c`, `sc094c`, `58segb`, `8b7npp` and `n304vg` each give the act to administrators, so refusing it would break five specific steps. `y830vm` and `vkm3zt` want the folds recommended under Questions; this task may not fold.
-- **V5, fixed.** The case that alters each column alters `replaced_at` too; it fails when `entry.replaced` is taken out of `identityOf`.
-- **V6, fixed.** The header of instance's contract is wrapped.
+- **V1, fixed, and one more way closed.** `issueRecoveryCodes` asks for the caller's password, under the same counts and pause. `issueResetLink` had the same hole and asks too: an administrator's open session could issue a link for itself, or for another administrator, and set the password that confirms. Each asks again, in the transaction that writes, whether the session and the password still stand. Case: "a session left open issues no recovery codes and no reset link without its member's password".
+- **V2, not changed.** True, and the row asks for the shared count, so it is a decision, not a defect of the code. Q1 above now states the true cost: without end, not ten minutes.
+- **V3, fixed.** `OwnerKeyReader` says that it answers for any project it is given, and that its holder gives only projects that have published. The code cannot judge it: credentials does not know what published. A case shows it for a hidden project.
+- **V4, fixed.** New case: ten wrong changes of password through the door, each from its own address, pause the eleventh and that member's sign-in, and no other member's.
+- **V5, not changed.** True, but the ops, their columns and their tests belong to seven other packages (`substrate/{money,time,ties,organisations,obligations,analysis,norms}`), outside this task's. What each owes is under "What receivers owe".
+- **V6, fixed.** `slice/ai-accounts` lists `SignInPaused` on `ConnectCode`, `beginSignIn` and `startTest`.
+- **V7, fixed.** `PasswordConfirmer` names the session's term, and a case passes it.
+- **V8, fixed, in the code.** `parseSettingAside`, and authority's texts (remarks, stakes, covers, names, labels), count Unicode code points, as the other packages do, and refuse a text that shows nothing or holds half of a surrogate pair. A case in each package.
+- **V9, fixed.** The three comments are rewrapped.
 
-Contract changes in these fixes:
+Contract changes:
 
-- `kernel/credentials`, `openSecret`: comment only, saying what a replacement meanwhile does. No other contract names it; no signature changed.
-- `kernel/authority`, `ProjectHiding`: comment only, saying that the instant does not move. No contract imports it; `slice/ai-accounts` declares its own like it.
-- `slice/bias`, `TeamDescription`: `kind` becomes `kinds` and `ownKind`, so that instance's reader fits. No other contract uses it.
-- `kernel/instance`: the header rewrapped, nothing else.
+| Item | Change | Users |
+|---|---|---|
+| credentials `issueRecoveryCodes` | Takes `password`; may answer `arguments_malformed`, `password_wrong`, `sign_in_paused` (V1) | none |
+| credentials `issueResetLink` | Takes `password` beside `member`; may answer `password_wrong`, `sign_in_paused` (V1) | none |
+| credentials `OwnerKeyReader`, `PasswordConfirmer`, `SignInPaused` | Comments only (V3, V7, V9) | `slice/ai-accounts` uses the second |
+| `slice/ai-accounts` `ConnectCode`, `beginSignIn`, `startTest` | May answer `sign_in_paused` (V6) | none |
+| work `parseSettingAside`; authority `Remark`, `Stake` | Comments say what a character is; the code follows (V8) | no type changed |
 
-Tests run once when finished: authority and credentials, all pass. Bias and instance type-check; instance's tests were not run again, as only a comment changed. Biome is clean.
+Tests: authority 110 and work 48 pass. In credentials' run (114) two new assertions were wrong, the cases' own set-up and not the code; corrected, their two files were run again alone and pass. The four packages type-check.
+
+**Q4, `btggfk` and `91cyry`** (they change what a member is asked, so Bob should be told). Neither says that getting recovery codes, or issuing a reset link, asks for the member's password. *Recommend* the fold beside `0ww3af`: whatever sets a new password from an open session asks for the present one. *Tradeoff:* a member who forgot their password while still signed in can no longer get new codes; they use a code they already hold, or an administrator's link, and an only administrator with no code left has neither.
+
+**Left as it is.** An administrator removed in the moment their password is being derived still has that one reset link issued: credentials reads standing from the call's sight, and authority exposes no fresher word of who administers.

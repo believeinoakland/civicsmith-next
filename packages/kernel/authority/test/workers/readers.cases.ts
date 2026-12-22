@@ -1,6 +1,6 @@
 // The readers authority gives other packages, in workerd: the project fence, a project's owners, the caller's position,
-// every project for the scheduler, who keeps custody, whether the caller is the founder, whether a member is active or has
-// joined a project, and whether a project is hidden.
+// every project, for the scheduler and for no call, who keeps custody, whether the caller is the founder, whether a member
+// is active, contributes or has joined a project, and whether a project is hidden.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -11,10 +11,12 @@ import {
   deactivateMember,
   deactivateProject,
   endorseAdministrator,
+  everyProjectReader,
   founderReader,
   hiddenReader,
   inviteToProject,
   joinedReader,
+  memberContributesReader,
   type ProjectId,
   positionReader,
   projectFence,
@@ -23,6 +25,7 @@ import {
   type Remark,
   reactivateMember,
   removeParticipant,
+  setCapabilities,
   setProjectSight,
   stepDown,
 } from "../../contract.ts";
@@ -161,6 +164,20 @@ export const Cases = casesObject({
     for (const limit of [0, -1, 1.5, Number.NaN]) assert.throws(() => list(clock, null, limit), TypeError);
   },
 
+  // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
+  "every project's id is read with no call behind it, hidden and closed ones included, as they stand": async (
+    state,
+  ) => {
+    const w = world(state);
+    const every = everyProjectReader(w.root);
+    assert.deepEqual(every(), []);
+    await w.founded();
+    const hidden = await w.project("fay", "Hidden", null);
+    const open = await w.project("fay", "Open", "discoverable");
+    await w.done("session:fay", deactivateProject, { project: hidden, reason: null });
+    assert.deepEqual(every(), [hidden, open].sort());
+  },
+
   "custody is read as it stands: the active administrators, and the founder, who may administer no longer": async (
     state,
   ) => {
@@ -206,6 +223,25 @@ export const Cases = casesObject({
     assert.equal(active(actor("bea")), false);
     await w.done("session:fay", reactivateMember, { member: actor("bea") });
     assert.equal(active(actor("bea")), true);
+  },
+
+  // canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
+  // canon:ghzhnq — An administrator holds every working capability, and nobody edits it
+  "a member contributes while active and holding the capability, an administrator always, whoever is calling": async (
+    state,
+  ) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("ann", ["publish"]);
+    await w.member("bea");
+    const contributes = memberContributesReader(w.root);
+    const who = () => ["fay", "ann", "bea", "nobody"].filter((name) => contributes(actor(name)));
+    assert.deepEqual(who(), ["fay", "bea"]);
+    await w.done("session:fay", setCapabilities, { member: actor("ann"), capabilities: ["contribute"] });
+    await w.done("session:fay", setCapabilities, { member: actor("bea"), capabilities: [] });
+    assert.deepEqual(who(), ["fay", "ann"]);
+    await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
+    assert.deepEqual(who(), ["fay"]);
   },
 
   // canon:xchknf — A member's position in a project

@@ -1,16 +1,19 @@
 // Administrators: the addition every existing administrator endorses, the operator's proposal, the removal a majority
 // of all administrators votes, and stepping down.
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import type { PackageOps } from "@civicsmith/kernel-ops";
+import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AdditionStanding,
   InvitationMade,
   InviteeCandidate,
   MemberCandidate,
+  NotAnAdministrator,
+  NotASession,
   PasswordUnconfirmed,
   RemovalStanding,
   SecretsUnready,
+  SignInPaused,
 } from "../contract.ts";
 import * as args from "./args.ts";
 import { type Authority, exec, type Session } from "./authority.ts";
@@ -21,15 +24,20 @@ import { accept, refuse } from "./outcome.ts";
 import { ADDITIONS, ENDORSEMENTS, MEMBERS, REMOVAL_VOTES } from "./tables.ts";
 import { WORKING } from "./values.ts";
 
-/** Confirms the caller's password through the seam of member secrets. */
+/** The caller as an administrator's own session whose password the seam of member secrets confirms. That they
+ *  administer is judged before the password, so nobody else's is asked, and again after, since they may have been
+ *  removed while it was confirmed. */
 // canon:0ww3af — Changing administrators always asks for the member's password again
-export async function confirmPassword(
+async function confirmedAdministrator(
   auth: Authority,
-  session: Session,
+  ctx: CallContext,
   password: unknown,
-): Promise<Outcome<true, SecretsUnready | PasswordUnconfirmed>> {
+): Promise<Outcome<Session, NotASession | NotAnAdministrator | SecretsUnready | PasswordUnconfirmed | SignInPaused>> {
+  const admin = auth.administrator(ctx);
+  if (!admin.ok) return admin;
   if (auth.secrets === null) return refuse("secrets_unready");
-  return (await auth.secrets.confirm(session.member.member, password)) ? accept(true) : refuse("password_unconfirmed");
+  const confirmed = await auth.secrets.confirm(ctx, password);
+  return confirmed.ok ? auth.administrator(ctx) : confirmed;
 }
 
 type Candidate = MemberCandidate | InviteeCandidate;
@@ -134,10 +142,8 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
     // canon:t7ttpj — An administrator's proposal is their endorsement
     // canon:2jsg1h — The system names the voter from the session
     provide(pkg, H.endorseAdministrator, args.endorseArgs, async (ctx, { candidate, password }) => {
-      const admin = auth.administrator(ctx);
+      const admin = await confirmedAdministrator(auth, ctx, password);
       if (!admin.ok) return admin;
-      const confirmed = await confirmPassword(auth, admin.value, password);
-      if (!confirmed.ok) return confirmed;
       const refused = judgeCandidate(auth, candidate);
       if (refused !== null) return refused;
       const voter = admin.value.member.member;
@@ -167,10 +173,8 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
     // canon:x2qz0s — With two administrators, removal is impossible
     // canon:xnd1m9 — A removal is recorded with the deciders and a reason
     provide(pkg, H.voteAdministratorRemoval, args.removalArgs, async (ctx, { member, reason, password }) => {
-      const admin = auth.administrator(ctx);
+      const admin = await confirmedAdministrator(auth, ctx, password);
       if (!admin.ok) return admin;
-      const confirmed = await confirmPassword(auth, admin.value, password);
-      if (!confirmed.ok) return confirmed;
       const target = auth.member(member);
       if (target === null) return refuse("member_absent");
       if (!target.administrator) return refuse("not_administrator");
@@ -195,10 +199,8 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
     }) ??
     // canon:2yqzb2 — Only the last administrator may not step down
     provide(pkg, H.stepDown, args.passwordArg, async (ctx, { password }) => {
-      const admin = auth.administrator(ctx);
+      const admin = await confirmedAdministrator(auth, ctx, password);
       if (!admin.ok) return admin;
-      const confirmed = await confirmPassword(auth, admin.value, password);
-      if (!confirmed.ok) return confirmed;
       if (auth.administrators().length <= 1) return refuse("last_administrator");
       const member = admin.value.member.member;
       return auth.write(member, (tx) => {

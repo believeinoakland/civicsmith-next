@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { deactivateMember, reactivateMember } from "@civicsmith/kernel-authority";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { issueResetLink, resetPassword, withdrawResetLink } from "../../contract.ts";
-import { actor, OTHER_PASSWORD, refusedWith, world } from "./support.ts";
+import { actor, OTHER_PASSWORD, PASSWORD, refusedWith, world } from "./support.ts";
 
 const MINUTE = 60_000;
 
@@ -16,7 +16,7 @@ async function away(state: DurableObjectState) {
   const ann = await w.member("ann", fay);
   const minted = await w.assistant(ann);
   const team = await w.assistant(fay, undefined, "team");
-  const link = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
+  const link = (await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD })).link;
   w.clock.advance(MINUTE);
   await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
   w.clock.advance(MINUTE);
@@ -34,7 +34,7 @@ export const Cases = casesObject({
     const fay = await w.founded();
     const ann = await w.member("ann", fay);
     const minted = await w.assistant(ann);
-    const link = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
+    const link = (await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD })).link;
     await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
     await w.done(fay, reactivateMember, { member: actor("ann") });
     refusedWith(await w.admitted(ann), "credential_revoked");
@@ -72,7 +72,7 @@ export const Cases = casesObject({
     const { w, fay, link } = await away(state);
     assert.equal(await w.code(fay, withdrawResetLink, { member: actor("ann") }), "reset_absent");
     assert.equal(await w.code(undefined, resetPassword, { link, password: OTHER_PASSWORD }), "reset_withdrawn");
-    const fresh = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
+    const fresh = (await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD })).link;
     assert.equal(await w.code(undefined, resetPassword, { link: fresh, password: OTHER_PASSWORD }), "accepted");
   },
 });

@@ -1,10 +1,13 @@
-// Sessions and passwords: the seam of member secrets authority registers, signing in and out, changing a password,
-// the administrator's reset link, and recovery codes. Every secret is answered once and kept only as its digest.
-import type { MemberSecrets, PasswordWeak } from "@civicsmith/kernel-authority";
+// Sessions and passwords: the seam of member secrets authority registers, confirming a caller's own password, signing in
+// and out, changing a password, the administrator's reset link, and recovery codes. Every secret is answered once and
+// kept only as its digest.
+import type { MemberSecrets, NotASession, PasswordWeak } from "@civicsmith/kernel-authority";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
-import type { PackageOps } from "@civicsmith/kernel-ops";
+import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
+  PasswordConfirmer,
+  PasswordWrong,
   RecoveryCode,
   ResetExpired,
   ResetSecret,
@@ -18,7 +21,7 @@ import type {
 } from "../contract.ts";
 import * as args from "./args.ts";
 import { handleOf } from "./args.ts";
-import { type Credentials, DAY, exec } from "./credentials.ts";
+import { type Credentials, DAY, exec, type Session } from "./credentials.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -52,6 +55,59 @@ const RESET_FORM = /^csr_[0-9a-f]{64}$/;
 const strong = (password: unknown): password is string =>
   typeof password === "string" && password.length >= PASSWORD_LEAST;
 
+/** The account an attempt names, by its handle as a member would hold it, or as typed where no member could. */
+const accountOf = (handle: string): string => handleOf(handle) ?? handle;
+
+/** The pause of an attempt with a password: one derivation spent, as judging one spends whatever it finds, and nothing
+ *  judged. A reset link's pause spends none, as a refused link spends none. */
+// canon:vb18n4 — A paused attempt is told only that signing in is paused, never when it ends, which count was full, or whether the handle exists
+async function paused(password: unknown): Promise<Outcome<never, SignInPaused>> {
+  await matches(null, password);
+  return refuse("sign_in_paused");
+}
+
+/** A session whose member's password was given again and matched, and the hash it matched, by which an act that awaits
+ *  anything more tells whether the password was replaced meanwhile. */
+type Confirmed = Session & { readonly hash: string };
+
+/** Judges a password presented as the caller's own, under the counts signing in is counted by. As at signing in, the
+ *  attempt is counted as refused before the derivation is awaited and taken back once it matched. A session ended, or a
+ *  password replaced, meanwhile confirms nothing. Not for use inside a transaction. */
+// canon:f1tz9m — The cap covers signing in, recovering with a code, and using a reset link
+async function confirmOwn(
+  cr: Credentials,
+  ctx: CallContext,
+  presented: unknown,
+): Promise<Outcome<Confirmed, NotASession | PasswordWrong | SignInPaused>> {
+  const session = cr.session(ctx);
+  if (!session.ok) return session;
+  const { member, session: id } = session.value;
+  const claimed = claim(cr, ctx, accountOf(member));
+  if (claimed.paused) return paused(presented);
+  const kept = cr.password(member);
+  const right = await matches(kept, presented);
+  if (right) releaseNow(cr, claimed);
+  if (!cr.sessionLive(id, (handle) => cr.stillActive(handle))) return refuse("not_a_session");
+  if (!right || kept === null || cr.password(member)?.hash !== kept.hash) return refuse("password_wrong");
+  return accept({ ...session.value, hash: kept.hash });
+}
+
+/** Asks again, inside the transaction of an act that awaited more since the password was given, whether what was
+ *  confirmed still stands: a session ended meanwhile, as a reset link or a recovery ends it, or a password replaced,
+ *  no longer lets the act through. */
+function stillConfirmed(cr: Credentials, confirmed: Confirmed): Outcome<true, NotASession | PasswordWrong> {
+  if (!cr.sessionLive(confirmed.session)) return refuse("not_a_session");
+  return cr.password(confirmed.member)?.hash === confirmed.hash ? accept(true) : refuse("password_wrong");
+}
+
+/** The confirmer of a caller's own password, given to packages whose acts ask for it again. */
+export const passwordConfirmer =
+  (cr: Credentials): PasswordConfirmer =>
+  async (ctx, password) => {
+    const confirmed = await confirmOwn(cr, ctx, password);
+    return confirmed.ok ? accept(true) : confirmed;
+  };
+
 /** What the seam of member secrets is given to authority as. */
 export function memberSecrets(cr: Credentials): MemberSecrets {
   return {
@@ -66,7 +122,11 @@ export function memberSecrets(cr: Credentials): MemberSecrets {
         return accept(true as const);
       });
     },
-    confirm: async (member: Actor, presented: unknown): Promise<boolean> => matches(cr.password(member), presented),
+    confirm: async (ctx, presented) => {
+      const confirmed = await confirmOwn(cr, ctx, presented);
+      if (confirmed.ok) return accept(true);
+      return refuse(confirmed.code === "password_wrong" ? "password_unconfirmed" : confirmed.code);
+    },
   };
 }
 
@@ -143,17 +203,6 @@ function newCode(cr: Credentials): RecoveryCode {
   return [0, 5, 10, 15].map((at) => letters.slice(at, at + 5)).join("-") as RecoveryCode;
 }
 
-/** The account an attempt names, by its handle as a member would hold it, or as typed where no member could. */
-const accountOf = (handle: string): string => handleOf(handle) ?? handle;
-
-/** The pause of a sign-in or a recovery: one derivation spent, as judging either spends whatever it finds, and nothing
- *  judged. A reset link's pause spends none, as a refused link spends none. */
-// canon:vb18n4 — A paused attempt is told only that signing in is paused, never when it ends, which count was full, or whether the handle exists
-async function paused(password: string): Promise<Outcome<never, SignInPaused>> {
-  await matches(null, password);
-  return refuse("sign_in_paused");
-}
-
 /** The digest a code is kept by, read as typed: case, spaces and hyphens do not matter. */
 const codeDigest = (code: string): string => digestOf(code.toUpperCase().replace(/[^A-Z0-9]/gu, ""));
 
@@ -193,27 +242,37 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
       return cr.write(ctx.caller, (tx) => accept({ ended: cr.endSessions(tx, session.value.member) }));
     }) ??
     provide(ops, H.changePassword, args.unknownArgs("current", "password"), async (ctx, input) => {
-      const session = cr.session(ctx);
-      if (!session.ok) return session;
-      const { member } = session.value;
+      const caller = cr.session(ctx);
+      if (!caller.ok) return caller;
       if (typeof input.current !== "string" || typeof input.password !== "string") return refuse("arguments_malformed");
       if (!strong(input.password)) return refuse("password_weak");
-      if (!(await matches(cr.password(member), input.current))) return refuse("password_wrong");
+      const confirmed = await confirmOwn(cr, ctx, input.current);
+      if (!confirmed.ok) return confirmed;
+      const { member, session } = confirmed.value;
       const kept = await cr.prepare(input.password);
       return cr.write(member, (tx) => {
+        const stands = stillConfirmed(cr, confirmed.value);
+        if (!stands.ok) return stands;
         cr.keepPassword(tx, member, kept);
-        cr.endSessions(tx, member, session.value.session);
+        cr.endSessions(tx, member, session);
         return accept({ member });
       });
     }) ??
     // canon:rj5yxh — Civicsmith sends no email
     // canon:4bdaaa — Forgot your password
     // canon:2dn2ej — An administrator's powers over membership
-    provide(ops, H.issueResetLink, args.memberArg, (ctx, { member }) => {
+    // canon:0ww3af — Changing administrators always asks for the member's password again
+    provide(ops, H.issueResetLink, args.memberAndPassword, async (ctx, { member, password }) => {
       const admin = cr.administrator(ctx);
       if (!admin.ok) return admin;
+      if (typeof password !== "string") return refuse("arguments_malformed");
       if (!cr.active(member)) return refuse("member_absent");
+      const confirmed = await confirmOwn(cr, ctx, password);
+      if (!confirmed.ok) return confirmed;
       return cr.write(ctx.caller, (tx) => {
+        const stands = stillConfirmed(cr, confirmed.value);
+        if (!stands.ok) return stands;
+        if (!cr.active(member)) return refuse("member_absent");
         const now = cr.now();
         exec(
           tx,
@@ -289,12 +348,18 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
         return accept({ member });
       });
     }) ??
-    provide(ops, H.issueRecoveryCodes, args.noArgs, (ctx) => {
+    // canon:0ww3af — Changing administrators always asks for the member's password again
+    provide(ops, H.issueRecoveryCodes, args.unknownArgs("password"), async (ctx, { password }) => {
       const session = cr.session(ctx);
       if (!session.ok) return session;
-      const { member } = session.value;
+      if (typeof password !== "string") return refuse("arguments_malformed");
+      const confirmed = await confirmOwn(cr, ctx, password);
+      if (!confirmed.ok) return confirmed;
+      const { member } = confirmed.value;
       const codes = Array.from({ length: RECOVERY_COUNT }, () => newCode(cr));
       return cr.write(member, (tx) => {
+        const stands = stillConfirmed(cr, confirmed.value);
+        if (!stands.ok) return stands;
         const now = cr.now();
         exec(tx, sql`UPDATE ${RECOVERY_CODES} SET spent_at = ${now} WHERE member = ${member} AND spent_at IS NULL`);
         for (const code of codes)

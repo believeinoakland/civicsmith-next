@@ -43,12 +43,17 @@ export function parseFounderHandle(value: unknown): Outcome<Actor, HandleMalform
   return handle.ok ? accept(handle.value) : refuse("handle_malformed");
 }
 
-/** Takes a value from outside and returns it as text written in NFC, trimmed, not empty and at most `max` characters,
- *  or `null`. */
+// A character that shows: not white space, a control or an invisible mark.
+const VISIBLE = /[^\s\p{Cc}\p{Cf}]/u;
+/** Half of a surrogate pair, with no other half beside it. */
+const HALF = /\p{Cs}/u;
+
+/** Takes a value from outside and returns it as text written in NFC, trimmed, showing something, whole in Unicode and at
+ *  most `max` characters (code points), or `null`. */
 export function textOf(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
   const text = value.normalize("NFC").trim();
-  return text.length > 0 && text.length <= max ? text : null;
+  return VISIBLE.test(text) && !HALF.test(text) && [...text].length <= max ? text : null;
 }
 
 export const coverOf = (value: unknown): Cover | null => textOf(value, 120) as Cover | null;

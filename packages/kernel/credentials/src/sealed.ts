@@ -6,7 +6,6 @@ import { type Actor, type PackageName, type Row, sql } from "@civicsmith/kernel-
 import type * as C from "../contract.ts";
 import type {
   OpenedSecret,
-  PasswordConfirmer,
   SealedSecret,
   SealedSecretId,
   SealedSecrets,
@@ -19,8 +18,8 @@ import { type Credentials, exec } from "./credentials.ts";
 import { aiCredentialOf, CREDENTIALS } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { Seal } from "./seal.ts";
-import { drawHex, matches } from "./secrets.ts";
-import { AI_CREDENTIALS, RUNS, SEALED_SECRETS, SESSIONS } from "./tables.ts";
+import { drawHex } from "./secrets.ts";
+import { AI_CREDENTIALS, RUNS, SEALED_SECRETS } from "./tables.ts";
 
 /** The fewest characters the key outside secrets are sealed under may have. */
 export const SEAL_KEY_LEAST = 32;
@@ -181,12 +180,8 @@ const identityOf = (owner: PackageName, entry: SealedSecret): string =>
 /** Whether the session a call was admitted under is still open: signing out, or its member's deactivation, may have
  *  ended it since. Not for use inside a transaction. */
 // canon:szpcqh — A member is never deleted
-function sessionOpen(cr: Credentials, session: SessionId): boolean {
-  const row = cr.one(sql`SELECT member, issued_at, ended_at FROM ${SESSIONS} WHERE session = ${session}`);
-  if (row === null || row.ended_at !== null) return false;
-  const member = String(row.member);
-  return cr.stillActive(member) && !cr.issuedBefore(member, row.issued_at);
-}
+const sessionOpen = (cr: Credentials, session: SessionId): boolean =>
+  cr.sessionLive(session, (member) => cr.stillActive(member));
 
 /** Whether the call may use the member's own secret now: it is that member's session, or an AI credential minted for
  *  them delivers it, and neither, nor the credential's run, has ended since the call was admitted. The scheduler acts
@@ -426,17 +421,3 @@ export function destroySecret(
   if (row.destroyed_at === null) destroyRow(hold.sealed.cr, ctx.caller, secret);
   return accept(entryOf(rowOf(hold, secret) ?? row));
 }
-
-/** The confirmer of a caller's own password, given to packages whose acts ask for it again. */
-export const passwordConfirmer =
-  (cr: Credentials): PasswordConfirmer =>
-  async (ctx, password) => {
-    const session = cr.session(ctx);
-    if (!session.ok) return session;
-    const { member, session: id } = session.value;
-    const kept = cr.password(member);
-    const right = await matches(kept, password);
-    // Asked after the derivation was awaited: a session ended, or a password replaced, meanwhile confirms nothing.
-    if (!sessionOpen(cr, id)) return refuse("not_a_session");
-    return right && cr.password(member)?.hash === kept?.hash ? accept(true) : refuse("password_wrong");
-  };

@@ -126,6 +126,28 @@ export function keyFor(seed: number): SigningKey {
   return btoa(String.fromCharCode(...wire)) as SigningKey;
 }
 
+// The platform's derivation, counted while one attempt runs and restored after it: how many PBKDF2 derivations the
+// attempt makes, which is what its time costs.
+type Derive = (...given: unknown[]) => Promise<ArrayBuffer>;
+const platform = crypto.subtle as unknown as { deriveBits: Derive };
+
+/** Runs an attempt, and answers what it answered and how many derivations it made. */
+export async function derivations<T>(
+  attempt: () => Promise<T>,
+): Promise<{ readonly answer: T; readonly made: number }> {
+  const original = platform.deriveBits;
+  let made = 0;
+  platform.deriveBits = function (this: unknown, ...given: unknown[]) {
+    made += 1;
+    return original.apply(this, given);
+  };
+  try {
+    return { answer: await attempt(), made };
+  } finally {
+    platform.deriveBits = original;
+  }
+}
+
 /** Authority and credentials bound over the case's own object and started, with ops' seams registered as the
  *  composition root registers them, nothing kept from AI, nothing a deactivation would pause and a gate that passes every call, and a dependent package
  *  bound; `questions` false leaves the check of questions unregistered. */

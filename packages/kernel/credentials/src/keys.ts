@@ -1,12 +1,14 @@
 // Signing keys: registering a member's own key or, for the operator, a member's; revoking and approving; the roster of
-// keys and whether a signature under a key would be accepted now.
+// keys and whether a signature under a key would be accepted now; and the keys of projects' owners, without names.
+import type { SshPublicKey } from "@civicsmith/found-signatures";
+import type { ProjectReader } from "@civicsmith/kernel-authority";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type { KeyEntry, KeyStatus, KeyUnaccepted, SigningKey } from "../contract.ts";
+import type { CredentialsRoot, KeyEntry, KeyStatus, KeyUnaccepted, OwnerKeyReader, SigningKey } from "../contract.ts";
 import * as args from "./args.ts";
 import { signingKeyOf } from "./args.ts";
-import { type Credentials, exec } from "./credentials.ts";
+import { Credentials, exec } from "./credentials.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -78,6 +80,28 @@ function setStatus(cr: Credentials, row: Row, status: KeyStatus, by: Actor): Key
       return accept(true);
     });
   return entryOf(cr, keyRow(cr, member, key) as Row);
+}
+
+// Sorted by the key's own text, which is as good as random, so the order says nothing of who holds a key or when it
+// was registered. A `SigningKey` and an `SshPublicKey` are one text under two brands.
+// canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
+export function ownerKeyReader(root: CredentialsRoot, projects: ProjectReader): OwnerKeyReader {
+  const cr = Credentials.of(root);
+  return {
+    owners: (asked) => {
+      const owners = new Set(asked.flatMap((project) => projects(project)?.owners ?? []));
+      return [...owners]
+        .flatMap((owner) => cr.rows(sql`SELECT * FROM ${KEYS} WHERE member = ${owner}`))
+        .map((row) => entryOf(cr, row))
+        .filter((entry) => entry.accepted)
+        .map((entry) => entry.key as string as SshPublicKey)
+        .sort();
+    },
+    revoked: (key) => {
+      const row = cr.one(sql`SELECT status FROM ${KEYS} WHERE signing_key = ${key}`);
+      return row === null ? null : row.status === "revoked";
+    },
+  };
 }
 
 export function provideKeys(cr: Credentials, ops: PackageOps): Unprovided | null {

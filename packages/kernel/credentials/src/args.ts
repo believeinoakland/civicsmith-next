@@ -59,6 +59,15 @@ export function memberArg(input: unknown): Outcome<{ readonly member: Actor }, M
   return member === null ? malformed() : accept({ member });
 }
 
+/** A member, and a password that enters as `unknown`, for the op to judge. */
+export function memberAndPassword(
+  input: unknown,
+): Outcome<{ readonly member: Actor; readonly password: unknown }, Malformed> {
+  const field = fieldsOf(input);
+  const member = handleOf(field?.("member"));
+  return member === null || field === null ? malformed() : accept({ member, password: field("password") });
+}
+
 export function memberAndKey(input: unknown): Outcome<ArgsOf<typeof C.registerMemberKey>, Malformed> {
   const field = fieldsOf(input);
   const member = handleOf(field?.("member"));

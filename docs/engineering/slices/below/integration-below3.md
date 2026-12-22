@@ -1,6 +1,6 @@
 # What the slices' level 0 needs, below the substrate: integration
 
-Branch `claude/below3` starts from `claude/below2` and merges, in order, `claude/below3-access`, `-store` and `-found`. Each has its report (`access-port.md`, `store-port.md`, `found-port.md`) and its blind verification beside this file. The merges had no conflict; no unit added a package, so the root `tsconfig.json` and `pnpm-lock.yaml` are unchanged.
+Branch `claude/below3` starts from `claude/below2` and merges, in order, `claude/below3-access`, `-store` and `-found`. Each has its report (`below3-access-port.md`, `store-port.md`, `found-port.md`) and its blind verification beside this file. The merges had no conflict; no unit added a package, so the root `tsconfig.json` and `pnpm-lock.yaml` are unchanged.
 
 ## Made here so that the units fit
 

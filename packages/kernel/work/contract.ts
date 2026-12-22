@@ -21,6 +21,7 @@ import {
   parseAcceptance as parseAcceptanceImpl,
   parseOpenProposalsAsked as parseOpenProposalsAskedImpl,
   parseProposed as parseProposedImpl,
+  parseSettingAside as parseSettingAsideImpl,
   proposedShape as proposedShapeImpl,
 } from "./src/envelopes.ts";
 import { machineConnectionGrade as machineConnectionGradeImpl } from "./src/grade.ts";
@@ -307,7 +308,8 @@ export type Uptake<P extends JsonValue> = AsProposed | Edited<P> | OwnWords<P>;
 /** The accepting act's arguments, the same for every kind of proposal: the proposal taken up, and how.
  *  It is one shape, not one op: each package that receives a kind of proposal offers its own authored accepting op that
  *  takes these arguments, asks `judgeUptake` for its kind, writes in its own scope and records the uptake. A proposal is
- *  decided once, and only by a member who may see everything it names: any other is refused as one not held. */
+ *  decided once, by being taken up or set aside (`SettingAside`), and only by a member who may see everything it names:
+ *  any other is refused as one not held. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type Acceptance<P extends JsonValue> = { readonly proposal: WorkProposalId; readonly taken: Uptake<P> };
 
@@ -328,6 +330,38 @@ export const judgeUptake: <Q extends JsonValue, P extends JsonValue>(
   kind: WorkKind<Q, P>,
   taken: Uptake<P>,
 ) => Outcome<Uptake<P>, OwnWordsRequired> = judgeUptakeImpl;
+
+// ---- setting a proposal aside ----
+
+/** The arguments of the act by which a member sets a proposal aside without taking it up, the same for every kind of
+ *  proposal: the proposal, and why in the member's own words, `null` stating that they give no reason.
+ *  It is one shape, not one op, as the accepting act is: each package that receives a kind of proposal offers its own
+ *  authored op that takes these arguments and answers `ProposalSetAside`, admitted to a member's session alone, never to
+ *  the assistant. It writes nothing the proposal proposes, asks no `judgeUptake`, since the member vouches for nothing,
+ *  and refuses what the accepting op refuses: a proposal not held, already taken up or set aside, or naming what the
+ *  caller may not see, all alike. A proposal set aside is no longer open and is never taken up; it is kept and still
+ *  counts among what was proposed. What is proposed again is a new proposal. */
+// canon:3c03sk — Proposal
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export type SettingAside = { readonly proposal: WorkProposalId; readonly reason: string | null };
+
+/** What the record keeps of a proposal set aside, beside the proposal, and what the act answers: the proposal, the
+ *  member who set it aside, when, and the reason they gave or `null`. The reason may quote what was proposed, so it is
+ *  shown only to a caller who may see everything the proposal names. */
+// canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+export type ProposalSetAside = {
+  readonly proposal: WorkProposalId;
+  readonly by: CallContext["caller"];
+  readonly at: Instant;
+  readonly reason: string | null;
+};
+
+/** Takes what an op that sets a proposal aside was sent, as its parser, and returns the proposal's id and the reason,
+ *  or refuses it. A reason is text of 1 to 2,000 characters (Unicode code points) once the space around it is dropped,
+ *  returned without that space and in Unicode's composed form (NFC). One that shows nothing, being only spaces, controls
+ *  and invisible marks, is refused, as is one that holds half of a surrogate pair, and one left out is refused, never
+ *  read as `null`. */
+export const parseSettingAside: (input: unknown) => Outcome<SettingAside, ArgumentsMalformed> = parseSettingAsideImpl;
 
 // ---- text that began as a machine's draft ----
 
