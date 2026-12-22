@@ -58,7 +58,11 @@ export declare const BIAS_SET_ID: IdKind<"BIAS">;
 export type BiasSetId = Id<"BIAS">;
 
 /** The bias set's bundle type, `bias`, named by `BIAS_SET_ID`, given by the composition root to `kernel/record`'s
- *  `bindRecordPackage`. Its machine is `SetState`'s; `adopted` and `retired` bind, so only a member enters them. */
+ *  `bindRecordPackage`. Its machine is `SetState`'s; `adopted` and `retired` bind, so only a member enters them. The
+ *  bundle of a set made for a project is created restricted to that project (`Creation.restrictedTo`) and is never
+ *  released, so the record answers it to nobody who does not see the project; and no bundle, edge or change says for
+ *  which project a set was adopted. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:8ja166 — A bias set moves only along its permitted states
 // canon:97q32s — A member authors every transition that binds
 export declare const BIAS_BUNDLE: BundleType;
@@ -66,10 +70,13 @@ export declare const BIAS_BUNDLE: BundleType;
 /** Bias' handle: given by the composition root to the packages that work under a lens, and used to fill bias' slots. */
 export type Bias = Branded<object, "Bias">;
 
+/** Answers whether a member is active now. Read at each use, never kept. */
+export type ActiveReader = (member: Actor) => boolean;
+
 /** What bias is given at startup: its store handle; its holds on ops, the record (with `BIAS_BUNDLE`), the scheduler
  *  and work (with `POLICY_STATEMENTS_WORK`); entities' handle, whose registry is the subject registry; the reader of a
- *  project's owners; the reader of the contribute capability; the jurisdiction reader, for the words of the team's
- *  language; and the clock. */
+ *  project's owners; the reader of who is active; the reader of the contribute capability; the jurisdiction reader, for
+ *  the words of the team's language; and the clock. */
 export type BiasStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -78,6 +85,7 @@ export type BiasStart = {
   readonly work: WorkHold;
   readonly entities: Entities;
   readonly projects: ProjectReader;
+  readonly active: ActiveReader;
   readonly contribute: ContributeReader;
   readonly jurisdiction: JurisdictionReader;
   readonly clock: Clock;
@@ -96,9 +104,9 @@ export type RegistrationRefused = "registration_refused";
  *
  *  `bias-debt` compares work with the lens now in force. It is due while an input of any lens (an adoption, or the
  *  state or standing revision of an adopted set) differs from those of its last complete pass, or while a source of
- *  work products holds one it has not compared, and wants no wake otherwise. `bias-measures` computes each measure of a
- *  statement in force once in `MEASURE_CADENCE_HOURS`, and wants no wake while no statement in force carries one. Each
- *  takes a bounded batch a firing, in the order `WorkOrder` gives, work waiting longer than a whole cadence first; each
+ *  work products holds a finished one it has not compared, and wants no wake otherwise. `bias-measures` computes each
+ *  measure that the standing revision of a set at `adopted` carries, whoever has adopted the set or nobody, once in
+ *  `MEASURE_CADENCE_HOURS`, and wants no wake while there is none. Each takes a bounded batch a firing, in the order `WorkOrder` gives, work waiting longer than a whole cadence first; each
  *  writes its consequences before the mark that a pass is complete, so that one stopped at any instant is taken up
  *  again from what is held and nothing is raised or settled twice. */
 // canon:thxehm — A sweep over unchanged lenses changes nothing
@@ -137,11 +145,12 @@ export type RevisionUnknown = "revision_unknown";
 export type RevisionStale = "revision_stale";
 /** A reason is absent or blank. */
 export type ReasonMissing = "reason_missing";
-/** A reason is longer than its limit: `ADOPTION_REASON_MAX` for an adoption, its withdrawal, a move or a keeping;
- *  `RESOLUTION_REASON_MAX` for a debt's resolution. */
+/** A reason is longer than its limit: `ADOPTION_REASON_MAX` for an adoption, its withdrawal, a revision, a move or a
+ *  keeping;  `RESOLUTION_REASON_MAX` for a debt's resolution. */
 export type ReasonOver = "reason_over";
 
-/** The longest reason for an adoption, in characters, and for the withdrawal of one, a move and a keeping. */
+/** The longest reason for an adoption, in characters, and for the withdrawal of one, a revision, a move and a
+ *  keeping. */
 // canon:m97ce0 — An adoption's reason is at most 2,000 characters
 export declare const ADOPTION_REASON_MAX: 2000;
 /** The longest reason for resolving a debt, in characters. */
@@ -175,6 +184,14 @@ export type StatementId = Branded<string, "StatementId">;
 /** A statement named from outside its set. */
 export type StatementRef = { readonly set: BiasSetId; readonly statement: StatementId };
 
+/** That a text of a set began as a machine's draft: a draft placed in a field a member saved (`kernel/work`'s mark), or
+ *  a held proposal of machine work that a member took up, by its id; with whether its words now differ from the
+ *  machine's. Once a text carries one, a revision keeps it, `edited` turning `true` when its words change, until the
+ *  text is emptied or a newer draft takes its place. */
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export type MachineDraft = DraftMark | { readonly proposal: WorkProposalId; readonly edited: boolean };
+
 /** A statement as held in a revision of its set.
  *  - `effect` is stated on an inference statement and `null` on the others.
  *  - `subject` is an entry of the entity registry, of any kind.
@@ -190,8 +207,8 @@ export type StatementRef = { readonly set: BiasSetId; readonly statement: Statem
 // canon:dnkf6v — Every kind the registry carries is a legal subject
 // canon:d32kxn — The same constraints bind a statement whatever its subject's kind
 // canon:b6h764 — Lock
+// canon:yekv4e — A project may add statements and override the team's, naming what it overrides
 // canon:t6h33n — A statement may carry a measurable form, and none is forced to
-// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type Statement = {
   readonly id: StatementId;
   readonly kind: StatementKind;
@@ -203,7 +220,7 @@ export type Statement = {
   readonly overrides: StatementRef | null;
   readonly locked: boolean;
   readonly measure: MeasureAsked | null;
-  readonly drafted: { readonly text: DraftMark | null; readonly justification: DraftMark | null };
+  readonly drafted: { readonly text: MachineDraft | null; readonly justification: MachineDraft | null };
 };
 
 /** The outside policy a set was drawn from: the organisation or title as the member writes it, its address (or `null`),
@@ -217,8 +234,8 @@ export type PolicySource = {
 };
 
 /** What a revision of a set says: its title; its opening text, which may begin as the team's own description (`null`
- *  for none); its statements, in the member's order; what it does not enforce (`null` until stated); and the outside
- *  policy it was drawn from, or `null`. */
+ *  for none); its statements, in the member's order; what it does not enforce (`null` until stated); the outside policy
+ *  it was drawn from, or `null`; and which of its own three texts began as a machine's draft. */
 // canon:xsger2 — Bias set
 // canon:663dzs — An adopted bias set states what it does not enforce
 export type SetContent = {
@@ -227,11 +244,17 @@ export type SetContent = {
   readonly statements: readonly Statement[];
   readonly doesNotEnforce: string | null;
   readonly source: PolicySource | null;
+  readonly drafted: {
+    readonly title: MachineDraft | null;
+    readonly opening: MachineDraft | null;
+    readonly doesNotEnforce: MachineDraft | null;
+  };
 };
 
 /** The content of a set as a member gives it: `SetContent` as JSON, each statement's `id` that of the statement it
- *  revises or `null` for a new one, and its `effect`, `overrides`, `measure` and draft marks stated, `null` for none.
- *  It enters as given, and what is wrong with it is told by `checkBiasSet`. */
+ *  revises or `null` for a new one, and its `effect`, `overrides`, `measure` and draft marks stated, `null` for none. A
+ *  mark is given as `kernel/work`'s `DraftMark`; one that names a proposal is bias' own to write. The
+ *  content enters as given, and what is wrong with it is told by `checkBiasSet`. */
 export type SetContentGiven = unknown;
 
 /** The most statements one set holds. */
@@ -264,8 +287,9 @@ export type SetFindingCode =
   | "kind_unknown"
   /** An inference statement does not say whether it licenses or blocks, or another kind says one. */
   | "effect_refused"
-  /** The subject is not written as an entity's id: free text is never a subject. */
-  | "subject_not_registered"
+  /** The subject is not written as an entity's id: free text is never a subject. An id the registry does not hold is
+   *  not refused (`SetNotice`). */
+  | "subject_malformed"
   /** The statement has no justification. */
   | "justification_missing"
   /** The statement has no text and overrides nothing. */
@@ -297,13 +321,29 @@ export type SetFindingCode =
  *  itself. */
 export type SetFinding = { readonly code: SetFindingCode; readonly at: number | null };
 
-/** The set's structure is refused and nothing was written; `checkBiasSet` over the same content says why. */
+/** What a set would disclose once in force, told to its writer beforehand and refusing nothing:
+ *  - `subject_shared`: a statement of a project's set stands on the subject of a team statement in force that it does
+ *    not name, as `InteractionListed` says; its justification must address that statement.
+ *  - `loosens`: the same, and by its effect it loosens that statement.
+ *  - `override_idle`, `override_locked`: the statement it names to override is not in force, or is locked.
+ *  - `subject_new`: the registry does not hold its subject. */
+// canon:b8x4gp — A project statement on a team statement's subject is listed as an interaction
+// canon:8cnb7e — Introducing a new subject is a loud, disclosed act
+// canon:98n310 — A project override of a locked team statement is a conformance error
+export type SetNoticeCode = "subject_shared" | "loosens" | "override_idle" | "override_locked" | "subject_new";
+
+/** One thing a set would disclose: its code, the position of the statement it concerns, from 0, and the team statement
+ *  it concerns, `null` for `subject_new`. */
+export type SetNotice = { readonly code: SetNoticeCode; readonly at: number; readonly team: StatementRef | null };
+
+/** The set's structure is refused and nothing was written; `checkBiasSet` over the content it would hold says why. */
 // canon:b85yvp — Nothing is refused because a lens exists or changed; only a set's own structure is
 export type SetRefused = "set_refused";
 
 /** Takes a set to be revised (or `null` for a new one), the project a new one is for (or `null` for the team), the
- *  content and the state it would stand at, and answers everything `createBiasSet` or `reviseBiasSet` would refuse it
- *  for, in the statements' order, having written nothing; and whether the wording was judged. A text's wording is
+ *  content and the state it would stand at, and answers, having written nothing, every finding for which a write of it
+ *  would be refused `set_refused`, in the statements' order; what it would disclose beside the team's lens as it
+ *  stands, or `null` while that lens cannot be computed; and whether the wording was judged. A text's wording is
  *  judged for verdicts and thresholds by the phrases of the team's language; where none are held for it, no text is
  *  refused for its wording and `wordingJudged` is `false`. The same judgment is used on what a policy reading proposes.
  */
@@ -320,8 +360,12 @@ export declare const checkBiasSet: Op<
     readonly content: SetContentGiven;
     readonly standsAt: string;
   },
-  { readonly findings: readonly SetFinding[]; readonly wordingJudged: boolean },
-  ArgumentsMalformed | SetUnknown | PositionCode,
+  {
+    readonly findings: readonly SetFinding[];
+    readonly notices: readonly SetNotice[] | null;
+    readonly wordingJudged: boolean;
+  },
+  ArgumentsMalformed | NotAMember | SetUnknown | PositionCode,
   "look"
 >;
 
@@ -335,10 +379,15 @@ export type SetState = "draft" | "proposed" | "adopted" | "retired";
 /** A revision's number within its set, from 1. */
 export type RevisionNumber = Branded<number, "RevisionNumber">;
 
-/** One revision of a set: its number, the state it stands at, who wrote it and when. */
+/** The state of one revision: that of its set while it is the standing one; `proposed` while it is offered beside an
+ *  adopted one, and `retired` once that offer is withdrawn; or `superseded`, once a later revision took its place,
+ *  standing or offered. A superseded or retired revision enters no state again. */
+export type RevisionState = SetState | "superseded";
+
+/** One revision of a set: its number, its state, who wrote it and when. */
 export type Revision = {
   readonly revision: RevisionNumber;
-  readonly standsAt: SetState;
+  readonly standsAt: RevisionState;
   readonly by: Actor;
   readonly at: Instant;
 };
@@ -357,7 +406,7 @@ export type BiasSet = {
   readonly offered: RevisionNumber | null;
 };
 
-/** What a write to a set answers: the set, the revision it left and the state that revision stands at. */
+/** What a write to a set answers: the set, the revision written or moved and the state that revision stands at. */
 export type SetWritten = {
   readonly set: BiasSetId;
   readonly revision: RevisionNumber;
@@ -380,18 +429,29 @@ export declare const createBiasSet: Op<
   "authored"
 >;
 
-/** Takes a set, the revision the member started from, the whole new content and the state the new revision stands at,
- *  and writes it. The state is the set's own or one it may move to, and for an adopted set also `proposed`: the
- *  revision then stands offered beside the adopted one, which stays in force, and replaces any offered before it.
- *  Writing a revision that stands at `adopted` moves every lens that adopted the set, so it is an administrator's act
- *  for the team's set and an owner's for a project's. Every adoption of the set, whoever made it, is then pinned to the
- *  new revision in the same act, its adopter and time unchanged and the policy source read from the new revision; the
- *  answer says nothing of which adoptions there are. */
+/** Takes a set, the revision the member started from, the whole new content, the state the new revision stands at and a
+ *  reason (or `null`), and writes it. The revision started from is the one offered where one is, and the standing one
+ *  otherwise, so nobody replaces an offer they have not read. The state is the set's own or one it may move to, and
+ *  for an adopted set also `proposed`: the revision then stands offered beside the adopted one, which stays in force,
+ *  and replaces any offered before it. A reason is required, as for a move, wherever the state is not the set's own,
+ *  and for every revision that stands at `adopted`. Writing a revision that stands at `adopted` moves every lens that adopted the set, so it is an administrator's act
+ *  for the team's set and an owner's for a project's. Every adoption that pins the revision then in force, whoever made
+ *  it, is pinned to the new one in the same act, its adopter and time unchanged and the policy source read from the new
+ *  revision. An adoption that pins a proposed revision stays on it, and is in force as nothing: it comes into force
+ *  only when that very revision is moved to `adopted`. The answer says nothing of which adoptions there are. */
 // canon:7rne9a — Amending an adopted set makes a new revision of the same set
 // canon:hqe124 — Promoting a set to adopted re-pins every adoption of it in the same act
 // canon:a4esjz — Re-pinning on promotion keeps the adopter and the time of adoption
+// canon:mdb39q — Adopting a proposed revision is a replacement, never a pre-authorization
+// canon:343836 — A write over a stale base is never silently applied
 export declare const reviseBiasSet: Op<
-  { readonly set: string; readonly from: number; readonly content: SetContentGiven; readonly standsAt: string },
+  {
+    readonly set: string;
+    readonly from: number;
+    readonly content: SetContentGiven;
+    readonly standsAt: string;
+    readonly reason: string | null;
+  },
   SetWritten,
   | ArgumentsMalformed
   | NotAMember
@@ -402,15 +462,19 @@ export declare const reviseBiasSet: Op<
   | RevisionStale
   | MoveIllegal
   | SetRefused
+  | ReasonMissing
+  | ReasonOver
   | ForeignCode,
   "authored"
 >;
 
-/** Takes a set, the revision to move (the standing one, or an adopted set's offered one, which moves only to
- *  `adopted`), the state to enter and a reason, and moves it, its words unchanged. Entering `adopted`, with what
- *  `reviseBiasSet` says of it, and retiring an adopted set are an administrator's acts for the team's set and an
- *  owner's for a project's; every other move is any contributing member's who may revise the set. A retired set leaves
- *  every lens. Any other move is refused before anything is written. */
+/** Takes a set, the revision to move (the standing one, or an adopted set's offered one), the state to enter and a
+ *  reason, and moves it, its words and its number unchanged. An offered revision moves to `adopted`, or to `retired`,
+ *  which withdraws the offer and leaves the set as it stands. A revision that enters `adopted` takes with it the
+ *  adoptions `reviseBiasSet` says a new one takes, and brings into force those that pin it. Entering `adopted`, and
+ *  retiring an adopted set, are an administrator's acts for the team's set and an owner's for a project's; every other
+ *  move is any contributing member's who may revise the set. A retired set leaves every lens, and an offer beside it is
+ *  superseded. Any other move is refused before anything is written. */
 // canon:8ja166 — A bias set moves only along its permitted states
 // canon:hqe124 — Promoting a set to adopted re-pins every adoption of it in the same act
 // canon:2tm21e — A lock binds projects only
@@ -459,11 +523,20 @@ export declare const biasSets: Op<
   "look"
 >;
 
-/** One entry of a set's history: a revision written; a move, with its reason; an adoption, or the withdrawal of one,
- *  with the level it was made at, the revision pinned and the reason. */
+/** One entry of a set's history: a revision written, with its reason or `null`; a move, with its reason; a proposal
+ *  taken up, which made the set, with how it was; an adoption, or the withdrawal of one, with the level it was made at,
+ *  the revision pinned and the reason. */
 // canon:xsger2 — Bias set
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type SetEntry =
-  | { readonly entry: "revised"; readonly revision: Revision }
+  | { readonly entry: "revised"; readonly revision: Revision; readonly reason: string | null }
+  | {
+      readonly entry: "taken_up";
+      readonly proposal: WorkProposalId;
+      readonly uptake: "edited" | "own_words";
+      readonly by: Actor;
+      readonly at: Instant;
+    }
   | {
       readonly entry: "moved";
       readonly revision: RevisionNumber;
@@ -535,7 +608,7 @@ export type Adoption = {
   readonly source: PolicySource | null;
 };
 
-/** The revision named stands at neither `proposed` nor `adopted`, or its set is retired. */
+/** The revision named stands at `draft` or `retired`, or its set is retired. One superseded is `revision_stale`. */
 // canon:yez18h — Only a member's authored adoption of an adopted revision puts a lens in force
 export type RevisionNotOffered = "revision_not_offered";
 /** The set was made for a project, and the adoption is for the team or another project. */
@@ -545,7 +618,8 @@ export type SetMadeForProject = "set_made_for_project";
  *  (`null` for the team) and the adopter's reason, and adopts it, replacing any adoption of the same set at that level.
  *  An administrator adopts for the team, an owner for a project; a project the caller cannot see is refused before
  *  anything about who may adopt. Adopting a proposed revision replaces the level's lens for that set with words not yet
- *  in force: it puts nothing in force until that revision is adopted, and never follows what the proposal becomes. */
+ *  in force: it stays on those words whatever happens to the proposal, puts nothing in force unless that revision itself
+ *  is adopted, and never follows another written in its place. */
 // canon:yez18h — Only a member's authored adoption of an adopted revision puts a lens in force
 // canon:8fjfcz — An adoption carries the adopter's own reason, in their words
 // canon:m97ce0 — An adoption's reason is at most 2,000 characters
@@ -553,6 +627,7 @@ export type SetMadeForProject = "set_made_for_project";
 // canon:mdb39q — Adopting a proposed revision is a replacement, never a pre-authorization
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 // canon:9vkpjy — Every act on a project checks the actor's own position
+// canon:wvx380 — Revising a project's work needs a joined participant; adopting a bias set, an owner
 // canon:tjpk6c — A lock is set by the team's adoption of the statement that carries it, so administrators set locks
 export declare const adoptBiasSet: Op<
   {
@@ -619,7 +694,8 @@ export type LensStatement = Statement & {
 };
 
 /** A set in force: the set, its title, the revision pinned, its level, who adopted it, when and why, the policy it was
- *  drawn from, and what it says it does not enforce, `null` where its pinned revision does not say. */
+ *  drawn from, what it says it does not enforce, `null` where its pinned revision does not say, and whether that text
+ *  and the title began as a machine's draft. */
 // canon:sp591w — Manifest
 // canon:x6e0ym — The manifest carries each adoption's statement of what it does not enforce
 export type SetInForce = {
@@ -632,26 +708,31 @@ export type SetInForce = {
   readonly reason: string;
   readonly source: PolicySource | null;
   readonly doesNotEnforce: string | null;
+  readonly drafted: Pick<SetContent["drafted"], "title" | "doesNotEnforce">;
 };
 
-/** An adoption that pins a revision not in force: the set, the revision, its level, the state the revision stands at,
- *  who adopted it and when. Listed whether or not a lens is in force. */
+/** An adoption that pins a revision not in force: the set, the revision, its level, the state the revision stands at
+ *  (`superseded` or `retired` where the proposal it pins was replaced or withdrawn), who adopted it and when. Listed whether or not a lens is in force. */
 // canon:vm8mwb — An adoption that pins a proposed revision says so wherever the lens is read
 // canon:3fwfd1 — A case published while an adoption pins a proposed revision says so
 export type PinNotInForce = {
   readonly set: BiasSetId;
   readonly revision: RevisionNumber;
   readonly level: LensLevel;
-  readonly standsAt: SetState;
+  readonly standsAt: RevisionState;
   readonly by: Actor;
   readonly at: Instant;
 };
 
 /** A project statement that names the team statement it nullifies or replaces, and what came of it: `applied`, the team
  *  statement is out of the lens; `idle`, the one named is not in force; `violation`, the one named is locked, so it
- *  stands, and the project statement is not in force. Each with both justifications, and the team statement's `null`
+ *  stands, and the project statement is not in force. The one named is a statement of a set made for the team, and the
+ *  outcome is the same whichever level put that set in force; but its lock binds only where the team adopted the set,
+ *  so one in force by the project's own adoption alone is overridden, `applied`, lock or none. Each with both justifications, and the team statement's `null`
  *  where it is not in force. */
 // canon:qkr9cz — Override
+// canon:yekv4e — A project may add statements and override the team's, naming what it overrides
+// canon:wggwty — How the effective lens is formed
 // canon:pqj6sp — An override is listed loudly as a disclosure, and nobody approves it
 // canon:98n310 — A project override of a locked team statement is a conformance error
 export type OverrideListed = {
@@ -663,7 +744,8 @@ export type OverrideListed = {
   readonly teamJustification: string | null;
 };
 
-/** A project statement in force that names no override, on a subject a team statement in force also addresses: the
+/** A statement in force at the project's level, on a subject that one in force at the team's level also addresses and
+ *  that it does not name as the one it overrides: an override of one team statement hides no other. The subject is the
  *  same entity, or one the registry's declared relations join to it, and no further (`through` names the relation,
  *  `null` for the same entity). `loosens` is `true` where the two are inference statements and the project's licenses
  *  while the team's blocks: an override by effect that should have named what it loosens. It loosens nothing: where the
@@ -817,7 +899,7 @@ export type SubjectsOver = "subjects_over";
 
 /** What a work product records of the lens it was made under: the project it was made for (`null` for none), and the
  *  lens then in force (its fingerprint, and each set with its revision and level), that none was, or that it could not
- *  be computed. Plain data, which its owner keeps with the work and never changes. */
+ *  be computed (`inForce` is `null`). Plain data, which its owner keeps with the work and never changes. */
 // canon:9b0gb8 — Every work product cites the manifest in force when it was made
 // canon:mfjdra — An AI run records the lens it was formed under
 export type LensStamp = {
@@ -837,8 +919,13 @@ export type LensStamp = {
 };
 
 /** Takes the handle, the call's context and a project (or `null`), and answers the stamp of the lens in force now,
- *  synchronously, for the work about to be recorded: the lens `lensFor` answers for the same call. */
+ *  synchronously, for the work about to be recorded: the lens `lensFor` answers for the same call. For a project the
+ *  call may not see, and for an id that names none, it answers that the lens could not be computed, alike: a stamp is
+ *  evidence, and never states a lens the work was not made under. Work made for a project is stamped under a context
+ *  that sees it. */
 // canon:9b0gb8 — Every work product cites the manifest in force when it was made
+// canon:d3m8t0 — Where a work's lens was not recorded or cannot be read, nothing is raised or settled
+// canon:67za9c — A project the viewer may not see answers as a project with no lens
 export declare const stampLens: (bias: Bias, ctx: CallContext, project: Id<string> | null) => LensStamp;
 
 // ---- work made under a lens ----
@@ -850,7 +937,7 @@ export type WorkProductKind = Branded<string, "WorkProductKind">;
 export type WorkProductRef = { readonly kind: WorkProductKind; readonly id: string };
 
 /** A work product as its owner answers it: its id; what it was over, a question or a project; the project it was made
- *  for, or `null`; the member it is of, or `null`; the stamp it carries, or `null` where none was recorded; since when
+ *  for, or `null`; the member it is of, `null` where it is of none or they may no longer see it; the stamp it carries, or `null` where none was recorded; since when
  *  it stands; whether it is finished (a run opened and never run is not); and the work product of the same kind it was
  *  opened to re-make, or `null`. */
 // canon:psnfrw — Work product
@@ -866,9 +953,10 @@ export type WorkProduct = {
 };
 
 /** What the owner of a kind of work product offers bias.
- *  - `page` answers every one there is, in an order in which one made later comes later, with the position to read
- *    after; a finished one is among them once and stays where it is. Internal: it applies no sight.
- *  - `read` answers one, or `null` where none is held.
+ *  - `page` answers every finished one, in the order they finished, with the position to read after, so that one
+ *    finishing later is always found after those read already, however early it was opened. Each is among them once and
+ *    stays where it is. Internal: it applies no sight.
+ *  - `read` answers one, finished or not, or `null` where none is held.
  *  - `sees` says whether the caller may see one, never `true` for work made for a project the caller may not see:
  *    everything bias shows of a debt is judged by it at each read. */
 // canon:bws1me — A debt a viewer may not see answers as absent
@@ -896,6 +984,12 @@ export declare const registerWorkProducts: (
   source: WorkProductSource,
 ) => Outcome<WorkProductKind, WorkProductKindMalformed | WorkProductKindTaken | SlotClosed>;
 
+/** Takes the handle, and leaves the alarm armed at bias' own wake: called by the owner of a kind of work product once it
+ *  has committed one that finished, so that an idle instance wakes to compare it. One never told of is found at the
+ *  next firing all the same. */
+// canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+export declare const workFinished: (bias: Bias) => Promise<void>;
+
 /** What work serves: a project's open gap, an aspiration in force, or neither. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 export type Serves = "objective_gap" | "aspiration" | null;
@@ -922,29 +1016,31 @@ export type LensDifference = {
 /** How a debt was settled, each appended and none rewritten:
  *  - `lens_returned`: the lens moved back to the one the work was made under, or to one a member had already resolved
  *    for this work. Nobody did it, so it names no one and no reason.
- *  - `rerun`: a finished work product re-made this one under the lens then in force; it names that work product and its
- *    stamp.
+ *  - `rerun`: a finished work product re-made this one under the lens then in force, which is `now`; it names that work
+ *    product, or `null` where the caller may not see it (`WorkProductSource.sees`).
  *  - `resolved`: a member judged that the change does not bear on the work, and said why. */
 // canon:tqsw90 — Three recorded acts settle a bias debt, and none clears it silently
 // canon:hwvywx — Every settlement is appended, never rewritten
+// canon:bws1me — A debt a viewer may not see answers as absent
 export type Settlement = {
   readonly at: Instant;
   readonly then: LensStamp;
   readonly now: LensStamp;
 } & (
   | { readonly settled: "lens_returned" }
-  | { readonly settled: "rerun"; readonly by: WorkProductRef; readonly under: LensStamp }
+  | { readonly settled: "rerun"; readonly by: WorkProductRef | null }
   | { readonly settled: "resolved"; readonly by: Actor; readonly reason: string }
 );
 
-/** A bias debt: the work product; the project it was made for; the lens it was made under and the lens in force when
- *  the debt was last restated; how they differ, or `null` where the words of either are no longer held; when it was
- *  raised; whom it goes to, the work's member and its project's owners as they stand now, none where it has neither;
- *  whether it is open; and its settlements, newest first, at most 50. It marks the work and blocks nothing. */
+/** A bias debt: the work product; the project it was made for; the lens it was made under and the lens in force as this
+ *  is read; how they differ, or `null` where the words of either are no longer held; when it was raised; whom it goes
+ *  to; whether it is open; and its newest settlements, newest first, at most 50 (`biasDebtSettlements` answers all). It
+ *  goes to the work's member and its project's owners as they stand now, each only while active and able to see the
+ *  work, and is assigned to nobody where there is none. It marks the work and blocks nothing. */
 // canon:tecfvg — Bias debt
 // canon:gsevcv — When a lens changes, existing work carries bias debt
-// canon:vdjs5z — Bias debt marks the work and never blocks it
 // canon:e25vqf — A debt goes to the work product's member and its project's owners
+// canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 export type BiasDebt = {
   readonly product: WorkProductRef;
   readonly project: Id<string> | null;
@@ -957,27 +1053,52 @@ export type BiasDebt = {
   readonly settlements: readonly Settlement[];
 };
 
-/** Takes the handle, the call's context and a work product, and answers its debt, open or settled, synchronously, for
- *  whoever shows the work; `null` where it has none or the caller may not see the work, which are not told apart. A
- *  debt is raised by the consumer `bias-debt` when the fingerprint of the lens now in force for the work's project is
- *  not the one it was made under, "no lens in force" being a recorded answer like any other; it is restated when the
- *  lens moves on. Nothing is raised or settled for work whose stamp was not recorded, or while either lens cannot be
- *  computed. */
+/** What a work product owes, as it can be told now:
+ *  - `none`: it was compared with the lens now in force, and never owed.
+ *  - `open`, `settled`: its debt, which is given, compared with the lens now in force.
+ *  - `not_compared`: it has not yet been compared with the lens now in force, which moved since; the next pass of
+ *    `bias-debt` compares it. Never shown as nothing owed.
+ *  - `undetermined`: the lens it was made under was not recorded, or either lens cannot be computed.
+ *  - `unfinished`: it is not finished, and is compared once it is. */
+// canon:d3m8t0 — Where a work's lens was not recorded or cannot be read, nothing is raised or settled
+// canon:gsevcv — When a lens changes, existing work carries bias debt
+export type DebtStands = "none" | "open" | "settled" | "not_compared" | "undetermined" | "unfinished";
+
+/** How a work product stands, and the debt held on it, open or settled, or `null` where none ever was: a debt raised
+ *  earlier is given whichever way the work stands now. */
+export type DebtStanding = { readonly stands: DebtStands; readonly debt: BiasDebt | null };
+
+/** Takes the handle, the call's context and a work product, and answers how it stands and its debt, synchronously, for
+ *  whoever shows the work; `null` where the work is not held, is of a kind nobody registered, or is not the caller's to
+ *  see, which are not told apart. A debt is raised by the consumer `bias-debt` when the fingerprint of the lens now in
+ *  force for the work's project is not the one it was made under, "no lens in force" being a recorded answer like any
+ *  other; it is restated when the lens moves on. Nothing is raised or settled for work whose stamp was not recorded,
+ *  or while either lens cannot be computed. */
 // canon:5tpk7x — Bias debt is tracked per work product and shown wherever the work is consulted
 // canon:d3m8t0 — Where a work's lens was not recorded or cannot be read, nothing is raised or settled
 // canon:bws1me — A debt a viewer may not see answers as absent
-export declare const debtOf: (bias: Bias, ctx: CallContext, product: WorkProductRef) => BiasDebt | null;
+export declare const debtOf: (bias: Bias, ctx: CallContext, product: WorkProductRef) => DebtStanding | null;
 
-/** The work product has no debt, or the caller may not see it. The two answer alike. */
+/** The work product is not held or is of a kind nobody registered, or the caller may not see it. They answer alike. */
 // canon:bws1me — A debt a viewer may not see answers as absent
-export type DebtUnknown = "debt_unknown";
+export type WorkProductUnknown = "work_product_unknown";
 
-/** Takes a work product, and answers its debt, or refuses. */
+/** Takes a work product, and answers how it stands and its debt, as `debtOf` does, or refuses. */
 // canon:5tpk7x — Bias debt is tracked per work product and shown wherever the work is consulted
 export declare const readBiasDebt: Op<
   { readonly kind: string; readonly id: string },
-  BiasDebt,
-  ArgumentsMalformed | DebtUnknown,
+  DebtStanding,
+  ArgumentsMalformed | WorkProductUnknown,
+  "look"
+>;
+
+/** Takes a work product, a position and a limit of 1 to 200, and answers a page of every settlement of its debt, newest
+ *  first; none where it never owed. */
+// canon:hwvywx — Every settlement is appended, never rewritten
+export declare const biasDebtSettlements: Op<
+  { readonly kind: string; readonly id: string; readonly after: string | null; readonly limit: number },
+  Page<Settlement>,
+  ArgumentsMalformed | WorkProductUnknown | PositionMalformed,
   "look"
 >;
 
@@ -997,6 +1118,9 @@ export declare const biasDebts: Op<
   "look"
 >;
 
+/** The work product has no debt, or the caller may not see it. The two answer alike. */
+// canon:bws1me — A debt a viewer may not see answers as absent
+export type DebtUnknown = "debt_unknown";
 /** The debt is settled already. */
 export type DebtSettled = "debt_settled";
 /** The lens moved again since the member read the debt; they read it again. */
@@ -1009,9 +1133,11 @@ export type DebtNotYours = "debt_not_yours";
 /** Takes a work product, the fingerprint of the lens now in force as the debt read it (`null` for none in force) and a
  *  reason, and settles its debt as resolved: by one it goes to, by an administrator who may see the work, or by any
  *  member who may see it where it goes to nobody. The settlement stands while the work's lens and the one in force
- *  differ as they do now, and the same difference is never asked again. */
+ *  differ as they do now, and the same difference is never asked again. While either lens cannot be computed nothing is
+ *  settled. */
 // canon:tqsw90 — Three recorded acts settle a bias debt, and none clears it silently
 // canon:fq134w — A member is not asked the same question twice
+// canon:d3m8t0 — Where a work's lens was not recorded or cannot be read, nothing is raised or settled
 // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
 export declare const resolveBiasDebt: Op<
   { readonly kind: string; readonly id: string; readonly now: string | null; readonly reason: string },
@@ -1022,6 +1148,7 @@ export declare const resolveBiasDebt: Op<
   | DebtNotYours
   | DebtSettled
   | DebtRestated
+  | LensUnreadable
   | ReasonMissing
   | ReasonOver,
   "authored"
@@ -1061,9 +1188,6 @@ export type RemakeOutcome =
       readonly why: "remade_nothing" | "not_finished" | "no_open_debt" | "other_lens" | "lens_undetermined";
     };
 
-/** The work product is not held. */
-export type WorkProductUnknown = "work_product_unknown";
-
 /** Takes the handle and a work product its owner has just finished, reads it from its source, and settles the debt of
  *  the one it re-made where the lens it was made under is the one now in force; answers what came of it, for its owner
  *  to show. Told twice it settles once. One never told is settled by `bias-debt`'s next pass all the same, which reads
@@ -1075,13 +1199,16 @@ export declare const remakeFinished: (
   product: WorkProductRef,
 ) => Outcome<RemakeOutcome, WorkProductUnknown>;
 
-/** A position in the feed of debts raised. Made only by `debtsRaised`. */
-export type DebtFeedPosition = Branded<number, "DebtFeedPosition">;
+/** A position in the feed of debts raised. Made only by `debtsRaised`, and opaque, made under a key bias keeps, so that
+ *  no two of them tell how many debts lie between them: a reader passes one back and orders nothing by them. */
+// canon:bws1me — A debt a viewer may not see answers as absent
+export type DebtFeedPosition = Branded<string, "DebtFeedPosition">;
 
 /** Takes the handle, the call's context, a position (or `null` for the start) and a limit, and answers the open debts
  *  raised or restated after it on work the call may see, oldest first, with the position to read after. Read by what
- *  puts items before members, for whom each is a To-do for those it goes to. A position tells nothing of the debts the
- *  call may not see. */
+ *  puts items before members, for whom each is a To-do for those it goes to. From `null` it answers every open debt the
+ *  call may now see, so a reader whose sight has changed starts again from there: a debt passed over unseen is not
+ *  answered later from its old position. */
 // canon:e25vqf — A debt goes to the work product's member and its project's owners
 // canon:bws1me — A debt a viewer may not see answers as absent
 export declare const debtsRaised: (
@@ -1158,10 +1285,11 @@ export declare const registerMeasure: (
   source: MeasureSource,
 ) => Outcome<MeasureKind, MeasureKindMalformed | MeasureKindTaken | SlotClosed>;
 
-/** How often each measure of a statement in force is computed again, in hours. */
+/** How often each measure is computed again, in hours. */
 export declare const MEASURE_CADENCE_HOURS: 24;
 
-/** That a member kept a statement whose measure had fallen, and why: the standing they saw, who and when. */
+/** That a member kept a statement whose measure had fallen, and why: the standing they named as the one they saw, who
+ *  and when. */
 // canon:ews8td — Decay is loud and never blocking
 export type Kept = {
   readonly standing: Standing;
@@ -1170,15 +1298,17 @@ export type Kept = {
   readonly reason: string;
 };
 
-/** A statement's evidence as it stands: the measure asked; its first standing since these words and this measure were
- *  adopted; its latest, both reported whichever way they cut and both `null` until one is computed; whether the latest
+/** A statement's evidence as it stands: the measure asked; its first standing since these words and this measure first
+ *  stood in a revision at `adopted`; its latest, both reported whichever way they cut and both `null` until one is computed; whether the latest
  *  could be computed when last tried; whether it has fallen, the share of the settled cases that bear the statement out
  *  being lower than at the first; and the latest keeping, or `null`. The measure is a dated attachment: it never edits
- *  the statement, is no part of the fingerprint, raises no debt and refuses nothing. */
+ *  the statement, is no part of the fingerprint, raises no debt and refuses nothing. None of it depends on which levels
+ *  adopted the set, so it tells nobody of an adoption they may not see. */
 // canon:s8eqge — A measure never edits the statement
 // canon:q38tsa — A measure is reported whichever way it cuts
 // canon:ews8td — Decay is loud and never blocking
 // canon:47x5ac — The machine never blocks on its own
+// canon:67za9c — A project the viewer may not see answers as a project with no lens
 export type StatementEvidence = {
   readonly statement: StatementRef;
   readonly asked: MeasureAsked;
@@ -1205,24 +1335,42 @@ export declare const statementEvidence: Op<
 /** The statement's measure has not fallen, or was kept at this standing already. */
 export type NothingFallen = "nothing_fallen";
 
-/** Takes a statement whose measure has fallen and a contributing member's reason, and records that the statement is
- *  kept as it is. It is not raised again until the share falls below the one kept at. */
+/** The latest standing is not the one the member names: the measure was computed again since, and they read it again. */
+export type StandingStale = "standing_stale";
+
+/** Takes a statement whose measure has fallen, the instant of the latest standing as the member read it
+ *  (`StatementEvidence.latest`) and a reason, and records that the statement is kept as it is. The member holds
+ *  contribute and, for a statement of a project's set, has joined the project. It is not raised again until the share falls below the one kept at. */
 // canon:ews8td — Decay is loud and never blocking
 // canon:fq134w — A member is not asked the same question twice
+// canon:9vkpjy — Every act on a project checks the actor's own position
+// canon:wvx380 — Revising a project's work needs a joined participant; adopting a bias set, an owner
 export declare const keepStatement: Op<
-  { readonly set: string; readonly statement: string; readonly reason: string },
+  { readonly set: string; readonly statement: string; readonly seen: string; readonly reason: string },
   StatementEvidence,
-  ArgumentsMalformed | NotAMember | CapabilityMissing | EvidenceUnknown | NothingFallen | ReasonMissing | ReasonOver,
+  | ArgumentsMalformed
+  | NotAMember
+  | EvidenceUnknown
+  | PositionCode
+  | CapabilityMissing
+  | NothingFallen
+  | StandingStale
+  | ReasonMissing
+  | ReasonOver,
   "authored"
 >;
 
-/** A position in the feed of statements whose measure fell. Made only by `evidenceFallen`. */
-export type EvidenceFeedPosition = Branded<number, "EvidenceFeedPosition">;
+/** A position in the feed of statements whose measure fell. Made only by `evidenceFallen`, and opaque as
+ *  `DebtFeedPosition` is. */
+export type EvidenceFeedPosition = Branded<string, "EvidenceFeedPosition">;
 
-/** Takes the handle, the call's context, a position (or `null` for the start) and a limit, and answers the statements in
- *  force whose measure fell after it, in sets the call may see, oldest first, with the position to read after. A
- *  position tells nothing of those the call may not see. */
+/** Takes the handle, the call's context, a position (or `null` for the start) and a limit, and answers the statements
+ *  whose measure fell after it, or that came into force fallen, oldest first, with the position to read after. Each is
+ *  in force at a level the call may see, the team's or that of a project in its sight; one in force only elsewhere is
+ *  absent, so the feed is read under the context of whoever is to be told. One kept at its standing is absent too. From
+ *  `null` it answers every one that stands so now, and a reader whose sight has changed starts again from there. */
 // canon:ews8td — Decay is loud and never blocking
+// canon:67za9c — A project the viewer may not see answers as a project with no lens
 export declare const evidenceFallen: (
   bias: Bias,
   ctx: CallContext,
@@ -1310,7 +1458,8 @@ export declare const proposeStatements: Op<
 >;
 
 /** Bias' kind of work, received by `proposeStatements`: a policy read into proposed statements. It does not vouch: a
- *  proposal taken up as it came is refused, since what makes a statement the member's is theirs to write. */
+ *  proposal taken up as it came is refused (`StatementsUnwritten`), since what makes a statement the member's is theirs
+ *  to write. */
 export declare const POLICY_STATEMENTS_WORK: WorkKind<PolicyAsked, StatementsProposed>;
 
 /** Takes a policy's text, its source and the project (or `null`), and asks for it to be read into proposed statements,
@@ -1336,13 +1485,28 @@ export declare const openStatementProposals: Op<
 /** No proposal of that id is held, it is already taken up, or it is for a project the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
+/** The proposal is taken up as it came, or a statement kept has no subject or no justification: the member writes
+ *  both. */
+export type StatementsUnwritten = "statements_unwritten";
+
 /** Takes the acceptance of a proposal, its content with each statement kept given a subject and a justification, and
- *  creates a set at `draft` holding them, as `createBiasSet` does, the uptake kept. It offers and adopts nothing. */
+ *  creates a set at `draft` holding its title, statements, source and what it does not enforce, as `createBiasSet`
+ *  does; the bars open no statement. The set's history keeps the proposal and its uptake (`SetEntry`). Where the
+ *  proposal was machine work and is taken up edited, each text that came from it carries its mark (`MachineDraft`); in
+ *  a member's own words, none does. It offers and adopts nothing. */
 // canon:r3byxf — Reading an outside organization's policy produces a proposal only
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export declare const acceptStatements: Op<
   Acceptance<StatementsProposed>,
   SetWritten,
-  ArgumentsMalformed | NotAMember | ProposalUnknown | PositionCode | CapabilityMissing | SetRefused | ForeignCode,
+  | ArgumentsMalformed
+  | NotAMember
+  | ProposalUnknown
+  | PositionCode
+  | CapabilityMissing
+  | StatementsUnwritten
+  | SetRefused
+  | ForeignCode,
   "authored"
 >;
