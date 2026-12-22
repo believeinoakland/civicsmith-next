@@ -159,7 +159,7 @@ export function openRunArgs(input: unknown): Outcome<ArgsOf<typeof C.openRun>, M
  *  the caller cannot see, or a value that is not a context of the closed list, naming an id or, for the record, none.
  *  A question's id is read as any id that is not a project's: whether it names a question is the registered check's to
  *  say. */
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:388sqf — A run's context kind must match the item it names
 function contextOf(given: unknown): Outcome<C.RunContext, Malformed | C.ContextAbsent> {
   const field = fieldsOf(given);

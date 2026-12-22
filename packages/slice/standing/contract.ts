@@ -151,7 +151,8 @@ export declare const startStanding: (
 // canon:rzdr0g — The member asks a question and sees the search behind it
 export type StandingAsk = { readonly search: ReadAsk } | { readonly findInThis: FindAsk };
 
-/** How often it is asked. */
+/** How often it is asked: each day, on the same day of each week, or on the same day of each month, the last day of a
+ *  month that has no such day. */
 // canon:fpjnm3 — The member chooses how often to check and an end date (an end date is required)
 // canon:3sh80y — The cadence vocabulary is closed, and an unknown value in a degraded record is treated as monthly
 export type StandingCadence = "daily" | "weekly" | "monthly";

@@ -345,7 +345,7 @@ export declare const startAssistant: (
 /** What a run is over: a question, which consults no project; a project its member has joined; or the team's record,
  *  for what is asked outside any question and project, which sees what a run over a question sees and consults no
  *  project. */
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 export type RunOver = RunContext;
 
 /** One turn of a conversation as the member's own device kept it: who said it, the words, and the run it was said in.
@@ -356,7 +356,7 @@ export type RunOver = RunContext;
  *  looks, may still be read in this one. Any other turn is left out, and `RunQuoted.leavesOut` says how many are. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 // canon:hjk254 — The assistant never reads material under a keep-away limit
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 export type SaidBefore = { readonly by: "member" | "assistant"; readonly words: string; readonly run: string };
 
 /** What a member asks for. Each is one part, by `ASKED_PARTS`, the field's own (`DraftField`) or its kind's

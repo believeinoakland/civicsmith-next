@@ -178,7 +178,7 @@ test("the assistant is offered only what its gate would pass, each with its purp
   );
 });
 
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 test("an assistant's context carries the run its credential is for; one with none, and every other class, carries none", async () => {
   const run: CallerRun = { id: "r-1" as RunId, context: { kind: "question", item: id("QUES-1") } };
   const outside: CallerRun = { id: "r-2" as RunId, context: { kind: "record" } };

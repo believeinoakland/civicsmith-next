@@ -85,7 +85,7 @@ export type RunId = Branded<string, "RunId">;
 
 /** What a run is over: one question, or one project, by its id; or the team's record alone, for a run asked for outside
  *  any question and project, which names no item and sees what a run over a question sees. */
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 export type RunSubject =
   { readonly kind: "question" | "project"; readonly item: Id<string> } | { readonly kind: "record" };
 
@@ -170,7 +170,7 @@ export type ForeignCode = Branded<string, "ForeignCode">;
  *  run is absent or `null` has none, and a run named for any other class is ignored. `away` names a member for whom
  *  nobody signed in, whose context only reads (`CallContext`): one that names a session too, or another class than the
  *  interface's, is a defect, and admission throws. */
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
 export type ResolvedCaller = {
   readonly caller: Actor;
@@ -234,7 +234,7 @@ export const registerSightProducer: <R extends string, P extends string>(
  *  elsewhere. A gate that cannot read what it judges by refuses. */
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 export type AssistantGate<G extends string> = (ctx: CallContext, op: OpDescription) => Outcome<true, G>;
 
 /** An assistant's gate is already registered. */

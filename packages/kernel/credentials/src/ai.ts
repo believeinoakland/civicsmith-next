@@ -54,7 +54,7 @@ function credentialOf(row: Row): AiCredential {
 }
 
 /** The context a run's row names. */
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 export const contextOfRow = (row: Row): RunContext =>
   row.kind === "record" ? { kind: "record" } : ({ kind: row.kind, item: row.item } as RunContext);
 
@@ -75,7 +75,7 @@ function runOfRow(row: Row): Run {
 /** Whether a run over the context may be opened for the caller, a member in their own call, under a credential for the
  *  principal given. A project is asked of authority, a question of the registered check; one the caller cannot see
  *  answers as absent, and so does any project for the team, which sees none. */
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:388sqf — A run's context kind must match the item it names
 async function contextOpen(
   cr: Credentials,

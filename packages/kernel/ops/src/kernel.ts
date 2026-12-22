@@ -145,7 +145,7 @@ function awayIn({ class: callerClass, session, away }: ResolvedCaller): boolean 
 }
 
 // The run an assistant's credential is for, copied; `null` for one that has none, and for every other class.
-// canon:4d7cme — A run names its context, a question or a project
+// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 function runOf({ class: callerClass, run }: ResolvedCaller): CallerRun | null {
   if (callerClass !== "assistant" || run === undefined || run === null) return null;
   const { context } = run;

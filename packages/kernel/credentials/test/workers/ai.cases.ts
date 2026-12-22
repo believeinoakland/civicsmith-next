@@ -94,7 +94,7 @@ export const Cases = casesObject({
   },
 
   // canon:86wenk — An AI credential sees no more than the one it acts for
-  // canon:4d7cme — A run names its context, a question or a project
+  // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
   "a run over a project sees that project alone, one over a question sees none, and deactivation ends both": async (
     state,
   ) => {
@@ -164,7 +164,7 @@ export const Cases = casesObject({
     refusedWith(w.bearers.end("0123456789abcdef" as RunId), "run_absent");
   },
 
-  // canon:4d7cme — A run names its context, a question or a project
+  // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
   "a run whose member is removed from its project still names it, out of its sight, which its gate refuses by": async (
     state,
   ) => {
@@ -235,7 +235,7 @@ export const Cases = casesObject({
     refusedWith(await w.act((await w.assistant(ann)).bearer, aiCredentials, {}), "class_refused");
   },
 
-  // canon:4d7cme — A run names its context, a question or a project
+  // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
   // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
   "a member opens a run in their own call, over a question they see or a project they have joined": async (state) => {
     const { w, fay, ann, mint } = await team(state);
@@ -274,7 +274,7 @@ export const Cases = casesObject({
     assert.equal((await w.assistant(fay, undefined, "team")).run.principal, "team");
   },
 
-  // canon:4d7cme — A run names its context, a question or a project
+  // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
   "a run over the team's record names no item, needs no check of questions, and sees what a run over a question sees":
     async (state) => {
       const w = world(state, { questions: false });
