@@ -21,8 +21,8 @@ const nameOf = (piece: Piece): string => at(piece.para)?.ref ?? "document";
 const text: Kind<TextBody> = {
   deck: false,
   walk: (part, gathered, placeOf, into) => new TextBody(part, gathered, placeOf, into),
-  read(body, masters, places) {
-    const changes = body.changes.all;
+  read(body, masters, places, held, before) {
+    const changes = body.changes.all.filter((c) => body.asksChange(c));
     const markOf = (id: string | null): number | null => (id === null ? null : (body.changes.marks.get(id) ?? null));
     for (const { id, deleted, comment } of changes) {
       deleted.para = markOf(id);
@@ -30,28 +30,48 @@ const text: Kind<TextBody> = {
     }
     const deletions = changes.flatMap((c) => (c.change === "deletion" ? [c.deleted] : []));
     const remarks = changes.flatMap((c) => (c.comment === null ? [] : [c.comment]));
+    // What another stretch holds is not given here: a piece whose own first paragraph is past the end of this one, or one
+    // in the declaration of a change marked elsewhere, and what is said of a picture in either.
+    const asked = new Set<Piece>(changes.map((c) => c.deleted));
+    const others = new Set<Piece>();
+    for (const piece of body.pieces) {
+      const { para } = piece;
+      const within = piece.cover?.piece ?? null;
+      const its = within?.kind === "tracked-deletion" ? asked.has(within) : !others.has(within ?? piece);
+      if (!its || (para !== null && !body.asks(para))) others.add(piece);
+    }
+    const own = body.pieces.filter((p) => !others.has(p));
+    const later = own.filter((p) => body.later.has(p));
+    if (before.unplaced > 0)
+      for (const name of ["document", "document (picture)"]) places.begins(body.part, name, before.unplaced);
     // Of two pieces alike the first named keeps its name, so those that content was first cited by are named first, in
     // the order they stand, and the others after them.
-    const first = body.pieces.filter((p) => !body.later.has(p) && !body.pictureTexts.has(p));
-    for (const piece of [...first, ...deletions, ...body.later, ...remarks]) places.give(piece, nameOf(piece));
+    const first = own.filter((p) => !body.later.has(p) && !body.pictureTexts.has(p));
+    for (const piece of [...first, ...deletions, ...later, ...remarks]) places.give(piece, nameOf(piece));
     for (const [piece, table] of body.pictureTexts) {
+      if (others.has(piece)) continue;
       // One in a deletion is where that is marked.
       piece.para ??= piece.cover?.piece?.para ?? null;
       places.give(piece, table === null ? `${nameOf(piece)} (picture)` : `${tablePlace(table).ref} (description)`);
     }
-    const running = masters?.pieces ?? [];
+    const running = held ? (masters?.pieces ?? []) : [];
     for (const piece of running) places.give(piece, piece.name);
 
-    const pieces: readonly Piece[] = [...body.pieces, ...remarks, ...deletions, ...running];
+    const pieces: readonly Piece[] = [...own, ...remarks, ...deletions, ...running];
     const hiding = new Hiding([body.styles, ...(masters === null ? [] : [masters.styles])]);
     // What is drawn is hidden with the words it stands among and with the box around it, which is asked before it.
     const unseen = new Map<Piece, boolean>();
+    const isUnseen = (piece: Piece): boolean => {
+      const known = unseen.get(piece) ?? (piece.cover !== null && covered(piece.cover));
+      unseen.set(piece, known);
+      return known;
+    };
     const covered = ({ gone, standing, stretch, piece }: Cover): boolean =>
       gone ||
       standing?.hidden === true ||
       (stretch !== null && hiding.hides(stretch)) ||
-      (piece !== null && unseen.get(piece) === true);
-    for (const piece of pieces) unseen.set(piece, piece.cover !== null && covered(piece.cover));
+      (piece !== null && isUnseen(piece));
+    for (const piece of pieces) isUnseen(piece);
     const parted: Element["place"][] = [];
     const of = (kind: Element["kind"]): readonly Element[] =>
       pieces
@@ -59,16 +79,17 @@ const text: Kind<TextBody> = {
         .flatMap((p) => {
           const table = body.pictureTexts.get(p) ?? null;
           const words = hiding.of(p.rests);
-          const hidden = words === "all" || unseen.get(p) === true;
+          const hidden = words === "all" || isUnseen(p);
           const given = places.element(p, { anchor: table === null ? at(p.para) : tablePlace(table), hidden });
           if (words === "part" && !hidden) for (const { place } of given) parted.push(place);
           return given;
         });
 
-    const envelope = new Envelope(body.part);
+    const envelope = new Envelope(body.part, before.items);
     envelope.reviews(
       body.changes,
-      body.pieces.filter((p) => p.kind === "comment"),
+      changes,
+      own.filter((p) => p.kind === "comment"),
     );
 
     return {
@@ -89,11 +110,13 @@ const text: Kind<TextBody> = {
         paragraphs: body.paragraphs,
         slides: null,
         shapes: null,
-        tables: body.tables.length,
+        tables: body.tableCount,
       },
       tables: body.tablesRead,
       envelope: envelope.items,
-      hides: (_, cover) => cover !== null && covered(cover),
+      changes: changes.length,
+      unplaced: [...own, ...deletions, ...remarks].filter((p) => p.para === null).length,
+      hides: ({ cover }) => cover !== null && covered(cover),
       named(fragment) {
         const bookmark = body.bookmarks.get(fragment);
         if (bookmark !== undefined) return paraPlace(bookmark);

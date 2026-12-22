@@ -6,16 +6,16 @@ import type { DocumentRefusal } from "../../contract.ts";
 import { Gathered } from "./parts.ts";
 
 /** What one reading of a part for a stretch came to: how far it had come, in the numbers the stretch is counted by, when
- * it ended, and how many the part has, as far as it was read. */
+ * it ended, and how many the part has, 0 where that is not known. */
 export type Stretched<R> = { readonly read: R | DocumentRefusal; readonly reached: number; readonly total: number };
 
 /** What a stretch may hold is this share of what may be held at once, since it is held beside what is made of it, and
  * beside what else is known of the document. */
-export const SHARE = 4;
+export const SHARE = 2;
 
 type Asked<R> =
   | { readonly is: "read"; readonly read: R; readonly total: number }
-  | { readonly is: "over"; readonly refusal: DocumentRefusal; readonly reached: number }
+  | { readonly is: "over"; readonly refusal: DocumentRefusal; readonly reached: number; readonly total: number }
   | { readonly is: "refused"; readonly refusal: DocumentRefusal };
 
 const fails = <R>(read: R | DocumentRefusal): read is DocumentRefusal =>
@@ -23,8 +23,9 @@ const fails = <R>(read: R | DocumentRefusal): read is DocumentRefusal =>
 
 /** The stretch that begins at `from`, and where the next begins, null for none. All of a part is one where that can be
  * held, and is not cut; and one thing alone is held to all there may be of anything. `ask` reads the part for what
- * stands from `from` and before `to`, counting in what it is given. `most` is where the stretch ends at the latest, for one
- * that proved too much for what was to be made of it. */
+ * stands from `from` and before `to`, counting in what it is given. `most` is where the stretch ends at the latest: for one
+ * that proved too much for what was to be made of it, or by how much the one before it held, which spares readings that
+ * hold too much. */
 // canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
 // canon:pwc60v — A Worker has a 128 MB memory ceiling
 export async function stretchFrom<R>(
@@ -34,7 +35,7 @@ export async function stretchFrom<R>(
 ): Promise<{ readonly ok: true; readonly read: R; readonly next: number | null } | DocumentRefusal> {
   const asked = async (to: number, gathered: Gathered): Promise<Asked<R>> => {
     const { read, reached, total } = await ask(to, gathered);
-    if (gathered.refusal !== null) return { is: "over", refusal: gathered.refusal, reached };
+    if (gathered.refusal !== null) return { is: "over", refusal: gathered.refusal, reached, total };
     return fails(read) ? { is: "refused", refusal: read } : { is: "read", read, total };
   };
   const end = Number.POSITIVE_INFINITY;
@@ -45,10 +46,13 @@ export async function stretchFrom<R>(
   }
   for (let to = most; to > from; ) {
     const some = await asked(to, new Gathered(SHARE));
-    if (some.is === "read") return { ok: true, read: some.read, next: to === end ? null : to };
+    if (some.is === "read") return { ok: true, read: some.read, next: to > some.total ? null : to };
     if (some.is === "refused") return some.refusal;
-    // One over by what stands before the end already found is cut in half.
-    to = some.reached < to ? some.reached : from + Math.floor((to - from) / 2);
+    // One over by what stands before the end already found, or before the stretch, is cut in half; and where the whole
+    // is known, none is cut to less, since what a part tells ahead of its text may be what is over.
+    const { reached, total } = some;
+    const half = from + Math.floor((Math.min(to, Math.max(from, total)) - from) / 2);
+    to = reached < to ? Math.max(reached, half) : half;
   }
   const one = await asked(from + 1, new Gathered());
   if (one.is !== "read") return one.refusal;

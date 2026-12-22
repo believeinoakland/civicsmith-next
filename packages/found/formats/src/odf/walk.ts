@@ -8,7 +8,7 @@ import type { DocumentLink, ExternalLink, UnitKind, Unread } from "../../contrac
 import type { Gathered } from "../office/parts.ts";
 import type { Attributes } from "../office/scan.ts";
 import { isVisible, type Said, saidOf, symbolsIn } from "../units.ts";
-import { HIDDEN, HidingStyles, Standing, type Stretch } from "./hidden.ts";
+import { HIDDEN, HidingStyles, type Rests, Standing, type Stretch } from "./hidden.ts";
 import { Lists } from "./lists.ts";
 import type { TreeReader } from "./tree.ts";
 
@@ -50,23 +50,45 @@ export class Paragraph {
 /** What an author states of a comment or a change: each `null` where the file states none. */
 export type Signed = { author: string | null; date: string | null; initials: string | null };
 
+const NOTHING_RESTS: Rests = new Set();
+const NO_NUMBERS: ReadonlyMap<number, string> = new Map();
+
 /** What holds paragraphs: the body, a slide's shape, or a piece of text outside the body. */
 export class Holder {
-  readonly lines: string[] = [];
+  lines: string[] = [];
   /** The paragraphs open in it, the innermost last. */
-  readonly paragraphs: Paragraph[] = [];
+  paragraphs: Paragraph[] = [];
   /** Who made it, where that is stated within it. */
   readonly signed: Signed | null;
   /** The field of `signed` whose character data is passing. */
   field: keyof Signed | null = null;
   picture = false;
+  /** Whether it is not asked for: its words are then let go as they pass. */
+  passing = false;
   /** What the visible words of its closed paragraphs rest on. */
-  readonly rests = new Set<Stretch>();
+  rests: Rests = NOTHING_RESTS;
   constructor(signed: Signed | null = null) {
     this.signed = signed;
   }
   /** The numbers its lists give its paragraphs, by their lines. */
-  readonly numbers = new Map<number, string>();
+  get numbers(): ReadonlyMap<number, string> {
+    return this.counted ?? NO_NUMBERS;
+  }
+  private counted: Map<number, string> | null = null;
+  /** Its words rest on these too. Most holders' rest on one alone, whose set is theirs together. */
+  restsOn(stretches: ReadonlySet<Stretch>, alone: (stretches: ReadonlySet<Stretch>) => Rests): void {
+    if (this.rests.size === 0) this.rests = alone(stretches);
+    else if ([...stretches].some((one) => !this.rests.has(one))) this.rests = new Set([...this.rests, ...stretches]);
+  }
+  numbered(line: number, number: string): void {
+    this.counted ??= new Map();
+    this.counted.set(line, number);
+  }
+  /** It closes: a list that was grown keeps room for more, which is let go. */
+  closes(): void {
+    this.lines = this.lines.slice();
+    if (this.paragraphs.length === 0) this.paragraphs = [];
+  }
   /** Its paragraphs, a line each. */
   get text(): string {
     return this.said.text;
@@ -102,7 +124,12 @@ export type Cover = {
 };
 
 /** An embedded object where it is drawn. */
-export type Drawn = { readonly at: () => DocumentLink["from"]; readonly cover: Cover | null };
+export type Drawn = {
+  readonly at: () => DocumentLink["from"];
+  readonly cover: Cover | null;
+  /** Whether what it stands in is not shown, where that is known as it is met. */
+  readonly unseen?: boolean;
+};
 
 export const unsigned = (): Signed => ({ author: null, date: null, initials: null });
 
@@ -188,8 +215,13 @@ export abstract class Walk implements TreeReader {
     this.noText = deck ? DECK_NO_TEXT : NO_TEXT;
     this.part = part;
     this.gathered = gathered;
-    this.acts = new Acts(part, gathered);
+    this.acts = new Acts(part, gathered, () => this.asked);
     this.lists = new Lists(gathered, others, deck);
+  }
+
+  /** Whether what stands here is asked for. */
+  protected get asked(): boolean {
+    return true;
   }
 
   private readonly stretched = (): void => this.gathered.object();
@@ -334,7 +366,8 @@ export abstract class Walk implements TreeReader {
         if (holder === null || paragraph === undefined) return;
         this.paragraphsOpen--;
         if (paragraph.standing.hidden && paragraph.rests !== null) paragraph.rests = new Set([HIDDEN]);
-        for (const stretch of paragraph.rests ?? []) holder.rests.add(stretch);
+        if (paragraph.rests !== null && holder instanceof Piece)
+          holder.restsOn(paragraph.rests, (rests) => this.styles.rests(rests));
         const deleted = holder instanceof Piece && holder.kind === "tracked-deletion";
         if (!paragraph.numbered && !deleted && isVisible(paragraph.text)) {
           if (number === null) this.lists.untold++;
@@ -375,7 +408,7 @@ export abstract class Walk implements TreeReader {
         paragraph.rests.add(under);
       }
       this.took(holder, kept);
-    } else if (holder.field !== null && holder.signed !== null) {
+    } else if (holder.field !== null && holder.signed !== null && !holder.passing) {
       this.gathered.text(text.length);
       holder.signed[holder.field] = (holder.signed[holder.field] ?? "") + text;
     }
@@ -407,13 +440,14 @@ export abstract class Walk implements TreeReader {
 
   /** A piece's paragraph, given its line where it opened, so one within another keeps the file's order. */
   protected lineOf(holder: Holder): (paragraph: Paragraph) => void {
+    if (holder.passing) return ({ text }) => this.gathered.release(0, text.length);
     this.gathered.paragraph();
     const at = holder.lines.push("") - 1;
     return ({ text, number }) => {
       holder.lines[at] = text;
       if (number === "") return;
       this.gathered.text(number.length);
-      holder.numbers.set(at, number);
+      holder.numbered(at, number);
     };
   }
 }
@@ -473,9 +507,12 @@ export class Acts {
   /** The part it is of. */
   readonly part: string;
   private readonly gathered: Gathered;
-  constructor(part: string, gathered: Gathered) {
+  private readonly asked: () => boolean;
+  /** `asked` says of what the part names here whether it is asked for. */
+  constructor(part: string, gathered: Gathered, asked: () => boolean = () => true) {
     this.part = part;
     this.gathered = gathered;
+    this.asked = asked;
   }
   see(name: string, attrs: Attributes): void {
     // A form is sent, and a button pressed, by a person.
@@ -513,6 +550,7 @@ export class Acts {
   }
   /** Counts and keeps what the part names, by the kind of element that names it. */
   names(type: string, target: string): void {
+    if (!this.asked()) return;
     this.gathered.object();
     this.gathered.text(target.length);
     this.external.push({ part: this.part, type, target });

@@ -214,6 +214,13 @@ export class PartPlaces {
   // The pieces a name given is in the form of a run of.
   private readonly runsOf = new Set<string>();
   private readonly next = new Map<string, number>();
+  /** Takes the first `count` pieces of a name as given. */
+  begins(part: string, name: string, count: number): void {
+    if (count === 0) return;
+    const key = `${part}\u0000${name.trim()}`;
+    this.taken.add(key);
+    this.next.set(key, count + 1);
+  }
   /** The place of a part's piece; a piece with no name of its own is named by its part. */
   place(part: string, element: string | null): DocPartExtent {
     const name = element === null || element.trim() === "" ? part : element;

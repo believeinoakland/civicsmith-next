@@ -587,21 +587,28 @@ test("what a file would make the reader hold is refused with the limit it is ove
     ['<text:p><text:s text:c="2000000000"/></text:p>', over(decoded_chars, 2_000_000_000)],
     [`<text:p><text:s text:c="${"9".repeat(400)}"/></text:p>`, over(decoded_chars, null)],
     [box("<text:p/>".repeat(retained_objects.standard)), over(retained_objects, retained_objects.standard + 1)],
-    // What the body's words are beside is counted, and the words are not.
-    [
-      `${"<text:p>x</text:p>".repeat(1000)}<text:p>${Array.from({ length: retained_objects.standard / 2 + 1 }, (_, i) => `<text:bookmark text:name='${i}'/>`).join("")}</text:p>`,
-      over(retained_objects, retained_objects.standard + 2),
-    ],
     ["<text:span>".repeat(retained_objects.standard), over(retained_objects, retained_objects.standard + 2)],
-    [
-      `<text:p>${Array.from({ length: 20_000 }, (_, i) => `${running}${i}'/>`).join("")}</text:p>${"<text:p/>".repeat(4000)}`,
-      over(decoded_chars, decoded_chars.standard + 1),
-    ],
   ];
   for (const [body, want] of cases) {
     const doc = await C.openDocument(odf("odt", body), "odt");
     assert.ok(doc.ok);
     assert.deepEqual(await doc.units(null), want, body.slice(0, 60));
+  }
+  // Places no link goes to, and the words between marks of changes that nothing declares, are not held, however many.
+  const marks = (count: number, one: (i: number) => string): string =>
+    Array.from({ length: count }, (_, i) => one(i)).join("");
+  for (const body of [
+    `<text:p>${marks(retained_objects.standard / 2 + 1, (i) => `<text:bookmark text:name='${i}'/>`)}x</text:p>`,
+    `<text:p>x${marks(20_000, (i) => `${running}${i}'/>`)}</text:p>${"<text:p/>".repeat(4000)}`,
+  ]) {
+    const doc = await C.openDocument(odf("odt", body), "odt");
+    assert.ok(doc.ok);
+    const piece = await doc.units(null);
+    assert.ok(piece.ok && piece.next === null);
+    assert.deepEqual(
+      piece.units.map((u) => u.text),
+      ["x"],
+    );
   }
   const name = "n".repeat(60_000);
   const page = `<style:master-page style:name="${name}"><style:header><text:p>x</text:p></style:header></style:master-page>`;
