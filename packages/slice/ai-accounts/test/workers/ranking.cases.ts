@@ -115,6 +115,30 @@ export const Cases = casesObject({
     assert.equal(await used(), "H X A T");
   },
 
+  // canon:mpg6yx — A member can rank the AI accounts available to them
+  // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
+  "the team's account and another project's, added to a member's own list, are not their own, and never go before a project's":
+    async (state) => {
+      const { w, ann, project, h1, a1, a2, t1, used, rank } = await six(state);
+      await w.done(w.fay, openAccount, { account: t1, to: { projects: false, members: true } });
+      const yard = await w.project(ann, "The Yard");
+      const theirs = await w.account(ann, { kind: "project", project: yard }, { name: "Y" });
+      await w.done(ann, openAccount, { account: theirs.account, to: { projects: false, members: true } });
+      await w.done(ann, orderAccounts, { owner: OWN, accounts: [a1, t1, theirs.account, a2] });
+      // With nothing ranked, their own list is used in its order.
+      assert.equal(await used(), "H1 H2 A1 T1 Y A2 T2");
+      refusedWith(await rank([t1, h1]), "team_before_project");
+      refusedWith(await rank([t1, theirs.account]), "team_before_project");
+      value(await rank([theirs.account, a1, h1]));
+      assert.equal(await used(), "H1 A1 H2 Y A2 T1 T2");
+      const chosen = value(await w.choose(ann, w.asked("ann", { project })));
+      assert.deepEqual(chosen.payer, { kind: "project", project });
+      // One ranked with no project's beside it comes after the project's all the same.
+      value(await rank([t1, a2]));
+      assert.equal(await used(), "H1 H2 A1 Y T1 A2 T2");
+      assert.equal(await used(null), "A1 Y T1 A2 T2");
+    },
+
   // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
   // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
   "a budget used up on the project's account sends that member's work on to their own, asked first, and leaves others' be":

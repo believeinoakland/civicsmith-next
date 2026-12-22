@@ -108,6 +108,11 @@ export async function maySet(
     : refuse<NotAnOwner>("not_an_owner");
 }
 
+/** The code that refuses a caller who is not an administrator in their own session, or `null`. */
+// canon:y830vm — An administrator's powers beyond membership, and nothing else
+export const notAdministrator = (ctx: CallContext): NotASession | NotAnAdministrator | null =>
+  !isSession(ctx) ? "not_a_session" : ctx.sight.administers ? null : "not_an_administrator";
+
 /** Who the owners are now; none where it cannot be read. */
 export function ownersNow(state: AiState, owner: AccountOwner): readonly Actor[] {
   if (owner.kind === "member") return [owner.member];
@@ -117,3 +122,13 @@ export function ownersNow(state: AiState, owner: AccountOwner): readonly Actor[]
 
 /** Whether a project is, or must be taken to be, hidden. */
 export const isHidden = (state: AiState, project: ProjectId): boolean => state.given.hidden(project)?.hidden !== false;
+
+/** An owner as a member may be told of one, or `null` where it is a project hidden from them; for no member's work, any
+ *  hidden one. */
+// canon:m8v6tg — A refusal never names a project the caller cannot see
+export const namedTo = (state: AiState, member: Actor | null, owner: AccountOwner): AccountOwner | null =>
+  owner.kind !== "project" ||
+  !isHidden(state, owner.project) ||
+  (member !== null && state.given.joined(owner.project, member) === true)
+    ? owner
+    : null;

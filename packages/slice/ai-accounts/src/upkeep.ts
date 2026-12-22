@@ -10,10 +10,11 @@ import { accountsBeyondTeam, liveAccount } from "./account.ts";
 import { refusedBy } from "./calls.ts";
 import { Catalog, judgeShipped, takeList } from "./catalog.ts";
 import { DAY_MS, instantOf, utcDay } from "./days.ts";
+import { endLeftLoans } from "./loans.ts";
 import { type MarkName, mark, setMark } from "./marks.ts";
 import { must } from "./outcome.ts";
 import { endConnection, endSecret, keyholderOf, strayConnections, straySecrets } from "./outside.ts";
-import { readTest } from "./own-ai.ts";
+import { followTest } from "./own-ai.ts";
 import { keyOf, memberOf, TEAM } from "./owners.ts";
 import { emptyPlace, PLACE_GRACE, strayPlaces } from "./places.ts";
 import { setting } from "./settings.ts";
@@ -143,11 +144,12 @@ function nextUpkeep(state: AiState, ran: number | null): number | null {
     wants.push(Math.max(made + SIGN_IN_GRACE, again(RETRY)));
   const lapses = state.row(sql`SELECT MIN(lapses) AS first FROM ${SIGN_IN}`)?.first ?? null;
   if (lapses !== null) wants.push(Date.parse(String(lapses)));
-  if (
-    state.given.reach.tester !== null &&
-    state.row(sql`SELECT 1 AS held FROM ${OWN_AI_TEST} WHERE state = ${"running"} LIMIT 1`) !== null
-  )
-    wants.push(again(READ_TESTS));
+  const newest = state.row(
+    sql`SELECT MAX(made_ms) AS ms FROM ${OWN_AI_TEST} WHERE state IN (${"running"}, ${"stopping"})`,
+  )?.ms;
+  // A test is over within a day, so one still followed after that has a tester that cannot be reached.
+  if (state.given.reach.tester !== null && newest != null)
+    wants.push(again(state.nowMs() - Number(newest) > DAY_MS ? RETRY : READ_TESTS));
   const isBeyondTeam =
     state.row(sql`SELECT 1 AS held FROM ${ACCOUNT} WHERE owner <> ${"team"} AND removed_at IS NULL LIMIT 1`) !== null;
   const asks = nextAsking(state);
@@ -162,14 +164,17 @@ export const upkeepConsumer = (state: AiState): ConsumerSpec =>
   consumer(state, "ai-accounts-upkeep", "upkeep_ran", nextUpkeep, async (_, ctx) => {
     // Room is held only until its instant, so a step cut short gives its room back with nothing written here.
     endLeft(state);
+    endLeftLoans(state, MACHINE);
     dropLapsed(state);
     for (const { place, due } of strayPlaces(state)) if (due <= state.nowMs()) await emptyPlace(state, place);
     for (const { secret, made } of straySecrets(state))
       if (made + SIGN_IN_GRACE <= state.nowMs()) await endSecret(state, ctx, secret);
     for (const { name, made } of strayConnections(state))
       if (made + SIGN_IN_GRACE <= state.nowMs()) await endConnection(state, name);
-    for (const row of state.rows(sql`SELECT test FROM ${OWN_AI_TEST} WHERE state = ${"running"} ORDER BY made_ms`))
-      await readTest(state, row.test as C.AiTestId);
+    for (const row of state.rows(
+      sql`SELECT test FROM ${OWN_AI_TEST} WHERE state IN (${"running"}, ${"stopping"}) ORDER BY made_ms`,
+    ))
+      await followTest(state, row.test as C.AiTestId);
     const asks = nextAsking(state);
     if (asks !== null && asks <= state.nowMs()) await askKeyholder(state);
   });

@@ -69,7 +69,9 @@ import {
   type MarkersEntry,
   makeManifest,
   manifestPart,
+  type OwnerLeavesOut,
   type PageEntry,
+  registerLeftOut,
   registerOwnerReadings,
   startExport,
   takeFile,
@@ -247,6 +249,8 @@ export type Options = {
   /** What the package of rows states of them, `null` for nothing. */
   readonly readings?: OwnerReadings | null;
   readonly rebuilds?: (probe: PackageStore) => readonly OwnerRebuild[];
+  /** What the package of rows leaves out of what members wrote. */
+  readonly leavesOut?: OwnerLeavesOut;
   /** The copy's name, under which its files are held apart from another's. */
   readonly name?: string;
   readonly files?: unknown;
@@ -332,6 +336,7 @@ export async function world(
     value(registerOwnerReadings(exporting, readings));
     value(registerRestoredReadings(restoring, readings));
   }
+  if (options.leavesOut !== undefined) value(registerLeftOut(exporting, options.leavesOut));
   for (const rebuild of options.rebuilds?.(probe) ?? [rebuildsCache(probe)])
     value(registerOwnerRebuild(restoring, rebuild));
   const caller = value(

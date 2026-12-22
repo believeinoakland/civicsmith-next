@@ -26,7 +26,7 @@ async function takenIn(s: DurableObjectState, env: { readonly FILES: R2Bucket },
   const folder = new MemoryFolder();
   const ran = await program(TAKE, folder, old.at("operator"), old.own);
   assert.equal(ran.status, 0);
-  const fingerprint = ran.lines.at(-1)?.split("|")[3] ?? "";
+  const fingerprint = ran.lines.find((line) => line.startsWith("program.fingerprint"))?.split("|")[3] ?? "";
   const held = [VERSION, BODY].map((of) => rowsOf(old, of));
   await emptied(s);
   return { folder, letter, fingerprint, held };
@@ -54,6 +54,7 @@ export const Cases = casesObject({
         [
           "program.taken",
           "empty.never_leaves",
+          "left_out.private_leads",
           "program.checking_there",
           "verdict.verified",
           "program.fingerprint",

@@ -2,6 +2,7 @@
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { Account } from "./account.ts";
+import { loansOf } from "./loans.ts";
 import { keyOf } from "./owners.ts";
 import { putChange } from "./settings.ts";
 import { type AiState, MACHINE, type Put, textOrNull } from "./state.ts";
@@ -11,12 +12,12 @@ import { ACCOUNT, OPENING } from "./tables.ts";
 const REPLY_MAX = 10_000;
 
 const INTRODUCTION =
-  "This statement comes from Civicsmith, software with which people study public records and their local government. Civicsmith writes it, no one who uses the software can change it, and it is made once, with the first request through an account after the account is connected.";
+  "This statement comes from Civicsmith, software with which people study public records and their local government. Civicsmith writes it, no one who uses the software can change it, and it is made with the first request through an account after the account is connected, and again if the account later comes to serve more people.";
 const WHOM: { readonly [W in C.OpeningFor]: string } = {
   one_member:
     "The account this request is made through was connected by one person, for that person's own use. Civicsmith uses it for that person alone: to answer their questions and do the work they ask for and, only where they have switched each of these on, to suggest things they did not ask for, to explore questions of theirs that seem worth a closer look, and to do such work while they are away. It serves nobody else.",
   group_of_members:
-    "The account this request is made through was connected for use by a group of people who work together. Civicsmith uses it to answer their questions and do the work they ask for; to suggest things they did not ask for, to those of them who have switched that on; and, only where those who manage the account have switched each of these on, to explore questions that seem worth a closer look and to do such work while none of them is present.",
+    "The account this request is made through serves a group of people who work together: it was connected for their use, or one of them connected it and has since let the others use it too. Civicsmith uses it to answer their questions and do the work they ask for; to suggest things they did not ask for, to those of them who have switched that on; and, only where those who manage the account have switched each of these on, to explore questions that seem worth a closer look and to do such work while none of them is present.",
 };
 const CLOSE =
   "This is information and asks for no approval. If you object to this use, say so in your reply: what you say is kept and shown to whoever manages the account.";
@@ -25,13 +26,24 @@ const CLOSE =
 export const openingStatement = (whom: C.OpeningFor): string => [INTRODUCTION, WHOM[whom], CLOSE].join("\n\n");
 
 // canon:kx71ey — Where a provider's credential does not encode its scope, the principal conveys it when adding the credential to the record
-const whomFor = (owner: C.AccountOwner): C.OpeningFor => (owner.kind === "member" ? "one_member" : "group_of_members");
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+const whomFor = (state: AiState, held: Account): C.OpeningFor =>
+  held.owner.kind === "member" && loansOf(state, held).length === 0 ? "one_member" : "group_of_members";
 
-/** The call that tells most of what came of the statement made for one connecting, or `null` where none carried it: one
- *  whose AI objected, else the first whose AI replied, so that a reply is always the one its call had. */
-function openingOf(state: AiState, account: C.AiAccountId, generation: number): C.OpeningGiven | null {
+/** The statement that says all the other does and more. */
+const WIDER: C.OpeningFor = "group_of_members";
+
+/** The call that tells most of what came of the statements made for one connecting, or of the one for `whom` alone;
+ *  `null` where none carried it. It is one whose AI objected; else one that carried the statement for a group; else the
+ *  first whose AI replied. A reply is so always the one its call had. */
+function openingOf(
+  state: AiState,
+  account: C.AiAccountId,
+  generation: number,
+  whom: C.OpeningFor | null = null,
+): C.OpeningGiven | null {
   const row = state.row(
-    sql`SELECT * FROM ${OPENING} WHERE account = ${account} AND generation = ${generation} ORDER BY objected DESC, reply IS NULL, sent_at, rowid LIMIT 1`,
+    sql`SELECT * FROM ${OPENING} WHERE account = ${account} AND generation = ${generation} AND (${whom} IS NULL OR whom = ${whom}) ORDER BY objected DESC, whom = ${WIDER} DESC, reply IS NULL, sent_at, rowid LIMIT 1`,
   );
   return row === null
     ? null
@@ -45,11 +57,14 @@ function openingOf(state: AiState, account: C.AiAccountId, generation: number): 
 }
 
 /** What an account's AI is still to be told, or `null`: it was told since the account was last connected, or nothing
- *  was given to connect it, so there is no credential whose use would need saying. */
+ *  was given to connect it, so there is no credential whose use would need saying. One told that an account serves one
+ *  member is told again once it is lent. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export function openingDue(state: AiState, held: Account): C.Opening | null {
-  if (held.connection === "not_needed" || openingOf(state, held.account, held.generation) !== null) return null;
-  const whom = whomFor(held.owner);
+  if (held.connection === "not_needed") return null;
+  const whom = whomFor(state, held);
+  const isTold = [whom, WIDER].some((one) => openingOf(state, held.account, held.generation, one) !== null);
+  if (isTold) return null;
   return { for: whom, statement: openingStatement(whom) };
 }
 
@@ -57,17 +72,17 @@ export function openingDue(state: AiState, held: Account): C.Opening | null {
 export const openingGiven = (state: AiState, held: Account): C.OpeningGiven | null =>
   openingOf(state, held.account, held.generation);
 
-/** Every objection to the use of an owner's accounts, by the connecting it was made to: of an account connected again or
- *  removed since too, for its owner is still to be told. */
+/** Every objection to the use of an owner's accounts, by the connecting and the statement it was made to: of an account
+ *  connected again or removed since too, for its owner is still to be told. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export const objectionsTo = (state: AiState, owner: C.AccountOwner) =>
   state
     .rows(
-      sql`SELECT account, generation, MIN(sent_at) AS first FROM ${OPENING} WHERE objected = 1 AND account IN (SELECT account FROM ${ACCOUNT} WHERE owner = ${keyOf(owner)}) GROUP BY account, generation ORDER BY first, account, generation`,
+      sql`SELECT account, generation, whom, MIN(sent_at) AS first FROM ${OPENING} WHERE objected = 1 AND account IN (SELECT account FROM ${ACCOUNT} WHERE owner = ${keyOf(owner)}) GROUP BY account, generation, whom ORDER BY first, account, generation, whom`,
     )
     .flatMap((row) => {
       const [account, generation] = [row.account as C.AiAccountId, Number(row.generation)];
-      const opening = openingOf(state, account, generation);
+      const opening = openingOf(state, account, generation, row.whom as C.OpeningFor);
       return opening === null ? [] : [{ account, generation, opening }];
     });
 
@@ -79,11 +94,13 @@ export function putOpening(
   put: Put,
   held: Account,
   { hold, call, connecting, at }: Pick<C.CallMade, "hold" | "call" | "connecting" | "at">,
-  { reply, objected }: C.OpeningSent,
+  { for: whom, reply, objected }: C.OpeningSent,
 ): void {
-  const isFirst = openingOf(state, held.account, connecting) === null;
+  const isFirst =
+    state.row(
+      sql`SELECT 1 AS held FROM ${OPENING} WHERE account = ${held.account} AND generation = ${connecting} AND whom = ${whom} LIMIT 1`,
+    ) === null;
   const said = reply === null || reply.trim() === "" ? null : [...reply].slice(0, REPLY_MAX).join("");
-  const whom = whomFor(held.owner);
   put(
     sql`INSERT INTO ${OPENING} (account, generation, hold, call, whom, statement, sent_at, reply, objected) VALUES (${held.account}, ${connecting}, ${hold}, ${call}, ${whom}, ${openingStatement(whom)}, ${at}, ${said}, ${objected ? 1 : 0})
       ON CONFLICT (account, generation, hold, call) DO UPDATE SET reply = COALESCE(reply, excluded.reply), objected = MAX(objected, excluded.objected)`,

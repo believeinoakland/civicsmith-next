@@ -182,7 +182,7 @@ function complete(
       known: known ? 1 : 0,
       counts: canonicalJson(manifest.counts as unknown as JsonValue),
       remarks: verdict?.remarks.total ?? 0,
-      empty: canonicalJson(fitOf(manifest, state.tables()).empty as unknown as JsonValue),
+      empty: canonicalJson(fitOf(manifest, state.tables(), state.inPart).empty as unknown as JsonValue),
     };
     must(append(tx, LOG, row), "the log's row");
     // What was noted of the files goes with the rest; how many were given stays, for whoever asks how far it has come.

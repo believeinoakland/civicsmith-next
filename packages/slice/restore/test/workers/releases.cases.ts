@@ -120,9 +120,13 @@ export const Cases = casesObject({
         readings: says("log", "later"),
         rebuilds: () => [],
       });
-      const found = await looked(w, readCopy, { manifest: textOf(copy) });
+      // It was made before exports said what they leave out.
+      // canon:k0cnxx — A team can leave
+      const earlier = rewritten(copy, { manifest: ({ leftOut: _, ...manifest }) => manifest });
+      const found = await looked(w, readCopy, { manifest: textOf(earlier) });
       assert.deepEqual([named(found.misfits), named(found.empty)], [[], [["later", "unstated"]]]);
-      assert.equal((await new Giver(copy, w).all()).verdict, "verified");
+      assert.equal(found.leftOut, null);
+      assert.equal((await new Giver(earlier, w).all()).verdict, "verified");
       assert.deepEqual(rowsOf(w, LOG_2), [
         { id: "a", words: "four", size: 4 },
         { id: "b", words: "eleven", size: 6 },
@@ -276,6 +280,20 @@ export const Cases = casesObject({
     assert.deepEqual([verdict.verdict, verdict.unchecked], ["verified", ["tables_unknown"]]);
     const [entry] = (await looked(w, restorationLog, {}, "admin")).entries;
     assert.deepEqual(named(entry?.empty ?? []), named(empty));
+    // canon:v0y95w — A team's copy is put back only into a new and empty Civicsmith, once, after the whole of it is checked there
+    const partly = await world(s, env, {
+      tables: [source, simple("cache", "never"), simple("kept", "never")],
+      readings: says("source"),
+      rebuilds: () => [{ owner: PROBE, tables: [], inPart: ["cache"], rebuild: () => null }],
+    });
+    assert.deepEqual(
+      named((await looked(partly, readCopy, { manifest: textOf(copy) })).empty),
+      [
+        ["cache", "in_part"],
+        ["kept", "never_leaves"],
+      ],
+      "what is given again of a table that never leaves is told from what is lost",
+    );
     // A table rebuilt here does not come back empty, whatever the copy says of it.
     const rebuilt = await world(s, env, {
       tables: [source, cache, simple("kept", "never", ["source"])],

@@ -13,6 +13,7 @@ import {
   type Row,
   sql,
   type TableDeclaration,
+  type Transaction,
 } from "@civicsmith/kernel-store";
 import type {
   LeadUnknown,
@@ -25,9 +26,10 @@ import type {
 import { accept, refuse } from "./outcome.ts";
 import { lookOf, namedBy, rowOf } from "./rows.ts";
 import { said } from "./shapes.ts";
+import { sharedKeys } from "./shared.ts";
 import { homesJudged, purgedNow, Viewer } from "./sight.ts";
 import type { LooksState } from "./state.ts";
-import { LEAD_LOOK, LEAD_LOOK_WORDS, LEAD_WORDS, LOOK, LOOK_WORDS, SHARE_REASON } from "./tables.ts";
+import { LEAD_LOOK, LEAD_LOOK_WORDS, LEAD_WORDS, LOOK, LOOK_WORDS, SHARE_REASON, SHARED_LEAD } from "./tables.ts";
 
 /** Words held in one row, by its key. */
 type Held = { readonly table: TableDeclaration; readonly key: Row };
@@ -120,6 +122,10 @@ function wordsNaming(state: LooksState, purged: string): readonly Held[] {
   return found;
 }
 
+/** The same words where they stand a second time, of leads shared with a project. */
+const heldAgain = (tx: Transaction, held: readonly Held[]): readonly Held[] =>
+  held.flatMap(({ table, key }) => sharedKeys(tx, table, key).map((again) => ({ table: SHARED_LEAD, key: again })));
+
 /** Removes the words through the store, all or none, leaving a tombstone for each. */
 function removed(
   state: LooksState,
@@ -129,7 +135,8 @@ function removed(
   hold: HoldAnswer,
 ): Outcome<WordsExpunged, GroundIncomplete | HoldInPlace | HoldUnknown> {
   return state.act(ctx.caller, (tx) => {
-    for (const { table, key } of held) {
+    // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
+    for (const { table, key } of [...held, ...heldAgain(tx, held)]) {
       const done = expunge(tx, table, key, ground, ctx.caller, hold);
       if (done.ok) continue;
       if (done.code === "ground_incomplete" || done.code === "hold_in_place" || done.code === "hold_unknown")

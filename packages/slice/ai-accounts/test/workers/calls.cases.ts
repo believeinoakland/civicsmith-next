@@ -219,7 +219,7 @@ export const Cases = casesObject({
       const mine = async () => (await w.look(ann, myAi, { project: null })).accounts[0]?.opening;
       assert.deepEqual(await mine(), { ...statement, sent, reply: null, objected: false });
       // A later report of the call fills in what its AI said to it, and the first to say so stands.
-      value(w.seam.count({ ...call, opening: { reply: "Understood.", objected: false } }));
+      value(w.seam.count({ ...call, opening: { for: "one_member", reply: "Understood.", objected: false } }));
       value(w.seam.count(w.made(hold, { opening: { reply: "Again.", objected: false } })));
       assert.deepEqual(await mine(), { ...statement, sent, reply: "Understood.", objected: false });
       assert.deepEqual(await w.look(ann, aiAttention, {}), []);
@@ -438,7 +438,9 @@ export const Cases = casesObject({
       const w = await world(state);
       await w.account(w.fay, OWN);
       const { hold } = value(await choose(w));
-      const said = (reply: string | null, objected: boolean) => ({ opening: { reply, objected } });
+      const said = (reply: string | null, objected: boolean) => ({
+        opening: { for: "one_member" as const, reply, objected },
+      });
       const first = w.made(hold, said("Understood.", false));
       value(w.seam.count(first));
       assert.equal((await mine(w))?.opening?.reply, "Understood.");
