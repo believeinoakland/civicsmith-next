@@ -246,10 +246,11 @@ function file(state: SourcesState, tx: Transaction, ctx: CallContext, content: R
   });
   if (!filed.ok) return filed;
   const { document, outcome } = filed.value;
-  const arrived = arrivalsOf(state.given.capturing, document).at(-1)?.at ?? state.instant();
+  const arrivals = arrivalsOf(state.given.capturing, document);
+  const arrived = arrivals.at(-1)?.at ?? state.instant();
   runIn(
     tx,
-    sql`UPDATE ${ITEM} SET document = ${document}, arrived = ${arrived}, filed_by = ${ctx.caller}, held_already = ${outcome === "already_held" ? 1 : 0}, project = ${stated.purpose.project} WHERE item = ${item}`,
+    sql`UPDATE ${ITEM} SET document = ${document}, arrived = ${arrived}, arrival = ${arrivals.length}, filed_by = ${ctx.caller}, held_already = ${outcome === "already_held" ? 1 : 0}, project = ${stated.purpose.project} WHERE item = ${item}`,
   );
   stopWaiting(state, tx, content);
   tell(tx, [document], false);

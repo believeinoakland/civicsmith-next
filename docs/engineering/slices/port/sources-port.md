@@ -52,10 +52,47 @@ No package's code uses any of them. Contracts that import this one: `slice/case-
 
 ## Found elsewhere
 - **`intake/capture`, a fault:** a purge clears `waiting_file` (its table states no `purge`), and with it the bytes, while the inbox is exempt. A knock not yet pulled then shows a file that can't be pulled (`file_not_waiting`). It should be exempt. Read in the code, not run.
-- **`intake/capture`:** a feed of second sightings (asked in `intake-next.md`, 9). Until then `attributionsChanged` doesn't say that a later public arrival changed what a document stands on; `attributionOf`, asked last, does.
+- **`intake/capture`:** a feed of second sightings (asked in `intake-next.md`, 9): since added, see "Fixes".
 - **The composition root:** the knockers' key as a binding; counts `bound_reached_*` at the door as `rate`; `sourceReader`, `waitingFile`, `forgetWaiting`.
 - **The edge:** words for the codes; that a mark cuts the address in a member's evidence too.
 - **Limits a member would newly meet:** an item filed for the docket can't be discarded before its filing is done.
 
 ## Questions
 None. `qbvmsv`, `m99y27` and `eamk94` are provisional and followed as the contract states.
+
+## Fixes
+22 December 2026, from `sources-verify.md`. All twelve were checked in the code and are real; none is rejected.
+
+| Finding | | Why |
+|---|---|---|
+| V1 | fixed | `barred` is told whether it is a consent or a withdrawal; one taken back is barred neither by a replacement nor by an unconfirmed claim |
+| V2 | fixed | an item keeps its arrival's place among the document's (`item.arrival`), and is tied by it, not by the instant and the member |
+| V3 | fixed | `sources-tell` reads a new feed of capture's, `factsChanged`, and tells of each document that came again, unless every arrival of it came from no person, where nothing can have changed |
+| V4 | fixed | the same feed adds what a document that came again was made from, so its new origin's source reaches it and what cites it |
+| V5 | fixed | a consent or a withdrawal keeps its source |
+| V6 | fixed | a document is a public place only where no arrival of it was a person's or may have been, asked as it is cited and again each time it is shown; a change of that is told of what the source gave |
+| V7 | fixed | the reason of an expunging is cut too, and every reason is matched as the rest is, by JavaScript's `trim` |
+| V8 | fixed | `receiveItem` arms before it answers that the files can't be reached |
+| V9 | fixed | what remains has one item, telling of the first removal on the gravest ground the reader may be told of; a graver one later raises it anew |
+| V10 | fixed | an entry confirms a claim only of its own kind, an attribute's kind being what it is of; a mistake confirms nothing |
+| V11 | fixed | length is counted after normalizing, without the spaces around the secret and characters that show nothing |
+| V12 | fixed | the five notices are taken with this change; each entry was read as it stands now |
+
+**Contract changes.**
+
+| Item | Change | Reason | Contracts that use it |
+|---|---|---|---|
+| `intake/capture` `factsChanged` | new | V3, V4: no feed said that a document came again | none |
+| `DisclosureMalformed`, `EvidenceMissing`, `Shown`, `SecretWeak`, `SOURCES_ITEMS` | words | V10, V6, V6, V11, V9: the case was not named | none |
+| `attributionsChanged` | words | what another arrival changes is said at the consumer's next run, so `attributionOf` is asked again before a case is signed or published | none (the publishing package, once it has code) |
+
+**To merge with `claude/s-capture2`.** That branch, not merged yet, brings `factsChanged` under the same name and shape, telling of more changes, from a table of its own. The one here is the smallest that serves, so that neither branch waits for the other. Whichever comes second keeps `s-capture2`'s contract item and code (`src/held.ts`), drops the one in `src/feed.ts`, and keeps the case in `uploads.cases.ts`, which holds for both. Capture's own open notices are that branch's, and were left.
+
+**Decisions, with tradeoffs.**
+12. **A document anyone gives after it was cited as public is a public place no more,** though it may not have been the source. *Cost:* a name shown for that alone is withheld until who gave it is stated as no one, or an address is cited instead.
+13. **A second removal on the same ground raises nothing new.** *Cost:* one resolved is not raised again by it.
+14. **A confirmation that says another value than the claim is taken,** since refusing it would tell a member who is no reader what the claim holds. *Cost:* only the kind is held to the source's consent.
+
+**Tests.** Eight cases new and three extended here; one new in capture (`uploads`).
+
+**Found beside them, not done.** Limiting a document afterward (`72kdx3`, `s-capture2`) and opening one change who may see what an entry was learned from, and so whether a detail already public may be shown (`attributionOf`); `attributionsChanged` doesn't say so. The record's feed reports both; sources should follow it once `s-capture2` has merged.

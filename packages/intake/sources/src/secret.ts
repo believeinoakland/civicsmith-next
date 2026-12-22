@@ -33,16 +33,25 @@ function keyed(key: Uint8Array, text: string): string {
   return sha256(padded(0x5c, fromHex(sha256(padded(0x36, utf8(text))))));
 }
 
-/** A secret's digest at this team. The same letters composed differently by two keyboards are one secret. */
+/** The same letters composed differently by two keyboards are one secret. */
+const composed = (secret: string): string => secret.normalize("NFC");
+
+/** A secret's digest at this team. */
 // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
 export const digestOf = (state: SourcesState, secret: string): string =>
-  keyed(state.key, `knocker's secret\n${secret.normalize("NFC")}`);
+  keyed(state.key, `knocker's secret\n${composed(secret)}`);
 
 /** The words a digest is shown as: forty bits of it, so that two of a team's sources are not met with one name. */
 export const pseudonymOf = (digest: string): Pseudonym =>
   [...fromHex(digest.slice(0, 10))].map((byte) => PSEUDONYM_WORDS[byte]).join("-") as Pseudonym;
 
-export const isWeak = (secret: string): boolean => [...secret].length < SECRET_CHARACTERS_MIN;
+/** Whether a secret is too short as it is digested, counting neither the spaces around it nor what no screen shows. */
+export const isWeak = (secret: string): boolean =>
+  [
+    ...composed(secret)
+      .replace(/[\p{Cc}\p{Default_Ignorable_Code_Point}]/gu, "")
+      .trim(),
+  ].length < SECRET_CHARACTERS_MIN;
 
 const LETTERS = "abcdefghijkmnpqrstuvwxyz23456789";
 

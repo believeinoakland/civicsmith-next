@@ -30,6 +30,7 @@ import {
   EVERYTHING,
   HOUR,
   id,
+  kept,
   MINUTE,
   refusedWith,
   SECRET,
@@ -495,5 +496,23 @@ export const Cases = casesObject({
     assert.deepEqual((await needed("cy")).discard_items, ["item_unknown"]);
     w.here.idle.add("bo");
     assert.deepEqual((await needed("bo")).return_item, ["capability_missing"]);
+  },
+
+  // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
+  "another package's item whose file can't be put leaves the alarm set for what was begun of it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env, {
+      files: (waiting) => ({ ...waiting, put: async () => ({ ok: false, code: "files_unavailable" }) }),
+    });
+    const file = { file: bytesOf("a reply"), name: null, mediaType: null };
+    const sent = { words: null, contact: null, file };
+    assert.equal(w.alarm(), null);
+    refusedWith(await receiveItem(w.bind(), await w.as("operator"), "case 1", sent, null), "files_unavailable");
+    assert.equal(w.alarm(), w.clock.now());
+    await w.settle();
+    assert.equal(w.alarm(), null);
+    assert.equal(kept(w).includes(sha256("a reply")), false);
   },
 });

@@ -188,7 +188,7 @@ import {
   holdersOf as holdersOfImpl,
   registerDocumentForgetter as registerDocumentForgetterImpl,
 } from "./src/expunge.ts";
-import { filesArrived as filesArrivedImpl } from "./src/feed.ts";
+import { factsChanged as factsChangedImpl, filesArrived as filesArrivedImpl } from "./src/feed.ts";
 import { adjacentFrontier as adjacentFrontierImpl, linkFrontier as linkFrontierImpl } from "./src/frontier.ts";
 import { arrivalsOf as arrivalsOfImpl, transportOf as transportOfImpl } from "./src/held.ts";
 import {
@@ -2782,6 +2782,19 @@ export const filesArrived: (
   after: CaptureFeedPosition | null,
   limit: number,
 ) => { readonly files: readonly FileArrived[]; readonly next: CaptureFeedPosition | null } = filesArrivedImpl;
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents of which
+ *  something changed by no write to their bundle: a second sighting. A document stands once, at its last change. Every
+ *  other change is in the record's own feed. A reader keeps its own position. Internal: it applies no sight. */
+// canon:g38qjw — The change feed is emitted from the first version
+export const factsChanged: (
+  capturing: Capturing,
+  after: CaptureFeedPosition | null,
+  limit: number,
+) => {
+  readonly changed: readonly { readonly position: CaptureFeedPosition; readonly document: InformationId }[];
+  readonly next: CaptureFeedPosition | null;
+} = factsChangedImpl;
 
 /** Takes the handle and documents whose files' use was judged anew, and sees that what waits on it is made, or
  *  withheld, at the consumer's next run. It keeps no answer: whether a document is in use is asked of the record at

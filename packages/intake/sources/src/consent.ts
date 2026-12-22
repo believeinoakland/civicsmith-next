@@ -56,18 +56,24 @@ function spelled(of: Of): string {
   return written({ detail, audience: of.audience });
 }
 
-/** Why a thing can't be consented to as the source's history stands to the call, or `null`. */
+/** Why a thing can't be consented to, or taken back, as the source's history stands to the call, or `null`. What is
+ *  taken back shows nothing more by it, so neither another entry in its place nor an unconfirmed claim bars that. */
 // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
-function barred(history: History, of: Of): EntryUnknown | ClaimUnconfirmed | null {
+// canon:f5684r — A consent covers one entry for one audience
+function barred(
+  history: History,
+  of: Of,
+  gives: "consent" | "withdrawal" = "consent",
+): EntryUnknown | ClaimUnconfirmed | null {
   if (of === "everything") return null;
   if ("detail" in of && of.detail === "pseudonym")
     return sourceRow(history.view.state, history.source)?.pseudonym == null ? "entry_unknown" : null;
   const found = history.find(entryIn(of) ?? "");
-  if (found === null || found.supersededBy !== null) return "entry_unknown";
+  if (found === null || (gives === "consent" && found.supersededBy !== null)) return "entry_unknown";
   const { kind, how } = found.row;
   if ("confirm" in of) return how === "hostile" ? null : "entry_unknown";
   if (kind !== "name" && kind !== "attribute") return "entry_unknown";
-  return how === "hostile" ? "claim_unconfirmed" : null;
+  return gives === "consent" && how === "hostile" ? "claim_unconfirmed" : null;
 }
 
 // canon:e7sb3z — A source with no account consents by presenting their secret
@@ -265,9 +271,8 @@ export function recordTold(
 ): Outcome<ConsentEntry, SourceUnknown | EntryUnknown | ClaimUnconfirmed | GivenMalformed | EvidenceMissing> {
   const view = new View(state, ctx);
   if (!view.source(source)) return refuse("source_unknown");
-  const bar = barred(new History(view, source), of);
-  // What is taken back of a claim's own detail shows nothing more by it, and is never refused for want of a consent.
-  if (bar !== null && !(gives === "withdrawal" && bar === "claim_unconfirmed")) return refuse(bar);
+  const bar = barred(new History(view, source), of, gives);
+  if (bar !== null) return refuse(bar);
   const at = pastInstant(given, state.now());
   if (at === null) return refuse("given_malformed");
   if (!isEvidence(view, ctx, evidence)) return refuse("evidence_missing");

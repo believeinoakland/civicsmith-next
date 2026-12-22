@@ -26,11 +26,10 @@ export type Behind = {
 /** What a document stands on: every document it was made from, at any depth, and the arrivals of those, or its own. */
 export type Origin = { readonly origins: readonly string[]; readonly arrivals: readonly Behind[] };
 
-/** The item an arrival was filed from. */
-const itemOf = (state: SourcesState, document: string, { at, by }: Arrived): Row | null =>
-  state.row(
-    sql`SELECT * FROM ${ITEM} WHERE document = ${document} AND arrived = ${at} AND filed_by IS ${by} ORDER BY seq LIMIT 1`,
-  );
+/** The item an arrival was filed from, by the arrival's place among the document's: one member may pull two of the same
+ *  bytes in one instant. */
+const itemOf = (state: SourcesState, document: string, place: number): Row | null =>
+  state.row(sql`SELECT * FROM ${ITEM} WHERE document = ${document} AND arrival = ${place}`);
 
 /** What the latest statement of an arrival says, or that there is none. */
 export function statedOf(state: SourcesState, document: string, at: string, by: string | null): Gave {
@@ -44,9 +43,9 @@ export function statedOf(state: SourcesState, document: string, at: string, by: 
 // canon:d5fzkw — Source and disclosure
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 // canon:hpw9ba — The capturing member is never recorded as the source
-function behindOf(state: SourcesState, document: string, arrival: Arrived): Behind {
+function behindOf(state: SourcesState, document: string, arrival: Arrived, place: number): Behind {
   const { at, by, came } = arrival;
-  const item = came === "pulled" ? itemOf(state, document, arrival) : null;
+  const item = came === "pulled" ? itemOf(state, document, place) : null;
   const knocker = item?.kind === "knock" ? textOrNull(item.source) : null;
   // What another package's kind of item brought names no source of its own, so its giver is stated as an upload's is.
   const statable = came === "given" || (came === "pulled" && knocker === null);
@@ -91,8 +90,8 @@ export function originOf(state: SourcesState, document: string): Origin {
       if (from !== null) arrivals.push(...remembered(state, one, from.at));
       return;
     }
-    for (const arrival of held)
-      if (arrival.from === null) arrivals.push(behindOf(state, one, arrival));
+    for (const [at, arrival] of held.entries())
+      if (arrival.from === null) arrivals.push(behindOf(state, one, arrival, at + 1));
       else follow(arrival.from, arrival);
   };
   follow(document, null);

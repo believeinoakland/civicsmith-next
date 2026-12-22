@@ -31,12 +31,13 @@ const table = (
 
 /** Each item of the inbox: its kind; when it came; where it stands (`state`: new, pulled, recorded or discarded); who
  *  sent it; what a source answered; what an item of another package's kind is about; the last thing done with it; and
- *  the document its file became, with the arrival that made it. `links_only`, `spared` and `judged` are the
+ *  the document its file became, with the instant of the arrival that made it, and that arrival's place among the
+ *  document's (`arrival`), since two may come at one instant. `links_only`, `spared` and `judged` are the
  *  gatekeeper's. */
 // canon:zs2kg2 — Inbox
 // canon:kdt899 — What arrives at the doorbell is material, never an act
 export const ITEM = table("item", "mutable", ["item"], (t) => [
-  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, received TEXT NOT NULL, received_ms INTEGER NOT NULL, state TEXT NOT NULL, source TEXT, secret INTEGER NOT NULL DEFAULT 0, fingerprint TEXT, about TEXT, answer TEXT, answer_to TEXT, answer_entry TEXT, answered_at TEXT, links_only INTEGER NOT NULL DEFAULT 0, spared INTEGER NOT NULL DEFAULT 0, judged INTEGER NOT NULL DEFAULT 0, act TEXT, act_by TEXT, act_gatekeeper TEXT, act_at TEXT, act_reason TEXT, clears_ms INTEGER, document TEXT, arrived TEXT, filed_by TEXT, held_already INTEGER, project TEXT, expunged TEXT)`,
+  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, received TEXT NOT NULL, received_ms INTEGER NOT NULL, state TEXT NOT NULL, source TEXT, secret INTEGER NOT NULL DEFAULT 0, fingerprint TEXT, about TEXT, answer TEXT, answer_to TEXT, answer_entry TEXT, answered_at TEXT, links_only INTEGER NOT NULL DEFAULT 0, spared INTEGER NOT NULL DEFAULT 0, judged INTEGER NOT NULL DEFAULT 0, act TEXT, act_by TEXT, act_gatekeeper TEXT, act_at TEXT, act_reason TEXT, clears_ms INTEGER, document TEXT, arrived TEXT, arrival INTEGER, filed_by TEXT, held_already INTEGER, project TEXT, expunged TEXT)`,
   sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   sql`CREATE INDEX ${t}_by_clearing ON ${t} (clears_ms) WHERE clears_ms IS NOT NULL`,

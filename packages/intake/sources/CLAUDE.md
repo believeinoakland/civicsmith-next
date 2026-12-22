@@ -29,4 +29,4 @@ What a person said of themselves, or is known of them, stands only in the tables
 
 ## Dependencies
 
-`kernel/grammar`, `store`, `ops`, `record` (the re-evaluation flag), `provenance` (how a document arrived), `scheduler`, `notice` (the kind of item it raises), `authority` (codes, the contribute reader and a project's owners); `intake/capture` (the files that wait, the pull, the paid reader's slot, the address of a paid result, what was removed, the feed of files, by which what was made from a document is known). No third-party dependency.
+`kernel/grammar`, `store`, `ops`, `record` (the re-evaluation flag), `provenance` (how a document arrived), `scheduler`, `notice` (the kind of item it raises), `authority` (codes, the contribute reader and a project's owners); `intake/capture` (the files that wait, the pull, the paid reader's slot, the address of a paid result, what was removed, the feeds of files and of documents that came again, by which what was made from a document, and what it stands on, is known). No third-party dependency.

@@ -99,6 +99,9 @@ export const Cases = casesObject({
       [{ note: "n".repeat(2001) }, "words_malformed"],
       [{ contact: "c".repeat(301) }, "words_malformed"],
       [{ secret: { own: "nineteen characters" } }, "secret_weak"],
+      [{ secret: { own: " ".repeat(20) } }, "secret_weak"],
+      [{ secret: { own: "\u200b".repeat(20) } }, "secret_weak"],
+      [{ secret: { own: ` ${"e\u0301".repeat(10)} ` } }, "secret_weak"],
       [{ secret: "another" }, "arguments_malformed"],
     ] as const)
       refusedWith(await w.atDoor("knock", w.knocking("a tip", given)), code);

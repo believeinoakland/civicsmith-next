@@ -2,7 +2,7 @@
 import type { CapturePage, PositionMalformed } from "@civicsmith/intake-capture";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Actor, parseActor, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, parseActor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   ConsentId,
   ConsentMissing,
@@ -61,6 +61,13 @@ function isWellFormed(given: Disclosed, now: number): boolean {
   return publicAt === null || (isDetail && knownTo === "public" && !isHostile && confirms === null);
 }
 
+/** Whether an entry says the kind of thing a claim does, an attribute's kind being what it is of. A mistake says nothing
+ *  of a source, so it neither confirms nor is confirmed. */
+const isOfOneKind = (claim: Row, revealed: Revealed): boolean =>
+  revealed.kind !== "mistaken" &&
+  claim.kind === revealed.kind &&
+  (revealed.kind !== "attribute" || claim.attribute === revealed.attribute);
+
 /** The members named to read an entry, each once and active on the team, or `null`. */
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
 function readersOf(state: SourcesState, names: readonly string[]): readonly Actor[] | null {
@@ -103,7 +110,10 @@ export function recordDisclosure(
     const found = named === null ? null : history.find(named);
     if (named !== null && (found === null || found.supersededBy !== null)) return refuse("entry_unknown");
   }
-  if (confirms !== null && history.find(confirms)?.row.how !== "hostile") return refuse("disclosure_malformed");
+  // canon:f5684r — A consent covers one entry for one audience
+  const claim = confirms === null ? null : (history.find(confirms)?.row ?? null);
+  if (claim !== null && (claim.how !== "hostile" || !isOfOneKind(claim, revealed)))
+    return refuse("disclosure_malformed");
   if (!isEvidence(view, ctx, evidence)) return refuse("evidence_missing");
   if (publicAt !== null && !isPublic(state, ctx, publicAt)) return refuse("evidence_missing");
   const readers = readersOf(state, given.readers);

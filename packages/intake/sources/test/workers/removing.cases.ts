@@ -431,10 +431,14 @@ export const Cases = casesObject({
     const cited = await w.disclosed("ann", one, { evidence: { words: PAGE, cites: { address: PAGE } } });
     const sentence = { words: `I found her at ${PAGE}`, cites: null };
     const written = await w.disclosed("ann", one, { evidence: sentence });
+    // A reason may end in a line break, as a pasted address does; an expunging's is kept as well.
+    const [gone, set] = [await w.knocked("a list"), await w.knocked("a scrap")];
+    await w.done("bo", expungeItem, { item: gone.receipt, ground: UNLAWFUL, reason: PAGE });
+    await w.done("bo", discardItems, { items: [set.receipt], reason: `${PAGE}\n` });
     const letter = await w.bring("ann", "a letter");
     const arrived = arrivedAt(w, letter);
     for (const [giver, reason] of [
-      [{ source: one }, PAGE],
+      [{ source: one }, `${PAGE}\r\n`],
       ["no_one", "I was wrong"],
     ] as const)
       await w.done("ann", recordGiver, { document: letter, arrived, giver, reason });
@@ -451,6 +455,8 @@ export const Cases = casesObject({
         [cut, one],
       ],
     );
+    assert.equal((await w.itemOf("bo", set.receipt)).handled?.reason, cut);
+    assert.equal(kept(w).split(PAGE).length - 1, 1, "it stands in the sentence alone");
   },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -512,5 +518,35 @@ export const Cases = casesObject({
     assert.deepEqual(await again.items("cy"), []);
     assert.equal(await again.isHeld(capture), false);
     assert.equal(again.alarm(), null, "nothing is left to do, so no alarm is set");
+  },
+
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  // canon:m3nb22 — A count is a disclosure
+  "what remains has one item however many were removed, on the gravest ground that may be told": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.bring("ann", "a list");
+    const [one, two, three, four] = await Promise.all(["", "", "", ""].map(() => w.knocked("a list"))).then(
+      (each) => each.map(({ receipt }) => receipt) as [InboxId, InboxId, InboxId, InboxId],
+    );
+    const told = async (who: CallerName) =>
+      (await w.notices(who)).map(({ id: key, subject, detail, summary }) => [key, subject.id, detail.code, summary]);
+    value(await remove(w, one, CONFIDENTIAL));
+    const first = await told("ann");
+    assert.deepEqual(
+      first.map(([, subject, code]) => [subject, code]),
+      [[document, "confidential"]],
+    );
+    w.clock.advance(DAY);
+    value(await remove(w, two, CONFIDENTIAL));
+    assert.deepEqual(await told("ann"), first, "a second on the same ground changes nothing that is read");
+    // A graver one is told anew, so that what was resolved for less comes back.
+    value(await remove(w, three));
+    const graver = await told("ann");
+    assert.deepEqual([graver.length, graver[0]?.[2]], [1, "unlawful_to_hold"]);
+    assert.notEqual(graver[0]?.[0], first[0]?.[0]);
+    assert.deepEqual(
+      (await told("adm")).map(([, subject, code]) => [subject, code]),
+      [[four, "unlawful_to_hold"]],
+    );
   },
 });

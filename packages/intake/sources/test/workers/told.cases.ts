@@ -10,6 +10,7 @@ import {
   mayBeShown,
   recordAnswer,
   recordConsent,
+  recordDisclosure,
   recordGiver,
   recordWithdrawal,
   restsOf,
@@ -409,5 +410,115 @@ export const Cases = casesObject({
     const letter = await w.bring("ann", "a letter");
     assert.deepEqual(await since(() => w.given("ann", letter, "no_one")), [letter]);
     assert.equal(attributionsChanged(w.sources, null, 1).changed.length, 1);
+  },
+
+  // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  "two knocks of the same bytes pulled by one member in one instant are each their own source's": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const knocks = [await w.knocked("a memo"), await w.knocked("a memo", { secret: { own: SECRET } })];
+    const [first, second] = knocks as [(typeof knocks)[0], (typeof knocks)[0]];
+    // The one that came last is pulled first, so that neither order stands for the other.
+    const document = await w.pulled("ann", second.receipt);
+    assert.equal(await w.pulled("ann", first.receipt), document);
+    const { sources } = await w.attribution(document);
+    const told = await Promise.all(
+      knocks.map(async ({ receipt, fingerprint }) => [await w.sourceBy(receipt), [fingerprint]]),
+    );
+    assert.deepEqual(
+      sources.map((each) => [each.source, each.receipts.map(({ fingerprint }) => fingerprint)]),
+      told.sort(([a], [b]) => (String(a) < String(b) ? -1 : 1)),
+    );
+    await withdraw(w);
+    assert.deepEqual(waiting(w, document), [document]);
+  },
+
+  // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+  // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+  "the feed names a document that came again, unless no person ever gave it, and wakes for nothing else": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const memo = await w.pulled("ann", (await w.knocked("a memo")).receipt);
+    const page = await w.fetched("ann", PAGE, "a budget");
+    await w.fetched("ann", `${PAGE}/2`, "a table");
+    await w.settle();
+    let { next } = changed(w);
+    const since = async (act: () => Promise<unknown>): Promise<readonly string[]> => {
+      w.clock.advance(MINUTE);
+      await act();
+      await w.settle();
+      const read = changed(w, next);
+      next = read.next;
+      return [...new Set(read.changed.map(({ document }) => document))];
+    };
+    assert.deepEqual(await stands(w, memo), ["withheld", 1, "day_end"]);
+    assert.deepEqual(await since(() => w.fetched("cy", `${PAGE}/memo`, "a memo")), [memo]);
+    assert.deepEqual(await stands(w, memo), ["no_source", 0, { since: arrivalsOf(w.capturing, id(memo))[1]?.at }]);
+    assert.deepEqual(await stands(w, page), ["no_source", 0, "any"]);
+    assert.deepEqual(await since(() => w.bring("bo", "a budget")), [page]);
+    assert.deepEqual(await stands(w, page), ["no_source", 0, { since: arrivalsOf(w.capturing, id(page))[0]?.at }]);
+    assert.deepEqual(await since(() => w.fetched("cy", `${PAGE}/2`, "a table")), []);
+    assert.ok((w.alarm() ?? Number.POSITIVE_INFINITY) > w.clock.now(), "what was read is not due again");
+  },
+
+  // canon:vgf406 — A source's firmer identity reaches the findings on their material as a notice to re-evaluate
+  "a copy made from two documents is told of, and what cites it flagged, for the source of either": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [first, second] = [await w.knocked("a long letter"), await w.knocked("a longer letter")];
+    const [one, two] = [await w.pulled("ann", first.receipt, [TIPS]), await w.pulled("ann", second.receipt, [TIPS])];
+    const copy = await w.redacted("ann", one, "a letter");
+    await w.settle();
+    assert.equal(await w.redacted("ann", two, "a letter"), copy);
+    await w.settle();
+    const { next } = changed(w);
+    await w.disclosed("ann", await w.sourceBy(second.receipt));
+    await w.settle();
+    const told = [...new Set(changed(w, next).changed.map(({ document }) => document))].sort();
+    assert.deepEqual(told, [two, copy].sort());
+    assert.deepEqual([...(await w.flagged())].sort(), [two, copy].sort());
+  },
+
+  // canon:yt47r5 — A detail about a source is shown only by consent or if already public
+  "what a person gave is no public place for a detail, though the record fetched it too, whichever came first": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { receipt } = await w.knocked("a speech", { secret: { own: SECRET } });
+    const one = await w.sourceBy(receipt);
+    const own = await w.pulled("ann", receipt);
+    assert.equal(await w.fetched("cy", PAGE, "a speech"), own);
+    const named = { source: one, revealing: { how: "source" }, knownTo: "public", evidence: WORDS } as const;
+    const rest = { revealed: { kind: "name", value: "Rosa Diaz" }, readers: ["ann"], supersedes: null, confirms: null };
+    const cite = (document: string) =>
+      w.ask("ann", recordDisclosure, { ...named, ...rest, publicAt: { document } } as never);
+    refusedWith(await cite(own), "evidence_missing");
+    const page = await w.fetched("cy", `${PAGE}/staff`, "staff list");
+    value(await cite(page));
+    const shown = async () => (await w.done("cy", mayBeShown, { source: one, audience: "public" })).length;
+    assert.equal(await shown(), 1);
+    // Once anyone brings the same bytes in, it may be the source who gave them.
+    await w.settle();
+    const { next } = changed(w);
+    await w.bring("bo", "staff list");
+    await w.settle();
+    assert.equal(await shown(), 0);
+    const told = [...new Set(changed(w, next).changed.map(({ document }) => document))].sort();
+    assert.deepEqual(told, [own, page].sort());
+    await w.done("bo", recordGiver, {
+      document: page,
+      arrived: arrivalsOf(w.capturing, id(page))[1]?.at ?? "",
+      giver: "no_one",
+      reason: "I printed it",
+    });
+    assert.equal(await shown(), 1);
   },
 });

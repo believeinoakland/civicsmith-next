@@ -304,7 +304,10 @@ export async function receiveItem(
   if (early !== null) return refuse(early.bound);
   const taken = file === null ? null : takenOf(file.file, file.name, file.mediaType);
   const put = taken === null ? null : await putFile(state, taken);
-  if (put !== null && !put.ok) return put;
+  if (put !== null && !put.ok) {
+    await state.arm();
+    return put;
+  }
   const received = state.instant();
   const answer = state.write(null, (tx) => {
     const late = countIn(state, tx, counting);

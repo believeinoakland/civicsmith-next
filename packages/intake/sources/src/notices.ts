@@ -45,10 +45,13 @@ type Holder =
   | { readonly is: "inbox_item"; readonly id: string }
   | { readonly is: "document"; readonly id: string; readonly tell: HolderTold };
 
-/** One removal and one thing that still holds its bytes. Capture tells itself of what its own removals left in
- *  documents. */
-function pairsOf(state: SourcesState): readonly { readonly removed: Row; readonly holder: Holder }[] {
-  return state.rows(sql`SELECT * FROM ${REMOVED} WHERE capture IS NOT NULL ORDER BY position`).flatMap((removed) => {
+type Held = { readonly holder: Holder; readonly removals: readonly Row[] };
+
+/** Each thing that still holds the bytes of something removed, once, with every such removal, the first first. Capture
+ *  tells itself of what its own removals left in documents. */
+function heldStill(state: SourcesState): readonly Held[] {
+  const each = new Map<string, { readonly holder: Holder; readonly removals: Row[] }>();
+  for (const removed of state.rows(sql`SELECT * FROM ${REMOVED} WHERE capture IS NOT NULL ORDER BY position`)) {
     const capture = String(removed.capture) as Sha256Hex;
     const items = itemsHolding(state, capture).map((id): Holder => ({ is: "inbox_item", id }));
     const documents =
@@ -57,11 +60,40 @@ function pairsOf(state: SourcesState): readonly { readonly removed: Row; readonl
         : holdersOf(state.given.capturing, capture).map(
             ({ document, tell }): Holder => ({ is: "document", id: document, tell }),
           );
-    return [...items, ...documents].map((holder) => ({ removed, holder }));
-  });
+    for (const holder of [...items, ...documents]) {
+      const known = each.get(holder.id);
+      if (known === undefined) each.set(holder.id, { holder, removals: [removed] });
+      else known.removals.push(removed);
+    }
+  }
+  return [...each.values()];
 }
 
-/** An item's key: the same whenever it is read, and telling neither what was removed nor how many removals there were. */
+/** The grounds, the gravest first. */
+const GRAVITY: readonly ExpungeGround["ground"][] = [
+  "unlawful_to_hold",
+  "court_order",
+  "lawful_demand",
+  "confidential",
+];
+
+const groundOf = (removed: Row): ExpungeGround["ground"] => json<ExpungeGround>(removed.ground).ground;
+
+/** The one removal the call is told of: the first on the gravest ground among those it may be told of, or `null`. So
+ *  another on the same ground changes nothing it reads, and how many there were is told to nobody. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:m3nb22 — A count is a disclosure
+function removalTold(state: SourcesState, view: View, removals: readonly Row[]): Row | null {
+  const told = removals.filter((removed) => groundOf(removed) !== "confidential" || couldSee(state, view, removed));
+  for (const ground of GRAVITY) {
+    const first = told.find((removed) => groundOf(removed) === ground);
+    if (first !== undefined) return first;
+  }
+  return null;
+}
+
+/** An item's key: the same whenever it is read, and telling nothing of what was removed. A graver removal than the one
+ *  told of makes another item, so that one resolved for less is raised again. */
 const keyOf = (removed: Row, holder: Holder): string => sha256(`${removed.removal} ${holder.id}`).slice(0, 40);
 
 /** Whether the call could see what was removed, where it still says so. */
@@ -71,7 +103,7 @@ function couldSee(state: SourcesState, view: View, removed: Row): boolean {
   return item !== null && view.item(item);
 }
 
-/** Whom a pair is addressed to where the call is among them, naming only the projects it sees. */
+/** Whom what remains is addressed to where the call is among them, naming only the projects it sees. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 function addressedTo(state: SourcesState, view: View, ctx: CallContext, holder: Holder): Item["addressed"] | null {
   const tell = holder.is === "inbox_item" ? "administrators" : holder.tell;
@@ -92,15 +124,14 @@ async function titleOf(state: SourcesState, ctx: CallContext, holder: Holder): P
   return held.ok ? titled(held.value.name) : null;
 }
 
-/** The item a pair is to the call, or `null` where it is none of theirs. */
+/** The item what remains is to the call, or `null` where it is none of theirs. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-async function itemOf(state: SourcesState, ctx: CallContext, removed: Row, holder: Holder): Promise<Item | null> {
+async function itemOf(state: SourcesState, ctx: CallContext, { holder, removals }: Held): Promise<Item | null> {
   const view = new View(state, ctx);
   const row = holder.is === "inbox_item" ? itemRow(state, holder.id) : null;
   if (holder.is === "inbox_item" ? row === null || !view.item(row) : !seesHeld(state, ctx, holder.id)) return null;
-  const { ground } = json<ExpungeGround>(removed.ground);
-  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-  if (ground === "confidential" && !couldSee(state, view, removed)) return null;
+  const removed = removalTold(state, view, removals);
+  if (removed === null) return null;
   const addressed = addressedTo(state, view, ctx, holder);
   if (addressed === null) return null;
   const on = dayOf(String(removed.at));
@@ -112,7 +143,7 @@ async function itemOf(state: SourcesState, ctx: CallContext, removed: Row, holde
     instances: [],
     case: null,
     summary: { code: "removed_elsewhere", values: { on } },
-    detail: { code: ground, values: { on } },
+    detail: { code: groundOf(removed), values: { on } },
     basis: { rests: [ref], derivation: null },
     door: null,
     options: [holder.is === "inbox_item" ? { op: expungeItem, on: ref } : { op: expungeDocument, on: ref }],
@@ -128,8 +159,8 @@ export const producerOf = (state: SourcesState): ItemProducerSpec => ({
   read: async (ctx, after, limit): Promise<Outcome<ItemPage, ForeignCode>> => {
     if (!ownSession(state, ctx)) return accept({ items: [], next: null });
     const items: { readonly key: string; readonly item: Item }[] = [];
-    for (const { removed, holder } of pairsOf(state)) {
-      const item = await itemOf(state, ctx, removed, holder);
+    for (const held of heldStill(state)) {
+      const item = await itemOf(state, ctx, held);
       if (item !== null) items.push({ key: item.key, item });
     }
     const page = pageAfter(items, after, limit);

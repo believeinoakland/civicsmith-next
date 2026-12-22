@@ -12,8 +12,8 @@ import { hasUnjudged, runGatekeeper, stopWaiting } from "./inbox.ts";
 import { must } from "./outcome.ts";
 import { itemsHolding, markRemoved, writeRemoval } from "./removing.ts";
 import { runIn, type SourcesState, setPlace } from "./state.ts";
-import { CONTENT, COUNTED, DETAIL, ENTRY, FILE, GIVER, ITEM, PUTTING, REMOVED, SOURCE } from "./tables.ts";
-import { documentsOf, hasTelling, runTelling, tell } from "./telling.ts";
+import { CONSENT, CONTENT, COUNTED, DETAIL, ENTRY, FILE, GIVER, ITEM, PUTTING, REMOVED, SOURCE } from "./tables.ts";
+import { givenByThoseIn, hasTelling, runTelling, tell } from "./telling.ts";
 import { HOUR, MINUTE } from "./values.ts";
 
 /** How many of each kind of work one run takes. */
@@ -67,11 +67,7 @@ function followGone(state: SourcesState): boolean {
           capture: remains.waits,
         });
       // What was public by that document is public by it no longer.
-      const cited = runIn(
-        tx,
-        sql`SELECT DISTINCT e.source FROM ${DETAIL} d JOIN ${ENTRY} e ON e.entry = d.entry WHERE d.public_document = ${document}`,
-      );
-      for (const { source } of cited) tell(tx, documentsOf(state, String(source)), false);
+      tell(tx, [...new Set(givenByThoseIn(state, document))], false);
       setPlace(tx, "gone", position);
     });
   return gone.length > 0;
@@ -108,7 +104,7 @@ async function clearDiscards(state: SourcesState): Promise<boolean> {
 function outliveItem(tx: Transaction, source: string): void {
   const [left] = runIn(
     tx,
-    sql`SELECT 1 AS kept FROM ${SOURCE} s WHERE s.source = ${source} AND (s.digest IS NOT NULL OR EXISTS (SELECT 1 FROM ${ITEM} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${ENTRY} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${GIVER} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${DETAIL} WHERE link_to = s.source))`,
+    sql`SELECT 1 AS kept FROM ${SOURCE} s WHERE s.source = ${source} AND (s.digest IS NOT NULL OR EXISTS (SELECT 1 FROM ${ITEM} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${ENTRY} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${CONSENT} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${GIVER} WHERE source = s.source) OR EXISTS (SELECT 1 FROM ${DETAIL} WHERE link_to = s.source))`,
   );
   runIn(
     tx,

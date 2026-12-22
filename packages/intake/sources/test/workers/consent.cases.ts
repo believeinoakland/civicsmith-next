@@ -327,4 +327,38 @@ export const Cases = casesObject({
     assert.deepEqual(await shown(w, one, "public", "cy"), []);
     assert.equal((await shown(w, one)).length, 1);
   },
+
+  // canon:f5684r — A consent covers one entry for one audience
+  // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
+  "what a source takes back is recorded though another entry took the place of the one it is about": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { one } = await known(w);
+    const hostile = { how: "hostile", claimedBy: "a rival paper", claimedOn: "2026-12-01" };
+    const claim = await w.disclosed("ann", one, { revealing: hostile });
+    await agreed(w, one, { confirm: claim.entry });
+    const second = await w.disclosed("ann", one, { confirms: claim.entry });
+    await w.disclosed("ann", one, { revealed: { kind: "mistaken" }, supersedes: claim.entry });
+    w.clock.advance(MINUTE);
+    await tookBack(w, one, { confirm: claim.entry });
+    const { history } = await w.done("ann", source, { source: one });
+    assert.equal(history.find(({ entry }) => entry === second.entry)?.confirmed, false);
+    // Bo's entry is replaced by one learned from what cy may not see, so to cy it stands, shown until it is taken back.
+    const name = await w.disclosed("bo", one);
+    await agreed(w, one, show(name.entry));
+    const { receipt } = await w.knocked("a second memo", { secret: { own: SECRET } });
+    await w.pulled("ann", receipt, [TIPS]);
+    await w.disclosed("ann", one, { supersedes: name.entry });
+    assert.equal((await shown(w, one, "public", "cy")).length, 1);
+    w.clock.advance(MINUTE);
+    await tookBack(w, one, show(name.entry));
+    assert.deepEqual(await shown(w, one, "public", "cy"), []);
+    // To consent to it still takes one that stands, and what is no detail is none to take back.
+    const now = { source: one, given: at(w.clock.now()), evidence: WORDS };
+    refusedWith(await w.ask("ann", recordConsent, { ...now, to: show(name.entry) }), "entry_unknown");
+    refusedWith(await w.ask("ann", recordWithdrawal, { ...now, of: { confirm: name.entry } }), "entry_unknown");
+    refusedWith(await w.ask("ann", recordWithdrawal, { ...now, of: show("none" as EntryId) }), "entry_unknown");
+  },
 });

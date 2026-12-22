@@ -342,7 +342,8 @@ export type KnockReceipt = {
 export type KnockEmpty = "knock_empty";
 /** The file is larger than `KNOCK_BYTES_MAX`. */
 export type KnockTooLarge = "knock_too_large";
-/** The sender's own secret is shorter than `SECRET_CHARACTERS_MIN`. */
+/** The sender's own secret is shorter than `SECRET_CHARACTERS_MIN`, counting neither the spaces around it nor characters
+ *  that show nothing. */
 export type SecretWeak = "secret_weak";
 
 /** Takes what is handed over, a note and a way to reach the sender (`null` for none), and a secret or none, and keeps
@@ -1011,12 +1012,13 @@ export type PublicAt = { readonly document: string } | { readonly address: strin
 
 /** What was revealed or how is not as its type says: a link to the source itself; a detail blank or too long; a claimed
  *  day that is no day or is still to come; an entry that is mistaken and names none; a confirmation of what is no
- *  hostile claim, or that is one itself; or a public citation (`publicAt`) of what is not a name or an attribute known
+ *  hostile claim, or that is one itself, or that says another kind of thing than the claim, an attribute's kind being
+ *  what it is of; or a public citation (`publicAt`) of what is not a name or an attribute known
  *  to the public, is a hostile party's claim or confirms one. */
 export type DisclosureMalformed = "disclosure_malformed";
 /** The evidence is blank or longer than `intake/capture`'s `WORDS_MAX`; or it, or a public citation, cites what is not
  *  held or the call may not see, or what is no address; or a public citation is of a document the record did not itself
- *  fetch as the public can. */
+ *  fetch as the public can, or that a person gave as well, or may have. */
 // canon:22hhnv — A disclosure says what, how and to whom, with evidence
 export type EvidenceMissing = "evidence_missing";
 /** No member is named to read the detail and its evidence, or one named is not active on the team. */
@@ -1329,7 +1331,7 @@ export const recordWithdrawal: Op<
  *  source's pseudonym is one, by consent alone; a link between two sources is none.
  *
  *  Public already is only what an entry known to the public gives a public citation for (`PublicAt`), while a document
- *  cited so is still held. A hostile claim never is, wherever it was published, nor an entry that confirms one: to
+ *  cited so is still held and nobody has given it since. A hostile claim never is, wherever it was published, nor an entry that confirms one: to
  *  repeat it would tell that it is true. Nor is a detail of the same kind as any hostile claim ever recorded of the
  *  source, an attribute's kind being what it is of, whoever is said to have revealed it: that takes the source's
  *  consent. An entry whose place another took, one that was mistaken, and one confirming a claim whose consent was
@@ -1482,7 +1484,9 @@ export type SourceFeedPosition = Branded<number, "SourceFeedPosition">;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents for which
  *  what may be told of who gave them may have changed, each time it may have, in order, with the position to read on
- *  from, for the packages that keep a case still to be published. It says neither what changed nor which source.
+ *  from, for the packages that keep a case still to be published. It says neither what changed nor which source. What
+ *  follows from another arrival of bytes held already, and what a change makes of the documents made from one, is said
+ *  at the consumer's next run (`sources-tell`), so `attributionOf` is asked again before a case is signed or published.
  *  Internal: it applies no sight. */
 // canon:f5684r — A consent covers one entry for one audience
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
@@ -1681,7 +1685,9 @@ export type FileHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
  *  addressed, for an inbox item, to the administrators, and for a document as `HolderTold` says, naming to each caller
  *  only the projects they see; and is seen only by who may see what remains, which is the one thing it names. As for
  *  capture's own item, where the other was removed as confidential it is seen only by who could see that one too; and
- *  on the other three grounds it says the ground and when, and nothing else of the other. It offers `expungeItem`, or
+ *  on the other three grounds it says the ground and when, and nothing else of the other. Where several were removed,
+ *  what remains has one item still, which tells of the first removed on the gravest ground, and not that there were
+ *  others. It offers `expungeItem`, or
  *  capture's `expungeDocument`; it leaves by the general "resolve", and by itself once what remained is gone. A knock
  *  raises no item, and nothing here is ever told of who a source is. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

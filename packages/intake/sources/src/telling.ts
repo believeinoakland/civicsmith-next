@@ -1,13 +1,14 @@
 // What follows a change to who stands behind documents: the feed of those a case may have to be judged again for, at
 // once; and, by the consumer, what was made from them, and what cites them.
-import { arrivalsOf, type CaptureFeedPosition, filesArrived } from "@civicsmith/intake-capture";
+import { arrivalsOf, type CaptureFeedPosition, factsChanged, filesArrived } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cascade } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { SourceFeedPosition, Sources } from "../contract.ts";
+import { originOf } from "./origin.ts";
 import { idOf, runIn, SourcesState, setPlace } from "./state.ts";
-import { CHANGED, MADE_FROM, TELLING } from "./tables.ts";
+import { CHANGED, DETAIL, ENTRY, MADE_FROM, TELLING } from "./tables.ts";
 import { feedLimit } from "./values.ts";
 import { givenOf } from "./view.ts";
 
@@ -40,7 +41,48 @@ const BATCH = 25;
 const PAGES = 10;
 const FILES = 200;
 
-export const hasTelling = (state: SourcesState): boolean => state.row(sql`SELECT seq FROM ${TELLING} LIMIT 1`) !== null;
+const hasTold = (state: SourcesState): boolean => state.row(sql`SELECT seq FROM ${TELLING} LIMIT 1`) !== null;
+
+const sightingsRead = (state: SourcesState, limit: number) =>
+  factsChanged(state.given.capturing, state.place("sightings") as CaptureFeedPosition | null, limit);
+
+export const hasTelling = (state: SourcesState): boolean =>
+  hasTold(state) || sightingsRead(state, 1).changed.length > 0;
+
+type Made = { readonly document: string; readonly origin: string };
+
+/** What a document was made from, by each of its arrivals. */
+const originsOf = (state: SourcesState, document: Id<string>): readonly Made[] =>
+  arrivalsOf(state.given.capturing, document).flatMap(({ from }) =>
+    from === null ? [] : [{ document, origin: from }],
+  );
+
+function keepMade(tx: Transaction, made: readonly Made[]): void {
+  for (const { document, origin } of made)
+    runIn(tx, sql`INSERT INTO ${MADE_FROM} (document, origin) VALUES (${document}, ${origin}) ON CONFLICT DO NOTHING`);
+}
+
+/** Reads which documents came again, from where that was last read: what each may have been made from beside what is
+ *  known, and that what it stands on changed, unless every arrival of it, the earlier among them, came from no person.
+ *  Answers whether it was read to the end. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+// canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+function followSightings(state: SourcesState): boolean {
+  for (let page = 0; page < PAGES; page += 1) {
+    const { changed, next } = sightingsRead(state, FILES);
+    if (changed.length === 0 || next === null) return true;
+    const made = changed.flatMap(({ document }) => originsOf(state, document));
+    const given = changed
+      .map(({ document }) => document)
+      .filter((document) => originOf(state, document).arrivals.some(({ gave }) => gave !== "no_one"));
+    state.write(null, (tx) => {
+      keepMade(tx, made);
+      tell(tx, given, false);
+      setPlace(tx, "sightings", next);
+    });
+  }
+  return false;
+}
 
 /** Reads what was made from what, from where it was last read, and answers whether it was read to the end. */
 function followFiles(state: SourcesState): boolean {
@@ -48,19 +90,9 @@ function followFiles(state: SourcesState): boolean {
     const from = state.place("files");
     const { files, next } = filesArrived(state.given.capturing, from as CaptureFeedPosition | null, FILES);
     if (files.length === 0 || next === null) return true;
-    const made = files
-      .filter(({ is }) => is === "document")
-      .flatMap(({ document }) =>
-        arrivalsOf(state.given.capturing, document).flatMap(({ from: origin }) =>
-          origin === null ? [] : [{ document, origin }],
-        ),
-      );
+    const made = files.filter(({ is }) => is === "document").flatMap(({ document }) => originsOf(state, document));
     state.write(null, (tx) => {
-      for (const { document, origin } of made)
-        runIn(
-          tx,
-          sql`INSERT INTO ${MADE_FROM} (document, origin) VALUES (${document}, ${origin}) ON CONFLICT DO NOTHING`,
-        );
+      keepMade(tx, made);
       setPlace(tx, "files", next);
     });
   }
@@ -82,22 +114,36 @@ function madeFrom(state: SourcesState, document: string): readonly string[] {
   return [...found];
 }
 
+/** What the sources gave whose detail is public by a document: whether that may be shown rests on who gave it. */
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+export const givenByThoseIn = (state: SourcesState, document: string): readonly string[] =>
+  state
+    .rows(
+      sql`SELECT DISTINCT e.source FROM ${DETAIL} d JOIN ${ENTRY} e ON e.entry = d.entry WHERE d.public_document = ${document}`,
+    )
+    .flatMap(({ source }) => documentsOf(state, String(source)));
+
 /** Flags what cites each document told of and each made from it, naming the document and never the source; and says of
- *  each made from it that what stands behind it changed. */
+ *  each made from it, and of what stands on a source whose detail one of them made public, that what stands behind it
+ *  changed. */
 // canon:vgf406 — A source's firmer identity reaches the findings on their material as a notice to re-evaluate
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 export function runTelling(state: SourcesState, ctx: CallContext): boolean {
   if (!hasTelling(state)) return false;
-  if (!followFiles(state)) return true;
+  if (!followSightings(state) || !hasTold(state) || !followFiles(state)) return true;
   for (const row of state.rows(sql`SELECT * FROM ${TELLING} ORDER BY seq LIMIT ${BATCH}`)) {
     const document = String(row.document);
     const made = madeFrom(state, document);
+    const beside = [document, ...made]
+      .flatMap((each) => givenByThoseIn(state, each))
+      .flatMap((each) => [each, ...madeFrom(state, each)]);
     state.write(null, (tx) => {
       if (Number(row.flags) === 1)
         // One that is gone has nothing left to flag: its removal flagged what cited it.
         for (const each of [document, ...made])
           cascade(state.given.record, tx, ctx, { cause: "source_status", source: each as Id<string> });
-      for (const each of made) runIn(tx, sql`INSERT INTO ${CHANGED} (document) VALUES (${each})`);
+      for (const each of new Set([...made, ...beside]))
+        runIn(tx, sql`INSERT INTO ${CHANGED} (document) VALUES (${each})`);
       runIn(tx, sql`DELETE FROM ${TELLING} WHERE seq = ${Number(row.seq)}`);
     });
   }

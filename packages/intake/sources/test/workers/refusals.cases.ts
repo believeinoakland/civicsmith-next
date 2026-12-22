@@ -159,6 +159,7 @@ export const Cases = casesObject({
 
   // canon:22hhnv — A disclosure says what, how and to whom, with evidence
   // canon:zy2aav — A stored detail names who may read it, and every read is logged
+  // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
   "a disclosure is refused for what it says, its evidence, its readers and its claim, and nothing is written": async (
     state,
     env,
@@ -216,6 +217,25 @@ export const Cases = casesObject({
       assert.deepEqual([JSON.stringify(given), answer.ok ? "accepted" : answer.code], [JSON.stringify(given), code]);
     }
     assert.equal(kept(w), before);
+    // A consent to confirm one claim confirms no other kind of thing.
+    const job = await w.disclosed("cy", source, { revealed: JOB, revealing: HOSTILE, readers: ["cy"] });
+    for (const { entry: confirm } of [claim, job])
+      await w.done("cy", contract.recordConsent, { source, to: { confirm }, given: at(now), evidence: WORDS });
+    for (const [revealed, confirms, code] of [
+      [NAME, job.entry, "disclosure_malformed"],
+      [{ ...JOB, attribute: "role" }, job.entry, "disclosure_malformed"],
+      [JOB, claim.entry, "disclosure_malformed"],
+      [{ kind: "link", to: await w.sourceBy(other.receipt) }, claim.entry, "disclosure_malformed"],
+    ] as const)
+      refusedWith(await ask(w, "cy", [contract.recordDisclosure, { ...good, revealed, confirms }]), code);
+    refusedWith(
+      await ask(w, "cy", [
+        contract.recordDisclosure,
+        { ...good, revealed: { kind: "mistaken" }, supersedes: entry, confirms: claim.entry },
+      ]),
+      "disclosure_malformed",
+    );
+    assert.equal((await w.disclosed("cy", source, { revealed: JOB, confirms: job.entry })).confirmed, true);
     // Each of these is just inside what is refused.
     await w.disclosed("cy", source, { revealed: { ...JOB, value: "n".repeat(400) }, readers: ["cy", "cy"] });
     await w.disclosed("cy", source, { revealing: { ...HOSTILE, claimedOn: day(0) }, readers: ["cy"] });

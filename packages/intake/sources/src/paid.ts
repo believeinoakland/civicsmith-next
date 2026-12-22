@@ -30,7 +30,7 @@ import {
 import type { ArrivalUnknown, PaidMark, Sources } from "../contract.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { add, idOf, runIn, SourcesState } from "./state.ts";
-import { CONSENT_EVIDENCE, DETAIL, GIVER, ITEM, PAID } from "./tables.ts";
+import { CONSENT_EVIDENCE, DETAIL, GIVER, ITEM, PAID, REMOVED } from "./tables.ts";
 import { bit, isSet, msOf, within } from "./values.ts";
 import { seesHeld } from "./view.ts";
 
@@ -162,11 +162,17 @@ function cutCited(cutting: Cutting, address: string, kept: string): void {
     }),
   );
   // The latest statement of an arrival governs, so those of a document are written again together, in their order.
-  for (const { document } of state.rows(sql`SELECT DISTINCT document FROM ${GIVER} WHERE trim(reason) = ${address}`)) {
-    const rows = state.rows(sql`SELECT * FROM ${GIVER} WHERE document = ${String(document)} ORDER BY write_order`);
+  // Rows that hold the address are found by the engine, and judged here, since its `trim` leaves a line break.
+  const given = state.rows(sql`SELECT document, reason FROM ${GIVER} WHERE instr(reason, ${address}) > 0`);
+  for (const document of new Set(given.filter(({ reason }) => isIt(reason)).map((row) => String(row.document)))) {
+    const rows = state.rows(sql`SELECT * FROM ${GIVER} WHERE document = ${document} ORDER BY write_order`);
     rewrite(cutting, GIVER, rows, (row) => ({ ...row, reason: cut(row.reason) }), true);
   }
-  runIn(tx, sql`UPDATE ${ITEM} SET act_reason = ${kept} WHERE trim(act_reason) = ${address}`);
+  for (const row of runIn(tx, sql`SELECT item, act_reason FROM ${ITEM} WHERE instr(act_reason, ${address}) > 0`))
+    if (isIt(row.act_reason)) runIn(tx, sql`UPDATE ${ITEM} SET act_reason = ${kept} WHERE item = ${String(row.item)}`);
+  for (const row of runIn(tx, sql`SELECT position, reason FROM ${REMOVED} WHERE instr(reason, ${address}) > 0`))
+    if (isIt(row.reason))
+      runIn(tx, sql`UPDATE ${REMOVED} SET reason = ${kept} WHERE position = ${Number(row.position)}`);
 }
 
 /** Writes rows of a table that is only added to again, changed; what each held before is destroyed. Those the change

@@ -19,25 +19,31 @@ export function isEvidence(view: View, ctx: CallContext, { words, cites }: Sourc
   return item !== null && item.expunged === null && view.item(item);
 }
 
-/** Whether a citation is one anyone can follow: an address, or a document the call may see that the record fetched as
- *  the public can. */
+/** Whether the record fetched a document as the public can, and no arrival of it was a person's, or may have been: to
+ *  cite what a source handed in, for their own name, would tie them to it. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-export function isPublic(state: SourcesState, ctx: CallContext, at: PublicAt): boolean {
-  if ("address" in at) return isWebAddress(at.address);
-  if (!seesHeld(state, ctx, at.document)) return false;
-  return [at.document, ...originOf(state, at.document).origins].some((document) =>
-    arrivalsOf(state.given.capturing, document as Id<string>).some(
-      ({ came, signedIn }) => came === "fetched" && signedIn === false,
-    ),
+function isOnlyPublic(state: SourcesState, document: string): boolean {
+  const { origins, arrivals } = originOf(state, document);
+  return (
+    arrivals.every(({ gave }) => gave === "no_one") &&
+    [document, ...origins].some((one) =>
+      arrivalsOf(state.given.capturing, one as Id<string>).some(
+        ({ came, signedIn }) => came === "fetched" && signedIn === false,
+      ),
+    )
   );
 }
+
+/** Whether a citation is one anyone can follow: an address, or a document the call may see that is only public. */
+export const isPublic = (state: SourcesState, ctx: CallContext, at: PublicAt): boolean =>
+  "address" in at ? isWebAddress(at.address) : seesHeld(state, ctx, at.document) && isOnlyPublic(state, at.document);
 
 const isHeld = (state: SourcesState, document: string): boolean =>
   arrivalsOf(state.given.capturing, document as Id<string>).length > 0;
 
-/** Whether what a public citation names can still be followed. */
+/** Whether what a public citation names can still be followed, no person having given it since. */
 export const stillPublic = (state: SourcesState, at: PublicAt): boolean =>
-  "address" in at || isHeld(state, at.document);
+  "address" in at || isOnlyPublic(state, at.document);
 
 /** Evidence as a reader is told it now. */
 export function evidenceRead(state: SourcesState, ctx: CallContext, evidence: unknown): EvidenceRead | null {

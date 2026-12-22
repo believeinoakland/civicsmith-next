@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  consents,
   detailReads,
   discardItems,
   givenBy,
@@ -422,4 +423,23 @@ export const Cases = casesObject({
       const again = await w.knocked("four", { secret: { own: SECRET } });
       assert.equal(await w.sourceBy(again.receipt), a);
     },
+
+  // canon:gd690k — A source is held as a dated, attributed history of disclosures
+  "a source of whom only a withdrawal was recorded is held still once their knock was cleared": async (state, env) => {
+    const w = await world(state, env);
+    const { receipt } = await w.knocked("one");
+    const who = await w.sourceBy(receipt);
+    const back = { source: who, of: "everything", given: at(w.clock.now()), evidence: WORDS } as const;
+    const { consent } = await w.done("ann", recordWithdrawal, back);
+    await w.done("bo", discardItems, { items: [receipt], reason: "nothing in it" });
+    await w.wait(8 * DAY);
+    assert.deepEqual(await w.items("ann"), []);
+    for (const each of ["ann", "cy"] as const) {
+      const { items } = await w.done(each, consents, { source: who, after: null, limit: 9 });
+      assert.deepEqual(
+        items.map((one) => one.consent),
+        [consent],
+      );
+    }
+  },
 });
