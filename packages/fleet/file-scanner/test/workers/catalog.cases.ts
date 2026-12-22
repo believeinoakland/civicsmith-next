@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import type { CountsRecord, OfferedToolId, ToolCall, ToolCatalog, ToolStatement } from "../../contract.ts";
-import { STATEMENT, type ToolWorld, toolWorld } from "./makers.ts";
+import type {
+  CountsRecord,
+  Handling,
+  OfferedToolId,
+  SharingStatement,
+  ToolCall,
+  ToolCatalog,
+  ToolStatement,
+} from "../../contract.ts";
+import { catalogOf, entries, catalog as real } from "../../src/tools/catalog.ts";
+import { STATEMENT, sharingAs, type ToolWorld, toolWorld } from "./makers.ts";
 import { EICAR, emptied, stored } from "./world.ts";
 
 const RECORD: CountsRecord = {
@@ -9,7 +18,7 @@ const RECORD: CountsRecord = {
   counts: { files_scanned: 1 },
 };
 
-async function catalogOf(w: ToolWorld): Promise<ToolCatalog> {
+async function shown(w: ToolWorld): Promise<ToolCatalog> {
   const catalog = await w.scanner.tools();
   assert.ok(catalog.ok);
   return catalog;
@@ -18,27 +27,91 @@ async function catalogOf(w: ToolWorld): Promise<ToolCatalog> {
 export const Cases = casesObject({
   // canon:yb6yrq — The built-in scanner, the renderer and the catalog
   // canon:qqk2mf — Every outside tool states its data handling before it is enabled
-  // canon:vzbf9v — A tool that shares samples is refused, and one whose handling is not stated is held back
+  // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
   "the catalog offers tools of the five kinds, none of which shares samples, and says why it refuses or holds others":
     async (_s, env) => {
       const w = await toolWorld(env.FILES);
-      const { offered, refused, held } = await catalogOf(w);
+      const { offered, refused, held } = await shown(w);
       const kinds = new Set(offered.flatMap((t) => t.kinds));
       assert.deepEqual(kinds, new Set(["scan", "rebuild", "sandbox", "web-reputation", "log"]));
       for (const { tool, handling, generic, sources } of offered) {
-        assert.ok(handling.sharing === "none" || handling.sharing === "maker-research", tool);
+        assert.equal(handling.sharing.value === "not-stated", generic, tool);
         assert.deepEqual(handling.neverSends, ["file-name", "member-identity", "ip-address"], tool);
         assert.equal(handling.sends.length, 1, tool);
         assert.equal(sources.length > 0, !generic, `${tool} says where its maker states this`);
       }
       const all = [...offered, ...refused, ...held].map((t) => t.tool);
       assert.equal(new Set(all).size, all.length);
-      assert.deepEqual(new Set(held.map((t) => t.missing)), new Set(["handling-not-stated"]));
+      assert.deepEqual(new Set(held.map((t) => t.missing)), new Set(["sharing-not-stated"]));
     },
+
+  // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
+  // canon:qqk2mf — Every outside tool states its data handling before it is enabled
+  "a tool whose maker is silent on sample sharing is held whatever is accepted, and one whose maker states it is offered":
+    async (_s, env) => {
+      const target = await stored(env.FILES, EICAR);
+      const among = (sharing: SharingStatement) =>
+        toolWorld(env.FILES, {
+          catalog: catalogOf(entries.map((e) => (e.tool === "metadefender-cloud" ? sharingAs(e, sharing) : e))),
+        });
+      const silent = await among({ value: "not-stated" });
+      const tool = { ...silent.calls["metadefender-cloud"], handlingConfirmed: true };
+      const { offered, held } = await shown(silent);
+      assert.ok(!offered.some((t) => t.tool === tool.tool));
+      assert.deepEqual(
+        held.filter((t) => t.tool === tool.tool),
+        [{ tool: "metadefender-cloud", missing: "sharing-not-stated" }],
+      );
+      const settings = { handling: STATEMENT };
+      for (const asked of [tool, { ...tool, settings }]) {
+        assert.deepEqual(await silent.scanner.scanWith({ target, tool: asked }), { ok: false, code: "tool-held" });
+        assert.deepEqual(await silent.scanner.testTool(asked), { ok: false, code: "tool-held" });
+      }
+      assert.equal(silent.seen.length, 0);
+
+      const said = { page: "https://maker.example/", readOn: "2026-10-07", words: "made up for the tests" };
+      const stating = await among({ value: "none", said });
+      const entry = (await shown(stating)).offered.find((t) => t.tool === tool.tool);
+      assert.deepEqual(entry?.handling.sharing, { value: "none", said });
+      // Its region is not stated either: that is shown, and holds nothing back.
+      assert.equal(entry?.handling.region, "not-stated");
+      assert.equal((await stating.scanner.scanWith({ target, tool })).ok, true);
+    },
+
+  // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
+  "every tool of the real catalog has its maker's words on sample sharing, or is held": async () => {
+    for (const { tool, generic, sources, handling } of entries) {
+      const { sharing } = handling;
+      assert.equal(sources.length > 0, !generic, tool);
+      assert.equal(
+        real.offered.some((t) => t.tool === tool),
+        generic || sharing.value !== "not-stated",
+        tool,
+      );
+      assert.equal(
+        real.held.some((t) => t.tool === tool),
+        !generic && sharing.value === "not-stated",
+        tool,
+      );
+      if (sharing.value === "not-stated") continue;
+      assert.equal(new URL(sharing.said.page).protocol, "https:", tool);
+      assert.match(sharing.said.readOn, /^\d{4}-\d\d-\d\d$/, tool);
+      assert.ok(sharing.said.words.trim() !== "", tool);
+    }
+    type Rest = Omit<Handling, "sharing">;
+    const rest = {} as Rest;
+    // @ts-expect-error a handling statement that leaves out sample sharing does not compile
+    const without: Handling = rest;
+    // @ts-expect-error nor does a value that does not quote its maker
+    const unquoted: SharingStatement = { value: "none" };
+    // @ts-expect-error nor an entry for a tool that shares
+    const shares: SharingStatement["value"] = "third-parties";
+    assert.ok(without && unquoted && shares);
+  },
 
   // canon:nnpd3w — Web reputation is looked up without the address leaving the team
   "a tool that is told an address is Cloudflare's, in the team's own account": async (_s, env) => {
-    const { offered } = await catalogOf(await toolWorld(env.FILES));
+    const { offered } = await shown(await toolWorld(env.FILES));
     const reputation = offered.filter((t) => t.kinds.includes("web-reputation"));
     assert.deepEqual(
       reputation.map((t) => [t.tool, t.handling.sends, t.handling.recipient]),
@@ -51,14 +124,14 @@ export const Cases = casesObject({
 
   // canon:yp7jeh — Only a tool on the organization's own servers may scan every file routinely
   "each scanner says whether it runs on the organization's own servers": async (_s, env) => {
-    const { offered } = await catalogOf(await toolWorld(env.FILES));
+    const { offered } = await shown(await toolWorld(env.FILES));
     const own = offered.filter((t) => t.kinds.includes("scan") && t.handling.ownServers).map((t) => t.tool);
     assert.deepEqual(own, ["metadefender-core", "defender-storage"]);
   },
 
   "a tool refused, held back or unknown is not called for anything, and a refused one says why": async (_s, env) => {
     const w = await toolWorld(env.FILES);
-    const { refused, held } = await catalogOf(w);
+    const { refused, held } = await shown(w);
     const target = await stored(env.FILES, EICAR);
     const every = async (tool: ToolCall, refusal: object): Promise<void> => {
       const { scanner } = w;
@@ -125,7 +198,7 @@ export const Cases = casesObject({
   },
 
   // canon:qqk2mf — Every outside tool states its data handling before it is enabled
-  // canon:vzbf9v — A tool that shares samples is refused, and one whose handling is not stated is held back
+  // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back
   "a generic tool is called only under its administrator's whole statement, and never when that shares samples": async (
     _s,
     env,
@@ -141,6 +214,8 @@ export const Cases = casesObject({
     for (const sharing of ["third-parties", "public"]) {
       assert.deepEqual(await under({ ...STATEMENT, sharing }), { ok: false, code: "shares-samples" });
     }
+    const silent = { ok: false, code: "handling-not-stated", field: "sharing" };
+    assert.deepEqual(await under({ ...STATEMENT, sharing: "not-stated" }, { handlingConfirmed: true }), silent);
     const keeps = { ...STATEMENT, sharing: "maker-research" };
     assert.deepEqual(await under(keeps), { ok: false, code: "handling-not-confirmed" });
     assert.equal((await under(keeps, { handlingConfirmed: true })).ok, true);

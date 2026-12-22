@@ -8,6 +8,7 @@ import { type FileScanner, fileScanner, type Target } from "../../contract.ts";
 import type { ContainerFetch, Deps } from "../../src/deps.ts";
 import { handle } from "../../src/handler.ts";
 import { mirrorTick } from "../../src/mirror.ts";
+import { catalog } from "../../src/tools/catalog.ts";
 
 export const NOW = Date.parse("2026-10-07T12:00:00Z");
 export const MINUTE = 60_000;
@@ -188,6 +189,7 @@ export function world(store: R2Bucket | null, over: Partial<Deps> = {}): World {
   };
   const later: Promise<unknown>[] = [];
   const deps: Deps = {
+    catalog,
     store,
     scanner: scanningImage().fetch,
     updater: updaterImage(DATABASES).fetch,
