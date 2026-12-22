@@ -1378,6 +1378,37 @@ export declare const rowsRemovedUnderHold: (
   readonly next: RowRemovalPosition | null;
 };
 
+/** A place in the feed `rowsMovedAfter` answers: opaque. */
+export type RowMovePosition = Branded<number, "RowMovePosition">;
+/** Something that changed what is held of a row or of its register: the row reads otherwise in a later version, went
+ *  from the register, came back, was looked for and not found, or is looked for no longer; it was removed here
+ *  (`removeRow`, or with the last document that kept it); or the limit on its use changed, or what is said of the
+ *  register itself, its name, who publishes it or its address, which is told once for the register, `row` being
+ *  `null`. */
+export type RowMoved = {
+  readonly position: RowMovePosition;
+  readonly register: RegisterId;
+  readonly at: Instant;
+} & (
+  | {
+      readonly row: RowId;
+      readonly did: "changed" | "gone" | "came_back" | "not_found" | "not_read" | "removed";
+    }
+  | { readonly row: null; readonly did: "use_limit_changed" | "register_changed" }
+);
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what changed of the rows
+ *  held, oldest first, one put back since included, with the position to read the next after. It is written in the
+ *  commit that made the change. A reading that finds a row as it was tells nothing. It is for a package that holds
+ *  something resting on a row, such as a case checked and held. Internal: it applies no sight, and gives no cell. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
+// canon:8ghvb1 — Undetermined is a first-class answer
+export declare const rowsMovedAfter: (
+  registers: Registers,
+  after: RowMovePosition | null,
+  limit: number,
+) => { readonly moved: readonly RowMoved[]; readonly next: RowMovePosition | null };
+
 // ---- watching a filer, a license or a docket by its number ----
 
 /** The register cannot be asked for one number of that kind (`Register.asksOne`). Where its rows are open to all, a
@@ -1402,8 +1433,10 @@ export declare const identifierSubject: Op<
 
 // ---- alerts from an outside service ----
 
-/** An alert service this program speaks to: CourtListener, of the Free Law Project, for federal court dockets. */
+/** An alert service this program speaks to: CourtListener, of the Free Law Project, for federal court dockets. What it
+ *  says is its own word and no evidence, and it is asked only on the team's own free key. */
 // canon:6w0wxd — Public registers
+// canon:7m4571 — An outside alert service is asked only with the team's own free key, and what it says is not evidence
 export type AlertServiceName = "courtlistener";
 
 /** An alert service as members see it: its name and host; what kind of number it is asked by; whether the team
