@@ -26,7 +26,7 @@ Brought up to date on the evening of 22 December 2026. The newest "Now" section 
 | Contracts, levels 4 and 5 | `claude/contracts-l45`, `claude/contract-*` | content, operations (integrated); find, following, inquiry | `l45.json` |
 | Three new units | `claude/new5`, `claude/s-restore`, `s-archive-worker`, `s-structure` | Putting a copy back and taking an export; large archives; structure in pieces | `new5.json` |
 | How AI accounts connect | `claude/ai-routes`, `claude/s-keyholder`, `s-provider-programs`, `s-ai-routes` | Two fleet programs, then `slice/ai-accounts` changed | `airoutes.json` |
-| Testing AIs | `claude/ai-tests`, `claude/s-ai-gate`, `s-ai-list`, `s-ai-tester` | `found/ai-gate`, `dist/ai-list`, `fleet/ai-tester` | `aitests.json` |
+| Testing AIs: **merged**, pull request 181 | `claude/ai-tests` | `found/ai-gate`, `dist/ai-list`, `fleet/ai-tester` | `aitests.json` |
 
 **Running in Port #5** (session_018Bhcef5ZvxVbUjENzuxKV5), which took over on 22 December at 18:10 UTC. The first two start from `claude/below6`, merged since (pull request 171):
 
@@ -60,6 +60,7 @@ Brought up to date on the evening of 22 December 2026. The newest "Now" section 
 | With the code of levels 4 and 5 (from Port #4): titles of `j323sj` (operations, and its keys), `ddfese` and `3ez2qf` (inquiry); following compares datasets over the memory bound, and text neither JSON nor delimited (work owed, not a limit); operations lets an administrator set how often the team's own watch runs, touching no project's, if its code can (item 340 (a) has nobody) | item 340 |
 | Notices open from the folds of 338 to 340: `kernel/dimension` `m3hdz1`; `slice/bias` `3ez2qf`; `slice/publication` `ddfese`; `intake/capture`, `substrate/time` `qq843j`; `substrate/ties` `gkmjxa`, `qe31gt`, `jxdmhc` | `canon notices` |
 | `slice/ai-accounts`, after `claude/ai-routes`: a member's budget used up passes to the next account available to them, in the order they rank (item 344, which answers `qj44xbqsd`) | item 344, once on `main` |
+| Testing AIs (`claude/ai-tests` merged, pull request 181), one batch after `claude/ai-routes`: first `slice/ai-accounts` and `dist/ai-list` take the gate's results and the tester's contract, with item 344; then a new program in `packages/dist`, apart from `dist/ai-list`, which opens and scores teams' sealed results and runs the gate on Civicsmith's own listed AIs. Until both, no AI can pass any part. No site may offer the test until a pasted key goes round the main program (`fleet/keyholder`). Its twelve decisions await a number, 346 asked for | `../engineering/slices/port/integration-ai-tests.md` |
 | Litigation holds: with `slice/plans` or `slice/action`, no package of their own | `../engineering/slices/survey/g-action.md` |
 | Programs of AI providers, after Arch #4's new research on terms: add adapters for those newly allowed; the 17 and 12 of the first survey are provisional | item 336; `../engineering/slices/survey/provider-terms/` |
 | Lines to Bob, not questions, not known to have reached him: the assistant loses a login when its member signs out; turning archive saves off drops those waiting; no built-in AI until the founder answers; and what members see of `claude/below6` | `integration-below6.md`, decisions 4, 5, 7, 8 |
