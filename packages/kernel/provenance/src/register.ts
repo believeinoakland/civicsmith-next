@@ -75,7 +75,7 @@ const listed = (parts: readonly Part[]): string =>
 // The member a limited document is registered for: the one named, else the caller of a member's own call.
 function broughtInBy(ctx: CallContext, named: Actor | undefined): Actor {
   if (named !== undefined) return named;
-  if (ctx.class === "interface") return ctx.caller;
+  if (ctx.class === "interface" && ctx.session !== null) return ctx.caller;
   throw new TypeError("provenance: a document limited to projects is registered for the member who brought it in");
 }
 

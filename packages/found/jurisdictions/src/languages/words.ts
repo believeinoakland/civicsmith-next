@@ -39,7 +39,8 @@ export function languageWords(view: View): LanguageWordsResult {
   const added: Raw = isObj(v.language_words) ? v.language_words : {};
   const words = {} as Record<LanguageWordKind, LanguageWord[]>;
   for (const kind of languageWordKinds) {
-    const out: LanguageWord[] = shared.words[kind].map((w) => ({ ...w, basis: shared.basis }));
+    const basis = shared.unmeasured.includes(kind) ? "UNMEASURED" : shared.basis;
+    const out: LanguageWord[] = shared.words[kind].map((w) => ({ ...w, basis }));
     const seen = new Set(out.map(wordKey));
     for (const e of Array.isArray(added[kind]) ? added[kind] : []) {
       if (!isObj(e) || !isObj(e.pattern) || typeof e.pattern.re !== "string" || seen.has(wordKey(e))) continue;

@@ -1,5 +1,6 @@
-// What a passage reader answered, read as the bounds it promised or as none at all. The reader is another package's, so
-// its answer is judged when it comes: each of `found/passages`' bounds by its code, with every field that code carries.
+// What a passage reader answered, read as the bounds it promised, as the word that nothing of the document can be
+// cited, or as none at all. The reader is another package's, so its answer is judged when it comes: each of
+// `found/passages`' bounds by its code, with every field that code carries.
 import type {
   BoundLevel,
   BoundUnchecked,
@@ -8,6 +9,7 @@ import type {
   ExtentFieldFault,
   ExtentKind,
 } from "@civicsmith/found-passages";
+import type { NotCitable } from "../contract.ts";
 
 type Check = (value: unknown) => boolean;
 type Listed<T extends string> = Readonly<Record<T, true>>;
@@ -99,6 +101,18 @@ const NOTHING_HELD: ExtentBounds = Object.freeze({
   level: "container_kind",
   why: "not_held",
 });
+
+const WITHDRAWN: NotCitable["why"] = "observation_withdrawn";
+
+/** Why a reader answered that nothing of the document can be cited now, or `null` where it answered no such thing. A
+ *  reason not listed is read as `not_citable_yet`, so that nothing is cited on an answer that refuses it. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+export function notCitableIn(answer: unknown): NotCitable["why"] | null {
+  if (typeof answer !== "object" || answer === null) return null;
+  const { citable, why } = answer as { readonly citable?: unknown; readonly why?: unknown };
+  if (citable !== false) return null;
+  return why === WITHDRAWN ? WITHDRAWN : "not_citable_yet";
+}
 
 /** The bounds a reader answered, with the fields of their shape and no other, or `NOTHING_HELD` for any answer that is
  *  not one of `ExtentBounds`: a code, level or reason not its own, or a field missing or of another kind. */

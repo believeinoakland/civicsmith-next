@@ -1,11 +1,14 @@
 // The readers authority gives other packages, in workerd: the project fence, a project's owners, the caller's position,
-// every project, for the scheduler and for no call, who keeps custody, whether the caller is the founder, whether a member
-// is active, contributes or has joined a project, and whether a project is hidden.
+// every project, for the scheduler and for no call, who keeps custody, whether the caller is the founder, whether a
+// member is active, contributes or has joined a project, and whether a project is hidden, active or a member's own
+// matter; and what a member away sees.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
+import { admitCaller } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   activeMemberReader,
+  activeProjectReader,
   agreeOwner,
   custodyReader,
   deactivateMember,
@@ -18,6 +21,7 @@ import {
   joinedReader,
   materialForAi,
   memberContributesReader,
+  ownMatterReader,
   type ProjectId,
   positionReader,
   projectFence,
@@ -25,6 +29,7 @@ import {
   projectReader,
   type Remark,
   reactivateMember,
+  reactivateProject,
   removeParticipant,
   setCapabilities,
   setProjectSight,
@@ -311,4 +316,60 @@ export const Cases = casesObject({
       assert.deepEqual(hiding(open), { hidden: true, lastHidden: again }, "hidden already, so not made hidden again");
       assert.equal(hiding(NOWHERE), null);
     },
+
+  // canon:c8ww8a — Only owners deactivate and reactivate a project
+  "a project is active until its owners deactivate it and again once back, and an id that names none never is": async (
+    state,
+  ) => {
+    const { w, hidden, open } = await team(state);
+    const active = activeProjectReader(w.root);
+    assert.deepEqual([hidden, open, NOWHERE].map(active), [true, true, false]);
+    await w.done("session:ann", deactivateProject, { project: hidden, reason });
+    assert.deepEqual([hidden, open].map(active), [false, true]);
+    await w.done("session:ann", reactivateProject, { project: hidden });
+    assert.equal(active(hidden), true);
+  },
+
+  // canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
+  // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
+  "a member's own matter is hidden and joined by nobody but its creator, ever; an id that names none is held to be one":
+    async (state) => {
+      const { w, hidden, open } = await team(state);
+      const own = await w.project("ann", "Own", null);
+      const matter = ownMatterReader(w.root);
+      assert.deepEqual([own, hidden, open, NOWHERE].map(matter), [true, false, false, true]);
+      await w.done("session:ann", inviteToProject, { project: own, member: actor("cal") });
+      assert.equal(matter(own), true, "invited, and never joined");
+      await w.done("session:ann", removeParticipant, { project: hidden, member: actor("bea"), comment: null });
+      assert.equal(matter(hidden), false, "one who has left did join");
+      await w.done("session:ann", setProjectSight, { project: own, sight: "discoverable", reason: null });
+      assert.equal(matter(own), false);
+      await w.done("session:ann", setProjectSight, { project: own, sight: "hidden", reason: null });
+      assert.equal(matter(own), true);
+    },
+
+  // canon:xrdpye — A member's standing question that runs without a member's act only reads
+  // canon:w62e6h — Sight is never stale: removing a participant takes effect on their next call
+  "a member away sees what their own session would, as it stands at each call, and is refused once deactivated": async (
+    state,
+  ) => {
+    const { w, hidden, open } = await team(state);
+    const away = async (name: string) => (await w.admit(`away:${name}`)).sight;
+    for (const name of ["fay", "ann", "bea", "cal"])
+      assert.deepEqual(await away(name), (await w.admit(`session:${name}`)).sight, name);
+    assert.deepEqual(await away("bea"), { projects: [hidden], skeleton: [], administers: false });
+    const position = positionReader(w.root);
+    const bea = await w.admit("away:bea");
+    assert.deepEqual(
+      [hidden, open, NOWHERE].map((project) => position(bea, project)),
+      ["joined", "uninvited", null],
+    );
+    assert.equal(founderReader(w.root)(await w.admit("away:fay")), false, "an act is no reading");
+    await w.done("session:ann", removeParticipant, { project: hidden, member: actor("bea"), comment: null });
+    assert.deepEqual(await away("bea"), { projects: [], skeleton: [], administers: false });
+    assert.equal(position(bea, hidden), null);
+    await w.done("session:fay", deactivateMember, { member: actor("bea"), reason: null });
+    refusedWith(await admitCaller(w.ops, "away:bea"), "sight_member_inactive");
+    refusedWith(await admitCaller(w.ops, "away:nobody"), "sight_member_absent");
+  },
 });

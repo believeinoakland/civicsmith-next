@@ -1,9 +1,10 @@
-// The contract of `kernel/dimension`: what a dimension declares, the grade and basis every fact carries, and the
-// typed reads each dimension publishes for traversal and for find. A dimension writes its records through `kernel/record` and
+// The contract of `kernel/dimension`: what a dimension declares, the grade and basis every fact carries, and the typed
+// reads each dimension publishes for traversal and for find. A dimension writes its records through `kernel/record` and
 // registers its relationship kinds here, with how they are graded and the read that walks them; a kind not registered
-// is refused. A dimension's relationship kinds are a closed list of their own, apart from the record's edge kinds
-// between bundles. This package holds no relationship and walks nothing: `substrate/traverse` walks, through the reads
-// registered here; and it searches nothing: `slice/find` asks each owner, through the read registered here.
+// is refused. A slice declares rows to a search here in the same way, with no relationship kind. A dimension's
+// relationship kinds are a closed list of their own, apart from the record's edge kinds between bundles. This package
+// holds no relationship and walks nothing: `substrate/traverse` walks, through the reads registered here; and it
+// searches nothing: `slice/find` asks each owner, through the read registered here.
 
 import type { Validity } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
@@ -479,10 +480,11 @@ export const findParts: (
   given: Readonly<Record<string, string | number | boolean | null | undefined>>,
 ) => FindItem["shown"] = findPartsImpl;
 
-/** What a dimension declares: the record types it owns (which it also gives `kernel/record`), its relationship kinds,
- *  its read for traversal (`null` when it declares no relationship kind), and its re-derivation, declared exactly when
- *  one of its kinds is derived (absent or `null` otherwise), and what it answers to a search (absent or `null` until it
- *  answers one, which `findIn` then refuses and `dimensions` shows). Its package is its hold's. */
+/** What a dimension, or a slice whose rows a search finds, declares: the record types it owns (which it also gives
+ *  `kernel/record`), its relationship kinds, its read for traversal (`null` when it declares no relationship kind), and
+ *  its re-derivation, declared exactly when one of its kinds is derived (absent or `null` otherwise), and what it
+ *  answers to a search (absent or `null` until it answers one, which `findIn` then refuses and `dimensions` shows). Its
+ *  package is its hold's. */
 export type DimensionDeclaration = {
   readonly recordTypes: readonly ObjectTypeName[];
   readonly relationshipKinds: readonly RelationshipKind[];
@@ -500,7 +502,8 @@ export type Dimensions = Branded<object, "Dimensions">;
 /** Returns an empty registry. */
 export const createDimensions: () => Dimensions = createDimensionsImpl;
 
-/** A package's hold on the registry: through it the package registers its own dimension. Held by that package alone. */
+/** A package's hold on the registry, a dimension's or a slice's: through it the package registers its own
+ *  declaration. Held by that package alone. */
 export type DimensionHold = Branded<object, "DimensionHold">;
 
 /** A package of that name is already bound to the registry. */

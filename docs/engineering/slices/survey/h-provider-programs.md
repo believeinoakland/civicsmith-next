@@ -1,5 +1,7 @@
 # AI providers' own programs, and how each account connects
 
+**Superseded on terms (22 December 2026):** what this page says of whether a provider's terms allow a use is replaced by [`../PROVIDERS.md`](../PROVIDERS.md). What it says of technique stands.
+
 Surveyed 22 December 2026 for harvest map §6 items 332 to 334. Three read-only surveys hold the evidence, with a label on every fact: [major providers](h-provider-programs/major.md), [other labs](h-provider-programs/labs.md), [resellers, coding tools and clouds](h-provider-programs/tools-and-clouds.md).
 
 **How far to trust it.** Many providers' sites could not be opened from the session, so most plan terms outside Anthropic, OpenAI, GitHub, OpenRouter and Augment were read only in search summaries. No program was installed, signed in to or run. Silence is reported as silence, never as permission.

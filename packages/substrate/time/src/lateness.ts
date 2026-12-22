@@ -4,11 +4,11 @@
 import { bounds, type DateTime, isCalendarDate, localDay } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { readBundle } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, EntityId, Page } from "@civicsmith/substrate-entities";
 import type { Event, LateStageAsked, LateStageCase, LateStageCount, LateStageMeasure } from "../contract.ts";
 import { attestationSeen, deriveWhen, entityHeld, eventIdOf, eventView, seenStanding, standing } from "./events.ts";
+import { OpenToTeam } from "./open-to-team.ts";
 import { accept, refuse } from "./outcome.ts";
 import { definition, followed, latestOf, stageDue } from "./progressions.ts";
 import { idText, json, text } from "./shapes.ts";
@@ -22,37 +22,6 @@ const LATE_STAGE_CASES_MAX = 2000;
 const DAYS_MAX = 3650;
 /** The most cases one page of them holds. */
 const PAGE_MAX = 500;
-
-/** Time's state with its sight narrowed to the documents open to the whole team, whichever call reads: one restricted to
- *  projects is unseen, though the caller sees them. One is made for each count, and what it learns goes with it. */
-// canon:m3nb22 — A count is a disclosure
-class OpenToTeam extends TimeState {
-  readonly #open = new Map<string, boolean>();
-
-  constructor(from: TimeState) {
-    super({
-      store: from.store,
-      ops: from.ops,
-      dimension: from.dimension,
-      record: from.record,
-      scheduler: from.scheduler,
-      work: from.work,
-      entities: from.entities,
-      traverse: from.traverse,
-      jurisdiction: () => from.jurisdiction(),
-      clock: { now: () => from.nowMs() },
-    });
-  }
-
-  override sees(ctx: CallContext, id: string): boolean {
-    const known = this.#open.get(id);
-    if (known !== undefined) return known;
-    const held = readBundle(this.record, ctx, id as Id<string>);
-    const open = held.ok && held.value.restrictedTo === null;
-    this.#open.set(id, open);
-    return open;
-  }
-}
 
 /** What is asked, judged against what is held now. */
 type Judged = {

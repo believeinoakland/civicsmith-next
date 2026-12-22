@@ -306,3 +306,12 @@ export async function datedFactsForRun(
       .map((row) => factOf(row, drawn(text(row.id)))),
   );
 }
+
+/** One dated fact by its id, as the call may see it, or `null`. */
+export function datedFactOfRun(state: TimeState, ctx: CallContext, id: DatedFactId): DatedFact | null {
+  const [row] = state.rows(
+    sql`SELECT f.*, s.marked_at AS stale FROM ${DATED_FACT} f LEFT JOIN ${STALE} s ON s.fact = f.id WHERE f.id = ${id}`,
+  );
+  if (row === undefined || !state.sees(ctx, text(row.document))) return null;
+  return factOf(row, drawingsSeen(state, ctx, text(row.document))(text(row.id)));
+}

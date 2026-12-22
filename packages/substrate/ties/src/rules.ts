@@ -16,7 +16,7 @@ import type {
 import { type EditRuleArgs, PAIRS_DEFAULT, PAIRS_MAX } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { memberText, PROSE_MAX } from "./shapes.ts";
-import { runIn, type TiesState, text, textOrNull } from "./state.ts";
+import { isMember, runIn, type TiesState, text, textOrNull } from "./state.ts";
 import { RULE } from "./tables.ts";
 
 /** The rules' keys, in the order every read answers them. */
@@ -69,7 +69,7 @@ export async function editRuleRun(
     OffendingItems
   >
 > {
-  if (ctx.class !== "interface") return refuse("not_a_member");
+  if (!isMember(ctx)) return refuse("not_a_member");
   if (!(RULE_KEYS as readonly string[]).includes(args.rule)) return refuse("rule_unknown");
   const key = args.rule as SystemRuleKey;
   const bound = args.pairBound;

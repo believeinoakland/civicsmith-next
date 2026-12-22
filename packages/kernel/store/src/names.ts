@@ -25,6 +25,9 @@ export function parsePackageName(value: unknown): Outcome<PackageName, PackageNa
     : refuse("package_name_malformed");
 }
 
+/** A package's name as one part of a path: without the scope every package of the product has. */
+export const packageFolder = (name: PackageName): string => name.slice(name.indexOf("/") + 1);
+
 // A name of spaces only names no one, so it is refused as an empty one is.
 // canon:6zg5ny — A lease is held by a named actor and expires by itself
 export function parseActor(value: unknown): Outcome<Actor, ActorUnnamed> {

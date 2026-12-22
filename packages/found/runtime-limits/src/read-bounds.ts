@@ -191,7 +191,11 @@ const table: ReadBoundsTable = {
   },
   case: { copy_now_bytes: same(2 * mib, "case", "copy_now_bytes") },
   monitoring: { docket_read_bytes: same(8 * mib, "monitoring", "docket_read_bytes") },
-  following: { portal_parse_bytes: same(4 * mib, "following", "portal_parse_bytes") },
+  following: {
+    portal_parse_bytes: same(4 * mib, "following", "portal_parse_bytes"),
+    // What sitemaps.org's own schema (`sitemap.xsd`, 26 March 2008) allows one file.
+    sitemap_entries: same(50_000, "following", "sitemap_entries"),
+  },
   office: {
     // The old reader's whole-read ceiling inline; the published limit of a document.
     bytes: heavy(24 * mib, mb100, "office", "bytes"),
