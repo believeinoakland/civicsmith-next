@@ -49,9 +49,9 @@ const HOLDS_MOST = 8 * 1024 * 1024;
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 const DISCLOSURE = {
   team: `This is a statement by Civicsmith, software that teams use to look into public bodies. You are asked for nothing, and may answer or not.
-The key this call is made with was entered by an administrator, for use by a group of members and not by one person alone. Civicsmith uses it now for one automatic test, which asks you questions about invented records to see what work you can do. Every call of the test carries the key. When the test ends, Civicsmith keeps no copy of the key it was given for it.`,
+The key this call is made with was entered by an administrator, for use by a group of members and not by one person alone. Civicsmith uses it now for one automatic test, which asks you questions about invented records to see what work you can do. Every call of the test carries the key. When the test ends, Civicsmith destroys the key it was given for it. An encrypted copy may stay for up to 30 days in the recovery copies of the team's hosting account, and Civicsmith does not use that copy.`,
   own: `This is a statement by Civicsmith, software that teams use to look into public bodies. You are asked for nothing, and may answer or not.
-The key this call is made with belongs to an account of Civicsmith's own. It was entered by those who run Civicsmith, for Civicsmith's use and not for one person alone. Civicsmith uses it now for one automatic test, which asks you questions about invented records to see what work you can do. Every call of the test carries the key. When the test ends, the program that runs it keeps no copy of the key.`,
+The key this call is made with belongs to an account of Civicsmith's own. It was entered by those who run Civicsmith, for Civicsmith's use and not for one person alone. Civicsmith uses it now for one automatic test, which asks you questions about invented records to see what work you can do. Every call of the test carries the key. When the test ends, the program that holds the key for it destroys it. An encrypted copy may stay for up to 30 days in the recovery copies of Civicsmith's hosting account, and Civicsmith does not use that copy.`,
 } as const;
 
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
@@ -76,7 +76,7 @@ class Test {
   #silent = 0;
 
   constructor(given: Given, deps: TestDeps) {
-    const { ai, key, ceiling, own } = given.asked;
+    const { ai, withKey, ceiling, own } = given.asked;
     this.#given = given;
     this.#deps = deps;
     this.#began = deps.now();
@@ -85,7 +85,7 @@ class Test {
     this.#caller = new Caller(
       ai,
       ADAPTERS[ai.adapter as keyof typeof ADAPTERS],
-      key,
+      withKey,
       own?.settings ?? null,
       this.#purse,
       { send, now, pause, limit, closing: this.#closing.signal, ending: this.#ending.signal },
@@ -145,7 +145,7 @@ class Test {
       service === null || isOwnSet
         ? null
         : await askChallenge(service, { send, pause, limit, ending: this.#ending.signal });
-    const isTold = asked.key === null || (await this.#disclose());
+    const isTold = !asked.withKey || (await this.#disclose());
     for (const part of AI_PARTS)
       if (isTold && this.#isOpen() && asked.parts.includes(part))
         await this.#ask(

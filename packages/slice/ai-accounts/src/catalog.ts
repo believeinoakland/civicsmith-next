@@ -111,6 +111,7 @@ const ownPlan = (own: C.OwnAi, saved: Instant): C.ListedPlan => ({
   signIn: null,
   guide: [],
   money: pricesIn(own.prices) === null ? "none" : "priced",
+  freeEachDay: null,
   trainsOnContent: null,
   terms: [],
   standing: { standing: "listed", from: saved, because: null },

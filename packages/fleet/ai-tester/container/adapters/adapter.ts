@@ -29,9 +29,8 @@ export type Asking = {
 };
 
 export type Adapter = {
-  /** The form's own path, after the address. */
-  readonly path: string;
-  readonly headers: (key: string | null) => { readonly [name: string]: string };
+  /** What the form asks for beside the key, which is not the tester's to send. */
+  readonly headers: { readonly [name: string]: string };
   /** What is sent, as it stands in a conversation. */
   readonly said: (messages: readonly Message[]) => readonly JsonValue[];
   readonly body: (asking: Asking) => Json;
@@ -42,8 +41,6 @@ export type Adapter = {
   /** An answer, an error that came in the place of one, or `null` for what is neither. */
   readonly read: (given: Fields) => Answered | { readonly error: Fields } | null;
 };
-
-export const bearer = (key: string | null) => (key === null ? {} : { authorization: `Bearer ${key}` });
 
 /** Every argument of the gate's tools is a text that must be given. */
 export const shapeOf = ({ takes }: Tool): Json => ({

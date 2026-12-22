@@ -2,15 +2,18 @@
 // provider's account. The main program names a connection and asks for a call; the keyholder adds the token, calls only
 // the addresses its provider's row fixes, and streams the answer back. A token comes to it from the provider's own
 // sign-in or from the browser of the person who enters it, at an address of the keyholder's own, and never through the
-// main program. A provider is a row of data. This module is what the main program imports: the rows, the requests and
-// answers, and a typed client over the binding it holds. It never reaches the program itself, whose entry is
-// `src/worker.ts`, read by the bundler alone. Every refusal is a returned code, and nothing here carries a sentence a
-// person reads.
+// main program. A provider is a row of data. By the same address it takes two keys that no connection holds: an API key
+// for the installation's gateway, which it puts in Cloudflare's store and keeps nowhere; and the key of one test of an
+// AI, which it holds for that test alone and adds to the tester's calls. This module is what the main program imports,
+// and the AI tester's Worker for its own door: the rows, the requests and answers, and typed clients over the bindings
+// they hold. It never reaches the program itself, whose entry is `src/worker.ts`, read by the bundler alone. Every
+// refusal is a returned code, and nothing here carries a sentence a person reads.
 
 import { keyholder as keyholderImpl } from "./src/client.ts";
 import { workerConfiguration as workerConfigurationImpl } from "./src/configuration.ts";
 import { keyholderLimits as keyholderLimitsImpl } from "./src/limits.ts";
 import { providers as providersImpl } from "./src/providers.ts";
+import { testCalls as testCallsImpl } from "./src/test-client.ts";
 
 // ---- what a person is told first ----
 
@@ -44,6 +47,17 @@ export type ProviderId = Named<"provider">;
 
 /** The name of a route, as its provider's row has it. */
 export type RouteName = Named<"route">;
+
+/** The place of one key in the gateway's store, which is the alias the gateway knows it by: a word of small letters,
+ *  `-`, and 32 hexadecimal digits drawn at random, so that no key a person named can be taken for one. */
+export type StorePlace = Named<"place">;
+
+/** A provider as the gateway names it in its addresses, one of the account's own custom providers among them: 1 to 100
+ *  small letters, digits, `-` or `_`. */
+export type GatewayProvider = Named<"gateway-provider">;
+
+/** The name of one test of an AI, new for each: 1 to 128 letters, digits, `-` or `_`. */
+export type TestName = Named<"test">;
 
 // ---- the providers ----
 
@@ -176,7 +190,8 @@ export type OtherProvider = "other-provider";
 
 /** The form by which a person's own browser hands a secret to the keyholder: sent by `POST` to `action`, as a plain
  *  form, with the ticket under one name and then what the person gives under the other. The main program draws it, the
- *  ticket's field first, and never receives it. The ticket lets one thing be given to one connection, once; it opens nothing. */
+ *  ticket's field first, and never receives it. The ticket lets one thing be given to one connection, one place in the
+ *  store or one test, once; it opens nothing. */
 export type GiveForm = {
   readonly action: string;
   readonly ticket: string;
@@ -258,6 +273,107 @@ export type Disconnected = {
   readonly withdrawn: Withdrawal;
 };
 
+// ---- a key for the gateway's store ----
+
+/** A form for a key begun, which lapses at `lapsesAt`. It ends with the browser sent on to the main program's own
+ *  address, carrying what `KeyReturned` says. */
+export type KeyBegun = { readonly ok: true; readonly lapsesAt: string; readonly give: GiveForm };
+
+/** What the browser brings to the main program, in the address's query, once a key was sent by a form: the place or the
+ *  test it was for, and that it was `given` or a `refused` code. It is no proof that a key is there, since anyone may
+ *  write an address: `keyHeld` tells of a place, and a test goes on by itself. A ticket that is not the keyholder's
+ *  names neither, and comes as `Returned` has it, with no connection. */
+export type KeyReturned = ({ readonly place: StorePlace } | { readonly test: TestName }) &
+  ({ readonly given: "true" } | { readonly refused: KeyGiveCode });
+
+/** Why nothing came of a key that was sent. */
+export type KeyGiveCode =
+  /** Nothing waits for it: the ticket was used, a later one took its place, or the test ended. */
+  | "ticket-unknown"
+  /** The time to send it ran out. */
+  | "ticket-lapsed"
+  /** What was given cannot be a key, by the rule tokens have. The ticket still serves. */
+  | "token-malformed"
+  /** The place holds a key already, and keeps it. */
+  | "place-taken"
+  /** The ticket still serves. */
+  | StoreCode;
+
+/** The place is not in the form `StorePlace` has. */
+export type PlaceMalformed = "place-malformed";
+/** The provider's name is not in the form `GatewayProvider` has. */
+export type GatewayProviderMalformed = "gateway-provider-malformed";
+/** This installation gave the keyholder no leave to use the store (`KEY_STORE`). */
+export type StoreNotInstalled = "store-not-installed";
+
+/** Why the store did not do what was asked. */
+export type StoreCode =
+  /** Cloudflare did not answer, or not in a way it documents. A key that was sent may be in the store: `keyHeld` tells. */
+  | "store-unavailable"
+  /** Cloudflare refused: the credential is ended or lacks leave, the gateway or store is not there, or the store is full.
+   *  It is the installation's to mend. */
+  | "store-refused";
+
+// ---- the key of a test ----
+
+/** How a test's calls carry its key: `Authorization: Bearer`, or `x-api-key`. */
+export type TestCredential = "bearer" | "x-api-key";
+
+/** The test's name is not in the form `TestName` has. */
+export type TestMalformed = "test-malformed";
+/** The address is not one a test's key may be bound to: `https`, whole, with a public host by name, and with no sign-in
+ *  or fragment in it. An address by number is refused, and so is a name of a private network. */
+export type AddressNotPublic = "address-not-public";
+/** The test's key was given already. */
+export type TestTaken = "test-taken";
+
+/** Why a tester's call got no answer from the AI. Of the first three nothing was sent. */
+export type TestCallCode =
+  /** The key is still to be given. */
+  | "key-awaited"
+  /** No key is held for the test: none was given in time, the test ended, its tester was silent too long, or what is
+   *  held no longer opens. */
+  | "key-absent"
+  /** The request is not a `POST` to the one address the key is bound to. */
+  | "address-refused"
+  /** The body is over 32 MiB. */
+  | "body-too-large"
+  /** The AI's address could not be reached, or broke off before it answered; or its name leads nowhere, or to a private
+   *  address. For a name that leads to an address of Cloudflare's own, the platform's 409 is given on as an answer. */
+  | "provider-unavailable";
+
+/** The AI tester's door to the keyholder, by which its Worker sends the calls of one test. It reaches no connection,
+ *  begins nothing, and is answered no key. No method throws. */
+// canon:6444ny — `fleet/ai-tester`: the locked container in which a team tests an AI that is not listed
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+export type TestCalls = {
+  /** Sends a request as it came, with the test's key added, and gives the AI's answer as it comes. Nothing else of
+   *  either is changed, but that a credential in the request is dropped, the two sides may compress otherwise, and where
+   *  the answer repeats the key `***` stands in its place. The key goes to the address it is bound to alone: no redirect
+   *  is followed, a redirect being given on as the answer it is, and a name is looked up again for each request by the
+   *  platform, which connects to no private address whatever the name says then. */
+  readonly call: (
+    test: TestName,
+    request: Request,
+  ) => Promise<{ readonly ok: true; readonly response: Response } | Refused<TestMalformed | TestCallCode> | Unanswered>;
+  /** Says that the test goes on, and answers whether its key is held or still awaited. A key whose tester has neither
+   *  called nor said so for half an hour is destroyed, as a test that was lost. */
+  readonly goesOn: (
+    test: TestName,
+  ) => Promise<
+    { readonly ok: true; readonly key: "held" | "awaited" } | Refused<TestMalformed | "key-absent"> | Unanswered
+  >;
+  /** Destroys the test's key, and closes the form open for it, as `endTest` does. */
+  readonly end: (test: TestName) => Promise<{ readonly ok: true } | Refused<TestMalformed> | Unanswered>;
+};
+
+/** The tester's binding to the keyholder, as the platform gives a service binding to the entrypoint
+ *  `workerConfiguration.testerEntrypoint`. */
+export type TestCallsBinding = { fetch(request: Request): Promise<Response> };
+
+/** The door behind `binding`. A tester with none has no keyholder: every method then answers `keyholder-absent`. */
+export const testCalls: (binding: TestCallsBinding | null | undefined) => TestCalls = testCallsImpl;
+
 // ---- calling ----
 
 /** A call: the connection whose token pays, a route by its name in the provider's row, and the request's body as JSON
@@ -298,7 +414,17 @@ export type CallCode =
 // ---- what any request may be answered with ----
 
 /** The names of what an installation sets for the keyholder. */
-export type SettingName = "ADDRESS" | "CLIENT_SECRETS" | "CONNECTIONS" | "REGISTRATIONS" | "RETURN_TO" | "SEALING_KEY";
+export type SettingName =
+  | "ADDRESS"
+  | "CLIENT_SECRETS"
+  | "CONNECTIONS"
+  | "KEY_STORE"
+  | "KEY_STORE_TOKEN"
+  | "PLACES"
+  | "REGISTRATIONS"
+  | "RETURN_TO"
+  | "SEALING_KEY"
+  | "TEST_KEYS";
 
 /** Why a request brought no answer to what was asked. */
 export type Unanswered =
@@ -324,13 +450,14 @@ export type Unanswered =
 /** A refusal: its code, and nothing done. */
 export type Refused<Code extends string> = { readonly ok: false; readonly code: Code };
 
-/** What a running keyholder says of itself: its build, as it was installed (`null` when it was given none), and each
- *  provider it serves, with the ways this installation can take its token. */
+/** What a running keyholder says of itself: its build, as it was installed (`null` when it was given none); each provider
+ *  it serves, with the ways this installation can take its token; and whether it can put a key in the gateway's store. */
 // canon:6hh8mt — Each member has its own version and rolls out on its own, so every verification establishes which build answered
 export type KeyholderVersion = {
   readonly ok: true;
   readonly build: string | null;
   readonly providers: readonly { readonly id: ProviderId; readonly ways: readonly TokenWay[] }[];
+  readonly keyStore: boolean;
 };
 
 // ---- the client the main program uses ----
@@ -389,6 +516,44 @@ export type Keyholder = {
   readonly disconnect: (
     connection: ConnectionName,
   ) => Promise<Disconnected | Refused<ConnectionMalformed> | Unanswered>;
+
+  /** Begins the giving of an API key to the gateway's store: the form by which the browser of the person who has the key
+   *  sends it, to be kept at `place` as a key of the gateway's `provider`. The keyholder passes it to Cloudflare as it
+   *  comes and keeps nothing of it. Nothing is put in the store before the form is sent, and a form not sent within 15
+   *  minutes lapses by itself. A place takes one key. */
+  // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+  readonly beginKey: (request: {
+    readonly place: StorePlace;
+    readonly provider: GatewayProvider;
+  }) => Promise<KeyBegun | Refused<PlaceMalformed | GatewayProviderMalformed | StoreNotInstalled> | Unanswered>;
+
+  /** Whether the gateway has a key at a place, one entered in Cloudflare's own dashboard under that alias among them. */
+  readonly keyHeld: (
+    place: StorePlace,
+  ) => Promise<
+    { readonly ok: true; readonly held: boolean } | Refused<PlaceMalformed | StoreNotInstalled | StoreCode> | Unanswered
+  >;
+
+  /** Empties a place in the gateway and in the store. One that is empty answers alike. A form still open for it may bring
+   *  a key afterwards, until it lapses. */
+  readonly dropKey: (
+    place: StorePlace,
+  ) => Promise<{ readonly ok: true } | Refused<PlaceMalformed | StoreNotInstalled | StoreCode> | Unanswered>;
+
+  /** Begins the giving of the key for one test, bound from now to the one address the test's calls go to and to how they
+   *  carry it. The key is kept, sealed, from when it is given until the test ends (`endTest`, or the tester's own `end`),
+   *  its tester falls silent for half an hour, or 26 hours have passed; then it is destroyed. One not given within 15
+   *  minutes is awaited no more. Asked again while the key is awaited, it begins anew and the earlier form lapses. */
+  // canon:6444ny — `fleet/ai-tester`: the locked container in which a team tests an AI that is not listed
+  readonly beginTest: (request: {
+    readonly test: TestName;
+    readonly address: string;
+    readonly credential: TestCredential;
+  }) => Promise<KeyBegun | Refused<TestMalformed | AddressNotPublic | TestTaken> | Unanswered>;
+
+  /** Destroys a test's key, and closes the form open for it, so that none is given by it. It keeps no memory of the test:
+   *  `beginTest` asked afterwards begins it anew, as a start that failed and is tried again needs. */
+  readonly endTest: (test: TestName) => Promise<{ readonly ok: true } | Refused<TestMalformed> | Unanswered>;
 };
 
 /** The keyholder behind `binding`. A copy with none has no binding: every method then answers `keyholder-absent`. */
@@ -403,38 +568,64 @@ export const keyholder: (binding: KeyholderBinding | null | undefined) => Keyhol
 export type Registration =
   { readonly by: "client"; readonly client: string } | { readonly by: "self"; readonly name: string };
 
+/** Where the installation's gateway and the account's Secrets Store are, as the `KEY_STORE` setting gives it. None of it
+ *  is secret. */
+export type KeyStoreAt = { readonly account: string; readonly gateway: string; readonly store: string };
+
 /** What an installation of the keyholder sets.
  *
  *  Secrets, each a secret of the keyholder's own Worker and bound to nothing else: `sealingKey`, 32 random characters or
- *  more; and `clientSecrets`, a JSON object of client secrets by provider, only where a provider issued one.
+ *  more; `clientSecrets`, a JSON object of client secrets by provider, only where a provider issued one; and
+ *  `keyStoreToken`, the credential below.
  *
  *  Settings: `address`, the keyholder's own public `https` origin; `returnTo`, the main program's address to which a
- *  browser is sent on; `registrations`, a JSON object of `Registration` by provider; `version`, the build.
+ *  browser is sent on; `registrations`, a JSON object of `Registration` by provider; `keyStore`, a `KeyStoreAt` as JSON;
+ *  `version`, the build. `keyStore` and `keyStoreToken` are given both or neither: with neither, no key is put in the
+ *  gateway's store and all else works.
  *
- *  `connections` binds the Durable Object class `connectionClass`. The main program's binding names the entrypoint
- *  `entrypoint`, which nothing outside the account can reach; the public address reaches only what a browser brings.
- *  `invocationLogs` is off, since the platform's own log of requests would keep the addresses browsers return to.
+ *  `connections` binds the Durable Object class `connectionClass`, `testKeys` the class `testKeyClass`, and `places`
+ *  the class `placeClass`, which stores nothing and sees that a place is given one key at a time. The main program's
+ *  binding names the entrypoint `entrypoint`, and the AI tester's `testerEntrypoint`; nothing outside the account can
+ *  reach either, and the public address reaches only what a browser brings. `invocationLogs` is off, since the
+ *  platform's own log of requests would keep the addresses browsers return to. `compatibilityFlags` are set, so that a
+ *  name in the team's own zone is called as anyone would call it, and not at the server behind it.
+ *
+ *  `keyStoreToken` is a token of the account's own (not a person's) with two permissions, the least Cloudflare has for
+ *  this: `Individual AI Gateway Write` for the one gateway `keyStore` names, and `Secrets Store Write`, which cannot be
+ *  narrowed to one store or secret. It can read no secret, make no call through the gateway and deploy nothing. Whoever
+ *  took it could replace or delete any secret in the account's store, change or delete that gateway, and read what its
+ *  logs hold. So it is given to the keyholder alone, the main program can reach through the keyholder only places it
+ *  drew itself, and what calls say is kept out of the gateway's logs. Without it a key would pass through the main
+ *  program, or be entered in Cloudflare's dashboard, which stays open to a team that will not give it.
  *
  *  What Cloudflare's secrets do here, and do not. They keep the sealing key: encrypted, shown to nobody once set, given
- *  only to this program. They cannot keep the tokens: a program can read a secret and not write one, so writing them
- *  would take a credential to the account's API that may write every secret; each secret is bound to a program by a
- *  deployment; and the account's store holds 100. These tokens are one for each person, and some change every hour. So
- *  each is kept sealed under that key in the keyholder's own storage, and is in the open only in its memory, while it
+ *  only to this program. They keep a pasted API key, which the gateway itself adds to each call. They cannot keep the
+ *  tokens of connections: each secret is bound to a program by a deployment, and the account's store holds 100, while
+ *  these tokens are one for each person and some change every hour; nor a test's key, which the tester could then read.
+ *  So each is kept sealed under that key in the keyholder's own storage, and is in the open only in its memory, while it
  *  is used. Whoever can deploy to the account could deploy a program that is given the key: that is the second of
  *  `keyholderLimits`. With the key changed or lost no token opens, and each account is connected again. An erased token
- *  stays, still sealed, in the platform's own recovery copies of the storage for up to 30 days. */
+ *  or test's key stays, still sealed, in the platform's own recovery copies of the storage for up to 30 days. */
 export type WorkerConfiguration = {
   readonly entrypoint: string;
   readonly connections: "CONNECTIONS";
   readonly connectionClass: string;
+  readonly testerEntrypoint: string;
+  readonly testKeys: "TEST_KEYS";
+  readonly testKeyClass: string;
+  readonly places: "PLACES";
+  readonly placeClass: string;
   readonly sealingKey: "SEALING_KEY";
   readonly clientSecrets: "CLIENT_SECRETS";
   readonly address: "ADDRESS";
   readonly returnTo: "RETURN_TO";
   readonly returnPath: string;
   readonly registrations: "REGISTRATIONS";
+  readonly keyStore: "KEY_STORE";
+  readonly keyStoreToken: "KEY_STORE_TOKEN";
   readonly version: "VERSION";
   readonly invocationLogs: false;
+  readonly compatibilityFlags: readonly string[];
 };
 
 /** The keyholder's configuration, for the programs that bundle and install it. It names no copy's resource. */
