@@ -9,6 +9,7 @@ import {
   type BytesAbsent,
   type BytesRead,
   type BytesUnresolved,
+  captureUnstated,
   type Part,
   type PartReader,
   PROVENANCE_PACKAGE,
@@ -211,6 +212,16 @@ export const Cases = casesObject({
         ["route_unrecorded", "evidence/e.pdf"],
         ["authority_unstated", "evidence/e.pdf"],
       ]);
+      for (const [text, unstated] of [
+        ["stated", []],
+        ["given", []],
+        ["no capture at all", null],
+        ["registered, never received", ["route_unrecorded"]],
+        ["no attestor", ["hop_unattested"]],
+        ["unreadable", ["route_unrecorded", "authority_unstated"]],
+      ] as const) {
+        assert.deepEqual(captureUnstated(w.provenance, digest(text)), unstated, `asked before publishing: ${text}`);
+      }
     },
 
   "starting twice is refused, the record's code carried": async (s) => {

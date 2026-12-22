@@ -318,19 +318,19 @@ const ownAct = (ctx: CallContext, member: Actor): boolean => ctx.class === "inte
 const couldBeMember = (ctx: CallContext, name: Actor): boolean =>
   named(name) && !parsePackageName(name).ok && (name !== ctx.caller || ctx.class === "interface");
 
-// A fetch is some member's always; with no act behind it, or signed in anywhere, it is that member's own act now, and a
-// sweep or something followed never signs in.
+// A fetch is some member's always. With no act behind it, it is that member's own call. Signed in anywhere, it is that
+// too, or a run's, which the system records in a call of its own; a sweep or something followed never signs in.
 // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
+// canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 function soundFetch({ retrievedFrom, onBehalfOf, directedBy, signedInAs }: Fetch, ctx: CallContext): boolean {
   if (!soundAddress(retrievedFrom) || !couldBeMember(ctx, onBehalfOf)) return false;
   if (directedBy.directed === "act" && !named(directedBy.act)) return false;
-  if (directedBy.directed === "none" || signedInAs !== null) {
-    if (!ownAct(ctx, onBehalfOf)) return false;
-  }
-  const standing = directedBy.directed === "act" && (directedBy.kind === "sweep" || directedBy.kind === "follow");
-  return signedInAs === null || !standing;
+  if (directedBy.directed === "none") return ownAct(ctx, onBehalfOf);
+  if (signedInAs === null) return true;
+  if (directedBy.kind === "sweep" || directedBy.kind === "follow") return false;
+  return ownAct(ctx, onBehalfOf) || (directedBy.kind === "run" && ctx.class === "scheduler");
 }
 
 /** Whether the giver stated, or the receipt given for an unnamed sender, is the handle of the member who brought the

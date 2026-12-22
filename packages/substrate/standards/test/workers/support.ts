@@ -51,6 +51,7 @@ import {
   createRecord,
   declareBundleType,
   heldAndVisible,
+  type PassageReader,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -276,6 +277,14 @@ export type Options = {
   readonly unstarted?: boolean;
 };
 
+/** The bounds the passage reader answers for whether a document holds the passage: `null` where it cannot tell. */
+const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
+  if (holds === null) return { ok: true, within: "undetermined", level: "page_count", why: "not_held" };
+  return holds
+    ? { ok: true, within: "inside" }
+    : { ok: false, code: "extent_outside", field: "page", value: 12, figure: 9 };
+};
+
 /** Binds every package as the composition root would, starts the core, starts standards and registers the test law
  *  layer over it, and opens it. */
 export async function world(state: DurableObjectState, options: Options = {}): Promise<World> {
@@ -288,7 +297,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
   const passages: World["passages"] = { holds: true, inUse: true };
-  value(registerPassageReader(kernel, () => passages.holds));
+  value(registerPassageReader(kernel, () => boundsOf(passages.holds)));
   value(
     registerUseReader(kernel, () =>
       passages.inUse ? { use: "released" } : { use: "held", code: "threat_found" as ForeignCode },

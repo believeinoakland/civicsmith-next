@@ -26,7 +26,7 @@ import { accept, refuse } from "./outcome.ts";
 import { annotationRows } from "./reads.ts";
 import { ADDRESSINGS, ANNOTATIONS } from "./tables.ts";
 import { isStated } from "./words.ts";
-import { add, feed, liveOf, writeReach } from "./write.ts";
+import { AUTHORED, add, feed, liveOf, writeReach } from "./write.ts";
 
 // canon:td726h — An annotation's states
 // canon:frq7dw — Writing an annotation does not promote its target
@@ -51,7 +51,13 @@ export function annotate(
   const id = composeAnnotationId({ target, at: instantAt(now, "second"), author: author.value });
   if (annotationRows(reach, { id }).length > 0) return refuse("annotation_held");
   add(reach, ANNOTATIONS, { id, bundle: target, project: reach.project, by_actor: ctx.caller, at, text });
-  feed(reach, ctx, { bundle: target, type: live.row.type, change: "annotated", entry: id }, live.row.version, at);
+  feed(
+    reach,
+    ctx,
+    { bundle: target, type: live.row.type, change: "annotated", entry: id, writer: AUTHORED },
+    live.row.version,
+    at,
+  );
   return accept(Object.freeze({ id, target, by: ctx.caller, at, text, state: "pending", response: null }));
 }
 
@@ -90,7 +96,7 @@ export function addressAnnotation(
   feed(
     reach,
     ctx,
-    { bundle: held.target, type: live.row.type, change: "annotation_addressed", entry: annotation },
+    { bundle: held.target, type: live.row.type, change: "annotation_addressed", entry: annotation, writer: AUTHORED },
     live.row.version,
     at,
   );

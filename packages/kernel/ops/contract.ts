@@ -312,12 +312,12 @@ export type Applies = OneTarget | ApplicationMode;
 export type ItemModes = "proceed_and_report" | "item_by_item";
 
 /** One item's outcome in a set act's answer. A set act answering in proceed-and-report or item-by-item mode gives one
- *  for every item of the set it was given. Each reaches the caller as its item and its value or code alone; an answer
- *  not of this shape is a defect, and the call throws. */
+ *  for every item of the set it was given. Each reaches the caller as its item and its value, or its code and why it is
+ *  refused (`RefusedWhy`), and nothing else; an answer not of this shape is a defect, and the call throws. */
 // canon:c9w4tj — A refused item never silently drops out, and nothing in a set half-runs without saying so
 export type ItemOutcome<T extends JsonValue, C extends string> = {
   readonly item: Id<string>;
-  readonly outcome: Outcome<T, C>;
+  readonly outcome: Outcome<T, C, RefusedWhy>;
 };
 
 /** The answer an op's handler gives for each mode: any JSON value, or, item by item, one outcome per item. */
@@ -489,9 +489,28 @@ export const bindOpsPackage: <R extends string, P extends string>(
   declaration: PackageDeclaration,
 ) => Outcome<PackageOps, PackageBound> = bindOpsPackageImpl;
 
-/** A refusal's detail: the items of the set it was given that the refusal concerns, named so none is left unsaid. */
+/** What a cited passage lies outside, as the judge of its bounds refused it: its code; and, where it has them, which
+ *  field of the place cited, the value given and the figure it is past (`null` where there is none, as for a sheet the
+ *  document does not have). `found/passages`' refusals have this shape, and may be given as they are: what else they
+ *  hold is left behind. */
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+export type OutsideBound = {
+  readonly code: string;
+  readonly field?: string;
+  readonly value?: string | number;
+  readonly figure?: number | null;
+};
+
+/** Why an item is refused, beyond its code: `heldFor`, the code for which a document the caller may see is held out of
+ *  use, as `kernel/record` answers it; and `outside`, the bound a cited passage lies outside. They are of the one
+ *  document `items` names; an op whose refusal names several states neither. */
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+export type RefusedWhy = { readonly heldFor?: string; readonly outside?: OutsideBound };
+
+/** A refusal's detail: the items of the set it was given that the refusal concerns, named so none is left unsaid, and
+ *  why. Whatever else a handler's refusal carries goes no further. */
 // canon:bva8mf — A refusal is shown in the system's own words, naming the offending items, and nothing is written
-export type OffendingItems = { readonly items?: readonly Id<string>[] };
+export type OffendingItems = { readonly items?: readonly Id<string>[] } & RefusedWhy;
 
 /** Runs an op: takes the call's context and the arguments, and returns the op's answer or one of its own codes. Writes
  *  only through the owning package's own handles. An op with a target runs its standing check first, and refuses with
@@ -501,7 +520,7 @@ export type Handler<A, T extends JsonValue, C extends string> = (
   args: A,
 ) => Promise<Outcome<T, C, OffendingItems>>;
 
-/** One refusal a preview foresees: the op's own code, and the items of the set it would refuse, named. */
+/** One refusal a preview foresees: the op's own code, the items of the set it would refuse, named, and why. */
 // canon:bva8mf — A refusal is shown in the system's own words, naming the offending items, and nothing is written
 export type WouldRefuse<C extends string> = { readonly code: C } & OffendingItems;
 
@@ -605,8 +624,8 @@ export const call: <A, T extends JsonValue, C extends string, N extends Nature>(
 /** The op has no dry run. */
 export type DryRunAbsent = "dry_run_absent";
 
-/** Takes the calling package's hold, the call's context, an op of a package it depends on and the arguments; admits
- *  the context's class as `call` does; and returns the refusals the op would meet, in order, each naming its items,
+/** Takes the calling package's hold, the call's context, an op of a package it depends on and the arguments; admits the
+ *  context's class as `call` does; and returns the refusals the op would meet, in order, each naming its items and why,
  *  having written nothing. */
 // canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
 export const dryRun: <A, T extends JsonValue, C extends string, N extends Nature>(
@@ -668,9 +687,9 @@ export type DoorMalformed = "door_malformed";
 export type OpUnknown = "op_unknown";
 
 /** What the door answers: the op's answer (a receipt, a value or a dry run's foreseen refusals), or an object's acts
- *  and what each needs, as JSON; or a refusal carrying a code of ops', of the resolver's (`R`) or the producer's
- *  (`P`), or of the op's own contract (foreign, as the op is found by name), with the offending items where the op
- *  names them and the class where admission refused it. One shape serves every op. */
+ *  and what each needs, as JSON; or a refusal carrying a code of ops', of the resolver's (`R`) or the producer's (`P`),
+ *  or of the op's own contract (foreign, as the op is found by name), with the offending items and why where the op
+ *  says them and the class where admission refused it. One shape serves every op. */
 export type DoorAnswer<R extends string, P extends string> = Outcome<
   JsonValue,
   DoorMalformed | OpUnknown | AdmissionUnready | R | P | AdmissionCode | DryRunAbsent | ForeignCode,

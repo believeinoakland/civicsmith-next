@@ -64,7 +64,7 @@ function world() {
       async (_ctx, args) => {
         runs.push(args);
         return args.text === "locked"
-          ? { ok: false, code: "note_locked", items: [id("N-1")] }
+          ? { ok: false, code: "note_locked", items: [id("N-1")], heldFor: "scanner_down" }
           : { ok: true, value: { edited: args.text } };
       },
       async (_ctx, args) => (args.text === "locked" ? [{ code: "note_locked", items: [id("N-1")] }] : []),
@@ -199,7 +199,8 @@ test("the door holds the same fences as a package's call", async () => {
 });
 
 // canon:bva8mf — A refusal is shown in the system's own words, naming the offending items, and nothing is written
-test("an op's own refusal reaches the door with its code and the items it names", async () => {
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+test("an op's own refusal reaches the door with its code, the items it names and why", async () => {
   const { ops } = world();
   assert.deepEqual(
     await serve(ops, request({ op: "note_edit", args: { text: "locked" }, credential: "session-ann" })),
@@ -207,6 +208,7 @@ test("an op's own refusal reaches the door with its code and the items it names"
       ok: false,
       code: "note_locked",
       items: ["N-1"],
+      heldFor: "scanner_down",
     },
   );
 });

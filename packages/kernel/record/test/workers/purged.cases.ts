@@ -1,4 +1,4 @@
-// What a purge leaves of a bundle: that it was purged, and whether the whole team could see it then.
+// What a purge leaves of a bundle: that it was purged.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { askHold, expunge, parseStoreName, purge, registerHoldCheck, transact } from "@civicsmith/kernel-store";
@@ -56,28 +56,27 @@ async function written(s: DurableObjectState) {
 export const Cases = casesObject({
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member
   // canon:0c6kn6 — Purge
-  "a purged bundle is told, with whether the whole team could see it, whichever way it left and by either purge":
-    async (s) => {
-      const { w, terms, open, restricted, released } = await written(s);
-      const gone = value(writeNote(w)) as Promoted;
-      const goneRestricted = value(writeNote(w, { restrictedTo: [PROJECT_A] })) as Promoted;
-      const last = value(writeNote(w, { restrictedTo: [PROJECT_A] })) as Promoted;
-      remove(w, gone);
-      remove(w, goneRestricted);
-      const all = [open, restricted, released, gone, goneRestricted];
-      const told = () => all.map(({ bundle }) => purgedBundle(w.notes, bundle)?.openToTeam ?? null);
-      assert.deepEqual(told(), [null, null, null, null, null], "neither a live nor a deleted bundle is purged");
-      assert.equal(purgedBundle(w.notes, id("NOTE-2026-0404")), null);
-      for (const { bundle } of all) await purgeOne(w, bundle);
-      assert.deepEqual(told(), [true, false, true, true, false]);
-      assert.deepEqual(purgedBundle(terms.hold, open.bundle), { openToTeam: true }, "through a hold in another scope");
-      value(await purge(w.store, NAME, { form: "whole" }));
-      assert.deepEqual(purgedBundle(w.notes, last.bundle), { openToTeam: false });
-      assert.deepEqual(told(), [true, false, true, true, false], "a later purge changes nothing told");
-    },
+  "a purged bundle is told as purged, whichever way it left, whoever could see it, and by either purge": async (s) => {
+    const { w, terms, open, restricted, released } = await written(s);
+    const gone = value(writeNote(w)) as Promoted;
+    const goneRestricted = value(writeNote(w, { restrictedTo: [PROJECT_A] })) as Promoted;
+    const last = value(writeNote(w, { restrictedTo: [PROJECT_A] })) as Promoted;
+    remove(w, gone);
+    remove(w, goneRestricted);
+    const all = [open, restricted, released, gone, goneRestricted];
+    const told = () => all.map(({ bundle }) => purgedBundle(w.notes, bundle));
+    assert.deepEqual(told(), [false, false, false, false, false], "neither a live nor a deleted bundle is purged");
+    assert.equal(purgedBundle(w.notes, id("NOTE-2026-0404")), false);
+    for (const { bundle } of all) await purgeOne(w, bundle);
+    assert.deepEqual(told(), [true, true, true, true, true]);
+    assert.equal(purgedBundle(terms.hold, open.bundle), true, "through a hold in another scope");
+    value(await purge(w.store, NAME, { form: "whole" }));
+    assert.equal(purgedBundle(w.notes, last.bundle), true);
+    assert.deepEqual(told(), [true, true, true, true, true], "a later purge changes nothing told");
+  },
 
   // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
-  "a project's purged bundle is told through that project's hold alone, and was never open to the team": async (s) => {
+  "a project's purged bundle is told through that project's hold alone": async (s) => {
     const { w } = await written(s);
     const kase = value(
       inTx(caseStore(w), (tx) =>
@@ -90,8 +89,8 @@ export const Cases = casesObject({
       ),
     ) as Promoted;
     await purgeOne(w, kase.bundle);
-    assert.deepEqual(purgedBundle(w.cases, kase.bundle), { openToTeam: false });
-    assert.equal(purgedBundle(w.notes, kase.bundle), null);
+    assert.equal(purgedBundle(w.cases, kase.bundle), true);
+    assert.equal(purgedBundle(w.notes, kase.bundle), false);
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -106,6 +105,6 @@ export const Cases = casesObject({
         ),
       ),
     );
-    assert.equal(purgedBundle(w.notes, open.bundle), null);
+    assert.equal(purgedBundle(w.notes, open.bundle), false);
   },
 });

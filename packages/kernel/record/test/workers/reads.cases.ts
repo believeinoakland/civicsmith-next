@@ -334,6 +334,7 @@ export const Cases = casesObject({
         type: "note",
         change: "created",
         version: a.version,
+        writer: { writer: "authored" },
         by: "ann",
         class: "interface",
         at: "2026-12-21T09:30:00.250Z",

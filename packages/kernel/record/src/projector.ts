@@ -1,7 +1,7 @@
-// The projector: the one consumer's reads across the scopes it was opened on, of what changed, what a purge cleared and
-// what an expunging removed, and of a live bundle's state surface.
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
-import { type Scope, sql, tombstones } from "@civicsmith/kernel-store";
+// A projector: one consumer's reads across the scopes it was opened on, of what changed, what a purge cleared and what
+// an expunging removed, of a live bundle's state surface, and of a bundle as one of its versions held it.
+import { type Id, type ObjectTypeName, type Outcome, readDocument } from "@civicsmith/kernel-grammar";
+import { type PackageName, type Scope, sql, tombstones } from "@civicsmith/kernel-store";
 import type {
   BundleUnknown,
   BundleView,
@@ -12,13 +12,27 @@ import type {
   ProjectorTaken,
   RecordKernel,
   ScopesEmpty,
+  StateName,
+  VersionKey,
+  VersionUnknown,
+  VersionView,
 } from "../contract.ts";
 import { Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { changesHeld, pageOf } from "./reads.ts";
-import { query, type Reach } from "./rows.ts";
+import {
+  bundleRow,
+  DOCUMENT,
+  deletedType,
+  edgesIn,
+  query,
+  type Reach,
+  restrictionOf,
+  textOf,
+  versionRow,
+} from "./rows.ts";
 import { PURGED, VERSIONS } from "./tables.ts";
-import { viewIn } from "./write.ts";
+import { viewIn, writerReader } from "./write.ts";
 
 /** A projector as `openProjector` made it: the kernel it reads through and the scopes it was opened on. */
 class ProjectorValue {
@@ -54,13 +68,14 @@ class ProjectorValue {
 // canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
 export function openProjector(
   record: RecordKernel,
+  consumer: PackageName,
   scopes: readonly Scope[],
 ): Outcome<Projector, ProjectorTaken | ScopesEmpty> {
   const kernel = Kernel.of(record);
   kernel.starting();
   if (scopes.length === 0) return refuse("scopes_empty");
-  if (kernel.projecting) return refuse("projector_taken");
-  kernel.projecting = true;
+  if (kernel.projecting.has(consumer)) return refuse("projector_taken");
+  kernel.projecting.add(consumer);
   return accept(new ProjectorValue(kernel, scopes) as unknown as Projector);
 }
 
@@ -86,7 +101,8 @@ export function projectedChanges(
   after: ProjectorPosition | null,
   limit: number,
 ): { readonly happened: readonly Projected[]; readonly next: ProjectorPosition | null } {
-  const reach = ProjectorValue.of(given).reach(place);
+  const projector = ProjectorValue.of(given);
+  const reach = projector.reach(place);
   const from = standingAt(after);
   const size = pageOf(limit);
   const happened: Projected[] = [];
@@ -104,7 +120,7 @@ export function projectedChanges(
     happened.push(Object.freeze({ happened: "expunged", owner, table, key }));
   }
   expunged = removed.next;
-  for (const change of changesHeld(reach, changes, size - happened.length)) {
+  for (const change of changesHeld(projector.kernel, reach, changes, size - happened.length)) {
     happened.push(Object.freeze({ happened: "changed", change }));
     changes = change.position;
   }
@@ -120,4 +136,45 @@ export function projectedBundle(
   const projector = ProjectorValue.of(given);
   const view = viewIn(projector.kernel, projector.reach(place), bundle, null);
   return view === null ? refuse("bundle_unknown") : accept(view);
+}
+
+// canon:pksm4g — Anything that gathers across scopes is a read model fed by the change feed, never a join
+export function projectedVersion(
+  given: Projector,
+  place: ProjectorPlace,
+  bundle: Id<string>,
+  version: VersionKey,
+): Outcome<VersionView, BundleUnknown | VersionUnknown> {
+  const projector = ProjectorValue.of(given);
+  const reach = projector.reach(place);
+  // A deleted bundle keeps its history, so what it held is read as a live one's is.
+  const type = bundleRow(reach, bundle)?.type ?? deletedType(reach, bundle);
+  if (type === null) return refuse("bundle_unknown");
+  const held = versionRow(reach, bundle, version, writerReader(projector.kernel));
+  const file = held?.files.find((one) => one.path === DOCUMENT);
+  const text = file === undefined ? null : textOf(reach, bundle, file.sha256);
+  if (held === null || text === null) return refuse("version_unknown");
+  const { fields, body } = readDocument(text);
+  const state = fields?.current_state;
+  return accept(
+    Object.freeze({
+      id: bundle,
+      type: type as ObjectTypeName,
+      project: held.project as Id<string> | null,
+      version: held.version,
+      stamp: Object.freeze({ type: type as ObjectTypeName, version: held.stamp }),
+      state: typeof state === "string" ? (state as StateName) : null,
+      becameLive: held.live,
+      writer: held.writer,
+      by: held.by,
+      class: held.class,
+      at: held.at,
+      fields: fields ?? {},
+      body,
+      edges: edgesIn(fields ?? {}).edges,
+      files: held.files,
+      capture: held.capture,
+      restrictedTo: restrictionOf(reach, bundle),
+    }),
+  );
 }

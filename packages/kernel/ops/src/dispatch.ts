@@ -24,8 +24,10 @@ import type {
   OpNameTaken,
   OpNotOwned,
   Ops,
+  OutsideBound,
   PackageOps,
   RefusedClass,
+  RefusedWhy,
   StandingCheck,
   StandingCheckMismatch,
   Target,
@@ -106,15 +108,34 @@ export function providedFor(kernel: Kernel, op: DeclaredOp): Provided | null {
   return provided !== undefined && provided.op === op ? provided : null;
 }
 
-const itemsOf = (refusal: OffendingItems): OffendingItems =>
-  refusal.items === undefined ? {} : { items: Object.freeze([...refusal.items]) };
+// What an outside bound is told by, copied field by field.
+// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
+const boundOf = ({ code, field, value, figure }: OutsideBound): OutsideBound =>
+  Object.freeze({
+    code,
+    ...(field === undefined ? {} : { field }),
+    ...(value === undefined ? {} : { value }),
+    ...(figure === undefined ? {} : { figure }),
+  });
+
+// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
+const whyOf = ({ heldFor, outside }: RefusedWhy): RefusedWhy => ({
+  ...(heldFor === undefined ? {} : { heldFor }),
+  ...(outside === undefined ? {} : { outside: boundOf(outside) }),
+});
+
+/** A refusal's detail as the contract states it, without anything else the handler's refusal carries. */
+const detailOf = (refusal: OffendingItems): OffendingItems => ({
+  ...(refusal.items === undefined ? {} : { items: Object.freeze([...refusal.items]) }),
+  ...whyOf(refusal),
+});
 
 const foreseen = <C extends string>(refusals: readonly WouldRefuse<C>[]): readonly WouldRefuse<C>[] =>
-  Object.freeze(refusals.map((refusal) => Object.freeze({ code: refusal.code, ...itemsOf(refusal) })));
+  Object.freeze(refusals.map((refusal) => Object.freeze({ code: refusal.code, ...detailOf(refusal) })));
 
 const ITEM_MODES: ReadonlySet<Applies> = new Set<Applies>(["proceed_and_report", "item_by_item"]);
 
-// One item's outcome copied to the contract's shape: its item, and its value or its code alone. An answer not of that
+// One item's outcome copied to the contract's shape: its item, and its value, or its code and why. An answer not of that
 // shape is the handler's defect and throws.
 function itemOutcome(entry: unknown): ItemOutcome<JsonValue, string> {
   const { item, outcome } = (typeof entry === "object" && entry !== null ? entry : {}) as Record<string, unknown>;
@@ -122,19 +143,19 @@ function itemOutcome(entry: unknown): ItemOutcome<JsonValue, string> {
   if (typeof item === "string" && read.ok === true && "value" in read)
     return Object.freeze({ item: item as Id<string>, outcome: accept(read.value as JsonValue) });
   if (typeof item === "string" && read.ok === false && typeof read.code === "string")
-    return Object.freeze({ item: item as Id<string>, outcome: refuse(read.code) });
+    return Object.freeze({ item: item as Id<string>, outcome: refuse(read.code, whyOf(read)) });
   throw new TypeError("ops: an item-wise op answers one outcome per item");
 }
 
-// An item-wise op's answer, each item's refusal cut to its code as a whole refusal is.
+// An item-wise op's answer, each item's refusal cut to what the contract states, as a whole refusal is.
 // canon:c9w4tj — A refused item never silently drops out, and nothing in a set half-runs without saying so
 function itemsAnswer(answer: JsonValue): JsonValue {
   if (!Array.isArray(answer)) throw new TypeError("ops: an item-wise op answers one outcome per item");
   return Object.freeze(answer.map(itemOutcome)) as unknown as JsonValue;
 }
 
-/** Runs an admitted op's handler and returns its answer, an authored op's as its receipt, or its refusal with the
- *  items it names. */
+/** Runs an admitted op's handler and returns its answer, an authored op's as its receipt, or its refusal with the items
+ *  it names and why. */
 // canon:ne7r9a — The receipt says what was written, by whom and when; a preview writes nothing
 export async function dispatch(
   kernel: Kernel,
@@ -143,7 +164,7 @@ export async function dispatch(
   args: unknown,
 ): Promise<Outcome<JsonValue, string, OffendingItems>> {
   const answer = await provided.handler(kernel.within(ctx), args);
-  if (!answer.ok) return refuse(answer.code, itemsOf(answer));
+  if (!answer.ok) return refuse(answer.code, detailOf(answer));
   const { nature, applies } = provided.op.description;
   const written = ITEM_MODES.has(applies) ? itemsAnswer(answer.value) : answer.value;
   if (nature !== "authored") return accept(written);

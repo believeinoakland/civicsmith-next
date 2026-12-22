@@ -8,6 +8,7 @@
 
 import type {
   EmptyNonce,
+  ImprintMatched,
   Malformed,
   MalformedDigest,
   NonceEchoed,
@@ -17,6 +18,7 @@ import type {
   TimestampInstant,
   TimestampQuery,
   TimestampToken,
+  WrongImprint,
   WrongNonce,
 } from "../contract.ts";
 import { concat, fromHex, latin1 } from "./bytes.ts";
@@ -46,11 +48,15 @@ const OID_SHA256 = Uint8Array.from([0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x
 const DER_NULL = Uint8Array.from([0x05, 0x00]);
 const DER_TRUE = Uint8Array.from([0x01, 0x01, 0xff]);
 
+/** The 32 bytes a SHA-256 digest in hexadecimal names, or null when it is none. */
+const digestOf = (sha256Hex: unknown): Uint8Array | null =>
+  typeof sha256Hex === "string" && sha256Hex.length === 64 ? fromHex(sha256Hex) : null;
+
 // TimeStampReq ::= SEQUENCE { version INTEGER (1), messageImprint, nonce INTEGER, certReq BOOLEAN }. The authority
 // echoes the nonce in its token, and the caller, who keeps the nonce, asks for the comparison. certReq puts the
 // authority's certificate in the token, without which nobody could verify it later.
 export function timestampRequest(sha256Hex: string, nonce: Uint8Array): TimestampQuery | MalformedDigest | EmptyNonce {
-  const digest = typeof sha256Hex === "string" && sha256Hex.length === 64 ? fromHex(sha256Hex) : null;
+  const digest = digestOf(sha256Hex);
   if (digest === null) return { ok: false, code: "malformed-digest" };
   if (!(nonce instanceof Uint8Array) || nonce.length === 0) return { ok: false, code: "empty-nonce" };
   const der = sequence(
@@ -115,8 +121,8 @@ function parseResponse(bytes: unknown, expectDigestHex: unknown): TimestampAnswe
   if (tst === null) return { ok: false, code: "malformed" };
   // The imprint is what the authority signed, so it alone binds: the digest found anywhere else in the token would let
   // a token for some other document be filed as this one's. This is not a check of the signature.
-  const want = typeof expectDigestHex === "string" && expectDigestHex.length === 64 ? fromHex(expectDigestHex) : null;
-  if (want === null || tst.sha256 === null || !sameBytes(tst.sha256, want)) {
+  const want = digestOf(expectDigestHex);
+  if (want === null || !isOver(tst, want)) {
     return { ok: false, code: "not-bound", status };
   }
   return { ok: true, status, token: tokenBytes };
@@ -158,6 +164,9 @@ interface TstInfo {
   readonly genTime: Uint8Array;
   readonly nonce: Uint8Array | null;
 }
+
+/** Whether the imprint is that digest. */
+const isOver = (info: TstInfo, digest: Uint8Array): boolean => info.sha256 !== null && sameBytes(info.sha256, digest);
 
 // The fields a TSTInfo may end with, in their order: accuracy, ordering, nonce, tsa and extensions.
 const TST_INFO_OPTIONAL = [0x30, 0x01, 0x02, 0xa0, 0xa1];
@@ -227,6 +236,17 @@ export function timestampInstant(token: Uint8Array): TimestampInstant | Malforme
   const day = `${y}-${mo}-${d}`;
   if (!dateExists(day)) return { ok: false, code: "malformed" };
   return { ok: true, states: `${day}T${h}:${min}:${s}.${fraction.slice(0, 3).padEnd(3, "0")}Z` };
+}
+
+export function checkTimestampImprint(
+  token: Uint8Array,
+  sha256Hex: string,
+): ImprintMatched | Malformed | MalformedDigest | WrongImprint {
+  const digest = digestOf(sha256Hex);
+  if (digest === null) return { ok: false, code: "malformed-digest" };
+  const info = readTstInfo(token);
+  if (info === null) return { ok: false, code: "malformed" };
+  return isOver(info, digest) ? { ok: true } : { ok: false, code: "wrong-imprint" };
 }
 
 /** An unsigned number's bytes with no leading zero. */

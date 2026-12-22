@@ -5,11 +5,11 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type {
   ActReader,
   ActReaderRegistered,
+  ActWithheld,
   DirectingActKind,
   Fetch,
   FetchSeen,
   Provenance,
-  UnderStandingIntent,
 } from "../contract.ts";
 import { Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -27,7 +27,7 @@ export function registerActReader(
   return accept(true);
 }
 
-const WITHHELD: UnderStandingIntent = Object.freeze({ directed: "standing_intent" });
+const WITHHELD: ActWithheld = Object.freeze({ directed: "withheld" });
 
 // Whether a kind's reader says that the call may see the act. A reader that fails has not said so: its error would
 // carry what it read to the caller and take every other receipt of the answer with it, so it stops here.

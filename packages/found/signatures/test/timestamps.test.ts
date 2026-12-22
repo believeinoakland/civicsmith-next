@@ -10,6 +10,7 @@ import {
   ARCHIVE_SERVICE,
   type ArchiveAnswer,
   archiveLocatorFrom,
+  checkTimestampImprint,
   checkTimestampNonce,
   parseTimestampResponse,
   TSA_ACCEPT,
@@ -266,6 +267,7 @@ test("a real granted reply is bound to its digest, and the token returned is the
   // This token carries its authority's certificate, whose own dates and numbers are not read for the token's.
   assert.deepEqual(timestampInstant(r.token), { ok: true, states: new Date(stated).toISOString() });
   assert.deepEqual(checkTimestampNonce(r.token, nonceOf(query)), { ok: true });
+  assert.deepEqual(checkTimestampImprint(r.token, DIGEST), { ok: true });
 });
 
 const MALFORMED = { ok: false, code: "malformed" };
@@ -335,11 +337,15 @@ test("a nonce is checked against the one the token echoes, as a number; another,
   }
 });
 
-test("bytes that are not one token over a TSTInfo state no instant and echo no nonce, and nothing throws", () => {
+test("bytes that are not one token over a TSTInfo state no instant, no digest and no nonce, and nothing throws", () => {
   const info = tstInfo(NOON, int(7));
   const whole = signedOver(info);
-  const control = [timestampInstant(whole).ok, checkTimestampNonce(whole, new Uint8Array([7])).ok];
-  assert.deepEqual(control, [true, true]);
+  const control = [
+    timestampInstant(whole).ok,
+    checkTimestampNonce(whole, new Uint8Array([7])).ok,
+    checkTimestampImprint(whole, DIGEST).ok,
+  ];
+  assert.deepEqual(control, [true, true, true]);
   const bad: unknown[] = [
     undefined,
     null,
@@ -372,11 +378,16 @@ test("bytes that are not one token over a TSTInfo state no instant and echo no n
   for (const b of bad) {
     assert.deepEqual(timestampInstant(loose(b)), MALFORMED);
     assert.deepEqual(checkTimestampNonce(loose(b), new Uint8Array([7])), MALFORMED);
+    assert.deepEqual(checkTimestampImprint(loose(b), DIGEST), MALFORMED);
   }
   for (let at = 0; at < TOKEN.der.length; at++) {
     const flipped = Uint8Array.from(TOKEN.der);
     flipped[at] = (flipped[at] ?? 0) ^ 0xff;
-    assert.doesNotThrow(() => [timestampInstant(flipped), checkTimestampNonce(flipped, new Uint8Array([7]))]);
+    assert.doesNotThrow(() => [
+      timestampInstant(flipped),
+      checkTimestampNonce(flipped, new Uint8Array([7])),
+      checkTimestampImprint(flipped, DIGEST),
+    ]);
   }
 });
 
@@ -443,15 +454,22 @@ test("a token is bound by its imprint alone: the digest elsewhere in it, a part 
   const inside = signedOver(
     tstInfoOf(imprint(other), int(1), int(5), NOON, tlv(0xa1, tlv(0x04, Buffer.from(DIGEST, "hex")))),
   );
+  const wrong = { ok: false, code: "wrong-imprint" };
   for (const token of [outside, inside]) {
     assert.deepEqual(parseTimestampResponse(resp(0, token), DIGEST), notBound);
+    assert.deepEqual(checkTimestampImprint(token, DIGEST), wrong);
     assert.equal(parseTimestampResponse(resp(0, token), other).ok, true, "control: its own digest");
+    for (const own of [other, other.toUpperCase()]) assert.deepEqual(checkTimestampImprint(token, own), { ok: true });
+  }
+  for (const d of [undefined, null, "", "bb", "zz".repeat(32), 42]) {
+    assert.deepEqual(checkTimestampImprint(inside, loose(d)), { ok: false, code: "malformed-digest" });
   }
   assert.deepEqual(parseTimestampResponse(resp(0, inside), "bb"), notBound);
   assert.deepEqual(parseTimestampResponse(resp(0, tokenOver("bb")), "bb"), notBound);
   const sha512 = oid(0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x03);
   const another = signedOver(tstInfoOf(imprint(DIGEST, sha512), int(1), int(5), NOON));
   assert.deepEqual(parseTimestampResponse(resp(0, another), DIGEST), notBound);
+  assert.deepEqual(checkTimestampImprint(another, DIGEST), wrong);
   assert.equal(timestampInstant(another).ok, true, "it is a token all the same");
   assert.deepEqual(parseTimestampResponse(resp(0, holding(DIGEST)), DIGEST), MALFORMED);
 });

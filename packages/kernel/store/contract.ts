@@ -30,7 +30,11 @@ import {
   exportTombstones as exportTombstonesImpl,
   nameExporter as nameExporterImpl,
 } from "./src/export.ts";
-import { expunge as expungeImpl, tombstones as tombstonesImpl } from "./src/expunge.ts";
+import {
+  expunge as expungeImpl,
+  tombstonesFor as tombstonesForImpl,
+  tombstones as tombstonesImpl,
+} from "./src/expunge.ts";
 import {
   abandonFile as abandonFileImpl,
   beginFile as beginFileImpl,
@@ -774,6 +778,25 @@ export const tombstones: (
   after: number,
   limit: number,
 ) => { readonly tombstones: readonly Tombstone[]; readonly next: number } = tombstonesImpl;
+
+/** Takes a package's handle, one of the package's own tables, a key of it, a position to read after (0 for the start)
+ *  and a limit, and returns, as `tombstones` does, those left in that table by expungings whose own key agrees with the
+ *  key given; or refuses. Two keys agree where they name a column in common and give every such column the same value:
+ *  so a bundle's key finds the expungings of all its rows and of single ones, and a single row's key finds its own and
+ *  any that took it with others of its bundle. An expunging whose key names no column of the one given may have reached
+ *  the same rows, which nothing left of them can tell, and is not returned. The key is formed as `expunge` takes one.
+ *  A whole number is one value, given as a number or as a bigint; a number and a text that writes it are two values
+ *  here, though `expunge` may match a row by either.
+ *  Only the table's own tombstones are read, however many the scope holds. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const tombstonesFor: (
+  store: PackageStore,
+  table: TableDeclaration,
+  key: Row,
+  after: number,
+  limit: number,
+) => Outcome<{ readonly tombstones: readonly Tombstone[]; readonly next: number }, TableUnreachable | RowMalformed> =
+  tombstonesForImpl;
 
 // ---- purge ----
 

@@ -47,6 +47,7 @@ import {
   createRecord,
   declareBundleType,
   heldAndVisible,
+  type PassageReader,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
@@ -291,6 +292,14 @@ export type Options = {
   readonly before?: (money: Money, start: MoneyStart) => void;
 };
 
+/** The bounds the passage reader answers for whether a document holds the passage: `null` where it cannot tell. */
+const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
+  if (holds === null) return { ok: true, within: "undetermined", level: "page_count", why: "not_held" };
+  return holds
+    ? { ok: true, within: "inside" }
+    : { ok: false, code: "extent_outside", field: "page", value: 12, figure: 9 };
+};
+
 /** Binds every package as the composition root would and starts money. */
 export async function world(state: DurableObjectState, options: Options = {}): Promise<World> {
   const clock = testClock();
@@ -313,7 +322,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   if (options.passageReader !== false)
     value(
       registerPassageReader(record, ({ document }) =>
-        inside.has(document) ? (inside.get(document) as boolean | null) : true,
+        boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true),
       ),
     );
   const ops = createOps<"credential_unknown", never>(clock);

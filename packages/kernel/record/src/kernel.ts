@@ -71,8 +71,8 @@ export class Kernel {
   readonly fileReferences = new Map<string, FileReferencesReader>();
   /** The reader of the project each team-wide bundle type's bundles name as their focus, by the type's name. */
   readonly focusReaders = new Map<string, FocusReader>();
-  /** Whether the one projector was opened. */
-  projecting = false;
+  /** The packages a projector was opened for. */
+  readonly projecting = new Set<PackageName>();
   /** Every row kind, by its prefix, which the store keeps unique among packages. */
   readonly rowKinds = new Map<string, RowKind>();
   /** Every bound package, by name. */

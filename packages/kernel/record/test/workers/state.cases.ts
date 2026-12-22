@@ -141,7 +141,7 @@ export const Cases = casesObject({
   "a reason is one sentence: not empty and on one line": async (s) => {
     const w = await world(s);
     const landed = create(w);
-    for (const reason of ["", "   ", "First line.\nSecond line.", "x".repeat(501)]) {
+    for (const reason of ["", "   ", "First line.\nSecond line.", "One line.\u2028Another.", "x".repeat(501)]) {
       refusedWith(move(w, landed.bundle, landed.version, "verified", w.ctx.ann, reason), "reason_missing");
     }
   },

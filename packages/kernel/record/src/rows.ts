@@ -269,6 +269,15 @@ export function deleted(reach: Reach, bundle: string): boolean {
   );
 }
 
+/** The type of a bundle a gated deletion removed where the reach is, or `null`. */
+export function deletedType(reach: Reach, bundle: string): string | null {
+  const [row] = query(
+    reach,
+    sql`SELECT type FROM ${DELETIONS} WHERE bundle = ${bundle} AND project IS ${reach.project}`,
+  );
+  return row === undefined ? null : String(row.type);
+}
+
 const STATUSES: readonly string[] = ["proposed", "confirmed", "severed"];
 
 const isMap = (value: unknown): value is Readonly<Record<string, unknown>> =>
