@@ -18,7 +18,7 @@ async function freePort(): Promise<number> {
   return port;
 }
 
-// canon:sppjdb — The ten fleet members: what each does, what it reads, and how it runs
+// canon:sppjdb — The nine fleet members: what each does, what it reads, and how it runs
 for (const image of ["scanner", "renderer"])
   test(`told to stop, the ${image}'s program ends`, async () => {
     const port = await freePort();

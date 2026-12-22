@@ -95,7 +95,7 @@ export function serve(port: number, routes: Routes, host = "0.0.0.0"): Promise<S
 }
 
 /** Runs an image's server as the container's program, until the platform tells it to stop. */
-// canon:sppjdb — The ten fleet members: what each does, what it reads, and how it runs
+// canon:sppjdb — The nine fleet members: what each does, what it reads, and how it runs
 export async function runImage(start: (port: number) => Promise<Server>): Promise<void> {
   const server = await start(Number(process.env.PORT ?? 8080));
   // The platform puts a container to sleep, or replaces it, by this signal, which the first process of a container
